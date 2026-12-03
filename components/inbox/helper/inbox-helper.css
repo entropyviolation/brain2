@@ -4,8 +4,8 @@
  * The frame, nameplate, lamp, glass, compose well, cards and keycaps are the Habits BIMBY's
  * (`components/Home/Habits/helper/habit-helper.css`, `.hh-*`), so every BIMBY dialog reads as one
  * instrument. This file adds only what the Inbox has: the command preview with its readouts,
- * the idea cards' action lines, and the pass strip at the foot of the glass (scope, a block gauge,
- * Ask or Stop). Teal for go, blue for the second reading, violet for a question or a warning.
+ * the idea cards (best pick, two chips, a five-block sure meter), the pass strip at the foot of the
+ * glass (scope, a block gauge, Ask or Stop), and the dock for the minimized helper. Teal for go, blue for the second reading, violet for a question or a warning.
  */
 
 .ih-dialog.hh-dialog { width: min(820px, 96vw) !important; }
@@ -52,20 +52,36 @@
 .ih-plan-where[data-out="1"] { color: var(--hh-ink); }
 .ih-keys { display: flex; gap: 8px; padding-top: 4px; }
 
-/* ---- Idea cards ---- */
+/* ---- Idea cards: one best pick, two chips, Clarify and Skip ---- */
 .ih-ideas { display: grid; gap: 8px; }
+.ih-keys-legend { font: 10px/1 var(--hh-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--hh-dim); opacity: 0.75; }
+.ih-group { margin: 8px 0 4px; }
+.ih-card-wrap { display: grid; }
+.ih-idea { cursor: default; }
+.ih-idea[data-focus="1"] { border-color: color-mix(in srgb, var(--hh-ink) 55%, transparent); box-shadow: 0 0 0 1px var(--hh-line), 0 0 12px rgba(92, 242, 214, 0.08); }
+.ih-idea[data-reading="1"] { border-left-color: var(--hh-ink-2); }
 .ih-idea-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .ih-idea-head .hh-habit-name { flex: 1 1 auto; min-width: 0; }
-.ih-idea-head .hh-label { margin: 0; white-space: nowrap; }
-.ih-idea-head .hh-x { min-height: 24px; min-width: 26px; padding: 1px 6px 4px; font-size: 13px; }
-.ih-idea[data-state="waiting"] { border-left-color: var(--hh-line); }
-.ih-idea[data-state="waiting"] .hh-row-body { opacity: 0.82; }
-.ih-idea[data-state="reading"] { border-left-color: var(--hh-ink-2); }
-.ih-idea[data-state="reading"] .hh-label { color: var(--hh-ink); opacity: 1; animation: hh-pulse 0.9s ease-in-out infinite; }
-.ih-line { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-width: 0; }
-.ih-line-text { min-width: 0; font-size: 13px; line-height: 1.45; }
-.ih-line-text .hh-why { display: block; margin-top: 1px; }
-.ih-line .hh-cap { flex: none; min-height: 26px; padding: 2px 10px 5px; }
+.ih-reading { margin: 0; white-space: nowrap; color: var(--hh-ink); opacity: 1; animation: hh-pulse 0.9s ease-in-out infinite; }
+.ih-sure { display: inline-flex; gap: 2px; flex: none; }
+.ih-sure i { width: 6px; height: 10px; background: color-mix(in srgb, var(--hh-ink) 14%, transparent); }
+.ih-sure i[data-on="1"] { background: var(--hh-ink); box-shadow: var(--hh-ink-glow); }
+.ih-best { display: flex; align-items: center; gap: 12px; min-width: 0; flex-wrap: wrap; }
+.ih-best .hh-cap { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.ih-best .hh-why { flex: 1 1 18ch; min-width: 0; margin: 0; }
+.ih-more { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ih-alt { padding: 4px 9px; font-size: 12px; }
+.ih-more-keys { margin-left: auto; display: inline-flex; gap: 6px; }
+.ih-more-keys .hh-cap { min-height: 26px; padding: 2px 9px 5px; }
+.ih-dialog kbd {
+  font: 9px/1 var(--hh-mono);
+  padding: 1px 3px;
+  margin-right: 2px;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  opacity: 0.6;
+}
+.ih-empty-note { flex-basis: 100%; margin: 6px 0 0; }
 
 /* ---- The pass strip ---- */
 .ih-status {
@@ -101,9 +117,48 @@
 }
 .ih-dialog .hh-well .ih-input::placeholder { color: var(--hh-ink-2); -webkit-text-fill-color: var(--hh-ink-2); opacity: 0.55; text-shadow: none; }
 
+/* ---- The dock: the minimized helper, lower right ---- */
+.ih-dock {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 60;
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: 4px 9px;
+  padding: 9px 14px 10px 12px;
+  min-width: 190px;
+  text-align: left;
+  border: 1px solid #5c6064;
+  border-radius: 4px;
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #e4e7ea, #cfd3d7);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), inset 0 -3px 0 #b3b8be, 0 8px 24px rgba(10, 16, 20, 0.3);
+  cursor: pointer;
+  transition: transform 60ms ease;
+}
+.ih-dock:active { transform: translateY(2px); }
+.ih-dock:focus-visible { outline: 2px solid #9ad7ff; outline-offset: 2px; }
+.ih-dock-plate { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #2a2c2e; }
+.ih-dock-status {
+  grid-column: 1 / -1;
+  padding: 5px 8px;
+  border: 1px solid #3a3f43;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #061214, #020708);
+  font: 11px/1.2 var(--font-dotgothic, "DotGothic16", ui-monospace, monospace);
+  letter-spacing: 0.06em;
+  color: #5cf2d6;
+  text-shadow: 0 0 1px rgba(92, 242, 214, 0.9), 0 0 7px rgba(92, 242, 214, 0.4);
+}
+.ih-dock-gauge { grid-column: 1 / -1; height: 3px; background: rgba(0, 0, 0, 0.18); }
+.ih-dock-gauge i { display: block; height: 100%; background: #22306c; }
+
 @media (prefers-reduced-motion: reduce) {
   .ih-gauge i[data-on="now"],
-  .ih-idea[data-state="reading"] .hh-label { animation: none; }
+  .ih-reading { animation: none; }
 }
 
 @media (max-width: 640px) {

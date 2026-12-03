@@ -101,8 +101,9 @@ import { InboxTrigger } from "./trigger"
 import { InboxUndoBanner } from "./undo-banner"
 import { InboxHelperWaiting } from "./helper-waiting"
 import { InboxHelperDialog } from "./helper/inbox-helper-dialog"
+import { InboxHelperDock } from "./helper/helper-dock"
 import { useInboxHelperStore } from "@/lib/inbox-bimby/store"
-import { applyFile, applyMerge as applyHelperMerge, mergePlan } from "@/lib/inbox-bimby/apply"
+import { applyDone, applyFile, applyMerge as applyHelperMerge, applySplit, mergePlan } from "@/lib/inbox-bimby/apply"
 import { applyInboxCommand, planInboxCommand, type CommandPlan } from "@/lib/inbox-bimby/command"
 import { useItemTypeStore } from "@/lib/item-type-store"
 import type { World } from "@/lib/lists-helper/types"
@@ -562,14 +563,52 @@ export function Inbox({
     return null
   }
   const helperMerge = (task: Task, guess: MatchGuess) => {
-    const plan = mergePlan(allTasks, lists, task.id, guess.id)
+    const tasksNow = useTaskStore.getState().tasks
+    const plan = mergePlan(tasksNow, lists, task.id, guess.id, guess.copies ?? [])
     if (!plan) return
     rememberWorld("inbox helper merge")
-    setTasks(applyHelperMerge(allTasks, plan), { tombstoneIds: plan.discardedIds })
-    useInboxHelperStore.getState().drop(task.id)
-    setSelectedIds((ids) => ids.filter((id) => id !== task.id))
+    setTasks(applyHelperMerge(tasksNow, plan), { tombstoneIds: plan.discardedIds })
+    const gone = new Set([task.id, ...plan.discardedIds])
+    for (const id of gone) useInboxHelperStore.getState().drop(id)
+    setSelectedIds((ids) => ids.filter((id) => !gone.has(id)))
     setUndoLabel("inbox helper merge")
   }
+  /** Split one capture into separate Inbox ideas. The first part keeps the capture's id and history. */
+  const helperSplit = (task: Task, parts: string[]) => {
+    const tasksNow = useTaskStore.getState().tasks
+    rememberWorld("inbox helper split")
+    let n = 0
+    setTasks(applySplit(tasksNow, task.id, parts, () => `${Date.now()}${(n++).toString(36)}${Math.random().toString(36).slice(2, 7)}`))
+    useInboxHelperStore.getState().drop(task.id)
+    setUndoLabel("inbox helper split")
+  }
+  /** A passed reminder: finished, out of the Inbox. */
+  const helperDone = (task: Task) => {
+    const tasksNow = useTaskStore.getState().tasks
+    const openBefore = openRevisitInboxIds(tasksNow).size
+    rememberWorld("inbox helper done")
+    setTasks(applyDone(tasksNow, task.id, new Date()))
+    useInboxHelperStore.getState().drop(task.id)
+    noteSitting(1, openBefore, openRevisitInboxIds(useTaskStore.getState().tasks).size)
+    setSelectedIds((ids) => ids.filter((id) => id !== task.id))
+    setUndoLabel("inbox helper done")
+  }
+  /** Minimize: the dialog goes, the dock stays, and the pass keeps reading. */
+  const helperMinimize = () => {
+    useInboxHelperStore.getState().setMinimized(true)
+    setHelperOpen(false)
+  }
+  const helperClose = () => {
+    const st = useInboxHelperStore.getState()
+    // Closing while it still works is a minimize, so the work is never lost from sight.
+    if (st.run || st.command.busy) st.setMinimized(true)
+    setHelperOpen(false)
+  }
+  const helperOpenTick = useInboxHelperStore((s) => s.openTick)
+  useEffect(() => {
+    if (helperOpenTick) setHelperOpen(true)
+  }, [helperOpenTick])
+  const helperToSort = useInboxHelperStore((s) => Object.keys(s.suggestions).length)
 
   const moveFocus = (delta: number) => {
     if (inboxIdList.length === 0) return
@@ -744,7 +783,10 @@ export function Inbox({
               setPendingDeleteIds={setPendingDeleteIds}
               startWalk={startWalk}
               focusId={focusId}
-              openHelper={() => setHelperOpen(true)}
+              openHelper={() => {
+                useInboxHelperStore.getState().setMinimized(false)
+                setHelperOpen(true)
+              }}
             />
           )}
         </DialogContent>
@@ -805,9 +847,13 @@ export function Inbox({
         applyDeleteSelection={applyDeleteSelection}
       />
 
+      <InboxHelperDock toSort={helperToSort} />
       <InboxHelperDialog
         open={helperOpen && !clarificationTask}
-        onClose={() => setHelperOpen(false)}
+        onClose={helperClose}
+        onMinimize={helperMinimize}
+        onSplit={helperSplit}
+        onDone={helperDone}
         targets={helperTargets}
         tasks={allTasks}
         onFile={helperFile}

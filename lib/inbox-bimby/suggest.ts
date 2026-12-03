@@ -11,8 +11,8 @@ import { escalate } from "@/lib/bim-flow/crew"
 import type { ModelCall } from "@/lib/bim-flow/ollama"
 import { words } from "@/lib/link-bimby/context"
 import type { List, Task } from "@/lib/types"
-import { buildPool, exactMatches, ideaText, nameOf, shortlist } from "./context"
-import type { Candidate, FileGuess, HelperSuggestion, MatchGuess } from "./types"
+import { buildPool, exactMatches, ideaText, nameOf, normalTitle, rarityOf, sharedRare, shortlist, type Rarity } from "./context"
+import type { Candidate, FileGuess, HelperSuggestion, MatchGuess, NextStep } from "./types"
 
 export const HELP_SCHEMA: Record<string, unknown> = {
   type: "object",
@@ -136,45 +136,111 @@ export function withExact(matches: MatchGuess[], exact: MatchGuess[]): MatchGues
   return [...exact, ...matches.filter((m) => !ids.has(m.id))].slice(0, 4)
 }
 
-/** The best word matches, for when no model answers. */
-export function helpByRules(task: Task, query: string, cands: Candidate[]): { files: FileGuess[]; matches: MatchGuess[]; questions: string[] } {
-  const q = new Set(words(query))
-  const shared = (c: Candidate) => [...new Set(words(`${c.name} ${c.context}`))].filter((w) => q.has(w)).slice(0, 4)
+/** Embedding cosine a "close in meaning" guess needs when no rare word is shared. */
+export const MEANING_LIST = 0.62
+export const MEANING_ITEM = 0.75
+
+/** The best word matches, for when no model answers. Reasons name only rare shared words. */
+export function helpByRules(task: Task, query: string, cands: Candidate[], rare?: Rarity): { files: FileGuess[]; matches: MatchGuess[]; questions: string[] } {
+  const r = rare ?? { idf: () => 1, common: () => false }
+  const shared = (c: Candidate) => sharedRare(query, `${c.name} ${c.context}`, r)
   const have = new Set(task.lists ?? [])
+  const pct = (n: number) => Math.min(0.6, n)
   const files = cands
     .filter((c) => c.kind === "list" && !have.has(c.id) && c.score > 0.1)
-    .sort((a, b) => b.score - a.score)
+    .map((c) => ({ c, s: shared(c) }))
+    .filter(({ c, s }) => s.length > 0 || (c.meaning ?? 0) >= MEANING_LIST)
+    .sort((a, b) => b.c.score - a.c.score)
     .slice(0, 3)
-    .map((c) => {
-      const s = shared(c)
-      return { listId: c.id, name: c.name, why: s.length ? `Shares the words ${s.join(", ")}.` : "Close in meaning.", sure: Math.min(0.6, c.score) }
-    })
+    .map(({ c, s }) => ({ listId: c.id, name: c.name, why: s.length ? `Shares ${s.join(", ")}.` : "Close in meaning.", sure: pct(c.score) }))
   const matches = cands
     .filter((c) => c.kind === "item" && c.score > 0.5)
-    .sort((a, b) => b.score - a.score)
+    .map((c) => ({ c, s: shared(c) }))
+    .filter(({ c, s }) => s.length >= 2 || (c.meaning ?? 0) >= MEANING_ITEM)
+    .sort((a, b) => b.c.score - a.c.score)
     .slice(0, 2)
-    .map((c) => {
-      const s = shared(c)
-      return {
-        id: c.id,
-        name: c.name,
-        where: c.where ?? ("vault" as const),
-        relation: "similar" as const,
-        why: s.length ? `Shares the words ${s.join(", ")}.` : "Close in meaning.",
-        sure: Math.min(0.6, c.score),
-      }
-    })
+    .map(({ c, s }) => ({
+      id: c.id,
+      name: c.name,
+      where: c.where ?? ("vault" as const),
+      relation: "similar" as const,
+      why: s.length ? `Shares ${s.join(", ")}.` : "Close in meaning.",
+      sure: pct(c.score),
+    }))
   const bare = words(ideaText(task)).length <= 1 && !task.notes?.trim()
   return { files, matches, questions: bare ? ["What do you want to do with this?"] : [] }
 }
 
 /**
- * Candidates sent to the embedding model per idea, best word score first. Vectors are cached for the page,
- * so later ideas mostly reuse them. Measured 2026-12-02: sending every list (about a thousand) cost the
- * first idea ~20 embed batches, ~20 s, before the model even started. Lists past the cap keep their word score.
+ * One line per thing. Same-title items fold into one line with `copies`. A "close to" item named
+ * like a list the idea could be filed to is left out: File says it once.
  */
-export const EMBED_ITEMS = 60
+export function tidyMatches(matches: MatchGuess[], files: FileGuess[]): MatchGuess[] {
+  const fileNames = new Set(files.map((f) => normalTitle(f.name)))
+  const byName = new Map<string, MatchGuess>()
+  for (const m of matches) {
+    const key = normalTitle(m.name)
+    if (m.relation !== "duplicate" && fileNames.has(key)) continue
+    const had = byName.get(key)
+    if (!had) {
+      byName.set(key, { ...m })
+      continue
+    }
+    const copies = new Set([...(had.copies ?? []), m.id, ...(m.copies ?? [])])
+    copies.delete(had.id)
+    const relation = had.relation === "duplicate" || m.relation === "duplicate" ? "duplicate" : "similar"
+    byName.set(key, { ...had, relation, why: relation === "duplicate" ? `Same title, ${copies.size + 1} copies.` : `${copies.size + 1} items with this name.`, copies: [...copies] })
+  }
+  return [...byName.values()]
+}
+
+const SPLIT = /\s*(?:[,;\n]|\s-\s|\band then\b|\bthen\b|\band\b|\balso\b|\+)\s*/i
+
+/** The pieces of a capture that holds several tasks: three or more short clauses. */
+export function splitParts(text: string): string[] {
+  const parts = text
+    .split(SPLIT)
+    .map((p) => p.replace(/^(?:i need to|need to|to)\s+/i, "").trim())
+    .filter((p) => p.length >= 3)
+  if (parts.length < 3) return []
+  if (parts.some((p) => p.split(/\s+/).length > 10)) return []
+  return parts.slice(0, 12)
+}
+
+const dayStart = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+const asDate = (v: unknown): Date | null => {
+  const d = v instanceof Date ? v : typeof v === "string" || typeof v === "number" ? new Date(v) : null
+  return d && !Number.isNaN(d.getTime()) ? d : null
+}
+
+/** Split and Done when they fit the capture. Pure; `now` is the clock. */
+export function nextSteps(task: Task, now: Date): NextStep[] {
+  const out: NextStep[] = []
+  const parts = splitParts([nameOf(task), task.notes ?? ""].filter(Boolean).join(", "))
+  if (parts.length) out.push({ kind: "split", parts })
+  const today = dayStart(now)
+  const due = asDate(task.deadline) ?? asDate(task.scheduledDate)
+  const made = asDate(task.createdAt)
+  if (due && dayStart(due) < today) out.push({ kind: "done", why: `Its day, ${due.toLocaleDateString()}, has passed.` })
+  else if (/^\s*(?:reminder|remember)\b|\b(?:tonight|today|this morning|this evening)\b/i.test(nameOf(task)) && made && dayStart(made) < today) {
+    out.push({ kind: "done", why: `A reminder from ${made.toLocaleDateString()}.` })
+  }
+  return out
+}
+
+/**
+ * Lists sent to the embedding model per idea, best word score first. Items are not embedded: they are
+ * ranked by rare shared words. Measured 2026-12-02 on a shared GPU: embedding every list cost the first idea
+ * ~20 s, and a fresh slice of items cost 3–9 s an idea. The store warms list vectors once per pass in the
+ * background and passes no `embed` until they are ready, so an idea never waits on embeddings.
+ */
 export const EMBED_LISTS = 160
+
+/** The text each list is embedded by. The store warms these once per pass. */
+export function listEmbedTexts(tasks: readonly Task[], lists: readonly List[]): string[] {
+  const none = { id: "__none__", title: "", description: "", stage: "inbox", lists: [], completed: false } as unknown as Task
+  return buildPool(none, tasks, lists, "").lists.map((c) => `${c.name}. ${c.context}`)
+}
 
 export interface HelpInput {
   task: Task
@@ -193,10 +259,6 @@ export async function helpTask(input: HelpInput): Promise<HelperSuggestion> {
   const query = ideaText(task)
   const full = buildPool(task, input.tasks, input.lists, query)
   const items = full.items
-    .map((c, i) => ({ c, i }))
-    .sort((a, b) => b.c.score - a.c.score || b.i - a.i)
-    .slice(0, EMBED_ITEMS)
-    .map((x) => x.c)
   const lists = full.lists
     .map((c, i) => ({ c, i }))
     .sort((a, b) => b.c.score - a.c.score || a.i - b.i)
@@ -205,18 +267,18 @@ export async function helpTask(input: HelpInput): Promise<HelperSuggestion> {
   const pool = { lists, items }
   let embedded: { lists: number[] | null; items: number[] | null } = { lists: null, items: null }
   if (input.embed && query.trim()) {
-    const [l, i] = await Promise.all([
-      input.embed(query, pool.lists.map((c) => `${c.name}. ${c.context}`)).catch(() => null),
-      input.embed(query, pool.items.map((c) => `${c.name}. ${c.context}`)).catch(() => null),
-    ])
-    embedded = { lists: l, items: i }
+    const l = await input.embed(query, pool.lists.map((c) => `${c.name}. ${c.context}`)).catch(() => null)
+    embedded = { lists: l, items: null }
   }
   const cands = shortlist(pool, embedded)
   const exact = exactMatches(task, input.tasks)
-  const base = { taskId: task.id, title: nameOf(task), at: (input.now ?? new Date()).toISOString() }
+  const now = input.now ?? new Date()
+  const next = nextSteps(task, now)
+  const rare = rarityOf(input.tasks, input.lists)
+  const base = { taskId: task.id, title: nameOf(task), at: now.toISOString(), ...(next.length ? { next } : {}) }
   const rules = (fallback: string): HelperSuggestion => {
-    const r = helpByRules(task, query, cands)
-    return { ...base, ...r, matches: withExact(r.matches, exact), by: "rules", fallback }
+    const r = helpByRules(task, query, cands, rare)
+    return { ...base, ...r, matches: tidyMatches(withExact(r.matches, exact), r.files), by: "rules", fallback }
   }
   if (!cands.length) return rules("nothing in Brain2 to match yet")
   if (input.rulesOnly) return rules("word match")
@@ -225,7 +287,7 @@ export async function helpTask(input: HelpInput): Promise<HelperSuggestion> {
   const { out, hops } = await escalate<unknown>(
     input.call,
     input.ladder,
-    { system: HELP_SYSTEM, user: helpPrompt(task, cands, listNames), schema: HELP_SCHEMA, maxTokens: 500 },
+    { system: HELP_SYSTEM, user: helpPrompt(task, cands, listNames), schema: HELP_SCHEMA, maxTokens: 320 },
     (o) => {
       const c = cleanHelp(o, cands, task)
       return c.files.length || c.matches.length || c.questions.length ? null : "nothing on the shortlist"
@@ -233,5 +295,5 @@ export async function helpTask(input: HelpInput): Promise<HelperSuggestion> {
   )
   const read = cleanHelp(out, cands, task)
   if (!read.files.length && !read.matches.length && !read.questions.length && !exact.length) return rules("the model found nothing")
-  return { ...base, ...read, matches: withExact(read.matches, exact), by: "model", model: hops[hops.length - 1]?.model }
+  return { ...base, ...read, matches: tidyMatches(withExact(read.matches, exact), read.files), by: "model", model: hops[hops.length - 1]?.model }
 }

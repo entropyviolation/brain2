@@ -7,79 +7,66 @@
  * thing comes back as keys; pressing one reads that exact line again. Apply re-plans first:
  * if the Inbox changed since the preview, the new preview shows instead and nothing is written.
  *
- * `useInboxCommand` holds the state. The dialog puts the line in its compose well and
+ * `useInboxCommand` reads and writes the state in the helper store. The dialog puts the line in its compose well and
  * `CommandView` (the reply, the preview, the done line) on the glass.
  */
 "use client"
 
-import { useState } from "react"
-import { planInboxCommand, type CommandChoice, type CommandPlan } from "@/lib/inbox-bimby/command"
-import { readInboxCommandLine } from "@/lib/inbox-bimby/store"
+import { planInboxCommand, type CommandPlan } from "@/lib/inbox-bimby/command"
+import { readInboxCommandLine, useInboxHelperStore, type CommandSlot } from "@/lib/inbox-bimby/store"
 import type { World } from "@/lib/lists-helper/types"
 
 /** Rows shown before "and N more". The readouts always hold the full totals. */
 const SHOW_ROWS = 80
 
-export interface InboxCommandState {
-  text: string
+export interface InboxCommandState extends CommandSlot {
   setText: (s: string) => void
-  busy: boolean
-  plan: CommandPlan | null
-  reply: { text: string; choices?: CommandChoice[]; you?: string } | null
-  done: string | null
   read: (line: string) => Promise<void>
   apply: () => void
   cancel: () => void
 }
 
+/** The command line, kept in the helper store so a minimized or closed dialog loses nothing. */
 export function useInboxCommand(world: () => World, onApply: (plan: CommandPlan) => CommandPlan | null): InboxCommandState {
-  const [text, setText] = useState("")
-  const [busy, setBusy] = useState(false)
-  const [plan, setPlan] = useState<CommandPlan | null>(null)
-  const [reply, setReply] = useState<InboxCommandState["reply"]>(null)
-  const [done, setDone] = useState<string | null>(null)
+  const slot = useInboxHelperStore((s) => s.command)
+  const set = useInboxHelperStore((s) => s.setCommand)
 
   const read = async (line: string) => {
-    setText(line)
-    setBusy(true)
-    setPlan(null)
-    setReply(null)
-    setDone(null)
+    set({ text: line, busy: true, plan: null, reply: null, done: null })
     try {
       const w = world()
       const r = await readInboxCommandLine(line, w)
       if (!r.ok) {
-        setReply({ text: r.text, choices: r.choices, you: line })
+        set({ reply: { text: r.text, choices: r.choices, you: line } })
         return
       }
       const p = planInboxCommand(r.command, w)
       if (!p.rows.length) {
-        setReply({ you: line, text: `Nothing to change on "${r.command.listName}".${p.unchanged.length ? ` All ${p.unchanged.length} items are already done.` : " The list has no items."}` })
+        set({ reply: { you: line, text: `Nothing to change on "${r.command.listName}".${p.unchanged.length ? ` All ${p.unchanged.length} items are already done.` : " The list has no items."}` } })
         return
       }
-      setPlan(p)
-      setReply(r.by === "model" ? { you: line, text: "Read with the local model. Check the list and the type before you apply." } : { you: line, text: "" })
+      set({ plan: p, reply: r.by === "model" ? { you: line, text: "Read with the local model. Check the list and the type before you apply." } : { you: line, text: "" } })
     } finally {
-      setBusy(false)
+      set({ busy: false })
     }
   }
 
   const apply = () => {
+    const plan = useInboxHelperStore.getState().command.plan
     if (!plan) return
     const newer = onApply(plan)
     if (newer) {
-      setPlan(newer.rows.length ? newer : null)
-      setReply({ text: newer.rows.length ? "The Inbox changed since this preview. Here it is again; nothing was written." : "The Inbox changed and nothing is left to do. Nothing was written." })
+      set({
+        plan: newer.rows.length ? newer : null,
+        reply: { text: newer.rows.length ? "The Inbox changed since this preview. Here it is again; nothing was written." : "The Inbox changed and nothing is left to do. Nothing was written." },
+      })
       return
     }
     const parts = [plan.retypeCount && plan.command.typeName ? `${plan.retypeCount} now ${plan.command.typeName}` : "", plan.clarifyCount ? `${plan.clarifyCount} clarified out of the Inbox` : ""].filter(Boolean)
-    setDone(`Done: ${parts.join(", ")}. Cmd/Ctrl-Z undoes.`)
-    setPlan(null)
-    setReply(null)
-    setText("")
+    set({ done: `Done: ${parts.join(", ")}. Cmd/Ctrl-Z undoes.`, plan: null, reply: null, text: "" })
   }
 
-  return { text, setText, busy, plan, reply, done, read, apply, cancel: () => setPlan(null) }
+  return { ...slot, setText: (text) => set({ text }), read, apply, cancel: () => set({ plan: null }) }
 }
 
 /** What the command said back, on the glass: your line, the reply or the preview, the done line. */

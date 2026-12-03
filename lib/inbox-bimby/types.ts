@@ -14,6 +14,8 @@ export interface Candidate {
   /** List names for an item; a few item names for a list. */
   context: string
   score: number
+  /** Embedding cosine (0–1) when one was computed. "Close in meaning" needs a high one. */
+  meaning?: number
 }
 
 /** A list the idea would fit. */
@@ -34,7 +36,17 @@ export interface MatchGuess {
   relation: "duplicate" | "similar"
   why: string
   sure: number
+  /** Other ids with the same title. Merge folds them all into `id`. */
+  copies?: string[]
 }
+
+/** What to do when no place fits, or besides it. Always at least Clarify. */
+export type NextStep =
+  | { kind: "clarify" }
+  /** A capture that holds several tasks; `parts` become separate Inbox ideas. */
+  | { kind: "split"; parts: string[] }
+  /** A dated reminder whose day has passed. */
+  | { kind: "done"; why: string }
 
 export interface HelperSuggestion {
   taskId: string
@@ -45,6 +57,8 @@ export interface HelperSuggestion {
   matches: MatchGuess[]
   /** Questions that would make the idea clear enough to file. */
   questions: string[]
+  /** Split or Done when they fit. Clarify is always offered by the dialog. */
+  next?: NextStep[]
   by: "model" | "rules"
   model?: string
   /** Why the rules answered instead of a model. */
