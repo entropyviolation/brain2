@@ -10,7 +10,6 @@
  * store and the reply lines; this file owns the reading and the arithmetic.
  */
 
-import { findDay } from "./bim-tell"
 import { dropGreeting } from "./greeting"
 
 export type FactKind = "instant" | "note"
@@ -26,10 +25,8 @@ export interface Fact {
   toldAt: number
   /** instant only: the moment, ms. */
   at?: number
-  /** note: the sentence kept. A day fact: the line as you said it, quoted back. */
+  /** note only: the sentence kept. */
   text?: string
-  /** instant only: `at` is the start of a day, not a clock ("blocked until Dec 6th"). */
-  day?: boolean
   /** Set on a Coach BIMBY note about you (`aboutFacts`): your own words, or picked up from chat by the model. */
   about?: "said" | "learned"
   /** note only: the question BIM could not answer, when this note is your answer to its "Do you know?" (`askedNote`). */
@@ -227,45 +224,6 @@ export function parseNoteStatement(text: string): Omit<Fact, "id" | "toldAt"> | 
   return { kind: "note", label: body, tokens, text: body }
 }
 
-/**
- * A day something stays shut until: "hit weekly cursor limit btw blocked until Dec 6th". `told` is when it was said,
- * so a month and day with no year is the next one after that. The day must come right after "until".
- * Null when the line is not one.
- */
-export function parseUntilStatement(text: string, told: Date): Omit<Fact, "id" | "toldAt"> | null {
-  const t = text.trim().replace(LEAD, "")
-  if (!t || /\?/.test(t) || t.length > 200) return null
-  const m = /^(.+?)\s+(?:until|till|til|'til|thru|through)\s+(.+?)[.!]*$/i.exec(t)
-  if (!m) return null
-  const day = findDay(m[2]!, told, "future")
-  if (!day || day.start !== 0) return null
-  const subject = m[1]!.replace(/\b(?:btw|fyi|lol|ugh)\b[,]?/gi, " ").replace(/\s+/g, " ").trim()
-  const tokens = factTokens(subject)
-  if (!tokens.length) return null
-  const [y, mo, d] = day.iso.split("-").map(Number)
-  const at = new Date(y!, mo! - 1, d!).getTime()
-  return { kind: "instant", day: true, label: subject.charAt(0).toUpperCase() + subject.slice(1), tokens, at, text: t }
-}
-
-/** A logged line, as `untilFacts` reads it. */
-export interface LoggedLine {
-  id: string
-  title: string
-  /** When it was logged, ms. */
-  at: number
-}
-
-/** Day facts read from what you logged, so "when does my cursor limit reset?" is answered from the log line. */
-export function untilFacts(lines: LoggedLine[]): Fact[] {
-  const out: Fact[] = []
-  for (const line of lines) {
-    if (!/\b(?:until|till|til|thru|through)\b/i.test(line.title)) continue
-    const draft = parseUntilStatement(line.title, new Date(line.at))
-    if (draft) out.push({ ...draft, id: `log-${line.id}`, toldAt: line.at })
-  }
-  return out
-}
-
 // ---------------------------------------------------------------- questions
 
 /** True when the line asks for something (wh-word or question mark). */
@@ -295,8 +253,7 @@ export function matchFact(facts: Fact[], question: string): Fact | null {
     if (!f.tokens.length) continue
     const hit = f.tokens.filter((t) => q.has(t)).length
     // A moment is named by the whole question; a note holds the answer, so the question must be inside it.
-    // A day fact carries filler ("hit weekly … blocked"), so it is named like a note.
-    const base = f.kind === "note" || f.day ? Math.min(q.size, f.tokens.length) : f.tokens.length
+    const base = f.kind === "note" ? Math.min(q.size, f.tokens.length) : f.tokens.length
     const score = hit / base + (f.kind === "note" && mine.some((r) => r.test(f.text ?? "")) ? 0.01 : 0)
     const need = base === 1 ? 1 : 0.67
     if (hit < Math.min(2, base) || score < need) continue
@@ -325,7 +282,6 @@ export function answerFact(fact: Fact, now: Date): FactAnswer {
     return { state: "note", text: `You told me ${when}: ${fact.text}.` }
   }
   const at = fact.at ?? 0
-  if (fact.day) return answerDay(fact, at, now)
   if (at > t) return { state: "upcoming", text: `In ${formatSpan(at - t)} (at ${formatMoment(at, now)}).` }
   if (t - at <= INSTANT_GRACE_MS) {
     return {
@@ -334,24 +290,6 @@ export function answerFact(fact: Fact, now: Date): FactAnswer {
     }
   }
   return { state: "unknown", text: `I don't know. ${ASK_AGAIN}` }
-}
-
-/** A day fact: the day, how far off it is, and the line it came from. */
-function answerDay(fact: Fact, at: number, now: Date): FactAnswer {
-  const day = new Date(at)
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-  const days = Math.round((day.getTime() - today.getTime()) / 86_400_000)
-  const name = day.toLocaleDateString("en-US", {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    ...(day.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }),
-  })
-  const told = new Date(fact.toldAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })
-  const said = fact.text ? ` You said on ${told}: "${fact.text}".` : ""
-  if (days < 0) return { state: "unknown", text: `That was ${name}. I don't know the next one. ${ASK_AGAIN}` }
-  const when = days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`
-  return { state: "upcoming", text: `${name} (${when}).${said}` }
 }
 
 /** Facts worth keeping: drop moments that passed more than a week ago. */

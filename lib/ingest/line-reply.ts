@@ -59,6 +59,12 @@ export interface LineReplyResult {
   taskId?: string
 }
 
+/** `trackingItemId()` in `lib/tracking-lists.ts`: the list item that mirrors a Tracking row. */
+const TRACKING_MIRROR = "tracking-entry-"
+/** "Done", "never mind", "found one" are short. A longer line, or one that opens a list, adds to the thing. */
+const GATE_MAX = 160
+const LIST_OPEN = /^\s*(?:[\^*•\-–]|\d+[.)]\s|also\b|and\b|plus\b|add\b)/i
+
 const NOT_DONE = /\b(not yet|didn'?t|did not|couldn'?t|could not|can'?t find|cannot find|haven'?t|have not|still (need|looking|have to)|no luck|nope)\b/i
 const DROPPED = /\b(never ?mind|nvm|don'?t need|do not need|no longer need|not needed|no need|forget (it|that)|scrap (it|that)|cancel(led)? (it|that)|skip (it|that))\b/i
 const DONE =
@@ -92,7 +98,9 @@ const words = (s: string) => norm(s).split(" ").filter((w) => w && !STOP.has(w))
  * mostly in the quoted text (at least two words, or one word that is the whole title). Today's To Do first.
  */
 export function findTodo(texts: string[], now = new Date(), tasks: Task[] = useTaskStore.getState().tasks): Task | null {
-  const open = tasks.filter((t) => !t.completed && !t.hiddenFromTodo && itemTitleOrUntitled(t, "").trim())
+  // A Tracking log's mirror item ("Logged: …") is never a To Do. On 2026-12-02 a reply adding more ideas to a
+  // logged line took that log's mirror "Off To Do" (route REPLY · to-do dropped · model).
+  const open = tasks.filter((t) => !t.completed && !t.hiddenFromTodo && !t.id.startsWith(TRACKING_MIRROR) && itemTitleOrUntitled(t, "").trim())
   const names = texts.flatMap(todoNamesIn).map(norm)
   const rank = (t: Task) => (taskScheduledOnDay(t, now) ? 1 : 0)
   // Newest first among equals: the one the line just filed.
@@ -145,7 +153,7 @@ export async function replyToLine(text: string, ref: LineRef & { pair?: string }
   }
   let how: Resolution | null = readResolution(text)
   let by = "code"
-  if (!how && gate && !NOT_DONE.test(text)) {
+  if (!how && gate && !NOT_DONE.test(text) && text.trim().length <= GATE_MAX && !LIST_OPEN.test(text)) {
     const asked = await gate(text, name).catch(() => null)
     if (asked === "done" || asked === "dropped") {
       how = asked

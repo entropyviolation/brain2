@@ -27,7 +27,7 @@ import { looksLikeFlightConfirmation } from "@/lib/flight-bimby/extract"
 import { mediaAnswer } from "./apply-media"
 import { applyTextMirror } from "./apply-text-mirror"
 import { applyTripPrep } from "./apply-trip-prep"
-import { answerTell, applyTell, type TellPending, type TellReply } from "./apply-tell"
+import { answerTell, applyTell, setSaidInChat, type TellPending, type TellReply } from "./apply-tell"
 import {
   aboutFacts,
   answerFact,
@@ -69,6 +69,7 @@ import { escalate } from "@/lib/bim-flow/crew"
 import { tryTimer } from "@/lib/timer-bimby/run"
 import { tryListShow, visibleTasks, type ListShow } from "@/lib/list-show-bimby/run"
 import { tryItemShow } from "@/lib/item-show-bimby/run"
+import { noteItem, tryItemAttrs } from "@/lib/item-show-bimby/attrs"
 import { tryWants } from "@/lib/wants-bimby/run"
 import { readWantsAsk } from "@/lib/wants-bimby/parse"
 import { asksAbout, describeShow } from "@/lib/list-show-bimby/about"
@@ -135,7 +136,7 @@ import { makeLoggedRowsSecret, wholeSecret } from "./make-secret"
 import { noteChatGone, noteLinesGone, type KeptConvo } from "@/lib/bim-chat-sync/store"
 import type { CardRef } from "@/lib/report-bimby/reply-target"
 import { splitAside } from "@/lib/bim-flow/web-lane"
-import { answerSelf } from "./bim-self"
+import { answerSelf, asksAttributeDemo, ATTRIBUTE_DEMO_REPLY } from "./bim-self"
 import { answerClock, clockRows } from "@/lib/clock-math"
 import { useEventStore } from "@/lib/event-store"
 import { tryCoach, tryRemind } from "@/lib/coach-bimby/apply"
@@ -169,8 +170,11 @@ export const BIM_CHAT_SOURCE: IngestSource = { channel: "simulate", chatId: BIM_
 const TRANSCRIPT_KEY = "bimchat-transcript"
 /** Lines kept per chat on the device. The hub keeps every line (`lib/bim-chat-sync/`). */
 export const TRANSCRIPT_CAP = 400
-/** Past conversations kept on the device, newest first. The open one is not counted. Archived chats sit past the cap. The hub keeps all. */
-export const CONVO_CAP = 30
+/**
+ * Past conversations kept on the device, newest first. The open one is not counted. Archived chats sit past the cap. The hub keeps all.
+ * 200, up from 30 on 2026-12-02: at 30 the chats list stopped growing and looked like chats were not saved. A chat is about 9 KB.
+ */
+export const CONVO_CAP = 200
 
 /** Clarify kinds that are the ladder failing to read a line, not a name to pick or a ritual in progress. */
 const RESCUABLE = new Set<string>(["start", "mood", "location"])
@@ -1547,14 +1551,19 @@ const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
   },
   "item-show": ({ text }) => {
     const shown = tryItemShow(text)
+    if (shown?.openItemId) noteItem(shown.openItemId)
     return shown
       ? bimLine(shown.text, {
           route: shown.route,
           kind: "tell",
-          listShow: shown.show,
+          ...(shown.show ? { listShow: shown.show } : {}),
           ...(shown.openItemId ? { openItemId: shown.openItemId } : {}),
         })
       : null
+  },
+  "item-attrs": ({ text, opts }) => {
+    const said = tryItemAttrs(text, opts.lastBim)
+    return said ? bimLine(said.text, { route: said.route, kind: "tell", listShow: said.show }) : null
   },
   wants: async ({ text, opts }) => {
     // LLM on: the model guesses prices for "big" and "cheap" asks; LLM off, sizes are read from the names.
@@ -1656,7 +1665,13 @@ const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
     const said = (await tryDayLog(text, now, { llm: !!opts.llm })) ?? (await tryWeekLog(text, now, { llm: !!opts.llm }))
     return said ? bimLine(said.text, { route: said.route, kind: "tell" }) : null
   },
-  self: ({ text, opts }) => {
+  self: async ({ text, opts }) => {
+    if (asksAttributeDemo(text)) {
+      const { ensureAttributeDemo } = await import("@/lib/attribute-demo")
+      const id = await ensureAttributeDemo()
+      noteItem(id)
+      return bimLine(ATTRIBUTE_DEMO_REPLY, { route: "SELF · attribute demo · code", kind: "tell", openItemId: id })
+    }
     const said = answerSelf(text, { llm: !!opts.llm })
     return said ? bimLine(said.text, { route: said.route, kind: "tell", evidence: said.evidence }) : null
   },
@@ -2014,7 +2029,7 @@ function forgetConvo(id: string, running: boolean): void {
   if ((memoryOwner ?? useBimChatStore.getState().openId) === id && !running) forgetBetweenTurns()
 }
 
-/** The open conversation, as a past entry. Empty ones are not kept. Archived chats stay, past the 30-chat cap. */
+/** The open conversation, as a past entry. Empty ones are not kept. Archived chats stay, past the chat cap. */
 function shelve(s: BimChatState): BimConvo[] {
   const archived = s.past.filter((c) => c.archived && c.id !== s.openId)
   const live = s.past.filter((c) => !c.archived && c.id !== s.openId)
@@ -2354,3 +2369,5 @@ const pageStore = globalThis as { __brain2BimChatStore?: ReturnType<typeof makeB
 const reloaded = !!pageStore.__brain2BimChatStore
 export const useBimChatStore = (pageStore.__brain2BimChatStore ??= makeBimChatStore())
 if (reloaded) useBimChatStore.setState(bimChatActions(useBimChatStore.setState, useBimChatStore.getState))
+// "When does …?" reads what you said earlier in the open chat (`apply-tell.ts` `findSaidDate`).
+setSaidInChat(() => useBimChatStore.getState().lines.filter((l) => l.who === "you").map((l) => ({ text: l.text, at: l.at })))

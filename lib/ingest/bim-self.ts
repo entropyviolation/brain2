@@ -230,3 +230,20 @@ export function answerSelf(text: string, opts: { llm: boolean }): SelfAnswer | n
   if (!picked.length) return { text: `I can't tell which part you mean. ${OVERVIEW}`, route: "SELF · overview · code", evidence }
   return { text: picked.map((t) => t.say(opts.llm)).join("\n\n"), route: `SELF · ${picked.map((t) => t.id).join(", ")} · code`, evidence }
 }
+
+/**
+ * "do i have a demo item that displays all the different possible attributes?" asks for the Attribute Demo item
+ * (`lib/attribute-demo.ts`). On 2026-12-02 the leading "do" filed it as a Next Action instead. True when the line
+ * asks for a demo / example / sample item (or list) that shows every attribute, field or type.
+ */
+export function asksAttributeDemo(text: string): boolean {
+  const t = text.trim()
+  if (t.length > 200 || t.includes("\n")) return false
+  const demo = /\b(?:demo|example|sample|test|showcase)\b/i.test(t)
+  const every = /\b(?:all|every|each)\b[\w\s-]{0,30}\b(?:attributes?|fields?|properties|types?)\b/i.test(t)
+  const asks = /\?\s*$/.test(t) || /^(?:do|is|are|can|could|where|show|open|pull up|is there|i want|i need)\b/i.test(t)
+  return demo && every && asks
+}
+
+export const ATTRIBUTE_DEMO_REPLY =
+  "Yes: the Attribute Demo item, “Cybernetics (attribute demo)” on the Attribute Demo list. It has one attribute of every type filled in (text, number, goal, formula, yes/no, selections, color, dates and times, images, files, item and list links), plus notes and resources. Opening it now. For every card BIM can draw in chat, say “demo cards”."

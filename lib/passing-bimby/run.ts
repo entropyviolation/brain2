@@ -67,3 +67,21 @@ export function passingForDay(lines: { text: string; at: string }[], date: strin
   }
   return out
 }
+
+/**
+ * The last mood said in passing on `date`, from that day's notes, with its clock: "hopeful", "8:22 PM". For
+ * `status` and `today` when no Mood pen is on: on 2026-12-02 BIM said "Noted on today's Tracking: hopeful" and
+ * `status` an hour later read "Mood: —".
+ */
+export function lastPassingMood(date: string, note: string = getDayNote(date)): { mood: string; at: string } | null {
+  let at = ""
+  let found: { mood: string; at: string } | null = null
+  for (const raw of note.split("\n")) {
+    const line = raw.trim()
+    const head = line.startsWith(PASSING_HEAD) ? /at (.+?):$/.exec(line) : null
+    if (head) at = head[1]!
+    const mood = /^- mood: (.+?) \("/.exec(line)
+    if (mood) found = { mood: mood[1]!, at }
+  }
+  return found
+}

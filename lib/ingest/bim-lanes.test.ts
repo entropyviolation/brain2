@@ -112,6 +112,7 @@ describe("CHAT_LANES", () => {
       "wants",
       "list-show",
       "item-show",
+      "item-attrs",
       "kitchen",
       "list-build",
       "brain2-idea",

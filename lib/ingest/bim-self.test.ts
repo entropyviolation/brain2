@@ -70,3 +70,28 @@ describe("Self BIMBY: questions about what BIM can do", () => {
     })
   })
 })
+
+describe("Self BIMBY: the Attribute Demo item", () => {
+  beforeEach(() => resetAllStores())
+  const LINE = "do i have a demo item or something that displays all the different possible attributes?"
+
+  it("is not the do: verb", async () => {
+    const { parseMessage, looksLikeVerb } = await import("./parse-message")
+    expect(looksLikeVerb(LINE)).toBe(false)
+    expect(parseMessage("do call dentist").kind).toBe("do")
+    expect(parseMessage("do: is it open?").kind).toBe("do")
+    expect(parseMessage("do my taxes").kind).toBe("do")
+  })
+
+  it("answers and opens the demo item instead of filing a Next Action", async () => {
+    const { ATTRIBUTE_DEMO_ITEM_ID } = await import("@/lib/attribute-demo")
+    const last = await sendToBim(LINE, new Date(), { llm: false })
+    expect(last.route).toBe("SELF · attribute demo · code")
+    expect(last.openItemId).toBe(ATTRIBUTE_DEMO_ITEM_ID)
+    expect(last.text).not.toMatch(/Next actions/)
+    // 2026-12-02: "pull it up" right after was logged as a line.
+    const again = await sendToBim("pull it up", new Date(), { llm: false })
+    expect(again.route).toBe("ITEM · open it · code")
+    expect(again.openItemId).toBe(ATTRIBUTE_DEMO_ITEM_ID)
+  })
+})

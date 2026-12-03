@@ -5,6 +5,7 @@
  * resolve pens. Inbox dumps newest capture first. Telegram chunking happens
  * at send time, not here.
  */
+import { lastPassingMood } from "@/lib/passing-bimby/run"
 import { secretsShown } from "@/lib/secrets-store"
 import { formatLocalDateKey, toLocalCalendarDate } from "@/lib/date-utils"
 import { isFolderAllItemsCategoryId } from "@/lib/folder-all-items"
@@ -624,7 +625,8 @@ function formatToday(now: Date): string {
 function formatStatus(now: Date): string {
   const loc = penAt(now, "location")
   const act = penAt(now, "activity")
-  const mood = penAt(now, "mood")
+  const said = lastPassingMood(formatLocalDateKey(now))
+  const mood = penAt(now, "mood") ?? (said ? `${said.mood} (said ${said.at})` : null)
   const session = useWorkSessionStore.getState().session
   const night = useSleepStore.getState().getNight(formatLocalDateKey(now))
   const lines = [

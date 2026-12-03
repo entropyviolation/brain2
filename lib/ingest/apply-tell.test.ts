@@ -6,7 +6,7 @@ import { taskScheduledOnDay } from "@/lib/date-utils"
 import { useTaskStore } from "@/lib/task-store"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import type { Task } from "@/lib/types"
-import { openTellQuestion, sendToBim } from "./bim-chat"
+import { openTellQuestion, sendToBim, useBimChatStore } from "./bim-chat"
 
 const NOW = new Date(2026, 9, 30, 12, 0)
 
@@ -30,6 +30,7 @@ describe("BIM Chat: told facts, questions, commands", () => {
     resetAllStores()
     useEventStore.setState({ events: [] })
     useHomeDaysUntilStore.setState({ items: [] })
+    useBimChatStore.setState({ lines: [] } as never)
     useTaskStore.setState({
       tasks: [
         task({ id: "p-marilyn", title: "Marilyn", type: "person" }),
@@ -149,6 +150,23 @@ describe("BIM Chat: told facts, questions, commands", () => {
     expect(line.status).toBe("ok")
     expect(line.text).toContain("November 3 (4 days away)")
     expect(line.text).toContain("Hit weekly cursor limit")
+  })
+
+  it("answers 'when does …' from a line you said earlier in this chat", async () => {
+    useBimChatStore.setState({
+      lines: [{ id: "y1", at: new Date(2026, 9, 30, 11, 50).toISOString(), who: "you", text: "Hit weekly cursor limit btw blocked until Nov 3rd" }],
+    } as never)
+    const line = await sendToBim("When does my cursor limit reset?", NOW)
+    expect(line.status).toBe("ok")
+    expect(line.text).toContain("November 3 (4 days away)")
+  })
+
+  it("a new question under 'Do you know when?' is not taken as the date", async () => {
+    const asked = await sendToBim("When does my cursor limit reset?", NOW)
+    expect(asked.status).toBe("needs_clarify")
+    const next = await sendToBim("What have we talked about today?", NOW)
+    expect(next.text).not.toMatch(/^Planned:/)
+    expect(useEventStore.getState().events).toHaveLength(0)
   })
 
   it("an unknown date asks in the second person", async () => {

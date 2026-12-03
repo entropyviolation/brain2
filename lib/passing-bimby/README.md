@@ -56,6 +56,8 @@ _2026-12-01, later:_ a told day ("at least from 1:20ish… then after the meetin
 
 Rules only. A length needs a number word or "few / couple / several" next to hours or minutes. A sentence that only names a thing done ("got ice cream") with no length, no "spent" and no "been …ing" is not read. Moods are a fixed word list. Checked in the live chat (dev, browser) on 2026-11-24: the note showed in Tracking's Day summary. That run found one bug: after "spent … this morning," the activity took the next clause too ("building playlists , feeling so tired"). A "spent" activity now stops at the first comma; the line is a test.
 
+_2026-12-02:_ `lastPassingMood(date)` reads the last `mood:` note of the day with its clock. `status` shows it ("Mood: hopeful (said 8:22 PM)") when no Mood pen is on; before, BIM said "Noted on today's Tracking: hopeful" and `status` then read "Mood: —".
+
 **Planned:** the Tracking BIMBY reads `passingForDay` and proposes blocks from it ("about 3 h this morning" against Spotify use). The Day Log BIMBY reads it. Events go on the day's Plan.
 
 Test: `npx vitest run lib/passing-bimby`

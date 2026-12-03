@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import { getDayNote, resetDayNotesPersist } from "@/lib/day-notes-persist"
-import { notePassing, passingForDay } from "./run"
+import { lastPassingMood, notePassing, passingForDay } from "./run"
 
 const NOW = new Date(2026, 10, 24, 9, 25)
 
@@ -29,5 +29,19 @@ describe("passingForDay", () => {
       { text: "feeling tired", at: new Date(2026, 10, 23, 22, 0).toISOString() },
     ]
     expect(passingForDay(lines, "2026-11-24").map((n) => n.what)).toEqual(["cleaning"])
+  })
+})
+
+describe("lastPassingMood", () => {
+  it("reads the last mood said in passing, with its clock", () => {
+    const note = [
+      'Said in passing at 8:22 PM:',
+      '- mood: hopeful ("I am feeling really hopeful now")',
+      '',
+      'Said in passing at 9:40 PM:',
+      '- activity: reading ("reading a book")',
+    ].join("\n")
+    expect(lastPassingMood("2026-11-24", note)).toEqual({ mood: "hopeful", at: "8:22 PM" })
+    expect(lastPassingMood("2026-11-24", "no notes")).toBeNull()
   })
 })

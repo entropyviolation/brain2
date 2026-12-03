@@ -359,6 +359,8 @@ function matchAlias(line: string, alias: string): { rest: string } | null {
   }
   const ch = after[0]
   const colon = ch === ":" || ch === "："
+  // "do i have a demo item …?" / "where is …?" asks BIM; it is not the `do` or `where` verb. A colon still is.
+  if (!colon && QUESTION_LEAD.test(alias) && (looksLikeQuestion(line) || /^do\s+(?:i|you|u|we)\b/i.test(line))) return null
   if (colonOnly || bareOrColon) {
     if (!colon) return null
     return { rest: after.replace(/^[:：]\s*/, "").trim() }

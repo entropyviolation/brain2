@@ -12,18 +12,22 @@ import { useItemTypeStore } from "@/lib/item-type-store"
 import { useTaskStore } from "@/lib/task-store"
 import type { ListShow } from "@/lib/list-show-bimby/run"
 import type { ItemTypeDefinition, Task } from "@/lib/types"
+import { notedItem } from "./attrs"
 import { readItemAsk } from "./read"
 
 export interface ItemShowReply {
   text: string
   route: string
-  show: ListShow
+  /** The item card. None on a miss: an empty card with To Do keys said the item was a to-do. */
+  show?: ListShow
   openItemId?: string
 }
 
 export interface ItemShowDeps {
   tasks: () => readonly Task[]
   types: () => readonly ItemTypeDefinition[]
+  /** The item BIM last opened or named, for "pull it up". */
+  last?: () => string | null
 }
 
 function liveTasks(): Task[] {
@@ -33,9 +37,31 @@ function liveTasks(): Task[] {
 const storeDeps: ItemShowDeps = {
   tasks: liveTasks,
   types: () => useItemTypeStore.getState().types,
+  last: notedItem,
+}
+
+/** "pull it up", "open it again", "show me that one": the item BIM just named. 2026-12-02: this was logged as a line. */
+const OPEN_IT =
+  /^(?:(?:ok(?:ay)?|yes|yeah|please|can you|could you)[,\s]+)*(?:pull|bring|open|show)(?:\s+me)?\s+(?:it|that|this|that one|this one|the item)(?:\s+(?:back\s+)?up)?(?:\s+(?:again|please|for me|now))*\s*[.!?]*$/i
+
+export function asksOpenIt(text: string): boolean {
+  return OPEN_IT.test(text.trim())
 }
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
+
+/** Lowercase words, plural "s" dropped. "Cybernetics (attribute demo)" → cybernetic, attribute, demo. */
+function words(s: string): string[] {
+  return (s.toLowerCase().match(/[a-z0-9]+/g) ?? []).map((w) => (w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w))
+}
+
+/** Every word of the name is a word of the title, in any order: "cybernetics demo" finds "Cybernetics (attribute demo)". */
+function allWordsIn(title: string, name: string): boolean {
+  const want = words(name)
+  if (!want.length) return false
+  const have = new Set(words(title))
+  return want.every((w) => have.has(w))
+}
 
 function typeLabel(typeId: string, types: readonly ItemTypeDefinition[]): string {
   const t = types.find((row) => row.id === typeId)
@@ -49,6 +75,7 @@ function scoreItem(task: Task, name: string, typeId: string | undefined): number
   if (same(title, name)) n += 100
   else if (title.toLowerCase().startsWith(name.toLowerCase()) && name.length >= 3) n += 70
   else if (new RegExp(`(?:^|\\s)${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:\\s|$)`, "i").test(title)) n += 50
+  else if (allWordsIn(title, name)) n += 40
   else return 0
   if (typeId && task.type === typeId) n += 25
   return n
@@ -69,6 +96,13 @@ function findHits(names: string[], typeId: string | undefined, tasks: readonly T
 
 /** The lane body. Null leaves the line for the next lane. */
 export function tryItemShow(text: string, deps: ItemShowDeps = storeDeps): ItemShowReply | null {
+  if (asksOpenIt(text)) {
+    const id = deps.last?.()
+    const item = id ? deps.tasks().find((t) => t.id === id) : undefined
+    if (!item) return null
+    const title = itemTitle(item)
+    return { text: `Opening ${title}.`, route: "ITEM · open it · code", show: { title, itemIds: [item.id] }, openItemId: item.id }
+  }
   const ask = readItemAsk(text)
   if (!ask) return null
   const tasks = deps.tasks()
@@ -82,7 +116,6 @@ export function tryItemShow(text: string, deps: ItemShowDeps = storeDeps): ItemS
     return {
       text: `I don't have ${ask.typeId ? `a ${kind} ` : "an item "}called ${name}. If it is under another name, say that name.`,
       route: "ITEM · miss · code",
-      show: { title: name, itemIds: [] },
     }
   }
 

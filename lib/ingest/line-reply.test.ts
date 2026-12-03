@@ -66,6 +66,24 @@ describe("replyToLine", () => {
     expect(out?.route).toBe("REPLY · to-do done · model")
   })
 
+  it("never takes a Tracking log's mirror item for a to-do", async () => {
+    const line = "More app work *fix the rim on the friend *redesign the docs tab"
+    // Shaped like a real item, under the id `mirrorTrackingEntry` gives it.
+    applyTodoToday(line, NOW)
+    const made = useTaskStore.getState().tasks[0]!
+    useTaskStore.setState({ tasks: [{ ...made, id: "tracking-entry-te-1" }] })
+    const ref = { id: "d", who: "bim" as const, text: `Logged: ${line} · 9:36 PM` }
+    expect(await replyToLine("^*fix the rituals *improve the phone chat colors", ref, LATER, async () => "dropped")).toBeNull()
+    expect(useTaskStore.getState().tasks.find((t) => t.id === "tracking-entry-te-1")?.hiddenFromTodo).toBeFalsy()
+  })
+
+  it("does not ask the gate about a long or list-shaped reply", async () => {
+    applyTodoToday("find another usb-c to usb-c", NOW)
+    const ref = { id: "a", who: "you" as const, text: "need to find another usb-c to usb-c" }
+    expect(await replyToLine("*also a usb-a one *and a wall plug", ref, LATER, async () => "dropped")).toBeNull()
+    expect(task().hiddenFromTodo).toBeFalsy()
+  })
+
   it("passes when the quoted line made no to-do", async () => {
     expect(await replyToLine("found one", { id: "c", who: "bim", text: "How are you feeling right now?" }, LATER)).toBeNull()
   })

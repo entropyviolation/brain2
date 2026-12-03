@@ -200,6 +200,36 @@ function findLoggedDate(phrase: string, now: Date): { iso: string; title: string
   return best ? { iso: best.iso, title: best.title, loggedOn: best.loggedOn } : null
 }
 
+/**
+ * Your own lines in the open chat, oldest first. `bim-chat.ts` binds it (the store lives there). A fact said a
+ * minute ago ("blocked until Dec 6th") answers "when does …?" even when no Tracking row holds it on this device:
+ * on 2026-12-02 the iPhone asked twice and got "I don't have a date" both times.
+ */
+let saidInChat: () => { text: string; at: string }[] = () => []
+export function setSaidInChat(read: () => { text: string; at: string }[]): void {
+  saidInChat = read
+}
+
+/** The newest line you said in this chat that shares the question's words and names a day. */
+function findSaidDate(phrase: string, now: Date): { iso: string; title: string; loggedOn: string } | null {
+  const want = askWords(titleFromPhrase(phrase))
+  if (want.length === 0) return null
+  const need = want.length === 1 ? 1 : Math.max(2, Math.ceil(want.length / 2))
+  const lines = saidInChat()
+  for (let i = lines.length - 1; i >= 0; i -= 1) {
+    const { text, at } = lines[i]!
+    if (/\?\s*$/.test(text)) continue
+    const said = new Date(at)
+    if (Number.isNaN(said.getTime()) || said > now) continue
+    const have = askWords(text)
+    const hits = want.filter((w) => have.some((h) => h === w || (w.length >= 4 && (h.startsWith(w) || w.startsWith(h))))).length
+    if (hits < need) continue
+    const day = findDay(text, said, "future")
+    if (day) return { iso: day.iso, title: text, loggedOn: isoOf(said) }
+  }
+  return null
+}
+
 /** "my cursor limit reset" → "your cursor limit reset", for a reply. */
 function toYou(text: string): string {
   return text.replace(/\bmy\b/gi, "your").replace(/\bi\b/g, "you")
@@ -390,10 +420,10 @@ export function applyTell(tell: Tell, now: Date, pick: Picked = {}): TellReply |
         const iso = isoOf(toLocalCalendarDate(event.date))
         return say(`${event.title}: ${dayLabel(iso, now)} (${relative(iso, now)}).`, `Event ${event.title}`)
       }
-      const logged = findLoggedDate(tell.phrase, now)
+      const logged = findLoggedDate(tell.phrase, now) ?? findSaidDate(tell.phrase, now)
       if (logged) {
         return say(
-          `${dayLabel(logged.iso, now)} (${relative(logged.iso, now)}). You logged on ${dayLabel(logged.loggedOn, now)}: "${logged.title}"`,
+          `${dayLabel(logged.iso, now)} (${relative(logged.iso, now)}). You said on ${dayLabel(logged.loggedOn, now)}: "${logged.title}"`,
           `Date from log: ${logged.title}`,
         )
       }
@@ -424,9 +454,15 @@ export function applyTell(tell: Tell, now: Date, pick: Picked = {}): TellReply |
   }
 }
 
+/** A line that asks something of its own. "When" is left out: "when I get paid" can be the answer. */
+const NEW_QUESTION = /^(?:what|what's|whats|who|whom|why|how|where|which|can|could|would|should|do|does|did|is|are|was|were|will|tell me|show me)\b/i
+
 /** The line after a question. Null means it did not answer, so the caller drops the question and runs the line normally. */
 export function answerTell(pending: TellPending, text: string, now: Date): TellReply | null {
   const raw = text.trim()
+  // A new question is not the answer. On 2026-12-02 "What have we talked about today?" under "Do you know when?"
+  // was read as the day and planned "My cursor limit reset" for today.
+  if (NEW_QUESTION.test(raw)) return null
   if (pending.kind === "which") {
     const n = Number(raw)
     const byNumber = Number.isInteger(n) ? pending.options[n - 1] : undefined

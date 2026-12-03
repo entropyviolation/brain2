@@ -36,7 +36,7 @@ describe("tryItemShow", () => {
   it("opens the computer project when the line names it that way", () => {
     const r = tryItemShow(LINE, deps)!
     expect(r.openItemId).toBe("b2")
-    expect(r.show.itemIds).toEqual(["b2"])
+    expect(r.show?.itemIds).toEqual(["b2"])
     expect(r.route).toBe("ITEM · open · code")
     expect(r.text).toMatch(/Brain2/)
   })
@@ -44,6 +44,14 @@ describe("tryItemShow", () => {
     const r = tryItemShow("pull up the item card for Brain2", { tasks: () => [task("ada", "Ada Lovelace")], types: () => [] })!
     expect(r.openItemId).toBeUndefined()
     expect(r.route).toBe("ITEM · miss · code")
+    // 2026-12-02: a miss drew an empty card with Done and "Open in To Do". No card now.
+    expect(r.show).toBeUndefined()
+  })
+  it("finds an item by its words in any order: 'the cybernetics demo item'", () => {
+    const demo = task("demo-1", "Cybernetics (attribute demo)", { type: "book" })
+    const r = tryItemShow("pull up the cybernetics demo item", { tasks: () => [demo, task("ada", "Ada Lovelace")], types: () => [] })!
+    expect(r.openItemId).toBe("demo-1")
+    expect(r.route).toBe("ITEM · open · code")
   })
   it("does not take a loose open that names no item", () => {
     expect(tryItemShow("open the fridge", deps)).toBeNull()

@@ -81,6 +81,9 @@ export function readPeriod(text: string, now: Date): ShowPeriod | null {
     const name = MONTHS[named]!
     return monthOf(new Date(year, named, 1), name[0]!.toUpperCase() + name.slice(1))
   }
+  // "What is my to do list?" names no window: it means today's To Do. On 2026-12-02 it went to the Ask, which
+  // read message rows and answered with a cooking list.
+  if (/\b(?:my|the)\s+(?:to[\s-]?dos?|todos?)(?:\s+list)?\b/.test(t)) return day(0, "today")
   return null
 }
 

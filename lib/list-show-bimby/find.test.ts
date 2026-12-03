@@ -60,6 +60,10 @@ describe("readPeriod", () => {
     expect(readPeriod("my to dos tomorrow", now)).toMatchObject({ kind: "day", date: "2026-12-02" })
     expect(readPeriod("to do in march", now)).toMatchObject({ kind: "month", date: "2027-03-01" })
     expect(readPeriod("what books do i own", now)).toBeNull()
+    // No window named: today's To Do.
+    expect(readPeriod("What is my to do list", now)).toMatchObject({ kind: "day", label: "today" })
+    expect(readPeriod("show me my todos", now)).toMatchObject({ kind: "day", label: "today" })
+    expect(readPeriod("i have to do laundry", now)).toBeNull()
   })
 })
 
