@@ -15,6 +15,7 @@
  * Uses Node's built-in `node:sqlite` (no native dependency for Electron).
  */
 import { createRequire } from "node:module"
+import { tidySqlite } from "./sqlite-tidy.mjs"
 import { randomUUID } from "node:crypto"
 
 const { describeVault } = createRequire(import.meta.url)("../lib/row-vault.js")
@@ -56,6 +57,7 @@ export function openRowStore(file) {
   `)
   // The epoch names this database. A client holding a cursor from another one starts over.
   db.prepare("INSERT OR IGNORE INTO meta (key, value) VALUES ('epoch', ?)").run(randomUUID())
+  tidySqlite(db)
   const epoch = db.prepare("SELECT value FROM meta WHERE key = 'epoch'").get().value
   return { db, cache: new Map(), lastBlob: null, epoch, head: null }
 }

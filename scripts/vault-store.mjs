@@ -20,6 +20,7 @@
  */
 import { createHash } from "node:crypto"
 import { createRequire } from "node:module"
+import { tidySqlite } from "./sqlite-tidy.mjs"
 
 // Through `require`, not `import`: the hub is loaded by jiti, which rewrites `node:sqlite` to `sqlite`.
 const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite")
@@ -48,6 +49,7 @@ export function openVaultStore(file) {
     );
     CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   `)
+  tidySqlite(db)
   return { db, owner: DEFAULT_OWNER }
 }
 

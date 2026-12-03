@@ -492,12 +492,15 @@ export function staleAgainstLocalVault(name: string, value: string, local: strin
   return next != null && prev != null && next < prev
 }
 
-function postHub(name: string, value: string) {
+function postHub(name: string, value: string, knownCount: number | null = null) {
   // Chrome and a rich Electron profile both POST. Seed-sized Electron
   // snapshots still skip so an empty desktop shell cannot wipe the hub.
   if (!hubEnabled()) return
   if (isElectronRenderer() && !isPlanTextStorageKey(name)) {
-    const count = vaultRecordCount(name, value)
+    // `knownCount` is a lower bound from setItem (a union only adds rows), so
+    // only a count above the seed size can skip the 8 MB re-parse.
+    const count =
+      knownCount != null && knownCount > PERSIST_SEED_MAX_RECORDS ? knownCount : vaultRecordCount(name, value)
     if (count != null && count <= PERSIST_SEED_MAX_RECORDS) return
   }
   if (!value) return
@@ -511,15 +514,7 @@ function postHub(name: string, value: string) {
         // Re-read at send time: another window may have saved a richer vault
         // while this POST waited. Its own POST carries the full copy.
         if (staleAgainstLocalVault(name, value, readLocalItem(name))) return
-        void fetch("/api/persist", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            name: key,
-            value,
-            source: isElectronRenderer() ? "electron" : "chrome",
-          }),
-        })
+        void postHubValue(key, value, isElectronRenderer() ? "electron" : "chrome")
           .then((r) => (r.ok ? r.json() : null))
           .then((body) => {
             if (hubRefusedSave(body)) void pullHubIntoStores([name]).catch(() => [])
@@ -528,6 +523,44 @@ function postHub(name: string, value: string) {
       }, 250),
     )
   }
+}
+
+/** Set once a hub answers a raw save with 400 (an older hub build): use the JSON body from then on. */
+let hubRawPostRefused = false
+
+/**
+ * POST one vault to the hub. The value goes as the raw body with its name in
+ * `X-Brain2-Persist-Name`, so the 8 MB string is not escaped into a JSON
+ * envelope on the main thread (about 40–60 ms per task / time grid save).
+ * A hub that predates the raw form answers 400, and the JSON body is sent.
+ */
+export async function postHubValue(key: string, value: string, source: string): Promise<Response> {
+  const jsonPost = () =>
+    fetch("/api/persist", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: key, value, source }),
+    })
+  if (hubRawPostRefused) return jsonPost()
+  let res: Response
+  try {
+    res = await fetch("/api/persist", {
+      method: "POST",
+      headers: {
+        "Content-Type": "text/plain;charset=UTF-8",
+        "X-Brain2-Persist-Name": encodeURIComponent(key),
+        "X-Brain2-Persist-Source": source,
+      },
+      body: value,
+    })
+  } catch {
+    // A hub whose CORS list lacks the new headers fails the preflight.
+    hubRawPostRefused = true
+    return jsonPost()
+  }
+  if (res.status !== 400) return res
+  hubRawPostRefused = true
+  return jsonPost()
 }
 
 /** Mirrors `persistAliases` in `scripts/persist-api.mjs`: the keys one hub POST writes. */
@@ -655,8 +688,23 @@ export function cogsStateStorage(): StateStorage {
           }
           return previousObj
         }
-        if (parsedGuards && value) valueObj = parseRoot(value)
-        if (previous && value) {
+        // The live store already knows its record count (`countHints`). When
+        // it shows this write as the next step of our own last write, the
+        // 8 MB task / time grid blob is never parsed again here.
+        const hint = countHints.get(name)
+        countHints.delete(name)
+        const cachedWrite = lastWritten.get(name)
+        const skipByHint =
+          parsedGuards &&
+          hint != null &&
+          SKIP_UNION_IDS.has(vaultKind(name)) &&
+          cachedWrite != null &&
+          cachedWrite.str === previous &&
+          hint >= cachedWrite.count
+        if (parsedGuards && value && !skipByHint) valueObj = parseRoot(value)
+        if (skipByHint) {
+          // Same outcome as the `unchanged` branch below, without the parse.
+        } else if (previous && value) {
           if (!parsedGuards) {
             // Plan-text vaults union as strings; everything else returns null.
             const united = unionPersistSnapshots(value, previous, name)
@@ -700,7 +748,7 @@ export function cogsStateStorage(): StateStorage {
           const kept = overlayIngestAllowlistParsed(value, previous, valueObj, readPreviousObj(), name)
           if (typeof kept === "string") value = kept
         }
-        if (parsedGuards) stampAppearancePinsParsed(valueObj, name)
+        if (parsedGuards && valueObj) stampAppearancePinsParsed(valueObj, name)
         const phone = isPhoneWebStorage()
         if (phone) {
           const slim = slimPhonePersistValue(name, value)
@@ -729,13 +777,15 @@ export function cogsStateStorage(): StateStorage {
             writeAliasedLocal(name, value)
           }
         }
+        let knownCount: number | null = null
         if (parsedGuards && SKIP_UNION_IDS.has(vaultKind(name))) {
-          const count = vaultRecordCountRoot(name, valueObj)
+          const count = skipByHint ? hint : vaultRecordCountRoot(name, valueObj)
           if (count != null) lastWritten.set(name, { str: value, count })
           else lastWritten.delete(name)
+          knownCount = count ?? null
         }
         recordPersistSuccess(name)
-        if (!phone) postHub(name, value)
+        if (!phone) postHub(name, value, knownCount)
       } catch (error) {
         lastWritten.delete(name)
         recordPersistFailure(error, name)
@@ -780,10 +830,26 @@ function flushPersistWrites() {
   for (const job of jobs) job()
 }
 
+/**
+ * A save of the task vault or the time grid costs a few hundred ms on the
+ * main thread (8 MB stringify, localStorage write, hub POST body). At 48 ms,
+ * each short pause while typing or dragging paid that cost, which read as the
+ * screen freezing. While one of those is queued, wait for a longer quiet gap.
+ */
+const BIG_VAULT_FLUSH_MS = 600
+const PERSIST_FLUSH_MS = 48
+
+/** Record counts taken from the live store object, read once by the next `setItem` of that key. */
+const countHints = new Map<string, number>()
+
 function schedulePersistWrite(name: string, run: () => void) {
   pendingPersistWrites.set(name, run)
   if (persistFlushTimer) clearTimeout(persistFlushTimer)
-  persistFlushTimer = setTimeout(flushPersistWrites, 48)
+  let wait = PERSIST_FLUSH_MS
+  for (const key of pendingPersistWrites.keys()) {
+    if (SKIP_UNION_IDS.has(vaultKind(key))) wait = BIG_VAULT_FLUSH_MS
+  }
+  persistFlushTimer = setTimeout(flushPersistWrites, wait)
 }
 
 if (typeof window !== "undefined") {
@@ -809,6 +875,11 @@ export function createCogsJSONStorage<S>(options?: JsonStorageOptions): PersistS
     setItem: (name, value) => {
       const run = () => {
         try {
+          if (SKIP_UNION_IDS.has(vaultKind(name))) {
+            const count = vaultRecordCountRoot(name, value)
+            if (typeof count === "number") countHints.set(name, count)
+            else countHints.delete(name)
+          }
           return inner.setItem(name, value)
         } catch (error) {
           recordPersistFailure(error, name)

@@ -74,7 +74,7 @@ describe("hub in sqlite mode", () => {
     expect(JSON.parse(diskItems(file)["brain2-notes"]).state.entries).toHaveLength(3)
     expect(exportJsonSync()).toBe(true)
     expect(JSON.parse(diskItems(file)["brain2-notes"]).state.entries).toHaveLength(5)
-    expect(diskItems(file)["cogs-notes"]).toBe(diskItems(file)["brain2-notes"])
+    expect(diskItems(file)["cogs-notes"]).toBeUndefined()
 
     // Restart with the file gone: the store is the truth.
     rmSync(file)

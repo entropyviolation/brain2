@@ -202,7 +202,18 @@ describe("hub in-memory copy (isolated tmp file)", () => {
     expect(readItems()["cogs-a"]).toBe("new")
   })
 
-  it("does not write per POST; debounces one atomic write that keeps both aliases", async () => {
+  it("rewrites an old twin file with one copy per vault, and reads still answer both names", async () => {
+    const file = setup({ items: { "brain2-a": "1", "cogs-a": "1", "cogs-only": "c" } })
+    upsertSharedPersistItem("brain2-b", "2", "t")
+    await flushSharedPersist()
+    expect(disk(file).items).toEqual({ "brain2-a": "1", "brain2-only": "c", "brain2-b": "2" })
+    const items = readItems()
+    expect(items["cogs-a"]).toBe("1")
+    expect(items["cogs-only"]).toBe("c")
+    expect(items["cogs-b"]).toBe("2")
+  })
+
+  it("does not write per POST; debounces one atomic write with one copy per vault", async () => {
     const file = setup({ items: { "brain2-a": "1", "cogs-a": "1" } })
     const before = statSync(file).mtimeMs
     upsertSharedPersistItem("cogs-a", "2", "t")
@@ -213,7 +224,7 @@ describe("hub in-memory copy (isolated tmp file)", () => {
     expect(readItems()["brain2-a"]).toBe("2") // memory is current, either alias
     await flushSharedPersist()
     const d = disk(file)
-    expect(d.items).toMatchObject({ "brain2-a": "2", "cogs-a": "2", "brain2-b": "4", "cogs-b": "4" })
+    expect(d.items).toEqual({ "brain2-a": "2", "brain2-b": "4" })
     expect(d.source).toBe("t")
     expect(readdirSync(path.dirname(file)).filter((n) => n.endsWith(".tmp"))).toEqual([])
   })
@@ -222,7 +233,8 @@ describe("hub in-memory copy (isolated tmp file)", () => {
     const file = setup(undefined, 20)
     upsertSharedPersistItem("brain2-x", "1")
     await new Promise((r) => setTimeout(r, 150))
-    expect(disk(file).items["cogs-x"]).toBe("1")
+    expect(disk(file).items["brain2-x"]).toBe("1")
+    expect(disk(file).items["cogs-x"]).toBeUndefined()
   })
 
   it("sync flush writes pending changes (exit path)", () => {
@@ -246,7 +258,7 @@ describe("hub in-memory copy (isolated tmp file)", () => {
     expect(upsertSharedPersistItem("friend-pic:1", "data:").skipped).toBe("friend-pic")
     upsertSharedPersistItem("brain2-y", "2")
     await flushSharedPersist()
-    expect(Object.keys(disk(file).items).sort()).toEqual(["brain2-x", "brain2-y", "cogs-x", "cogs-y"])
+    expect(Object.keys(disk(file).items).sort()).toEqual(["brain2-x", "brain2-y"])
   })
 
   it("merge keeps counts and skip tally", () => {
@@ -265,7 +277,8 @@ describe("hub in-memory copy (isolated tmp file)", () => {
     upsertSharedPersistItem("brain2-mine", "m")
     writeFileSync(file, JSON.stringify({ items: { "brain2-a": "1", "brain2-tg": "phone", "brain2-late": "L" }, source: "phone-hub" }) + "  ", "utf8")
     await flushSharedPersist()
-    expect(disk(file).items).toMatchObject({ "brain2-mine": "m", "brain2-late": "L", "cogs-late": "L", "brain2-tg": "phone" })
+    expect(disk(file).items).toMatchObject({ "brain2-mine": "m", "brain2-late": "L", "brain2-tg": "phone" })
+    expect(disk(file).items["cogs-late"]).toBeUndefined()
   })
 })
 
@@ -281,8 +294,8 @@ describe("hub flush ordering", () => {
       await p
       await new Promise((r) => setTimeout(r, 120))
       const items = JSON.parse(readFileSync(file, "utf8")).items
-      expect(items["cogs-b"]).toBe("2")
-      expect(items["cogs-a"]).toBe("1")
+      expect(items["brain2-b"]).toBe("2")
+      expect(items["brain2-a"]).toBe("1")
     } finally {
       _resetSharedPersistForTests()
       rmSync(dir, { recursive: true, force: true })
@@ -337,7 +350,8 @@ describe("persist HTTP canon and phone patch", () => {
     }
     const pathname = new URL(url, "http://127.0.0.1").pathname
     const pending = handlePersistApi(req, res, pathname)
-    const raw = jsonBody === undefined ? null : Buffer.from(JSON.stringify(jsonBody))
+    // A string body is sent as is (the raw desktop save); anything else as JSON.
+    const raw = jsonBody === undefined ? null : Buffer.from(typeof jsonBody === "string" ? jsonBody : JSON.stringify(jsonBody))
     process.nextTick(() => {
       if (raw) req.emit("data", raw)
       req.emit("end")
@@ -437,6 +451,28 @@ describe("persist HTTP canon and phone patch", () => {
     expect(web.status).toBe(403)
     expect(web.body).toBe("forbidden origin")
     expect(readFileSync(file, "utf8")).toBe(before)
+    expect(phonePatch.applyVaultPatch).not.toHaveBeenCalled()
+  })
+
+  it("takes a desktop save as a raw body named by header", async () => {
+    const file = setup({ updatedAt: "t0", source: "desk", items: { "brain2-task-storage": stored } })
+    const res = await persistHttp("POST", "/api/persist", patched, {
+      "x-brain2-persist-name": "brain2-task-storage",
+      "x-brain2-persist-source": "electron",
+    })
+    expect(res.status).toBe(200)
+    await flushSharedPersist()
+    const disk = JSON.parse(readFileSync(file, "utf8"))
+    expect(disk.items["brain2-task-storage"]).toBe(patched)
+  })
+
+  it("never treats a raw save as a phone write", async () => {
+    setup({ updatedAt: "t0", source: "desk", items: { "brain2-task-storage": stored } })
+    const res = await persistHttp("POST", "/api/persist", patched, {
+      "x-brain2-persist-name": "brain2-task-storage",
+      "x-brain2-persist-source": "phone",
+    })
+    expect(res.status).toBe(200)
     expect(phonePatch.applyVaultPatch).not.toHaveBeenCalled()
   })
 

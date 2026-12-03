@@ -21,7 +21,8 @@
  * keeps it instead of taking a larger historical hub map.
  * Canonical keys are `brain2-*`; `cogs-*` is a lossless alias.
  * `GET /api/persist?canon=1` sends one key per vault: the `cogs-*` twin is
- * omitted when `brain2-*` is present. The file still stores both.
+ * omitted when `brain2-*` is present. The file stores one copy per vault, under
+ * `brain2-*`; a normal GET still answers to both names.
  * A phone write is `POST { name, patch, source: "phone" }`. `applyVaultPatch`
  * folds that patch onto the stored blob; the result then takes the same merge
  * and recovery journal as a desktop POST. `POST { name, value, source: "phone" }`
@@ -103,13 +104,14 @@ const DEFAULT_FLUSH_MS = 1000
  * The hub vault lives in memory. The file is read once (and again only if another
  * process changed it), writes are debounced and atomic, and exit flushes.
  *
- * In memory each vault is stored once, under its `brain2-*` name (`items`). On
- * disk, and on a normal GET, both `brain2-*` and `cogs-*` are still emitted:
- * the Electron preload, `lib/persist-storage.ts` and the phone hub look keys up
- * by either name, and an old file with twin keys must keep loading. Reads expand
- * the one copy back to both names. `?canon=1` drops the `cogs-*` twin on the
- * wire only. If a twin pair ever disagrees on disk, the `brain2-*` copy wins,
- * as it already did for every merge.
+ * Each vault is stored once, under its `brain2-*` name, in memory (`items`)
+ * and on disk. The twin copy doubled the file (39 MB, 19 MB of it `cogs-*`),
+ * and the hub rewrites the whole file about a second after each edit. A normal
+ * GET still emits both `brain2-*` and `cogs-*`: clients look keys up by either
+ * name. `?canon=1` drops the `cogs-*` twin on the wire too. Direct file readers
+ * (Electron preload, `lib/bim-flow/store-snapshot.ts`, `scripts/bim.mjs`, the
+ * Python screentime scripts) read `brain2-*` first. An old file with twin keys
+ * still loads; if a pair disagrees, the `brain2-*` copy wins.
  */
 function createHub(file, flushMs = DEFAULT_FLUSH_MS, storeMode = initialStoreMode(), rowMirror = process.env.BRAIN2_ROW_MIRROR !== "0") {
   return {
@@ -295,7 +297,7 @@ function collapseAliases(items) {
   return out
 }
 
-/** Both names for every vault: the shape on disk and on a normal GET. */
+/** Both names for every vault: the shape of a normal GET (disk keeps one copy). */
 function expandAliases(items) {
   const out = {}
   for (const key of Object.keys(items)) {
@@ -539,7 +541,7 @@ function serialize() {
     source: hub.source ?? "hub",
     contentAt: hub.contentAt,
     contentSource: hub.contentSource,
-    items: expandAliases(hub.items),
+    items: hub.items,
   })
 }
 
@@ -1532,6 +1534,25 @@ export async function handlePersistApi(req, res, pathname) {
     if (refuseUnlessOwner(res)) return true
     return handleBimLaneCoverage(req, res, { root: ROOT, scorecardDir: SCORECARDS_DIR, testSetsDir: TEST_SETS_DIR, sendJson })
   }
+  // The phone's keycap deck reports each close nobody asked for here, so it can be read on the Mac (gitignored `data/`).
+  if (pathname === "/api/phone-kb-log") {
+    if (!guardBrowserOrigin(req, res)) return true
+    if (!guardVaultRequest(req, res, HUB_TOKEN)) return true
+    if (req.method === "OPTIONS") {
+      res.writeHead(204, { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type, Authorization", "Access-Control-Allow-Methods": "POST, OPTIONS" })
+      res.end()
+      return true
+    }
+    if (req.method !== "POST") {
+      sendJson(res, 405, { ok: false, error: "Method not allowed" })
+      return true
+    }
+    const raw = await readBody(req).catch(() => "")
+    const line = String(raw || "").slice(0, 4000).replace(/\n/g, " ")
+    if (line) fs.appendFileSync(path.join(ROOT, "data", "phone-kb-close-log.jsonl"), `${line}\n`)
+    sendJson(res, 200, { ok: true }, req)
+    return true
+  }
   const recovery = pathname === "/api/recovery-backups" || pathname.startsWith("/api/recovery-backups/")
   const persist = pathname === "/api/persist" || pathname === "/api/persist/health" || pathname === "/api/persist/rows"
   if (!recovery && !persist) return false
@@ -1623,7 +1644,17 @@ export async function handlePersistApi(req, res, pathname) {
   if (req.method === "POST") {
     let body
     try {
-      body = JSON.parse((await readBody(req)) || "{}")
+      // A desktop save may send the vault string as the raw body, with its
+      // name in a header, so neither side re-encodes an 8 MB string as JSON.
+      const rawName = req.headers["x-brain2-persist-name"]
+      if (typeof rawName === "string" && rawName) {
+        const source = req.headers["x-brain2-persist-source"]
+        body = {
+          name: decodeURIComponent(rawName),
+          value: await readBody(req),
+          source: typeof source === "string" && source !== "phone" ? source : undefined,
+        }
+      } else body = JSON.parse((await readBody(req)) || "{}")
     } catch (err) {
       sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : "Invalid JSON" })
       return true

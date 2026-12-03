@@ -12,7 +12,7 @@
 import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
-import { expandAliases, collapseAliases, stripFriendPicItems, sharedPersistPath } from "./persist-api.mjs"
+import { collapseAliases, stripFriendPicItems, sharedPersistPath } from "./persist-api.mjs"
 import { openVaultStore, closeVaultStore, compareItems, loadAll, replaceAll } from "./vault-store.mjs"
 
 function readJson(file) {
@@ -70,7 +70,7 @@ export function run(argv, log = console.log) {
         log(`old file copied to ${aside}`)
       }
       const tmp = `${file}.${process.pid}.export.tmp`
-      fs.writeFileSync(tmp, JSON.stringify({ updatedAt: all.updatedAt, source: all.source ?? "hub", contentAt: all.contentAt, contentSource: all.contentSource, items: expandAliases(all.items) }), "utf8")
+      fs.writeFileSync(tmp, JSON.stringify({ updatedAt: all.updatedAt, source: all.source ?? "hub", contentAt: all.contentAt, contentSource: all.contentSource, items: all.items }), "utf8")
       fs.renameSync(tmp, file)
       log(`exported ${Object.keys(all.items).length} vaults to ${file}`)
       return 0

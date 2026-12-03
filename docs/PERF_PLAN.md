@@ -46,7 +46,7 @@ So a task edit blocks the UI for about 200 ms before any network. The 48 ms coal
 
 - `postHub` (`lib/persist-storage.ts:~377`) loops over `persistKeyAliases(name)`, which is `brain2-x` and `cogs-x`. It sends the full value once per alias.
 - The hub's `writeVaultItem` (`scripts/persist-api.mjs:~142`) already writes both aliases from one POST. The second POST is pure duplication.
-- The hub also stores every vault twice (both aliases) in one JSON file, which doubles its size.
+- The hub also stored every vault twice (both aliases) in one JSON file, which doubled its size. _2026-12-02:_ fixed, the file keeps one copy per vault (see below).
 - Each POST runs `upsertSharedPersistItem`: `readFileSync` + `JSON.parse` of the whole file, merge, `JSON.stringify` + `writeFileSync` of the whole file. All of it is synchronous, in the **same Node process that serves Next dev**. While it runs, page loads, chunk compiles, and HMR wait.
 - In Electron, `postHub` also parses the value for `vaultRecordCount`. At send time, `staleAgainstLocalVault` parses the value and the local copy, once per alias.
 
@@ -154,7 +154,7 @@ Keep the shrink and resurrection guards and `journalVaultDrop` as they are.
 _Last mapped: 2026-10-20_
 
 - The hub file is read once. Memory is the source of truth. A POST/PUT only mutates memory and schedules one write ~1 s later (`fs.promises.writeFile` to a unique `.tmp`, then `rename`). Edits during a write get the next window.
-- Memory holds one copy per vault, under the `brain2-*` name. **Disk and the API still carry both** `brain2-*` and `cogs-*`: the Electron preload, `lib/persist-storage.ts`, and the phone hub look up either name, and old files have twins. Reads expand the one copy to both. If a twin pair disagrees on disk, `brain2-*` wins (same as every merge before).
+- Memory holds one copy per vault, under the `brain2-*` name. _Last mapped: 2026-12-02._ **Disk does too now**: `serialize` writes `hub.items` as is, so `data/shared-persist.json` went from 39 MB to 20 MB (19 MB of it was `cogs-*` twins), and shadow mode rewrites that file about a second after every edit. A normal GET still carries both names; `?canon=1` carries one. Every direct file reader looks up `brain2-*` first (Electron preload, `lib/bim-flow/store-snapshot.ts`, `scripts/bim.mjs`, the Python screentime scripts). An old file with twins still loads, and if a pair disagrees, `brain2-*` wins.
 - Other processes (phone hub, `dump-chrome-localstorage.mjs`) write the same file. Each read or write stats the file; if it changed, memory reloads. With unwritten edits, the disk copy is reloaded and those edits are merged back through the hub guards. A window of up to ~1 s of staleness between two long-lived hub processes remains.
 - Flush on `exit`, `SIGINT`, `SIGTERM`, `SIGHUP` (sync write). `SIGKILL` or a crash loses at most ~1 s of edits.
 - Unchanged writes no longer rewrite the file or bump its mtime (`mergeSharedPersistItems` used to always write). Guards and `journalVaultDrop` are unchanged. New exports: `flushSharedPersist`, `flushSharedPersistSync`, `_resetSharedPersistForTests`.

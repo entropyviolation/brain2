@@ -20,6 +20,7 @@ import {
   mergeHubIntoStores,
   createHubFocusPull,
   hubRefusedSave,
+  postHubValue,
 } from "@/lib/persist-storage"
 import { nextAppearanceRev } from "@/lib/appearance-rev"
 
@@ -597,5 +598,30 @@ describe("createHubStampWatch with contentAt", () => {
     expect(pull).not.toHaveBeenCalled()
     tick({ updatedAt: "3", source: "phone", contentAt: "c2", contentSource: "phone" })
     expect(pull).toHaveBeenCalledTimes(1)
+  })
+
+  describe("postHubValue", () => {
+    afterEach(() => {
+      vi.unstubAllGlobals()
+    })
+
+    it("sends the vault as the raw body, then falls back to JSON after a 400", async () => {
+      const calls: Array<{ headers: Record<string, string>; body: string }> = []
+      const fetchSpy = vi.fn(async (_url: string, init: RequestInit) => {
+        calls.push({ headers: init.headers as Record<string, string>, body: String(init.body) })
+        return new Response("{}", { status: calls.length === 1 ? 400 : 200 })
+      })
+      vi.stubGlobal("fetch", fetchSpy)
+      const value = JSON.stringify({ state: { tasks: [{ id: "t1", title: "Ada \"quoted\"" }] }, version: 1 })
+      const res = await postHubValue("brain2-task-storage", value, "electron")
+      expect(res.status).toBe(200)
+      expect(calls[0].headers["X-Brain2-Persist-Name"]).toBe("brain2-task-storage")
+      expect(calls[0].body).toBe(value)
+      expect(JSON.parse(calls[1].body)).toEqual({ name: "brain2-task-storage", value, source: "electron" })
+      // The refusal is remembered: the next save goes straight to JSON.
+      await postHubValue("brain2-task-storage", value, "electron")
+      expect(calls).toHaveLength(3)
+      expect(JSON.parse(calls[2].body).value).toBe(value)
+    })
   })
 })

@@ -29,7 +29,7 @@ import { readBody } from "./local-api-json.mjs"
 import { OWNER_ONLY_API, SESSION_COOKIE, refuseUnlessOwner, resolveRequestUser, runAsUser, sessionTokenOf } from "./user-scope.mjs"
 
 const HUB_TOKEN = readHubToken()
-const ALLOW_HEADERS = "Content-Type, Accept, Authorization, X-Brain2-User, X-Brain2-Session, X-File-Name"
+const ALLOW_HEADERS = "Content-Type, Accept, Authorization, X-Brain2-User, X-Brain2-Session, X-File-Name, X-Brain2-Persist-Name, X-Brain2-Persist-Source"
 const ANON = "anon"
 
 function send(res, status, body, extra = {}) {
