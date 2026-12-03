@@ -1,5 +1,5 @@
 /**
- * components/Lab/Geniuses/GeniusesLab.tsx — Play with the geniuses: talk back, council meetings, prompts, memory
+ * components/Lab/Geniuses/GeniusesLab.tsx — Play with the geniuses: talk back, visits, council meetings, prompts, memory
  *
  * Every call that a baby animal friend or a genius makes to a model is here, with its exact prompt. The engine is
  * `lib/geniuses/`; this file only draws it, on the shared `LabFrame` with the tabs in its header. Writes only the geniuses store (talks, notes, minutes, prompt edits).
@@ -14,9 +14,11 @@ import { ModelBar, useModelBar } from "./lab-kit"
 import { MemoryTab } from "./MemoryTab"
 import { PromptsTab } from "./PromptsTab"
 import { TalkTab } from "./TalkTab"
+import { VisitTab } from "./VisitTab"
 
 const TABS = [
   { id: "talk", label: "Talk" },
+  { id: "visit", label: "Visit" },
   { id: "council", label: "Council" },
   { id: "geniuses", label: "Geniuses" },
   { id: "prompts", label: "Prompts" },
@@ -50,6 +52,7 @@ export function GeniusesLab() {
         </div>
         <div className="lf-sheet lf-host">
           {tab === "talk" ? <TalkTab bar={bar} /> : null}
+          {tab === "visit" ? <VisitTab bar={bar} /> : null}
           {tab === "council" ? <CouncilTab bar={bar} /> : null}
           {tab === "geniuses" ? <GeniusesTab /> : null}
           {tab === "prompts" ? <PromptsTab /> : null}

@@ -20,7 +20,7 @@ import type { Genius, GeniusReply, GeniusTalk } from "@/lib/geniuses/types"
 /** Close the newest open talk with this genius about this task. */
 export function closeGeniusTalk(geniusId: string, taskId: string | null, outcome: GeniusTalk["outcome"]): void {
   const s = useGeniusesStore.getState()
-  const talk = [...s.talks].reverse().find((t) => t.geniusId === geniusId && t.taskId === taskId && t.outcome === "open")
+  const talk = [...s.talks].reverse().find((t) => t.geniusId === geniusId && t.kind === "mission" && t.taskId === taskId && t.outcome === "open")
   if (talk) s.endTalk(talk.id, outcome)
 }
 
@@ -38,7 +38,7 @@ export function GeniusTalkBack({
   onDecline: (reason: string) => void
 }) {
   const talks = useGeniusesStore((s) => s.talks)
-  const talk = [...talks].reverse().find((t) => t.geniusId === genius.id && t.taskId === taskId && t.outcome === "open") ?? null
+  const talk = [...talks].reverse().find((t) => t.geniusId === genius.id && t.kind === "mission" && t.taskId === taskId && t.outcome === "open") ?? null
   const [said, setSaid] = useState("")
   const [busy, setBusy] = useState(false)
   const [last, setLast] = useState<Sent<GeniusReply> | null>(null)

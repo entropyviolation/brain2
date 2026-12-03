@@ -6,7 +6,8 @@
  * it asked for in a meeting and who got the time). All three are read back into its prompt by `memory.ts`.
  */
 
-export const GENIUS_ORIGINS = ["starter", "goal", "project"] as const
+/** `project` keeps something with a finish line; `operation` keeps something that runs (an Operation item, a habit). */
+export const GENIUS_ORIGINS = ["starter", "goal", "project", "operation"] as const
 export type GeniusOrigin = (typeof GENIUS_ORIGINS)[number]
 
 export const GENIUS_STATUSES = ["active", "resting", "retired"] as const
@@ -75,17 +76,33 @@ export type TalkLine = {
   by?: "model" | "script"
 }
 
-/** One conversation about one task: short-term memory. Capped at `MAX_TALK_LINES` lines. */
+export const TALK_KINDS = ["mission", "visit"] as const
+export type TalkKind = (typeof TALK_KINDS)[number]
+
+/**
+ * One conversation: short-term memory. Capped at `MAX_TALK_LINES` lines. A `mission` talk argues one task; a `visit` is
+ * you dropping by to talk about what the genius keeps, with no task on the table (`visit.ts`).
+ */
 export type GeniusTalk = {
   id: string
   geniusId: string
+  kind: TalkKind
   startedAt: string
   /** The assignment being argued. Never changed by the model. */
   task: string
   taskId: string | null
   lines: TalkLine[]
   /** How it ended, once it ended. */
-  outcome: "open" | "accepted" | "declined" | "conceded" | "rescheduled"
+  outcome: "open" | "accepted" | "declined" | "conceded" | "rescheduled" | "ended"
+}
+
+/** What the model must return for one visit turn. Checked by `visit.ts`. */
+export type VisitReply = {
+  line: string
+  /** An open step it would like you to take, copied from its area. Dropped unless it matches one. */
+  suggest?: string
+  /** A note it would like to remember. Kept only when you accept. */
+  keep?: { said: string; about: GeniusNoteAbout }
 }
 
 export type CouncilAsk = {
@@ -119,5 +136,5 @@ export type CouncilMeeting = {
   pickNote: string
 }
 
-export const PROMPT_IDS = ["voice", "councilAsk", "councilReply"] as const
+export const PROMPT_IDS = ["voice", "visit", "councilAsk", "councilReply"] as const
 export type PromptId = (typeof PROMPT_IDS)[number]

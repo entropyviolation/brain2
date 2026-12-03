@@ -1,6 +1,6 @@
 # Geniuses: baby animal friends with a higher goal
 
-_Last mapped: 2026-11-24_
+_Last mapped: 2026-12-02_
 
 Everything on this page is **Planned** unless it says **Built**. It turns the baby animal friend (`docs/FRIEND_COMPANION.md`) into a small council of **geniuses**. Each genius is a friend who cares about one area of your life. It gives you assignments in that area, argues for them, listens to your reasons, and remembers what you said.
 
@@ -181,7 +181,29 @@ What you say in a reply often belongs somewhere: a reason a task is stuck, a nex
 
 Nothing is written until you press accept. Each write is one call through the existing stores and shows in the item's history.
 
-**This changes one old rule.** `docs/FRIEND_COMPANION.md` says "Do not store chat transcripts. The friend is not an LLM session." For geniuses: the exchanges about one task are kept as a `GeniusTalk` in the geniuses store (capped at twelve lines, each ≤ 280 characters, sixty talks), because remembering your argument is the feature. Nothing else is stored. There is still no free chat with a genius outside an assignment.
+## Keepers (**Built** 2026-12-02)
+
+A **keeper** is a genius named for what it keeps. You make one by pointing a friend card at a thing you run or build: an Operation, a project item, a list, a goal, an objective or a habit. This is the bridge between the friend gallery and the work, in both directions:
+
+- **From the work.** An Operation's home has a keeper chip: "Give this a keeper", or "Kept by Pip". It opens the friend cards (named or not). Picking one makes it the keeper; picking another hands the keep over; "lets go" drops it; "Wear" makes the keeper today's friend, so its missions come from here.
+- **From the friend.** A card's Genius page has "Make it a keeper" (a grouped list of what can be kept). A keeper's page lists what it keeps, with "Keep another…".
+
+Rules: one keeper per thing. A card that is already a genius takes on one more keep; any other card becomes a new keeper, named after the card, its area after the thing, its charter left empty for you to write. The seven-active cap holds: an eighth keeper rests. A keep is only a binding id, so the area read, the picker, memory and the council need nothing new. A bound Operation brings its parts and its to-do list, and its mission and stage go into the prompt.
+
+**Two kinds.** A **project** keeper (a list, a project item, a goal) keeps something with a finish line, and argues for the next step and the end. An **operation** keeper (an Operation, a habit, an objective) keeps something that runs, and argues for rhythm; a quiet week is news to it, not a failure. The first keep sets the kind; the Genius page can change it. The kind is one line in every prompt (`keepRole`, `lib/geniuses/keeper.ts`).
+
+## Visits (**Built** 2026-12-02)
+
+This changes the rule in "Listening and recording" that there is no free chat outside an assignment. You can now drop by a keeper on its Genius page and talk about what it keeps, with no task on the table.
+
+1. The keeper speaks first, from code: what was done and added in its area since your last talk (the first visit looks back a week), or how long it has been quiet. Nothing is stored yet.
+2. You answer. The model replies in its tone from the same facts, its memory and the news (`visit` prompt, editable in the lab). At most three sentences, no shame words.
+3. It may suggest one step. Code keeps the suggestion only if it is an open step in the area. "Take it on today" offers and accepts it as the keeper's mission. It may offer to remember a line you said.
+4. Five exchanges, then it says goodbye. The visit is kept as a talk of kind `visit`, under the same caps, and its last line feeds the next prompt's memory.
+
+Checked live on 2026-12-02 with `qwen2.5:14b-instruct` on the test account: the keeper of a demo Operation opened with its two done steps, answered a nervous message warmly, and suggested the operation's real next step.
+
+**This changes one old rule.** `docs/FRIEND_COMPANION.md` says "Do not store chat transcripts. The friend is not an LLM session." For geniuses: the exchanges about one task are kept as a `GeniusTalk` in the geniuses store (capped at twelve lines, each ≤ 280 characters, sixty talks), because remembering your argument is the feature. Nothing else is stored. Free chat outside an assignment came later, as **visits** with a keeper (2026-12-02, above), kept under the same caps.
 
 ## New geniuses for new goals and projects
 
@@ -267,7 +289,9 @@ Built on the mission sheet: the smaller step as a new subtask (then accepted), a
 - Cards for note-on-task, goal progress, child step, and remember-this. Each calls the existing store action.
 - Tests: nothing writes before accept; a note appends and never overwrites.
 
-### GN-7: new geniuses
+### GN-7: new geniuses (keepers **Built** 2026-12-02)
+
+Built as **Keepers** (above): the keeper chip on an Operation's home and "Make it a keeper" on any card's Genius page, with the seven-active cap. Still **Planned**: the same chip on a list, a goal and a project item, and the quiet "Give this a keeper?" offer when you add one.
 
 - The "Give this a genius?" offer on the Goals tab and on a project list; the seven-active cap; retire and rest.
 

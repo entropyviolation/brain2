@@ -10,6 +10,9 @@ import { isClearedFromWork } from "@/lib/completion-status"
 import { openFriendHabits } from "@/lib/friend-suggestion"
 import type { ExemptionBooks } from "@/lib/habit-exemption"
 import { itemTitleOrUntitled } from "@/lib/item-utils"
+import { collectOperationTodoTasks } from "@/lib/operation-parts"
+import { OPERATION_ATTR } from "@/lib/operation-types"
+import { isOperation } from "@/lib/operations"
 import { isSecret } from "@/lib/secrets"
 import type { Goal, List, Objective, Task, WeeklyData, WeeklyTask } from "@/lib/types"
 import type { Genius } from "./types"
@@ -39,6 +42,8 @@ export type AreaRead = {
   goals: { id: string; title: string; current: number; target: number; unit: string }[]
   objectives: string[]
   lists: string[]
+  /** Bound Operation items: the title, its one-line mission, its stage. */
+  operations: { id: string; title: string; mission: string; stage: string }[]
   /** True when the genius has no bindings at all. */
   unbound: boolean
 }
@@ -46,7 +51,16 @@ export type AreaRead = {
 const DAY = 86_400_000
 const stamp = (d: Date | string | undefined): number => (d ? new Date(d).getTime() : NaN)
 
-/** Every item id in the area: bound lists, roots and their children, goal and objective contributors. */
+const attr = (t: Task, key: string): string => String(t.attributes?.[key] ?? "").trim()
+
+/** An Operation's own to-do list id: the linked one, else the deterministic `op-list-<id>` (`lib/operation-lists.ts`). */
+const opListId = (op: Task): string => attr(op, OPERATION_ATTR.taskListId) || `op-list-${op.id}`
+
+/**
+ * Every item id in the area: bound lists, roots and their children, goal and objective contributors. A bound root that
+ * is an Operation also brings its parts (under its phases too) and its to-do list (`collectOperationTodoTasks`), since those hang off it by
+ * links, not by parent.
+ */
 export function areaItemIds(g: Genius, tasks: Task[]): Set<string> {
   const b = g.bindings
   const lists = new Set(b.listIds)
@@ -68,6 +82,11 @@ export function areaItemIds(g: Genius, tasks: Task[]): Set<string> {
       (t.contributesToObjectiveIds ?? []).some((id) => objectives.has(id))
     )
       out.add(t.id)
+  }
+  for (const op of tasks) {
+    if (!roots.has(op.id) || !isOperation(op)) continue
+    out.delete(op.id)
+    for (const t of collectOperationTodoTasks(op.id, tasks, opListId(op))) if (!isSecret(t)) out.add(t.id)
   }
   return out
 }
@@ -99,6 +118,9 @@ export function readArea(g: Genius, v: AreaVault): AreaRead {
     goals: goals.map((x) => ({ id: x.id, title: x.title, current: x.current, target: x.target, unit: x.unit ?? "" })),
     objectives: v.objectives.filter((o) => b.objectiveIds.includes(o.id)).map((o) => o.title),
     lists: v.lists.filter((l) => b.listIds.includes(l.id)).map((l) => l.name),
+    operations: v.tasks
+      .filter((t) => b.rootItemIds.includes(t.id) && isOperation(t) && !isSecret(t))
+      .map((t) => ({ id: t.id, title: itemTitleOrUntitled(t), mission: attr(t, OPERATION_ATTR.mission).slice(0, 200), stage: attr(t, OPERATION_ATTR.stage) })),
     unbound,
   }
 }
@@ -107,6 +129,7 @@ export function readArea(g: Genius, v: AreaVault): AreaRead {
 export function areaLines(r: AreaRead): string {
   if (r.unbound) return "AREA: not bound to any list, goal or habit yet. Speak only from the charter and what they say."
   const out: string[] = []
+  for (const o of r.operations) out.push(`OPERATION: ${o.title}${o.stage ? ` (stage: ${o.stage})` : ""}${o.mission ? `; mission: ${o.mission}` : ""}`)
   if (r.lists.length) out.push(`LISTS: ${r.lists.join(", ")}`)
   if (r.objectives.length) out.push(`OBJECTIVES: ${r.objectives.join(", ")}`)
   for (const g of r.goals) out.push(`GOAL: ${g.title} (${g.current} of ${g.target}${g.unit ? ` ${g.unit}` : ""})`)

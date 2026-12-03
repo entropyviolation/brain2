@@ -11,15 +11,18 @@ import { GENIUS_STANCES, type CouncilAsk, type CouncilReply, type GeniusReply, t
 export const MAX_TURNS = 6
 
 /** Shame, guilt, threats and fake urgency. A line with any of these is refused. */
-const SHAME = /\b(ashamed|shame on|lazy|disappoint\w*|failure|failing you|guilt\w*|you always|you never|finally|last chance|or else|no excuses?|pathetic|useless|hurry|right now or)\b/i
+export const SHAME = /\b(ashamed|shame on|lazy|disappoint\w*|failure|failing you|guilt\w*|you always|you never|finally|last chance|or else|no excuses?|pathetic|useless|hurry|right now or)\b/i
 
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {})
 
-/** At most two sentences, kept whole. */
-export function twoSentences(text: string): string {
+/** At most `n` sentences, kept whole. */
+export function sentences(text: string, n: number): string {
   const parts = text.replace(/\s+/g, " ").trim().match(/[^.!?]+[.!?]+["”’)]*|[^.!?]+$/g) ?? []
-  return parts.slice(0, 2).join(" ").replace(/\s+/g, " ").trim()
+  return parts.slice(0, n).join(" ").replace(/\s+/g, " ").trim()
 }
+
+/** At most two sentences, kept whole. */
+export const twoSentences = (text: string): string => sentences(text, 2)
 
 export type Checked<T> = { ok: true; value: T } | { ok: false; why: string }
 
@@ -53,7 +56,7 @@ export function checkReply(raw: unknown, turn: number, maxTurns = MAX_TURNS, sai
 }
 
 const LATER = /\b(tomorrow|tonight|later|this (?:evening|afternoon|weekend)|on (?:mon|tues|wednes|thurs|fri|satur|sun)day|next week|in the morning|after (?:work|lunch|dinner))\b/i
-const CANT = /\b(can'?t|cannot|too tired|exhausted|sick|ill|no time|not today|overwhelmed|burn(?:ed|t) out)\b/i
+export const CANT = /\b(can'?t|cannot|too tired|exhausted|sick|ill|no time|not today|overwhelmed|burn(?:ed|t) out)\b/i
 
 /** The scripted ladder: soften, then split, then reschedule, then concede. Used when the model is off, down, or failed a check. */
 export function scriptedReply(input: { turn: number; said: string; task: string; maxTurns?: number }): GeniusReply {

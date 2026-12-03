@@ -11,6 +11,7 @@ import { escalate, type Hop } from "@/lib/bim-flow/crew"
 import type { ModelCall } from "@/lib/bim-flow/ollama"
 import { animalById } from "@/lib/baby-animals"
 import { personalityFor, type FriendPersonality } from "@/lib/baby-animal-personality"
+import { keepRole, keepsLine, keepsOf, type KeepChoice } from "./keeper"
 import { memoryLines, recall, type MemoryCaps } from "./memory"
 import { ASK_SCHEMA, COUNCIL_REPLY_SCHEMA, fillPrompt, promptFor, VOICE_SCHEMA, type PromptOverrides, type PromptPair } from "./prompts"
 import { areaLines, readArea, type AreaRead, type AreaVault } from "./read"
@@ -24,6 +25,8 @@ export type GeniusContext = {
   pushiness: string
   read: AreaRead
   memory: string
+  /** What it keeps, by name (`keeper.ts`). */
+  keeps: KeepChoice[]
 }
 
 export function geniusContext(input: {
@@ -46,11 +49,12 @@ export function geniusContext(input: {
     tone: p.tone,
     pushiness: p.pushiness,
     read: readArea(g, input.vault),
+    keeps: keepsOf(g, input.vault),
     memory: memoryLines(g, recall(g, input.talks, input.meetings, input.caps, input.exceptTalkId), input.names),
   }
 }
 
-const baseSlots = (c: GeniusContext) => ({
+export const baseSlots = (c: GeniusContext) => ({
   name: c.genius.name,
   animal: c.animal,
   area: c.genius.area,
@@ -59,9 +63,11 @@ const baseSlots = (c: GeniusContext) => ({
   pushiness: c.pushiness,
   memory: c.memory,
   areaRead: areaLines(c.read),
+  keeps: keepsLine(c.keeps),
+  role: keepRole(c.genius.origin),
 })
 
-const fill = (pair: PromptPair, slots: Record<string, string | number>): PromptPair => ({ system: fillPrompt(pair.system, slots), user: fillPrompt(pair.user, slots) })
+export const fill = (pair: PromptPair, slots: Record<string, string | number>): PromptPair => ({ system: fillPrompt(pair.system, slots), user: fillPrompt(pair.user, slots) })
 
 export const threadLines = (lines: TalkLine[], name: string): string =>
   lines.length ? lines.map((l) => `${l.who === "you" ? "THEM" : name.toUpperCase()}: ${l.text}`).join("\n") : "(nothing yet: you just offered it)"
@@ -117,7 +123,7 @@ export type Sent<T> = {
   why?: string
 }
 
-async function ask<T>(prompt: PromptPair, run: ModelRun, schema: Record<string, unknown>, check: (raw: unknown) => Checked<T>, script: () => T): Promise<Sent<T>> {
+export async function askModel<T>(prompt: PromptPair, run: ModelRun, schema: Record<string, unknown>, check: (raw: unknown) => Checked<T>, script: () => T): Promise<Sent<T>> {
   if (!run.call || !run.ladder.length) return { ...prompt, hops: [], value: script(), by: "script", why: "model off" }
   const { out, hops } = await escalate<unknown>(
     run.call,
@@ -138,7 +144,7 @@ export function speak(input: { context: GeniusContext; talk: Pick<GeniusTalk, "t
   const max = input.maxTurns ?? MAX_TURNS
   const turn = Math.min(turnOf(input.talk.lines), max)
   const prompt = input.prompt ?? voicePrompt(input.context, input.talk, input.said, input.overrides, max)
-  return ask(prompt, input.run, VOICE_SCHEMA, (raw) => checkReply(raw, turn, max, input.said), () => scriptedReply({ turn, said: input.said, task: input.talk.task, maxTurns: max }))
+  return askModel(prompt, input.run, VOICE_SCHEMA, (raw) => checkReply(raw, turn, max, input.said), () => scriptedReply({ turn, said: input.said, task: input.talk.task, maxTurns: max }))
 }
 
 /** The scripted council ask: the top open step, or an open habit, or the charter. */
@@ -151,13 +157,13 @@ export function scriptedAsk(c: GeniusContext): CouncilAsk {
 
 export function councilAsk(input: { context: GeniusContext; topic: string; run: ModelRun; prompt?: PromptPair; overrides?: PromptOverrides }): Promise<Sent<CouncilAsk>> {
   const prompt = input.prompt ?? askPrompt(input.context, input.topic, input.overrides)
-  return ask(prompt, input.run, ASK_SCHEMA, (raw) => checkAsk(raw, input.context.genius.id), () => scriptedAsk(input.context))
+  return askModel(prompt, input.run, ASK_SCHEMA, (raw) => checkAsk(raw, input.context.genius.id), () => scriptedAsk(input.context))
 }
 
 export function councilAnswer(input: { context: GeniusContext; topic: string; asks: CouncilAsk[]; names: Record<string, string>; run: ModelRun; prompt?: PromptPair; overrides?: PromptOverrides }): Promise<Sent<CouncilReply>> {
   const prompt = input.prompt ?? councilReplyPrompt(input.context, input.topic, input.asks, input.names, input.overrides)
   const nameToId = Object.fromEntries(Object.entries(input.names).map(([id, name]) => [name.toLowerCase(), id]))
-  return ask(prompt, input.run, COUNCIL_REPLY_SCHEMA, (raw) => checkCouncilReply(raw, input.context.genius.id, nameToId), () => ({
+  return askModel(prompt, input.run, COUNCIL_REPLY_SCHEMA, (raw) => checkCouncilReply(raw, input.context.genius.id, nameToId), () => ({
     geniusId: input.context.genius.id,
     line: "I have said my piece. Your call.",
     yieldsTo: null,

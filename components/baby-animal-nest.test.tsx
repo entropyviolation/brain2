@@ -9,6 +9,7 @@ vi.mock("@/components/ItemDetail/ItemDetailPopup", () => ({
 
 import { resetLocalStorage } from "@/tests/test-utils"
 import { useBabyAnimalsStore } from "@/lib/baby-animals-store"
+import { useGeniusesStore } from "@/lib/geniuses/store"
 import { useHabitsStore } from "@/lib/habits-store"
 import { useTaskStore } from "@/lib/task-store"
 import { BabyAnimalNest } from "./baby-animal-nest"
@@ -56,6 +57,8 @@ function todo(id: string, description: string): Task {
 
 describe("BabyAnimalNest", () => {
   beforeEach(() => {
+    // The starter geniuses wear species ids ("hedgehog") as placeholder faces; these tests are about a plain friend.
+    useGeniusesStore.setState({ geniuses: [], talks: [], meetings: [] })
     resetLocalStorage()
     useBabyAnimalsStore.getState().resetGallery()
     useBabyAnimalsStore.getState().addAndWear(sample)

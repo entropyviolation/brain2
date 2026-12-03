@@ -43,6 +43,7 @@ const OUTCOME: Record<GeniusTalk["outcome"], string> = {
   declined: "they declined",
   conceded: "you conceded",
   rescheduled: "moved to another time",
+  ended: "they said goodbye",
 }
 
 export function memoryLines(g: Genius, mem: GeniusMemory, names: Record<string, string> = {}): string {
@@ -55,7 +56,8 @@ export function memoryLines(g: Genius, mem: GeniusMemory, names: Record<string, 
     out.push("LAST TALKS:")
     for (const t of mem.talks) {
       const theirs = [...t.lines].reverse().find((l) => l.who === "you")
-      out.push(`- ${day(t.startedAt)} about "${t.task}": ${theirs ? `they said "${theirs.text}"; ` : ""}${OUTCOME[t.outcome]}`)
+      const what = t.kind === "visit" ? "they dropped by to talk" : `about "${t.task}"`
+      out.push(`- ${day(t.startedAt)} ${what}: ${theirs ? `they said "${theirs.text}"; ` : ""}${OUTCOME[t.outcome]}`)
     }
   }
   if (mem.meetings.length) {

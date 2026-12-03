@@ -93,8 +93,8 @@ describe("area read", () => {
 describe("memory", () => {
   const g = muse({ notes: [{ id: "n", at: "2026-11-20T00:00:00Z", said: "I hate working at night", about: null, source: "you" }] })
   const talks: GeniusTalk[] = [
-    { id: "t1", geniusId: g.id, startedAt: "2026-11-22T00:00:00Z", task: "Mix track 2", taskId: null, outcome: "conceded", lines: [{ at: "x", who: "you", text: "no stems yet" }] },
-    { id: "t2", geniusId: "other", startedAt: "2026-11-23T00:00:00Z", task: "Budget", taskId: null, outcome: "open", lines: [{ at: "x", who: "you", text: "secret of coin" }] },
+    { id: "t1", geniusId: g.id, kind: "mission", startedAt: "2026-11-22T00:00:00Z", task: "Mix track 2", taskId: null, outcome: "conceded", lines: [{ at: "x", who: "you", text: "no stems yet" }] },
+    { id: "t2", geniusId: "other", kind: "mission", startedAt: "2026-11-23T00:00:00Z", task: "Budget", taskId: null, outcome: "open", lines: [{ at: "x", who: "you", text: "secret of coin" }] },
   ]
   const meetings: CouncilMeeting[] = [
     { id: "m", at: "2026-11-23T00:00:00Z", topic: "Tonight", geniusIds: [g.id, "genius-coin"], asks: [{ geniusId: g.id, ask: "Studio time", why: "", by: "model" }], replies: [], pickedId: "genius-coin", pickNote: "rent is due" },

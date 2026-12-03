@@ -1,7 +1,7 @@
 /**
  * components/Operations/panels/OperationHome.tsx — Operation home (note log + heatmap)
  *
- * The home tab of an Operation workspace: mission (one line, growing with the
+ * The home tab of an Operation workspace: its keeper (a friend card, `components/keeper-chip.tsx`), mission (one line, growing with the
  * text), stage, progress (phases and the to-do list), the item note log
  * (`Task.noteLog` and the standing `Task.notes` — the same notes as item
  * detail), and the work/neglect heatmap (`lib/operations.buildHeatmap`).
@@ -36,6 +36,7 @@ import type { Task } from "@/lib/types"
 import { setMission, setStage } from "../operation-actions"
 import { NativeSelect } from "@/components/ui/native-select"
 import { ItemNotesLog } from "@/components/ItemDetail/tabs/notes/ItemNotesLog"
+import { KeeperChip } from "@/components/keeper-chip"
 import { TaskDetailPopup } from "@/components/ItemDetail/ItemDetailPopup"
 import "@/components/ItemDetail/chrome/item-detail-chrome.css"
 
@@ -151,14 +152,17 @@ export function OperationHome({ operation }: { operation: Task }) {
     <div className="ops-panel ops-home-instrument">
       <div className="ops-home-head">
         <span className="ops-label">This operation</span>
-        <button
-          type="button"
-          className="ops-btn ops-keycap"
-          data-no95=""
-          onClick={() => setDetailOpen(true)}
-        >
-          Open item detail
-        </button>
+        <span className="ops-home-head-keys">
+          <KeeperChip target={{ kind: "operation", id: operation.id }} title={operation.title || "this operation"} keyClassName="ops-btn ops-keycap" align="right" />
+          <button
+            type="button"
+            className="ops-btn ops-keycap"
+            data-no95=""
+            onClick={() => setDetailOpen(true)}
+          >
+            Open item detail
+          </button>
+        </span>
       </div>
 
       <div className="ops-brief">

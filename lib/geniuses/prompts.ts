@@ -11,6 +11,7 @@ import type { PromptId } from "./types"
 export type PromptPair = { system: string; user: string }
 
 const VOICE_SYSTEM = `You are {{name}}, a little animal friend ({{animal}}), and the genius of one area of this person's life: {{area}}.
+{{keeps}} {{role}}
 Your charter, in their words: "{{charter}}"
 Your tone is {{tone}}. Your pushiness is {{pushiness}}.
 You are their ego ideal, not their conscience. You argue for the goal. You never shame, scold, guilt, threaten the friendship or invent urgency. Describe events and dates.
@@ -35,7 +36,7 @@ SO FAR:
 
 THEY SAY NOW: "{{said}}"`
 
-const ASK_SYSTEM = `You are {{name}}, a little animal friend ({{animal}}), and the genius of {{area}}.
+const ASK_SYSTEM = `You are {{name}}, a little animal friend ({{animal}}), and the genius of {{area}}. {{keeps}}
 Your charter, in their words: "{{charter}}" Your tone is {{tone}}.
 The person has called a council of their geniuses about: {{topic}}.
 Each genius asks for what its own area needs. Make one ask: concrete, doable in that time, from your area's facts and your memory only.
@@ -68,14 +69,43 @@ MEMORY:
 AREA:
 {{areaRead}}`
 
+const VISIT_SYSTEM = `You are {{name}}, a little animal friend ({{animal}}), and the keeper of {{area}}.
+{{keeps}} {{role}}
+Your charter, in their words: "{{charter}}"
+Your tone is {{tone}}.
+They dropped by to talk. No task is on the table. Be good company: curious about them and about what you keep.
+Talk only from the facts (AREA, NEWS) and what they told you before (MEMORY). Never invent a fact, a number, a date or a stake. You know each step only by its title.
+Notice what changed since last time. React to what they say. Ask one real question when it helps. Celebrate a done step plainly. Wonder aloud about what comes next.
+Never shame, scold, guilt or invent urgency. A quiet stretch is news, not a failure.
+Write "line" in at most 3 short sentences, as you speaking to them.
+Fill "suggest" only when they seem ready for a step: copy one title exactly from OPEN STEPS. Otherwise leave it out.
+Fill "keep" only when they said something lasting about themselves or what you keep; "said" is their words, short.
+This is exchange {{turn}} of {{maxTurns}}.`
+
+const VISIT_USER = `MEMORY:
+{{memory}}
+
+AREA:
+{{areaRead}}
+
+NEWS SINCE YOUR LAST TALK:
+{{news}}
+
+SO FAR:
+{{thread}}
+
+THEY SAY NOW: "{{said}}"`
+
 export const DEFAULT_PROMPTS: Record<PromptId, PromptPair> = {
   voice: { system: VOICE_SYSTEM, user: VOICE_USER },
+  visit: { system: VISIT_SYSTEM, user: VISIT_USER },
   councilAsk: { system: ASK_SYSTEM, user: ASK_USER },
   councilReply: { system: REPLY_SYSTEM, user: REPLY_USER },
 }
 
 export const PROMPT_LABELS: Record<PromptId, string> = {
   voice: "Talk back (one turn)",
+  visit: "Visit (drop by, no task)",
   councilAsk: "Council: each genius's ask",
   councilReply: "Council: answer the others",
 }
@@ -103,6 +133,16 @@ export const VOICE_SCHEMA: Record<string, unknown> = {
     stance: { type: "string", enum: ["press", "soften", "split", "reschedule", "concede"] },
     smaller: { type: "string", maxLength: 140 },
     when: { type: "string", maxLength: 60 },
+    keep: { type: "object", properties: { said: { type: "string", maxLength: 200 } } },
+  },
+}
+
+export const VISIT_SCHEMA: Record<string, unknown> = {
+  type: "object",
+  required: ["line"],
+  properties: {
+    line: { type: "string", maxLength: 280 },
+    suggest: { type: "string", maxLength: 200 },
     keep: { type: "object", properties: { said: { type: "string", maxLength: 200 } } },
   },
 }

@@ -1,0 +1,128 @@
+/* Keeper chip (`keeper-chip.tsx`): who keeps this operation or project, and the friend-card picker. Silver chrome, the
+   Operations bevels when it sits there; plain fallbacks elsewhere. */
+.keeper-chip {
+  position: relative;
+  display: inline-block;
+}
+.keeper-chip-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.keeper-face {
+  display: inline-block;
+  width: 22px;
+  height: 22px;
+  object-fit: cover;
+  border-radius: 3px;
+  background: var(--o-face, #dfdfdf);
+  box-shadow: var(--o-sunken, inset 1px 1px #808080);
+  flex: none;
+}
+.keeper-pop {
+  position: absolute;
+  z-index: 60;
+  left: 0;
+  top: calc(100% + 4px);
+  width: min(360px, 86vw);
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  background: var(--o-surface, #c0c0c0);
+  color: var(--o-ink, #111);
+  box-shadow: var(--o-raised, inset -1px -1px #0a0a0a, inset 1px 1px #fff), 0 6px 18px rgb(0 0 0 / 0.22);
+}
+.keeper-pop.is-right {
+  left: auto;
+  right: 0;
+}
+/* The chip's own silver key, for hosts that pass none, and the popover's keys everywhere. */
+.keeper-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 3px 10px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--o-ink, #111);
+  background: var(--o-face, #dfdfdf);
+  border: 0;
+  box-shadow: var(--o-raised, inset -1px -1px #0a0a0a, inset 1px 1px #fff, inset -2px -2px #808080);
+  cursor: pointer;
+}
+.keeper-key:active {
+  box-shadow: var(--o-sunken, inset 1px 1px #0a0a0a, inset -1px -1px #fff);
+}
+.keeper-key:focus-visible,
+.keeper-card:focus-visible {
+  outline: 1px dotted currentColor;
+  outline-offset: -4px;
+}
+.keeper-pop-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.keeper-pop-note.is-said {
+  padding: 4px 6px;
+  background: var(--o-face, #dfdfdf);
+  box-shadow: var(--o-field, inset 1px 1px #808080);
+}
+.keeper-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 6px;
+  max-height: 240px;
+  overflow: auto;
+}
+.keeper-card {
+  width: 100%;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 6px 4px;
+  font: inherit;
+  font-size: 11px;
+  background: var(--o-face, #dfdfdf);
+  color: inherit;
+  border: 0;
+  box-shadow: var(--o-raised, inset -1px -1px #0a0a0a, inset 1px 1px #fff);
+  cursor: pointer;
+}
+.keeper-card .keeper-face {
+  width: 44px;
+  height: 44px;
+}
+.keeper-card.is-on {
+  box-shadow: var(--o-sunken, inset 1px 1px #0a0a0a);
+  cursor: default;
+}
+.keeper-card-name {
+  font-weight: 700;
+  text-align: center;
+}
+.keeper-card-area {
+  color: var(--o-nameplate, #2a2c2e);
+  text-align: center;
+  opacity: 0.8;
+}
+.keeper-pop-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+@media (max-width: 767px) {
+  .keeper-pop {
+    position: fixed;
+    left: 8px;
+    right: 8px;
+    top: auto;
+    bottom: 8px;
+    width: auto;
+  }
+}

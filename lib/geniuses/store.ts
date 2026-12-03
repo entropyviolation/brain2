@@ -25,8 +25,9 @@ import {
   sanitizeMeetings,
   sanitizeTalks,
 } from "./sanitize"
+import { keeperDraft, keeperOf, withKeep, withoutKeep, type KeepTarget } from "./keeper"
 import { starterGeniuses } from "./starters"
-import { PROMPT_IDS, type CouncilMeeting, type Genius, type GeniusNoteAbout, type GeniusStatus, type GeniusTalk, type PromptId, type TalkLine } from "./types"
+import { PROMPT_IDS, type CouncilMeeting, type Genius, type GeniusNoteAbout, type GeniusStatus, type GeniusTalk, type PromptId, type TalkKind, type TalkLine } from "./types"
 
 const rid = (p: string) => `${p}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
 
@@ -47,7 +48,14 @@ interface GeniusesState extends Persisted {
   setStatus: (id: string, status: GeniusStatus) => boolean
   addNote: (geniusId: string, said: string, about?: GeniusNoteAbout, source?: "you" | "picked-up") => string | null
   removeNote: (geniusId: string, noteId: string) => void
-  startTalk: (geniusId: string, task: string, taskId?: string | null) => string
+  /**
+   * Make the card the keeper of one thing. A card that is already a genius takes on one more keep; any other keeper of
+   * that thing lets go of it (one keeper per thing). A new keeper rests when seven are already active.
+   */
+  makeKeeper: (input: { animalId: string; faceName: string; target: KeepTarget; title: string }) => { geniusId: string; created: boolean; resting: boolean }
+  /** The genius stops keeping this one thing. The genius itself stays. */
+  dropKeep: (geniusId: string, target: KeepTarget) => void
+  startTalk: (geniusId: string, task: string, taskId?: string | null, kind?: TalkKind) => string
   addTalkLine: (talkId: string, line: Omit<TalkLine, "at"> & { at?: string }) => void
   endTalk: (talkId: string, outcome: GeniusTalk["outcome"]) => void
   removeTalk: (talkId: string) => void
@@ -131,9 +139,23 @@ export const useGeniusesStore = create<GeniusesState>()(
       },
       removeNote: (geniusId, noteId) =>
         set((s) => ({ geniuses: s.geniuses.map((g) => (g.id === geniusId ? { ...g, notes: g.notes.filter((n) => n.id !== noteId) } : g)) })),
-      startTalk: (geniusId, task, taskId = null) => {
+      makeKeeper: ({ animalId, faceName, target, title }) => {
+        const gs = get().geniuses
+        const mine = animalId ? gs.find((g) => g.animalId === animalId) : undefined
+        const other = keeperOf(gs, target)
+        if (other && other.id !== mine?.id) set((s) => ({ geniuses: s.geniuses.map((g) => (g.id === other.id ? { ...g, bindings: withoutKeep(g.bindings, target) } : g)) }))
+        if (mine) {
+          set((s) => ({ geniuses: s.geniuses.map((g) => (g.id === mine.id ? { ...g, bindings: withKeep(g.bindings, target) } : g)) }))
+          return { geniusId: mine.id, created: false, resting: mine.status !== "active" }
+        }
+        const id = get().addGenius(keeperDraft({ target, title, animalId, faceName }))
+        const made = get().geniuses.find((g) => g.id === id)
+        return { geniusId: id, created: true, resting: made?.status !== "active" }
+      },
+      dropKeep: (geniusId, target) => set((s) => ({ geniuses: s.geniuses.map((g) => (g.id === geniusId ? { ...g, bindings: withoutKeep(g.bindings, target) } : g)) })),
+      startTalk: (geniusId, task, taskId = null, kind = "mission") => {
         const id = rid("gt")
-        const talk: GeniusTalk = { id, geniusId, startedAt: new Date().toISOString(), task: clip(task, LINE_MAX) || "this", taskId, lines: [], outcome: "open" }
+        const talk: GeniusTalk = { id, geniusId, kind, startedAt: new Date().toISOString(), task: clip(task, LINE_MAX) || "this", taskId, lines: [], outcome: "open" }
         set((s) => ({ talks: [...s.talks, talk].slice(-MAX_TALKS) }))
         return id
       },

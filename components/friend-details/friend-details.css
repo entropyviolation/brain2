@@ -2687,3 +2687,17 @@ p.friend-mission-title {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Keeper and visit on the Genius page (`FriendDetailsGenius.tsx`, `components/genius-visit.tsx`). */
+.friend-genius > .friend-genius-visit {
+  grid-column: 1 / -1;
+}
+.friend-genius-visit .genius-visit {
+  margin: 0;
+}
+.friend-keep-kind {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}

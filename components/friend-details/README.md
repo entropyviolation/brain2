@@ -21,7 +21,7 @@ friend-details/
   FriendMissionDetail.tsx                  mission card over the instrument; item detail loads when the task opens
   FriendDetailsJournal.tsx                 playlist rows, opens the card
   FriendDetailsKeepsakes.tsx               cameo badges counted from the log
-  FriendDetailsGenius.tsx                  the Genius tab: wear a genius, or edit its name, area, charter, status, bindings
+  FriendDetailsGenius.tsx                  the Genius tab: make the card a keeper, visit it, what it keeps, its name, area, charter, status
   useFriendDraft.ts                        dirty check, presets, save
   friend-details.css                       --friend-silver, --friend-lace, --friend-glow, --friend-nixie
   friend-details.test.tsx
@@ -66,5 +66,7 @@ The glass shine and the bond bar each sweep once a minute, then hold. `prefers-r
 
 ## Genius tab
 
-_Last mapped: 2026-11-24._ `FriendDetailsGenius.tsx`. A card can be the face of one genius (`lib/geniuses/`, `docs/GENIUSES.md`). Not a genius yet: "Be Hearth" (and the others) moves that genius's face to this card; "New genius" starts one named after the card. A genius: name, area, charter, status (seven active at most), and trays for the lists, goals, objectives, habits and project items it cares about, in the equalizer's bead style, then "What it sees" (the area read its prompt carries). Edits save as you make them, into the geniuses store, not the personality draft, so Save personality and Revert do not touch them. "Stop being" clears the face. Talks, councils, memory and prompts stay in `/lab/geniuses`.
+_Last mapped: 2026-12-02._ `FriendDetailsGenius.tsx`. Not a genius yet: **Make it a keeper** picks one Operation, project item, list, goal, objective or habit from a grouped list, and the card becomes a keeper named after itself (`makeKeeper`, `lib/geniuses/keeper.ts`). A genius: the page opens on a **visit** (`components/genius-visit.tsx`): it speaks first with what changed in what it keeps, then talks with you through the local model. Under it, **{name} keeps** lists each keep by kind with ×, and **Keep another…** adds one. **Keeper of** says a project (finish line) or an operation (keeps running), which changes its voice. The five binding trays left this page on 2026-12-02: the keeps row covers them, and the lab's Geniuses tab still edits bindings in full.
+
+_2026-11-24:_ A card can be the face of one genius (`lib/geniuses/`, `docs/GENIUSES.md`). Not a genius yet: "Be Hearth" (and the others) moves that genius's face to this card; "New genius" starts one named after the card. A genius: name, area, charter, status (seven active at most), and trays for the lists, goals, objectives, habits and project items it cares about, in the equalizer's bead style, then "What it sees" (the area read its prompt carries). Edits save as you make them, into the geniuses store, not the personality draft, so Save personality and Revert do not touch them. "Stop being" clears the face. Talks, councils, memory and prompts stay in `/lab/geniuses`.
 

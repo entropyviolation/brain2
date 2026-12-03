@@ -9,6 +9,7 @@ import {
   GENIUS_STANCES,
   GENIUS_STATUSES,
   NOTE_ABOUT_KINDS,
+  TALK_KINDS,
   type CouncilAsk,
   type CouncilMeeting,
   type CouncilReply,
@@ -108,8 +109,8 @@ export function sanitizeTalk(raw: unknown, now = new Date().toISOString()): Geni
   const task = clip(t.task, LINE_MAX)
   if (!id || !geniusId || !task) return null
   const lines = (Array.isArray(t.lines) ? t.lines : []).map((l) => sanitizeLine(l, now)).filter((l): l is TalkLine => l !== null).slice(-MAX_TALK_LINES)
-  const outcome = oneOf(t.outcome, ["open", "accepted", "declined", "conceded", "rescheduled"] as const, "open")
-  return { id, geniusId, startedAt: iso(t.startedAt, now), task, taskId: clip(t.taskId, 200) || null, lines, outcome }
+  const outcome = oneOf(t.outcome, ["open", "accepted", "declined", "conceded", "rescheduled", "ended"] as const, "open")
+  return { id, geniusId, kind: oneOf(t.kind, TALK_KINDS, "mission"), startedAt: iso(t.startedAt, now), task, taskId: clip(t.taskId, 200) || null, lines, outcome }
 }
 
 export const sanitizeTalks = (raw: unknown, now?: string): GeniusTalk[] =>
