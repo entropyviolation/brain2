@@ -565,17 +565,13 @@
   min-height: 4.5rem;
   padding: 8px 10px;
   border: 0;
-  border-radius: var(--r-2, 2px);
+  border-radius: var(--r-4, 4px);
   text-align: left;
   cursor: pointer;
   color: #1c1e20;
   text-shadow: none;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.65) 0, transparent 32%),
-    linear-gradient(165deg, var(--chrome-key-sheen, #e8e8e8), var(--chrome-mill-soft, #b8b8b8));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    0 0 0 1px var(--chrome-ring-deep, #606060);
+  background: var(--keycap-face);
+  box-shadow: var(--keycap-ring);
 }
 
 .ops95 .ops-preset-object.is-on {
@@ -1220,6 +1216,12 @@ body.win95-app .ops95 .ops-view-keys[role="tablist"],
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+
+.ops95 .ops-home-head-keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .ops95 .ops-home-head .ops-label {

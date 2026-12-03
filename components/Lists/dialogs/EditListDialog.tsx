@@ -1,5 +1,6 @@
 "use client"
 
+import { KeeperChip } from "@/components/keeper-chip"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { LIST_DISPLAY_MODES, sanitizeEnabledDisplays, type AttributeDefinition, type List, type Folder, type ItemTypeDefinition, type ListDisplayMode } from "@/lib/types"
 import type { ListDisplay } from "@/lib/lists-ui-store"
@@ -354,6 +355,9 @@ export function EditListDialog({
                 >
                   Copy
                 </button>
+              </div>
+              <div className="lp-status-item lp-keeper">
+                <KeeperChip target={{ kind: "list", id: editingCategory.id }} title={editingCategory.name || "this list"} keyClassName="lp-mini-key" />
               </div>
               <div className="lp-status-item lp-habits">
                 <ListHabitRoutes listId={editingCategory.id} listName={editingCategory.name} />

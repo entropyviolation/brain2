@@ -6,6 +6,7 @@
  */
 "use client"
 
+import { KeeperChip } from "@/components/keeper-chip"
 import { useMemo, useState } from "react"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { useGoalsStore } from "@/lib/goals-store"
@@ -158,6 +159,9 @@ export function ObjectiveDetailDialog({
             <DialogTitle>Objective</DialogTitle>
           </div>
           <div className="gol-dialog-body">
+            <div className="gol-keeper">
+              <KeeperChip target={{ kind: "objective", id: objective.id }} title={objective.title} keyClassName="gol-btn is-quiet" />
+            </div>
             <label>
               Title
               <input value={title} onChange={(e) => setTitle(e.target.value)} onBlur={saveBasics} />

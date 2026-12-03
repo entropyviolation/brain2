@@ -41,7 +41,7 @@ help that, not freeze a plainer costume.
 Under the magic, the hardware discipline is 1970s and 1980s Braun and
 Teenage Engineering. See [Braun and Teenage Engineering](#braun-and-teenage-engineering).
 Two house rules ride with it: [no emojis anywhere](#no-emojis), and
-[steer away from orange](#steer-away-from-orange) unless nothing else will do.
+[no orange](#no-orange), ever.
 
 [`DESIGN_REFS.md`](DESIGN_REFS.md) is the stills. [`UI_NEXT.md`](UI_NEXT.md) is
 the open layout work.
@@ -376,7 +376,7 @@ A duration, a clock, or a time the app filled in is marked: a leading `~` and
 a dashed amber **est.** chip (a paper chip, not a light — the no-orange LED
 rule under [DSi pixel and lights](#dsi-pixel-and-lights) still applies).
 **Planned:** move the chip off amber, per
-[Steer away from orange](#steer-away-from-orange). The tooltip states the basis in plain words
+[No orange](#no-orange). The tooltip states the basis in plain words
 (“4 pages × 10 min each”) and the chip can confirm or correct it. The same
 mark anywhere a derived value shows. Implementation:
 `lib/estimated-values.ts`,
@@ -454,17 +454,28 @@ What to take from them:
   little animations inside a strict frame. That frame is where the house's
   magic goes.
 
-### Steer away from orange
+<a id="steer-away-from-orange"></a>
 
-_Last mapped: 2026-11-24._ Orange is out of the house palette unless nothing
-else will do. That covers chrome, keys, lamps, accents, charts, focus rings,
-hover states, tags, and warnings, on the desktop and on the phone. Reach for
-green, blue, violet, seafoam, cornflower, silver, or neutral ink first. Amber
-counts as orange. Warm red stays for its few named jobs (the now line, a true
-fault, an estimate overrun). If orange truly is the only clear choice, keep
-it small and say why in the room's README. A color the person picked (a pen,
-a tag) is theirs and may be orange. The LED rule in
-[DSi pixel and lights](#dsi-pixel-and-lights) is the strictest case of this.
+### No orange
+
+_Last mapped: 2026-12-02._ **No orange. Allie does not like orange.** This is
+a hard rule, not a preference. It covers chrome, rims, keys, lamps, accents,
+charts, focus rings, hover states, tags, warnings, and borders, on the desktop
+and on the phone. Amber and peach count as orange. Reach for green, blue,
+violet, seafoam, cornflower, silver, or neutral ink.
+
+- **Focus rings.** The browser's own ring follows the system accent, which is
+  orange on some Macs. Every ring is set by hand: navy `#000080` on fields,
+  ice `#9ad7ff` on keys. A dialog panel (`.ui-dialog-content`) shows no ring
+  at all (`app/win95.css`). That stray ring was the orange rim around the
+  Inbox. _Fixed 2026-12-02._
+- **Warm red** stays only for its few named jobs (the now line, a true fault,
+  an estimate overrun).
+- **A color the person picked** (a pen, a tag) is theirs and may be orange.
+  Nothing the house paints is.
+
+The LED rule in [DSi pixel and lights](#dsi-pixel-and-lights) is the same rule
+for lights.
 
 ### Magical interaction
 
@@ -572,6 +583,50 @@ engraving. That is the vibe of the redesigns. Win95 bevels
 and pixel type — not the costume every new room must keep, and not a ban on
 leaving it.
 
+<a id="personal-computer-ancestors"></a>
+
+### Personal computer ancestors
+
+_Last mapped: 2026-12-02._ Brain2 is inspired by old personal computers and
+consoles, roughly 1977 to 1998. **Sony is a huge inspiration.** The stills are
+in `designrefs/personal-computers/` (see
+[`DESIGN_REFS.md`](DESIGN_REFS.md#personal-computers)). Read them as
+machines you could hold.
+
+- **Commodore PET 2001.** A pale plastic body with a black glass band across
+  the front, a wide wordmark in that band, and a small model line beside it.
+  This is the Inbox mast.
+- **Apple II.** A warm case, a monitor that sits on top, separate paddles and a
+  tape deck: one machine made of parts you can point at.
+- **Pyramid handheld.** Smoked black glass, a grid of lights, one thin green
+  pinstripe along the edge, and a row of small slide switches with tiny
+  legends under them.
+- **Sony PlayStation and PSone.** Platinum gray plastic, round discs set into
+  flat planes, soft chamfers, small colored marks used sparingly, and very
+  quiet type. The calmest machines in the set, and the one to lean on most.
+- **Sega and Nintendo.** Deep black cases with one red or blue band, vents
+  drawn as rows of slits, and labels set straight onto the plastic.
+
+What to take:
+
+- A **nameplate band**: smoked glass in a platinum chamfer, a wide 1970s
+  wordmark in silver chrome (Michroma, `lib/fonts/device-faces.ts`), and an
+  engraved model line in small tracked caps.
+- **Chamfer and plinth** for depth: a light top lip, a darker lower lip, and a
+  solid ledge under the part, so it reads as a raised object, not a flat card.
+- **Front-panel switches** for a setting the person flips often (the Inbox
+  KEYS switch). A slot, a ribbed nub, a tiny lit tell when it is on.
+- **Vent slits** and one **phosphor pinstripe** as the quiet ornament.
+- **Mystery:** dark glass, low contrast type on it, one faint glow. The device
+  keeps a little back.
+
+What not to take: orange or amber (see [No orange](#no-orange)), the yellowed
+beige of aged plastic (stay platinum and silver; see Metal), brand logos, and
+any single machine copied whole.
+
+The worked example is the Inbox mast and body in `components/inbox.css`
+("Device mast", "Device body").
+
 <a id="chrome-and-black-mirror"></a>
 
 ### Object chrome
@@ -605,7 +660,7 @@ the required start for every new tab.
 | **Nameplate** | 9–12px, weight 700, tracking ~0.14em, uppercase, ink `#2a2c2e`, engraved highlight `0 1px 0 rgba(255,255,255,0.78)` on a smooth face such as Karla. Do not put that light lip on a pixel face. It traces each block and reads as lace; the glyph stays filled ([DSi pixel and lights](#dsi-pixel-and-lights)). A round power lamp may lead the label. Visual dashboard plates (Milled style) and Modules catalog cards are the exception: Karla at 13px, because the 9px pixel plate was too small to read. |
 | **CRT** | The value in black glass (`#040a08`–`#070c0a`), a faint phosphor bloom at the top, a gunmetal ring. One green: `--hab-crt-green` (`#7dffc4`) and `--hab-crt-glow`. Pad the glyphs (about 8px 14px). Do not paint phosphor straight on the mill. |
 | **Label** | A padded silver chip (about 6px 9px), two lines at most. Sibling labels share one height. |
-| **Key** | A main room switcher (Home, Tracking, Habits period, Operations, Item detail, Plan, Scheduler, Inbox partitions) is a latching [keycap](#keycaps): pale silver skirt at rest, a gap so each cap reads alone. The selected key stays CRT glass plus the round green on-light. A press is the keycap drop: about 2px (`translateY(2px)`), the bottom skirt from about 4px to about 2px, and a soft inner shadow. The face stays the silver gradient. There is no keyframe flash. Other fascia keys stay raised metal: specular top lip, mill, pressed foot. Their press stays the milled sink (`--fascia-key-pressed`). |
+| **Key** | A main room switcher (Home, Tracking, Habits period, Operations, Item detail, Plan, Scheduler, Inbox partitions) is a latching [keycap](#keycaps): pale silver skirt at rest, a gap so each cap reads alone. The selected key stays CRT glass plus the round green on-light. A press is the keycap drop: about 2px (`translateY(2px)`), the bottom skirt from about 4px to about 2px, and a soft inner shadow. The face stays the silver gradient. There is no keyframe flash. Every other key on a fascia is a keycap too (since 2026-12-02). There is no raised-metal word key any more. `--fascia-key-face`, `--fascia-key-ring` and `--fascia-key-pressed` now resolve to the keycap. |
 
 A title-bar × is the keycap close (`KeycapClose`; see [Keycaps](#keycaps)),
 including Settings and every dialog that uses the shared close. It sits in
@@ -671,7 +726,9 @@ Shipped example: `PointsDial` in `components/Home/ToDo/task-card/TaskCardSide.ts
 
 ### Keycaps
 
-_Last mapped: 2026-11-02_
+_Last mapped: 2026-12-02_
+
+**Keycap buttons are the way to go.** Every button in Brain2 is a keycap: word keys, segmented switches (Day / Week / Month, List / Bulk / Latest), toggle chips (Refer to · Plans · Events), Collapse and Expand, Copy, gear and icon keys, dialog action rows, room switchers and tabs. A new button is a keycap. An old button that is still milled metal, a flat chip, or a pill is a bug to fix, not a style to copy. The only non-keycap controls are the transport disc (Pause, Play, Stop), switches and checkboxes, and text links.
 
 The owner likes this button and wants more of it. A word key is this cap. Reach for the pale silver one. Seafoam and cornflower are the only other plastics, for a word key that needs a color. Do not invent a new word-button shape.
 
@@ -694,7 +751,9 @@ Word keys use the ortholinear keycap, from a round-screen terminal the owner pic
 
 The two color faces set the four locals the shape already uses (`--cap-top`, `--cap-top2`, `--cap-skirt`, `--cap-edge`) and the legend color. They add no tokens. Silver and the grey modifier keep the `--todo-cap-*` tokens. Do not stack a color face on `.is-mod` or `.is-primary`.
 
-A milled fascia key (a bay’s raised metal) is a different object. Its press stays the milled sink. Pause, Play, and Stop stay the transport disc. A title-bar × stays `KeycapClose`.
+The milled fascia key (raised metal with a mill sink) is retired, 2026-12-02. The bay stays milled metal; the keys on it are caps. Pause, Play, and Stop stay the transport disc. A title-bar × stays `KeycapClose`.
+
+**The cap as tokens.** `app/chrome-tokens.css` carries the whole cap as three recipes for any button that is not the `Keycap` primitive or `.todo-cap`: `--keycap-face` (the silver gradient), `--keycap-ring` (skirt, lip, 1px edge, cast) and `--keycap-drop` (the press). Pair `--keycap-drop` with `translate: 0 2px`, which composes with a button's own `transform`. The skirt in these recipes is glass-dark (`--keycap-skirt-glass`, `rgba(40, 48, 58, 0.25)`), so it reads on any face: over pale silver it lands on `#b3b8be`, over a colored face it is that color, darker. The old names `--fascia-key-face`, `--fascia-key-ring` and `--fascia-key-pressed` point at these, so every rule that used them is already a cap. The global Win95 button skin in `app/win95.css` paints every unskinned button with `--keycap-ring`, a light face wash, a 4px corner and the drop, and so do the global `[role="tab"]` and App tabs. A room's selected key keeps its CRT glass over the cap.
 
 Title-bar × keys are this cap. `KeycapClose` in `components/keycap-close.tsx` is the grey modifier at 26px with a round ×. Hover and keyboard focus turn that plastic brick: face `#7A3C31`, lower face `#78292E`, a darker skirt, a warm legend. The brick is only that hover. It is not a word-key color. The open-list caption × is this key too.
 
@@ -702,7 +761,7 @@ Tracking’s period ‹ › and Today, and the Day | Week span keys, are this sa
 
 Code: `.todo-cap` in `components/Home/ToDo/todo-chrome.css`. Other rooms may reuse the class. Working on Now word keys reuse it too. Those strips and popups are not inside `.todo95`, so the same cap is also at the end of `components/shell-chrome.css`, on `.b2-now`. The pinned header paints the same skirt on its own press keys (Go, Friend chat and gallery, Rituals, System, Capture) without requiring the class, because the mill button skin would flatten it. Nav Back/Forward uses that cap with a darker skirt (`#9aa0a6`) and a thicker foot (`0 2px 0 rgba(0, 0, 0, 0.5)`), so the two chevrons read as thick plastic on the mill. Dead Nav keys keep that skirt and grey the face. The Friend fold is a hairline on the Friend nameplate, the same 12px height as Nav, Go, and Rituals, with a centered bar. Nav Back/Forward and the Go keys stay that cap at rest. Focus on Nav and Go, and Go’s current tab, turn the cap into black CRT glass (`#070c0a`) with a green legend (`#7dffc4`). That focus look stays. Those words have no white shadow and no synthetic bold stroke. The Rituals count is centered on its key. A press is the keycap drop above. Quick Add is the primary cap. The completion popup's word keys (Undo, Skip, Save, Done at, Add) reuse it in `components/Completion/completion-dialog.css` (`.completion-dialog`); that caption is its own full-width CRT bar. Play, pause, and stop on the clock stay the transport disc. The close cap is `components/keycap-close.tsx`. Item detail's Add attribute key reuses this pale silver cap (`.id-keycap` in `item-detail-chrome.css`). Every Inbox button (all three tabs, Clarify, and its small dialogs) is this cap, painted in the "Word keys" block of `components/inbox.css`; `inbox-cap-primary` is its primary cap.
 
-**How it sticks.** Reuse `.todo-cap` in `components/Home/ToDo/todo-chrome.css`, or the header keycap skin in `components/shell-chrome.css`. Do not invent a second word-button shape. The global Win95 button rule in `app/win95.css` (`body.win95-app button:not(...)`) sets `background-image` and `box-shadow`. Its `:active` sets the milled sink. Each extra `:not()` on that rule raises its specificity. A keycap rule that sets the face, the skirt, or the press must include at least those same exclusions, or an equal number, plus a class. Otherwise the mill paints over the cap and the click goes flat.
+**How it sticks.** Reuse `.todo-cap` in `components/Home/ToDo/todo-chrome.css`, or the header keycap skin in `components/shell-chrome.css`. Do not invent a second word-button shape. The global Win95 button rule in `app/win95.css` (`body.win95-app button:not(...)`) sets `background-image` and `box-shadow`. It is a glass-skirt keycap now, so an unskinned button is already a cap; a room only needs its own rule for a different plastic or size. Each extra `:not()` on that rule raises its specificity. A keycap rule that sets the face, the skirt, or the press must include at least those same exclusions, or an equal number, plus a class. Otherwise the mill paints over the cap and the click goes flat.
 
 The task card header draws this skirt in `task-card.css` (`.task-card-keycap`), not `.todo-cap`, because the card's own key skin flattens a shared cap. Those keys are ↗ Item, Just Start, Just 25, Session with this, Required, and Prioritized. Just Start's face is deep indigo (`#1B143D`, skirt `#070E31`; hover and active a slightly lighter indigo, white legend). Required lights warm when on. Prioritized keeps a soft green glow. The CD transport stays the disc. The push flag is the card's one violet: dusty `#7d6bb8` at one push, deeper by twenty, wash `#b39cff`.
 
@@ -1105,7 +1164,7 @@ _Last mapped: 2026-10-27_
 | Chrome warmth and Bouba/Kiki | `lib/chrome-patina.ts`, `lib/drift-clock.ts`, `lib/corner-mix.ts`, `app/chrome-patina.css`, Settings → Window gray / Bouba/Kiki |
 | Sand close | `components/ui/window-sand-close.tsx`, `components/ui/window-sand-sim.ts`; wired from `daily-task-form-dialog.tsx` |
 | Pause / Play / Stop | `components/dvd-transport-keys.tsx` (`DvdTransportKey`) and `dvd-transport-keys.css`. The glassy 28px disc. Reuse it; do not invent another transport icon. |
-| Word keys (keycaps) | `.todo-cap` in `components/Home/ToDo/todo-chrome.css`, and the header skin in `components/shell-chrome.css`. Pale silver is the face to use more of. `.is-seafoam` and `.is-cornflower` are the only other plastics; they reuse `--cap-*` and add no tokens. Press is the 2px drop. The rule has to outrank `body.win95-app button:not(...)` in `app/win95.css`, or the mill paints over the cap. |
+| Word keys (keycaps) | Every button. `--keycap-face` / `--keycap-ring` / `--keycap-drop` in `app/chrome-tokens.css` for any room rule; `.todo-cap` in `components/Home/ToDo/todo-chrome.css`, and the header skin in `components/shell-chrome.css`. Pale silver is the face to use more of. `.is-seafoam` and `.is-cornflower` are the only other plastics; they reuse `--cap-*` and add no tokens. Press is the 2px drop. The rule has to outrank `body.win95-app button:not(...)` in `app/win95.css`, or the mill paints over the cap. |
 | Keycap × | `components/keycap-close.tsx` (`KeycapClose`) and `keycap-close.css`. Grey modifier cap, 26px, round ×. The shared dialog close, and the other title-bar × that used to be the metal key. Hover and focus turn the plastic brick (`#7A3C31` / `#78292E`). |
 | Willpower gems | `willpower-gems.tsx`, `lib/willpower-physics.ts`, `lib/willpower-stones.ts`, `habits-control-panel.tsx` |
 | Habits lamps and tubes | `habit-led-lamp.tsx`, `percent-led-bar.tsx`, `percent-led.tsx`, `noble-gas-tube.tsx`, `cockpit-switch.tsx` |
@@ -1138,12 +1197,12 @@ orb. It may also be an object that room invented.
       no orphan wrap, no clipped toolbar (padding first), the hint is
       readable, a dead control is hidden, clocks and popovers are the
       instrument. No chrome added to look busy.
-- [ ] A word key is the silver [keycap](#keycaps). Seafoam and cornflower
+- [ ] Every button is a [keycap](#keycaps); a word key is the silver one. Seafoam and cornflower
       are the spare plastics. No cream, yellow, orange, or a new word-button
       shape. Pause / Play / Stop stay the transport disc.
 - [ ] [No emojis](#no-emojis) anywhere the app draws or writes.
-- [ ] [No orange](#steer-away-from-orange) unless nothing else will do, and
-      then it is small and the README says why.
+- [ ] [No orange](#no-orange) anywhere the house paints, focus rings and
+      rims included. Amber and peach count.
 - [ ] Reads like a Braun or Teenage Engineering instrument: an even key grid,
       small exact legends, one accent per job, nothing added to look busy.
 - [ ] If it moves, it is a verb (or one rare gesture on that verb), and

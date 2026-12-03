@@ -152,7 +152,7 @@
   min-height: 30px;
   padding: 5px 12px 6px;
   border: 0;
-  border-radius: var(--r-2, 2px);
+  border-radius: var(--r-4, 4px);
   font: inherit;
   font-size: 11px;
   font-weight: 700;
@@ -160,14 +160,8 @@
   text-transform: uppercase;
   color: #1c1e20;
   text-shadow: none;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0, rgba(255, 255, 255, 0.14) 14%, transparent 30%),
-    linear-gradient(165deg, var(--chrome-key-sheen) 0%, var(--chrome-key-mid) 36%, var(--p-surface) 70%, var(--chrome-key-shade) 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.92),
-    inset 0 -1px 0 rgba(55, 58, 62, 0.45),
-    0 0 0 1px var(--chrome-ring-deep),
-    0 1px 0 var(--chrome-lip);
+  background: var(--keycap-face);
+  box-shadow: var(--keycap-ring);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -192,9 +186,8 @@
 .plan95 .append-log-views button[aria-pressed="true"],
 .plan95 .append-log-copy:not(:disabled):active,
 .plan95 .append-log-submit:not(:disabled):active {
-  box-shadow:
-    inset 0 1px 2px rgba(0, 0, 0, 0.35),
-    0 0 0 1px var(--chrome-pressed);
+  translate: 0 2px;
+  box-shadow: var(--keycap-drop);
   filter: none;
 }
 
@@ -991,7 +984,7 @@ body.win95-app .plan95 .plan-view-keys [role="tab"]:active {
   min-height: 26px;
   padding: 4px 10px;
   border: 0;
-  border-radius: var(--r-2, 2px);
+  border-radius: var(--r-4, 4px);
   font: inherit;
   font-size: 11px;
   font-weight: 700;
@@ -999,12 +992,8 @@ body.win95-app .plan95 .plan-view-keys [role="tab"]:active {
   text-transform: uppercase;
   color: #1c1e20;
   text-shadow: none;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.7) 0, transparent 28%),
-    linear-gradient(165deg, var(--chrome-key-sheen), var(--chrome-mill-soft));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    0 0 0 1px var(--chrome-ring-deep);
+  background: var(--keycap-face);
+  box-shadow: var(--keycap-ring);
   cursor: pointer;
 }
 
@@ -1024,7 +1013,7 @@ body.win95-app .plan95 .plan-view-keys [role="tab"]:active {
   min-height: 28px;
   padding: 4px 14px;
   border: 0;
-  border-radius: var(--r-2, 2px);
+  border-radius: var(--r-4, 4px);
   font: inherit;
   font-size: 11px;
   font-weight: 700;
@@ -1032,14 +1021,8 @@ body.win95-app .plan95 .plan-view-keys [role="tab"]:active {
   text-transform: uppercase;
   color: #1c1e20;
   text-shadow: none;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0, rgba(255, 255, 255, 0.14) 14%, transparent 30%),
-    linear-gradient(165deg, var(--chrome-key-sheen) 0%, var(--chrome-key-mid) 36%, var(--p-surface, var(--chrome-face)) 70%, var(--chrome-key-shade) 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.92),
-    inset 0 -1px 0 rgba(55, 58, 62, 0.45),
-    0 0 0 1px var(--chrome-ring-deep),
-    0 1px 0 var(--chrome-lip);
+  background: var(--keycap-face);
+  box-shadow: var(--keycap-ring);
   cursor: pointer;
 }
 
@@ -1784,10 +1767,8 @@ body.win95-app .plan95 .plan-view-keys [role="tab"]:active {
   min-height: 28px;
   padding: 5px 16px 6px;
   border: 0;
-  border-radius: var(--r-2, 2px);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0, rgba(255, 255, 255, 0.14) 14%, transparent 30%),
-    linear-gradient(165deg, var(--chrome-key-sheen) 0%, var(--chrome-key-mid) 36%, var(--p-surface) 70%, var(--chrome-key-shade) 100%);
+  border-radius: var(--r-4, 4px);
+  background: var(--keycap-face);
   color: #1c1e20;
   font: inherit;
   font-size: 11px;
@@ -1795,11 +1776,7 @@ body.win95-app .plan95 .plan-view-keys [role="tab"]:active {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   text-shadow: none;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.92),
-    inset 0 -1px 0 rgba(55, 58, 62, 0.45),
-    0 0 0 1px var(--chrome-ring-deep),
-    0 1px 0 var(--chrome-lip);
+  box-shadow: var(--keycap-ring);
   cursor: pointer;
 }
 
@@ -1815,9 +1792,8 @@ body.win95-app .plan95 .plan-view-keys [role="tab"]:active {
 
 .plan95-dialog-actions button:active,
 .plan95-dialog .plan95-btn:active {
-  box-shadow:
-    inset 0 1px 2px rgba(0, 0, 0, 0.35),
-    0 0 0 1px var(--chrome-pressed);
+  translate: 0 2px;
+  box-shadow: var(--keycap-drop);
 }
 
 .plan95-dialog-actions button:disabled,

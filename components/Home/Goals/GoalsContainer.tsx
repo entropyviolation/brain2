@@ -7,6 +7,7 @@
  */
 "use client"
 
+import { KeeperChip } from "@/components/keeper-chip"
 import { useMemo, useState } from "react"
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { useGoalsStore, taskObjectiveMultiplier } from "@/lib/goals-store"
@@ -334,6 +335,7 @@ export function GoalsContainer() {
               <button data-no95 type="button" className="gol-btn is-quiet" onClick={() => { setEditing(goal); setEditBaseline(goal) }}>
                 Edit
               </button>
+              {goal.completed ? null : <KeeperChip target={{ kind: "goal", id: goal.id }} title={goal.title} keyClassName="gol-btn is-quiet" align="right" />}
               {goal.completed ? (
                 <span className="gol-ok">Completed — {formatCrtNumber(goal.points)} pts</span>
               ) : goal.type === "boolean" ? (

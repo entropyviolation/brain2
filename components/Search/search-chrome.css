@@ -18,7 +18,8 @@
   top: 12% !important;
   width: min(36rem, calc(100vw - 1.5rem)) !important;
   max-width: min(36rem, calc(100vw - 1.5rem)) !important;
-  transform: translateX(-50%) translateY(0) !important;
+  /* Horizontal center comes from win95 `.ui-dialog-content` (inset + margin: auto).
+     Do not translate here — it fights that rule and paints typed text late. */
   padding: 8px 8px 6px !important;
   overflow: hidden;
   border: none !important;
@@ -95,9 +96,9 @@
   margin-top: 6px;
   padding: 3px 8px;
   border: none;
-  border-radius: var(--r-2, 2px);
-  background: var(--fascia-key-face);
-  box-shadow: var(--fascia-key-ring);
+  border-radius: var(--r-4, 4px);
+  background: var(--keycap-face);
+  box-shadow: var(--keycap-ring);
   color: var(--fascia-nameplate, #2a2c2e);
   font-size: 10px;
   font-weight: 700;
@@ -108,7 +109,8 @@
 }
 
 .b2-search-advanced-trigger:active {
-  box-shadow: var(--fascia-key-pressed);
+  translate: 0 2px;
+  box-shadow: var(--keycap-drop);
 }
 
 .b2-search-advanced {
@@ -416,7 +418,8 @@
   }
 
   .b2-search-advanced-trigger:active {
-    box-shadow: none;
+    translate: 0 2px;
+    box-shadow: var(--keycap-drop);
     background: #eceef2;
   }
 

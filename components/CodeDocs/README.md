@@ -4,6 +4,8 @@ _Last mapped: 2026-10-28._
 
 On a phone (`max-width: 767px`) the reader fits the width and the find field is 16px. Desktop chrome is unchanged.
 
+_Last mapped: 2026-12-02._ On desktop the reader is a fixed box, `min(880px, 100vh - 28px)` tall, and the page scrolls inside it. The `app/win95.css` centering rule sets every dialog to `height: fit-content`. Its selector outranked the reader's, so a long doc stretched the dialog past the window and nothing scrolled. The reader's selector in `code-docs.css` now outranks it.
+
 The header question mark still only toggles Names. While Names is on, a
 **CODE DOCUMENTATION** key appears in the System group. Opening this reader
 turns Names off, so the cursor and clicks stay ordinary and no nameplate

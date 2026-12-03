@@ -6,7 +6,10 @@
  * the global key lip (`data-no95`).
  */
 
-body.win95-app .code-docs-dialog {
+/* The win95.css centering rule sets every dialog to `height: fit-content`
+   at (0,3,1). This selector outranks it so the reader keeps a fixed height
+   and the page scrolls inside it. */
+body.win95-app [role="dialog"].code-docs-dialog.ui-dialog-content {
   display: flex;
   flex-direction: column;
   width: min(1180px, calc(100vw - 28px));

@@ -166,18 +166,7 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.78),
     inset 0 2px 3px rgba(0, 0, 0, 0.12),
     0 8px 0 rgba(74, 78, 82, 0.55);
-  --fascia-key-face:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0, rgba(255, 255, 255, 0.14) 14%, transparent 30%),
-    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0 1px, transparent 1px 2px),
-    linear-gradient(165deg, var(--chrome-key-sheen) 0%, var(--chrome-key-mid) 36%, var(--chrome-face) 70%, var(--chrome-key-shade) 100%);
-  --fascia-key-ring:
-    inset 0 1px 0 rgba(255, 255, 255, 0.92),
-    inset 0 -1px 0 rgba(55, 58, 62, 0.45),
-    0 0 0 1px var(--chrome-ring-deep),
-    0 1px 0 var(--chrome-lip);
-  --fascia-key-pressed:
-    inset 0 1px 2px rgba(0, 0, 0, 0.4),
-    0 0 0 1px var(--chrome-pressed);
+  /* --fascia-key-face / -ring / -pressed are the keycap: app/chrome-tokens.css. */
   --fascia-crt-glass:
     radial-gradient(ellipse at 18% 0%, rgba(125, 255, 196, 0.16), transparent 48%),
     var(--fascia-scope);
@@ -320,8 +309,11 @@ body.win95-app .bg-card {
 }
 
 /*
- * Buttons: raised metal keys (specular lip + mill + pressed foot).
- * Utility background-color still wins; we only add image + ring. Skip tabs,
+ * Buttons: every unskinned button is a keycap (docs/DESIGN_STYLE.md#keycaps).
+ * A light wash lifts the face, the glass-dark skirt (`--keycap-ring`) reads
+ * on any utility color, and a press is the 2px drop (`translate`, so it
+ * composes with a button's own `transform`). Utility background-color still
+ * wins; we only add image + ring. Skip tabs,
  * switches, opt-outs (`data-no95`), title-bar close keys (`.b2-close-key`),
  * the header fold (`.b2-shell-fold`), and transport discs (`.dvd-key`).
  * That lip is translucent on purpose — it must not be the only paint on a
@@ -333,14 +325,13 @@ body.win95-app .bg-card {
  * skin so a later exception cannot do that again. _Last mapped: 2026-10-27._
  */
 body.win95-app button:not([role="tab"]):not([role="switch"]):not([data-no95]):not(.b2-close-key):not(.b2-shell-fold):not(.vd-face):not(.dvd-key) {
-  border-radius: var(--r-2, 2px);
-  background-image:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0, rgba(255, 255, 255, 0.1) 14%, transparent 30%),
-    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0 1px, transparent 1px 2px);
-  box-shadow: var(--fascia-key-ring);
+  border-radius: var(--r-4, 4px);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.28));
+  box-shadow: var(--keycap-ring);
 }
 body.win95-app button:not([role="tab"]):not([role="switch"]):not([data-no95]):not(.b2-close-key):not(.b2-shell-fold):not(.vd-face):not(.dvd-key):not(:disabled):active {
-  box-shadow: var(--fascia-key-pressed);
+  translate: 0 2px;
+  box-shadow: var(--keycap-drop);
 }
 
 /*
@@ -455,7 +446,7 @@ body.win95-app [role="tab"] {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  border-radius: var(--r-2, 2px);
+  border-radius: var(--r-4, 4px);
   background: var(--fascia-key-face);
   color: #1c1e20;
   letter-spacing: 0.06em;
@@ -463,6 +454,7 @@ body.win95-app [role="tab"] {
   box-shadow: var(--fascia-key-ring);
 }
 body.win95-app [role="tab"]:active {
+  translate: 0 2px;
   box-shadow: var(--fascia-key-pressed);
 }
 body.win95-app [role="tab"][data-state="active"] {
@@ -572,7 +564,7 @@ body.win95-app [data-ui-name="App tabs"] [role="tab"] {
   gap: 8px;
   min-height: 36px;
   padding: 8px 8px;
-  border-radius: var(--r-2, 2px);
+  border-radius: var(--r-4, 4px);
   background: var(--fascia-key-face);
   color: #1c1e20;
   font-weight: normal;
@@ -581,6 +573,7 @@ body.win95-app [data-ui-name="App tabs"] [role="tab"] {
   box-shadow: var(--fascia-key-ring);
 }
 body.win95-app [data-ui-name="App tabs"] [role="tab"]:active {
+  translate: 0 2px;
   box-shadow: var(--fascia-key-pressed);
 }
 body.win95-app [data-ui-name="App tabs"] [role="tab"][data-state="active"] {
@@ -805,6 +798,7 @@ body.win95-app
     .fm98-dialog
   ):not(.w95-confirm):not(.an-drill):not(.an-popup)
   > button.absolute:not(.b2-close-key):not(.keycap-close):active {
+  translate: 0 2px;
   box-shadow: var(--fascia-key-pressed);
 }
 
@@ -913,6 +907,17 @@ body.win95-app {
 body.win95-app input[type="checkbox"],
 body.win95-app input[type="radio"] {
   accent-color: #000080;
+}
+
+/* A dialog panel takes focus when it opens or when the focused row leaves.
+   The browser then rings the whole panel in the system accent, which is
+   orange on some Macs. The panel is not a control: no ring on it. Its keys
+   and fields keep their own navy / ice rings. */
+body.win95-app .ui-dialog-content:focus,
+body.win95-app .ui-dialog-content:focus-visible,
+.ui-dialog-content:focus,
+.ui-dialog-content:focus-visible {
+  outline: none !important;
 }
 
 body.win95-app input[type="checkbox"]:focus,

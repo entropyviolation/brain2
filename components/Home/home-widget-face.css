@@ -360,7 +360,7 @@ body.win95-app .home95 .home-overview .home-tile .home-review-actions button.hom
   min-width: 0;
   min-height: 20px;
   padding: 2px 2px;
-  border-radius: 10px;
+  border-radius: var(--r-4, 4px);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -371,21 +371,13 @@ body.win95-app .home95 .home-overview .home-tile .home-review-actions button.hom
   color: var(--face-ink);
   text-shadow: none;
   background-color: var(--chrome-key-mid, #d4d6d8);
-  background-image:
-    radial-gradient(ellipse 80% 70% at 50% 25%, rgba(255, 255, 255, 0.85), transparent 70%),
-    linear-gradient(180deg, var(--chrome-key-sheen, #eceef0), var(--chrome-key-shade, #9a9ea2));
-  box-shadow:
-    0 0 0 1px rgba(30, 34, 38, 0.55),
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    inset 0 -1px 1px rgba(30, 34, 38, 0.3),
-    0 1px 1px rgba(16, 20, 28, 0.25);
+  background-image: var(--keycap-face);
+  box-shadow: var(--keycap-ring);
 }
 
 body.win95-app .home95 .home-overview .home-tile .home-review-actions button.home-review-key[type="button"]:active {
   transform: translateY(1px);
-  box-shadow:
-    0 0 0 1px rgba(30, 34, 38, 0.6),
-    inset 0 1px 2px rgba(30, 34, 38, 0.45);
+  box-shadow: var(--keycap-drop);
 }
 
 /* The tile's open key is the body itself: no house key ring or lip on it. */

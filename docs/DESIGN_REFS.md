@@ -682,6 +682,24 @@ Do:
 - Keep Lists velvet and orbs, Plan’s opalescent chips, and the willpower plate as rooms that turned out well. A new room may invent the next object.
 - Keep Win95 bevels as a quote inside the machine when a room wants them. A room may leave them.
 
+<a id="personal-computers"></a>
+
+## Personal computers
+
+_Last mapped: 2026-12-02._ Old personal computers and consoles, added as an
+ancestor of the house. Sony is the one to lean on most. How to read them is
+in [`DESIGN_STYLE.md`](DESIGN_STYLE.md#personal-computer-ancestors). Lane is
+**Apply** for all four: rebuild the material in CSS, do not show the photo.
+Not orange: the Game & Watch in the collage is there for its hinge and
+layout only.
+
+| File | Nickname | What to take |
+|------|----------|--------------|
+| `designrefs/personal-computers/commodore-pet-2001.png` | **PET band** | Black glass band across a pale body, wide wordmark, small model line. The Inbox mast |
+| `designrefs/personal-computers/apple-ii-with-paddles.png` | **Apple II set** | One machine as parts you can point at: case, monitor, paddles, tape deck |
+| `designrefs/personal-computers/pyramid-handheld-game.png` | **Pyramid** | Smoked glass, a light grid, one green pinstripe, slide switches with tiny legends. The KEYS switch |
+| `designrefs/personal-computers/consoles-collage-sony-sega-nintendo.webp` | **Console shelf** | PlayStation / PSone platinum, round discs set in flat planes, soft chamfers; Sega vents and single color bands |
+
 ---
 
 ## File map
@@ -689,6 +707,7 @@ Do:
 | Path | Role |
 |------|------|
 | `designrefs/` | Raw moodboard (not shipped assets, except the five desktop PCB stills copied to `public/pcb/`) |
+| `designrefs/personal-computers/` | Old personal computers and consoles ([Personal computers](#personal-computers)) |
 | This file | Catalog, plus how to read the stills under the redesign (gaps and conflicts at the top) |
 | [`public/pcb/`](../public/pcb/) | Served desktop plates |
 | [`public/analytics-atlas/`](../public/analytics-atlas/) | Data field-ring band (drawn SVG) |

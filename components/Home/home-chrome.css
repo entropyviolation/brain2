@@ -2167,7 +2167,8 @@ body .home-widget-dialog.home-widget-instrument.home-widget-hide-dialog {
 }
 
 .home95 .home-review-key:active {
-  box-shadow: var(--h-sunken);
+  translate: 0 2px;
+  box-shadow: var(--keycap-drop);
 }
 
 .home95 .home-title-widgets {
@@ -2203,17 +2204,11 @@ body .home-widget-dialog.home-widget-instrument.home-widget-hide-dialog {
 
 .home95 .home-widgets-key {
   border: none;
-  border-radius: var(--r-2, 2px);
+  border-radius: var(--r-4, 4px);
   height: 28px;
   padding: 0 12px;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.7) 0, rgba(255, 255, 255, 0.12) 14%, transparent 30%),
-    linear-gradient(165deg, var(--chrome-key-sheen) 0%, var(--chrome-key-mid) 34%, var(--h-surface) 68%, var(--chrome-key-shade) 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.92),
-    inset 0 -1px 0 rgba(55, 58, 62, 0.45),
-    0 0 0 1px var(--chrome-ring-deep),
-    0 1px 0 var(--chrome-lip);
+  background: var(--keycap-face);
+  box-shadow: var(--keycap-ring);
   color: #1c1e20;
   font: inherit;
   font-size: 11px;
@@ -2229,7 +2224,8 @@ body .home-widget-dialog.home-widget-instrument.home-widget-hide-dialog {
 
 .home95 .home-widgets-key:active,
 .home95 .home-widgets-key[aria-pressed="true"] {
-  box-shadow: var(--h-sunken);
+  translate: 0 2px;
+  box-shadow: var(--keycap-drop);
 }
 
 /* Edit is lit while edit mode is on: the key stays down with a green lamp line. */
@@ -2561,7 +2557,7 @@ body .home-widget-dialog.home-widget-instrument.is-money {
   gap: 6px;
   width: 100%;
   border: none;
-  background: var(--chrome-key-sheen);
+  background: var(--keycap-face);
   box-shadow: inset 0 1px 0 #fff, 0 0 0 1px var(--chrome-slate);
   font: inherit;
   font-size: 11px;
@@ -3348,10 +3344,10 @@ body.win95-app .home-widget-dialog.home-widget-instrument.is-sky .home-sky-reado
   min-height: 1.85rem;
   padding: 5px 10px;
   border: 0;
-  border-radius: var(--r-2, 2px);
+  border-radius: var(--r-4, 4px);
   background-color: var(--chrome-pewter);
-  background-image: var(--fascia-key-face);
-  box-shadow: var(--fascia-key-ring);
+  background-image: var(--keycap-face);
+  box-shadow: var(--keycap-ring);
   color: var(--fascia-nameplate, #1c1e20);
   font-family: var(--w95-font, "w95fa", Tahoma, "MS Sans Serif", Geneva, sans-serif);
   font-size: 12px;
@@ -3373,7 +3369,8 @@ body.win95-app .home-widget-dialog.home-widget-instrument.is-sky .home-sky-reado
 
 .home-sky-when .home-sky-now:active,
 body.win95-app .home-widget-dialog.home-widget-instrument.is-sky .home-sky-readout .home-sky-when button.home-sky-now:active {
-  box-shadow: var(--fascia-key-pressed);
+  translate: 0 2px;
+  box-shadow: var(--keycap-drop);
 }
 
 .home-sky-progress {
@@ -3760,9 +3757,8 @@ body.win95-app .home-widget-dialog.home-widget-instrument.is-sky .home-sky-motio
 
 .home-sky-motion .home-review-key:active,
 body.win95-app .home-widget-dialog.home-widget-instrument.is-sky .home-sky-motion button.home-review-key:active {
-  box-shadow:
-    inset 0 2px 5px rgba(0, 0, 0, 0.55),
-    0 0 0 1px #1e4a36;
+  translate: 0 2px;
+  box-shadow: var(--keycap-drop);
 }
 
 .home-sky-motion .home-review-key.is-on:active,
@@ -4096,16 +4092,11 @@ body .home-widget-dialog.is-sky .home-sky-motion-sum {
 .home95 .home-widgets-catalog-key {
   flex: none;
   border: none;
-  border-radius: var(--r-2, 2px);
+  border-radius: var(--r-4, 4px);
   min-height: 28px;
   padding: 6px 10px;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.7) 0, rgba(255, 255, 255, 0.12) 14%, transparent 30%),
-    linear-gradient(165deg, var(--chrome-key-sheen) 0%, var(--chrome-key-mid) 34%, var(--h-surface, var(--chrome-face)) 68%, var(--chrome-key-shade) 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.92),
-    inset 0 -1px 0 rgba(55, 58, 62, 0.45),
-    0 0 0 1px var(--chrome-ring-deep);
+  background: var(--keycap-face);
+  box-shadow: var(--keycap-ring);
   color: #1c1e20;
   font: inherit;
   font-size: 11px;
@@ -4116,7 +4107,8 @@ body .home-widget-dialog.is-sky .home-sky-motion-sum {
 }
 
 .home95 .home-widgets-catalog-key:active {
-  box-shadow: var(--h-sunken);
+  translate: 0 2px;
+  box-shadow: var(--keycap-drop);
 }
 
 .home95 .home-widgets-style {
@@ -4537,14 +4529,9 @@ body .home-widget-dialog.is-sky .home-sky-motion-sum {
   min-height: 28px;
   padding: 4px 10px 5px;
   border: 0;
-  border-radius: var(--r-2, 2px);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0, rgba(255, 255, 255, 0.12) 16%, transparent 32%),
-    linear-gradient(165deg, var(--chrome-key-sheen) 0%, var(--chrome-key-mid) 40%, var(--h-surface) 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.92),
-    inset 0 -1px 0 rgba(55, 58, 62, 0.4),
-    0 0 0 1px var(--chrome-ring-deep);
+  border-radius: var(--r-4, 4px);
+  background: var(--keycap-face);
+  box-shadow: var(--keycap-ring);
   color: #1c1e20;
   font-family: var(--w95-font, Tahoma, "MS Sans Serif", Geneva, sans-serif);
   font-size: 13px;

@@ -10,6 +10,7 @@ import { ItemTypeViewCards } from "@/components/ItemDetail/type-views/ItemTypeVi
 import { WorkingNowBanner } from "@/components/ItemDetail/chrome/WorkingNowBanner"
 import { CompletionDialog } from "@/components/Completion/CompletionDialog"
 import { upgradeTaskToOperation } from "@/components/Operations"
+import { ItemKeeperChip } from "@/components/keeper-chip"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import {
@@ -216,6 +217,7 @@ export function ItemDetailPageFascia({
         </Badge>
         <InboxClarifyKey task={task} getDraft={getDraft} commitDraft={commitDraft} />
         <ItemSettingsKey onClick={() => setItemSettingsOpen(true)} />
+        <ItemKeeperChip task={task} />
         {task.actualDuration && (
           <Badge variant="outline" className="id-chip">
             <Timer className="h-3 w-3" />

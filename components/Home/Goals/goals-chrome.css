@@ -111,7 +111,7 @@
   min-height: 28px;
   padding: 4px 10px 5px;
   border: 0;
-  border-radius: var(--r-2, 2px);
+  border-radius: var(--r-4, 4px);
   font: inherit;
   font-size: 11px;
   font-weight: 700;
@@ -119,13 +119,8 @@
   text-transform: uppercase;
   color: #1c1e20;
   text-shadow: none;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0, rgba(255, 255, 255, 0.12) 16%, transparent 32%),
-    linear-gradient(165deg, var(--chrome-key-sheen) 0%, var(--chrome-key-mid) 40%, var(--g-surface) 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.92),
-    inset 0 -1px 0 rgba(55, 58, 62, 0.4),
-    0 0 0 1px var(--chrome-ring-deep);
+  background: var(--keycap-face);
+  box-shadow: var(--keycap-ring);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -141,9 +136,8 @@
   background:
     radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.18), transparent 55%),
     #070c0a;
-  box-shadow:
-    0 0 0 1px var(--chrome-pressed),
-    inset 0 8px 10px rgba(0, 0, 0, 0.4);
+  translate: 0 2px;
+  box-shadow: var(--keycap-drop);
 }
 
 .gol95 .gol-btn:disabled {
@@ -759,22 +753,15 @@ body.win95-app .gol95 .gol-tabs [role="tab"] {
   position: relative;
   min-height: 28px;
   padding: 4px 12px 5px;
-  border-radius: 999px;
+  border-radius: var(--r-4, 4px);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: #1c1e20;
   text-shadow: none;
-  background:
-    radial-gradient(ellipse at 50% 30%, #ffffff 0 30%, transparent 70%),
-    linear-gradient(165deg, var(--chrome-key-sheen), var(--chrome-mill-soft));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    0 0 0 1.5px #0e0f11,
-    0 0 0 3px #b4b9be,
-    0 0 0 3.5px #5f646b,
-    0 2px 0 3px #2e3135;
+  background: var(--keycap-face);
+  box-shadow: var(--keycap-ring);
   transition: transform 80ms ease, box-shadow 80ms ease;
 }
 

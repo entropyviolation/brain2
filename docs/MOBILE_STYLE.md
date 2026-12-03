@@ -108,7 +108,7 @@ shrunk desktop is the wrong shape.
     small exact legends, a quiet body, one accent per job, state shown by the
     part itself. This is a sense of order, not desktop tokens.
 
-15. **Steer away from orange.** _Last mapped: 2026-11-24._
-    No orange or amber in chrome, accents, lamps, charts, or warnings unless
-    nothing else will do. Reach for sage, green, blue, violet, or neutral ink
-    first. A color the person picked is theirs.
+15. **No orange.** _Last mapped: 2026-12-02._
+    No orange or amber in chrome, rims, accents, lamps, charts, focus rings,
+    or warnings. This is a hard rule. Reach for sage, green, blue, violet, or
+    neutral ink. A color the person picked is theirs.
