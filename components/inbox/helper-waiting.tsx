@@ -31,8 +31,9 @@ export function InboxHelperWaiting({ onGo }: { onGo: () => void }) {
             r.go()
           }}
         >
-          <span>{r.text}</span>
-          <span aria-hidden="true">Review →</span>
+          <span className="inbox-waiting-lamp" aria-hidden="true" />
+          <span className="inbox-waiting-text">{r.text}</span>
+          <span className="inbox-waiting-go" aria-hidden="true">Review →</span>
         </button>
       ))}
     </>

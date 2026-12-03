@@ -1,16 +1,33 @@
 /**
- * Sitting line and foot keys for the idea pile.
+ * Scoreboard and foot keys for the idea pile.
+ * The scoreboard counts this sitting: cleared, points, and what is left, with a meter that fills
+ * as the pile walks toward zero. A gain flashes "+N" over the points well.
  * Rendered when the pile has ideas. An empty visible slice adds `inbox-foot-empty`.
  */
 "use client"
 
-import type { Dispatch, SetStateAction } from "react"
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react"
 import { Sparkles } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import type { InboxPartition } from "@/lib/inbox-batch"
 
+const METER_CELLS = 16
+
+/** "+N" for the last points gain; a new key per gain restarts the flash. */
+function usePointsPop(points: number) {
+  const last = useRef(points)
+  const [pop, setPop] = useState<{ id: number; delta: number } | null>(null)
+  useEffect(() => {
+    const delta = points - last.current
+    last.current = points
+    if (delta > 0) setPop((prev) => ({ id: (prev?.id ?? 0) + 1, delta }))
+  }, [points])
+  return pop
+}
+
 export function InboxFoot({
   inboxTasks,
+  pileCount,
   sitting,
   partition,
   selectedIds,
@@ -34,6 +51,7 @@ export function InboxFoot({
   openHelper,
 }: {
   inboxTasks: { id: string }[]
+  pileCount: number
   sitting: { handled: number; points: number }
   partition: InboxPartition
   selectedIds: string[]
@@ -56,17 +74,46 @@ export function InboxFoot({
   focusId: string | null
   openHelper: () => void
 }) {
+  const pop = usePointsPop(sitting.points)
+  const total = sitting.handled + pileCount
+  const lit = total > 0 ? Math.round((sitting.handled / total) * METER_CELLS) : 0
   return (
     <div className={`inbox-foot${inboxTasks.length === 0 ? " inbox-foot-empty" : ""}`}>
-      <p className="inbox-foot-meta">
-        <span>
-          {sitting.handled > 0
-            ? `${sitting.handled} this sitting · ${sitting.points} pts`
-            : "This sitting"}
-          {partition === "inbox" ? " · 50 when this pile hits 0" : ""}
-          {selectedIds.length > 0 ? ` · ${selectedIds.length} selected` : ""}
+      <div className="inbox-score" data-live={sitting.handled > 0 ? "true" : undefined}>
+        <span className="inbox-score-cell" title="Ideas handled this sitting">
+          <b>Cleared</b>
+          <i className="inbox-crt-count">{sitting.handled}</i>
         </span>
-      </p>
+        <span className="inbox-score-cell" title="Points this sitting">
+          <b>Pts</b>
+          <i className="inbox-crt-count">{sitting.points}</i>
+          {pop ? (
+            <em key={pop.id} className="inbox-score-pop" aria-hidden="true">
+              +{pop.delta}
+            </em>
+          ) : null}
+        </span>
+        <span className="inbox-score-cell" title="Ideas still in this pile">
+          <b>Left</b>
+          <i className="inbox-crt-count">{pileCount}</i>
+        </span>
+        <span
+          className="inbox-score-meter"
+          role="meter"
+          aria-label="Sitting progress toward an empty pile"
+          aria-valuemin={0}
+          aria-valuemax={total}
+          aria-valuenow={sitting.handled}
+        >
+          {Array.from({ length: METER_CELLS }, (_, i) => (
+            <span key={i} data-lit={i < lit ? "true" : undefined} />
+          ))}
+        </span>
+        <p className="inbox-foot-meta">
+          {partition === "inbox" ? <span className="inbox-score-bonus">Zero bonus 50</span> : null}
+          {selectedIds.length > 0 ? <span className="inbox-score-sel">· {selectedIds.length} selected</span> : null}
+        </p>
+      </div>
       {inboxTasks.length === 0 ? null : (
       <div className="inbox-foot-actions">
         {!allSelected && inboxIdList.length > 0 && (

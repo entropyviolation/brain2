@@ -24,6 +24,8 @@ export function InboxUndoBanner({ undoLabel, handleUndo }: { undoLabel: string; 
                     ? "Bulk edit saved. Cmd/Ctrl-Z undoes."
                     : undoLabel === "inbox transfer to log"
                       ? "Transferred to the Tracking log at each idea's original time. Cmd/Ctrl-Z undoes."
+                      : undoLabel === "inbox helper command"
+                        ? "Inbox helper command applied. Cmd/Ctrl-Z undoes."
                       : undoLabel === "inbox transfer failed"
                         ? "Could not write the Tracking log. Those ideas are back in the pile."
                         : "Applied. Cmd/Ctrl-Z undoes."}

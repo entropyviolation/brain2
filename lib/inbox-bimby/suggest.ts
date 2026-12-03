@@ -168,8 +168,13 @@ export function helpByRules(task: Task, query: string, cands: Candidate[]): { fi
   return { files, matches, questions: bare ? ["What do you want to do with this?"] : [] }
 }
 
-/** Items sent to the embedding model per idea. Lists are always all sent. */
-export const EMBED_ITEMS = 300
+/**
+ * Candidates sent to the embedding model per idea, best word score first. Vectors are cached for the page,
+ * so later ideas mostly reuse them. Measured 2026-12-02: sending every list (about a thousand) cost the
+ * first idea ~20 embed batches, ~20 s, before the model even started. Lists past the cap keep their word score.
+ */
+export const EMBED_ITEMS = 60
+export const EMBED_LISTS = 160
 
 export interface HelpInput {
   task: Task
@@ -179,6 +184,8 @@ export interface HelpInput {
   ladder: string[]
   embed?: (query: string, texts: string[]) => Promise<number[] | null>
   now?: Date
+  /** Word matches only, no model and no embeddings: the instant first pass. */
+  rulesOnly?: boolean
 }
 
 export async function helpTask(input: HelpInput): Promise<HelperSuggestion> {
@@ -190,7 +197,12 @@ export async function helpTask(input: HelpInput): Promise<HelperSuggestion> {
     .sort((a, b) => b.c.score - a.c.score || b.i - a.i)
     .slice(0, EMBED_ITEMS)
     .map((x) => x.c)
-  const pool = { lists: full.lists, items }
+  const lists = full.lists
+    .map((c, i) => ({ c, i }))
+    .sort((a, b) => b.c.score - a.c.score || a.i - b.i)
+    .slice(0, EMBED_LISTS)
+    .map((x) => x.c)
+  const pool = { lists, items }
   let embedded: { lists: number[] | null; items: number[] | null } = { lists: null, items: null }
   if (input.embed && query.trim()) {
     const [l, i] = await Promise.all([
@@ -207,6 +219,7 @@ export async function helpTask(input: HelpInput): Promise<HelperSuggestion> {
     return { ...base, ...r, matches: withExact(r.matches, exact), by: "rules", fallback }
   }
   if (!cands.length) return rules("nothing in Brain2 to match yet")
+  if (input.rulesOnly) return rules("word match")
   if (!input.call || !input.ladder.length) return rules(input.call ? "no model installed" : "no model reachable")
   const listNames = new Map(input.lists.map((l) => [l.id, l.name]))
   const { out, hops } = await escalate<unknown>(

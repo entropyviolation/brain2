@@ -19,6 +19,32 @@ Every button on every Inbox screen is the house silver keycap (`docs/DESIGN_STYL
 - A latched filter (Links kinds, To review) is the dropped cap in CRT glass. An approved verdict stays down in sage, a rejected one in brick.
 - Left out: the partition keys (already latching caps), row titles, the chip ×, list picker rows, and the title-bar close cap.
 
+## Mast and device body
+
+_Last mapped: 2026-12-02_
+
+The Inbox reads as a 1970s personal computer (`docs/DESIGN_STYLE.md#personal-computer-ancestors`).
+
+- The mast is a nameplate: smoked glass in a platinum chamfer on a ledge, a round badge, the room word in Michroma silver chrome (`lib/fonts/device-faces.ts`, class on the dialog because it is portaled), a model line, vent slits, and one phosphor pinstripe. The title keeps the name "Inbox — Clarify Your Ideas" as its `aria-label`.
+- The Inbox has no visible subtitle. "The pile you mean to revisit." stays as an `sr-only` description. Monkey brain and Links keep their sentence under the band.
+- **KEYS** is a slide switch on the band. It shows or hides the chord legend and is kept in `localStorage` (`brain2.inbox.chordLegend`). It is gone on Links, where there is no legend. It opts out of the word-key paint with the same `:not()` chain.
+- The body (only the window with the mast, not the Clarify sheet): 10px corners on a dark plinth, a gunmetal partition recess, the legend in a shallow tray, and the idea well behind a graphite bezel.
+- No orange: the old rim was the browser ring on the focused dialog panel, now off for every `.ui-dialog-content` in `app/win95.css`.
+
+## Scoreboard and play
+
+_Last mapped: 2026-12-01_
+
+The foot is a scoreboard for this sitting. Three CRT wells count Cleared, Pts and Left (the whole pile, not the slice). A 16-cell meter fills as the sitting walks the pile toward zero. A gain flashes "+N" over the Pts well. "Zero bonus 50" stands for the clear bonus in `lib/inbox-credit.ts`. "· N selected" stays one text node, because the tests read it.
+
+- The chord legend is a row of small silver key legends (`CHORDS` in `chrome.tsx`), not one run-on line.
+- A day plate carries its idea count in a CRT well.
+- A row puts its chips on the title line. The aside drops below. The scroller never scrolls sideways.
+- The age mark is cornflower plastic. It was yellow.
+- The waiting strip is a wide word key: a blinking lamp, the sentence, then Review at the right.
+- At zero the empty well shows a big lit 0.
+- Motion stops under `prefers-reduced-motion`.
+
 ## Folders
 
 _Last mapped: 2026-10-27_
@@ -38,17 +64,18 @@ _Last mapped: 2026-10-27_
 | `clarify/assigned-list-plates.tsx` | Assigned lists by folder, × remove, double-click preview |
 | `clarify/clarify-dialog.tsx` | Clarify / walk sheet (`data-ui-name="Clarify idea"`) |
 | `trigger.tsx` | Header key when the pin bar does not own `open` |
-| `chrome.tsx` | Mast, partition keycaps, chord legend. Links sits between the keycaps and the legend |
+| `chrome.tsx` | Device mast with the KEYS switch, partition keycaps, chord legend as key legends. Links sits between the keycaps and the legend |
 | `undo-banner.tsx` | Undo sentences |
 | `helper-waiting.tsx` | _2026-11-07._ Strip above the rows: "Proposed timeblock awaiting approval" while blocks sent from BIM chat to the Tracking BIMBY wait for Add. Click closes the Inbox and opens the Tracking chat. Hidden when none are open. _2026-11-09:_ a second strip, "Proposed habit change awaiting approval", for cells the Habits BIMBY proposed from BIM chat; click opens the Habits chat |
 | `rows.tsx` | Search, scroller, day plates, rows. The well stays mounted on Links (`hidden`) |
-| `foot.tsx` | Sitting line and foot keys |
+| `foot.tsx` | Scoreboard (cleared, points, left, meter, +N flash) and foot keys |
 | `dialogs/apply-list-dialog.tsx` | Apply list |
 | `dialogs/deadline-dialog.tsx` | Set deadline |
 | `dialogs/select-n-dialog.tsx` | Select N |
 | `dialogs/delete-confirm-dialog.tsx` | Are you sure? |
 | `link-guess.tsx` | Link BIMBY on the Links tab: the shared guess queue (`useLinkGuesser`, Guess all, Stop), `LinkGuessBar` (tally, To review), and the guess strip with ✓ / ✗ and a comment. _Last mapped: 2026-11-06_ |
 | `helper/inbox-helper-dialog.tsx` | Inbox Helper BIMBY (`lib/inbox-bimby/`). The **Inbox helper** foot key opens it. Ask reads the checked ideas, or all in view; each idea shows File, Merge into and Clarify keys. `inbox-view.tsx` owns `helperFile` / `helperMerge`. _Last mapped: 2026-11-07_ |
+| `helper/command-box.tsx` | _2026-12-02._ The command line at the top of the Inbox helper. Read, then a preview of every item, then Apply in one undo step. A name that fits more than one thing comes back as keys. `inbox-view.tsx` owns `helperCommand`, which re-plans before it writes (`lib/inbox-bimby/command.ts`) |
 | `bulk-edit-host.tsx` | Bulk edit. `afterAdd` keeps arrival, door, and monkey |
 | `hooks/use-inbox-rows-scroll.ts` | Scroll refs, restore, release, and the layout restore |
 | `hooks/use-inbox-chords.ts` | Window chord listener |

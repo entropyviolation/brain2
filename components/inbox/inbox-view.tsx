@@ -88,6 +88,7 @@ import {
 import { ApplyListDialog } from "./dialogs/apply-list-dialog"
 import { InboxBulkEditHost } from "./bulk-edit-host"
 import { inboxCaretAfterRemoval } from "./caret"
+import { michromaFace } from "@/lib/fonts/device-faces"
 import { InboxChrome } from "./chrome"
 import { TaskClarificationDialog } from "./clarify/clarify-dialog"
 import { DeadlineDialog } from "./dialogs/deadline-dialog"
@@ -102,6 +103,9 @@ import { InboxHelperWaiting } from "./helper-waiting"
 import { InboxHelperDialog } from "./helper/inbox-helper-dialog"
 import { useInboxHelperStore } from "@/lib/inbox-bimby/store"
 import { applyFile, applyMerge as applyHelperMerge, mergePlan } from "@/lib/inbox-bimby/apply"
+import { applyInboxCommand, planInboxCommand, type CommandPlan } from "@/lib/inbox-bimby/command"
+import { useItemTypeStore } from "@/lib/item-type-store"
+import type { World } from "@/lib/lists-helper/types"
 import type { FileGuess, MatchGuess } from "@/lib/inbox-bimby/types"
 import { useInboxChords } from "./hooks/use-inbox-chords"
 import { useInboxRowsScroll } from "./hooks/use-inbox-rows-scroll"
@@ -532,6 +536,31 @@ export function Inbox({
     setSelectedIds((ids) => ids.filter((id) => id !== task.id))
     setUndoLabel("inbox helper file")
   }
+  const helperWorld = (): World => {
+    const st = useTaskStore.getState()
+    return { tasks: st.tasks, lists: st.lists, folders: st.folders, types: useItemTypeStore.getState().types }
+  }
+  /** One command over a whole list. Re-planned on the live store; a changed plan is handed back unwritten. */
+  const helperCommand = (plan: CommandPlan): CommandPlan | null => {
+    const fresh = planInboxCommand(plan.command, helperWorld())
+    if (fresh.signature !== plan.signature) return fresh
+    const tasksNow = useTaskStore.getState().tasks
+    const openBefore = openRevisitInboxIds(tasksNow).size
+    rememberWorld("inbox helper command")
+    setTasks(applyInboxCommand(tasksNow, fresh))
+    const out = fresh.rows.filter((r) => r.clarify)
+    if (fresh.command.clarify && out.length) {
+      rememberInboxListIds([fresh.command.listId])
+      const openAfter = openRevisitInboxIds(useTaskStore.getState().tasks).size
+      creditInboxBatchHandling(out.map((r) => ({ taskId: r.id, title: r.title })), openBefore, openAfter)
+      noteSitting(out.length, openBefore, openAfter)
+    }
+    const gone = new Set(out.map((r) => r.id))
+    for (const id of gone) useInboxHelperStore.getState().drop(id)
+    setSelectedIds((ids) => ids.filter((id) => !gone.has(id)))
+    setUndoLabel("inbox helper command")
+    return null
+  }
   const helperMerge = (task: Task, guess: MatchGuess) => {
     const plan = mergePlan(allTasks, lists, task.id, guess.id)
     if (!plan) return
@@ -652,7 +681,7 @@ export function Inbox({
         {hideTrigger ? null : (
           <InboxTrigger revisitTasks={revisitTasks} monkeyTasks={monkeyTasks} />
         )}
-        <DialogContent className="inbox-dialog fm98-dialog sm:max-w-4xl max-h-[80vh] overflow-hidden flex flex-col" data-ui-name="Inbox" data-ui-docs="components/README.md">
+        <DialogContent className={`inbox-dialog ${michromaFace} fm98-dialog sm:max-w-4xl max-h-[80vh] overflow-hidden flex flex-col`} data-ui-name="Inbox" data-ui-docs="components/README.md">
           <InboxChrome
             partition={partition}
             showPartition={showPartition}
@@ -694,6 +723,7 @@ export function Inbox({
           {pileTasks.length > 0 && (
             <InboxFoot
               inboxTasks={inboxTasks}
+              pileCount={pileTasks.length}
               sitting={sitting}
               partition={partition}
               selectedIds={selectedIds}
@@ -783,6 +813,8 @@ export function Inbox({
         onFile={helperFile}
         onMerge={helperMerge}
         onClarify={(task) => handleClarifyTask(task)}
+        world={helperWorld}
+        onCommand={helperCommand}
       />
 
       <MergeItemsConfirmDialog

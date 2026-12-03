@@ -85,8 +85,12 @@ export function InboxRows({
           <p>Walking this pile.</p>
         </div>
       ) : inboxTasks.length === 0 ? (
-        <div className="text-center py-8 text-muted-foreground">
-          <InboxIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
+        <div className="inbox-empty text-center py-8 text-muted-foreground" data-clear={pileTasks.length === 0 ? "true" : undefined}>
+          {pileTasks.length === 0 ? (
+            <i className="inbox-empty-zero inbox-crt-count" aria-hidden="true">0</i>
+          ) : (
+            <InboxIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
+          )}
           {pileTasks.length > 0 ? (
             <p>{queryActive ? "Nothing matches." : "Nothing in this slice."}</p>
           ) : partition === "monkey" ? (
@@ -105,7 +109,10 @@ export function InboxRows({
         <div className="inbox-rows">
           {dayGroups.map((group) => (
             <div key={group.key}>
-              <div className="inbox-day-plate">{group.plate}</div>
+              <div className="inbox-day-plate">
+                <span>{group.plate}</span>
+                <i className="inbox-day-count">{group.tasks.length}</i>
+              </div>
               {group.tasks.map((task) => {
                 const selected = selectedIds.includes(task.id)
                 const focused = focusId === task.id
@@ -143,7 +150,7 @@ export function InboxRows({
                       className="inbox-row-title"
                       onClick={(event) => clickRow(task.id, event.shiftKey)}
                     >
-                      <span>{line || "Untitled"}</span>
+                      <span className="inbox-row-line">{line || "Untitled"}</span>
                       {aside ? <span className="inbox-row-aside">{aside}</span> : null}
                       <CaptureChips task={task} />
                     </button>
