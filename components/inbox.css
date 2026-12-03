@@ -6,7 +6,7 @@
  * latching keycaps (`.b2-keycap-tab` in `app/win95.css`): silver skirt at
  * rest, selected key = CRT glass, lamp lights green. _Last mapped: 2026-10-27._
  * Phosphor stays --hab-crt-green
- * (#7dffc4). No LED #7d6bb8 / grade #508b51 / output #25366a.
+ * (#74c695). No LED #7d6bb8 / grade #508b51 / output #25366a.
  * docs/DESIGN_STYLE.md#milled-fascia
  */
 
@@ -17,11 +17,11 @@ body.win95-app .inbox-dialog {
   --inbox-highlight: var(--chrome-hi, #ffffff);
   --inbox-shadow: var(--chrome-lo, #808080);
   --inbox-frame: var(--chrome-frame, #0a0a0a);
-  --inbox-blue: #000080;
+  --inbox-blue: #121266;
   --inbox-ink: #111111;
   --inbox-nameplate: #2a2c2e;
-  --inbox-crt: var(--hab-crt-green, #7dffc4);
-  --inbox-crt-glow: var(--hab-crt-glow, 0 0 3px #7dffc4);
+  --inbox-crt: var(--hab-crt-green, #74c695);
+  --inbox-crt-glow: var(--hab-crt-glow, 0 0 3px #74c695);
   --inbox-scope: #070c0a;
   --inbox-raised:
     inset -1px -1px var(--inbox-frame), inset 1px 1px var(--inbox-highlight),
@@ -49,7 +49,7 @@ body.win95-app .inbox-dialog {
     0 0 0 1px var(--chrome-ring-deep),
     0 1px 0 var(--chrome-lip);
   --inbox-crt-glass:
-    radial-gradient(ellipse at 18% 0%, rgba(125, 255, 196, 0.16), transparent 48%),
+    radial-gradient(ellipse at 18% 0%, rgba(116, 198, 149, 0.16), transparent 48%),
     #070c0a;
   --inbox-crt-ring:
     0 0 0 1px var(--chrome-pressed),
@@ -132,278 +132,6 @@ body.win95-app .inbox-dialog {
   line-height: 1.45;
 }
 
-/* ---- Device mast ---------------------------------------------------------
- * The Inbox wears a 1970s personal-computer nameplate: a platinum plastic
- * chamfer holding a smoked-glass band (the PET's black band), a wide Michroma
- * wordmark in silver chrome, an engraved model line, a vent grille, and a
- * KEYS slide switch for the chord legend. One phosphor pinstripe runs under
- * the band. No orange. docs/DESIGN_STYLE.md#personal-computer-ancestors
- * _Last mapped: 2026-12-02_ */
-
-body .inbox-dialog:has(> .inbox-mast) {
-  /* Close keycap centered on the band's right end. */
-  --b2-close-top: 31px;
-  --b2-close-right: 30px;
-}
-
-.inbox-dialog .inbox-mast {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  text-align: left;
-}
-
-.inbox-mast-band {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 50px;
-  padding: 6px 62px 9px 8px;
-  border-radius: 7px;
-  /* Smoked glass set in a platinum chamfer. */
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0, rgba(255, 255, 255, 0) 42%),
-    radial-gradient(ellipse 60% 140% at 22% -20%, rgba(125, 255, 196, 0.07), transparent 60%),
-    linear-gradient(180deg, #20252a 0%, #0d1114 52%, #050708 100%);
-  box-shadow:
-    /* platinum chamfer: light top face, darker lower lip */
-    0 0 0 1px #050708,
-    0 0 0 4px #d7dade,
-    0 -1px 0 4px #f6f7f8,
-    0 1px 0 4px #a3a8ae,
-    0 0 0 5px #6f747a,
-    /* the plinth under the plate */
-    0 5px 0 5px #8b9096,
-    0 7px 6px 5px rgba(20, 24, 28, 0.35),
-    /* glass depth */
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    inset 0 -8px 14px rgba(0, 0, 0, 0.55);
-  margin: 5px 5px 12px;
-}
-
-/* The pinstripe: one phosphor hairline under the glass. */
-.inbox-mast-band::after {
-  content: "";
-  position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: 4px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(125, 255, 196, 0.7) 8%, rgba(125, 255, 196, 0.7) 92%, transparent);
-  box-shadow: 0 0 4px rgba(125, 255, 196, 0.45);
-  pointer-events: none;
-}
-
-/* Glass glare across the top half. */
-.inbox-mast-band::before {
-  content: "";
-  position: absolute;
-  inset: 1px 1px 55% 1px;
-  border-radius: 6px 6px 40% 40% / 6px 6px 10px 10px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0));
-  pointer-events: none;
-}
-
-.inbox-mast-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  color: #d9dde1;
-  background: radial-gradient(circle at 50% 40%, #1a1f23, #07090b 70%);
-  box-shadow:
-    0 0 0 2px #0a0c0e,
-    0 0 0 3px #c9cdd2,
-    0 0 0 4px #7d8288,
-    inset 0 2px 4px rgba(0, 0, 0, 0.7);
-}
-
-.inbox-mast-badge svg {
-  width: 15px;
-  height: 15px;
-  filter: drop-shadow(0 0 2px rgba(125, 255, 196, 0.35));
-}
-
-.inbox-dialog .inbox-mast .inbox-mast-title {
-  display: flex;
-  align-items: baseline;
-  gap: 14px;
-  min-width: 0;
-  min-height: 0;
-  margin: 0;
-  padding: 0;
-  background: none;
-  box-shadow: none;
-  border-radius: 0;
-  letter-spacing: 0;
-  text-transform: none;
-}
-
-.inbox-mast-word {
-  font-family: var(--font-michroma), "Eurostile", "Microgramma", var(--w95-font, sans-serif);
-  font-size: 18px;
-  font-weight: 400;
-  line-height: 1;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  /* Silver chrome letters, never gold. */
-  color: #e6e9ec;
-  background: linear-gradient(180deg, #ffffff 0%, #e2e5e8 45%, #9aa0a6 55%, #d4d8dc 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.9));
-  -webkit-font-smoothing: antialiased;
-}
-
-.inbox-mast-model {
-  padding-left: 14px;
-  font-family: var(--font-karla, Karla), sans-serif;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  color: #8e979f;
-  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.14);
-  -webkit-font-smoothing: antialiased;
-}
-
-/* Vent slits, as on the cabinet's side. */
-.inbox-mast-grille {
-  flex: 1 1 auto;
-  align-self: center;
-  min-width: 24px;
-  max-width: 120px;
-  height: 14px;
-  margin-left: auto;
-  background: repeating-linear-gradient(90deg, #000 0 2px, rgba(255, 255, 255, 0.09) 2px 3px, transparent 3px 6px);
-  mask-image: linear-gradient(90deg, transparent, #000 30%);
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 30%);
-  opacity: 0.85;
-}
-
-/* KEYS: a two-position slide switch, like a console's front-panel switch.
-   The long :not() chain matches the word-key rule so the keycap paint loses. */
-.inbox-dialog button.inbox-mast-switch:not(.inbox-partition):not(.absolute):not(.inbox-row-title):not([role="checkbox"]):not(.b2-close-key):not(.inbox-clarify-chip-remove):not(.list-picker-row),
-.inbox-dialog button.inbox-mast-switch:not(.inbox-partition):not(.absolute):not(.inbox-row-title):not([role="checkbox"]):not(.b2-close-key):not(.inbox-clarify-chip-remove):not(.list-picker-row):hover:not(:disabled),
-.inbox-dialog button.inbox-mast-switch:not(.inbox-partition):not(.absolute):not(.inbox-row-title):not([role="checkbox"]):not(.b2-close-key):not(.inbox-clarify-chip-remove):not(.list-picker-row):active:not(:disabled) {
-  min-height: 0 !important;
-  height: auto !important;
-  padding: 0 2px !important;
-  border: 0 !important;
-  background: none !important;
-  box-shadow: none !important;
-  color: #9aa2a9 !important;
-  transform: none !important;
-}
-
-.inbox-dialog button.inbox-mast-switch {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  flex: none;
-  margin: 0;
-  padding: 0 2px;
-  border: 0;
-  background: none;
-  box-shadow: none;
-  cursor: pointer;
-  color: #9aa2a9;
-}
-
-.inbox-mast-switch-legend {
-  font-family: var(--font-karla, Karla), sans-serif;
-  font-size: 8px;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  -webkit-font-smoothing: antialiased;
-}
-
-.inbox-mast-switch-slot {
-  position: relative;
-  display: block;
-  width: 30px;
-  height: 12px;
-  border-radius: 2px;
-  background: #020304;
-  box-shadow:
-    inset 0 1px 2px rgba(0, 0, 0, 0.9),
-    0 1px 0 rgba(255, 255, 255, 0.12);
-}
-
-.inbox-mast-switch-nub {
-  position: absolute;
-  top: 1px;
-  left: 1px;
-  width: 14px;
-  height: 10px;
-  border-radius: 1px;
-  background:
-    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 3px),
-    linear-gradient(180deg, #f4f5f6, #b9bec3);
-  box-shadow: inset 0 1px 0 #fff, 0 1px 1px rgba(0, 0, 0, 0.6);
-  transition: left 120ms ease;
-}
-
-.inbox-mast-switch[aria-checked="true"] .inbox-mast-switch-nub {
-  left: 15px;
-}
-
-/* A green tell lights left of the nub when the legend is on. */
-.inbox-mast-switch[aria-checked="true"] .inbox-mast-switch-slot::before {
-  content: "";
-  position: absolute;
-  top: 4px;
-  left: 5px;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--inbox-crt);
-  box-shadow: 0 0 4px rgba(125, 255, 196, 0.8);
-}
-
-.inbox-mast-switch:hover .inbox-mast-switch-legend,
-.inbox-mast-switch:focus-visible .inbox-mast-switch-legend {
-  color: #d8dde1;
-}
-
-.inbox-dialog button.inbox-mast-switch:focus-visible {
-  outline: 2px solid #9ad7ff;
-  outline-offset: 2px;
-}
-
-.inbox-dialog .inbox-mast .inbox-mast-blurb {
-  margin: 0 6px;
-}
-
-@media (max-width: 640px) {
-  .inbox-mast-model,
-  .inbox-mast-grille {
-    display: none;
-  }
-  .inbox-mast-word {
-    font-size: 14px;
-    letter-spacing: 0.16em;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .inbox-mast-switch-nub {
-    transition: none;
-  }
-}
-
 /* ---- Partition bay (latching keycaps + power lamp) ------------------- */
 
 .inbox-partitions {
@@ -464,7 +192,7 @@ body .inbox-dialog:has(> .inbox-mast) {
     radial-gradient(circle at 35% 30%, #e8fff4, var(--inbox-crt) 42%, #0a3a28 78%);
   box-shadow:
     0 0 0 1px #1a3a2a,
-    0 0 6px rgba(125, 255, 196, 0.65),
+    0 0 6px rgba(116, 198, 149, 0.65),
     inset 0 1px 1px rgba(255, 255, 255, 0.45);
 }
 
@@ -516,8 +244,8 @@ body.win95-app .inbox-partitions [role="tab"][aria-selected="true"] .inbox-parti
 .inbox-partition[aria-selected="true"] i,
 .inbox-partition[aria-selected="true"] .inbox-crt-count {
   color: var(--inbox-crt);
-  background: rgba(125, 255, 196, 0.1);
-  box-shadow: inset 0 0 0 1px rgba(125, 255, 196, 0.35);
+  background: rgba(116, 198, 149, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(116, 198, 149, 0.35);
 }
 
 /* Monkey active uses the same CRT + lamp language (not olive fill). */
@@ -997,7 +725,7 @@ body.win95-app .inbox-partitions [role="tab"][aria-selected="true"] .inbox-parti
   font-size: 12px;
   font-weight: 700;
   color: var(--inbox-crt);
-  text-shadow: 0 0 4px rgba(125, 255, 196, 0.9), 0 1px 0 #0a3a28;
+  text-shadow: 0 0 4px rgba(116, 198, 149, 0.9), 0 1px 0 #0a3a28;
   pointer-events: none;
   animation: inbox-score-pop 900ms ease-out forwards;
 }
@@ -1013,7 +741,7 @@ body.win95-app .inbox-partitions [role="tab"][aria-selected="true"] .inbox-parti
 }
 
 @keyframes inbox-score-glow {
-  0% { box-shadow: var(--inbox-crt-ring), 0 0 10px rgba(125, 255, 196, 0.8); }
+  0% { box-shadow: var(--inbox-crt-ring), 0 0 10px rgba(116, 198, 149, 0.8); }
   100% { box-shadow: var(--inbox-crt-ring); }
 }
 
@@ -1031,13 +759,13 @@ body.win95-app .inbox-partitions [role="tab"][aria-selected="true"] .inbox-parti
 
 .inbox-score-meter > span {
   border-radius: 1px;
-  background: rgba(125, 255, 196, 0.1);
+  background: rgba(116, 198, 149, 0.1);
   transition: background-color 240ms ease, box-shadow 240ms ease;
 }
 
 .inbox-score-meter > span[data-lit="true"] {
   background: var(--inbox-crt);
-  box-shadow: 0 0 4px rgba(125, 255, 196, 0.7);
+  box-shadow: 0 0 4px rgba(116, 198, 149, 0.7);
 }
 
 .inbox-score-bonus {
@@ -1145,7 +873,7 @@ body.win95-app .inbox-partitions [role="tab"][aria-selected="true"] .inbox-parti
   height: 8px;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #e8fff4, var(--inbox-crt) 42%, #0a3a28 78%);
-  box-shadow: 0 0 0 1px #1a3a2a, 0 0 6px rgba(125, 255, 196, 0.65);
+  box-shadow: 0 0 0 1px #1a3a2a, 0 0 6px rgba(116, 198, 149, 0.65);
   animation: inbox-lamp-blink 1.4s ease-in-out infinite;
 }
 

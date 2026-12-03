@@ -1,13 +1,9 @@
 /**
  * Inbox mast, partition keycaps, and the chord legend.
- * The mast is a device nameplate: smoked glass band, wide wordmark, a
- * phosphor pinstripe, a vent grille, and the KEYS slide switch that shows or
- * hides the chord legend (remembered in localStorage).
  * Links sits between the keycaps and the legend so that tab keeps its place.
  */
 "use client"
 
-import { useEffect, useState } from "react"
 import { DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { InboxLinks } from "@/components/inbox-links"
 import type { InboxPartition } from "@/lib/inbox-batch"
@@ -36,39 +32,6 @@ const CHORDS: [string, string][] = [
   ["#", "delete"],
 ]
 
-const LEGEND_KEY = "brain2.inbox.chordLegend"
-
-/** Shown unless the person switched it off. */
-function useChordLegend(): [boolean, (next: boolean) => void] {
-  const [shown, setShown] = useState(true)
-  useEffect(() => {
-    try {
-      if (window.localStorage.getItem(LEGEND_KEY) === "off") setShown(false)
-    } catch {
-      /* private mode: keep the default */
-    }
-  }, [])
-  const set = (next: boolean) => {
-    setShown(next)
-    try {
-      window.localStorage.setItem(LEGEND_KEY, next ? "on" : "off")
-    } catch {
-      /* not saved; the switch still works this sitting */
-    }
-  }
-  return [shown, set]
-}
-
-const MAST: Record<InboxPartition, { word: string; model: string; blurb: string | null }> = {
-  inbox: { word: "Inbox", model: "Clarify your ideas", blurb: null },
-  monkey: {
-    word: "Monkey brain",
-    model: "Loop holding tank",
-    blurb: "A dump for compulsive, repetitive thoughts. Less weight than Inbox — promote one when you actually mean to revisit it.",
-  },
-  links: { word: "Links", model: "Sent to BIM", blurb: "Links sent to BIM, with the note that came after each one." },
-}
-
 export function InboxChrome({
   partition,
   showPartition,
@@ -82,39 +45,19 @@ export function InboxChrome({
   monkeyTasks: Task[]
   linkTasks: Task[]
 }) {
-  const [legendShown, setLegendShown] = useChordLegend()
-  const mast = MAST[partition]
   return (
     <>
-    <DialogHeader className="inbox-mast" data-partition={partition}>
-      <div className="inbox-mast-band">
-        <span className="inbox-mast-badge" aria-hidden="true">
-          <InboxIcon />
-        </span>
-        <DialogTitle className="inbox-mast-title" aria-label={partition === "inbox" ? "Inbox — Clarify Your Ideas" : mast.word}>
-          <span className="inbox-mast-word">{mast.word}</span>
-          <span className="inbox-mast-model">{mast.model}</span>
-        </DialogTitle>
-        <span className="inbox-mast-grille" aria-hidden="true" />
-        {partition === "links" ? null : (
-          <button
-            type="button"
-            role="switch"
-            aria-checked={legendShown}
-            aria-label="Show key legend"
-            title={legendShown ? "Hide the key legend" : "Show the key legend"}
-            className="inbox-mast-switch"
-            onClick={() => setLegendShown(!legendShown)}
-          >
-            <span className="inbox-mast-switch-legend">Keys</span>
-            <span className="inbox-mast-switch-slot">
-              <span className="inbox-mast-switch-nub" />
-            </span>
-          </button>
-        )}
-      </div>
-      <DialogDescription className={mast.blurb ? "inbox-mast-blurb" : "sr-only"}>
-        {mast.blurb ?? "The pile you mean to revisit."}
+    <DialogHeader className="inbox-mast">
+      <DialogTitle className="flex items-center gap-2">
+        <InboxIcon className="h-5 w-5" />
+        {partition === "monkey" ? "Monkey brain" : partition === "links" ? "Links" : "Inbox — Clarify Your Ideas"}
+      </DialogTitle>
+      <DialogDescription>
+        {partition === "monkey"
+          ? "A dump for compulsive, repetitive thoughts. Less weight than Inbox — promote one when you actually mean to revisit it."
+          : partition === "links"
+            ? "Links sent to BIM, with the note that came after each one."
+            : "The pile you mean to revisit."}
       </DialogDescription>
     </DialogHeader>
 
@@ -154,7 +97,7 @@ export function InboxChrome({
       </button>
     </div>
     {partition === "links" ? <InboxLinks links={linkTasks} /> : null}
-    <p className="inbox-chord-manual" hidden={partition === "links" || !legendShown}>
+    <p className="inbox-chord-manual" hidden={partition === "links"}>
       {CHORDS.map(([key, verb]) => (
         <span key={key} className="inbox-chord">
           <kbd>{key}</kbd>

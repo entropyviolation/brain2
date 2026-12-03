@@ -465,7 +465,7 @@ and on the phone. Amber and peach count as orange. Reach for green, blue,
 violet, seafoam, cornflower, silver, or neutral ink.
 
 - **Focus rings.** The browser's own ring follows the system accent, which is
-  orange on some Macs. Every ring is set by hand: navy `#000080` on fields,
+  orange on some Macs. Every ring is set by hand: navy `#121266` on fields,
   ice `#9ad7ff` on keys. A dialog panel (`.ui-dialog-content`) shows no ring
   at all (`app/win95.css`). That stray ring was the orange rim around the
   Inbox. _Fixed 2026-12-02._
@@ -558,7 +558,7 @@ Lights already in the house, to make more of:
   the percent.
 
 **LED colors: green, blue, purple. No orange.** A lamp, LED, meter, or
-glowing indicator lights in phosphor green (`--hab-crt-green`, `#7dffc4`),
+glowing indicator lights in phosphor green (`--hab-crt-green`, `#74c695`),
 ice blue (`#9ad7ff`), or dusty violet (`#7d6bb8`). Sage `#aacdb8` is the
 default habit LED tint (`DEFAULT_PERCENT_LED_TINT` in `lib/habit-led.ts`,
 since 2026-11-02; it was the violet). On the phone it also lights the week
@@ -595,7 +595,6 @@ machines you could hold.
 
 - **Commodore PET 2001.** A pale plastic body with a black glass band across
   the front, a wide wordmark in that band, and a small model line beside it.
-  This is the Inbox mast.
 - **Apple II.** A warm case, a monitor that sits on top, separate paddles and a
   tape deck: one machine made of parts you can point at.
 - **Pyramid handheld.** Smoked black glass, a grid of lights, one thin green
@@ -614,8 +613,8 @@ What to take:
   engraved model line in small tracked caps.
 - **Chamfer and plinth** for depth: a light top lip, a darker lower lip, and a
   solid ledge under the part, so it reads as a raised object, not a flat card.
-- **Front-panel switches** for a setting the person flips often (the Inbox
-  KEYS switch). A slot, a ribbed nub, a tiny lit tell when it is on.
+- **Front-panel switches** for a setting the person flips often. A slot, a
+  ribbed nub, a tiny lit tell when it is on.
 - **Vent slits** and one **phosphor pinstripe** as the quiet ornament.
 - **Mystery:** dark glass, low contrast type on it, one faint glow. The device
   keeps a little back.
@@ -624,8 +623,9 @@ What not to take: orange or amber (see [No orange](#no-orange)), the yellowed
 beige of aged plastic (stay platinum and silver; see Metal), brand logos, and
 any single machine copied whole.
 
-The worked example is the Inbox mast and body in `components/inbox.css`
-("Device mast", "Device body").
+The worked example is the Inbox body in `components/inbox.css` ("Device
+body"). The Inbox tried the nameplate band as its mast on 2026-12-02 and went
+back to the plain caption: it was not liked there.
 
 <a id="chrome-and-black-mirror"></a>
 
@@ -658,7 +658,7 @@ the required start for every new tab.
 |-------|------------|
 | **Bay** | Brushed mill (1px horizontal hairlines) on cool silver. Outer `#5c6064` stroke, white top lip, inset pewter, a soft inner shadow. Radius 2–3px. |
 | **Nameplate** | 9–12px, weight 700, tracking ~0.14em, uppercase, ink `#2a2c2e`, engraved highlight `0 1px 0 rgba(255,255,255,0.78)` on a smooth face such as Karla. Do not put that light lip on a pixel face. It traces each block and reads as lace; the glyph stays filled ([DSi pixel and lights](#dsi-pixel-and-lights)). A round power lamp may lead the label. Visual dashboard plates (Milled style) and Modules catalog cards are the exception: Karla at 13px, because the 9px pixel plate was too small to read. |
-| **CRT** | The value in black glass (`#040a08`–`#070c0a`), a faint phosphor bloom at the top, a gunmetal ring. One green: `--hab-crt-green` (`#7dffc4`) and `--hab-crt-glow`. Pad the glyphs (about 8px 14px). Do not paint phosphor straight on the mill. |
+| **CRT** | The value in black glass (`#040a08`–`#070c0a`), a faint phosphor bloom at the top, a gunmetal ring. One green: `--hab-crt-green` (`#74c695`) and `--hab-crt-glow`. Pad the glyphs (about 8px 14px). Do not paint phosphor straight on the mill. |
 | **Label** | A padded silver chip (about 6px 9px), two lines at most. Sibling labels share one height. |
 | **Key** | A main room switcher (Home, Tracking, Habits period, Operations, Item detail, Plan, Scheduler, Inbox partitions) is a latching [keycap](#keycaps): pale silver skirt at rest, a gap so each cap reads alone. The selected key stays CRT glass plus the round green on-light. A press is the keycap drop: about 2px (`translateY(2px)`), the bottom skirt from about 4px to about 2px, and a soft inner shadow. The face stays the silver gradient. There is no keyframe flash. Every other key on a fascia is a keycap too (since 2026-12-02). There is no raised-metal word key any more. `--fascia-key-face`, `--fascia-key-ring` and `--fascia-key-pressed` now resolve to the keycap. |
 
@@ -747,7 +747,7 @@ Word keys use the ortholinear keycap, from a round-screen terminal the owner pic
 - **Primary cap** (+ Add task, Done): the silver cap with a navy legend, a small navy lamp before the word, and a 2px navy ring. Class `.todo-cap.is-primary`. Navy `#22306c`.
 - **Seafoam cap** (use this green): the same cap in a muted sage. Top `#c8dcd6` → `#b4ccc5` (highlight), skirt `#86a99f`, edge `#4a6b62`, legend `#102820`. Set on the Lists toolbar (`.fm-cap-seafoam`, New List). The older minty seafoam (top `#d4f3e8` → `#b7e6d4`, skirt `#7ebfa8`, edge `#3f7564`) is retired: do not use it for new keys. Class `.todo-cap.is-seafoam` still carries the old paint until it is moved over.
 - **Cornflower cap** (use this blue): the same cap in a dusty blue. Top `#aebcda` → `#9eafd1` (highlight), skirt `#7b93c1` (shadow), edge `#4a6298`, legend `#17243f`. Set on the Lists toolbar (`.fm-cap-cornflower`, New Folder and BIMBY). The older pale cornflower (top `#dce6fb` → `#c0d0f6`, skirt `#8aa6e0`) is retired: do not use it for new keys. Class `.todo-cap.is-cornflower` still carries the old paint until it is moved over.
-- **Latching keys** (the span keys, and every main room switcher): a lamp at the left. Span keys drop and light green when current. Main switchers (Home’s five rooms, Tracking’s four views, Habits period, Operations HOME / TO DO / PHASES / PARTS / LOG, Item detail, Plan’s season row, Scheduler’s period row, Inbox partitions) use the same pale cap at rest. The selected key does not sink into grey: it stays the CRT, black glass `#070c0a`, green legend `#7dffc4`, phosphor `--hab-crt-glow`. The on-light stays the small round green lamp (about 7–8px, `#f4fff8` → `#7dffc4` → `#0b4a32`). Operations and Item detail also keep a dim lamp on the keys that are off. A press is the keycap drop above. The selected CRT stays. The click does not turn it into a grey sink. There is no keyframe flash. Class `.b2-keycap-tab` in `app/win95.css`, on the bay. Header Go keys are already this cap; their CRT glyph stands in for the lamp. To Do span keys stay `.todo-span-key` and are the reference, not a second paint.
+- **Latching keys** (the span keys, and every main room switcher): a lamp at the left. Span keys drop and light green when current. Main switchers (Home’s five rooms, Tracking’s four views, Habits period, Operations HOME / TO DO / PHASES / PARTS / LOG, Item detail, Plan’s season row, Scheduler’s period row, Inbox partitions) use the same pale cap at rest. The selected key does not sink into grey: it stays the CRT, black glass `#070c0a`, green legend `#74c695`, phosphor `--hab-crt-glow`. The on-light stays the small round green lamp (about 7–8px, `#f4fff8` → `#74c695` → `#0b4a32`). Operations and Item detail also keep a dim lamp on the keys that are off. A press is the keycap drop above. The selected CRT stays. The click does not turn it into a grey sink. There is no keyframe flash. Class `.b2-keycap-tab` in `app/win95.css`, on the bay. Header Go keys are already this cap; their CRT glyph stands in for the lamp. To Do span keys stay `.todo-span-key` and are the reference, not a second paint.
 - A word key that stays on (`.todo-cap.is-on`, or `aria-pressed="true"` on `.todo-cap`) keeps that dropped cap. A latched room switcher does not: selected stays the CRT, and only the click drops.
 - Never cream, yellow, or orange caps.
 
@@ -761,7 +761,7 @@ Title-bar × keys are this cap. `KeycapClose` in `components/keycap-close.tsx` i
 
 Tracking’s period ‹ › and Today, and the Day | Week span keys, are this same short cap (`.trk-keycap` in `tracking-chrome.css`, about 26px). The selected Day or Week stays the CRT. A press is the keycap drop. They do not stretch up to the date plate.
 
-Code: `.todo-cap` in `components/Home/ToDo/todo-chrome.css`. Other rooms may reuse the class. Working on Now word keys reuse it too. Those strips and popups are not inside `.todo95`, so the same cap is also at the end of `components/shell-chrome.css`, on `.b2-now`. The pinned header paints the same skirt on its own press keys (Go, Friend chat and gallery, Rituals, System, Capture) without requiring the class, because the mill button skin would flatten it. Nav Back/Forward uses that cap with a darker skirt (`#9aa0a6`) and a thicker foot (`0 2px 0 rgba(0, 0, 0, 0.5)`), so the two chevrons read as thick plastic on the mill. Dead Nav keys keep that skirt and grey the face. The Friend fold is a hairline on the Friend nameplate, the same 12px height as Nav, Go, and Rituals, with a centered bar. Nav Back/Forward and the Go keys stay that cap at rest. Focus on Nav and Go, and Go’s current tab, turn the cap into black CRT glass (`#070c0a`) with a green legend (`#7dffc4`). That focus look stays. Those words have no white shadow and no synthetic bold stroke. The Rituals count is centered on its key. A press is the keycap drop above. Quick Add is the primary cap. The completion popup's word keys (Undo, Skip, Save, Done at, Add) reuse it in `components/Completion/completion-dialog.css` (`.completion-dialog`); that caption is its own full-width CRT bar. Play, pause, and stop on the clock stay the transport disc. The close cap is `components/keycap-close.tsx`. Item detail's Add attribute key reuses this pale silver cap (`.id-keycap` in `item-detail-chrome.css`). Every Inbox button (all three tabs, Clarify, and its small dialogs) is this cap, painted in the "Word keys" block of `components/inbox.css`; `inbox-cap-primary` is its primary cap.
+Code: `.todo-cap` in `components/Home/ToDo/todo-chrome.css`. Other rooms may reuse the class. Working on Now word keys reuse it too. Those strips and popups are not inside `.todo95`, so the same cap is also at the end of `components/shell-chrome.css`, on `.b2-now`. The pinned header paints the same skirt on its own press keys (Go, Friend chat and gallery, Rituals, System, Capture) without requiring the class, because the mill button skin would flatten it. Nav Back/Forward uses that cap with a darker skirt (`#9aa0a6`) and a thicker foot (`0 2px 0 rgba(0, 0, 0, 0.5)`), so the two chevrons read as thick plastic on the mill. Dead Nav keys keep that skirt and grey the face. The Friend fold is a hairline on the Friend nameplate, the same 12px height as Nav, Go, and Rituals, with a centered bar. Nav Back/Forward and the Go keys stay that cap at rest. Focus on Nav and Go, and Go’s current tab, turn the cap into black CRT glass (`#070c0a`) with a green legend (`#74c695`). That focus look stays. Those words have no white shadow and no synthetic bold stroke. The Rituals count is centered on its key. A press is the keycap drop above. Quick Add is the primary cap. The completion popup's word keys (Undo, Skip, Save, Done at, Add) reuse it in `components/Completion/completion-dialog.css` (`.completion-dialog`); that caption is its own full-width CRT bar. Play, pause, and stop on the clock stay the transport disc. The close cap is `components/keycap-close.tsx`. Item detail's Add attribute key reuses this pale silver cap (`.id-keycap` in `item-detail-chrome.css`). Every Inbox button (all three tabs, Clarify, and its small dialogs) is this cap, painted in the "Word keys" block of `components/inbox.css`; `inbox-cap-primary` is its primary cap.
 
 **How it sticks.** Reuse `.todo-cap` in `components/Home/ToDo/todo-chrome.css`, or the header keycap skin in `components/shell-chrome.css`. Do not invent a second word-button shape. The global Win95 button rule in `app/win95.css` (`body.win95-app button:not(...)`) sets `background-image` and `box-shadow`. It is a glass-skirt keycap now, so an unskinned button is already a cap; a room only needs its own rule for a different plastic or size. Each extra `:not()` on that rule raises its specificity. A keycap rule that sets the face, the skirt, or the press must include at least those same exclusions, or an equal number, plus a class. Otherwise the mill paints over the cap and the click goes flat.
 
@@ -885,7 +885,7 @@ Settings dialog, and only while a timed preview is running
 
 ### Phosphor
 
-One green for CRT values: `--hab-crt-green: #7dffc4`, glow
+One green for CRT values: `--hab-crt-green: #74c695`, glow
 `--hab-crt-glow`. Readable. Overlay off by default (`.hab-crt`). Phosphor on
 a trace is allowed to be the other green, `#3dff8a`, on Data line traces
 only — not a dark CRT canvas, and not on metal readout values. Do not use CRT
@@ -917,7 +917,7 @@ grid.
 
 Ink on a light surface stays dark (`#111`, or a true muted gray). Do not
 inherit the desktop’s white muted text onto a pearl or gray field. Text-field
-focus is navy `#000080` on every input (`win95.css` / `--ring`). A frame and
+focus is navy `#121266` on every input (`win95.css` / `--ring`). A frame and
 the panels inside it stay one color family. A foreign border on the outside
 of a panel is the wrong paint.
 
@@ -1142,7 +1142,7 @@ _Last mapped: 2026-10-27_
 - **Sand close (shipped, opt-in).** Add/Edit Habit crumbles from the title-bar
   × into lit grains, heaps, then blows off (`useWindowSandClose`). Any other
   captioned window can use the same hook. Reduced motion snaps shut.
-- **App tabs (shipped).** Header Go keys are pale silver keycaps. Focus and the current tab are black CRT glass (`#070c0a`) with a green legend (`#7dffc4`). A press is the keycap drop in [Keycaps](#keycaps): about 2px, a shorter bottom skirt, a soft inner shadow, the silver face kept. Home’s five sub-tabs, and the other main room switchers, are the same cap with the green on-light kept (`data-ui-name="Home tabs"`, `.b2-keycap-tab`). Their press is that same drop.
+- **App tabs (shipped).** Header Go keys are pale silver keycaps. Focus and the current tab are black CRT glass (`#070c0a`) with a green legend (`#74c695`). A press is the keycap drop in [Keycaps](#keycaps): about 2px, a shorter bottom skirt, a soft inner shadow, the silver face kept. Home’s five sub-tabs, and the other main room switchers, are the same cap with the green on-light kept (`data-ui-name="Home tabs"`, `.b2-keycap-tab`). Their press is that same drop.
 - **Lists auto-organize.** Folder Icons may leave a fading trace of snowflakes
   or cursor-pixels (`FolderViewIcons.tsx`). List Icons desktop uses the same
   velvet pack without that trail. **PILE UP** is the separate live container
@@ -1161,7 +1161,7 @@ _Last mapped: 2026-10-27_
 | Concern | Where it lives |
 |---------|----------------|
 | Global furniture and pixel font | `app/win95.css`; `public/fonts/w95fa.woff` |
-| Shared metal tokens | `app/chrome-tokens.css`: `--chrome-*`, `--fascia-*`, `--hab-crt-*`, `--crt-phosphor` / `--crt-scope` / `--crt-glow`, `--plate-ink`, `--mill-lines-*`, `--key-gloss`, `--keycap-*`, `--period-*`. Rooms alias these; they do not re-type `#7dffc4`, `#070c0a`, `#2a2c2e` or the mill gradients. |
+| Shared metal tokens | `app/chrome-tokens.css`: `--chrome-*`, `--fascia-*`, `--hab-crt-*`, `--crt-phosphor` / `--crt-scope` / `--crt-glow`, `--plate-ink`, `--mill-lines-*`, `--key-gloss`, `--keycap-*`, `--period-*`. Rooms alias these; they do not re-type `#74c695`, `#070c0a`, `#2a2c2e` or the mill gradients. |
 | Keycap, Fascia, CrtWell, Nameplate | `components/chrome/` (`chrome-primitives.css`). A new room reaches for these first, and sets the locals (`--cap-*`, `--fascia-face`, `--crt-ink`, `--plate-face`) to differ. Existing room skins (`.todo-cap`, `.b2-keycap-tab`, `.hpp95`) still paint themselves from the same tokens. |
 | Chrome warmth and Bouba/Kiki | `lib/chrome-patina.ts`, `lib/drift-clock.ts`, `lib/corner-mix.ts`, `app/chrome-patina.css`, Settings → Window gray / Bouba/Kiki |
 | Sand close | `components/ui/window-sand-close.tsx`, `components/ui/window-sand-sim.ts`; wired from `daily-task-form-dialog.tsx` |

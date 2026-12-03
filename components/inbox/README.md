@@ -23,11 +23,10 @@ Every button on every Inbox screen is the house silver keycap (`docs/DESIGN_STYL
 
 _Last mapped: 2026-12-02_
 
-The Inbox reads as a 1970s personal computer (`docs/DESIGN_STYLE.md#personal-computer-ancestors`).
+The Inbox body reads as a 1970s personal computer (`docs/DESIGN_STYLE.md#personal-computer-ancestors`). The mast does not.
 
-- The mast is a nameplate: smoked glass in a platinum chamfer on a ledge, a round badge, the room word in Michroma silver chrome (`lib/fonts/device-faces.ts`, class on the dialog because it is portaled), a model line, vent slits, and one phosphor pinstripe. The title keeps the name "Inbox — Clarify Your Ideas" as its `aria-label`.
-- The Inbox has no visible subtitle. "The pile you mean to revisit." stays as an `sr-only` description. Monkey brain and Links keep their sentence under the band.
-- **KEYS** is a slide switch on the band. It shows or hides the chord legend and is kept in `localStorage` (`brain2.inbox.chordLegend`). It is gone on Links, where there is no legend. It opts out of the word-key paint with the same `:not()` chain.
+- The mast is the plain caption: the Inbox icon and "Inbox — Clarify Your Ideas" (or Monkey brain, Links) on the engraved mill strip ("Caption / nameplate" in `components/inbox.css`), with the description under it. A smoked-glass nameplate band with a KEYS slide switch was tried on 2026-12-02 and removed: it was not liked.
+- The chord legend always shows on Inbox and Monkey brain, and is hidden on Links.
 - The body (only the window with the mast, not the Clarify sheet): 10px corners on a dark plinth, a gunmetal partition recess, the legend in a shallow tray, and the idea well behind a graphite bezel.
 - No orange: the old rim was the browser ring on the focused dialog panel, now off for every `.ui-dialog-content` in `app/win95.css`.
 
@@ -64,7 +63,7 @@ _Last mapped: 2026-10-27_
 | `clarify/assigned-list-plates.tsx` | Assigned lists by folder, × remove, double-click preview |
 | `clarify/clarify-dialog.tsx` | Clarify / walk sheet (`data-ui-name="Clarify idea"`) |
 | `trigger.tsx` | Header key when the pin bar does not own `open` |
-| `chrome.tsx` | Device mast with the KEYS switch, partition keycaps, chord legend as key legends. Links sits between the keycaps and the legend |
+| `chrome.tsx` | Caption mast, partition keycaps, chord legend as key legends. Links sits between the keycaps and the legend |
 | `undo-banner.tsx` | Undo sentences |
 | `helper-waiting.tsx` | _2026-11-07._ Strip above the rows: "Proposed timeblock awaiting approval" while blocks sent from BIM chat to the Tracking BIMBY wait for Add. Click closes the Inbox and opens the Tracking chat. Hidden when none are open. _2026-11-09:_ a second strip, "Proposed habit change awaiting approval", for cells the Habits BIMBY proposed from BIM chat; click opens the Habits chat |
 | `rows.tsx` | Search, scroller, day plates, rows. The well stays mounted on Links (`hidden`) |

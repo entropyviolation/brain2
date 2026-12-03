@@ -88,7 +88,6 @@ import {
 import { ApplyListDialog } from "./dialogs/apply-list-dialog"
 import { InboxBulkEditHost } from "./bulk-edit-host"
 import { inboxCaretAfterRemoval } from "./caret"
-import { michromaFace } from "@/lib/fonts/device-faces"
 import { InboxChrome } from "./chrome"
 import { TaskClarificationDialog } from "./clarify/clarify-dialog"
 import { DeadlineDialog } from "./dialogs/deadline-dialog"
@@ -720,7 +719,7 @@ export function Inbox({
         {hideTrigger ? null : (
           <InboxTrigger revisitTasks={revisitTasks} monkeyTasks={monkeyTasks} />
         )}
-        <DialogContent className={`inbox-dialog ${michromaFace} fm98-dialog sm:max-w-4xl max-h-[80vh] overflow-hidden flex flex-col`} data-ui-name="Inbox" data-ui-docs="components/README.md">
+        <DialogContent className={`inbox-dialog fm98-dialog sm:max-w-4xl max-h-[80vh] overflow-hidden flex flex-col`} data-ui-name="Inbox" data-ui-docs="components/README.md">
           <InboxChrome
             partition={partition}
             showPartition={showPartition}

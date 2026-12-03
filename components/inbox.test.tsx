@@ -86,21 +86,6 @@ describe("Inbox", () => {
     expect(screen.queryByRole("button", { name: /Clarify All Ideas/i })).not.toBeInTheDocument()
   })
 
-  it("hides and shows the key legend with the KEYS switch, and remembers it", async () => {
-    const user = userEvent.setup()
-    window.localStorage.removeItem("brain2.inbox.chordLegend")
-    render(<Inbox onTaskSelect={vi.fn()} />)
-    await user.click(screen.getByRole("button", { name: /Inbox/i }))
-    const keys = screen.getByRole("switch", { name: "Show key legend" })
-    expect(keys).toHaveAttribute("aria-checked", "true")
-    expect(screen.getByText("walk")).toBeVisible()
-    await user.click(keys)
-    expect(keys).toHaveAttribute("aria-checked", "false")
-    expect(screen.queryByText("walk")).not.toBeVisible()
-    expect(window.localStorage.getItem("brain2.inbox.chordLegend")).toBe("off")
-    expect(screen.queryByText("The pile you mean to revisit.")).toHaveClass("sr-only")
-  })
-
   it("keeps saved links on the Links tab with their note, apart from the revisit pile", async () => {
     useTaskStore.getState().addTask(
       inboxTask("link-1", "https://wikipedia.com", {
