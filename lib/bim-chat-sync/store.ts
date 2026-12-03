@@ -7,7 +7,7 @@
  *
  * - `dirty`: line ids changed here and not yet answered by the hub, with the `rev` they go up with.
  *   A line the store has no `rev` for is also unsent (`sync.ts`); `dirty` covers edits of sent lines.
- * - `orphans`: a dirty or unsent line the chat store dropped (its 400-line cap, its 30-chat cap) before the
+ * - `orphans`: a dirty or unsent line the chat store dropped (its 400-line cap, its 200-chat cap) before the
  *   hub answered. Its whole copy waits here, so a cap never loses a line.
  * - `gone`: chats you deleted and lines you cleared, until the hub has the tombstones.
  *   `kept` is the deleted chat itself, sent once with the tombstone. The hub files it and never sends it back.
@@ -95,6 +95,9 @@ export const useBimChatSyncStore = create<SyncState>()(
     {
       name: SYNC_KEY,
       storage: createJSONStorage(() => localStorage),
+      // v1 (2026-12-02): the chat cap went from 30 to 200. Pull everything once so chats the old cap dropped come back from the hub.
+      version: 1,
+      migrate: (state, version) => (version < 1 ? { ...(state as object), cursor: 0 } : state) as never,
       partialize: (s) => ({ dirty: s.dirty, orphans: s.orphans, gone: s.gone, chats: s.chats, cursor: s.cursor, hub: s.hub }),
     },
   ),

@@ -2,7 +2,7 @@
  * lib/bim-chat-sync/sync.ts — BIM chats shared by the Mac app and the iPhone app, nothing lost.
  *
  * The hub (`scripts/bim-chats-api.mjs`) keeps every chat and line. Each device keeps its own copy in
- * `useBimChatStore` (capped: 400 lines a chat, 30 chats) and talks to the hub:
+ * `useBimChatStore` (capped: 400 lines a chat, 200 chats) and talks to the hub:
  *
  * - **Watch.** Every change to the chat store is read here. A new or changed line (not `waiting`) is marked
  *   dirty with a `rev`; a changed name gets new stamps (`store.ts`). A line the store has no `rev` for has never

@@ -298,7 +298,7 @@ Chats
 • Your data is shared. Every chat reads and files to the same lists, logs and people.
 • Switching chats never stops a reply. It lands in the chat it came from. Replies run one at a time, in the order sent.
 • clear empties this chat and its memory. Your filed data stays.
-• Chats live on this device, up to 30. The one touched longest ago drops first.
+• Chats live on this device, up to 200, and every chat is kept on the Mac hub. Past 200, the one touched longest ago drops first.
 
 Shortcuts skip the model. They are instant, exact, and work offline (Telegram understands only these):
 • tp: thought — a guiding strand of this moment

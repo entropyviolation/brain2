@@ -5,7 +5,7 @@ _Last mapped: 2026-12-02_
 BIM chats used to live on one device only (`localStorage` `bimchat-transcript`). Now the hub keeps every chat
 and every line, and the Mac app and the iPhone app each merge it into their own copy. A chat started on one
 shows on the other. Lines from both interleave by time. Nothing is lost across a reload, an offline send, or the
-device caps (400 lines a chat, 30 chats).
+device caps (400 lines a chat, 200 chats).
 
 ## Files
 
