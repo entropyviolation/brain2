@@ -4,7 +4,8 @@
  * Longest alias wins. Prefix-less text parses as `capture` with payload === raw,
  * except a multi-line list dump (`Name:` then items), which is bulk add. The
  * executor sends that verb-less capture to the Tracking log (`log:`) unless it
- * names a list path or a capture flag; `inbox:` is the explicit Inbox verb. A header that merely
+ * names a list path or a capture flag; bare `inbox` / `open inbox` open Inbox; `inbox:` captures.
+ * A header that merely
  * starts with a verb (`Grocery list:`) stays a list name. `get:` (colon
  * required) is the needed-list form of that dump pattern. `now` rolls
  * `before 9/12:` onto the next matching day. Telegram slash commands
@@ -50,7 +51,7 @@ const VERBS: VerbSpec[] = [
   { kind: "read", aliases: ["peek", "dump", "show", "read"] },
   { kind: "lists", aliases: ["list of lists", "list lists", "lists", "ls"] },
   { kind: "folders", aliases: ["list of folders", "list folders", "folders", "dirs"] },
-  { kind: "inbox", aliases: ["dump inbox", "show inbox", "read inbox", "open inbox"] },
+  { kind: "inbox", aliases: ["dump inbox", "show inbox", "read inbox", "open inbox", "inbox"] },
   { kind: "search", aliases: ["search", "find", "?"] },
   { kind: "today", aliases: ["today", "tdy"] },
   { kind: "habits", aliases: ["habit board", "habits"] },
@@ -82,7 +83,7 @@ const VERBS: VerbSpec[] = [
   { kind: "journal", aliases: ["notebook", "journal", "pages", "scan"] },
   { kind: "pdf", aliases: ["pdf"] },
   { kind: "inventory", aliases: ["inventory", "pantry", "inv"] },
-  { kind: "capture", aliases: ["quick add", "quickadd", "capture", "inbox", "idea", "add", "qa"] },
+  { kind: "capture", aliases: ["quick add", "quickadd", "capture", "idea", "add", "qa"] },
 ]
 
 const ALIAS_INDEX: { alias: string; kind: IngestIntentKind }[] = VERBS.flatMap((v) =>
@@ -230,6 +231,13 @@ function matchVerb(text: string, now: Date): IngestIntent | null {
     return { kind: "needed", payload, raw: text }
   }
 
+  // `inbox: …` captures; bare `inbox` / `open inbox` are the read verb below (no `inbox` on capture aliases).
+  const inboxCapture = /^(inbox)\s*[:：]\s*([\s\S]*)$/i.exec(firstLine)
+  if (inboxCapture) {
+    const payload = [inboxCapture[2]!.trim(), restLines].filter((s) => s.length > 0).join("\n")
+    return { kind: "capture", payload, raw: text }
+  }
+
   for (const { alias, kind } of ALIAS_INDEX) {
     const hit = matchAlias(firstLine, alias)
     if (!hit) continue
@@ -326,6 +334,9 @@ const COLON_ONLY = new Set([
   "checkout",
 ])
 
+/** Snapshot verbs: the whole first line must be the alias alone (`today`, not "Today I need…"). */
+const BARE_ONLY = new Set(["today", "tdy"])
+
 /**
  * Bare word dumps. A colon carries a payload. A following space is not the command,
  * so "grocery list" and "grocery store" stay prose.
@@ -339,6 +350,7 @@ function matchAlias(line: string, alias: string): { rest: string } | null {
   const lower = line.toLowerCase()
   if (!lower.startsWith(alias)) return null
   const after = line.slice(alias.length)
+  if (BARE_ONLY.has(alias) && after.length > 0) return null
   const colonOnly = COLON_ONLY.has(alias)
   const bareOrColon = BARE_OR_COLON.has(alias)
   if (after.length === 0) {

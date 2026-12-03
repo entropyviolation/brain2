@@ -75,6 +75,8 @@ const GOING = /^(?:just\s+)?(?:going|heading|headed)\s+(?:out\s+)?(?:on|for)\s+(
 const WAKE = /^(?:just\s+|finally\s+)?(?:up|awake|woke(?:\s+up)?|waking\s+up|woken\s+up)(?:\s+(?:in|during)\s+(?:the\s+)?(?:middle\s+of\s+the\s+)?night)?$/i
 const CHANGED = /^(?:just\s+)?(?:finally\s+)?(changed\s+(?:my\s+outfit|my\s+clothes|clothes|outfits?|into\s+.+))$/i
 const STOP = /^(?:just\s+)?(?:finally\s+)?(?:(?:fully|totally|completely|officially|all)\s+)?(?:done\s+with|done|finished(?:\s+with)?|got\s+out\s+of|got\s+home\s+from|home\s+from|back\s+from|stopped)\s+(?:the\s+)?(.+)$/i
+/** "took a shower" / "just had a bath": the activity finished; leading "just" is not the name. Not "took a nap". */
+const TOOK_DONE = /^(?:just\s+)?(?:took|had)\s+(?:a|an|the|my)?\s*(shower|bath)\b/i
 /** "for the day", "for today", "daily": a stop that says so is a daily habit done, not only an activity ended. */
 const FOR_DAY = /\bfor\s+(?:the\s+)?(?:day|today|tonight)\b|\bdaily\b|\bhabit\b/i
 /** Future and wishes are not done things: "gonna have a red bull", "was gonna", "about to". */
@@ -142,6 +144,8 @@ export function readPart(part: string): GrammarPiece | null {
     const h = Number(since[2])
     if (what && h <= 23) return { kind: "start", what, since: { h, m: Number(since[3] ?? 0), ...(since[4] ? { pm: /pm/i.test(since[4]) } : {}) } }
   }
+  const tookDone = TOOK_DONE.exec(p)
+  if (tookDone) return { kind: "stop", what: tookDone[1]!.toLowerCase() }
   const stop = STOP.exec(p)
   if (stop) {
     // "got out of the shower Incense and a new rug…": the activity ends where a new sentence starts.
