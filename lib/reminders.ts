@@ -722,6 +722,7 @@ export async function deliverDueReminders(
           scheduledTime,
           reminder: {
             ...fresh.reminder,
+            repeat: fresh.reminder?.repeat ?? "once",
             deliveredKey: slot.key,
             telegramNote,
           },

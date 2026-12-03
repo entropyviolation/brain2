@@ -413,12 +413,12 @@ describe("discrete instants", () => {
   it("paints a zero-duration event that does not fill occupancy", () => {
     const result = paintRange(
       [],
-      { date: DATE, scopeId: "activity", penId: "work", startMin: 540, endMin: 540, kind: "instant", title: "smoked weed" },
+      { date: DATE, scopeId: "activity", penId: "work", startMin: 540, endMin: 540, kind: "instant", title: "woke up" },
       makeId,
     )
     expect(result).toHaveLength(1)
     expect(isInstant(result[0])).toBe(true)
-    expect(result[0]).toMatchObject({ startMin: 540, endMin: 540, title: "smoked weed" })
+    expect(result[0]).toMatchObject({ startMin: 540, endMin: 540, title: "woke up" })
     expect(totalMinutes(result)).toBe(0)
     expect(minuteMap(result, DATE, "activity").filter(Boolean)).toHaveLength(0)
     expect(untrackedRanges(result, DATE, "activity")).toEqual([{ startMin: 0, endMin: MINUTES_PER_DAY }])

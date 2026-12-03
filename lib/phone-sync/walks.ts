@@ -163,11 +163,33 @@ function boutDaySlices(bout: WalkBout): { date: string; startMin: number; endMin
   return out
 }
 
+/** First line of every Walk / Run block's notes: where the block came from. */
+export const WALK_SOURCE_NOTE = "Autocreated from Apple Health step data."
+/** The stats line alone, as blocks written before `WALK_SOURCE_NOTE` carry it. */
+const BARE_WALK_STATS_RE = /^[\d,]+ steps( · [\d.]+ km)?$/
+
 function walkNotes(bout: WalkBout): string {
   const steps = `${bout.steps.toLocaleString("en-US")} steps`
-  if (bout.meters < 50) return steps
+  if (bout.meters < 50) return `${WALK_SOURCE_NOTE}\n${steps}`
   const km = bout.meters / 1000
-  return `${steps} · ${km >= 10 ? km.toFixed(0) : km.toFixed(1)} km`
+  return `${WALK_SOURCE_NOTE}\n${steps} · ${km >= 10 ? km.toFixed(0) : km.toFixed(1)} km`
+}
+
+/**
+ * Put `WALK_SOURCE_NOTE` on Walk / Run blocks written before it existed. Only
+ * a note that is still the bare stats line is touched, so an edited note is
+ * left alone. Returns the same array when nothing changed. Pure.
+ */
+export function withWalkSourceNote<T extends Pick<TimeEntry, "notes" | "generatedBy">>(entries: readonly T[]): T[] {
+  let out: T[] | null = null
+  for (let i = 0; i < entries.length; i++) {
+    const e = entries[i]!
+    if (e.generatedBy?.kind !== "phone-sync" || !e.generatedBy.id.startsWith("health:walk:")) continue
+    if (!e.notes || !BARE_WALK_STATS_RE.test(e.notes)) continue
+    if (!out) out = [...entries]
+    out[i] = { ...e, notes: `${WALK_SOURCE_NOTE}\n${e.notes}` }
+  }
+  return out ?? (entries as T[])
 }
 
 export interface WalkTargets {

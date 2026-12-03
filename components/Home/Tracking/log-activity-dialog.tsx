@@ -8,8 +8,8 @@
  * the clock popup (`ClockPicker`) and stamps hours and minutes at once, leaving
  * the dialog's date alone. Confirm writes a time assembled on the drums.
  * Cancel, Escape, and a click outside leave the field. Toggle
- * **Discrete event** for a single clock time — smoked weed, fell asleep, sunrise
- * — which can also start or end a state block ("being high") of another pen.
+ * **Discrete event** for a single clock time — woke up, fell asleep, sunrise
+ * — which can also start or end a state block of another pen.
  */
 "use client"
 
@@ -260,7 +260,7 @@ export function LogActivityDialog({
               <Label htmlFor="log-discrete" className="cursor-pointer text-sm">
                 Discrete event
               </Label>
-              <p className="trk-help">One clock time — smoked weed, fell asleep, sunrise. Not a span.</p>
+              <p className="trk-help">One clock time — woke up, fell asleep, sunrise. Not a span.</p>
             </div>
             <Switch id="log-discrete" checked={discrete} onCheckedChange={setDiscrete} />
           </div>
@@ -333,7 +333,7 @@ export function LogActivityDialog({
               <Label className="trk-section-title">Tie to a state</Label>
               <p className="trk-help">
                 Optional. Use this event as the start or end of a different kind of
-                block — smoked weed starting &ldquo;being high&rdquo;.
+                block — woke up starting a Morning pen.
               </p>
               <div className="flex gap-1">
                 {(["none", "start", "end"] as const).map((option) => (

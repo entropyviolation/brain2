@@ -313,6 +313,17 @@ export function withoutUndo<T>(fn: () => T): T {
   }
 }
 
+/**
+ * Drop the newest step when a build turned out to write nothing. Does not
+ * restore. A no-op step would cover the last real write, so `undo` would miss it.
+ */
+export function discardUndo(label: string): boolean {
+  const action = undoStack[undoStack.length - 1]
+  if (!action || action.label !== label) return false
+  undoStack.pop()
+  return true
+}
+
 export function undoLastAction(): boolean {
   // A listener that runs because this restore wrote state must not pop again.
   if (applying) return false

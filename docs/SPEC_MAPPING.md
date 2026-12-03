@@ -184,7 +184,7 @@ ten-slice build: [`ScienceandSanityBrain2.md`](ScienceandSanityBrain2.md)
   day). **`needed:`** / **`get:`** (colon required) add to list **needed** with notes **sent from text**.
   **`plan for rn:`** stamps plan log entries **from text**. Whole-message habit
   keywords (hemisync, read N pages, …) and Settings **discrete event triggers**
-  (`log:` / `log` / `log-`, saved keywords such as went outside, smoked weed, ate {item}, …) label tracker rows.
+  (`log:` / `log` / `log-`, saved keywords such as went outside, woke up, ate {item}, …) label tracker rows.
   Log lines, switch lines, and tracking-note clocks use `parseExpectedWhen` (a bare clock is military). Ordinary inbox text is not parsed this way.
   `generatedBy.kind === "text"`. **Activity spans:** `currently` / `stopped` /
   `switched to`. Text dedupe is chat plus `message_id` (an edit does not re-apply) and `update_id` for the first delivery. Live Location re-applies per update. A missing pair is logged, not applied. Data tabs

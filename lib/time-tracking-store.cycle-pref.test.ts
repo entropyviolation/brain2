@@ -18,7 +18,7 @@ describe("enableCycleTracking persist", () => {
   })
 
   it("starts false on a new store", () => {
-    expect(TIME_TRACKING_PERSIST_VERSION).toBe(15)
+    expect(TIME_TRACKING_PERSIST_VERSION).toBe(16)
     expect(useTimeTrackingStore.getInitialState().enableCycleTracking).toBe(false)
     expect(useTimeTrackingStore.getState().enableCycleTracking).toBe(false)
   })
@@ -85,7 +85,7 @@ describe("enableCycleTracking persist", () => {
   })
 
   it("keeps cycle details closed when the blob omits the key", async () => {
-    expect(TIME_TRACKING_PERSIST_VERSION).toBe(15)
+    expect(TIME_TRACKING_PERSIST_VERSION).toBe(16)
     expect(useTimeTrackingStore.getInitialState().cycleDetailsOpen).toBe(false)
     const kept = migrateTimeTrackingState(
       { gridStep: 10, enableCycleTracking: true, penSort: "alphabetical" },

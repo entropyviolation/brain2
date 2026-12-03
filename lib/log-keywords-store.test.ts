@@ -21,9 +21,9 @@ describe("log keywords store", () => {
     expect(raw).toContain("went outside")
     expect(raw).toContain("drank water")
 
-    expect(useLogKeywordsStore.getState().renameKeyword("drank water", "smoked weed")).toBe(true)
-    expect(useLogKeywordsStore.getState().keywords).toEqual(["went outside", "smoked weed"])
-    expect(useLogKeywordsStore.getState().removeKeyword("smoked weed")).toBeUndefined()
+    expect(useLogKeywordsStore.getState().renameKeyword("drank water", "woke up")).toBe(true)
+    expect(useLogKeywordsStore.getState().keywords).toEqual(["went outside", "woke up"])
+    expect(useLogKeywordsStore.getState().removeKeyword("woke up")).toBeUndefined()
     expect(useLogKeywordsStore.getState().keywords).toEqual(["went outside"])
 
     useLogKeywordsStore.setState({ keywords: [] })

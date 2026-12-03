@@ -510,8 +510,8 @@ Persisted in `brain2-timegrid-store` (Zustand persist **v15**), not `brain2-task
 | `TrackPen.lastUsedAt` | `number?` | canonical | Epoch ms of the last stroke. Drives **Recent** sort. Persist v7 backfills from existing paint. |
 | `TrackScope.displayDepth` | `number \| null` | canonical | Which rung of the pen tree this view draws. `null` = Exact (the painted pen), the default. A rendering choice; never regroups stored time. |
 | `TrackScope.depthLabels` | `string[]?` | canonical | Names for the **Show as** buttons (Country / Area / Place / Exact; Screen Time: Category / App / Exact; iPhone Calls / Texts: Who / Exact). Defaults per scope in `DEFAULT_DEPTH_LABELS`. |
-| `TimeEntry.kind` | `"interval" \| "instant"?` | canonical | Omitted = interval (old vaults). `"instant"` is a discrete event at `startMin` with `endMin === startMin` (duration 0) — occupancy and untracked gaps ignore it. Sunrise, "smoked weed", "fell asleep". |
-| `TimeEntry.startEventId` / `endEventId` | `string?` | canonical | An interval may name instants as its start or end ("smoked weed" starting "being high"). |
+| `TimeEntry.kind` | `"interval" \| "instant"?` | canonical | Omitted = interval (old vaults). `"instant"` is a discrete event at `startMin` with `endMin === startMin` (duration 0) — occupancy and untracked gaps ignore it. Sunrise, "woke up", "fell asleep". |
+| `TimeEntry.startEventId` / `endEventId` | `string?` | canonical | An interval may name instants as its start or end ("woke up" starting a Morning block). |
 | `TimeEntry.splitAfter` | `boolean?` | canonical | Scissors seam on the left half. Same-pen adjacent blocks merge unless this is set. Omitted = merge as before. |
 | `TrackPen.image` | `string?` | canonical | Optional photograph/orb URL. Tiles across that pen's grid cells as a mosaic; color remains the fallback. |
 | `hiddenPenIds` | `Record<scopeId, string[]>` | canonical | Per-view hidden pens. Not a delete — paint stays; they leave the well. Persist v9. |

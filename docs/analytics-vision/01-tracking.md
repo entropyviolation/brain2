@@ -10,7 +10,7 @@ The question the surface should answer is not “how many charts can we draw.”
 
 Tracking does not store slot arrays. One painted stretch is a `TimeEntry`: a local calendar day (`date`, `YYYY-MM-DD`), a view (`scopeId`), a primary pen (`penId`), and a half-open minute window. `startMin` is inclusive, `endMin` is exclusive, both minutes past **local** midnight. `09:00–10:00` is `{ startMin: 540, endMin: 600 }` and lasts 60 minutes. A day is `MINUTES_PER_DAY` = 1440. There is no timezone field. Cell sizes (1, 5, 10, 15, 30 minutes on the day grid; 15, 30, 60 on the week grid) are how the grid draws. They never regroup stored time.
 
-An omitted `kind` is an **interval**. `kind: "instant"` is a discrete event at `startMin` with `endMin === startMin`, so duration is 0. Occupancy and untracked gaps ignore instants. Sunrise lines, “smoked weed,” a thought, a text, and a switch tick are instants. An interval may name instants as its edges (`startEventId`, `endEventId`).
+An omitted `kind` is an **interval**. `kind: "instant"` is a discrete event at `startMin` with `endMin === startMin`, so duration is 0. Occupancy and untracked gaps ignore instants. Sunrise lines, “woke up,” a thought, a text, and a switch tick are instants. An interval may name instants as its edges (`startEventId`, `endEventId`).
 
 A block that crosses midnight is **two rows** that share `spanId`. `23:00–02:00` is Thursday `1380–1440` plus Friday `0–120`. `00:00` as an end clock means the end of this day, not a wrap. An explicit later `endDate` can fill whole days in between (capped around 31 days in the slice helper). Data must treat `spanId` as one logical event and the rows as day-slices, or a night walk will be counted twice as two short days and never as one three-hour bout.
 
@@ -56,7 +56,7 @@ Grain: one row. Identity: `id`. A logical overnight event is the group `spanId`.
 | `startMin` | int 0–1439 | clock | When it starts, or the instant’s clock. For `clockCertainty: "unknown"` the minute is a **placement**, often `0`, and was not observed. |
 | `endMin` | int 0–1440 | clock | Exclusive end. Instants set this equal to `startMin`. |
 | `spanId` | string? | logical event | Glue for midnight slices. Pen-color “working now” uses `pen-color-<startedAt>`. |
-| `startEventId` / `endEventId` | string? | edge events | “Being high” started at the “smoked weed” instant. |
+| `startEventId` / `endEventId` | string? | edge events | A Morning block started at the “woke up” instant. |
 | `splitAfter` | boolean? | seam | Scissors on the left half. Same-pen neighbors merge unless this is set. A seam is evidence the person refused a merge. |
 | `variantIds` | `string[]?` | multi-label | Several details true at once (Carl and Margaret). |
 | `tagIds` | `string[]?` | block-only tags | Extra tags on top of pen tags. Zoo today is Exercise; zoo forever is not. |
@@ -170,7 +170,7 @@ A `log:` line may also be a **range** (a real interval on Text log) or a start/e
 
 Clock words on `log:`, `intake:`, `switch:`, `st:`, `so:`, `note:`, and thought lines: `est` / `estimated` / `~` and `unknown`. A bare clock is military (`18:37` is 6:37pm, `6:37` is 06:37). `1pm` is 13:00. Unknown clocks sort **after** timed rows and display as a badge; the stored minute is not an observation. The composer’s unknown placeholder is minute `0`.
 
-Whole-message triggers that paint Activity instants (Text log, `generatedBy.kind === "text"`): `smoked weed`, `drank water`, `ate {item}`, `took {item}`. `ate` and `drank` and `took` also set an intake class. Settings can add more discrete triggers.
+Whole-message triggers that paint Activity instants (Text log, `generatedBy.kind === "text"`): `left home`, `drank water`, `ate {item}`, `took {item}`. `ate` and `drank` and `took` also set an intake class. Settings can add more discrete triggers.
 
 Saved log keywords (`brain2-log-keywords`) are phrases. A row is a string, or `{ phrase, countId? }`. Matching `log:` of that phrase increments a bound count. The keyword list itself is not a time series.
 

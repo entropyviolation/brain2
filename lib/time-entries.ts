@@ -130,7 +130,7 @@ export function dominantEntry(map: (TimeEntry | null)[], start: number, step: nu
 
 /**
  * Intervals occupy a span of minutes. Instants are discrete events with a
- * single clock time — "smoked weed", "fell asleep", sunrise — and do not fill
+ * single clock time — "woke up", "fell asleep", sunrise — and do not fill
  * occupancy. An interval may name an instant as its start or end.
  */
 export type TimeEntryKind = "interval" | "instant"

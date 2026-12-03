@@ -119,16 +119,16 @@ describe("discrete log instants", () => {
   })
 
   it("does not treat a hand-painted scope instant as a log tick", () => {
-    const smoked = row({
-      id: "smoked",
+    const woke = row({
+      id: "woke",
       penId: "act-work",
-      title: "smoked weed",
+      title: "woke up",
       startMin: 12 * 60 + 17,
       endMin: 12 * 60 + 17,
     })
-    expect(isDiscreteLogInstant(smoked, "Work")).toBe(false)
-    const ticks = scopeTicksWithDiscreteLogs([smoked], "2026-06-20", "activity", pens)
-    expect(ticks.map((entry) => entry.id)).toEqual(["smoked"])
+    expect(isDiscreteLogInstant(woke, "Work")).toBe(false)
+    const ticks = scopeTicksWithDiscreteLogs([woke], "2026-06-20", "activity", pens)
+    expect(ticks.map((entry) => entry.id)).toEqual(["woke"])
   })
 
   it("includes a money-spent instant", () => {

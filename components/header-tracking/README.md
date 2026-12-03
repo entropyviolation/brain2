@@ -54,7 +54,7 @@ _Last mapped: 2026-10-27._
 | `current-moment/update-state.tsx` | Update state. Now stamp, optional detail keys, color dot, notes, recent sequence (collapsible; double-click opens `EntryDialog`), exact or estimated clocks. |
 | `panes/tracking-pane.tsx` | The Home desk’s three bays (pen rack, Time Grid screen, time recorder) and the day summary in the lace frame. |
 | `panes/plan-pane.tsx` | Short sequence, plan agenda, and the day plan log. |
-| `current-moment/now-log-lists.tsx` | _Last mapped: 2026-10-27._ Events, Notes, and Thought process. Written through `submitTrackingLog` with `logSource: "now-popup"`. A Text log instant with no `eventKind` is a Note (`classifyLogBookRow` list `note`). The Tracking log shelves it the same way. |
+| `current-moment/now-log-lists.tsx` | _Last mapped: 2026-12-02._ Events, Notes, and Thought process. Exports `NowLogList` and `NOW_LOG_LISTS` so the clamshell can open one list at a time. Written through `submitTrackingLog` with `logSource: "now-popup"`. A Text log instant with no `eventKind` is a Note (`classifyLogBookRow` list `note`). The Tracking log shelves it the same way. |
 | `current-moment/now-intake.tsx` | Intake row: class keys, quick chips, name field, and today's uncategorized intake with Food / Drink / Drug / med sort (`setIntakeClass`). Same writer as the Tracking log. |
 | `current-moment/pen-search-select.tsx` | Searchable pen list. A new name uses `ensureScopePen`. |
 | `est-mark.tsx` | `~` and the dashed `.trk-est` treatment, plus the compact Exact key. |

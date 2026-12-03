@@ -65,7 +65,7 @@ Persisted on `brain2-ingest-store` (Zustand persist v5, GPS tracking rows remove
 | `revokedChatIds`, `allowlistRev` | Tombstones. A later vault union must not re-pair a revoked chat. |
 | `pairing` | Current 6-digit code and `expiresAt` (10 minutes). |
 | `shortcuts` | First-token aliases, e.g. `store` → `groc`. |
-| `discreteEventTriggers` | Editable whole-message patterns. Defaults: `smoked weed`, `drank water`, `ate {item}`, `took {item}`. |
+| `discreteEventTriggers` | Editable whole-message patterns. Defaults: `left home`, `drank water`, `ate {item}`, `took {item}`. |
 | `livePins.grocery` | Last grocery pin: `chatId`, `messageId`, `kind`, `at`. `at` is wall-clock of the pin call, the rare processing timestamp. |
 | `enabled`, `allowGroups`, `phoneHubUrl` | Gates, not events. |
 
@@ -149,7 +149,7 @@ Bare `g` is retired. It captures to Inbox. Old shortcuts that still expand to `g
 | `habit-trigger` | `dh:` then a habit’s text keyword | Yes | Same cell, plus `keywordLogged: true`. Quantity adds (`keywordValue` accumulates). Score replaces. Done-today task notes get `from text message at {h:mmam/pm}`. | `keywordLogged`, `keywordValue`, and that notes phrase. | **No** |
 | `event-log` | `log:` / `log ` / `log-` | Yes | Activity scope, pen **Text log**, usually `kind: "instant"`. `generatedBy: { kind: "text", id: date }`. `eventKind` = slug of the phrase. `title`, optional `notes` (lines under the first). `clockCertainty` `estimated` or `unknown`; estimated also sets `precision: "estimated"`. Trailing `loc:` paints a Location instant on that pen. `START`/`END` and clock ranges become blocks. | `generatedBy.kind === "text"` plus notes. A saved keyword also increments `brain2-count-statuses` when a count is bound to that phrase. | Event id, and location id when paired |
 | `thought-process` | `tp:`, `thought process:`, `log: tp:` | Yes | Same Text log instant, `eventKind: "thought-process"`. | Same text stamp. | Yes |
-| discrete trigger | whole message `ate {item}`, `drank water`, `took {item}`, `smoked weed`, or a custom pattern | Yes | Text log instant. `ate` / `drank` / `took` set `intakeClass` and `eventKind` `intake.food` / `.drink` / `.drug`. Other patterns have no class. | `generatedBy.kind === "text"`. | Yes |
+| discrete trigger | whole message `ate {item}`, `drank water`, `took {item}`, `left home`, or a custom pattern | Yes | Text log instant. `ate` / `drank` / `took` set `intakeClass` and `eventKind` `intake.food` / `.drink` / `.drug`. Other patterns have no class. | `generatedBy.kind === "text"`. | Yes |
 | `intake` | `intake:`, `intake food:`, `intake drink:`, `intake drug:` | Yes | Pen **Intake**, always a point. `eventKind` `intake` or `intake.{class}`. | Text stamp. | Yes |
 | `switch`, `switch-task`, `switch-objective`, `transit` | `switch:`, `st:`, `so:` / `switch goal:`, `transit:` | Yes | Activity `st:` / default `switch:`: pen **Switch**, title `started …` or `stopped … · started …`, `switchFrom` / `switchTo`, `eventKind: "switch"`. `so:`: pen **Objective**. `transit:`: pen **Transit**. Other tracking views: an instant on that scope’s pen. | Text stamp. Clock words as on log lines. | Yes |
 | `log-categories` | `log categories` | No | Reply only: scope display name, id, depth. | — | No |

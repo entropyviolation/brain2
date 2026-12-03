@@ -5,7 +5,7 @@
  * allowlists a Telegram user. Simulate applies a phrase without Telegram.
  * Shortcuts expand first-word aliases. Built-in `store` already dumps the live
  * grocery list when the shortcut map is empty. Discrete event
- * triggers (smoked weed, ate {item}, …) are editable here. iPhone Notes /
+ * triggers (left home, ate {item}, …) are editable here. iPhone Notes /
  * Screen Time / Call / Text Shortcuts: AirDrop the signed
  * docs/shortcuts/*.shortcut files. See docs/MESSAGE_INGEST.md.
  */
@@ -440,7 +440,7 @@ export function MessageIngestPanel() {
         <Label>Discrete event triggers</Label>
         <p className="text-xs text-muted-foreground">
           Whole-message patterns that log an Activity instant. Examples:{" "}
-          <code className="text-foreground">smoked weed</code>,{" "}
+          <code className="text-foreground">left home</code>,{" "}
           <code className="text-foreground">drank water</code>,{" "}
           <code className="text-foreground">ate {"{item}"}</code>,{" "}
           <code className="text-foreground">took {"{item}"}</code>. The Tracking log

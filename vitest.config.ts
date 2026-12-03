@@ -20,7 +20,7 @@ export default defineConfig({
     globals: true,
     css: true,
     // Root `e2e/` is Playwright. `lib/e2e/` is vitest chains and runs here.
-    exclude: ["**/node_modules/**", "e2e/**", "**/.mobile-build/**"],
+    exclude: ["**/node_modules/**", "e2e/**", "**/.mobile-build/**", "**/.claude/**"],
     // Every run is kept for the Tests page (`/lab/tests`); see the reporter.
     reporters: ["default", "./tests/test-run-reporter.ts"],
   },

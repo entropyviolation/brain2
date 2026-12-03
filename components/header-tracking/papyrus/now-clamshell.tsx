@@ -320,7 +320,7 @@ export function NowClamshell({ pane, onPane }: { pane: Pane; onPane: (pane: Pane
             {(["tracking", "plan"] as const).map((id) => (
               <button
                 key={id}
-                type="button"
+                type="button" data-no95
                 role="tab"
                 id={`htk-tab-${id}`}
                 aria-selected={pane === id}
@@ -386,7 +386,7 @@ export function NowClamshell({ pane, onPane }: { pane: Pane; onPane: (pane: Pane
               return (
                 <button
                   key={row.id}
-                  type="button"
+                  type="button" data-no95
                   role="listitem"
                   className="pap-row htk-lane"
                   data-pap-row={row.id}
@@ -475,7 +475,7 @@ export function NowClamshell({ pane, onPane }: { pane: Pane; onPane: (pane: Pane
             {ROWS.map((row) => (
               <button
                 key={row.id}
-                type="button"
+                type="button" data-no95
                 className={`pap-cap pap-latch${selected === row.id ? " is-on" : ""}`}
                 aria-label={`Select ${row.label}`}
                 aria-pressed={selected === row.id}
@@ -488,12 +488,12 @@ export function NowClamshell({ pane, onPane }: { pane: Pane; onPane: (pane: Pane
           </div>
           <div className="pap-legend">selected row · {selectedRow.label.toLowerCase()}</div>
           <div className="pap-rank pap-r4">
-            <button type="button" className="pap-cap is-primary" onClick={() => openPage(selected)}>
+            <button type="button" data-no95 className="pap-cap is-primary" onClick={() => openPage(selected)}>
               <small>enter</small>
               {openRow === selected ? "Close" : "Open"}
             </button>
             <button
-              type="button"
+              type="button" data-no95
               className="pap-cap pap-sea"
               onClick={still}
               disabled={!stillReady}
@@ -503,7 +503,7 @@ export function NowClamshell({ pane, onPane }: { pane: Pane; onPane: (pane: Pane
               Still
             </button>
             <MetricLoggerButton className="pap-cap pap-corn pap-metrics htk-metrics" />
-            <button type="button" className="pap-cap is-mod" onClick={() => setOpenRow(null)} disabled={!openRow}>
+            <button type="button" data-no95 className="pap-cap is-mod" onClick={() => setOpenRow(null)} disabled={!openRow}>
               <small>esc</small>
               Close page
             </button>
@@ -513,21 +513,21 @@ export function NowClamshell({ pane, onPane }: { pane: Pane; onPane: (pane: Pane
         <div className="pap-side">
           <div className="pap-dpad" role="group" aria-label="D-pad">
             <span />
-            <button type="button" className="pap-cap is-mod" aria-label="Previous row" onClick={() => walk(-1)}>
+            <button type="button" data-no95 className="pap-cap is-mod" aria-label="Previous row" onClick={() => walk(-1)}>
               ▲
             </button>
             <span />
-            <button type="button" className="pap-cap is-mod" aria-label="Tracking" onClick={() => onPane("tracking")}>
+            <button type="button" data-no95 className="pap-cap is-mod" aria-label="Tracking" onClick={() => onPane("tracking")}>
               ◀
             </button>
-            <button type="button" className="pap-cap pap-ok" aria-label="Open selected row" onClick={() => openPage(selected)}>
+            <button type="button" data-no95 className="pap-cap pap-ok" aria-label="Open selected row" onClick={() => openPage(selected)}>
               OK
             </button>
-            <button type="button" className="pap-cap is-mod" aria-label="Plan" onClick={() => onPane("plan")}>
+            <button type="button" data-no95 className="pap-cap is-mod" aria-label="Plan" onClick={() => onPane("plan")}>
               ▶
             </button>
             <span />
-            <button type="button" className="pap-cap is-mod" aria-label="Next row" onClick={() => walk(1)}>
+            <button type="button" data-no95 className="pap-cap is-mod" aria-label="Next row" onClick={() => walk(1)}>
               ▼
             </button>
             <span />

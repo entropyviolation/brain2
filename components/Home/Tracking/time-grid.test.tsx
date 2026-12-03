@@ -380,14 +380,14 @@ describe("TimeGrid", () => {
       undefined,
       undefined,
       undefined,
-      { kind: "instant", title: "smoked weed" },
+      { kind: "instant", title: "woke up" },
     )
     render(<TimeGrid />)
     const tick = document.querySelector(".trk-instant") as HTMLButtonElement
     expect(tick).toBeTruthy()
     expect(tick.className).not.toMatch(/trk-marker/)
     expect(tick.style.left).toBe(`${(17 / 60) * 100}%`)
-    expect(tick).toHaveAttribute("aria-label", "12:17 PM · smoked weed")
+    expect(tick).toHaveAttribute("aria-label", "12:17 PM · woke up")
     expect(tick.closest(".trk-day-clock-markers")).toBeNull()
   })
 
@@ -401,14 +401,14 @@ describe("TimeGrid", () => {
       undefined,
       undefined,
       undefined,
-      { kind: "instant", title: "dab pen", notes: "intake" },
+      { kind: "instant", title: "water bottle", notes: "intake" },
     )
     render(<TimeGrid />)
-    fireEvent.click(screen.getByRole("button", { name: /dab pen/ }))
+    fireEvent.click(screen.getByRole("button", { name: /water bottle/ }))
     expect(screen.getByLabelText("When")).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText("Notes"), { target: { value: "edited note" } })
     fireEvent.click(screen.getByRole("button", { name: "Save event" }))
-    const saved = useTimeTrackingStore.getState().entries.find((row) => row.title === "dab pen")
+    const saved = useTimeTrackingStore.getState().entries.find((row) => row.title === "water bottle")
     expect(saved?.notes).toBe("edited note")
     expect(saved?.kind).toBe("instant")
   })

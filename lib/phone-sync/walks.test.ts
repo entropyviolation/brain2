@@ -6,7 +6,7 @@ import { resetAllStores } from "@/tests/test-utils"
 import type { TimeEntry } from "@/lib/time-entries"
 import { useTimeTrackingStore, type TrackScope } from "@/lib/time-tracking-store"
 import { mergeHealthPage, WALK_PEN_ID, type HealthMergeState } from "./health"
-import { freePieces, parseStepMinutes, placeNear, tagHealthPlaces, titleWithPlaces, walkBouts, walkEntries } from "./walks"
+import { freePieces, parseStepMinutes, placeNear, tagHealthPlaces, titleWithPlaces, walkBouts, walkEntries, WALK_SOURCE_NOTE, withWalkSourceNote } from "./walks"
 
 const MIN = 60_000
 /** 2026-03-10 09:00 local. */
@@ -80,7 +80,7 @@ describe("walkEntries", () => {
     const { entries, bouts } = walkEntries([bout], { ...targets, entries: [] })
     expect(bouts).toBe(1)
     expect(entries).toHaveLength(1)
-    expect(entries[0]).toMatchObject({ date: "2026-03-10", startMin: 540, endMin: 570, penId: "act-walk", title: "Walk", notes: "3,000 steps · 2.1 km" })
+    expect(entries[0]).toMatchObject({ date: "2026-03-10", startMin: 540, endMin: 570, penId: "act-walk", title: "Walk", notes: "Autocreated from Apple Health step data.\n3,000 steps · 2.1 km" })
   })
 
   it("leaves tracked time alone and keeps only the free part", () => {
@@ -182,5 +182,19 @@ describe("place names", () => {
     const { entries } = withPlaces()
     const merged = mergeHealthPage(blank(entries), { stepMinutes: minutes(NINE, 20) }, { walks: { nowMs: LATER }, places: false })
     expect(merged.state.entries.find((e) => e.penId === WALK_PEN_ID)?.title).toBe("Walk")
+  })
+})
+
+describe("withWalkSourceNote", () => {
+  const walk = (notes: string, id = "health:walk:2026-03-10:540") => ({ notes, generatedBy: { kind: "phone-sync" as const, id } })
+
+  it("adds the source line to an old bare-stats walk note", () => {
+    const [e] = withWalkSourceNote([walk("2,571 steps · 1.9 km")])
+    expect(e!.notes).toBe(`${WALK_SOURCE_NOTE}\n2,571 steps · 1.9 km`)
+  })
+
+  it("leaves an edited note, a new note, and a workout alone", () => {
+    const rows = [walk("2,571 steps · 1.9 km, with Ada"), walk(`${WALK_SOURCE_NOTE}\n900 steps`), walk("900 steps", "health:abc")]
+    expect(withWalkSourceNote(rows)).toBe(rows)
   })
 })

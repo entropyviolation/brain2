@@ -80,6 +80,7 @@ import { create } from "zustand"
 import { persist } from "zustand/middleware"
 import { createCogsJSONStorage, registerPersistRehydrator } from "@/lib/persist-storage"
 import { persistKey } from "@/lib/storage-keys"
+import { withWalkSourceNote } from "@/lib/phone-sync/walks"
 import { getDayNotesPersist, hydrateDayNotesFromStorage, mergeDayNotes, seedDayNotesPersist, setDayNotePersist } from "@/lib/day-notes-persist"
 import {
   DEFAULT_GRID_STEP,
@@ -790,7 +791,7 @@ interface LegacyState {
 }
 
 /** Current `brain2-timegrid-store` persist version. */
-export const TIME_TRACKING_PERSIST_VERSION = 15
+export const TIME_TRACKING_PERSIST_VERSION = 16
 
 /**
  * Version that introduced `enableCycleTracking`. Do not raise this when the
@@ -1024,6 +1025,7 @@ function migrate(persisted: unknown, version: number): LegacyState {
   }
   if (version < 14) state = migrateParentLists(state)
   if (version < ENABLE_CYCLE_TRACKING_INTRODUCED_AT) state = fillEnableCycleTracking(state)
+  if (version < 16 && state.entries) state = { ...state, entries: withWalkSourceNote(state.entries) }
   return state
 }
 
