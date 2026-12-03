@@ -75,6 +75,7 @@ describe("readFillAsk", () => {
     expect(readFillAsk("give me a rundown of ALL the tracking data from yesterday", NOW)).toBeNull()
     expect(readFillAsk("day log yesterday", NOW)).toBeNull()
     expect(readFillAsk("need to buy milk", NOW)).toBeNull()
+    expect(readFillAsk("fill yesterday in from location, logs, and the chat", NOW)).toBe(DATE)
   })
 })
 

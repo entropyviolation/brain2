@@ -52,7 +52,7 @@ import { useHabitsStore } from "@/lib/habits-store"
 import { habitNamedByStop, readDayStream, sinceDate, type GrammarPiece } from "./bim-grammar"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import { appUse, appUseText, asksScreenTime, namedApps } from "@/lib/screentime/app-use"
-import { answerPlaceFollowUp, answerPlaceVisit, askedPlace } from "@/lib/phone-sync/place-ask"
+import { answerPlaceFollowUp, answerPlaceVisit, askedPlace, trySavePlaceVisit } from "@/lib/phone-sync/place-ask"
 import { screenTimeOngoingDates, syncScreenTime } from "@/lib/screentime/sync"
 import { fireCues, parseKeepTodo, parseKeepTodos, takeTidy, TODO_TIDY_SCHEMA, TODO_TIDY_SYSTEM, tryCueCommand, tryKeepCue, undoLastCue, type KeepTodo } from "./bim-keep"
 import { undoLastMoney } from "@/lib/finance-bimby/apply"
@@ -100,6 +100,9 @@ import { cookShow, tryKitchen } from "@/lib/kitchen-bimby/run"
 import { trySetup, type SetupReply } from "@/lib/onboard-bimby/run"
 import type { BimGo, BimPageId } from "@/lib/bim-go"
 import { createChatQueue } from "./chat-queue"
+import { isFastBimCommand } from "./bim-fast-command"
+import { matchResend, noteRecentSend, recordResendVerdict, resetRecentSendsForTests, type RecentBimSend } from "./bim-resend-verdict"
+import { brain2IdeaDuplicate, chatIsAboutBrain2, isBrain2IdeaLine } from "./brain2-chat-idea"
 import { askConvoTitle, cleanTitle, RETITLE_AT, yourLineCount, type ConvoTitleBy } from "./bim-chat-title"
 import { answerQuickAsk, readQuickAsk, shownQuickKeys, useQuickKeysStore } from "@/lib/bim-quick-keys"
 import { tryReport } from "@/lib/report-bimby/run"
@@ -151,8 +154,14 @@ import type { ApplyResult, IncomingAttachment, IngestIntentKind, IngestSource } 
 
 export const BIM_CHAT_ID = "bim-chat"
 
-/** BIM chat's turns, one at a time in send order. */
+/** BIM chat's turns, one at a time in send order. Fast commands skip this queue (see `bim-fast-command.ts`). */
 const bimTurns = createChatQueue()
+/** Vitest only: artificial delay inside `sendToBim` to assert fast commands finish first. */
+let bimTurnDelayMs = 0
+export function setBimTurnDelayForTests(ms: number): void {
+  bimTurnDelayMs = Math.max(0, ms)
+}
+export { resetRecentSendsForTests }
 /** The longest one turn may hold the queue: well past every lane's own cap (Stream's long reads included). */
 export const TURN_LIMIT_MS = 180_000
 export const BIM_CHAT_SOURCE: IngestSource = { channel: "simulate", chatId: BIM_CHAT_ID }
@@ -757,6 +766,9 @@ export async function sendToBim(
   const turn: TurnStage = { stage: "correct" }
   const unwatch = watchModelCalls((call) => rec.add(modelEvent(call, turn.stage, rec.clock())))
   const newestBefore = useIngestStore.getState().events[0]?.id
+  const pendingResend = !opts.photos?.length ? matchResend(text, now) : null
+  const fastTurn = !opts.photos?.length && isFastBimCommand(text, now)
+  if (bimTurnDelayMs && !fastTurn) await new Promise<void>((done) => setTimeout(done, bimTurnDelayMs))
   let learn = false
   const close = (line: BimLine): BimLine => {
     try {
@@ -819,7 +831,7 @@ export async function sendToBim(
       }
       turn.stage = "correct"
     }
-    const routed = await routeToBim(text, now, { ...opts, ...kept, rec, turn }, newestBefore)
+    const routed = await routeToBim(text, now, { ...opts, ...kept, rec, turn }, newestBefore, pendingResend)
     // One question per turn, granted by the switchboard: the reply's own question spends it, and none is granted on a
     // filing or an urgent line (`ask-budget.ts`, `docs/AGENT_LAB_TEST_PROPOSAL.md` Architecture 2).
     const budget = openAskBudget(routed, text)
@@ -1122,13 +1134,23 @@ function writesSince(newestBefore: string | undefined) {
 }
 
 /** Remember this turn for the `correct` lane: the executor line it filed is the newest applied event the send added. */
-function noteTurn(said: string, now: Date, line: BimLine, newestBefore: string | undefined): void {
+function noteTurn(
+  typed: string,
+  asked: string,
+  now: Date,
+  line: BimLine,
+  newestBefore: string | undefined,
+  priorResend: RecentBimSend | null,
+): void {
   if (line.status === "error" || line.status === "needs_clarify" || line.reportId || line.wireId || line.dayId || line.habitLineId || /^DAY/.test(line.route ?? "")) {
     lastTurn = null
+    noteRecentSend(typed, line.route, now)
     return
   }
   const wrote = writesSince(newestBefore)[0]
-  lastTurn = { said, sentAt: now, at: now, ...(line.route ? { route: line.route } : {}), ...(wrote ? { filed: wrote.raw, filedAs: wrote.kind } : {}) }
+  lastTurn = { said: asked, sentAt: now, at: now, ...(line.route ? { route: line.route } : {}), ...(wrote ? { filed: wrote.raw, filedAs: wrote.kind } : {}) }
+  noteRecentSend(typed, line.route, now)
+  if (priorResend) recordResendVerdict(priorResend, line.route, now)
 }
 
 // ---------------------------------------------------------------- lanes
@@ -1467,6 +1489,8 @@ const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
     return bimLine(text2, { route: "SCREEN TIME · code", kind: "tell" })
   },
   "place-visit": async ({ text, now, opts }) => {
+    const saved = await trySavePlaceVisit(text, opts.lastBim, (cmd, when) => executorSend(cmd, when), now)
+    if (saved) return bimLine(saved, { route: "LOCATION · save · code", kind: "tell" })
     const follow = await answerPlaceFollowUp(text, opts.lastBim)
     if (follow) return bimLine(follow, { route: "LOCATION · follow-up · code", kind: "tell" })
     if (!askedPlace(text)) return null
@@ -1585,6 +1609,14 @@ const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
     // The executor's `undo` takes back a write only when this chat named it.
     if (k.undoLabel) notePhoneWrite(BIM_CHAT_SOURCE.channel, BIM_CHAT_SOURCE.chatId, k.undoLabel)
     return bimLine(k.text, { route: k.route, kind: k.kind, ...(k.show ? { listShow: k.show } : {}), ...(k.choices?.length ? { choices: k.choices } : {}) })
+  },
+  "brain2-idea": async ({ text, now }) => {
+    const st = useBimChatStore.getState()
+    const about = chatIsAboutBrain2(st.lines) || /\bbrain2\b/i.test(st.openMeta.title)
+    if (!about || !isBrain2IdeaLine(text)) return null
+    if (brain2IdeaDuplicate(text)) return bimLine("Already on your Brain2 list.", { route: "BRAIN2 IDEA · deduped · code" })
+    const result = await ingestIncomingAsync({ source: BIM_CHAT_SOURCE, text: `brain2: ${text.trim()}`, receivedAt: now.toISOString() }, now)
+    return bimLine(bimReplyText(result), { status: result.status, kind: result.kind, route: "BRAIN2 IDEA · code" })
   },
   room: ({ text, now }) => {
     const room = tryRoom(text, now)
@@ -1762,6 +1794,7 @@ async function routeToBim(
   now: Date,
   opts: SendOpts & { rec: TraceRecorder; turn: TurnStage },
   newestBefore: string | undefined,
+  priorResend: RecentBimSend | null,
 ): Promise<BimLine> {
   const { rec } = opts
   if (!opts.photos?.length) {
@@ -1782,7 +1815,7 @@ async function routeToBim(
   if (!opts.photos?.length && line.status !== "error" && looksLikeFactQuestion(asked)) {
     useBimThread.getState().setFocus({ question: asked.trim(), at: now.getTime() })
   }
-  if (!opts.photos?.length) noteTurn(asked, now, line, newestBefore)
+  if (!opts.photos?.length) noteTurn(text, asked, now, line, newestBefore, priorResend)
   return read ? { ...line, readAs: read.text } : line
 }
 
@@ -2125,11 +2158,9 @@ function bimChatActions(set: StoreApi<BimChatState>["setState"], get: StoreApi<B
         set((s) => ({ queued: s.queued + 1, lines: [...s.lines, mine, slot].slice(-TRANSCRIPT_CAP), openStartedAt: s.openStartedAt || sentAt.toISOString() }))
         // The slot may be in a past conversation by the time it runs or is answered; find it by its id.
         const hasSlot = (ls: BimLine[]) => ls.some((l) => l.id === slot.id)
-        // One turn at a time, in the order sent (`chat-queue.ts`): a turn reads what the one before it wrote (the
-        // open question, the thread, the last write for "undo"), and one model call at a time keeps the 3B and 14B
-        // loaded together. Nothing is dropped, deduped or merged: every line gets its own turn, Trace and reply.
-        await bimTurns(BIM_CHAT_ID, async () => {
-          set({ busy: true })
+        const fast = isFastBimCommand(text, sentAt) && !photos.length
+        const runTurn = async () => {
+          if (!fast) set({ busy: true })
           useMemoryOf(convo)
           set((s) => inConvo(s, hasSlot, (ls) => ls.map((l) => (l.id === slot.id ? { ...l, text: "…" } : l))))
           let reply: BimLine
@@ -2154,16 +2185,19 @@ function bimChatActions(set: StoreApi<BimChatState>["setState"], get: StoreApi<B
           // so it never lands in another chat).
           const home = (st: BimChatState) => hasSlot(st.lines) || st.past.some((c) => hasSlot(c.lines)) || st.openId === convo
           set((s) => ({
-            busy: false,
+            busy: fast ? s.busy : false,
             queued: Math.max(0, s.queued - 1),
             ...(home(s) ? inConvo(s, hasSlot, (ls) => (hasSlot(ls) ? ls.map((l) => (l.id === slot.id ? done : l)) : [...ls, done].slice(-TRANSCRIPT_CAP))) : {}),
           }))
           // Idle again: the open chat's memory is the one screens read (its open question, check-ins).
-          if (!get().queued) useMemoryOf(get().openId)
+          if (!get().queued && !get().busy) useMemoryOf(get().openId)
           // The reply is in: the Title BIMBY names the chat it landed in (after the first reply, again at RETITLE_AT).
           const owner = hasSlot(get().lines) ? get().openId : get().past.find((c) => hasSlot(c.lines))?.id
           if (owner) void titleConvo(owner)
-        })
+        }
+        // Serial queue: writes and model turns, in send order (`chat-queue.ts`). Fast commands run beside it.
+        if (fast) await runTurn()
+        else await bimTurns(BIM_CHAT_ID, runTurn)
       },
       checkIn: (kind) => {
         if (get().busy || get().queued) return
