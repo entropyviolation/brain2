@@ -56,6 +56,7 @@
   text-transform: uppercase;
   cursor: pointer;
   background: var(--keycap-face);
+  background-color: var(--keycap-top2);
   box-shadow: var(--keycap-ring);
 }
 
@@ -223,6 +224,7 @@ button.htk-lane:hover {
   text-transform: uppercase;
   cursor: pointer;
   background: var(--keycap-face);
+  background-color: var(--keycap-top2);
   box-shadow: var(--keycap-ring);
 }
 
@@ -427,6 +429,7 @@ body.win95-app .htk-update.b2-now button.htk-value.todo-cap[type="button"] {
   border-radius: var(--r-4, 4px);
   text-transform: uppercase;
   background: var(--keycap-face);
+  background-color: var(--keycap-top2);
   box-shadow: var(--keycap-ring);
 }
 
@@ -617,6 +620,7 @@ body.win95-app .htk-update.b2-now button.htk-value.todo-cap[type="button"] {
   font-size: 11px;
   cursor: pointer;
   background: var(--keycap-face);
+  background-color: var(--keycap-top2);
   box-shadow: var(--keycap-ring);
 }
 
@@ -677,6 +681,7 @@ body.win95-app .htk-update.b2-now button.htk-value.todo-cap[type="button"] {
   letter-spacing: 0.04em;
   cursor: pointer;
   background: var(--keycap-face);
+  background-color: var(--keycap-top2);
   box-shadow: var(--keycap-ring);
 }
 
@@ -857,5 +862,6 @@ body.win95-app .htk-update.b2-now button.htk-value.todo-cap[type="button"] {
   text-transform: uppercase;
   cursor: pointer;
   background: var(--keycap-face);
+  background-color: var(--keycap-top2);
   box-shadow: var(--keycap-ring);
 }

@@ -98,6 +98,7 @@
   border: none;
   border-radius: var(--r-4, 4px);
   background: var(--keycap-face);
+  background-color: var(--keycap-top2);
   box-shadow: var(--keycap-ring);
   color: var(--fascia-nameplate, #2a2c2e);
   font-size: 10px;

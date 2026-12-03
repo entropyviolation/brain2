@@ -148,6 +148,7 @@
   color: #1c1e20;
   text-shadow: none;
   background: var(--keycap-face);
+  background-color: var(--keycap-top2);
   box-shadow: var(--keycap-ring);
   cursor: pointer;
   white-space: nowrap;
@@ -236,6 +237,7 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   background: var(--keycap-face);
+  background-color: var(--keycap-top2);
   box-shadow: var(--keycap-ring);
   cursor: pointer;
 }
@@ -438,6 +440,7 @@ body.win95-app .todo95 .todo-view-keys [role="tab"] {
   color: #1c1e20;
   text-shadow: none;
   background: var(--keycap-face);
+  background-color: var(--keycap-top2);
   box-shadow: var(--keycap-ring);
 }
 
@@ -628,6 +631,7 @@ body.win95-app .todo95 button.todo-scope-lamp {
   color: #1c1e20;
   text-shadow: none;
   background: var(--keycap-face);
+  background-color: var(--keycap-top2);
   box-shadow: var(--keycap-ring);
   cursor: pointer;
   text-align: left;
@@ -1493,6 +1497,7 @@ body.win95-app .todo95 button.todo-verb {
   text-shadow: none;
   background-color: var(--td-surface, var(--chrome-face, #c0c0c0));
   background-image: var(--keycap-face);
+  background-color: var(--keycap-top2);
   box-shadow: var(--keycap-ring);
   cursor: pointer;
   white-space: nowrap;
@@ -1716,6 +1721,7 @@ body.win95-app .todo95 button.todo-chiclet {
   color: #1c1e20;
   text-shadow: none;
   background: var(--keycap-face);
+  background-color: var(--keycap-top2);
   box-shadow: var(--keycap-ring);
   cursor: pointer;
 }
@@ -2809,6 +2815,7 @@ body.win95-app .todo95 .todo-view-keys [role="tab"] { min-height: 26px; padding:
   font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
   color: #3a3d40;
   background: var(--keycap-face);
+  background-color: var(--keycap-top2);
   box-shadow: var(--keycap-ring);
   cursor: pointer; user-select: none; white-space: nowrap;
 }
@@ -2850,6 +2857,7 @@ body.win95-app .todo95 .todo-view-keys [role="tab"] { min-height: 26px; padding:
   flex: 0 0 auto; width: 56px; min-height: 56px; border: 0; border-radius: var(--r-4, 4px);
   font-size: 26px; line-height: 1; color: #1c1e20; cursor: pointer;
   background: var(--keycap-face);
+  background-color: var(--keycap-top2);
   box-shadow: var(--keycap-ring);
   transition: transform .2s ease;
 }

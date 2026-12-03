@@ -161,6 +161,7 @@
   color: #1c1e20;
   text-shadow: none;
   background: var(--keycap-face);
+  background-color: var(--keycap-top2);
   box-shadow: var(--keycap-ring);
   cursor: pointer;
   white-space: nowrap;
@@ -993,6 +994,7 @@ body.win95-app .plan95 .plan-view-keys [role="tab"]:active {
   color: #1c1e20;
   text-shadow: none;
   background: var(--keycap-face);
+  background-color: var(--keycap-top2);
   box-shadow: var(--keycap-ring);
   cursor: pointer;
 }
@@ -1022,6 +1024,7 @@ body.win95-app .plan95 .plan-view-keys [role="tab"]:active {
   color: #1c1e20;
   text-shadow: none;
   background: var(--keycap-face);
+  background-color: var(--keycap-top2);
   box-shadow: var(--keycap-ring);
   cursor: pointer;
 }
@@ -1769,6 +1772,7 @@ body.win95-app .plan95 .plan-view-keys [role="tab"]:active {
   border: 0;
   border-radius: var(--r-4, 4px);
   background: var(--keycap-face);
+  background-color: var(--keycap-top2);
   color: #1c1e20;
   font: inherit;
   font-size: 11px;

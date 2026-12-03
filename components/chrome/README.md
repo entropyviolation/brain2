@@ -1,6 +1,6 @@
 # `components/chrome/` — the shared metal
 
-_Last mapped: 2026-11-21_
+_Last mapped: 2026-12-02_
 
 Four primitives for the pieces every room used to re-derive. They paint only
 from the tokens in `app/chrome-tokens.css`. Rooms stay feral: each rule is one
@@ -36,3 +36,16 @@ own `--chrome-face`) and `components/Settings/` (its warmth preview writes
 **Planned:** move the existing room skins (`.todo-cap`, `.b2-keycap-tab`,
 `.trk-keycap`, `.id-keycap`, the `.hpp95` CRT title) onto these primitives one
 room at a time, keeping each room's locals. No room has been moved yet.
+
+## Every button is a keycap
+
+Since 2026-12-02, `app/chrome-tokens.css` carries the cap as `--keycap-face`,
+`--keycap-ring` and `--keycap-drop`, and `--fascia-key-face` / `-ring` /
+`-pressed` point at them. The global button skin and the global tabs in
+`app/win95.css` paint with them, and about 50 room key rules that used to be
+milled metal (Tracking span switches and Day summary keys, Plan's List / Bulk
+/ Latest / Copy, To Do, Home, Goals, Habits, header tracking, Lists
+attributes, Search, Item detail, Operations, Docs) now use them, with
+`background-color: var(--keycap-top2)` for the silver face. Rule:
+[Keycaps](../../docs/DESIGN_STYLE.md#keycaps).
+

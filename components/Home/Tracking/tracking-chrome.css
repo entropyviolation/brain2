@@ -255,6 +255,7 @@ body.win95-app .trk95 .trk-settings-gear {
   color: #1c1e20;
   cursor: pointer;
   background: var(--keycap-face);
+  background-color: var(--keycap-top2);
   box-shadow: var(--keycap-ring);
 }
 
@@ -575,6 +576,7 @@ body.win95-app .trk95 .trk-super-bar button[aria-pressed="true"] {
   letter-spacing: 0.06em;
   text-shadow: none;
   background: var(--keycap-face);
+  background-color: var(--keycap-top2);
   box-shadow: var(--keycap-ring);
   cursor: pointer;
 }
@@ -1120,6 +1122,7 @@ body.win95-app .trk95 .trk-tool-key[aria-pressed="true"] {
   text-transform: uppercase;
   text-shadow: none;
   background: var(--keycap-face);
+  background-color: var(--keycap-top2);
   box-shadow: var(--keycap-ring);
   cursor: pointer;
 }
@@ -2886,6 +2889,7 @@ body.win95-app .task-card .tcs-pens .trk-chain-node .ipt-x {
   text-transform: uppercase;
   text-shadow: none;
   background: var(--keycap-face);
+  background-color: var(--keycap-top2);
   box-shadow: var(--keycap-ring);
   cursor: pointer;
 }
@@ -3091,6 +3095,7 @@ body.win95-app .task-card .tcs-pens .trk-chain-node .ipt-x {
   color: #1c1e20;
   text-shadow: none;
   background: var(--keycap-face);
+  background-color: var(--keycap-top2);
   box-shadow: var(--keycap-ring);
   cursor: pointer;
 }

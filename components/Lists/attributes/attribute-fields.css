@@ -35,6 +35,7 @@
   letter-spacing: 0.04em;
   color: var(--chrome-text, #1b1b1b);
   background: var(--keycap-face);
+  background-color: var(--keycap-top2);
   border: 0;
   box-shadow:
     inset 1px 1px 0 var(--chrome-hi, #ffffff),
@@ -168,6 +169,7 @@
   font-weight: 700;
   color: var(--chrome-text, #1b1b1b);
   background: var(--keycap-face);
+  background-color: var(--keycap-top2);
   border: 1px solid var(--chrome-lo, #8a8a8a);
   border-radius: var(--r-4, 4px);
   cursor: pointer;
@@ -564,6 +566,7 @@ button.attr-ref-chip {
   color: var(--chrome-text, #1b1b1b);
   text-decoration: none;
   background: var(--keycap-face);
+  background-color: var(--keycap-top2);
   border: 0;
   box-shadow:
     inset 1px 1px 0 var(--chrome-hi, #ffffff),

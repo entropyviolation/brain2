@@ -817,6 +817,7 @@ body.win95-app .hab95 button.hab-willpower-lab-toggle {
   text-shadow: none;
   background-color: var(--hab-metal, var(--chrome-face, #c0c0c0));
   background-image: var(--keycap-face);
+  background-color: var(--keycap-top2);
   box-shadow: var(--keycap-ring);
   cursor: pointer;
   white-space: nowrap;
@@ -1635,6 +1636,7 @@ body.win95-app .hab-well:has(.habit-grid thead)::-webkit-scrollbar-track {
   color: #1c1e20;
   text-shadow: none;
   background: var(--keycap-face);
+  background-color: var(--keycap-top2);
   box-shadow: var(--keycap-ring);
 }
 
@@ -1987,6 +1989,7 @@ body.win95-app .hab95 .hab-control-stack > button.hab-control-new,
 .hab95 .hab-control-stack > button.hab-control-new {
   background-color: #c8c8cc;
   background-image: var(--keycap-face);
+  background-color: var(--keycap-top2);
   box-shadow: var(--keycap-ring);
 }
 
@@ -2223,6 +2226,7 @@ body.win95-app .hab95 button.hab-willpower-lab-toggle,
 .hab95 button.hab-willpower-lab-toggle {
   background-color: #c8c8cc;
   background-image: var(--keycap-face);
+  background-color: var(--keycap-top2);
   box-shadow: var(--keycap-ring);
   color: #1c1e20;
   text-shadow: none;

@@ -310,7 +310,8 @@ body.win95-app .bg-card {
 
 /*
  * Buttons: every unskinned button is a keycap (docs/DESIGN_STYLE.md#keycaps).
- * A light wash lifts the face, the glass-dark skirt (`--keycap-ring`) reads
+ * Only a top lip is painted, so a selected key's CRT glass stays black.
+ * The glass-dark skirt (`--keycap-ring`) reads
  * on any utility color, and a press is the 2px drop (`translate`, so it
  * composes with a button's own `transform`). Utility background-color still
  * wins; we only add image + ring. Skip tabs,
@@ -326,7 +327,7 @@ body.win95-app .bg-card {
  */
 body.win95-app button:not([role="tab"]):not([role="switch"]):not([data-no95]):not(.b2-close-key):not(.b2-shell-fold):not(.vd-face):not(.dvd-key) {
   border-radius: var(--r-4, 4px);
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.28));
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0, rgba(255, 255, 255, 0.1) 14%, transparent 30%);
   box-shadow: var(--keycap-ring);
 }
 body.win95-app button:not([role="tab"]):not([role="switch"]):not([data-no95]):not(.b2-close-key):not(.b2-shell-fold):not(.vd-face):not(.dvd-key):not(:disabled):active {

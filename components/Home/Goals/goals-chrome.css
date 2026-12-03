@@ -120,6 +120,7 @@
   color: #1c1e20;
   text-shadow: none;
   background: var(--keycap-face);
+  background-color: var(--keycap-top2);
   box-shadow: var(--keycap-ring);
   cursor: pointer;
   white-space: nowrap;
@@ -761,6 +762,7 @@ body.win95-app .gol95 .gol-tabs [role="tab"] {
   color: #1c1e20;
   text-shadow: none;
   background: var(--keycap-face);
+  background-color: var(--keycap-top2);
   box-shadow: var(--keycap-ring);
   transition: transform 80ms ease, box-shadow 80ms ease;
 }

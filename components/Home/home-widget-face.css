@@ -372,6 +372,7 @@ body.win95-app .home95 .home-overview .home-tile .home-review-actions button.hom
   text-shadow: none;
   background-color: var(--chrome-key-mid, #d4d6d8);
   background-image: var(--keycap-face);
+  background-color: var(--keycap-top2);
   box-shadow: var(--keycap-ring);
 }
 

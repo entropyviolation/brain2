@@ -171,6 +171,7 @@ body.win95-app .home-widget-dialog button.vd-gear {
   color: #1c1e20;
   background-color: var(--chrome-face, #c0c0c0);
   background-image: var(--keycap-face);
+  background-color: var(--keycap-top2);
   box-shadow: var(--keycap-ring);
   cursor: pointer;
 }
@@ -908,6 +909,7 @@ body .home-widget-dialog.home-widget-instrument.vdg-dialog {
  */
 body.win95-app .home95 .home-title-widgets button.home-widgets-key:not([data-no95]) {
   background-image: var(--keycap-face);
+  background-color: var(--keycap-top2);
 }
 
 body.win95-app .home95 .home-title-widgets button.home-widgets-edit-key:not([data-no95]) {

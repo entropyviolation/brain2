@@ -98,6 +98,7 @@
   text-shadow: none;
   line-height: 1;
   background: var(--keycap-face);
+  background-color: var(--keycap-top2);
   box-shadow: var(--keycap-ring);
   cursor: pointer;
   white-space: nowrap;

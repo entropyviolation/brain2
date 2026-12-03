@@ -38,7 +38,7 @@ export function ItemTaskCardKey({
     <Button
       type="button"
       variant="outline"
-      className="id-btn"
+      className="id-keycap id-btn"
       title="Open the To Do task card"
       onClick={() => {
         onBeforeOpen?.()

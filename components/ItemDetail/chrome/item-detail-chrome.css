@@ -869,22 +869,14 @@ body.win95-app :is(.id95, .id95-dialog) button.id-clarify-key {
   box-shadow: 0 0 0 1px #9aa0a6, inset 0 1px 0 #fff !important;
 }
 
-body.win95-app :is(.id95, .id95-dialog) button.id-clarify-key:hover,
-body.win95-app :is(.id95, .id95-dialog) button.id-clarify-key:focus-visible {
-  background: linear-gradient(180deg, #eef6ff, #c5e2ff);
-  background-image: linear-gradient(180deg, #eef6ff, #c5e2ff) !important;
-  color: #14324a;
-  box-shadow: 0 0 0 1px #7eb4e0, inset 0 1px 0 #fff !important;
-}
 
-body.win95-app :is(.id95, .id95-dialog) button.id-clarify-key:active {
-  transform: translateY(1px);
-}
-
-/* Pale silver keycap. Beats .id-btn and the global Win95 button. */
-body.win95-app :is(.id95, .id95-dialog) :is(button, a).id-keycap {
+/* Pale silver keycap. Beats .id-btn, type plates, chips, and the Win95 mill. */
+body.win95-app :is(.id95, .id95-dialog) :is(button, a).id-keycap,
+body.win95-app :is(.id95, .id95-dialog) :is(button.id-btn, button.id-type-plate, button.id-clarify-key),
+body.win95-app :is(.id95, .id95-dialog) .id-chip {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
   min-height: 28px;
   padding: 3px 10px 6px;
@@ -894,34 +886,61 @@ body.win95-app :is(.id95, .id95-dialog) :is(button, a).id-keycap {
   text-transform: none !important;
   color: #1f2226 !important;
   cursor: pointer;
-  border: 1px solid #6e7378 !important;
+  border: 1px solid var(--keycap-edge, #6e7378) !important;
   border-radius: 4px !important;
-  background: linear-gradient(180deg, #f1f3f5, #dfe2e6) !important;
-  background-image: linear-gradient(180deg, #f1f3f5, #dfe2e6) !important;
-  box-shadow:
-    inset 2px 0 0 #b3b8be,
-    inset -2px 0 0 #b3b8be,
-    inset 0 -4px 0 #b3b8be,
-    inset 0 1px 0 rgba(255, 255, 255, 0.85),
-    0 1px 0 rgba(0, 0, 0, 0.35) !important;
+  background: var(--keycap-face, linear-gradient(180deg, #f1f3f5, #dfe2e6)) !important;
+  background-image: var(--keycap-face, linear-gradient(180deg, #f1f3f5, #dfe2e6)) !important;
+  box-shadow: var(--keycap-ring) !important;
 }
 
-body.win95-app :is(.id95, .id95-dialog) :is(button, a).id-keycap:hover:not(:disabled) {
+body.win95-app :is(.id95, .id95-dialog) button.id-type-plate,
+body.win95-app :is(.id95, .id95-dialog) .id-chip,
+body.win95-app :is(.id95, .id95-dialog) button.id-clarify-key {
+  min-height: 24px;
+  padding: 2px 9px 5px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase !important;
+}
+
+body.win95-app :is(.id95, .id95-dialog) button.id-type-plate:not(.is-switch) {
+  cursor: default;
+}
+
+body.win95-app :is(.id95, .id95-dialog) .id-chip {
+  cursor: default;
+}
+
+body.win95-app :is(.id95, .id95-dialog) :is(button, a).id-keycap:hover:not(:disabled),
+body.win95-app :is(.id95, .id95-dialog) :is(button.id-btn, button.id-type-plate.is-switch, button.id-clarify-key):hover:not(:disabled) {
   filter: brightness(1.02);
 }
 
-body.win95-app :is(.id95, .id95-dialog) :is(button, a).id-keycap:focus-visible {
+body.win95-app :is(.id95, .id95-dialog) :is(button, a).id-keycap:focus-visible,
+body.win95-app :is(.id95, .id95-dialog) :is(button.id-btn, button.id-type-plate, button.id-clarify-key):focus-visible {
   outline: 2px solid #9ad7ff;
   outline-offset: 1px;
 }
 
-body.win95-app :is(.id95, .id95-dialog) :is(button, a).id-keycap:active:not(:disabled) {
+body.win95-app :is(.id95, .id95-dialog) :is(button, a).id-keycap:active:not(:disabled),
+body.win95-app :is(.id95, .id95-dialog) :is(button.id-btn, button.id-type-plate.is-switch, button.id-clarify-key):active:not(:disabled) {
   transform: translateY(2px);
+  box-shadow: var(--keycap-drop) !important;
+}
+
+body.win95-app :is(.id95, .id95-dialog) button.id-btn-danger {
+  color: #5c1e22 !important;
+}
+
+body.win95-app :is(.id95, .id95-dialog) button.id-type-plate.is-view {
+  color: var(--id-crt, #7dffc4) !important;
+  background: var(--id-crt-glass, #070c0a) !important;
+  background-image: none !important;
   box-shadow:
-    inset 2px 0 0 #b3b8be,
-    inset -2px 0 0 #b3b8be,
-    inset 0 -2px 0 #b3b8be,
-    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 2px 0 0 #0a3a28,
+    inset -2px 0 0 #0a3a28,
+    inset 0 -4px 0 #0a3a28,
+    inset 0 0 0 1px var(--id-crt, #7dffc4),
     0 1px 0 rgba(0, 0, 0, 0.35) !important;
 }
 
@@ -1422,7 +1441,19 @@ body.win95-app .id95 .id-view-keys [role="tab"]:active,
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  padding: 8px 10px 10px;
+  padding: 8px 12px 12px 14px;
+}
+
+.id95-dialog .id-popup-panel {
+  padding: 6px 8px 12px 6px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.id95-dialog .id-popup-panel > [role="tabpanel"],
+.id95-dialog .id-popup-panel .id-details-grid {
+  min-width: 0;
+  overflow: visible;
 }
 
 /* Habit-linked item: notes + standing fill the Details main column. */
@@ -1702,7 +1733,7 @@ body.win95-app .id95 .id-view-keys [role="tab"]:active,
 @media (min-width: 900px) {
   .id95 .id-details-grid,
   .id95-dialog .id-details-grid {
-    grid-template-columns: minmax(0, 1.65fr) minmax(15rem, 1fr);
+    grid-template-columns: minmax(18rem, 1.65fr) minmax(14rem, 1fr);
   }
 }
 
@@ -1711,7 +1742,22 @@ body.win95-app .id95 .id-view-keys [role="tab"]:active,
   display: flex;
   flex-direction: column;
   gap: 16px;
-  min-width: 0;
+  min-width: 16rem;
+  padding-left: 4px;
+  overflow: visible;
+}
+
+.id95 .id-details-main label,
+.id95-dialog .id-details-main label,
+.id95 .id-details-main h3,
+.id95-dialog .id-details-main h3 {
+  overflow: visible;
+}
+
+.id95 .id-details-main svg,
+.id95-dialog .id-details-main svg {
+  flex-shrink: 0;
+  overflow: visible;
 }
 
 .id95 .id-details-rail,
@@ -1918,6 +1964,7 @@ body.win95-app .id95 .id-view-keys [role="tab"]:active,
   background: rgba(255, 255, 255, 0.4);
   border: 1px dashed var(--chrome-lo);
   border-radius: 2px;
+  overflow: visible;
 }
 
 /* Hero: picture in glass beside featured readouts */
@@ -2948,6 +2995,7 @@ body.win95-app .id95 .id-view-keys [role="tab"]:active,
   color: #1c1e20 !important;
   text-shadow: none;
   background: var(--keycap-face);
+  background-color: var(--keycap-top2);
   box-shadow: var(--keycap-ring);
 }
 
@@ -3306,6 +3354,7 @@ body.win95-app .id95 .id-view-keys [role="tab"]:active,
   cursor: pointer;
   color: #1c1e20 !important;
   background: var(--keycap-face);
+  background-color: var(--keycap-top2);
   box-shadow: var(--keycap-ring);
 }
 
