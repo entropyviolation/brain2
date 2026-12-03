@@ -111,6 +111,7 @@ describe("CHAT_LANES", () => {
       "list-show",
       "item-show",
       "kitchen",
+      "brain2-idea",
       "list-add",
       "flight-file",
       "room",

@@ -21,6 +21,8 @@ Read first: `docs/BIM_CHAT_USAGE.md` (what the real logs show), then
 | 1 | Read every BIM chat log, map how BIM is used | Done, `docs/BIM_CHAT_USAGE.md` (PR #56, on `main`) |
 | 2 | Scorecard on real lines, stage timing per turn | Done, PR #57 (waiting for merge) |
 | 3 | Fix the biggest failures, Telegram on the LLM path, many messages at once, learning loop | In progress |
+| 3.7 | Many messages at once: fast commands skip the model queue | Done on `bim/chat-hub` |
+| 3.8 | Learning loop: resend at send time (3 h) → route verdict | Done on `bim/chat-hub` |
 | 4 | Widen the scenarios and the replies | **Planned** |
 | 5 | Add the tools and BIMBIES the logs call for | **Planned** |
 

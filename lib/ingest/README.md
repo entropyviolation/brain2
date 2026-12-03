@@ -58,7 +58,10 @@ Docs folder **From phone**, grocery checkout + pantry bump. See
 | `dedupe.ts` | Text is claimed by chat plus `message_id` (an edit does not run again) and by `update_id` for the first delivery. Live Location re-applies per `update_id`. Neither id → the executor logs a null dedupe key and does not apply |
 | `confirm-updates.ts` | Poll offset moves only through update ids whose vault write finished |
 | `deferred-album.ts` | Photo-album updates stay unconfirmed until the merged apply resolves |
-| `chat-queue.ts` | One job at a time per chat, in order: the hub webhook's applies, and BIM chat's turns (`bimTurns` in `bim-chat.ts`) |
+| `chat-queue.ts` | One job at a time per chat, in order: the hub webhook's applies, and BIM chat's serial turns (`bimTurns`). Whole-message fast commands skip it (`bim-fast-command.ts`) |
+| `bim-fast-command.ts` (+ `.test.ts`) | _Last mapped: 2026-12-02._ Bare `status`, `info`, `groc`, `today`, `hi`, and `skip` may run while a model turn is in flight. `undo` stays on the serial queue |
+| `bim-resend-verdict.ts` (+ `.test.ts`) | _Last mapped: 2026-12-02._ A near-same line within three hours records the first reply as wrong via `route-verdicts.ts` (`matchResend`, `noteRecentSend`) |
+| `brain2-chat-idea.ts` | _Last mapped: 2026-12-02._ Lane `brain2-idea`: product bugs and ideas in a Brain2-focused chat file to the brain2 list with dedup |
 | `text-triggers.ts` | Whole-message habit keywords + discrete event patterns (Settings + habit form) |
 | `nfc-tag.ts` | _Last mapped: 2026-10-27_ NFC tag records: slug, instant or door toggle, optional minutes, saved quantity (a line `nfc:id 2` overrides it), optional daily habit (`done` or `add`). A second tap inside 20 seconds is a double-read |
 | `apply-nfc.ts` | _Last mapped: 2026-10-27_ `nfc:{id}` or `nfc:{id} {n}` writes the tracking instant (intake class or a log line; an intake title leads with the count), an optional estimated block ending at the scan, and today’s daily habit when the tag is bound (done, or plus the quantity). Unknown ids and double-reads write nothing. `generatedBy` stays `text`, with id `nfc:{tag}:{iso}`. _Last mapped: 2026-10-30_ A bound count gets one tick per scan: a log line is tallied by `applyDiscreteLog`, so `apply-nfc.ts` tallies only intake lines (it used to tally both, two ticks per shower) |

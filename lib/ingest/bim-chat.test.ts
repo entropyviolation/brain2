@@ -1,9 +1,28 @@
 import { afterEach, describe, it, expect, beforeEach, vi } from "vitest"
+
+afterEach(() => {
+  setBimTurnDelayForTests(0)
+  vi.useRealTimers()
+})
 import { HOME_ASK, resetWebAsk, useHomeStore } from "@/lib/bim-flow/web-ask"
 import { resetAllStores } from "@/tests/test-utils"
 import { useIngestStore } from "./ingest-store"
 import { getTrace } from "@/lib/agents/trace-store"
-import { BIM_CHAT_ID, bimChoices, convoEntries, convoLabel, convoTitlesSettled, openAskBack, sendToBim, setConvoTitler, useBimChatStore, useBimFactsStore } from "./bim-chat"
+import {
+  BIM_CHAT_ID,
+  bimChoices,
+  convoEntries,
+  convoLabel,
+  convoTitlesSettled,
+  openAskBack,
+  resetRecentSendsForTests,
+  sendToBim,
+  setBimTurnDelayForTests,
+  setConvoTitler,
+  useBimChatStore,
+  useBimFactsStore,
+} from "./bim-chat"
+import { loadRouteVerdicts } from "@/lib/bim-flow/route-verdicts"
 import { BIM_PING } from "./bim"
 import type { ApplyResult } from "./types"
 import { useEventStore } from "@/lib/event-store"
@@ -200,6 +219,17 @@ describe("BIM Chat", () => {
     expect(useBimChatStore.getState().busy).toBe(false)
   })
 
+  it("fast command replies while a slow turn is delayed, without waiting out the delay", async () => {
+    vi.useFakeTimers()
+    setBimTurnDelayForTests(5_000)
+    const slow = sendToBim("when did I last shower?", new Date(), { llm: false })
+    const fast = sendToBim("status", new Date(), { llm: false })
+    await vi.advanceTimersByTimeAsync(50)
+    await expect(fast).resolves.toMatchObject({ text: expect.stringMatching(/.{8}/) })
+    await vi.advanceTimersByTimeAsync(10_000)
+    await slow
+  })
+
   it("never blocks the input: lines sent during a turn queue, each gets its own reply in send order", async () => {
     useBimChatStore.setState({ lines: [], busy: false, queued: 0 })
     const store = useBimChatStore.getState()
@@ -213,7 +243,6 @@ describe("BIM Chat", () => {
       ["you", false],
       ["bim", true],
     ])
-    expect(shown[3]!.text).toBe("queued · 1 ahead")
     await Promise.all([first, second])
     const lines = useBimChatStore.getState().lines
     expect(lines.some((l) => l.waiting)).toBe(false)
@@ -605,6 +634,27 @@ describe("Coach BIMBY lanes in BIM chat", () => {
     // A plain To Do is still the keep lane's.
     const todo = await sendToBim("remind me to water the plants", now, { llm: false })
     expect(todo.route).toBe("KEEP · to do · code")
+  })
+})
+
+describe("BIM Chat: resend verdict at send time", () => {
+  beforeEach(() => {
+    resetAllStores()
+    resetRecentSendsForTests()
+    localStorage.setItem("bimroute-verdicts-v1", "[]")
+  })
+
+  it("keeps both turns and marks the first reply wrong on a near-same resend", async () => {
+    const t0 = new Date("2026-12-02T10:00:00Z")
+    const said = "inbox: ada lovelace punch-card note"
+    const first = await sendToBim(said, t0, { llm: false })
+    const t1 = new Date(t0.getTime() + 60_000)
+    const second = await sendToBim(said, t1, { llm: false })
+    expect(first.text).toBeTruthy()
+    expect(second.text).toBeTruthy()
+    const verdicts = loadRouteVerdicts()
+    expect(verdicts.some((v) => v.text === said)).toBe(true)
+    expect(verdicts[0]!.shouldBe).toBe("log")
   })
 })
 

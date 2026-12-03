@@ -277,6 +277,52 @@ export function setPlaceSearchForTests(next: typeof searchPlacePins | null): voi
  * The reply, or null when the line is not a last-place question.
  * `today` defaults to now so a date-only caller still says "6 days ago".
  */
+export interface PlaceVisitSnapshot {
+  place: string
+  date: string
+  startMin: number
+  endMin: number
+  lat: number | null
+  lng: number | null
+}
+
+/** The stay the last place answer named. Used by “save that visit as a block”. */
+let lastVisit: PlaceVisitSnapshot | null = null
+
+export function lastPlaceVisitSnapshot(): PlaceVisitSnapshot | null {
+  return lastVisit
+}
+
+export function resetLastPlaceVisitForTests(): void {
+  lastVisit = null
+}
+
+const SAVE_VISIT = /\bsave\b[\s\S]{0,48}\bvisit\b/i
+
+function visitLogLine(v: PlaceVisitSnapshot): string {
+  const at = v.endMin > v.startMin ? `${clock(v.startMin)} - ${clock(v.endMin)}` : `at ${clock(v.startMin)}`
+  return `log: ${v.place} ${at}`
+}
+
+/**
+ * After a place-visit answer: “save that visit as a block” paints the same stop on Tracking.
+ * `send` is the chat executor (`location:` / `log:`).
+ */
+export async function trySavePlaceVisit(
+  text: string,
+  lastBim: string | undefined,
+  send: (cmd: string, when: Date) => Promise<{ status: string; reply?: string }>,
+  now: Date,
+): Promise<string | null> {
+  if (!SAVE_VISIT.test(text) || !placeAnswerSpot(lastBim)) return null
+  const snap = lastVisit
+  if (!snap) return `I don't have the visit to save yet. Ask when you last went somewhere, then say to save that visit.`
+  const when = new Date(`${snap.date}T12:00:00`)
+  when.setHours(Math.floor(snap.startMin / 60), snap.startMin % 60, 0, 0)
+  const result = await send(visitLogLine(snap), when)
+  return result.reply ?? `Saved ${snap.place} on ${snap.date}.`
+}
+
 export async function answerPlaceVisit(text: string, entries: readonly TimeEntry[], pens: readonly PlacePen[], now: Date): Promise<string | null> {
   const query = askedPlace(text)
   if (!query) return null
@@ -285,6 +331,18 @@ export async function answerPlaceVisit(text: string, entries: readonly TimeEntry
   const pins = await placeSearch(query, home)
   const ranked = matchPlace(query, stays, pins, home)
   if (!ranked.length && !pins.length && LOOSE_Q.test(text)) return null
+  const real = ranked.filter((r) => r.stay.endMin - r.stay.startMin >= MIN_STAY_MIN)
+  const pool = real.length ? real : ranked
+  const hit = [...pool].sort((a, b) => b.stay.date.localeCompare(a.stay.date) || b.stay.endMin - a.stay.endMin || b.stay.startMin - a.stay.startMin)[0]
+  if (hit)
+    lastVisit = {
+      place: query,
+      date: hit.stay.date,
+      startMin: hit.stay.startMin,
+      endMin: hit.stay.endMin,
+      lat: hit.stay.lat,
+      lng: hit.stay.lng,
+    }
   return placeSentence(query, ranked, pins, now)
 }
 
