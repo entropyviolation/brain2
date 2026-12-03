@@ -4,7 +4,9 @@
  * Off means BIM chat is the grammar ladder alone, exactly as before. On, a line
  * the ladder would file as a plain capture is routed first (`chat-router.ts`).
  * A question runs the Ask flow on the local models and is answered in chat,
- * writing nothing. A sure `chat` line, or a question about nothing in the vault,
+ * writing nothing. When code retrieval is empty first, a general question with no
+ * matching hidden secret skips Ask (`emptyLookupReply`); a matching secret yields
+ * an unsure answer for chat's secrets-off line. A sure `chat` line, or a question about nothing in the vault,
  * gets a reply from the chat lane (`chat-lane.ts`) and is not filed either.
  * Every other label, an unsure route, no reachable model, or a failed run hands
  * the line back to the executor unchanged. Desktop and iPhone
@@ -15,6 +17,8 @@
 import { create } from "zustand"
 import { createJSONStorage, persist } from "zustand/middleware"
 import { groundLine, looksGeneral, runChatLane, type ChatLaneReply, type ChatTurn } from "@/lib/bim-flow/chat-lane"
+import { hiddenTexts, secretsMayAnswer } from "@/lib/secrets"
+import { useSecretsStore } from "@/lib/secrets-store"
 import { chatCrew } from "@/lib/bim-flow/chat-models"
 import { routeChat, type ChatRoute } from "@/lib/bim-flow/chat-router"
 import { crewModelPlan, type Crew } from "@/lib/bim-flow/crew"
@@ -159,6 +163,30 @@ async function codeLook(text: string, snap: VaultSnapshot, now: Date): Promise<E
   }
 }
 
+/** Code looked and found no rows or facts (distinct from null, where no lookup ran). */
+function lookupEmpty(ev: Evidence | null): boolean {
+  return !!ev && !ev.rows.length && !ev.facts.length
+}
+
+/**
+ * When code retrieval is empty, skip the Ask model: a vault-agnostic question gets a short "I don't know", and a
+ * question a hidden note may answer gets an unsure reply so chat can say secrets are off honestly (`secretsMayAnswer`).
+ * Personal "when did …?" questions and lines about you still run Ask.
+ */
+function emptyLookupReply(text: string, secrets: Secrets, snap: ReturnType<typeof secrets.snap>, now: Date): SwitchboardAnswer | null {
+  const hidden = hiddenTexts(snapshotFromStores(true))
+  const maySecrets = secretsMayAnswer(text, hidden)
+  const secretsOnLine = !!secrets.call.secrets
+  if (maySecrets && !secretsOnLine && useSecretsStore.getState().record) {
+    return { text: "", confidence: "none", evidence: [] }
+  }
+  if (maySecrets) return null
+  const g = groundLine(snap, text, now)
+  if (g.self || g.timed || g.mentions.length || !looksGeneral(g)) return null
+  if (/\bwhen\s+did\b/i.test(text)) return null
+  return { text: "I don't know.", confidence: "high", evidence: [] }
+}
+
 /**
  * Secrets for one line: a line that EXPLICITLY said "secrets included" (`secretsAskedFor`) gets a snapshot and model
  * calls that keep `\secret` spans and secret items. Every other line gets neither (`docs/SECRETS.md`).
@@ -300,6 +328,12 @@ export async function runSwitchboard(
   const wantsAsk = route.sure && (route.intent === "ask" || route.second === "ask")
   const passThrough = route.intent !== "ask" || !route.sure
   if (!wantsAsk) return { route: routeChip(route, Date.now() - t0), passThrough: true, intent: route.intent, sure: route.sure }
+  const codeSnap = askSnapshot(secrets, now)
+  const looked = await timed("code-look", () => codeLook(text, codeSnap, now))
+  const emptyReply = lookupEmpty(looked) ? emptyLookupReply(text, secrets, secrets.snap(), now) : null
+  if (emptyReply) {
+    return { route: `${routeChip(route, Date.now() - t0)} · code look`, answer: emptyReply, passThrough: false, intent: route.intent, sure: route.sure }
+  }
   try {
     const { answer, models, tries } = await timed("ask", () => askLane(text, crew, now, secrets))
     return { route: `${routeChip(route, Date.now() - t0, models)}${tries > 1 ? " · retried" : ""}`, answer, passThrough, intent: route.intent, sure: route.sure }
