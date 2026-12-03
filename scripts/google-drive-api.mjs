@@ -39,7 +39,7 @@ export async function handleGoogleDriveApi(req, res, pathname, deps = {}) {
   }
   try {
     const list = deps.listGoogleDriveDocs || defaultList
-    const result = list()
+    const result = await list()
     sendJson(res, 200, result && typeof result === "object" ? result : { ok: false, error: "Could not read Google Drive." })
   } catch {
     sendJson(res, 200, { ok: false, code: "read", error: "Could not read the Google Drive catalog on this Mac." })
