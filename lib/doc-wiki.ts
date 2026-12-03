@@ -143,8 +143,11 @@ function expandWikiText(text: Text): boolean {
 
   if (caretHere && sel) {
     const range = text.ownerDocument.createRange()
-    if (caretNode) range.setStart(caretNode, Math.min(caretPos, caretNode.textContent?.length ?? 0))
-    else if (caretAfter) range.setStartAfter(caretAfter)
+    // Set inside closures, so TypeScript narrows these to null here without the casts.
+    const node = caretNode as Node | null
+    const after = caretAfter as Node | null
+    if (node) range.setStart(node, Math.min(caretPos, node.textContent?.length ?? 0))
+    else if (after) range.setStartAfter(after)
     else return true
     range.collapse(true)
     sel.removeAllRanges()

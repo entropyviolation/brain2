@@ -1159,7 +1159,7 @@ export function DocumentEditor({
               type="button"
               className="docs-wiki-row"
               role="option"
-              aria-selected={(wikiHi ?? wikiHighlight(wikiPicks(topicTitles, wikiAsk.query), Boolean(wikiAsk.query.trim()) && !topicTitles.some((item) => item.toLowerCase() === wikiAsk.query.trim().toLowerCase()))) === index}
+              aria-selected={(wikiHi ?? wikiHighlight(wikiPicks(topicTitles, wikiAsk.query), wikiAsk.query, Boolean(wikiAsk.query.trim()) && !topicTitles.some((item) => item.toLowerCase() === wikiAsk.query.trim().toLowerCase()))) === index}
               onMouseDown={(e) => e.preventDefault()}
               onMouseEnter={() => setWikiHi(index)}
               onClick={() => acceptWiki(title)}
@@ -1172,7 +1172,7 @@ export function DocumentEditor({
               type="button"
               className="docs-wiki-row is-new"
               role="option"
-              aria-selected={(wikiHi ?? wikiHighlight(wikiPicks(topicTitles, wikiAsk.query), true)) === wikiPicks(topicTitles, wikiAsk.query).length}
+              aria-selected={(wikiHi ?? wikiHighlight(wikiPicks(topicTitles, wikiAsk.query), wikiAsk.query, true)) === wikiPicks(topicTitles, wikiAsk.query).length}
               onMouseDown={(e) => e.preventDefault()}
               onMouseEnter={() => setWikiHi(wikiPicks(topicTitles, wikiAsk.query).length)}
               onClick={() => acceptWiki(wikiAsk.query.trim())}
