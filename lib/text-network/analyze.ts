@@ -38,6 +38,9 @@ export interface Topic {
 export interface Gap {
   a: number
   b: number
+  /** Each side as one prompt line: `[topic N]: words; relations; its top paragraph`. */
+  aLine: string
+  bLine: string
   /** Summed edge weight between the two topics. */
   cross: number
   score: number
@@ -109,12 +112,19 @@ const STATE_LINE: Record<DiversityState, string> = {
  * The open-code rule, in order. `topPercent` and `giantPercent` are 0..100;
  * `entropy` is in bits over the top 4 words (0..2).
  */
-export function diversityState(m: { modularity: number; topPercent: number; entropy: number; giantPercent: number }): DiversityState {
+export function diversityState(m: {
+  modularity: number
+  topPercent: number
+  entropy: number
+  giantPercent: number
+  /** Betweenness of the most central word. 0 means no word sits between others. */
+  topBc?: number
+}): DiversityState {
   const { modularity: M, topPercent: top, entropy: E, giantPercent: giant } = m
-  const spread = E >= 1.5 || (E === 0 && giant < 40)
+  const spread = E >= 1.5 || (E === 0 && (m.topBc ?? 1) === 0) || (E === 0 && giant < 40)
   if (M > 0.65 && top < 50 && spread) return "dispersed"
   if (M > 0.4 && top < 50 && spread) return "diversified"
-  if ((M > 0.2 && M < 0.4 && E >= 0.5) || (M > 0.4 && E > 0.5)) return "focused"
+  if ((M > 0.2 && M < 0.4 && E >= 0.5) || (M > 0.4 && top >= 50 && E >= 0.5) || (M > 0.4 && top < 50 && E > 0.5)) return "focused"
   return "biased"
 }
 
@@ -147,17 +157,44 @@ export function gapQuestions(aTop: readonly string[], bTop: readonly string[], b
   return out
 }
 
+/**
+ * One topic as a prompt line, in the shape the InfraNodus plugin sends:
+ * `[topic N]: top words; word–word relations; its one top paragraph`.
+ */
+export function topicLine(net: TextNetwork, topic: Topic, byId: ReadonlyMap<string, ConceptStat>): string {
+  const ids = new Set(topic.nodeIds)
+  const relations = net.edges
+    .filter((e) => ids.has(e.a) && ids.has(e.b))
+    .slice(0, 5)
+    .map((e) => `${byId.get(e.a)?.label ?? e.a}–${byId.get(e.b)?.label ?? e.b}`)
+  // The paragraph that holds the most influence from this topic.
+  let best: Statement | null = null
+  let bestScore = 0
+  for (const s of net.statements) {
+    let score = 0
+    for (const c of s.concepts) if (ids.has(c)) score += (byId.get(c)?.bc ?? 0) + 1e-6
+    if (score > bestScore) {
+      best = s
+      bestScore = score
+    }
+  }
+  const quote = best ? best.text.slice(0, 280) : ""
+  return [`[topic ${topic.id + 1}]: ${topic.top.join(", ")}`, relations.join(", "), quote].filter(Boolean).join("; ")
+}
+
 /** A prompt for a local model to phrase one research question over a gap. */
 export function gapPrompt(gap: Gap): string {
   return [
-    "Two topics in my notes are each important but barely connected.",
-    `Topic A: ${gap.aTop.join(", ")}.`,
-    `Topic B: ${gap.bTop.join(", ")}.`,
+    "Two topics in my notes are each important but barely connected:",
+    "",
+    `${gap.aLine}\n\nand\n\n${gap.bLine}`,
+    "",
     gap.bridges.length ? `Words that already touch both: ${gap.bridges.join(", ")}.` : "",
-    "Write one short, specific question that would connect them. One sentence. No preamble.",
+    "Write one short, specific question that would connect them. Name a word from each topic. One sentence. No preamble.",
   ]
-    .filter(Boolean)
+    .filter((line, i, all) => line !== "" || (all[i - 1] ?? "") !== "")
     .join("\n")
+    .trim()
 }
 
 export function analyzeTextNetwork(net: TextNetwork, opts: { mainCount?: number; maxGaps?: number } = {}): TextNetworkAnalysis {
@@ -230,7 +267,18 @@ export function analyzeTextNetwork(net: TextNetwork, opts: { mainCount?: number;
         .map(([id]) => byId.get(id)?.label ?? id)
         .filter((label) => !named.has(label))
         .slice(0, 3)
-      gaps.push({ a: A.id, b: B.id, cross, score, aTop: A.top.slice(0, 3), bTop: B.top.slice(0, 3), bridges, questions: gapQuestions(A.top, B.top, bridges) })
+      gaps.push({
+        a: A.id,
+        b: B.id,
+        aLine: topicLine(net, A, byId),
+        bLine: topicLine(net, B, byId),
+        cross,
+        score,
+        aTop: A.top.slice(0, 3),
+        bTop: B.top.slice(0, 3),
+        bridges,
+        questions: gapQuestions(A.top, B.top, bridges),
+      })
     }
   }
   gaps.sort((x, y) => y.score - x.score)
@@ -248,7 +296,7 @@ export function analyzeTextNetwork(net: TextNetwork, opts: { mainCount?: number;
   const topPercent = concepts.length ? (Math.max(0, ...sizes.values()) / concepts.length) * 100 : 100
   const entropy = entropyBits(ranked.slice(0, SPREAD_TOP).map((c) => c.community))
   const giantPercent = giantShare(adj) * 100
-  const state = diversityState({ modularity, topPercent, entropy, giantPercent })
+  const state = diversityState({ modularity, topPercent, entropy, giantPercent, topBc: ranked[0]?.bc ?? 0 })
   const diversity: Diversity = {
     state,
     caption: CAPTION[state],

@@ -19,6 +19,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { Settings } from "lucide-react"
 import { orbFor } from "@/components/Icons"
+import "./doc-graph.css"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
   filterTopicGraph,

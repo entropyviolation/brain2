@@ -5,8 +5,8 @@ status: source
 _Last mapped: 2026-12-02_
 
 **Status: Planned.** Nothing here is built unless a line says **Landed**.
-`lib/text-network/` is being written by another session on 2026-12-02. It is
-named here as **In progress**, not Landed.
+`lib/text-network/` and the Docs **Network** view (`components/Docs/TextNetwork.tsx`)
+**Landed** on 2026-12-02, uncommitted. Rows below say which parts.
 
 This file reads the real source of both tools, says what each piece does,
 and gives the Brain2 form of it.
@@ -190,27 +190,27 @@ propagation communities). It runs over items, not words.
 
 | Piece | Brain2 today | Plan |
 |---|---|---|
-| 4-word scan, 3/2/1 | **In progress**, `lib/text-network/build.ts` (`WINDOW = 4`) | Scan inside one statement, as the open code does (TN-W1) |
-| Stopwords, lemmas | **In progress**, `lib/text-network/tokens.ts` | Add the `-word` un-stop rule to a per-person list (TN-W2) |
-| `#tags`, `[[links]]` as whole concepts | **In progress** | Item titles and people's names as whole concepts too (TN-W3) |
-| `@mention` hyperedge | Missing | A person or item named in a statement links to every concept in it (TN-W4) |
-| Statement nodes, contexts | Missing | Each concept keeps its statements and the item, doc, day or chat line they came from (TN-W5) |
-| Betweenness, Louvain, modularity | **In progress**, `lib/text-network/metrics.ts`; also `lib/graph/insights.ts` for items | One copy each. Note the duplicate (TN-W6) |
-| Diversity state | **In progress**, with house cutoffs | Use the open code's rule in §2.3 (TN-W7) |
-| Compare two contexts | `compareAnalyses` **In progress** | "This month vs last month" for Day Logs (TN-W8) |
-| Graph as text for the model | Missing | §6 |
-| Words to links | Missing | §7 |
-| `resolvedLinks` with counts | `ItemLink` has `weight?`; Docs count nothing | Count repeated `[[links]]` in Docs and use the count as edge weight (TN-O4) |
+| 4-word scan, 3/2/1 | **Landed**, `lib/text-network/build.ts` (`WINDOW = 4`). A statement is a Docs paragraph | Scan per sentence if paragraphs prove too long (TN-W1) |
+| Stopwords, lemmas | **Landed**, `lib/text-network/tokens.ts`. Lemmas prefer a base form the text uses. `-word` in the hide list keeps a stopword (TN-W2 **Landed**) | — |
+| `#tags`, `[[links]]` as whole concepts | **Landed**. `#MultiWord` folds to `#multi_word` | Item titles and people's names as whole concepts too (TN-W3) |
+| `@mention` hyperedge | **Landed** for `@mention` and `[[link]]`: each joins every concept in its paragraph, weight 1 | A person or item named in plain words does the same (TN-W4, rest) |
+| Statement nodes, contexts | **Landed** in part: statements keep source doc id, title, and paragraph index; the view lists and opens them | Each concept keeps its statements and the item, doc, day or chat line they came from (TN-W5) |
+| Betweenness, Louvain, modularity | **Landed**, `lib/text-network/metrics.ts`. Its own copy, because words need weighted Louvain and `insights.ts` uses label propagation over a `KnowledgeGraph` | Fold into one copy when items get weighted edges (TN-W6) |
+| Diversity state | **Landed** with the open code's rule in §2.3, including the top-betweenness-zero case (TN-W7) | — |
+| Compare two contexts | **Landed**: `compareAnalyses`, page against page in the view | "This month vs last month" for Day Logs (TN-W8) |
+| Graph as text for the model | **Landed** in part: `topicLine` and `gapPrompt` (`[topic N]: words; relations; top paragraph`, two sides joined by `and`). **Ask BIM** fills the compose well; the person sends | §6 Cloud BIMBY |
+| Words to links | **Landed** in part: **Page** on a picked word opens or makes that page; its Mentions row links the plain uses | Wrap the word as `[[ ]]` across scope in one step (§7) |
+| `resolvedLinks` with counts | **Landed** in Docs (TN-O4): `TopicLink.count` counts every `[[link]]`; a page grows with the links pointing at it, a repeated link draws thicker | `ItemLink.weight` for items |
 | Unresolved links | **Landed** in Docs (hollow ring) | — |
 | Block anchors `^id` | Docs has `[[Title#Heading]]` only | Planned later; not needed for clouds |
-| Graph filters and groups | Atlas colors by community only | TN-O3 color groups; filters for orphans and existing pages |
+| Graph filters and groups | **Landed** in Docs (TN-O3): search (`#tag`, `title:`), tags as nodes, names with no page, orphans, near lines; groups of a query and an ink, first match wins | The same on Atlas and BIM GRAPH |
 | Four force sliders | List Gravity has G and per-source gains | Add repel and link distance to Gravity settings (TN-G2) |
-| Time-lapse | Missing | Items and docs appear by creation date on Atlas (TN-O5) |
-| Local graph depth | Links plate ring 2, BIM walk | A depth key 1–3 on BIM GRAPH (TN-O6) |
-| Unlinked mentions + **Link** | `itemGraph` lists mentions; no button | TN-O1 Link it |
-| Backlink context | Docs "From" lists titles | Show the paragraph, filter by search (TN-O7) |
+| Time-lapse | **Landed** in Docs (TN-O5): **Animate** shows pages by creation time, each name or tag after the first page that reaches it | Atlas |
+| Local graph depth | **Landed** in Docs (TN-O6): **Local** and depth 1–3 on the page graph. Links plate ring 2, BIM walk | A depth key on BIM GRAPH |
+| Unlinked mentions + **Link** | **Landed** in Docs: Unlinked row with a **Link** key per page that links the plain words there. `itemGraph` lists item mentions; no button | TN-O1 Link it for items |
+| Backlink context | **Landed** in Docs (TN-O7): **Context** on From and Unlinked shows each paragraph and how many places | Filter by search |
 | Bases | Smart lists, list rules, Spreadsheet view | Already the house form. No new format |
-| JSON Canvas | Lists Desktop velvet positions | Export and import a list's Desktop as `.canvas` (TN-O8) |
+| JSON Canvas | **Landed** 2026-12-02: Export / Import Canvas on a list's Desktop (`lib/json-canvas.ts`, `components/Lists/lib/list-desktop-canvas.ts`) | Import matches Obsidian file and text nodes by title, so a vault canvas lays out items (TN-O8) |
 
 ---
 
@@ -304,14 +304,14 @@ each with a gain (`GravitySettingsDialog`).
 
 ## 9. Build order
 
-1. `lib/text-network/` (**In progress**, other session). Then TN-W1, W4, W5,
-   W7 against the open code.
+1. `lib/text-network/` (**Landed** 2026-12-02, with W2, W4 in part, W5 in
+   part, W7).
 2. IDEAS lens on BIM GRAPH.
 3. Cloud BIMBY: prompt shape, modes, plan card.
-4. Words to links; `co-idea`; TN-O1 Link it; TN-O7 backlink context.
+4. Words to links; `co-idea`; TN-O1 Link it for items. (TN-O7 and the Docs Link key **Landed** 2026-12-02.)
 5. TN-G1, TN-G2.
-6. TN-O3 groups, TN-O5 time-lapse, TN-O6 depth, TN-O4 link counts,
-   TN-O8 canvas.
+6. TN-O8 canvas. (TN-O3, O4, O5, O6 **Landed** in Docs 2026-12-02; Atlas and
+   BIM GRAPH still to do.)
 
 ## 10. Refused
 

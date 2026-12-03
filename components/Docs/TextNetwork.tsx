@@ -171,6 +171,7 @@ export function TextNetwork({
   const [picked, setPicked] = useState<string[]>([])
   const [focusTopic, setFocusTopic] = useState<number[] | null>(null)
   const [compareId, setCompareId] = useState("")
+  const [hideDraft, setHideDraft] = useState("")
 
   useEffect(() => {
     try {
@@ -307,11 +308,35 @@ export function TextNetwork({
             CSV
           </button>
         </div>
+        <form
+          className="tn-keys"
+          onSubmit={(e) => {
+            e.preventDefault()
+            const word = hideDraft.trim().toLowerCase()
+            if (word) setHidden((h) => [...new Set([...h, word])])
+            setHideDraft("")
+          }}
+        >
+          <input
+            className="tn-input"
+            value={hideDraft}
+            onChange={(e) => setHideDraft(e.target.value)}
+            placeholder="hide a word, or -word to keep one"
+            aria-label="Hide a word. Start with a minus to keep a common word."
+          />
+        </form>
         {hidden.length ? (
-          <div className="tn-hidden" aria-label="Hidden words">
+          <div className="tn-hidden" aria-label="Hidden and kept words">
             {hidden.map((id) => (
-              <button key={id} type="button" className="tn-chip is-off" data-no95 title="Show again" onClick={() => setHidden((h) => h.filter((x) => x !== id))}>
-                {id} ✕
+              <button
+                key={id}
+                type="button"
+                className={id.startsWith("-") ? "tn-chip" : "tn-chip is-off"}
+                data-no95
+                title={id.startsWith("-") ? "Kept although common. Click to drop the rule." : "Show again"}
+                onClick={() => setHidden((h) => h.filter((x) => x !== id))}
+              >
+                {id.startsWith("-") ? `+${id.slice(1)}` : id} ✕
               </button>
             ))}
           </div>

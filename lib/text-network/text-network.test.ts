@@ -49,6 +49,11 @@ describe("tokens", () => {
     expect(ids).toEqual(["garden", "[[carl jung]]", "#dream-notes"])
   })
 
+  it("folds a CamelCase tag and lets -word keep a stopword", () => {
+    expect(tokenize("#MultiWord and #multi_word").map((t) => t.id)).toEqual(["#multi_word", "#multi_word"])
+    expect(tokenize("not now, not ever", new Set(["-not"])).map((t) => t.id)).toEqual(["not", "not"])
+  })
+
   it("honors the exclude list", () => {
     expect(tokenize("garden walk garden", new Set(["garden"])).map((t) => t.id)).toEqual(["walk"])
   })
@@ -168,7 +173,10 @@ describe("analyzeTextNetwork", () => {
     expect(gardenTopic).not.toBe(dreamTopic)
     expect(res.gaps.length).toBeGreaterThan(0)
     expect(res.gaps[0]!.questions[0]).toMatch(/^How does .+ relate to .+\?$/)
-    expect(gapPrompt(res.gaps[0]!)).toContain("Topic A:")
+    const prompt = gapPrompt(res.gaps[0]!)
+    expect(prompt).toMatch(/\[topic \d+\]: /)
+    expect(prompt).toContain("\n\nand\n\n")
+    expect(res.gaps[0]!.aLine.split("; ").length).toBeGreaterThanOrEqual(2)
     expect(["biased", "focused", "diversified", "dispersed"]).toContain(res.diversity.state)
     expect(res.diversity.sentence).toMatch(/Modularity \d+ %/)
   })
@@ -218,6 +226,9 @@ describe("diversityState", () => {
     expect(st(0.3, 60, 0.5)).toBe("focused")
     expect(st(0.3, 60, 0)).toBe("biased")
     expect(st(0.1, 20, 2)).toBe("biased")
+    expect(st(0.5, 60, 0.5)).toBe("focused")
+    expect(st(0.5, 30, 0.5)).toBe("biased")
+    expect(diversityState({ modularity: 0.5, topPercent: 30, entropy: 0, giantPercent: 90, topBc: 0 })).toBe("diversified")
   })
 
   it("counts entropy in bits over the top words", () => {

@@ -19,6 +19,7 @@ import { exportDocumentAsPdf, exportDocumentsAsPdf } from "@/lib/doc-export"
 import { documentToMarkdown, documentsToMarkdown, downloadTextFile, markdownFileName } from "@/lib/doc-markdown"
 import { htmlToPlainText } from "@/lib/doc-html"
 import { linkTitlesInHtml, renameTopicInHtml } from "@/lib/doc-wiki"
+import { registerItemWriteSurface, withItemWriteSource } from "@/lib/item-write-source"
 import { listPersistedDocs } from "@/lib/doc-persist"
 import { DocumentEditor } from "@/components/Docs/DocumentEditor"
 import { DocsHome, docMatchesQuery } from "@/components/Docs/DocsHome"
@@ -76,6 +77,8 @@ export function folderTree(used: string[]): string[] {
 
 /** A doc is in a folder when its label is that folder or one nested under it. */
 const inFolder = (label: string, folder: string) => label === folder || label.startsWith(`${folder}/`)
+
+registerItemWriteSurface({ id: "docs-link-mention", label: "Docs link mention" })
 
 export function DocsPanel() {
   const tasks = useTaskStore((s) => s.tasks)
@@ -376,7 +379,8 @@ export function DocsPanel() {
       const html = homeBodies[id] || doc?.body || (await loadDocumentBody(id)) || ""
       const next = linkTitlesInHtml(html, [title])
       if (next === html) return
-      if (await setDocumentBody(id, next)) setHomeBodies((prev) => ({ ...prev, [id]: next }))
+      const ok = await withItemWriteSource({ surface: "docs-link-mention" }, () => setDocumentBody(id, next))
+      if (ok) setHomeBodies((prev) => ({ ...prev, [id]: next }))
     },
     [docs, homeBodies],
   )

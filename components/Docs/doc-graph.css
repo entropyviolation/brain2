@@ -1,0 +1,203 @@
+/*
+ * components/Docs/doc-graph.css — Obsidian-style graph settings and the
+ * backlink context in the topic rail. Imported by `DocGraph.tsx` and
+ * `TopicRail.tsx`. House paper, silver keys, neutral ink; group inks are the
+ * house plastics (`TOPIC_GROUP_INKS` in `lib/doc-topics.ts`).
+ */
+
+/* Graph: nodes and links */
+.docs95 .docs-graph-node img {
+  transition: width 0.18s ease, height 0.18s ease;
+}
+
+.docs95 .docs-graph-node[data-group] img {
+  box-shadow: 0 0 0 2px var(--group-ink, #55595d);
+}
+
+.docs95 .docs-graph-node[data-group] .docs-graph-ring,
+.docs95 .docs-graph-node[data-group] .docs-graph-tag {
+  border-color: var(--group-ink, #55595d);
+}
+
+.docs95 .docs-graph-node[data-group][aria-pressed="true"] img {
+  box-shadow: 0 0 0 2px var(--group-ink, #55595d), 0 0 0 4px #22306c;
+}
+
+.docs95 .docs-graph-tag {
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid #3a3e42;
+  border-radius: 2px;
+  background: #e6e8eb;
+}
+
+.docs95 .docs-graph-link.is-lit {
+  stroke: #22306c;
+}
+
+/* Graph: the key row and the settings panel */
+.docs95 .docs-graph-tools {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  gap: 6px;
+}
+
+.docs95 .docs-graph-tools .docs-btn {
+  min-height: 28px;
+}
+
+.docs95 .docs-graph-gear {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.docs95 .docs-graph-panel {
+  position: absolute;
+  top: 44px;
+  right: 8px;
+  width: 248px;
+  max-height: calc(100% - 56px);
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid #8a8f94;
+  border-radius: 4px;
+  background: #f7f8f9;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  font-size: 12px;
+  color: #1f2226;
+}
+
+.docs95 .docs-graph-panel section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.docs95 .docs-graph-panel h4 {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #3a3e42;
+}
+
+.docs95 .docs-graph-search {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 4px 6px;
+  border: 0;
+  background: #fff;
+  box-shadow: var(--d-field);
+  font: inherit;
+  font-size: 12px;
+  color: #1f2226;
+}
+
+.docs95 .docs-graph-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.docs95 .docs-graph-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.docs95 .docs-graph-swatch {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid #1f2226;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.docs95 .docs-graph-depth {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.docs95 .docs-graph-depth > span {
+  margin-right: 4px;
+}
+
+.docs95 .docs-graph-panel .docs-rail-chip[aria-pressed="true"],
+.docs95 .docs-rail-toggle[aria-pressed="true"] {
+  background: #070c0a;
+  border-color: #070c0a;
+  box-shadow: none;
+  color: var(--d-crt, #7dffc4);
+}
+
+/* Rail: unlinked Link keys and the context fold */
+.docs95 .docs-rail-pair {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.docs95 .docs-rail-link {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.docs95 .docs-rail-toggle {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.docs95 .docs-rail-context {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.docs95 .docs-rail-context-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.docs95 .docs-rail-count {
+  font-size: 11px;
+  color: #3a3e42;
+}
+
+.docs95 .docs-rail-snippet {
+  margin: 3px 0 0 2px;
+  padding-left: 8px;
+  border-left: 2px solid #c5c9ce;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #2a2c2e;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .docs95 .docs-graph-node img {
+    transition: none;
+  }
+}
+
+.docs95 .docs-graph-group .docs-rail-chip {
+  flex: none;
+  overflow: visible;
+}

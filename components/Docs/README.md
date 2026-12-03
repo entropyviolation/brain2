@@ -52,9 +52,9 @@ Interiors: `DocumentEditor` and `LinkDialog`.
 | `selection-menu.tsx` | _Last mapped: 2026-11-07._ Right-click menu for highlighted text in a document: Add to Quick Add, Add to BIM chat, Add to list, Attach to item as note, Turn into log. Each send is recorded per document. |
 | `DocumentEditor.tsx` | contenteditable surface + formatting toolbar (fonts, sizes, lists, images, PDF ingest, links, topic links) |
 | `format-menus.tsx` | _Last mapped: 2026-12-01._ Desktop font list (each name drawn in that face), size stepper, and ink / highlight swatches. A pointer down on the menu does not take the selection out of the page. |
-| `DocGraph.tsx` | _Last mapped: 2026-12-01._ Graph of documents. An orb is a page. A hollow ring is a `[[name]]` with no page yet. Solid edge: a link. Dashed edge: near in words. |
+| `DocGraph.tsx` + `doc-graph.css` | _Last mapped: 2026-12-02._ Graph of documents. An orb is a page and grows with the links pointing at it. A hollow ring is a `[[name]]` with no page yet; a small square is a `#tag`. Solid edge: a link, thicker when named more than once. Dashed edge: near in words. Keys: **Animate** (pages appear by creation time), **Local** (the open page and its links, depth 1–3), and the gear: Obsidian's graph settings in house form. Filters: search (`#tag`, `title:word`), tags, names with no page, orphans, near lines. Groups: a query and an ink (house plastics); the first match wins. Display: arrows, local depth. Kept per device on `brain2-docs-graph`. Logic in `lib/doc-topics.ts`. |
 | `TextNetwork.tsx` + `text-network.css` | _Last mapped: 2026-12-02._ **Network** on the menubar. A text network of the words in the open page, the shown docs, or all docs (InfraNodus-style, logic in `lib/text-network/`). Size is betweenness, ink is topic (house lamps only). Beside it: the diversity state, main concepts, topics, gaps with bridging questions (**Add** to Quick Add, **Ask BIM** fills BIM chat), gateways, and compare with another page. Pick up to three words to light their neighbors and list the paragraphs that hold them, words marked; a paragraph opens its doc. **Page** opens or makes a page named by the picked word. **Hide** leaves words out (kept on `brain2-text-network-hidden`); **Hide top** rebuilds without the main concepts. **GEXF** and **CSV** export. |
-| `TopicRail.tsx` | _Last mapped: 2026-12-01._ Under the title: Links, From, Near. |
+| `TopicRail.tsx` | _Last mapped: 2026-12-02._ Under the title: Links, From, Near, Outline, Mentions, Unlinked, Tags. **Context** (Obsidian's "show more context") turns From and Unlinked into one row per page with how many places and the paragraphs that hold the mention. Each Unlinked page has a **Link** key: the plain words in that page become links to this one (`linkMentionIn` in `DocsPanel.tsx`, write surface `docs-link-mention`). |
 | `phone-format-bar.tsx` | _Last mapped: 2026-12-01._ Phone only. Format row docked on the keyboard and the **Aa** text sheet (style, size, font, Selected text / Whole doc). |
 | `phone-format-bar.test.tsx` | Phone editor: bar on focus, Select all, whole-doc font, size on a kept range after blur. |
 | `use-docs-phone.ts` | `useDocsPhone` (767px gate) and `useKeyboardInset` (keyboard height from `visualViewport`). |
@@ -76,7 +76,7 @@ Interiors: `DocumentEditor` and `LinkDialog`.
 |------|---------|
 | `doc-html.ts` | Sanitize HTML, selection and range styles (`applyInlineStyleToRange`, `clearInlineStyleIn` for whole-doc changes), markdown→HTML one-shot migration, word count |
 | `doc-links.ts` | URL detect / normalize / auto-linkify for typed and pasted links |
-| `doc-topics.ts` | _Last mapped: 2026-12-01._ Wiki titles, aliases, and typed links, plus saved `data-topic` anchors. Builds the graph and the term index (shared words only; a word in one page cannot make a near edge). |
+| `doc-topics.ts` | _Last mapped: 2026-12-02._ Wiki titles, aliases, and typed links, plus saved `data-topic` anchors. Builds the graph and the term index (shared words only; a word in one page cannot make a near edge). Links carry a count. Obsidian-style reads: `backlinkContexts`, `unlinkedContexts` (paragraphs, cut around the mention), `localTopicGraph` (depth), `filterTopicGraph`, `groupInks`, `docTags`, `matchesTopicQuery`, `inboundCounts`, `timelapseOrder`. |
 | `google-fonts.ts` | Allow-listed Google Fonts catalog + stylesheet loader |
 | `image-resize.ts` | Client-side downscale/compress for image uploads |
 | `pdf-to-html.ts` | pdfjs ingest → editable HTML paragraphs/headings/lists |
@@ -102,7 +102,7 @@ Interiors: `DocumentEditor` and `LinkDialog`.
 |------|---------|
 | `doc-html.ts` | Sanitize HTML, selection and range styles (`applyInlineStyleToRange`, `clearInlineStyleIn` for whole-doc changes), markdown→HTML one-shot migration, word count |
 | `doc-links.ts` | URL detect / normalize / auto-linkify for typed and pasted links |
-| `doc-topics.ts` | _Last mapped: 2026-12-01._ Wiki titles, aliases, and typed links, plus saved `data-topic` anchors. Builds the graph and the term index (shared words only; a word in one page cannot make a near edge). |
+| `doc-topics.ts` | _Last mapped: 2026-12-02._ Wiki titles, aliases, and typed links, plus saved `data-topic` anchors. Builds the graph and the term index (shared words only; a word in one page cannot make a near edge). Links carry a count. Obsidian-style reads: `backlinkContexts`, `unlinkedContexts` (paragraphs, cut around the mention), `localTopicGraph` (depth), `filterTopicGraph`, `groupInks`, `docTags`, `matchesTopicQuery`, `inboundCounts`, `timelapseOrder`. |
 | `google-fonts.ts` | Allow-listed Google Fonts catalog + stylesheet loader |
 | `image-resize.ts` | Client-side downscale/compress for image uploads |
 | `pdf-to-html.ts` | pdfjs ingest → editable HTML paragraphs/headings/lists |

@@ -170,7 +170,8 @@ export function tokenize(
       continue
     }
     if (raw.startsWith("#")) {
-      const id = raw.toLowerCase()
+      // `#MultiWord` and `#multi_word` are one tag, as InfraNodus stores it.
+      const id = raw.replace(/([\p{Ll}\p{N}])(\p{Lu})/gu, "$1_$2").toLowerCase()
       if (id.length < 2 || exclude.has(id)) continue
       out.push({ id, surface: raw })
       continue
@@ -181,9 +182,11 @@ export function tokenize(
     if (flat.length < minLength) continue
     // A word with a digit in it is a code or a count ("e11", "3pm"), not a concept.
     if (/\d/.test(flat)) continue
-    if (STOPWORDS.has(flat) || STOPWORDS.has(lower)) continue
-    const id = lemma(lower, vocab)
-    if (id.length < minLength || STOPWORDS.has(id) || exclude.has(id) || exclude.has(lower)) continue
+    // A `-word` entry in the hide list takes that word off the stoplist ("-not" keeps "not").
+    const unstopped = exclude.has(`-${flat}`)
+    if (!unstopped && (STOPWORDS.has(flat) || STOPWORDS.has(lower))) continue
+    const id = unstopped ? flat : lemma(lower, vocab)
+    if (id.length < minLength || (!unstopped && STOPWORDS.has(id)) || exclude.has(id) || exclude.has(lower)) continue
     out.push({ id, surface: word })
   }
   return out

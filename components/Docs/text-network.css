@@ -83,6 +83,22 @@
   border-radius: 3px;
 }
 
+.docs95 .tn-input {
+  width: 190px;
+  font: inherit;
+  font-size: 12px;
+  padding: 3px 6px;
+  border: 1px solid #8a8f94;
+  border-radius: 3px;
+  background: #fff;
+  color: #1f2226;
+}
+
+.docs95 .tn-input:focus-visible {
+  outline: 2px solid #000080;
+  outline-offset: 0;
+}
+
 .docs95 .tn-hidden {
   display: flex;
   flex-wrap: wrap;

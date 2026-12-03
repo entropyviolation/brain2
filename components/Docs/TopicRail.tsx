@@ -12,6 +12,7 @@ import { useMemo, useState, type ReactNode } from "react"
 import type { DocText, MentionContext, TopicGraph } from "@/lib/doc-topics"
 import { backlinkContexts, linksOut, unlinkedContexts } from "@/lib/doc-topics"
 import { headingsInHtml, plainTitleMentions, tagsInHtml } from "@/lib/doc-wiki"
+import "./doc-graph.css"
 
 export function TopicRail({
   docs,

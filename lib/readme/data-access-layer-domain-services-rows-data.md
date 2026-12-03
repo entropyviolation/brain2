@@ -67,7 +67,7 @@ Zod validates writes/imports at the boundary.
 | `sweep-bridge.ts` | _Last mapped: 2026-10-27._ Renderer types for `window.desktop.sweep` (`electron/preload.js`). Null in the browser and off a Mac. | — |
 | `doc-html.ts` | Docs WYSIWYG HTML sanitize, selection styles, markdown→HTML migration, word count. Unit-tested. | §5 |
 | `doc-links.ts` | URL detect / normalize / auto-linkify for Docs hyperlinks. Unit-tested. | §5 |
-| `doc-topics.ts` | _Last mapped: 2026-12-01._ Topic names in Docs: `[[Title]]` and `data-topic` anchors, the document graph, and the always-on term index (shared words only). Unit-tested. | §5 |
+| `doc-topics.ts` | _Last mapped: 2026-12-02._ Topic names in Docs: `[[Title]]` and `data-topic` anchors, the document graph with link counts, and the always-on term index (shared words only). Obsidian-style backlink and unlinked-mention context, local graph, filters, color groups, time-lapse order (`docs/TEXT_NETWORK_PLAN.md`). Unit-tested. | §5 |
 | `google-fonts.ts` | Allow-listed Google Fonts catalog + stylesheet loader for Docs. Unit-tested. | §5 |
 | `google-drive-proto.js` | _Last mapped: 2026-12-02._ Title and created/modified times from a Drive for desktop item proto. `driveFolderPath` joins the folders above a file. |
 | `google-export-html.ts` | _Last mapped: 2026-12-02._ Turns Google's Doc/Sheet HTML export into a Docs fragment. Sheet class rules are written inline so cell colors survive. |
