@@ -4,14 +4,22 @@
  * `ConvoKeys` is the "＋ new" key and the "chats" key that shows the list. `ConvoList` is that list, drawn
  * inside the chat glass in place of the log: every chat, the open one too, by last message, newest first.
  * A chat is "New chat" until the Title BIMBY names it (`lib/ingest/bim-chat-title.ts`); "rename" (or a
- * double-click on the title) lets you name it yourself. Both read `useBimChatStore` directly.
+ * double-click on the title) lets you name it yourself. ✕ asks before a chat goes: archive (still found
+ * by the search box, and opening it brings it back) or delete (gone from your chats; the hub keeps a copy).
+ *
+ * Chats are shared with the other device (`lib/bim-chat-sync/`): `ConvoKeys` is on screen whenever BIM is, so it
+ * runs the sync (pull on open, on focus, every 20 s). Each row says where the chat began (MAC or IPHONE), and the
+ * list ends with how sync stands.
  */
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useShallow } from "zustand/react/shallow"
-import { convoEntries, convoLabel, convoLastAt, useBimChatStore, type BimConvo } from "@/lib/ingest/bim-chat"
+import { convoLabel, convoLastAt, searchConvos, useBimChatStore, type BimConvo } from "@/lib/ingest/bim-chat"
 import { TITLE_MAX } from "@/lib/ingest/bim-chat-title"
+import { useBimChatSync, useBimSyncStatus } from "@/lib/bim-chat-sync/sync"
+import { originLabel, useBimChatSyncStore, type ChatOrigin } from "@/lib/bim-chat-sync/store"
+import "./convo-origin.css"
 
 function when(iso: string): string {
   if (!iso) return "now"
@@ -26,12 +34,16 @@ function when(iso: string): string {
 
 /** "＋ new" and "chats N". `keyClass` is the screen's keycap class (`m-keycap` on the phone). */
 export function ConvoKeys({ showing, setShowing, keyClass = "" }: { showing: boolean; setShowing: (on: boolean) => void; keyClass?: string }) {
-  // Every chat with something in it, the open one included.
-  const count = useBimChatStore((s) => s.past.length + (s.lines.length ? 1 : 0))
+  useBimChatSync()
+  // Every chat with something in it, the open one included. Archived chats are not counted.
+  const count = useBimChatStore((s) => s.past.filter((c) => !c.archived).length + (s.lines.length ? 1 : 0))
   const hasLines = useBimChatStore((s) => s.lines.length > 0)
   const newConvo = useBimChatStore((s) => s.newConvo)
   return (
     <span className="bim-convo-keys">
+      <button data-no95 type="button" className={`${keyClass} bim-convo-past${showing ? " is-on" : ""}`.trim()} aria-pressed={showing} title="Your chats. Open one. A reply still running stays in its own chat." onClick={() => setShowing(!showing)}>
+        chats{count ? ` ${count}` : ""}
+      </button>
       {/* Never disabled: on an empty chat it still closes the list and drops BIM's open question, so the key always answers. */}
       <button
         data-no95
@@ -44,9 +56,6 @@ export function ConvoKeys({ showing, setShowing, keyClass = "" }: { showing: boo
         }}
       >
         ＋ new
-      </button>
-      <button data-no95 type="button" className={`${keyClass} bim-convo-past${showing ? " is-on" : ""}`.trim()} aria-pressed={showing} title="Your chats. Open one. A reply still running stays in its own chat." onClick={() => setShowing(!showing)}>
-        chats{count ? ` ${count}` : ""}
       </button>
     </span>
   )
@@ -91,70 +100,161 @@ function TitleEdit({ convo, onDone }: { convo: BimConvo; onDone: () => void }) {
   )
 }
 
-/** Every chat, by last message. Tapping one opens it; "rename" names it; ✕ deletes it. A chat with a turn still running says "thinking". */
+/** Where a chat began: a small plain tag. Nothing when not known yet (a chat not sent to the hub). */
+function OriginTag({ origin }: { origin?: ChatOrigin }) {
+  const label = originLabel(origin)
+  return label ? <span className="bim-convo-origin">{label}</span> : null
+}
+
+/** The list's last line: both devices' chats, and when they last met. */
+function SyncLine() {
+  const { state, lastOkAt, error } = useBimSyncStatus()
+  const owed = useBimChatSyncStore((s) => Object.keys(s.dirty).length + Object.keys(s.orphans).length)
+  if (state === "idle") return null
+  const text = state === "ok" ? `Mac + iPhone · synced ${when(new Date(lastOkAt).toISOString())}` : `Not synced: ${error}${owed ? ` · ${owed} ${owed === 1 ? "line" : "lines"} to send` : ""} · kept here`
+  return (
+    <li className={`bim-convo-sync${state === "offline" ? " is-offline" : ""}`} aria-live="polite">
+      {text}
+    </li>
+  )
+}
+
+/** Are you sure, then archive (still in search) or delete (gone from your chats). */
+function Confirm({ label, onArchive, onDelete, onCancel }: { label: string; onArchive: () => void; onDelete: () => void; onCancel: () => void }) {
+  const first = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    first.current?.focus()
+  }, [])
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onCancel()
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [onCancel])
+  return (
+    <div className="bim-convo-ask" role="group" aria-label="Are you sure?">
+      <p className="bim-convo-ask-title">Are you sure?</p>
+      <p className="bim-convo-title">{label}</p>
+      <span className="bim-convo-ask-keys">
+        <button data-no95 ref={first} type="button" className="bim-convo-ask-key" aria-label="Archive this chat" title="Hide it from this list. Search still finds it, and opening it brings it back." onClick={onArchive}>
+          archive
+        </button>
+        <button data-no95 type="button" className="bim-convo-ask-key" aria-label="Delete this chat" title="Remove it from your chats." onClick={onDelete}>
+          delete
+        </button>
+        <button data-no95 type="button" className="bim-convo-ask-key" aria-label="Cancel" onClick={onCancel}>
+          cancel
+        </button>
+      </span>
+      <p className="bim-convo-meta">Archive keeps it in search. Delete removes it from your chats.</p>
+    </div>
+  )
+}
+
+/** Every chat, by last message. Tapping one opens it; "rename" names it; ✕ asks to archive or delete it. A chat with a turn still running says "thinking". */
 export function ConvoList({ onDone }: { onDone: () => void }) {
   const parts = useBimChatStore(useShallow((s) => ({ lines: s.lines, openId: s.openId, openStartedAt: s.openStartedAt, openMeta: s.openMeta, past: s.past })))
-  const entries = useMemo(() => convoEntries(parts), [parts])
+  const [query, setQuery] = useState("")
+  const [asking, setAsking] = useState<string | null>(null)
+  const entries = useMemo(() => searchConvos(parts, query), [parts, query])
   const openId = useBimChatStore((s) => s.openId)
   const openConvo = useBimChatStore((s) => s.openConvo)
   const dropConvo = useBimChatStore((s) => s.dropConvo)
+  const archiveConvo = useBimChatStore((s) => s.archiveConvo)
   const nameUntitled = useBimChatStore((s) => s.nameUntitled)
   const [editing, setEditing] = useState<string | null>(null)
+  const origins = useBimChatSyncStore((s) => s.chats)
+  const cancelAsk = useCallback(() => setAsking(null), [])
+  const asked = useMemo(() => {
+    if (!asking) return null
+    if (parts.openId === asking) return { ...parts.openMeta, id: parts.openId, startedAt: parts.openStartedAt || parts.lines[0]?.at || "", lines: parts.lines }
+    return parts.past.find((c) => c.id === asking) ?? null
+  }, [asking, parts])
   // Chats from before the Title BIMBY get named quietly while the list is up.
   useEffect(() => {
     void nameUntitled()
   }, [nameUntitled])
   return (
-    <ul className="bim-convo-list" aria-label="Chats">
-      {entries.map((c) => {
-        const label = convoLabel(c)
-        const isOpen = c.id === openId
-        const yours = c.lines.filter((l) => l.who === "you").length
-        return (
-          <li key={c.id} className={isOpen ? "is-open" : undefined}>
-            {editing === c.id ? (
-              <span className="bim-convo-open is-editing">
-                <TitleEdit convo={c} onDone={() => setEditing(null)} />
-                <span className="bim-convo-meta">Enter keeps it · Esc leaves it · blank lets BIM name it</span>
-              </span>
-            ) : (
-              <button
-                data-no95
-                type="button"
-                className="bim-convo-open"
-                aria-current={isOpen ? "true" : undefined}
-                title="Open. Double-click the name to rename."
-                onClick={() => {
-                  openConvo(c.id)
-                  onDone()
-                }}
-                onDoubleClick={(e) => {
-                  e.preventDefault()
-                  setEditing(c.id)
-                }}
-              >
-                <span className={`bim-convo-title${c.titleBy ? "" : " is-new"}`}>{label}</span>
-                <span className="bim-convo-meta">
-                  {when(convoLastAt(c))}
-                  {c.lines.length ? ` · ${yours} ${yours === 1 ? "message" : "messages"}` : ""}
-                  {isOpen ? " · open" : ""}
-                  {c.lines.some((l) => l.waiting) ? " · thinking" : ""}
+    <div className="bim-convo">
+      {asked ? (
+        <Confirm
+          label={convoLabel(asked)}
+          onArchive={() => {
+            archiveConvo(asked.id)
+            setAsking(null)
+          }}
+          onDelete={() => {
+            dropConvo(asked.id)
+            setAsking(null)
+          }}
+          onCancel={cancelAsk}
+        />
+      ) : null}
+      <input
+        className="bim-convo-find"
+        type="search"
+        value={query}
+        placeholder="Search chats"
+        aria-label="Search chats"
+        onChange={(e) => setQuery(e.target.value)}
+      />
+      <ul className="bim-convo-list" aria-label="Chats">
+        {entries.map((c) => {
+          const label = convoLabel(c)
+          const isOpen = c.id === openId
+          const yours = c.lines.filter((l) => l.who === "you").length
+          const origin = origins[c.id]?.origin
+          return (
+            <li key={c.id} className={isOpen ? "is-open" : undefined}>
+              {editing === c.id ? (
+                <span className="bim-convo-open is-editing">
+                  <TitleEdit convo={c} onDone={() => setEditing(null)} />
+                  <span className="bim-convo-meta">Enter keeps it · Esc leaves it · blank lets BIM name it</span>
                 </span>
-              </button>
-            )}
-            {c.lines.length && editing !== c.id ? (
-              <button data-no95 type="button" className="bim-convo-name" aria-label={`Rename "${label}"`} title="Name this chat yourself. A blank name hands it back." onClick={() => setEditing(c.id)}>
-                rename
-              </button>
-            ) : null}
-            {c.lines.length ? (
-              <button data-no95 type="button" className="bim-convo-drop" aria-label={`Delete "${label}"`} title="Delete this chat. A reply still running is dropped." onClick={() => dropConvo(c.id)}>
-                ✕
-              </button>
-            ) : null}
-          </li>
-        )
-      })}
-    </ul>
+              ) : (
+                <button
+                  data-no95
+                  type="button"
+                  className="bim-convo-open"
+                  aria-current={isOpen ? "true" : undefined}
+                  title={`Open. Double-click the name to rename.${origin ? ` Started on the ${originLabel(origin)}.` : ""}`}
+                  onClick={() => {
+                    openConvo(c.id)
+                    onDone()
+                  }}
+                  onDoubleClick={(e) => {
+                    e.preventDefault()
+                    setEditing(c.id)
+                  }}
+                >
+                  <span className={`bim-convo-title${c.titleBy ? "" : " is-new"}`}>{label}</span>
+                  <span className="bim-convo-meta">
+                    <OriginTag origin={origin} />
+                    {when(convoLastAt(c))}
+                    {c.lines.length ? ` · ${yours} ${yours === 1 ? "message" : "messages"}` : ""}
+                    {isOpen ? " · open" : ""}
+                    {c.archived ? " · archived" : ""}
+                    {c.lines.some((l) => l.waiting) ? " · thinking" : ""}
+                  </span>
+                </button>
+              )}
+              {c.lines.length && editing !== c.id ? (
+                <button data-no95 type="button" className="bim-convo-name" aria-label={`Rename "${label}"`} title="Name this chat yourself. A blank name hands it back." onClick={() => setEditing(c.id)}>
+                  rename
+                </button>
+              ) : null}
+              {c.lines.length ? (
+                <button data-no95 type="button" className="bim-convo-drop" aria-label={`Delete "${label}"`} title="Archive or delete this chat." onClick={() => setAsking(c.id)}>
+                  ✕
+                </button>
+              ) : null}
+            </li>
+          )
+        })}
+        {query.trim() && !entries.length ? <li className="bim-convo-none">No chat matches.</li> : null}
+        <SyncLine />
+      </ul>
+    </div>
   )
 }

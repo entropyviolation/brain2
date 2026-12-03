@@ -15,6 +15,10 @@ Why it exists: a long line in BIM chat ("everything I've eaten today, yesterday 
 4. **File** (`apply.ts`, code). One Intake instant per meal on its day (class food, `logSource` `bim`), with an accepted kitchen plate and its nutrient snapshot. Past days get an unknown clock, and today gets an estimated one. A homemade dish is first saved as a recipe card (the whole batch, the person's words as its note), and its plate is the servings eaten. Foods found by a lookup are saved, so the next "red bull" is found on this device.
 5. **Say** (`run.ts`). Every entry by day, with kcal, protein, carbs, fat, sugar, fiber and sodium. Under each entry, every part shows its grams, its calories and where the number came from (saved food, catalog, USDA, Open Food Facts, estimate). A day with several entries gets a day total. Planned food is named, with a key ("ate rice with…") that files it once eaten. Chip: `FOOD · logged · model` (or `code`).
 
+## An empty stretch
+
+_Last mapped: 2026-12-02._ A line that says nothing else was eaten or drunk ("all I've eaten or drank today is …") is the yield lane (`lib/yield-bimby/`), not this BIMBY. The intake it files carries a note line `exclusive-intake: nothing else eaten or drunk on YYYY-MM-DD before HH:MM.` A later pass that fills food gaps should treat that stretch as empty. **Planned:** this BIMBY reads that line when it looks for a missing meal.
+
 ## Choices
 
 - **Drinks with calories go on the Food book**, not the Drink shelf. The Food book is where plates are summed, and the request was "log all this food in food tracking". **Planned:** a drink plate on the Drink shelf once the Food book counts those.

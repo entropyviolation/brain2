@@ -2,7 +2,7 @@
 
 _Last mapped: 2026-12-01_
 
-Brain2's direction: a continuous stream of thought, minute by minute, on plans and exact actions, with BIM easing the job of getting it down. One BIM chat message that runs through a day ("8:17 hit dab pen", "8:17 - 9:15 doing dishes", "coffee at around 9:15 add to drinks tracking", "add to inbox: …", a pasted link, "gonna eat …", a feeling) becomes a **plan card** of filings. Each filing is one line the BIM executor already runs, so an accepted line lands in the same store as if typed. **Nothing is filed until Accept.**
+Brain2's direction: a continuous stream of thought, minute by minute, on plans and exact actions, with BIM easing the job of getting it down. One BIM chat message that runs through a day ("8:17 hit water bottle", "8:17 - 9:15 doing dishes", "coffee at around 9:15 add to drinks tracking", "add to inbox: …", a pasted link, "gonna eat …", a feeling) becomes a **plan card** of filings. Each filing is one line the BIM executor already runs, so an accepted line lands in the same store as if typed. **Nothing is filed until Accept.**
 
 ## Model stage (LLM on)
 
@@ -62,7 +62,7 @@ Nothing is filed until Accept. **Planned:** putting the link on items already fi
 | trailing `add to food / drinks / counts tracking` | `intake food:` / `intake drink:` / `log:` at the piece's time | Tracking food, drinks, counts |
 | a link | the URL | Links |
 | two clocks, `8:17 - 9:15 doing …` | `track: <activity> 08:17-09:15` | Tracking activity |
-| `hit` / `once` / `again` with `dab pen` | `log: dab pen at 08:17` | Tracking counts |
+| `hit` / `once` / `again` with a named counter | `log: water bottle at 08:17` | Tracking counts |
 | past `ate` / `drank` / `had` / `made` with a food or drink word | `intake food:` / `intake drink:` | Tracking food / drinks |
 | all capitals, or starts "call / remind / buy …" | `to do today: …` | To Do today |
 | future words (gonna, going to, maybe, then, will, need to …) | `note: planned: … at …`, kept with its time | Notes plan |

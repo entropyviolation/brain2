@@ -57,7 +57,7 @@ const entries: HistoryEntry[] = [
   entry("2026-10-29", "company", "Carl Sagan", "14:10", "15:30"),
   entry("2026-10-27", "company", "Carl Jung", "19:00", "21:00"),
   // A point event.
-  entry("2026-10-30", "activity", "orgasm", "11:00", "11:00", { instant: true, text: "x2" }),
+  entry("2026-10-30", "activity", "pushup", "11:00", "11:00", { instant: true, text: "x2" }),
 ]
 
 export const SCENARIO_VAULT: VaultSnapshot = {
@@ -80,7 +80,7 @@ export const SCENARIO_VAULT: VaultSnapshot = {
   ],
   habits: [{ id: "h1", title: "Go outside" }, { id: "h2", title: "Stretch" }],
   scopes: [
-    { id: "activity", name: "Activity", pens: ["walking", "computer work", "shower", "gym", "cooking", "orgasm", "reading"].map((p) => ({ id: p, name: p })) },
+    { id: "activity", name: "Activity", pens: ["walking", "computer work", "shower", "gym", "cooking", "pushup", "reading"].map((p) => ({ id: p, name: p })) },
     { id: "mood", name: "Mood", pens: ["anxious", "calm"].map((p) => ({ id: p, name: p })) },
   ],
   skipListIds: new Set(["ig"]),

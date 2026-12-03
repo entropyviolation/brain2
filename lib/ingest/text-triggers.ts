@@ -61,7 +61,7 @@ export const DEFAULT_HABIT_TRIGGER_PRESETS: Array<{
 ]
 
 export const DEFAULT_DISCRETE_EVENT_TRIGGERS: DiscreteTriggerDef[] = [
-  { id: "de-smoked-weed", pattern: "smoked weed" },
+  { id: "de-left-home", pattern: "left home" },
   { id: "de-drank-water", pattern: "drank water" },
   { id: "de-ate", pattern: "ate {item}" },
   { id: "de-took", pattern: "took {item}" },

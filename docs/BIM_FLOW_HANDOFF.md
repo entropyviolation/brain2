@@ -190,10 +190,8 @@ Read `docs/BIM_FLOW_RESEARCH.md` first; it holds the research and the backlog. T
   clarify node, structured query plan, `compute` node, watchers that open a
   door, and the eval set.
 
-## The person's shorthand
+## Shipped shorthand
 
-- `o` / `O` is **orgasm**, its own Activity pen, and it carries a count. It is
-  not weed.
 - `advil` is Ibuprofen (intake, drug).
 - Activity pens live on scope `activity` in `brain2-timegrid-store`.
 

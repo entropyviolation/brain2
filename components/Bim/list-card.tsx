@@ -8,8 +8,9 @@
  *
  * Under the rows: the list's buttons for the selected items. Done (or Not done, when every pick is done) is always
  * there; the rest are the list's own (`List.selectionActions`), made in plain words by the List Actions BIMBY
- * (`lib/list-actions-bimby/`). A seasonal one has a dashed edge and hides after its last day. A press is one undo
- * step, with Undo on the card.
+ * (`lib/list-actions-bimby/`). A period To Do card uses the standing daily / weekly / monthly list's buttons, so
+ * Push stays on every day's To Do. A seasonal one has a dashed edge and hides after its last day. A press is one
+ * undo step, with Undo on the card.
  */
 "use client"
 
@@ -23,6 +24,7 @@ import { withoutSecrets } from "@/lib/secrets"
 import { secretsShown } from "@/lib/secrets-store"
 import { useTaskStore } from "@/lib/task-store"
 import { showItems, type ListShow } from "@/lib/list-show-bimby/run"
+import { smartListIdForPeriod } from "@/lib/na-smart-ids"
 import { describeAction, liveActions, shortDay } from "@/lib/list-actions-bimby/actions"
 import { pressButton, undoPress } from "@/lib/list-actions-bimby/press"
 import type { List, SelectionEffect } from "@/lib/types"
@@ -51,13 +53,17 @@ export function ListCard({ show }: { show: ListShow }) {
   const selected = picked.filter((id) => items.some((t) => t.id === id))
   const toggle = (id: string) => setPicked((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]))
   const [last, setLast] = useState<{ undo: string; said: string } | null>(null)
-  // A pick from many lists (`itemIds`) or a period has only Done: a list's own buttons mean that list.
-  const home = useMemo(() => (show.itemIds ? [] : (show.listIds ?? []).map((id) => allLists.find((l) => l.id === id)).filter((l): l is List => !!l)), [show, allLists])
+  // A pick from many lists (`itemIds`) has only Done. A period To Do wears the standing smart list's buttons.
+  const home = useMemo(() => {
+    if (show.itemIds) return []
+    const ids = show.listIds?.length ? show.listIds : show.period ? [smartListIdForPeriod(show.period.kind)] : []
+    return ids.map((id) => allLists.find((l) => l.id === id)).filter((l): l is List => !!l)
+  }, [show, allLists])
   const buttons = useMemo(() => liveActions(home, new Date()), [home])
   const allDone = selected.length > 0 && selected.every((id) => isClearedFromWork(items.find((t) => t.id === id)!))
   const press = (label: string, effects: SelectionEffect[]) => {
     if (!selected.length) return
-    const r = pressButton(label, effects, selected, show.listIds ?? [])
+    const r = pressButton(label, effects, selected, home.map((l) => l.id))
     setLast({ undo: r.undo, said: `${label} · ${r.changed} item${r.changed === 1 ? "" : "s"}` })
     setPicked([])
   }

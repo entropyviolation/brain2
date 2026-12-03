@@ -4,7 +4,7 @@
  * `log:` points are vertical instants. A parsed range is a block (start and
  * end). `intake:` is always a point. Switch and transit are point flags.
  * A line under the event is the note; the clock stays on the first line.
- * Whole-message trigger phrases (smoked weed, ate …) stay instants.
+ * Whole-message trigger phrases (left home, ate …) stay instants.
  * `logDiscreteNote` is the `n` / `note:` tick. `applyThoughtProcess` is the
  * `tp:` / `thought process:` / `log: tp:` tick: the same paint, with
  * `eventKind` `thought-process`. Points sit on a scope and open in the block
@@ -107,7 +107,7 @@ export function applyDiscreteLog(
     const placeId = pairLocation(parsed, parsed.start)
     if (id) mirrorTrackingEntry(id, "log")
     tallySavedKeyword(parsed.title, parsed.end, phrases, parsed.clockCertainty)
-    payLog(id, parsed.title, parsed.end)
+    payLog(id ?? null, parsed.title, parsed.end)
     return {
       status: "ok",
       kind: "event-log",

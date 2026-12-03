@@ -4,12 +4,15 @@
  * A line that names a BIMBY is handed to that BIMBY's own chat store, word for word, as if it had been
  * typed there. BIM chat does not read it, route it, or file it. The BIMBY runs its usual flow (the
  * Tracking BIMBY proposes blocks that wait for Add; the Habits BIMBY proposes cells that wait for Accept).
- * A line that names no BIMBY but reads as a daily-habit log is handed to the Habits BIMBY too (`tryHabitAuto`).
+ * A line that names no BIMBY but reads as a daily-habit log is handed to the Habits BIMBY too (`tryHabitAuto`),
+ * and so is "delete all … habits" with the yes or no that answers its "are you sure?" (`tryHabitPurge`).
  * The words start after a colon or dash. With "bimby" or "helper" said, no colon is needed:
  * "tell habits bimby i did skincare, stretched". To add a BIMBY, add a row to `TARGETS`.
  */
 import { buildContext } from "@/lib/habit-helper/accept"
 import { readHabitLog } from "@/lib/habit-helper/auto"
+import { isPurgeNo, isPurgeYes, readPurge } from "@/lib/habit-helper/purge"
+import { livePurge } from "@/lib/habit-helper/run"
 import { openAsks, openProposals, useHabitsBimby } from "@/lib/habit-helper/store"
 import { useTrackingHelper } from "@/lib/tracking-helper/store"
 import { useFinanceBimby } from "@/lib/finance-bimby/store"
@@ -168,5 +171,25 @@ export async function tryHabitAuto(text: string, now: Date, verb = false, opts: 
     text: `That reads as daily habits, so I sent it to the ${target.label}, as written.\n\n${answer.text}`,
     route: `HANDOFF · ${target.label} · auto`,
     ...(answer.habitLineId ? { habitLineId: answer.habitLineId } : {}),
+  }
+}
+
+/**
+ * "Delete all existing habits", "delete all built-in habits", "delete all habits I have never completed" go to the
+ * Habits BIMBY, which asks "are you sure?" (`lib/habit-helper/purge.ts`). While that question, asked from BIM chat,
+ * is open, a plain yes or no goes back to it too. Code only, so it works with LLM off. Said with "tell habits
+ * bimby …", the `handoff` lane takes it first and the BIMBY does the same.
+ */
+export async function tryHabitPurge(text: string, now: Date): Promise<{ text: string; route: string } | null> {
+  const s = useHabitsBimby.getState()
+  const open = livePurge(s.pendingPurge, now)
+  const reply = !!open?.fromBim && (isPurgeYes(text) || isPurgeNo(text))
+  if (!reply && !readPurge(text)) return null
+  if (s.busy) return { text: "The Habits BIMBY is still working on something. Send it again in a moment. Nothing was deleted.", route: "HANDOFF · Habits BIMBY · purge" }
+  const target = TARGETS.find((t) => t.id === "habits")!
+  const answer = await target.run(text, { llm: false })
+  return {
+    text: reply ? answer.text : `Deleting habits is the Habits BIMBY's job, so I sent it there, as written.\n\n${answer.text}`,
+    route: `HANDOFF · ${target.label} · purge`,
   }
 }

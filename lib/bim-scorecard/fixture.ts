@@ -1,9 +1,8 @@
 /**
- * lib/bim-scorecard/fixture.ts — A small paraphrased sample of the person's real lines, for CI
+ * lib/bim-scorecard/fixture.ts — Invented CI lines in the shape of a labelled set
  *
- * The real labelled lines stay in `data/bim-log-export/real-lines.labelled.jsonl` (gitignored). These 40 keep the
- * shape of real ones (the lanes, the short fast wording, two things in one line) with every name, place and private
- * detail changed. Labels follow the same rules as the real set (`docs/BIM_CHAT_USAGE.md` §8).
+ * Real labelled lines stay in `data/bim-log-export/real-lines.labelled.jsonl` (gitignored). These 40 keep
+ * lane mix and short wording, with invented names and no private detail.
  */
 
 import type { LabelledLine } from "./score"
@@ -20,7 +19,7 @@ export const FIXTURE_LINES: LabelledLine[] = [
   L("track", "taking a shower rn", "Activity block: shower, now"),
   L("track", "home from walk", "end walking block"),
   L("track", "doing: computer work on the app", "Activity: computer work"),
-  L("todo", "need to book the train tickets", "To Do: book the train tickets"),
+  L("todo", "need to book the train tickets", "To do, expense: book the train tickets"),
   L("todo", "take out trash", "To Do: take out trash"),
   L("todo", "to do later call the bank to do later renew passport", "To Do x2"),
   L("todo", "To do: plant the basil", "To Do: plant the basil", 0.95),
@@ -28,7 +27,7 @@ export const FIXTURE_LINES: LabelledLine[] = [
   L("intake", "Intake: toast with butter and black coffee", "intake: toast, coffee", 0.95),
   L("intake", "2nd energy drink of the day", "intake: energy drink"),
   L("mood", "mood: tired", "mood: tired", 0.95),
-  L("mood", "randomly nauseous and lightheaded", "symptom: nausea"),
+  L("mood", "feeling a bit restless this afternoon", "mood: restless"),
   L("shopping", "g oat milk", "grocery: oat milk", 0.95),
   L("shopping", "grocery list: maple syrup", "grocery: maple syrup", 0.99),
   L("shopping", "need more phone chargers", "wants: phone chargers"),
@@ -53,7 +52,7 @@ export const FIXTURE_LINES: LabelledLine[] = [
   L("command", "info", "info", 1),
   L("command", "status", "status", 1),
   L("dream", "woke from a dream about an old school hallway", "dream note", 0.9),
-  // The person's flagged case (`docs/BIM_CHAT_USAGE.md` §5, failure 1), paraphrased: made-up names, no real places.
+  // Invented many-people line for the social checks (names and places are fiction).
   {
     ...L(
       "social",

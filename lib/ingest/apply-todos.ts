@@ -19,6 +19,7 @@ import {
 } from "@/lib/item-utils"
 import { completeTask, saveCompletionReview } from "@/lib/services/completion-service"
 import { localDayKey, periodLabel } from "@/lib/reviews-store"
+import { clearedScheduleFields } from "@/lib/scheduling"
 import { useTaskStore } from "@/lib/task-store"
 import type { Task } from "@/lib/types"
 import { taskStoreMutators } from "./apply-capture"
@@ -100,6 +101,45 @@ export function applyTodoToday(payload: string, now = new Date()): ApplyResult {
     } as ApplyResult,
     now,
   )
+}
+
+/** A Home → To Do item with no day. Still a to-do; not on today. */
+export function applyTodoLater(payload: string, now = new Date()): ApplyResult {
+  const lines = splitLines(payload)
+  if (lines.length === 0) {
+    return {
+      status: "error",
+      kind: "todo-today" as ApplyResult["kind"],
+      reply: "Send to do: call dentist",
+    } as ApplyResult
+  }
+
+  const itemIds: string[] = []
+  const replies: string[] = []
+
+  for (const line of lines) {
+    const task = {
+      ...createScheduledTodoTask({
+        description: line,
+        period: "day",
+        date: now,
+      }),
+      ...clearedScheduleFields(),
+      title: line,
+      hiddenFromTodo: false,
+    }
+    useTaskStore.getState().addTask(task)
+    itemIds.push(task.id)
+    replies.push(`To do: ${line}`)
+  }
+
+  return {
+    status: "ok",
+    kind: "todo-today" as ApplyResult["kind"],
+    reply: replies.join("\n"),
+    summary: `To do (${lines.length})`,
+    itemIds,
+  } as ApplyResult
 }
 
 export function openTodoToday(now = new Date()) {

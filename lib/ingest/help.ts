@@ -20,7 +20,7 @@ Grocery / needed
 • needed: batteries  /  get: then lines  — list "needed" (notes: sent from text)
 • got: milk  /  bought: milk  /  x bread  — check off grocery (got milk also, when that line is open)
 • /quicklists  — numbered lists. A bare number opens one.
-• now laundry | smoked | outfit store  — Now capture. Bare now / status / where is the readout.
+• now laundry | walked | outfit store  — Now capture. Bare now / status / where is the readout.
 • pin  — refresh the pinned grocery card
 Habits (dh: then the keyword)
 • dh: hemisync  — mark that daily habit done
@@ -28,7 +28,7 @@ Habits (dh: then the keyword)
 • habit: exercise 30  /  did: stretch  — by habit name (optional yesterday). Bare did is a log line.
 • A bare keyword is not a habit log
 Events (whole message, or log: / intake:)
-• smoked weed  ·  drank water  ·  ate egg salad  ·  took 2 ibuprofen
+• left home  ·  drank water  ·  ate egg salad  ·  took 2 ibuprofen
 • nfc:vitamin-d  — a saved NFC tag. Settings → NFC tags. nfc:ibuprofen 2 sets the count. Same tag within 20 seconds is ignored.
 • log: left room  ·  log: left room at 3:30 loc: home  ·  log: shower 10m  ·  log: START walk
   A line under the event is the note. The clock stays on the first line.
@@ -107,7 +107,7 @@ Also: habit: exercise 30  |  did: stretch  |  h stretch
 DISCRETE EVENTS  (tracker instants, labeled from text pipeline)
 Editable patterns: Settings → Message ingest → Discrete event triggers.
 Presets:
-• smoked weed
+• left home
 • drank water
 • ate {item}     →  ate egg salad
 • took {item}    →  took 2 ibuprofen

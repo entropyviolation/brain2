@@ -248,7 +248,7 @@ What you can do (families)
 • Grocery — groc / store (dump/add/pin); got: / bought: / x / check off
 • Needed — needed: batteries · get: then lines → list "needed"
 • To-do — to do today:, do: / next action:, read to do today
-• Log — switch: (view, from:, to:) / log categories / log: or log (colon optional; loc: place) / tp: (thought process — log info) / intake: / intake food|drink|drug: / cycle: / st: / switch task: / so: / switch objective: / switch goal: / transit:; saved keywords (log: went outside, log keywords); smoked weed, drank water, ate …, took …
+• Log — switch: (view, from:, to:) / log categories / log: or log (colon optional; loc: place) / tp: (thought process — log info) / intake: / intake food|drink|drug: / cycle: / st: / switch task: / so: / switch objective: / switch goal: / transit:; saved keywords (log: went outside, log keywords); left home, drank water, ate …, took …
   On a log line, a switch line, or a tracking-note clock, no am/pm means military time (12:04 is noon, 1:00 is 1:00am, 1pm is 1:00pm). inbox: text is not parsed this way.
 • Monitor — currently / stopped / switched to
 • Capture / add — inbox:, qa:, add:, idea:, quick add: (-mb / -monkey → Monkey brain; -p / -plain → as written). Plain text with no verb is a log line.
@@ -272,14 +272,33 @@ How to see more (from inside this chat)
 Also: help (short sheet) · ping (is ${BIM_SHORT} awake?) · pair: 123456 (once, from Settings → Message ingest)
 On disk: docs/BIM_COMMANDS.md · docs/MESSAGE_INGEST.md`
 
-/** `info` inside BIM chat: talk first, shortcuts second. Telegram keeps `BIM_MAIN_INFO`. */
-export const BIM_CHAT_INFO = `${BIM_SHORT} chat — just talk.
+/** `info` inside BIM chat: what it does, fixing a turn, chats and their memory, then shortcuts. Telegram keeps `BIM_MAIN_INFO`. */
+export const BIM_CHAT_INFO = `${BIM_SHORT} chat — talk to it like a person, or use shortcuts.
 
-With LLM on, plain sentences work:
-• Tell me a fact: "The last time I saw Marilyn was July 5th" · "Carl comes home nov 18th"
-• Ask: "When did I last shower?" · "how many times did I stretch this week" — answered from your data, nothing is filed
-• Ask me to make something: "make a habit for stretching" · "countdown to when Carl comes home"
-• Anything else is logged as a time-stamped event.
+Talk (LLM on)
+• Tell it something: "The last time I saw Marilyn was July 5th" · "Carl comes home nov 18th" · "Foxtide owes me 600$"
+• Ask about your life: "When did I last shower?" · "how many times did I stretch this week" — answered from your data, with what it read in a fold. Nothing is filed.
+• Ask anything else: "how do I convert Celsius to Fahrenheit?" — answered plainly, or from the web.
+• When it does not know, it asks you. Your answer is kept, and the same question is answered from it next time.
+• Make something: "make a habit for stretching" · "countdown to when Carl comes home" · "help me plan the rest of my day"
+• Keep it in mind: "don't forget to cancel instacart" (today's To Do) · "remind me if I'm about to order food" · "remember that the gate code is …"
+• Hand off to a BIMBY: "tell habits bimby I stretched and drank water" · "send this to tracking bimby: …"
+• Chat with it. It may put catches under its reply (a note, an idea, a to-do). Nothing is filed until you press Accept. Say "just talk" to stop catches in this chat; "start filing" brings them back.
+• A line that is none of these is logged as a time-stamped event.
+
+Fix a turn
+• "undo" · "scrap that" · "never mind" — takes back the last thing filed in this chat.
+• "no" or "wrong" — says what it filed and offers: undo, it was a question, leave it.
+• ↻ retry on a reply that failed sends your line again.
+• Right-click a line: Reply to (your next line answers that one) · Copy · Make secret · Delete (that line leaves the chat; what it filed stays).
+
+Chats
+• ＋ new starts a fresh chat. chats lists every chat, newest first. Each is named for you after the first reply; rename (or double-click the name) to name it yourself. ✕ deletes one.
+• Each chat has its own memory: its last turns, the question it is waiting on, what undo will take back, and who "she" or "what about Carl?" means. A line in one chat never answers another chat's question.
+• Your data is shared. Every chat reads and files to the same lists, logs and people.
+• Switching chats never stops a reply. It lands in the chat it came from. Replies run one at a time, in the order sent.
+• clear empties this chat and its memory. Your filed data stays.
+• Chats live on this device, up to 30. The one touched longest ago drops first.
 
 Shortcuts skip the model. They are instant, exact, and work offline (Telegram understands only these):
 • tp: thought — a guiding strand of this moment
@@ -287,10 +306,10 @@ Shortcuts skip the model. They are instant, exact, and work offline (Telegram un
 • took / ate / drank … — intake · o · up · back — one-word logs
 • A link first — Inbox → Links
 • The camera key attaches a photo. Words you send become its name; with none, it keeps the file’s name. inbox: …, outfit: …, journal: … choose a place. A blank photo goes to Inbox.
-• groc · gm · today menu · undo
+• groc · gm · today menu
 
-The LLM key turns the model off: shortcuts only.
-More: all commands · {prefix} info (groc info, log info, add info) · help`
+The LLM switch turns the model off: shortcuts only.
+More: all commands · groc info · log info · add info (any family + info) · help`
 
 const INFO_BY_FAMILY: Record<string, string> = {
   grocery: `${BIM_SHORT} · Grocery
@@ -393,7 +412,7 @@ How to use it
   First line is the title; a line under it is the note. Same clocks as a log line.
 • nfc:vitamin-d  — NFC tag saved in Settings → NFC tags. \`nfc:ibuprofen 2\` sets that scan’s quantity. Writes the tag’s tracking instant and, when bound, today’s daily habit. A door tag alternates left and back. The same tag within 20 seconds is ignored.
 • Presets (Settings → Discrete event triggers):
-  smoked weed · drank water · ate {item} · took {item}
+  left home · drank water · ate {item} · took {item}
 
 Bare "o" is logged as the title "o", like any text with no verb.
 
@@ -518,7 +537,7 @@ How to use it
 • sleep: 11:30-7:00  ·  slept:
 • start: write paper  ·  stop  ·  /stop  ·  pause
 • where  ·  status  ·  now  ·  working now  — readout when that is the whole message
-• now putting laundry away | smoked | outfit store  ·  /now  — Now capture (doing | just did | about to)
+• now putting laundry away | walked | outfit store  ·  /now  — Now capture (doing | just did | about to)
 
 Send "track commands" for the glossary.`,
 

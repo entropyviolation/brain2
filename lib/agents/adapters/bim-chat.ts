@@ -11,7 +11,7 @@ import type { Blueprint, NamedPipeline, PipelineStage } from "../blueprint"
 
 export const BIM_CHAT_AGENT_ID = "bim-chat"
 /** Bump when the lane order or a guard changes, so kept Traces say which table they ran under. */
-export const BIM_CHAT_REV = "1"
+export const BIM_CHAT_REV = "2"
 
 const label = (id: string) => id.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase())
 

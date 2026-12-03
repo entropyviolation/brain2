@@ -89,7 +89,9 @@ describe("CHAT_LANES", () => {
     expect(CHAT_LANES.map((l) => l.id)).toEqual([
       "hello",
       "rename",
+      "quick-keys",
       "handoff",
+      "habit-purge",
       "graph-tell",
       "commands",
       "list-actions",
@@ -111,6 +113,7 @@ describe("CHAT_LANES", () => {
       "list-show",
       "item-show",
       "kitchen",
+      "list-build",
       "list-add",
       "flight-file",
       "room",
@@ -140,6 +143,7 @@ describe("CHAT_LANES", () => {
       "report",
       "resistance-outcome",
       "resistance",
+      "yield",
       "grammar",
       "ladder",
     ])

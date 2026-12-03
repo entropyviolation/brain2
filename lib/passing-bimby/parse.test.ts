@@ -82,4 +82,8 @@ describe("what was not done (2026-12-01)", () => {
     expect(readPassing("been doing that for 2 hours", NOW).filter((n) => n.kind === "activity")).toEqual([])
     expect(readPassing("ive been working on brain2 for a few hrs already", NOW)[0]?.what).toBe("working on brain2")
   })
+
+  it("does not turn a countdown, or what someone else believes, into today's activity", () => {
+    expect(readPassing("about an hour out from the reset I'm using as an excuse even though Ada has believed I've been working on her paperwork for forever", NOW).filter((n) => n.kind === "activity")).toEqual([])
+  })
 })

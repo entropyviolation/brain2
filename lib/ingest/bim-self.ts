@@ -88,7 +88,7 @@ const TOPICS: Topic[] = [
   {
     id: "habits",
     words: /\bhabits?\b/i,
-    say: () => "Yes. “Did skincare, stretched, drank water” goes to the Habits BIMBY, which proposes the cells. “X so counts as skincare” checks the habit for today with X as the note.",
+    say: () => "Yes. “Did skincare, stretched, drank water” goes to the Habits BIMBY, which proposes the cells. “X so counts as skincare” checks the habit for today with X as the note. “Delete all existing habits” (or “all built-in habits”, “all habits I have never completed”) goes there too: it lists them, asks “are you sure?”, and only a yes deletes.",
   },
   {
     id: "money",
@@ -142,7 +142,7 @@ const TOPICS: Topic[] = [
     id: "data",
     words: /\b(?:my (?:data|notes|logs|history|vault|stuff)|about me|remember(?: things)?|what i (?:did|said|ate))\b/i,
     say: (llm) =>
-      `Yes. Ask about your own data (“when did I last see Marilyn?”, “how often was I nauseous this month?”) and I read your logs, notes, tasks and habits and answer with the rows in the fold.${llm ? "" : " With LLM off, code looks for the rows that name the question's words."}`,
+      `Yes. Ask about your own data (“when did I last see Marilyn?”, “how often did I walk this month?”) and I read your logs, notes, tasks and habits and answer with the rows in the fold.${llm ? "" : " With LLM off, code looks for the rows that name the question's words."}`,
   },
 ]
 
@@ -163,9 +163,13 @@ const OVERVIEW = [
 // "hey bim, so can you …" → "can you …"
 const LEAD = /^(?:(?:hey|hi|ok(?:ay)?|so|also|and|but|wait|quick question|question)\b[\s,:-]*)*(?:bim\b[\s,:-]*)?/i
 
-/** "what can you do?", "how do you work?", "what are your features?": the overview. */
+/** "what can you do?", "how do you work?", "what are your features?": the overview, unless a topic follows. */
 const ASKS_ALL =
   /^(?:what (?:(?:all|else|exactly) )?(?:can|could) (?:you|bim|u) (?:do|help (?:me )?with)|what (?:are|r) (?:you|u) (?:able|capable) (?:to do|of)|what (?:do|does) (?:you|bim|u) do|how do (?:you|u) work|what (?:are|r) your (?:capabilities|features|skills|abilities)|what can i (?:ask|tell|say to) (?:you|bim|u))\b/i
+
+/** "how do you handle flights?", "how do you deal with money?" — always about BIM, topic in the rest. */
+const ASKS_HOW =
+  /^(?:how do (?:you|u|bim) (?:handle|use|treat|deal with))\b/i
 
 /** "can you …", "are you able to …", "do you know how to …", "is BIM able to …". */
 const OPENER =
@@ -182,20 +186,35 @@ const BROAD = new Set(["general", "tracking"])
 
 export type SelfAsk = { kind: "all" } | { kind: "can"; topics: Topic[] }
 
+function namedTopics(rest: string): Topic[] {
+  return TOPICS.filter((topic) => topic.words.test(rest))
+}
+
+function fromRest(rest: string): SelfAsk {
+  const topics = namedTopics(rest)
+  return topics.length ? { kind: "can", topics } : { kind: "all" }
+}
+
 /** Whether a line asks what BIM can do, and about which topics. Null when it is anything else. */
 export function readSelfQuestion(text: string): SelfAsk | null {
   const t = text.trim().replace(LEAD, "").replace(/\s+/g, " ")
   if (t.length < 4 || t.length > 200 || t.includes("\n")) return null
-  if (ASKS_ALL.test(t) && (t.split(" ").length <= 9 || /\?\s*$/.test(t))) return { kind: "all" }
+  const all = ASKS_ALL.exec(t)
+  if (all && (t.split(" ").length <= 9 || /\?\s*$/.test(t) || namedTopics(t.slice(all[0].length)).length)) {
+    return fromRest(t.slice(all[0].length).trim().replace(/[?.!\s]+$/, ""))
+  }
+  const how = ASKS_HOW.exec(t)
+  if (how) return fromRest(t.slice(how[0].length).trim().replace(/[?.!\s]+$/, ""))
   const m = OPENER.exec(t)
   if (!m) return null
   const rest = t.slice(m[0].length).trim().replace(/[?.!\s]+$/, "")
-  if (REQUEST.test(rest)) return null
-  const topics = TOPICS.filter((topic) => topic.words.test(rest))
+  const topics = namedTopics(rest)
+  const aboutKind = topics.length > 0 && /\babout\b/i.test(rest)
+  if (REQUEST.test(rest) && !aboutKind) return null
   const generic = GENERIC.test(rest) || /\bdo you have (?:web|internet) access\b/i.test(t)
   // A short "can you search the web?" is about BIM; "can you search the web for laundromats near me" is a request.
   const short = rest.split(" ").length <= 5 && !/\b(?:for|about|near|at|on|by|in)\b/i.test(rest)
-  if (generic || (short && topics.length)) return { kind: "can", topics }
+  if (generic || (short && topics.length) || aboutKind) return { kind: "can", topics }
   return null
 }
 

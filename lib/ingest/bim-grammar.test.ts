@@ -71,7 +71,7 @@ describe("day-stream grammar", () => {
 
   it("splits parts and keeps a part it cannot read as a log line", () => {
     expect(kinds("done with shower now time to get dressed")).toEqual(["stop:shower", "rest:time to get dressed"])
-    expect(kinds("hitting the vape. took an ibuprofen earlier too")).toEqual(["intake:the vape", "intake:an ibuprofen earlier too"])
+    expect(kinds("hmm not sure. took an ibuprofen earlier too")).toEqual(["rest:hmm not sure", "intake:an ibuprofen earlier too"])
   })
 
   it("leaves questions, list headers, pastes and plain notes to the other lanes", () => {

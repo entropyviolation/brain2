@@ -8,7 +8,8 @@
  *   - **A to-do the line made.** "need to find another usb-c to usb-c" was filed as "To do today: find another usb-c
  *     to usb-c". A reply to either line, "found one, headphones charging now", ticks that to-do off now and keeps
  *     your words on it as a dated note. "never mind, don't need it" takes it off To Do (not deleted) with the note.
- *     Done or dropped is read in code; with LLM on, an unsure read asks the small model once.
+ *     "doesn't need to be today, attach $99/year, add to expenses" keeps it a to-do, unschedules today, sets the
+ *     price, and puts it on that list. Done or dropped is read in code; with LLM on, an unsure read asks the small model once.
  *   - **Anything else** goes through the chat as usual, with the quoted line as what it answers (`lastBim`).
  *
  * The quoted line and the line it pairs with (your line's reply, or the line BIM's reply answered) are both read,
@@ -21,6 +22,7 @@ import { localDayKey } from "@/lib/reviews-store"
 import { useTaskStore } from "@/lib/task-store"
 import type { Task } from "@/lib/types"
 import { finishTodo } from "./apply-todos"
+import { applyTodoAmend, readTodoAmend } from "./todo-amend"
 
 export interface LineRef {
   id: string
@@ -71,11 +73,11 @@ export function readResolution(reply: string): Resolution | null {
   return null
 }
 
-/** To-do names a reply line shows ("To do today: X", "On Next Actions: X", "Next actions · General: X"). */
+/** To-do names a reply line shows ("To do today: X", "To do: X", "On Next Actions: X", "Next actions · General: X"). */
 export function todoNamesIn(text: string): string[] {
   const out: string[] = []
   for (const raw of text.split("\n")) {
-    const m = /^(?:To do today|Next actions · [^:]+|On [^:]{1,40}):\s*(.+?)\.?$/i.exec(raw.trim())
+    const m = /^(?:To do today|To do|Next actions · [^:]+|On [^:]{1,40}):\s*(.+?)\.?$/i.exec(raw.trim())
     if (m?.[1]) out.push(m[1].trim())
   }
   return out
@@ -136,6 +138,11 @@ export async function replyToLine(text: string, ref: LineRef & { pair?: string }
   const task = findTodo([ref.text, ref.pair ?? ""].filter(Boolean), now)
   if (!task) return null
   const name = itemTitleOrUntitled(task)
+  const amend = readTodoAmend(text)
+  if (amend) {
+    const out = applyTodoAmend(task, amend, text, now)
+    return { text: out.lines.join("\n"), route: "REPLY · to-do amended · code", taskId: task.id }
+  }
   let how: Resolution | null = readResolution(text)
   let by = "code"
   if (!how && gate && !NOT_DONE.test(text)) {

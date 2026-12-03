@@ -24,8 +24,22 @@ describe("Self BIMBY: questions about what BIM can do", () => {
     ["do you have access to the internet?", "web"],
     ["can you track habits?", "habits"],
     ["could you ever do things like plan my day", "plan"],
+    ["what can you do with flight info?", "flights"],
+    ["what can you do with my texts?", "texts"],
+    ["what do you do with money?", "money"],
+    ["how do you handle habits?", "habits"],
+    ["how do you deal with location?", "location"],
+    ["what can I ask you about people?", "people"],
+    ["can you tell me about flights?", "flights"],
   ])("%s → %s", (line, topic) => {
     expect(answerSelf(line, { llm: true })?.route).toBe(`SELF · ${topic} · code`)
+  })
+
+  it("answers the flights sheet, not the overview, for a topic after “what can you do”", () => {
+    const said = answerSelf("what can you do with flight info?", { llm: true })
+    expect(said?.text).toMatch(/booking confirmation/i)
+    expect(said?.text).toMatch(/when am I flying to New York/i)
+    expect(said?.text).not.toMatch(/^Here is what I do:/)
   })
 
   it.each([
@@ -37,7 +51,7 @@ describe("Self BIMBY: questions about what BIM can do", () => {
     'can you pull up the item card for Brain2? the concept of brain2? Brain2 a "computer project" among many other things',
     "can you pull up the item card for Brain2?",
     "what is the boiling point of nitrogen?",
-    "when did I last feel nauseous?",
+    "when did I last feel restless?",
     "what are you doing",
   ])("leaves a request or a question about the world alone: %s", (line) => {
     expect(readSelfQuestion(line)).toBeNull()

@@ -1,6 +1,6 @@
 # `lib/list-actions-bimby/` — List Actions BIMBY
 
-_Last mapped: 2026-12-01_
+_Last mapped: 2026-12-02_
 
 Keeps buttons on a list for its selected items, made in plain words in BIM chat. Lane `list-actions`, right after `commands` and before `song`, `recap-reply` and every list lane. Code only, works with LLM off.
 
@@ -8,9 +8,9 @@ The BIM chat list card (`components/Bim/list-card.tsx`) shows them under the row
 
 ## What you can say
 
-Only a line that says "button" or "buttons" comes here. The list is the one named, or "this list" for the card BIM showed in its last three replies (30 minutes).
+Only a line that says "button" or "buttons" comes here. The list is the one named, or "this list" for the card BIM showed in its last three replies (30 minutes). "That to do list" / "the to do list" / a period To Do card is the standing daily To Do (`na-smart-daily`), so a button put there is on every day's To Do, not only today's dated list.
 
-- **Add.** "add a mark as owned button to books i want to own", "give this list an add to christmas list button", "add a button called "Got it" to books i want to own that moves them to books i own", "add done and tag gift buttons to this list" (one button each), "add a button to this list that marks done and tags gift" (one button, two effects). A name you quote wins. The same name again replaces that button.
+- **Add.** "add a mark as owned button to books i want to own", "give this list an add to christmas list button", "add a button called "Got it" to books i want to own that moves them to books i own", "add a button to that to do list 'push' that pushes that to do item to tomorrow", "add done and tag gift buttons to this list" (one button each), "add a button to this list that marks done and tags gift" (one button, two effects). A name you quote wins. The same name again replaces that button.
 - **Season.** "until christmas", "through dec 31", "for 2 weeks", "for the holidays", "seasonal" or "temporary" (through Christmas for a holiday button, else 30 days). A button that adds to a Christmas or holiday list, made October to December, ends after Dec 25 on its own; the reply says so. "make the christmas button permanent" keeps it. "keep the christmas button until jan 6" moves the day.
 - **Rename.** "rename the owned button to Got it".
 - **Remove.** "remove the christmas button", "delete all buttons from this list", "remove the old buttons" (only the ones whose last day has passed). With no list named and no list just shown, every list's buttons are searched. When more than one fits, BIM offers a key for each.
@@ -22,7 +22,7 @@ A line that says "button" but is not about a list ("need a new button for my coa
 
 ## What a button does
 
-Effects, in order, on each selected item (`SelectionEffect` in `lib/types.ts`): complete, reopen, add to a list, leave this list, take off another list, set a field, add a tag.
+Effects, in order, on each selected item (`SelectionEffect` in `lib/types.ts`): complete, reopen, add to a list, leave this list, take off another list, set a field, add a tag, push one To Do period (tomorrow / next week / next month — the same patch as Home → To Do).
 
 A state word ("mark as owned", "read", "watched") is read against your own data (`infer.ts`):
 

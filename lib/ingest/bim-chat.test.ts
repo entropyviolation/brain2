@@ -3,7 +3,9 @@ import { HOME_ASK, resetWebAsk, useHomeStore } from "@/lib/bim-flow/web-ask"
 import { resetAllStores } from "@/tests/test-utils"
 import { useIngestStore } from "./ingest-store"
 import { getTrace } from "@/lib/agents/trace-store"
-import { BIM_CHAT_ID, bimChoices, convoEntries, convoLabel, convoTitlesSettled, openAskBack, sendToBim, setConvoTitler, useBimChatStore, useBimFactsStore } from "./bim-chat"
+import { BIM_CHAT_ID, bimChoices, convoEntries, convoLabel, convoTitlesSettled, openAskBack, searchConvos, sendToBim, setConvoTitler, useBimChatStore, useBimFactsStore } from "./bim-chat"
+import { useLineReply } from "./line-reply"
+import { useBimChatSyncStore } from "@/lib/bim-chat-sync/store"
 import { BIM_PING } from "./bim"
 import type { ApplyResult } from "./types"
 import { useEventStore } from "@/lib/event-store"
@@ -146,6 +148,24 @@ describe("BIM Chat", () => {
     expect(want().selectionActions?.map((a) => a.label)).toEqual(["Got it"])
   })
 
+  it("a push button on that to do list lives on every day's To Do", async () => {
+    useTaskStore.setState({
+      lists: [{ id: "na-smart-daily", name: "To Do - Dec 2, 2026" }] as never,
+      tasks: [{ id: "cds", title: "FINISH CDS", description: "FINISH CDS", scheduledDate: new Date(2026, 11, 2), completed: false, createdAt: new Date() }] as never,
+    })
+    useBimChatStore.setState({ lines: [], past: [], openId: `convo-${Math.random()}`, openStartedAt: "", openMeta: { title: "" }, busy: false, queued: 0 } as never)
+    await useBimChatStore.getState().send("to do list for today")
+    await useBimChatStore.getState().send("Add a button to that to do list 'push' that pushes that to do item to tomorrow. This button should be on the to do list for every day going forward too.")
+    const line = useBimChatStore.getState().lines.filter((l) => l.who === "bim").at(-1)!
+    expect(line.route).toBe("LIST · buttons · code")
+    expect(line.text).not.toMatch(/could not find a list/i)
+    expect(useTaskStore.getState().lists.find((l) => l.id === "na-smart-daily")?.selectionActions?.[0]).toMatchObject({
+      label: "Push",
+      effects: [{ kind: "push-period", period: "day" }],
+    })
+    expect(line.listShow?.period?.kind).toBe("day")
+  })
+
   it("answers through the bot executor without Telegram pairing", async () => {
     useIngestStore.setState({ enabled: false, allowedChats: [] } as never)
     const line = await sendToBim("ping")
@@ -219,7 +239,7 @@ describe("BIM Chat", () => {
     expect(lines.some((l) => l.waiting)).toBe(false)
     expect(lines[1]!.text).toBe(BIM_PING)
     expect(lines[1]!.replyTo).toBe(lines[0]!.id)
-    expect(lines[3]!.text).toContain("just talk")
+    expect(lines[3]!.text).toContain("Shortcuts skip the model")
     expect(lines[3]!.replyTo).toBe(lines[2]!.id)
     expect(useBimChatStore.getState()).toMatchObject({ busy: false, queued: 0 })
   })
@@ -384,6 +404,30 @@ describe("BIM Chat: several conversations", () => {
     expect(convoLabel(s.openMeta)).toBe("New chat")
   })
 
+  it("dropLine removes that one line, and a line still thinking stays", () => {
+    const lines = [
+      { id: "a", at: "2026-12-02T10:00:00.000Z", who: "you" as const, text: "status" },
+      { id: "b", at: "2026-12-02T10:00:01.000Z", who: "bim" as const, text: "ok" },
+      { id: "w", at: "2026-12-02T10:00:02.000Z", who: "bim" as const, text: "…", waiting: true },
+    ]
+    useBimChatStore.setState({ lines })
+    const id = useBimChatStore.getState().openId
+    useLineReply.getState().set({ id: "a", who: "you", text: "status" })
+    useBimChatStore.getState().dropLine("a")
+    expect(useBimChatStore.getState().lines.map((l) => l.id)).toEqual(["b", "w"])
+    expect(useBimChatSyncStore.getState().gone.lines[id]).toEqual(["a"])
+    expect(useLineReply.getState().target).toBeNull()
+    useBimChatStore.getState().dropLine("w")
+    expect(useBimChatStore.getState().lines.map((l) => l.id)).toEqual(["b", "w"])
+    // The last line of a past chat: the chat goes with it.
+    useBimChatStore.setState({
+      past: [{ id: "old", title: "status", titleBy: "line", startedAt: "2026-12-02T09:00:00.000Z", lines: [{ id: "c", at: "2026-12-02T09:00:00.000Z", who: "you", text: "status" }] }],
+    })
+    useBimChatStore.getState().dropLine("c")
+    expect(useBimChatStore.getState().past).toEqual([])
+    expect(useBimChatSyncStore.getState().gone.lines.old).toEqual(["c"])
+  })
+
   it("a reply for a deleted chat is dropped, not put in another chat", async () => {
     const sent = useBimChatStore.getState().send("ping")
     const firstId = useBimChatStore.getState().openId
@@ -394,6 +438,33 @@ describe("BIM Chat: several conversations", () => {
     expect(s.lines).toEqual([])
     expect(s.past).toEqual([])
   })
+
+  it("archive hides a chat from the list; search finds it, and opening it brings it back", async () => {
+    await useBimChatStore.getState().send("ping")
+    const id = useBimChatStore.getState().openId
+    useBimChatStore.getState().archiveConvo(id)
+    const hidden = useBimChatStore.getState()
+    expect(hidden.openId).not.toBe(id)
+    expect(hidden.past.find((c) => c.id === id)?.archived).toBe(true)
+    expect(convoEntries(hidden).some((c) => c.id === id)).toBe(false)
+    expect(searchConvos(hidden, "ping").map((c) => c.id)).toContain(id)
+    // A secret span is not a search hit.
+    useBimChatStore.setState((s) => ({ past: s.past.map((c) => (c.id === id ? { ...c, lines: [...c.lines, { id: "sec", at: c.lines[0]!.at, who: "you" as const, text: "the \\secret gate code\\secret is filed" }] } : c)) }))
+    expect(searchConvos(useBimChatStore.getState(), "gate").some((c) => c.id === id)).toBe(false)
+    useBimChatStore.getState().openConvo(id)
+    expect(useBimChatStore.getState().openId).toBe(id)
+    expect(useBimChatStore.getState().past.find((c) => c.id === id)).toBeUndefined()
+    expect(convoEntries(useBimChatStore.getState()).some((c) => c.id === id)).toBe(true)
+  })
+
+  it("delete drops the chat from search and keeps a copy for the hub", async () => {
+    await useBimChatStore.getState().send("ping")
+    const id = useBimChatStore.getState().openId
+    useBimChatStore.getState().dropConvo(id)
+    expect(searchConvos(useBimChatStore.getState(), "ping").some((c) => c.id === id)).toBe(false)
+    const kept = useBimChatSyncStore.getState().gone.kept.find((c) => c.id === id)
+    expect(kept?.lines.some((l) => l.text === "ping")).toBe(true)
+  })
 })
 
 describe("day-stream grammar lane", () => {
@@ -403,9 +474,9 @@ describe("day-stream grammar lane", () => {
   })
 
   it("files a to do, an intake and a want in code, through the executor's own commands", async () => {
-    const todo = await sendToBim("need to book the train tickets", new Date(), { llm: false })
+    const todo = await sendToBim("need to call the bank", new Date(), { llm: false })
     expect(todo.route).toMatch(/^GRAMMAR · todo/)
-    expect(useTaskStore.getState().tasks.some((t) => t.title === "book the train tickets")).toBe(true)
+    expect(useTaskStore.getState().tasks.some((t) => t.title === "call the bank")).toBe(true)
     const intake = await sendToBim("took another pill btw", new Date(), { llm: false })
     expect(intake.route).toMatch(/^GRAMMAR · intake/)
     expect(useIngestStore.getState().events[0]!.kind).toBe("intake")
@@ -468,7 +539,7 @@ describe("ladder guards", () => {
 
   it("answers info differently in BIM chat than on Telegram", async () => {
     const chat = await sendToBim("info")
-    expect(chat.text).toContain("just talk")
+    expect(chat.text).toContain("Each chat has its own memory")
     expect(chat.text).toContain("Shortcuts skip the model")
   })
 })

@@ -172,9 +172,9 @@ describe("log intake switch transit", () => {
   })
 
   it("parses intake as a point and does not invent a duration", () => {
-    const dab = parseIntakePayload("1 dab dab pen", SENT)
-    expect(dab).toMatchObject({ shape: "point", title: "1 dab dab pen" })
-    if (dab) expect(dab.at.getTime()).toBe(SENT.getTime())
+    const sip = parseIntakePayload("1 sip tea", SENT)
+    expect(sip).toMatchObject({ shape: "point", title: "1 sip tea" })
+    if (sip) expect(sip.at.getTime()).toBe(SENT.getTime())
     const dinner = parseIntakePayload("a delicious dinner from anime i got chicken so good", SENT)
     expect(dinner?.title).toMatch(/delicious dinner/)
     expect(dinner?.shape).toBe("point")
@@ -215,11 +215,11 @@ describe("log intake switch transit", () => {
     expect(shower?.startMin).toBe(7 * 60 + 30)
     expect(shower?.endMin).toBe(7 * 60 + 45)
 
-    const intake = ingestIncoming(sim("intake: 1 dab dab pen"), PROCESSED)
+    const intake = ingestIncoming(sim("intake: 1 sip tea"), PROCESSED)
     expect(intake.status).toBe("ok")
-    const dab = useTimeTrackingStore.getState().entries.find((row) => row.title === "1 dab dab pen")
-    expect(dab?.kind).toBe("instant")
-    expect(dab?.startMin).toBe(15 * 60)
+    const sip = useTimeTrackingStore.getState().entries.find((row) => row.title === "1 sip tea")
+    expect(sip?.kind).toBe("instant")
+    expect(sip?.startMin).toBe(15 * 60)
 
     ingestIncoming(sim("log: START walk 3:00"), PROCESSED)
     const ended = ingestIncoming(sim("log: END walk 5:00"), PROCESSED)
@@ -560,20 +560,20 @@ describe("log intake switch transit", () => {
     ingestIncoming(sim("ate egg salad"), PROCESSED)
     ingestIncoming(sim("drank water"), PROCESSED)
     ingestIncoming(sim("took tablet"), PROCESSED)
-    ingestIncoming(sim("smoked weed"), PROCESSED)
+    ingestIncoming(sim("left home"), PROCESSED)
     const rows = useTimeTrackingStore.getState().entries
     const ate = rows.find((row) => row.title === "ate egg salad")
     const drank = rows.find((row) => row.title === "drank water")
     const took = rows.find((row) => row.title === "took tablet")
-    const smoked = rows.find((row) => row.title === "smoked weed")
+    const left = rows.find((row) => row.title === "left home")
     expect(ate).toMatchObject({ intakeClass: "food", eventKind: "intake.food" })
     expect(drank).toMatchObject({ intakeClass: "drink", eventKind: "intake.drink" })
     expect(took).toMatchObject({ intakeClass: "drug", eventKind: "intake.drug" })
     expect(penName(ate?.penId)).toBe("Text log")
     expect(penName(drank?.penId)).toBe("Text log")
     expect(penName(took?.penId)).toBe("Text log")
-    expect(smoked?.intakeClass).toBeUndefined()
-    expect(penName(smoked?.penId)).toBe("Text log")
+    expect(left?.intakeClass).toBeUndefined()
+    expect(penName(left?.penId)).toBe("Text log")
   })
 
   it("sets and clears a cycle flag on the send date", () => {

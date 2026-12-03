@@ -460,7 +460,7 @@ function fileKeptRecipe(ask: Extract<KitchenAsk, { kind: "keep-recipe" }>, deps:
   }
   const had = (deps.recipes?.() ?? []).find((r) => r.id && sameName(r.name, name))
   const label = `BIM: recipe ${name.slice(0, 60)}`
-  let saved: { id: string; name: string } | null = null
+  let saved = null as { id: string; name: string } | null
   runAsAction(label, () => {
     saved = deps.saveRecipe!({ ...(had?.id ? { id: had.id } : {}), name, roughText: ask.body, servings: 1 })
   })

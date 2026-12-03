@@ -348,7 +348,7 @@ describe("ingestIncoming", () => {
   it("files “just took a shower” as what they did, not a pick among pens that say just", () => {
     const store = useTimeTrackingStore.getState()
     for (const name of [
-      "just sitting and contemplating smoking weed",
+      "just sitting and contemplating a long walk",
       "cleaned 3 min just then yayy should i just knock out 15 min cleaning?",
       "im actually going i didnt go before just danced around and watched my own instagram story",
       "looking up what i need to buy for always on recorder so i can just get it",
@@ -784,9 +784,9 @@ describe("ingestIncoming", () => {
     const pages = ingestIncoming(sim("dh: read 30 pages"), NOW)
     expect(pages.status).toBe("ok")
     expect(pages.kind).toBe("habit-trigger")
-    const smoked = ingestIncoming(sim("smoked weed"), NOW)
-    expect(smoked.status).toBe("ok")
-    expect(smoked.kind).toBe("event-trigger")
+    const left = ingestIncoming(sim("left home"), NOW)
+    expect(left.status).toBe("ok")
+    expect(left.kind).toBe("event-trigger")
     const logged = ingestIncoming(sim("log: drink water"), NOW)
     expect(logged.status).toBe("ok")
     expect(logged.kind).toBe("event-log")

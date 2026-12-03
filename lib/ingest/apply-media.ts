@@ -302,7 +302,7 @@ const ANSWER_WITH_NOTE = /^(journal|outfit|photo|inbox|save|inspo)\s*[:：]\s*([
 
 /**
  * An answer to the photo question, with optional words. The colon is required
- * for the note form so `log: smoked` and other ordinary texts are never read as
+ * for the note form so `log: walked` and other ordinary texts are never read as
  * an answer; `photo:` files a log photo.
  */
 export function mediaAnswer(text: string): { mode: "journal" | "outfit" | "log" | "inbox" | "skip"; note: string } | null {

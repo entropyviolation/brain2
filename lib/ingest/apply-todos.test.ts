@@ -8,7 +8,7 @@ import { useTaskStore } from "@/lib/task-store"
 import { isEstimated } from "@/lib/estimated-values"
 import { deliverIngestReply } from "./deliver-reply"
 import { useIngestStore } from "./ingest-store"
-import { applyDoNext, applyReadTodoToday, applyTodoPinReply, applyTodoToday } from "./apply-todos"
+import { applyDoNext, applyReadTodoToday, applyTodoLater, applyTodoPinReply, applyTodoToday } from "./apply-todos"
 
 const NOW = new Date(2026, 8, 21, 18, 48, 0)
 
@@ -45,6 +45,19 @@ describe("applyDoNext", () => {
     const naFolder = folders.find((f) => f.name === "Next Actions")
     expect(naFolder).toBeTruthy()
     expect(naFolder!.listIds).toContain(general!.id)
+  })
+})
+
+describe("applyTodoLater", () => {
+  it("is a to-do item, not scheduled today", () => {
+    const result = applyTodoLater("book the train tickets", NOW)
+    expect(result.status).toBe("ok")
+    expect(result.reply).toContain("To do: book the train tickets")
+    const task = useTaskStore.getState().tasks[0]!
+    expect(task.type).toBe("task")
+    expect(task.hiddenFromTodo).toBe(false)
+    expect(task.scheduledDate).toBeUndefined()
+    expect(taskScheduledOnDay(task, NOW)).toBe(false)
   })
 })
 

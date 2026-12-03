@@ -17,6 +17,7 @@ import { useBimLlmMode } from "@/lib/ingest/bim-switchboard"
 import { useReplyTarget } from "@/lib/report-bimby/reply-target"
 import { useLineReply } from "@/lib/ingest/line-reply"
 import { chatPhotoFromFile } from "@/lib/ingest/chat-photo"
+import { isLearnPaste, liveLookup, useLookup } from "@/lib/learn-bimby/lookup"
 import type { IncomingAttachment } from "@/lib/ingest/types"
 
 /**
@@ -56,6 +57,9 @@ export function useBimChat() {
   useEffect(() => {
     if (replyTarget) setLineTarget(null)
   }, [replyTarget, setLineTarget])
+  // The Google key on a line arms a lookup: the next long line you send is what you learned (`lib/learn-bimby/`).
+  const lookup = liveLookup(useLookup((s) => s.target))
+  const setLookup = useLookup((s) => s.set)
 
   // The unsent line is kept on every keystroke and comes back after a closed
   // screen or a reload. Only a send clears it. Stable, so the memoized log does not repaint per keystroke.
@@ -141,7 +145,10 @@ export function useBimChat() {
     // Your own send always follows: a card key (Add, Continue) sends too. A send adds your line and BIM's reply
     // slot at once, so the last line is never yours by the time the pin effect runs.
     pinned.current = true
-    void send(text, attached, own && replyTarget ? replyTarget : undefined, own && lineTarget ? lineTarget : undefined)
+    // A short line ("thanks", a command) leaves the lookup armed for the paste that follows.
+    const learned = own && lookup && !replyTarget && !lineTarget && !attached.length && isLearnPaste(text) ? lookup : undefined
+    void send(text, attached, own && replyTarget ? replyTarget : undefined, own && lineTarget ? lineTarget : undefined, learned ? { query: learned.query } : undefined)
+    if (learned) setLookup(null)
     if (own) {
       setDraft("")
       setPhotos([])
@@ -158,7 +165,7 @@ export function useBimChat() {
     }
   }
 
-  return { lines, busy, draft, setDraft, submit, onKeyDown, clear, checkIn, logRef, llm, setLlm, photos, addPhotos, removePhoto, photoError, replyTarget, clearReplyTarget: () => setReplyTarget(null), lineTarget, replyToLine: setLineTarget }
+  return { lines, busy, draft, setDraft, submit, onKeyDown, clear, checkIn, logRef, llm, setLlm, photos, addPhotos, removePhoto, photoError, replyTarget, clearReplyTarget: () => setReplyTarget(null), lineTarget, replyToLine: setLineTarget, lookup, clearLookup: () => setLookup(null) }
 }
 
 /** Last BIM line, when it still carries tap answers. */
@@ -167,7 +174,8 @@ export function openChoices(lines: ReturnType<typeof useBimChatStore.getState>["
   return last?.who === "bim" && last.choices?.length ? last.choices : []
 }
 
-export const BIM_QUICK = ["info", "today", "status", "inbox", "habits", "undo"] as const
+/** The built-in quick keys. The keys drawn are `useQuickKeys()` (`lib/bim-quick-keys.ts`): these, less any removed, plus yours. */
+export { BUILT_IN_QUICK as BIM_QUICK } from "@/lib/bim-quick-keys"
 
 /**
  * A brand-new chat (no lines, no past conversations) that has never run setup opens with BIM's welcome and the first

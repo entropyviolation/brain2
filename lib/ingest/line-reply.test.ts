@@ -6,6 +6,7 @@ import { resetAllStores } from "@/tests/test-utils"
 import { useTaskStore } from "@/lib/task-store"
 import { applyTodoToday } from "./apply-todos"
 import { readResolution, replyToLine, todoNamesIn } from "./line-reply"
+import { sendToBim, useBimChatStore } from "./bim-chat"
 
 const NOW = new Date(2026, 10, 24, 9, 34, 0)
 const LATER = new Date(2026, 10, 24, 10, 5, 0)
@@ -67,6 +68,42 @@ describe("replyToLine", () => {
 
   it("passes when the quoted line made no to-do", async () => {
     expect(await replyToLine("found one", { id: "c", who: "bim", text: "How are you feeling right now?" }, LATER)).toBeNull()
+  })
+
+  it("keeps the to-do, takes it off today, sets $99/year, and puts it on Expenses", async () => {
+    useTaskStore.setState({ lists: [{ id: "exp", name: "Expenses" } as never] })
+    applyTodoToday("enroll in apple developer program", NOW)
+    const out = await replyToLine(
+      'while it is a to do item, it doesnt necessarily need to be done today. also attach price of 99$ per year and add that to "expenses" list.',
+      { id: "b", who: "bim", text: "To do today: enroll in apple developer program" },
+      LATER,
+    )
+    expect(out?.route).toBe("REPLY · to-do amended · code")
+    expect(out?.text).toMatch(/not pinned to today/)
+    expect(out?.text).toMatch(/\$99 \/ year/)
+    expect(out?.text).toMatch(/On Expenses/)
+    const t = useTaskStore.getState().tasks[0]!
+    expect(t.scheduledDate).toBeUndefined()
+    expect(t.completed).toBeFalsy()
+    expect(t.attributes).toMatchObject({ price: 99, pricePeriod: "year" })
+    expect(t.lists).toContain("exp")
+  })
+
+  it("amends the last to-do BIM filed without Reply to", async () => {
+    resetAllStores()
+    useBimChatStore.setState({ lines: [], busy: false, queued: 0 })
+    useTaskStore.setState({ lists: [{ id: "exp", name: "Expenses" } as never] })
+    applyTodoToday("enroll in apple developer program", NOW)
+    const line = await sendToBim(
+      'it doesnt necessarily need to be done today. also attach price of 99$ per year and add that to "expenses" list.',
+      LATER,
+      { llm: false, lastBim: "To do today: enroll in apple developer program" },
+    )
+    expect(line.route).toBe("REPLY · to-do amended · code")
+    const t = useTaskStore.getState().tasks[0]!
+    expect(t.scheduledDate).toBeUndefined()
+    expect(t.attributes).toMatchObject({ price: 99, pricePeriod: "year" })
+    expect(t.lists).toContain("exp")
   })
 })
 

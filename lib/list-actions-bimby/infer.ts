@@ -1,7 +1,7 @@
 /**
  * lib/list-actions-bimby/infer.ts — What a button should do, from the words for it (pure)
  *
- * "mark as done", "add to christmas list", "move to books i own", "tag gift", "set status to read", and a state word
+ * "mark as done", "add to christmas list", "move to books i own", "tag gift", "set status to read", "push to tomorrow", and a state word
  * ("mark as owned", "read", "watched"). A state word is read against the person's own data, in this order:
  * 1. A list that holds that state for the same things ("owned" on "books i want to own" → **Books I Own**). From a
  *    wish list ("want", "to read", "reading") the button moves the item there; otherwise it adds it.
@@ -12,6 +12,7 @@
  */
 
 import { findList } from "@/lib/list-show-bimby/find"
+import { NA_SMART_DAILY, NA_SMART_MONTHLY, NA_SMART_WEEKLY } from "@/lib/na-smart-ids"
 import type { AttributeDefinition, AttributeValue, List, SelectionEffect } from "@/lib/types"
 
 export interface InferCtx {
@@ -127,12 +128,26 @@ function valueFor(def: AttributeDefinition, raw: string): AttributeValue | null 
 function one(phrase: string, ctx: InferCtx): { effects: SelectionEffect[]; label: string; notes: string[] } | null {
   const p = phrase
     .toLowerCase()
+    .replace(/\s*[.!?].*$/, "")
+    .replace(/\s+(?:this|the|that) button should\b.*$/i, "")
     .replace(/[.!?]+$/, "")
-    .replace(/\b(?:it|them|these|those|the items?|selected(?: items?)?|the selection|the selected(?: ones)?)\b\s*/g, "")
+    .replace(/\b(?:it|them|these|those|the items?|that to[\s-]?do item|the to[\s-]?do item|selected(?: items?)?|the selection|the selected(?: ones)?)\b\s*/g, "")
     .replace(/\s+/g, " ")
     .trim()
   if (!p) return null
   const homeName = ctx.home.name.trim()
+  const onTodo = ctx.home.id === NA_SMART_DAILY || ctx.home.id === NA_SMART_WEEKLY || ctx.home.id === NA_SMART_MONTHLY
+  const pushed = /^(?:push(?:es|ed|ing)?|defer(?:s|red)?|snooze[sd]?|postpone[sd]?)(?:\s+(?:to|until|till|into))?\s*(tomorrow|the next day|next day|next week|the next week|next month|the next month)?$/.exec(p)
+  if (pushed) {
+    const where = (pushed[1] ?? "").toLowerCase()
+    const period: "day" | "week" | "month" = /\bweek\b/.test(where) ? "week" : /\bmonth\b/.test(where) ? "month" : "day"
+    if (!pushed[1] && !onTodo) return null
+    return {
+      effects: [{ kind: "push-period", period }],
+      label: "Push",
+      notes: onTodo && period === "day" ? ["It stays on every day's To Do."] : [],
+    }
+  }
 
   if (/^(?:mark(?:s|ed)? |set |make |flag |check |tick |cross )?(?:as )?(?:done|complete|completed|finished|checked(?: off)?|off)$|^(?:check|tick|cross) off$|^(?:complete|finish|done)$/.test(p)) {
     return { effects: [{ kind: "complete" }], label: "Done", notes: [] }

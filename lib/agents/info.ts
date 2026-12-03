@@ -30,6 +30,7 @@ export const INFO_EXAMPLES: Record<string, string[]> = {
     "“took 2 ibuprofen and ran 3 miles”",
     "“what's left today?”",
     "“I skipped the gym because I was tired”",
+    "“delete all existing habits”, “delete all built-in habits”, “delete all habits I have never completed” (asks “are you sure?” first; only a yes deletes)",
   ],
   "lists-helper": [
     "“find duplicate items”",
@@ -60,6 +61,7 @@ const PROPOSAL_NAME: Record<string, string> = {
   "habit-cell": "habit cells",
   "miss-reason": "reasons for a miss",
   "shorthand-name": "shorthand names",
+  "habit-delete": "deleting habits in bulk (after “are you sure?”)",
 }
 
 const noun = (p: string) => PROPOSAL_NAME[p] ?? p

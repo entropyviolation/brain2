@@ -85,7 +85,7 @@ function nowTemplate(now: Date): ApplyResult {
     kind: "now-capture",
     reply: [
       "Now capture: doing | just did | about to do",
-      "Example: now putting laundry away | smoked | outfit store",
+      "Example: now putting laundry away | walked | outfit store",
       `Doing: ${doing ?? "—"}`,
       `Last: ${last ?? "—"}`,
       `Next: ${next ?? "—"}`,

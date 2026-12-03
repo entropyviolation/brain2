@@ -1921,8 +1921,9 @@ export interface List {
   defaultView?: ListDefaultView
   /**
    * Buttons for selected items on this list ("Mark owned", "Add to Christmas
-   * list"), shown on BIM chat's list card. Made, renamed and removed in plain
-   * words by the List Actions BIMBY (`lib/list-actions-bimby/`). A button with
+   * list", "Push"), shown on BIM chat's list card. On `na-smart-daily` they
+   * show on every day's To Do card. Made, renamed and removed in plain words
+   * by the List Actions BIMBY (`lib/list-actions-bimby/`). A button with
    * `until` hides after that day.
    */
   selectionActions?: ListSelectionAction[]
@@ -2006,6 +2007,8 @@ export type SelectionEffect =
   | { kind: "remove-from-list"; listId: string }
   | { kind: "set-attribute"; attributeId: string; value: AttributeValue; name?: string }
   | { kind: "add-tag"; tag: string }
+  /** Same push as Home → To Do: next day, week, or month. */
+  | { kind: "push-period"; period: "day" | "week" | "month" }
 
 /** A button on a list for selected items (`List.selectionActions`). */
 export interface ListSelectionAction {

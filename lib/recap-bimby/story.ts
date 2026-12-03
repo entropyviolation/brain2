@@ -19,9 +19,9 @@ import { dayWords } from "./render"
 import type { Recap, RecapOp, RecapQuestion, RecapReading, RecapScope } from "./types"
 import { hitLine, hitSpan, seekWhen, stopsIn, wokeMin, type WhenHit } from "./when"
 
-const MEDS = "adderall|addy|vyvanse|ritalin|concerta|modafinil|xanax|lexapro|wellbutrin|zoloft|prozac|ibuprofen|tylenol|melatonin"
+const MEDS = "vyvanse|ritalin|concerta|ibuprofen|tylenol|melatonin|advil"
 /** A dose named in DOSE_IF_UNSAID with no number is proposed as 2, and the card asks. Other drugs are asked with the count blank. */
-const DOSE_IF_UNSAID: Record<string, number> = { adderall: 2, addy: 2, ibuprofen: 2, advil: 2 }
+const DOSE_IF_UNSAID: Record<string, number> = { ibuprofen: 2, advil: 2 }
 /** A pickup with no number is proposed as a refill of 30, and the card asks. */
 const FILL_IF_UNSAID = 30
 const FILLER = new Set("a an the to of and for per on in my our it was were then got".split(" "))

@@ -39,6 +39,7 @@ export const LANE_UNITS: Record<string, UnitRef[]> = {
   "item-show": [{ path: "lib/item-show-bimby" }],
   kitchen: [{ path: "lib/kitchen-bimby" }],
   "list-add": [{ path: "lib/list-add-bimby" }],
+  "list-build": [{ path: "lib/list-build-bimby" }],
   "flight-file": [{ path: "lib/flight-bimby" }],
   room: [{ path: "lib/room-bimby" }],
   before: [{ path: "lib/before-bimby" }],

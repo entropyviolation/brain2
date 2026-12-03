@@ -47,7 +47,7 @@ import { routable, runSwitchboard, useBimLlmMode, type SwitchboardResult } from 
 import { CORRECT_TTL_MS, parseCorrection, whenLabel, type Correction } from "./bim-correct"
 import { parseTell } from "./bim-tell"
 import { liveFocus, resolveFollowUp, useBimThread } from "./bim-thread"
-import { tryHabitAuto, tryHandoff } from "./bimby-handoff"
+import { tryHabitAuto, tryHabitPurge, tryHandoff } from "./bimby-handoff"
 import { useHabitsStore } from "@/lib/habits-store"
 import { habitNamedByStop, readDayStream, sinceDate, type GrammarPiece } from "./bim-grammar"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
@@ -89,7 +89,9 @@ import { isPhoneWebStorage } from "@/lib/phone-device"
 import { ingestIncomingAsync } from "./executor"
 import { claimsPeriodSongFollowUp } from "./apply-period-song"
 import { makeIngestEventId, useIngestStore } from "./ingest-store"
-import { looksLikeVerb } from "./parse-message"
+import { looksLikeVerb, parseMessage } from "./parse-message"
+import { readYield } from "@/lib/yield-bimby/read"
+import { applyYield } from "@/lib/yield-bimby/apply"
 import { isWriteKind, notePhoneWrite } from "./phone-undo"
 import { tryRoom } from "@/lib/room-bimby/run"
 import { readKitchen, type KitchenContext } from "@/lib/kitchen-bimby/parse"
@@ -99,6 +101,7 @@ import { trySetup, type SetupReply } from "@/lib/onboard-bimby/run"
 import type { BimGo, BimPageId } from "@/lib/bim-go"
 import { createChatQueue } from "./chat-queue"
 import { askConvoTitle, cleanTitle, RETITLE_AT, yourLineCount, type ConvoTitleBy } from "./bim-chat-title"
+import { answerQuickAsk, readQuickAsk, shownQuickKeys, useQuickKeysStore } from "@/lib/bim-quick-keys"
 import { tryReport } from "@/lib/report-bimby/run"
 import { tryCommands } from "@/lib/commands-bimby/run"
 import { liveSessionDeps, trySocial } from "@/lib/social-bimby/run"
@@ -109,6 +112,7 @@ import { catchPlan } from "@/lib/stream-bimby/catches"
 import { tryDump } from "@/lib/dump-bimby/run"
 import { beforeAppendix, tryBefore } from "@/lib/before-bimby/run"
 import { fileListAdd, readFromStore as readListAddFromStore } from "@/lib/list-add-bimby/run"
+import { tryListBuild } from "@/lib/list-build-bimby/run"
 import { notePassing } from "@/lib/passing-bimby/run"
 import { tryGraphTell, tryPersonTell } from "@/lib/graph-bimby/run"
 import { tryOwed } from "./bim-owed-run"
@@ -119,8 +123,12 @@ import { tryToday } from "@/lib/today-bimby/run"
 import { answerWeb, looksLikeWebQuestion, takeHome, type WebAnswer } from "@/lib/bim-flow/web-ask"
 import type { WebSearch } from "@/lib/bim-flow/web-lane"
 import { replyToCard } from "@/lib/report-bimby/card-reply"
-import { replyToLine, quoteOf, type LineRef, type Resolution } from "./line-reply"
+import { replyToLine, quoteOf, useLineReply, type LineRef, type Resolution } from "./line-reply"
+import { readTodoAmend } from "./todo-amend"
+import { LEARN_PROMPT, learnFrom, type FactDraft } from "@/lib/learn-bimby/run"
+import { parseLearnedLine, type Learned } from "@/lib/learn-bimby/read"
 import { makeLoggedRowsSecret, wholeSecret } from "./make-secret"
+import { noteChatGone, noteLinesGone, type KeptConvo } from "@/lib/bim-chat-sync/store"
 import type { CardRef } from "@/lib/report-bimby/reply-target"
 import { splitAside } from "@/lib/bim-flow/web-lane"
 import { answerSelf } from "./bim-self"
@@ -149,9 +157,10 @@ const bimTurns = createChatQueue()
 export const TURN_LIMIT_MS = 180_000
 export const BIM_CHAT_SOURCE: IngestSource = { channel: "simulate", chatId: BIM_CHAT_ID }
 const TRANSCRIPT_KEY = "bimchat-transcript"
-const TRANSCRIPT_CAP = 400
-/** Past conversations kept on the device, newest first. The open one is not counted. */
-const CONVO_CAP = 30
+/** Lines kept per chat on the device. The hub keeps every line (`lib/bim-chat-sync/`). */
+export const TRANSCRIPT_CAP = 400
+/** Past conversations kept on the device, newest first. The open one is not counted. Archived chats sit past the cap. The hub keeps all. */
+export const CONVO_CAP = 30
 
 /** Clarify kinds that are the ladder failing to read a line, not a name to pick or a ritual in progress. */
 const RESCUABLE = new Set<string>(["start", "mood", "location"])
@@ -209,8 +218,14 @@ export type BimLine = {
   aboutCard?: string
   /** On a line of yours: the earlier line it replies to (right-click → Reply to, `line-reply.ts`). Text is a short quote. */
   aboutLine?: LineRef
+  /** On a line of yours: the Google search it is what you learned from (`lib/learn-bimby/lookup.ts`). */
+  aboutLookup?: string
   /** On a reply that failed or timed out: your line, sent again by the Retry key on the reply. */
   retry?: string
+  /** Sync (`lib/bim-chat-sync/`): the version the hub holds. No `rev` = not on the hub yet. */
+  rev?: number
+  /** Sync: the device that first sent this line to the hub. */
+  from?: "mac" | "iphone"
 }
 
 /** A reply worth a Retry key: an error, a stalled turn, or an Ask or chat run that failed or timed out (even when code found rows). */
@@ -720,7 +735,7 @@ function followUp(text: string, now: Date) {
 export async function sendToBim(
   text: string,
   now = new Date(),
-  opts: { llm?: boolean; lastBim?: string; photos?: IncomingAttachment[]; origin?: TraceOrigin; about?: CardRef; line?: LineRef & { pair?: string }; search?: WebSearch; chatId?: string } = {},
+  opts: { llm?: boolean; lastBim?: string; photos?: IncomingAttachment[]; origin?: TraceOrigin; about?: CardRef; line?: LineRef & { pair?: string }; search?: WebSearch; chatId?: string; learned?: { query: string } } = {},
 ): Promise<BimLine> {
   // Secret spans (`docs/SECRETS.md`): unless this line EXPLICITLY includes secrets (passphrase typed), every reader
   // of the turn — router, lanes, patterns, cues, follow-through, learning, the Trace — gets the line with its
@@ -753,6 +768,16 @@ export async function sendToBim(
     return { ...line, traceId: rec.id }
   }
   try {
+    // A paste of what you learned, after the Google key on a line (`lib/learn-bimby/`), or a line that starts "learned:".
+    const learned = opts.photos?.length ? null : opts.learned ? { query: opts.learned.query, body: text } : parseLearnedLine(text)
+    if (learned) {
+      turn.stage = "learn"
+      const t0 = rec.clock()
+      const kept = await learnFrom(learned.body, learned.query, now, { remember: rememberLearned, ...(opts.llm ? { modelRead: learnModelRead } : {}) }).catch(() => null)
+      rec.add({ kind: "tool-call", actor: "learn", status: kept ? "ok" : "pass", t0 })
+      if (kept) return close(bimLine(kept.text, { route: kept.route, kind: "tell" as BimLine["kind"] }))
+      turn.stage = "correct"
+    }
     // A line sent as a reply to one change on a card goes to the Card Reply BIMBY first (`lib/report-bimby/card-reply.ts`).
     if (opts.about) {
       turn.stage = "card-reply"
@@ -771,6 +796,15 @@ export async function sendToBim(
       rec.add({ kind: "tool-call", actor: "line-reply", status: replied ? "ok" : "pass", t0 })
       if (replied) return close(bimLine(replied.text, { route: replied.route, kind: "todo-today" as BimLine["kind"] }))
       opts = { ...opts, lastBim: opts.line.who === "bim" ? opts.line.text : opts.line.pair ?? opts.lastBim }
+      turn.stage = "correct"
+    }
+    // The next line after BIM filed a to-do can amend it without Reply to: not today, a price, a list.
+    if (!opts.line && opts.lastBim && readTodoAmend(text)) {
+      turn.stage = "line-reply"
+      const t0 = rec.clock()
+      const replied = await replyToLine(text, { id: "last-bim", who: "bim", text: opts.lastBim }, now).catch(() => null)
+      rec.add({ kind: "tool-call", actor: "line-reply", status: replied ? "ok" : "pass", t0, note: "last-bim" })
+      if (replied) return close(bimLine(replied.text, { route: replied.route, kind: "todo-today" as BimLine["kind"] }))
       turn.stage = "correct"
     }
     // The Setup BIMBY (`lib/onboard-bimby/`): while setup runs it owns every line in its own chat (`opts.chatId`), ahead
@@ -806,7 +840,7 @@ export async function sendToBim(
     // A card about a person (PERSON, GRAPH) is about who they are, not what you did today: "been dating ever since" is no activity.
     // A kitchen line (KITCHEN) is filed whole: "… ok go tomorrow" became "Can get, about 1 PM" on Tracking.
     // A recap correction is about that day. Passing used to shred it onto today ("least · pick up the").
-    const passing = filedTracking || /^(STREAM|PERSON|GRAPH|KITCHEN|RECAP)/.test(line.route ?? "") || line.status === "needs_clarify" ? null : notePassing(text, now)
+    const passing = filedTracking || /^(STREAM|PERSON|GRAPH|KITCHEN|RECAP|YIELD)/.test(line.route ?? "") || line.status === "needs_clarify" ? null : notePassing(text, now)
     rec.add({ kind: "tool-call", actor: "passing", status: passing ? "ok" : "pass", t0, ...(passing ? { note: `${passing.notes.length} note(s) on ${passing.date}` } : {}) })
     const said = passing ? { ...line, text: `${line.text}\n\n${passing.reply}` } : line
     turn.stage = "cues"
@@ -891,6 +925,29 @@ function modelEvent(call: ModelCallSeen, actor: string, at: number): EventDraft 
 }
 
 /** The Line Reply BIMBY's one model read when code is unsure: does this reply say the to-do is done, dropped, or neither? */
+/** The Learn BIMBY's facts go in with the ones you tell BIM. Undo puts the list back. */
+function rememberLearned(facts: FactDraft[]): { undo: () => void; redo: () => void } | null {
+  if (!facts.length) return null
+  const store = useBimFactsStore.getState()
+  const before = store.facts
+  const now = new Date()
+  let next = pruneFacts(before, now)
+  facts.forEach((f, i) => {
+    next = rememberFact(next, { ...f, toldAt: now.getTime() }, `fact-${now.getTime().toString(36)}-l${i}`)
+  })
+  store.set(next)
+  const after = next
+  return { undo: () => useBimFactsStore.getState().set(before), redo: () => useBimFactsStore.getState().set(after) }
+}
+
+/** With LLM on, the main local model reads the paste too (`LEARN_PROMPT`). Null when no model answers. */
+async function learnModelRead(text: string, topic: string): Promise<Partial<Learned> | null> {
+  const crew = await chatCrew().catch(() => null)
+  if (!crew) return null
+  const out = await ollamaCall(crew.main)({ system: LEARN_PROMPT.system, user: `Topic: ${topic}\n\n${text.slice(0, 6000)}`, schema: LEARN_PROMPT.schema, maxTokens: 1200 })
+  return out && typeof out === "object" ? (out as Partial<Learned>) : null
+}
+
 async function resolveGate(reply: string, todo: string): Promise<Resolution | "neither" | null> {
   const crew = await chatCrew().catch(() => null)
   if (!crew) return null
@@ -1365,6 +1422,10 @@ const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
     const handed = await tryHandoff(text, { llm: !!opts.llm })
     return handed ? bimLine(handed.text, { route: handed.route, ...(handed.habitLineId ? { habitLineId: handed.habitLineId } : {}), ...(handed.reportId ? { reportId: handed.reportId } : {}) }) : null
   },
+  "habit-purge": async ({ text, now }) => {
+    const handed = await tryHabitPurge(text, now)
+    return handed ? bimLine(handed.text, { route: handed.route }) : null
+  },
   "graph-tell": async ({ text, now, opts }) => {
     const told = await tryGraphTell(text, now, { llm: !!opts.llm })
     return told ? bimLine(told.text, { route: told.route, kind: "tell", ...(told.reportId ? { reportId: told.reportId } : {}) }) : null
@@ -1483,6 +1544,16 @@ const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
     })
     return w ? bimLine(w.text, { route: w.route, kind: "tell", listShow: w.show }) : null
   },
+  "list-build": ({ text }) => {
+    const built = tryListBuild(text)
+    if (!built) return null
+    if (built.undoLabel) notePhoneWrite(BIM_CHAT_SOURCE.channel, BIM_CHAT_SOURCE.chatId, built.undoLabel)
+    return bimLine(built.text, {
+      route: built.route,
+      kind: built.kind,
+      ...(built.show ? { listShow: built.show } : {}),
+    })
+  },
   "list-add": async ({ text, now, opts }) => {
     const ask = readListAddFromStore(text)
     if (!ask) return null
@@ -1499,6 +1570,11 @@ const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
     const convo = convoOfLine(text)
     useBimChatStore.getState().renameConvo(convo.id, title)
     return bimLine(`Renamed this chat “${title}”.`, { route: "RENAME · code", kind: "tell" })
+  },
+  "quick-keys": ({ text }) => {
+    const ask = readQuickAsk(text, shownQuickKeys(useQuickKeysStore.getState().keys))
+    if (!ask) return null
+    return bimLine(answerQuickAsk(ask), { route: "QUICK KEYS · code", kind: "tell" })
   },
   kitchen: async ({ text, now }) => {
     const ctx = kitchenContext(text, now)
@@ -1656,6 +1732,15 @@ const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
     const outcome = tryResistanceOutcome(text) ?? (await tryResistanceWhy(text, !!opts.llm, now))
     return outcome ? resistanceLine(outcome) : null
   },
+  yield: ({ text, now }) => {
+    if (looksLikeVerb(text, now) && parseMessage(text, now).kind !== "now-capture") return null
+    const found = readYield(text, now)
+    if (!found) return null
+    const applied = applyYield(found, now, (draft) => {
+      keepFact(draft, now)
+    })
+    return bimLine(applied.reply, { route: "YIELD · code", kind: "tell", ...(applied.choices ? { choices: applied.choices } : {}) })
+  },
   grammar: async ({ text, now }) => {
     const pieces = readDayStream(text)
     return pieces ? grammarLine(pieces, now) : null
@@ -1747,8 +1832,8 @@ async function sendLine(text: string, now = new Date(), opts: SendOpts = {}): Pr
  * `titledAt` is how many lines of yours it had when the BIMBY named it, so it is asked once more at `RETITLE_AT`.
  */
 export type ConvoMeta = { title: string; titleBy?: ConvoTitleBy; titledAt?: number }
-/** One BIM chat conversation. The open one's lines are `BimChatState.lines`; the rest wait in `past`. */
-export type BimConvo = ConvoMeta & { id: string; startedAt: string; lines: BimLine[] }
+/** One BIM chat conversation. The open one's lines are `BimChatState.lines`; the rest wait in `past`. `archived` is hidden from the chats list and found by search. */
+export type BimConvo = ConvoMeta & { id: string; startedAt: string; lines: BimLine[]; archived?: boolean }
 
 const NEW_META: ConvoMeta = { title: "" }
 
@@ -1774,12 +1859,31 @@ function openEntry(s: BimChatState): BimConvo {
 /**
  * Every conversation for the list: the open one (even a fresh, empty "New chat") and the past ones, by last
  * message, newest first. A fresh empty chat has no message yet, so it sorts on top, as a new chat does.
+ * Archived chats are left out; `searchConvos` is how they are found.
  */
 export function convoEntries(s: Pick<BimChatState, "lines" | "openId" | "openStartedAt" | "openMeta" | "past">): BimConvo[] {
   const open = openEntry(s as BimChatState)
-  const rest = [...s.past].sort(byLastAt)
+  const rest = s.past.filter((c) => !c.archived).sort(byLastAt)
   if (!open.lines.length) return [open, ...rest]
   return [open, ...rest].sort(byLastAt)
+}
+
+/** True when `q` is in the chat's name or in a line, with secret spans left out. */
+function convoHit(c: BimConvo, q: string): boolean {
+  if (convoLabel(c).toLowerCase().includes(q)) return true
+  return c.lines.some((l) => stripSecretSpans(l.text).toLowerCase().includes(q))
+}
+
+/**
+ * Chats for the list's search box. An empty query is the list (`convoEntries`). A query also returns archived
+ * chats whose name or lines match, so an archived chat can be opened again.
+ */
+export function searchConvos(s: Pick<BimChatState, "lines" | "openId" | "openStartedAt" | "openMeta" | "past">, query: string): BimConvo[] {
+  const q = query.trim().toLowerCase()
+  if (!q) return convoEntries(s)
+  const open = openEntry(s as BimChatState)
+  const rest = s.past.filter((c) => c.id !== open.id)
+  return [open, ...rest].filter((c) => convoHit(c, q)).sort(byLastAt)
 }
 
 function convoId(): string {
@@ -1876,11 +1980,24 @@ function forgetConvo(id: string, running: boolean): void {
   if ((memoryOwner ?? useBimChatStore.getState().openId) === id && !running) forgetBetweenTurns()
 }
 
-/** The open conversation, as a past entry. Empty ones are not kept. */
+/** The open conversation, as a past entry. Empty ones are not kept. Archived chats stay, past the 30-chat cap. */
 function shelve(s: BimChatState): BimConvo[] {
-  if (!s.lines.length) return s.past
-  // Kept newest-moved first, so the cap drops the chat touched longest ago.
-  return [openEntry(s), ...s.past.filter((c) => c.id !== s.openId)].sort(byLastAt).slice(0, CONVO_CAP)
+  const archived = s.past.filter((c) => c.archived && c.id !== s.openId)
+  const live = s.past.filter((c) => !c.archived && c.id !== s.openId)
+  const head = (s.lines.length ? [openEntry(s), ...live] : live).sort(byLastAt).slice(0, CONVO_CAP)
+  return [...head, ...archived]
+}
+
+/** The chat as the hub should file it when you delete it. Waiting slots are not part of the record. */
+function convoRecord(c: BimConvo): KeptConvo {
+  return {
+    id: c.id,
+    title: c.title,
+    ...(c.titleBy ? { titleBy: c.titleBy } : {}),
+    ...(c.titledAt != null ? { titledAt: c.titledAt } : {}),
+    startedAt: c.startedAt,
+    lines: c.lines.filter((l) => !l.waiting),
+  }
 }
 
 /** The name of conversation `id`, open or past. */
@@ -1959,22 +2076,26 @@ type BimChatState = {
    * Send a line. Never blocks: the line and its reply slot show at once, and the turn runs after the ones sent
    * before it. Resolves when this line's reply is in.
    */
-  send: (text: string, photos?: IncomingAttachment[], about?: CardRef, line?: LineRef) => Promise<void>
+  send: (text: string, photos?: IncomingAttachment[], about?: CardRef, line?: LineRef, lookup?: { query: string }) => Promise<void>
   /** BIM asks you something (a check-in). Without `kind` it alternates doing and mood. */
   checkIn: (kind?: "doing" | "mood") => void
   clear: () => void
   /** Start a new conversation. The open one is kept in `past`; what BIM held between messages is dropped. */
   newConvo: () => void
-  /** Open a past conversation. The open one is kept in `past`; what BIM held between messages is dropped. */
+  /** Open a past conversation, archived ones included. Opening an archived chat brings it back to the list. */
   openConvo: (id: string) => void
-  /** Delete a past conversation. */
+  /** Delete a conversation from this person's chats. The hub keeps a copy. */
   dropConvo: (id: string) => void
+  /** Hide a conversation from the chats list. Search still finds it, and opening it brings it back. */
+  archiveConvo: (id: string) => void
   /** Name a conversation yourself. A blank name hands it back to the Title BIMBY. */
   renameConvo: (id: string, title: string) => void
   /** Ask the Title BIMBY to name every kept chat that has no name yet (chats from before it), one at a time, quietly. */
   nameUntitled: () => Promise<void>
   /** Right-click → Make secret: the line, the other side of its exchange, and its filed log row become secret (`make-secret.ts`). */
   makeSecret: (id: string) => void
+  /** Right-click → Delete: that one line leaves this chat. What it already filed stays. The other device drops it too. */
+  dropLine: (id: string) => void
 }
 
 /** The other side of an exchange: your line's reply, or the line of yours a BIM reply answered. */
@@ -1987,16 +2108,16 @@ function pairOf(line: LineRef, lines: BimLine[]): string | undefined {
 const unwaited = (lines: BimLine[]): BimLine[] =>
   lines.map((l) => (l.waiting ? { ...l, waiting: undefined, status: "error" as const, text: "Not answered: BIM was closed before this line's turn ran. Send it again." } : l))
 
-type BimChatActions = Pick<BimChatState, "send" | "checkIn" | "clear" | "newConvo" | "openConvo" | "dropConvo" | "renameConvo" | "nameUntitled" | "makeSecret">
+type BimChatActions = Pick<BimChatState, "send" | "checkIn" | "clear" | "newConvo" | "openConvo" | "dropConvo" | "archiveConvo" | "renameConvo" | "nameUntitled" | "makeSecret" | "dropLine">
 
 function bimChatActions(set: StoreApi<BimChatState>["setState"], get: StoreApi<BimChatState>["getState"]): BimChatActions {
   return {
-      send: async (raw, photos = [], about, line) => {
+      send: async (raw, photos = [], about, line, lookup) => {
         const text = raw.trim()
         if (!text && !photos.length) return
         const tag = photos.length ? `${photos.length === 1 ? "Photo" : `${photos.length} photos`}` : ""
         const sentAt = new Date()
-        const mine: BimLine = { id: lineId(), at: sentAt.toISOString(), who: "you", text: [tag, text].filter(Boolean).join(" · "), ...(about ? { aboutCard: about.label } : {}), ...(line && !about ? { aboutLine: { ...line, text: quoteOf(line.text) } } : {}) }
+        const mine: BimLine = { id: lineId(), at: sentAt.toISOString(), who: "you", text: [tag, text].filter(Boolean).join(" · "), ...(about ? { aboutCard: about.label } : {}), ...(line && !about ? { aboutLine: { ...line, text: quoteOf(line.text) } } : {}), ...(lookup ? { aboutLookup: quoteOf(lookup.query) } : {}) }
         const ahead = get().queued
         // The conversation this line belongs to, even after you switch away: its turn runs with that chat's memory.
         const convo = get().openId
@@ -2020,7 +2141,7 @@ function bimChatActions(set: StoreApi<BimChatState>["setState"], get: StoreApi<B
             // A turn that never ends must not hold every line sent after it: past TURN_LIMIT_MS this line is marked
             // failed (with "try again") and the next one runs.
             reply = await Promise.race([
-              sendToBim(text, sentAt, { llm: useBimLlmMode.getState().on, lastBim, photos, chatId: convo, ...(about ? { about } : line ? { line: { ...line, pair: pairOf(line, own) } } : {}) }),
+              sendToBim(text, sentAt, { llm: useBimLlmMode.getState().on, lastBim, photos, chatId: convo, ...(lookup ? { learned: lookup } : {}), ...(about ? { about } : line ? { line: { ...line, pair: pairOf(line, own) } } : {}) }),
               new Promise<BimLine>((done) => setTimeout(() => done(bimLine(`No answer after ${TURN_LIMIT_MS / 1000}s, so I moved on to your next line.`, { status: "error" })), TURN_LIMIT_MS)),
             ])
           } catch (error) {
@@ -2050,6 +2171,8 @@ function bimChatActions(set: StoreApi<BimChatState>["setState"], get: StoreApi<B
         set((s) => ({ lines: [...s.lines, line].slice(-TRANSCRIPT_CAP) }))
       },
       clear: () => {
+        // The other device drops these lines too; a line it sent that this one never saw stays.
+        noteLinesGone(get().openId, get().lines.filter((l) => !l.waiting).map((l) => l.id))
         forgetConvo(get().openId, get().busy)
         set({ lines: [], openStartedAt: "", openMeta: NEW_META })
       },
@@ -2077,11 +2200,30 @@ function bimChatActions(set: StoreApi<BimChatState>["setState"], get: StoreApi<B
         if (!get().busy) useMemoryOf(id)
       },
       dropConvo: (id) => {
+        const cur = get()
+        const target = id === cur.openId ? openEntry(cur) : cur.past.find((c) => c.id === id)
+        // Deleted on the other device too, and never sent back. The copy goes to the hub's kept file.
+        noteChatGone(id, target?.lines.length ? convoRecord(target) : undefined)
         forgetConvo(id, true)
         // The open chat is in the list too: deleting it leaves a fresh "New chat" open. A turn still running in it
         // drops its reply (its chat id is gone), as for a past chat.
         if (id === get().openId) return set({ lines: [], openId: convoId(), openStartedAt: "", openMeta: NEW_META })
         set((s) => ({ past: s.past.filter((c) => c.id !== id) }))
+      },
+      archiveConvo: (id) => {
+        const cur = get()
+        const target = id === cur.openId ? (cur.lines.length ? openEntry(cur) : null) : cur.past.find((c) => c.id === id && c.lines.length)
+        if (!target || target.archived) return
+        const archived: BimConvo = { ...target, archived: true }
+        // The chat stays, with its memory, so a reply still running lands in it and opening it restores the thread.
+        if (id === cur.openId) {
+          const live = cur.past.filter((c) => !c.archived).sort(byLastAt).slice(0, CONVO_CAP)
+          const rest = cur.past.filter((c) => c.archived)
+          set({ past: [...live, archived, ...rest], lines: [], openId: convoId(), openStartedAt: "", openMeta: NEW_META })
+          if (!get().busy) useMemoryOf(get().openId)
+          return
+        }
+        set((s) => ({ past: s.past.map((c) => (c.id === id ? archived : c)) }))
       },
       renameConvo: (id, raw) => {
         const title = cleanTitle(raw)
@@ -2115,6 +2257,22 @@ function bimChatActions(set: StoreApi<BimChatState>["setState"], get: StoreApi<B
         const ids = new Set([id, ...(pair ? [pair.id] : [])])
         set((s) => inConvo(s, has, (ls) => ls.map((l) => (ids.has(l.id) ? { ...l, text: wholeSecret(l.text), ...(l.evidence ? { evidence: l.evidence.map(wholeSecret) } : {}) } : l))))
         if (mine) makeLoggedRowsSecret(mine.text, mine.at)
+      },
+      dropLine: (id) => {
+        const has = (ls: BimLine[]) => ls.some((l) => l.id === id)
+        const s = get()
+        const home = has(s.lines) ? { id: s.openId, lines: s.lines } : s.past.find((c) => has(c.lines))
+        const line = home?.lines.find((l) => l.id === id)
+        // A reply still thinking is not a line you can take out: its turn has not landed.
+        if (!home || !line || line.waiting) return
+        noteLinesGone(home.id, [id])
+        if (useLineReply.getState().target?.id === id) useLineReply.getState().set(null)
+        set((st) => {
+          const next = inConvo(st, has, (ls) => ls.filter((l) => l.id !== id))
+          // An emptied past chat is not kept. The open one stays, empty, as clear leaves it.
+          if (next.past) next.past = next.past.filter((c) => c.lines.length)
+          return next
+        })
       },
   }
 }

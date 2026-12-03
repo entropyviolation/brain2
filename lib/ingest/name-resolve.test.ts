@@ -73,7 +73,7 @@ describe("name resolve", () => {
 
   it("does not treat the adverb just as an activity name", () => {
     const pens = [
-      { id: "1", name: "just sitting and contemplating smoking weed" },
+      { id: "1", name: "just sitting and contemplating a long walk" },
       { id: "2", name: "cleaned 3 min just then yayy should i just knock out 15 min cleaning?" },
       { id: "3", name: "im actually going i didnt go before just danced around" },
       { id: "4", name: "looking up what i need so i can just get it" },

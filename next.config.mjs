@@ -1,7 +1,13 @@
 import { privateAliases } from "./lib/private-alias.mjs"
 
+// A dev server on any port but 3000 builds into its own `.next-<port>` folder
+// (set by `scripts/cogs-dev-server.mjs`). Two servers sharing `.next` overwrote
+// each other's manifests and stalled Electron. Builds never set this.
+const devDistDir = process.env.BRAIN2_DEV_DIST_DIR
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  ...(devDistDir ? { distDir: devDistDir } : {}),
   // Produce a fully static build in `out/` so it can be served from the
   // Electron desktop shell (no Node server required at runtime).
   // Leave distDir at `.next`. With output: "export", Next 15 uses a custom
@@ -17,6 +23,10 @@ const nextConfig = {
   },
   typescript: {
     ignoreBuildErrors: false,
+    // Next adds `<distDir>/types/**/*.ts` to the tsconfig it checks. A second
+    // dev server gets a gitignored tsconfig in its own folder, so the tracked
+    // `tsconfig.json` stays put.
+    ...(devDistDir ? { tsconfigPath: `${devDistDir}/tsconfig.json` } : {}),
   },
   experimental: {
     // Dev runs Turbopack: private data (`data/private/`, gitignored) or its empty stand-in.
@@ -42,7 +52,7 @@ const nextConfig = {
       config.watchOptions = {
         ...config.watchOptions,
         ignored:
-          /node_modules|[\\/]\.git[\\/]|[\\/]data[\\/]|[\\/]\.next[\\/]|[\\/]out[\\/]|[\\/]dist[\\/]|[\\/]\.cursor[\\/]/,
+          /node_modules|[\\/]\.git[\\/]|[\\/]data[\\/]|[\\/]\.next[^\\/]*[\\/]|[\\/]out[\\/]|[\\/]dist[\\/]|[\\/]\.cursor[\\/]/,
       }
     }
     return config

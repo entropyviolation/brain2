@@ -26,7 +26,7 @@ export function pressButton(label: string, effects: readonly SelectionEffect[], 
       const s = useTaskStore.getState()
       const t = s.tasks.find((x) => x.id === id)
       if (!t) continue
-      const next = nextTask(t, effects, home, s.lists, useItemTypeStore.getState().types)
+      const next = nextTask(t, effects, home, s.lists, useItemTypeStore.getState().types, new Date())
       let hit = next !== t
       if (hit) s.updateTask(next)
       if (done === true && !t.completed) hit = !!completeTask(id) || hit

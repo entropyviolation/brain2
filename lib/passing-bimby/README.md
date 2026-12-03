@@ -50,6 +50,8 @@ _2026-12-01, later:_ "i havent been doing that for several several hours" became
 
 _2026-12-01, later:_ "meringues from whenever we went to sprouts" was noted as today's place. A place only remembered ("whenever", "a few days ago", "last time", "from when") is not today's place, and neither is a question ("when was the last time I went to the beach?"). "Was at the laundromat" still is.
 
+_2026-12-02:_ "about an hour out from the reset… Ada has believed I've been working on her paperwork for forever" was noted as today's activity. A length followed by "out" is a countdown, and a clause where someone believed or expected you had been doing something is their belief, not an activity.
+
 _2026-12-01, later:_ a told day ("at least from 1:20ish… then after the meeting… in the morning…") was noted on today as "least · pick up the". "Was at least" is a hedge, "went to pick up" is an errand, and a line with several of "then / after the / in the morning" is a day, not a fragment. The Recap BIMBY places it. Passing also stays quiet when the reply's route is `RECAP`.
 
 Rules only. A length needs a number word or "few / couple / several" next to hours or minutes. A sentence that only names a thing done ("got ice cream") with no length, no "spent" and no "been …ing" is not read. Moods are a fixed word list. Checked in the live chat (dev, browser) on 2026-11-24: the note showed in Tracking's Day summary. That run found one bug: after "spent … this morning," the activity took the next clause too ("building playlists , feeling so tired"). A "spent" activity now stops at the first comma; the line is a test.

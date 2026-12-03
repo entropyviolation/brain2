@@ -1,11 +1,12 @@
 /**
- * components/Bim/line-menu.tsx — Right-click (or long-press) a chat line: Reply to, Copy, Make secret
+ * components/Bim/line-menu.tsx — Right-click (or long-press) a chat line: Reply to, Copy, Make secret, Delete
  *
  * **Send again** (your lines only) sends the same words as a new line at the bottom of this chat; the console also
  * has a redo key on hover. Shared by the console and the phone log. The menu opens at the pointer over any line's background; a right-click
  * on a card, a key, a field, or over selected text keeps the browser's own menu. **Reply to** marks the line
  * (`useLineReply`); the next line you send answers it (`lib/ingest/line-reply.ts`). **Make secret** wraps the line,
  * the other side of its exchange, and the log row it was filed as in `\secret` marks (`lib/ingest/make-secret.ts`).
+ * **Delete** removes that one line from the chat (`dropLine`). What it already filed stays.
  */
 "use client"
 
@@ -13,6 +14,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEv
 import { useBimChatStore, type BimLine } from "@/lib/ingest/bim-chat"
 import { stripSecretSpans } from "@/lib/secrets"
 import { quoteOf } from "@/lib/ingest/line-reply"
+import { startLookup } from "@/lib/learn-bimby/lookup"
 
 type Open = { x: number; y: number; line: BimLine } | null
 
@@ -100,7 +102,7 @@ function LineMenu({ at, onClose, onReply, onResend }: { at: NonNullable<Open>; o
   }, [onClose])
   // Keep it on screen.
   const x = Math.min(at.x, (typeof window !== "undefined" ? window.innerWidth : 9999) - 200)
-  const y = Math.min(at.y, (typeof window !== "undefined" ? window.innerHeight : 9999) - 140)
+  const y = Math.min(at.y, (typeof window !== "undefined" ? window.innerHeight : 9999) - 280)
   // Inside a transformed dialog, `fixed` is placed from the dialog, not the window: measure and shift back.
   useLayoutEffect(() => {
     const el = ref.current
@@ -120,6 +122,20 @@ function LineMenu({ at, onClose, onReply, onResend }: { at: NonNullable<Open>; o
       {onResend ? (
         <button data-no95 type="button" role="menuitem" title="Send these words again, as a new line" onClick={onResend}>
           ↻ Send again
+        </button>
+      ) : null}
+      {at.line.who === "you" && stripSecretSpans(at.line.text).trim() ? (
+        <button
+          data-no95
+          type="button"
+          role="menuitem"
+          title="Google these exact words. Then paste what you learned and BIM keeps it."
+          onClick={() => {
+            startLookup(sentText(at.line))
+            onClose()
+          }}
+        >
+          Search Google
         </button>
       ) : null}
       <button
@@ -148,6 +164,18 @@ function LineMenu({ at, onClose, onReply, onResend }: { at: NonNullable<Open>; o
           Make secret
         </button>
       ) : null}
+      <button
+        data-no95
+        type="button"
+        role="menuitem"
+        title="Remove this line from the chat. What it already filed stays."
+        onClick={() => {
+          useBimChatStore.getState().dropLine(at.line.id)
+          onClose()
+        }}
+      >
+        Delete
+      </button>
     </div>
   )
 }

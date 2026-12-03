@@ -3,12 +3,12 @@ import { buildStreamPlan, cleanPayload, destRoute, looksLikeStream, readClock } 
 
 const NOW = new Date(2026, 10, 9, 13, 57)
 
-const STREAM = `8:17 hit dab pen once right before I started washing dishes
+const STREAM = `8:17 hit water bottle once right before I started washing dishes
 8:17 - 9:15 doing dishes and cleaning the kitchen
 coffee at around 9:15 add to drinks tracking
 add to inbox: Want a plug splitter for the kitchen so that I can plug appliances in on the other side
 add to shopping list: a plug splitter for the kitchen
-9:19 hit dab pen again
+9:19 hit water bottle again
 ate 1 samosa 9:19 - 9:23 add to food tracking
 Gonna eat the Samosa, maybe watch a video and then work a little bit on BRAIN2 and then try to get some stuff done for Carl merch.
 9:27- 10:05 scrolling
@@ -56,12 +56,12 @@ describe("destRoute and cleanPayload", () => {
 describe("buildStreamPlan", () => {
   it("files each piece as an executor line with its time", () => {
     const got = lines()
-    expect(got).toContain("log: dab pen at 08:17")
+    expect(got).toContain("log: water bottle at 08:17")
     expect(got).toContain("track: dishes and cleaning the kitchen 08:17-09:15")
     expect(got).toContain("intake drink: coffee at 09:15 est")
     expect(got).toContain("inbox: Want a plug splitter for the kitchen so that I can plug appliances in on the other side")
     expect(got).toContain("shopping: a plug splitter for the kitchen")
-    expect(got).toContain("log: dab pen at 09:19")
+    expect(got).toContain("log: water bottle at 09:19")
     expect(got).toContain("intake food: samosa at 09:19")
     expect(got).toContain("track: scrolling 09:27-10:05")
     expect(got).toContain("https://www.instagram.com/reel/x/")

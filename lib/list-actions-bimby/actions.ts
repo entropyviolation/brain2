@@ -2,12 +2,13 @@
  * lib/list-actions-bimby/actions.ts — What a list button does, and which buttons show today (pure)
  *
  * A list keeps its buttons on `List.selectionActions`. Each button is a label and a few effects run in order on
- * every selected item: complete, reopen, add to a list, leave this list, take off a list, set a field, add a tag.
+ * every selected item: complete, reopen, add to a list, leave this list, take off a list, set a field, add a tag,
+ * or push one To Do period (tomorrow / next week / next month).
  * `nextTask` writes the non-completion effects onto a copy of an item; completion goes through the completion
  * service so points and stamps stay the same as everywhere else (`press.ts`).
  */
 
-import { withListMembership } from "@/lib/item-utils"
+import { pushTaskOnePeriod, withListMembership } from "@/lib/item-utils"
 import type { ItemTypeDefinition, List, ListSelectionAction, SelectionEffect, Task } from "@/lib/types"
 
 /** `YYYY-MM-DD` of a local day. */
@@ -58,6 +59,8 @@ export function describeEffect(e: SelectionEffect, lists: readonly Pick<List, "i
       return `sets ${e.name ?? e.attributeId} to ${String(e.value)}`
     case "add-tag":
       return `tags it ${e.tag}`
+    case "push-period":
+      return e.period === "week" ? "pushes it to next week" : e.period === "month" ? "pushes it to next month" : "pushes it to tomorrow"
   }
 }
 
@@ -88,9 +91,10 @@ export function completionOf(effects: readonly SelectionEffect[]): boolean | nul
 
 /**
  * The item after every non-completion effect. `home` is the list ids "this list" means (the button's list and its
- * same-named twins). Adding to a list applies that list's defaults, the way dropping an item on it does.
+ * same-named twins). Adding to a list applies that list's defaults, the way dropping an item on it does. A push
+ * uses the same patch as Home → To Do (`pushTaskOnePeriod`).
  */
-export function nextTask(t: Task, effects: readonly SelectionEffect[], home: readonly string[], lists: readonly List[], types: ItemTypeDefinition[] = []): Task {
+export function nextTask(t: Task, effects: readonly SelectionEffect[], home: readonly string[], lists: readonly List[], types: ItemTypeDefinition[] = [], now: Date = new Date()): Task {
   let next: Task = t
   for (const e of effects) {
     const on = next.lists ?? []
@@ -107,6 +111,8 @@ export function nextTask(t: Task, effects: readonly SelectionEffect[], home: rea
     } else if (e.kind === "add-tag") {
       const tags = next.tags ?? []
       if (!tags.some((x) => x.toLowerCase() === e.tag.toLowerCase())) next = { ...next, tags: [...tags, e.tag] }
+    } else if (e.kind === "push-period") {
+      next = { ...next, ...pushTaskOnePeriod(next, e.period, now) }
     }
   }
   return next

@@ -93,9 +93,13 @@ function readActivity(clause: string, label: string | null): PassingNote | null 
   if (FUTURE.test(clause)) return null
   // "i havent been doing that for several hours" says it was not done: it became "doing that, about 3 h".
   if (NEGATED.test(clause)) return null
+  // "Ada has believed I've been working on her paperwork" is her belief, not today's activity.
+  if (/\b(?:believed|thinks|thought|assumes|assumed|expects)\b/i.test(clause) && /\bbeen\s+\p{L}+ing\b/u.test(clause)) return null
   const durRe = new RegExp(DUR, "i")
   const dur = durRe.exec(clause)
-  const len = dur ? readLength(dur[0]) : null
+  // "an hour out from the reset" is a countdown, not how long the activity took.
+  const countdown = !!dur && /^\s*out\b/i.test(clause.slice(dur.index + dur[0].length))
+  const len = dur && !countdown ? readLength(dur[0]) : null
   const when = WHEN.exec(clause)?.[1]?.toLowerCase()
   let what: string | null = null
 

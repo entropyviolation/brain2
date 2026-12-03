@@ -70,7 +70,7 @@ interface IngestState {
   shortcuts: Record<string, string>
   /** List id `groc` / `store` dump. Empty means the grocery-ish name still wins. */
   groceryListId: string | null
-  /** Editable discrete-event trigger patterns (smoked weed, ate {item}, …). */
+  /** Editable discrete-event trigger patterns (left home, ate {item}, …). */
   discreteEventTriggers: DiscreteTriggerDef[]
   /** NFC stickers. A phone tap sends `nfc:{id}` or `nfc:{id} {n}`. */
   nfcTags: NfcTag[]

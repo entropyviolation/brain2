@@ -37,7 +37,7 @@ export type GrammarPiece =
   | { kind: "rest"; what: string }
 
 /** Pills and smokes the person names, then drinks. A word here is what makes "took X" an intake and not "took a nap". */
-const DRUGS = String.raw`adderall|addy|addys|ral|brig|pills?|meds|medication|vitamins?|b\d+|chlorophyll?|melatonin|ibuprofen|advil|tylenol|joint|j|dab|dabs|dab pen|cart|weed|bowl|edible|edibles|penjamin|blunt|spliff|nicotine|vape|zyn`
+const DRUGS = String.raw`pills?|meds|medication|vitamins?|b\d+|chlorophyll?|melatonin|ibuprofen|advil|tylenol|caffeine`
 const DRINKS = String.raw`red ?bull|redbulls?|energy drinks?|monster|celsius|coffee|espresso|latte|cold brew|matcha|tea|yerba(?: mate)?|yerb|mate|water|beer|wine|seltzer|soda|kombucha|smoothie`
 const DRUG_RE = new RegExp(String.raw`\b(?:${DRUGS})\b`, "i")
 const DRINK_RE = new RegExp(String.raw`\b(?:${DRINKS})\b`, "i")

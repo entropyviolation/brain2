@@ -2,20 +2,22 @@
  * lib/list-actions-bimby/run.ts — The List Actions BIMBY: make, rename, time and remove a list's buttons from BIM chat
  *
  * Lane `list-actions`. Code only, works with LLM off. Only a line that says "button" comes here (`read.ts`). The
- * list is the one named, or the one BIM just showed ("this list"). The buttons are kept on `List.selectionActions`
- * and the reply shows that list's card again, so the new button is there to press.
+ * list is the one named, or the one BIM just showed ("this list"). "That to do list" is the standing daily To Do
+ * (`na-smart-daily`), so a Push button is there every day. The buttons are kept on `List.selectionActions` and the
+ * reply shows that list's card again, so the new button is there to press.
  */
 
 import { findList } from "@/lib/list-show-bimby/find"
-import { visibleTasks, type ListShow } from "@/lib/list-show-bimby/run"
+import { todoCardShow, visibleTasks, type ListShow } from "@/lib/list-show-bimby/run"
 import { skipListIdsFor } from "@/lib/bim-flow/vault-search"
+import { smartListIdForPeriod } from "@/lib/na-smart-ids"
 import { composeListAttributes } from "@/lib/item-types"
 import { useItemTypeStore } from "@/lib/item-type-store"
 import { useTaskStore } from "@/lib/task-store"
 import type { AttributeDefinition, ItemTypeDefinition, List, ListSelectionAction, Task } from "@/lib/types"
 import { describeAction, isExpired, shortDay } from "./actions"
 import { inferButton, splitEffects } from "./infer"
-import { readButtons, type UntilAsk } from "./read"
+import { readButtons, readTodoGrain, type UntilAsk } from "./read"
 import { HOLIDAY, seasonalDefault } from "./until"
 
 export interface ButtonDeps {
@@ -44,8 +46,21 @@ const q = (s: string) => `“${s}”`
 /** A list's name as said back. */
 const nameOf = (l: Pick<List, "name">) => l.name.trim()
 
+/** The standing To Do a period card or "that to do list" means. */
+function todoHome(grain: "day" | "week" | "month", lists: List[]): { home: List; ids: string[]; grain: "day" | "week" | "month" } | null {
+  const id = smartListIdForPeriod(grain)
+  const home = lists.find((l) => l.id === id)
+  return home ? { home, ids: [home.id], grain } : null
+}
+
 /** The list (and its same-named twins) words name, or the list BIM just showed. */
-function homeFor(words: string | null, recent: ListShow | null, lists: List[]): { home: List; ids: string[] } | null {
+function homeFor(words: string | null, recent: ListShow | null, lists: List[]): { home: List; ids: string[]; grain?: "day" | "week" | "month" } | null {
+  if (words !== null) {
+    const grain = readTodoGrain(words)
+    if (grain) return todoHome(grain, lists)
+  } else if (recent?.period) {
+    return todoHome(recent.period.kind, lists)
+  }
   if (words === null) {
     const id = recent?.listIds?.[0]
     const home = id ? lists.find((l) => l.id === id) : undefined
@@ -54,6 +69,13 @@ function homeFor(words: string | null, recent: ListShow | null, lists: List[]): 
   const hit = findList(`${words.replace(/\s+list$/i, "")} list`, lists, skipListIdsFor(lists))
   const home = hit ? lists.find((l) => l.id === hit.ids[0]) : undefined
   return home ? { home, ids: hit!.ids } : null
+}
+
+function cardOf(at: { home: List; ids: string[]; grain?: "day" | "week" | "month" }, recent: ListShow | null, now: Date): ListShow {
+  const grain = at.grain ?? (recent?.period && at.ids[0] === smartListIdForPeriod(recent.period.kind) ? recent.period.kind : undefined)
+  if (!grain) return { title: nameOf(at.home), listIds: at.ids }
+  if (recent?.period?.kind === grain) return { title: recent.title, period: recent.period }
+  return todoCardShow(grain, now, recent?.period?.kind === grain ? recent.period.label : undefined)
 }
 
 /** Every field the list's items can hold: the list and its types, each item's type, and fields kept on items. */
@@ -67,7 +89,8 @@ function fieldsOf(home: List, ids: string[], tasks: readonly Task[], types: Item
   return [...byId.values()]
 }
 
-const showOf = (home: List, ids: string[]): ListShow => ({ title: nameOf(home), listIds: ids })
+const saidName = (at: { home: List; grain?: "day" | "week" | "month" }) =>
+  at.grain === "day" ? "every day's To Do" : at.grain === "week" ? "this week's To Do" : at.grain === "month" ? "this month's To Do" : nameOf(at.home)
 
 function untilFor(ask: UntilAsk | undefined, about: string, now: Date): { until?: string; auto?: boolean } {
   if (ask && "day" in ask) return { until: ask.day }
@@ -108,10 +131,14 @@ export function tryListButtons(text: string, now: Date, recent: ListShow | null,
   const notFound = (words: string | null): ButtonsReply => ({
     text:
       words === null
-        ? recent && !recent.listIds?.length
-          ? `Buttons live on one list, and ${recent.title} is not one. Say which list: “add a done button to books i own”.`
-          : "Which list? Say it with the list: “add a mark owned button to books i want to own”, or show a list first and say “this list”."
-        : `I could not find a list called ${q(words)}.`,
+        ? recent?.period
+          ? `I could not find the ${recent.period.kind === "week" ? "weekly" : recent.period.kind === "month" ? "monthly" : "daily"} To Do.`
+          : recent && !recent.listIds?.length
+            ? `Buttons live on one list, and ${recent.title} is not one. Say which list: “add a done button to books i own”.`
+            : "Which list? Say it with the list: “add a mark owned button to books i want to own”, or show a list first and say “this list”."
+        : readTodoGrain(words)
+          ? `I could not find the ${readTodoGrain(words) === "week" ? "weekly" : readTodoGrain(words) === "month" ? "monthly" : "daily"} To Do.`
+          : `I could not find a list called ${q(words)}.`,
     route: ROUTE,
   })
 
@@ -121,22 +148,22 @@ export function tryListButtons(text: string, now: Date, recent: ListShow | null,
     const all = at.home.selectionActions ?? []
     if (!all.length) {
       return {
-        text: `${nameOf(at.home)} has no buttons of its own yet; Done is always there. Say “add a mark owned button to this list” or “add an add to Christmas list button until Christmas”.`,
+        text: `${saidName(at)} has no buttons of its own yet; Done is always there. Say “add a mark owned button to this list” or “add an add to Christmas list button until Christmas”.`,
         route: ROUTE,
-        show: showOf(at.home, at.ids),
+        show: cardOf(at, recent, now),
       }
     }
     const rows = all.map((a) => `· ${a.label}: ${describeAction(a, lists, nameOf(at.home))}${isExpired(a, now) ? ` (ended ${shortDay(a.until!)}, hidden)` : sayUntil(a)}`)
-    return { text: `${nameOf(at.home)} has ${all.length} button${all.length === 1 ? "" : "s"}, besides Done:\n${rows.join("\n")}`, route: ROUTE, show: showOf(at.home, at.ids) }
+    return { text: `${saidName(at)} has ${all.length} button${all.length === 1 ? "" : "s"}, besides Done:\n${rows.join("\n")}`, route: ROUTE, show: cardOf(at, recent, now) }
   }
 
   if (ask.op === "remove" || ask.op === "rename" || ask.op === "until") {
-    const at = ask.list !== null || recent?.listIds?.length ? where(ask.list) : null
+    const at = ask.list !== null || recent?.listIds?.length || recent?.period ? where(ask.list) : null
     if (ask.list !== null && !at) return saysList ? notFound(ask.list) : null
     const scope = at ? [at.home] : lists.filter((l) => l.selectionActions?.length)
     const rows = scope.flatMap((list) => (list.selectionActions ?? []).map((a) => ({ list, a })))
     if (!rows.length && !at && !saysList) return null
-    if (!rows.length) return { text: `${at ? nameOf(at.home) : "No list"} has no buttons to change.`, route: ROUTE, ...(at ? { show: showOf(at.home, at.ids) } : {}) }
+    if (!rows.length) return { text: `${at ? saidName(at) : "No list"} has no buttons to change.`, route: ROUTE, ...(at ? { show: cardOf(at, recent, now) } : {}) }
 
     let hits: { list: List; a: ListSelectionAction }[]
     if (ask.op === "remove" && ask.all) hits = rows
@@ -148,7 +175,7 @@ export function tryListButtons(text: string, now: Date, recent: ListShow | null,
     if (!hits.length) {
       const had = rows.map(({ list, a }) => `${a.label}${at ? "" : ` (${nameOf(list)})`}`).join(", ")
       const none = ask.op === "remove" && ask.expired ? "No button has ended yet." : `No button matches ${q(ask.which || "that")}.`
-      return { text: `${none} ${at ? nameOf(at.home) : "Your lists"} ha${at ? "s" : "ve"}: ${had}.`, route: ROUTE, ...(at ? { show: showOf(at.home, at.ids) } : {}) }
+      return { text: `${none} ${at ? nameOf(at.home) : "Your lists"} ha${at ? "s" : "ve"}: ${had}.`, route: ROUTE, ...(at ? { show: cardOf(at, recent, now) } : {}) }
     }
     const lists2 = new Set(hits.map((h) => h.list.id))
     if (hits.length > 1 && !(ask.op === "remove" && (ask.all || ask.expired))) {
@@ -195,7 +222,7 @@ export function tryListButtons(text: string, now: Date, recent: ListShow | null,
           : "permanent" in ask.until
             ? `${names} stays for good now.`
             : `${names} now shows${sayUntil(home.selectionActions!.find((x) => x.id === hits[0]!.a.id)!)}.`
-    return { text: said, route: ROUTE, show: showOf(home, ids) }
+    return { text: said, route: ROUTE, show: cardOf(at && at.home.id === home.id ? at : { home, ids }, recent, now) }
   }
 
   // Add: the first reading whose list and action both resolve.
@@ -250,14 +277,14 @@ export function tryListButtons(text: string, now: Date, recent: ListShow | null,
       notes.push(...b.notes)
     }
     deps.updateList({ ...at.home, selectionActions: actions })
-    const head = ok.length === 1 ? `Added a button to ${nameOf(at.home)}. ${lines[0]}.` : `Added ${ok.length} buttons to ${nameOf(at.home)}:\n${lines.map((l) => `· ${l}`).join("\n")}`
-    return { text: [head, ...notes].join("\n"), route: ROUTE, show: showOf(at.home, at.ids) }
+    const head = ok.length === 1 ? `Added a button to ${saidName(at)}. ${lines[0]}.` : `Added ${ok.length} buttons to ${saidName(at)}:\n${lines.map((l) => `· ${l}`).join("\n")}`
+    return { text: [head, ...notes].join("\n"), route: ROUTE, show: cardOf(at, recent, now) }
   }
   if (actionFailed) {
     return {
-      text: `${actionFailed.why} A button can mark done, add to a list, move to a list, take off this list, tag, set a field, or mark a state like owned or read: “add a mark owned button to ${nameOf(actionFailed.home)}”.`,
+      text: `${actionFailed.why} A button can mark done, add to a list, move to a list, take off this list, tag, set a field, push to tomorrow, or mark a state like owned or read: “add a mark owned button to ${nameOf(actionFailed.home)}”.`,
       route: ROUTE,
-      show: showOf(actionFailed.home, [actionFailed.home.id]),
+      show: { title: nameOf(actionFailed.home), listIds: [actionFailed.home.id] },
     }
   }
   return saysList || listMissing !== null ? notFound(listMissing) : null

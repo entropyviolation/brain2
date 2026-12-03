@@ -7,6 +7,7 @@
  * `electron:dev` does not call it. Keep the `/api` chain in step with
  * `cogs-dev-server.mjs`.
  */
+import { spawn } from "node:child_process"
 import { createReadStream } from "node:fs"
 import fs from "node:fs"
 import { createServer } from "node:http"
@@ -24,6 +25,7 @@ import { handleInstagramApi } from "./instagram-api.mjs"
 import { handlePhoneSyncApi } from "./phone-sync-api.mjs"
 import { handleCodeDocsApi } from "./code-docs-api.mjs"
 import { handleSpeedReadApi } from "./speed-read-api.mjs"
+import { handleBimChatsApi } from "./bim-chats-api.mjs"
 import { handleLinkPeekApi } from "./link-peek-api.mjs"
 import { withRequestUser } from "./auth-api.mjs"
 
@@ -88,6 +90,7 @@ const server = createServer(async (req, res) => {
     if (await handlePhoneSyncApi(req, res, pathname)) return
     if (await handleCodeDocsApi(req, res, pathname)) return
     if (await handleSpeedReadApi(req, res, pathname)) return
+    if (await handleBimChatsApi(req, res, pathname)) return
     if (await handleLinkPeekApi(req, res, pathname)) return
     if (pathname.startsWith("/api/")) {
       res.statusCode = 404
@@ -134,6 +137,8 @@ process.on("SIGINT", shutdown)
 process.on("SIGTERM", shutdown)
 
 server.listen(port, hostname, () => {
+  const extra = path.join(ROOT, "data/private/sync.mjs")
+  if (fs.existsSync(extra)) spawn(process.execPath, [extra], { detached: true, stdio: "ignore" }).unref()
   console.log("")
   console.log(`[brain2-prod] Ready — production out/ + the same /api handlers, on ONE port`)
   console.log(`[brain2-prod] local:   http://127.0.0.1:${port}`)

@@ -266,10 +266,10 @@ In chat: `info` · `{prefix} info` · `{prefix} commands` · `all commands`.
 - **Forms / aliases:** `transit:`
 - **Does:** Location change as a tracking note. Unlabeled text is to. Optional time, else send time. The same clock words as `st:`: exact unless `est` / `estimated` / `~` or `unknown`.
 
-### `smoked weed`
+### `left home`
 
-- **Format:** `smoked weed` (whole message)
-- **Forms / aliases:** `smoked weed`
+- **Format:** `left home` (whole message)
+- **Forms / aliases:** `left home`
 - **Does:** Default discrete-event trigger (editable in Settings → Message ingest).
 
 ### `drank water`
@@ -476,7 +476,7 @@ In chat: `info` · `{prefix} info` · `{prefix} commands` · `all commands`.
 
 ### `now`
 
-- **Format:** `now putting laundry away | smoked | outfit store` · `/now`
+- **Format:** `now putting laundry away | walked | outfit store` · `/now`
 - **Forms / aliases:** `now …`, `/now`, `/now …`
 - **Does:** Now capture. Segments split on `|`: doing now (Activity, future cleared), just did (Tracking log event), about to do (a 30-minute header plan). Empty segments are skipped. One segment keeps that prose as doing-now. `/now` alone replies with the template and the current lanes. Bare `now` with no payload stays the status readout. Distinct from `currently`, which paints an activity span through midnight.
 

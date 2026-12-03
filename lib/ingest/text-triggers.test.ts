@@ -102,8 +102,8 @@ describe("describeHabitTriggerPreview", () => {
 
 describe("matchDiscreteEventTrigger", () => {
   it("matches presets including slots", () => {
-    expect(matchDiscreteEventTrigger("smoked weed", DEFAULT_DISCRETE_EVENT_TRIGGERS)?.title).toBe(
-      "smoked weed",
+    expect(matchDiscreteEventTrigger("left home", DEFAULT_DISCRETE_EVENT_TRIGGERS)?.title).toBe(
+      "left home",
     )
     expect(matchDiscreteEventTrigger("drank water", DEFAULT_DISCRETE_EVENT_TRIGGERS)).toBeTruthy()
     expect(matchDiscreteEventTrigger("ate egg salad", DEFAULT_DISCRETE_EVENT_TRIGGERS)?.slots.item).toBe(
@@ -119,8 +119,8 @@ describe("matchDiscreteEventTrigger", () => {
   })
 
   it("requires whole-message match", () => {
-    expect(matchDiscretePattern("I smoked weed earlier", "smoked weed")).toBeNull()
-    expect(matchDiscretePattern("smoked weed", "smoked weed")).toEqual({})
+    expect(matchDiscretePattern("I left home earlier", "left home")).toBeNull()
+    expect(matchDiscretePattern("left home", "left home")).toEqual({})
   })
 })
 

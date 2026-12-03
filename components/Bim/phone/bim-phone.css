@@ -63,7 +63,7 @@
 
 .bim-phone-line b {
   display: block;
-  font: 7px/1.6 var(--bim-pixel);
+  font: 8px/1.6 var(--bim-pixel);
   letter-spacing: 0.16em;
   color: var(--bim-legend);
   text-shadow: none;
@@ -160,7 +160,9 @@
   background: #fff;
   color: #111;
   font: 16px/1.35 ui-monospace, "SF Mono", Menlo, monospace;
-  resize: vertical;
+  /* Grows with the words (`lib/fit-textarea.ts`) to this, then scrolls inside. */
+  max-height: min(30dvh, 200px);
+  resize: none;
 }
 
 .bim-phone-keys {

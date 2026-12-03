@@ -55,7 +55,7 @@ const BEFORE = /\(?\s*\b(?:before|by)\s+(\d{1,2}(?::\d{2})?\s*(?:am|pm)?|noon|mi
 /** Words after the step that only say how much it matters. */
 const TAIL = /\s+(?:once and for all|and be\b.*|so (?:that|i)\b.*|because\b.*|whatever|also|too|asap|lol|tho|though)\s*$/i
 const PEOPLE_VERBS = /^(send|text|call|mail|email|write)\s+(.+?)\s+((?:snail )?mail|a (?:letter|card|text)|letters?|cards?|thank (?:you|u) notes?)$/i
-const DRUG_RE = /\b(adderall|addy|addys|vyvanse|ritalin|melatonin|ibuprofen|advil|tylenol|edible|weed)\b/i
+const DRUG_RE = /\b(melatonin|ibuprofen|advil|tylenol)\b/i
 const DRUG_PRONOUN = /\b(?:took|taken|taking|popped|had)\s+(?:one|1|another|my|a|an|two|2)\b/i
 const BIM_WORDS = /\b(?:bim|llm mode|logging|log so much|you(?:'re| are)? learning|you should(?:n'?t)?|i would rather you|maybe you|stop (?:asking|logging)|don'?t (?:ask|log))\b/i
 

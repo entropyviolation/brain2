@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest"
+import { NA_SMART_DAILY } from "@/lib/na-smart-ids"
 import type { ItemTypeDefinition, List, Task } from "@/lib/types"
 import { completionOf, describeAction, isExpired, liveActions, nextTask } from "./actions"
-import { readButtons } from "./read"
+import { readButtons, readTodoGrain } from "./read"
 import { tryListButtons, type ButtonDeps } from "./run"
 import { untilDay } from "./until"
 
@@ -17,6 +18,7 @@ function world(extra: Partial<List>[] = []) {
     { id: "xmas", name: "Christmas list" },
     { id: "films", name: "Films" },
     { id: "groc", name: "Grocery list" },
+    { id: NA_SMART_DAILY, name: "To Do - Dec 1, 2026" },
     ...extra,
   ].map((l) => ({ color: "#000", createdAt: NOW, ...l }) as List)
   const tasks = [
@@ -55,6 +57,27 @@ describe("readButtons", () => {
     expect(readButtons("rename the owned button to Got it", NOW)).toMatchObject({ op: "rename", which: "owned", to: "Got it" })
     expect(readButtons("make the christmas button permanent", NOW)).toMatchObject({ op: "until", which: "christmas", until: { permanent: true } })
     expect(readButtons("what buttons does this list have?", NOW)).toMatchObject({ op: "show", list: null })
+  })
+
+  it("reads a quoted push on that to do list without eating the name as _Q_", () => {
+    const a = readButtons(
+      "Add a button to that to do list 'push' that pushes that to do item to tomorrow. This button should be on the to do list for every day going forward too.",
+      NOW,
+    )
+    expect(a).toMatchObject({ op: "add", label: "push" })
+    if (a?.op !== "add") throw new Error("expected add")
+    expect(a.readings.some((r) => r.list && readTodoGrain(r.list) === "day" && /push/i.test(r.action))).toBe(true)
+    expect(JSON.stringify(a.readings)).not.toMatch(/__Q__|_Q_/)
+  })
+})
+
+describe("readTodoGrain", () => {
+  it("names the standing To Do, not a list title", () => {
+    expect(readTodoGrain("that to do list")).toBe("day")
+    expect(readTodoGrain("the to do list")).toBe("day")
+    expect(readTodoGrain("my to do")).toBe("day")
+    expect(readTodoGrain("this week's to do")).toBe("week")
+    expect(readTodoGrain("books i want to own")).toBeNull()
   })
 })
 
@@ -169,6 +192,29 @@ describe("tryListButtons: change", () => {
   })
 })
 
+describe("tryListButtons: to do push", () => {
+  const SAID =
+    "Add a button to that to do list 'push' that pushes that to do item to tomorrow. This button should be on the to do list for every day going forward too."
+
+  it("puts Push on every day's To Do and shows today's card", () => {
+    const w = world()
+    const r = tryListButtons(SAID, NOW, null, w.deps)!
+    const [a] = w.get(NA_SMART_DAILY).selectionActions!
+    expect(a).toMatchObject({ label: "Push", effects: [{ kind: "push-period", period: "day" }] })
+    expect(r.text).toMatch(/every day's To Do/)
+    expect(r.text).toMatch(/pushes it to tomorrow/)
+    expect(r.show?.period).toMatchObject({ kind: "day", date: "2026-12-01" })
+    expect(w.get("want").selectionActions).toBeUndefined()
+  })
+
+  it("“this list” after a period To Do card is the same standing list", () => {
+    const w = world()
+    const shown = { title: "To Do · Tue Dec 1", period: { kind: "day" as const, date: "2026-12-01", label: "today" } }
+    tryListButtons("add a push button to this list that pushes to tomorrow", NOW, shown, w.deps)
+    expect(w.get(NA_SMART_DAILY).selectionActions![0]!.effects).toEqual([{ kind: "push-period", period: "day" }])
+  })
+})
+
 describe("nextTask", () => {
   it("moves, tags and sets, and reads the press back", () => {
     const w = world()
@@ -179,5 +225,12 @@ describe("nextTask", () => {
     expect(completionOf([{ kind: "complete" }])).toBe(true)
     expect(describeAction({ effects: [{ kind: "add-to-list", listId: "own" }, { kind: "leave-list" }] }, w.all(), "books i want to own")).toBe("moves it to Books I Own (off books i want to own)")
     expect(isExpired({ until: "2026-11-30" }, NOW)).toBe(true)
+  })
+
+  it("push-period walks the scheduled day forward", () => {
+    const t = { id: "x", title: "Finish CDs", scheduledDate: new Date(2026, 11, 1), daysPushed: 0 } as unknown as Task
+    const next = nextTask(t, [{ kind: "push-period", period: "day" }], [], [], [], NOW)
+    expect(next.daysPushed).toBe(1)
+    expect((next.scheduledDate as Date).getDate()).toBe(2)
   })
 })

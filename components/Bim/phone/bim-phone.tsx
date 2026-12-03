@@ -11,7 +11,9 @@
 import { Camera } from "lucide-react"
 import { Fragment, memo, useCallback, useLayoutEffect, useRef, useState } from "react"
 import { BIM_FULL, BIM_SHORT } from "@/lib/ingest/bim"
-import { BIM_QUICK, useBimChat, useFirstRunIntro } from "@/components/Bim/use-bim-chat"
+import { useBimChat, useFirstRunIntro } from "@/components/Bim/use-bim-chat"
+import { useQuickKeys } from "@/lib/bim-quick-keys"
+import { useFitTextarea } from "@/lib/fit-textarea"
 import { insertSecretMarks } from "@/lib/secrets"
 import type { BimLine } from "@/lib/ingest/bim-chat"
 import { ReportCard } from "@/components/Bim/report-card"
@@ -27,17 +29,19 @@ import { quoteOf } from "@/lib/ingest/line-reply"
 import { ConvoKeys, ConvoList } from "@/components/Bim/convo-list"
 import "@/components/Bim/bim-ink.css"
 import "./bim-phone.css"
+// Last, so BIM's cards on a phone outrank the keycap skin and the card files (`../card-touch.css`).
+import "@/components/Bim/card-touch.css"
 
 /** The transcript. Memoized: a keystroke in the compose box does not repaint every line and card. */
 const PhoneLog = memo(function PhoneLog({ lines, onRetry, onReply, onAnswer }: { lines: BimLine[]; onRetry: (text: string) => void; onReply: (line: BimLine) => void; onAnswer: (text: string) => void }) {
-  // Long-press (or right-click) a line: Reply to, Copy (`line-menu.tsx`).
+  // Long-press (or right-click) a line: Reply to, Copy, Delete (`line-menu.tsx`).
   const { menu, lineProps } = useLineMenu(onReply, onRetry)
   return (
     <>
       {menu}
       {lines.length === 0 ? (
         <p className="bim-phone-line is-bim">
-          <b>BIM</b> Listening. Type anything you would text me — info, groc, gm, log: …
+          <b>BIM</b> Listening. Type anything you would text me — info, today, log: …
         </p>
       ) : (
         lines.map((line) => (
@@ -51,6 +55,7 @@ const PhoneLog = memo(function PhoneLog({ lines, onRetry, onReply, onAnswer }: {
               <b>{line.who === "you" ? "YOU" : "BIM"}</b> {line.waiting ? (line.text === "…" ? "▮▮▮" : `▮▮▮ ${line.text}`) : line.text}
             </p>
             {line.aboutCard ? <span className="bim-about">↳ re: {line.aboutCard}</span> : null}
+            {line.aboutLookup ? <span className="bim-about">↳ learned from Google: {line.aboutLookup}</span> : null}
             {line.readAs ? <span className="bim-phone-route">read as: {line.readAs}</span> : null}
             {line.route ? <span className="bim-phone-route">{line.route}</span> : null}
             {line.general ? <span className="bim-phone-route">general, not from your data</span> : null}
@@ -93,11 +98,12 @@ const PhoneLog = memo(function PhoneLog({ lines, onRetry, onReply, onAnswer }: {
 })
 
 export function BimPhoneScreen() {
-  const { lines, draft, setDraft, submit, onKeyDown, clear, logRef, llm, setLlm, photos, addPhotos, removePhoto, photoError, replyTarget, clearReplyTarget, lineTarget, replyToLine } = useBimChat()
+  const { lines, draft, setDraft, submit, onKeyDown, clear, logRef, llm, setLlm, photos, addPhotos, removePhoto, photoError, replyTarget, clearReplyTarget, lineTarget, replyToLine, lookup, clearLookup } = useBimChat()
   const onReplyLine = useCallback((line: BimLine) => replyToLine({ id: line.id, who: line.who, text: line.text }), [replyToLine])
   const fileInput = useRef<HTMLInputElement>(null)
   const box = useRef<HTMLTextAreaElement>(null)
   useFirstRunIntro()
+  const quick = useQuickKeys()
   // The SECRET key's caret, placed once the new draft is on screen (a controlled box jumps to the end otherwise).
   const caretTo = useRef<number | null>(null)
   useLayoutEffect(() => {
@@ -108,6 +114,7 @@ export function BimPhoneScreen() {
     caretTo.current = null
   }, [draft])
   const [showPast, setShowPast] = useState(false)
+  useFitTextarea(box, draft)
 
   return (
     <section className="bim-phone bim-ink" aria-label="BIM Chat" data-ui-name="BIM Chat">
@@ -165,6 +172,12 @@ export function BimPhoneScreen() {
             <button type="button" aria-label="Stop replying to the card" onClick={clearReplyTarget}>✕</button>
           </p>
         ) : null}
+        {lookup && !replyTarget && !lineTarget ? (
+          <p className="bim-replying">
+            ↳ looked up <b>{quoteOf(lookup.query)}</b> · paste what you learned
+            <button type="button" aria-label="Stop waiting for what you learned" onClick={clearLookup}>✕</button>
+          </p>
+        ) : null}
         {lineTarget && !replyTarget ? (
           <p className="bim-replying">
             ↳ replying to <b>{lineTarget.who === "you" ? "you" : "BIM"}: {quoteOf(lineTarget.text)}</b>
@@ -190,7 +203,7 @@ export function BimPhoneScreen() {
       </form>
 
       <div className="bim-phone-keys bim-phone-quick" aria-label="Quick commands">
-        {BIM_QUICK.map((word) => (
+        {quick.map((word) => (
           <button key={word} type="button" className="m-keycap" onClick={() => submit(word)}>
             {word}
           </button>

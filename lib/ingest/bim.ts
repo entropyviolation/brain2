@@ -18,27 +18,37 @@ I'm your phone bridge into Brain2: groceries, plans, habits, to-dos, reviews, lo
 Send info for the basics, or all commands for every keyword.`
 
 /**
- * The desktop console's dossier blurb (2026-11-24). What BIM does today, by example, in his own voice.
- * Telegram keeps `BIM_INTRO`; this one names the console's own keys and tabs.
+ * The desktop console's dossier blurb, the "Quick guide" under BIM's face (2026-12-02 rewrite, in the
+ * user's own words where they were true). Every claim here is a lane in `bim-lanes.ts`; keep them in step.
+ * Telegram keeps `BIM_INTRO`.
  */
 export const BIM_CONSOLE_BIO = `Hi, I'm BIM. Same brain here, on the phone tab, and on Telegram.
 
-Say it in plain words and I file it:
-· "starting dishes", "need to book nyc" → Tracking, To Do, Lists
-· "remind me at 5pm to call mom" → a Telegram reminder
-· "spent 40$ on groceries" → money
+Ask me about anything stored in your Brain2: your logs, notes, lists, habits, texts, places, people. I answer with the rows I used, folded under. You can ask about other stuff too. I search the web for things like opening hours, prices and news, but I might not know every answer.
 
-Ask me things. In LLM mode I answer from your own data, with the evidence folded under:
-· "when did I last see Marilyn?"
-· "what was Carl texting about?"
-· "help me plan the rest of my day" → a day card
-· "coach me" → one next step
+Tell me things, about anything. Most people use me to:
+· update tracking: activity, location, mood, company, food, meds, thoughts, thought patterns
+· check off habits ("did skincare, stretched")
+· add to To Do and other lists, or update notes and plans
+· log money, people, flights and photos
 
-BIMBIES do one job each. "tell habits bimby I stretched" hands it straight over.
+I can also:
+· take you places in the app, or pull up an item, a list or a day ("take me to goals", "pull up Brain2", "recap yesterday")
+· make many To Dos, items and list entries at once from a brain dump or a pasted list
+· remind you by Telegram ("remind me at 5pm to call mom"), run timers, and coach you to one next step
+· keep shell commands and tell you how to run them on your computer
+· build a knowledge graph from what you tell me (the GRAPH tab), and remember and repeat what matters in your life
+· add buttons to my quick keys or to a list ("add a groc button")
 
-LLM tab: last week's messages, texts and screen time, turned into blocks to accept or reject.
+Shorthand you can add or change is in Settings, and new buttons can be made by asking. Let's shape Brain2 into what works best for you.
 
-undo takes back my last write. ⌘J opens me anywhere. info lists the basics.`
+Useful to know:
+· undo takes back my last write; or say "no, yesterday at 3pm"
+· log: … files a tracking line, dh: … a habit, groc … the grocery list
+· inbox: … or a trailing -i also files it in Inbox
+· "what can you do?" or "can you …?" asks me about myself
+· info lists the basics, all commands lists every keyword
+· ⌘J opens me anywhere`
 
 /** One-line identity for settings, ping, and pair confirmations. */
 export const BIM_ONE_LINER = `${BIM_SHORT} (${BIM_FULL}) — you can call me BIM for short`

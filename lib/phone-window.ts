@@ -52,7 +52,16 @@ const PATCH_STORES = new Set([
   "sleep-store",
   "goals-store",
   "health-import",
+  "bim-quick-keys",
 ])
+
+/**
+ * A store the Mac may not have saved yet: the phone's first save is diffed against this empty copy, so it still
+ * goes to the Mac as a patch (the hub starts from the same empty copy, `lib/vault-guard.js`).
+ */
+const PATCH_SEEDS: Record<string, string> = {
+  "bim-quick-keys": JSON.stringify({ state: { keys: [] }, version: 1 }),
+}
 
 type Collection = {
   field: string
@@ -99,6 +108,8 @@ const COLLECTIONS: Record<string, Collection[]> = {
   "sleep-store": [{ field: "nights", shape: "map" }],
   // Daily Health totals, keyed by date. The `nights` ledger stays on the phone: its ids are the same dates and would collide.
   "health-import": [{ field: "days", shape: "map" }],
+  // BIM chat's quick keys (`lib/bim-quick-keys.ts`): every edit is a row upsert, a hidden key included.
+  "bim-quick-keys": [{ field: "keys" }],
   "goals-store": [
     { field: "goals", claim: goalShaped },
     { field: "objectives", claim: (row) => !goalShaped(row) },
@@ -485,8 +496,9 @@ export function applyPhoneWindowWrite(name: string, value: string): "same" | "wr
   // A store still on its seed must not paint over the copy the Mac just sent.
   if (installingWindow && previous != null) return "same"
   let stored = value
-  if (acceptPatches && previous != null && vaultPatchAllowed(name)) {
-    const diff = diffPersist(previous, value, name)
+  const base = previous ?? PATCH_SEEDS[bareVault(name)] ?? null
+  if (acceptPatches && base != null && vaultPatchAllowed(name)) {
+    const diff = diffPersist(base, value, name)
     if (diff) {
       stored = diff.nextValue
       const row: PhoneOutboxRow = { id: newPatchId(), name: canon, source: "phone", patch: diff.patch }

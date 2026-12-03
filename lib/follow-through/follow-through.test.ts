@@ -11,7 +11,7 @@ const NOW = new Date(2026, 10, 9, 14, 0)
 
 /** The sample day, as the Stream BIMBY would hand it over: route, time, payload. */
 const DAY: ReadPiece[] = [
-  { text: "8:17 hit dab pen once", route: "count", hhmm: "08:17", payload: "dab pen" },
+  { text: "8:17 hit water bottle once", route: "count", hhmm: "08:17", payload: "water bottle" },
   { text: "8:17 - 9:15 doing dishes and cleaning the kitchen", route: "activity", hhmm: "08:17", end: "09:15", payload: "dishes" },
   { text: "ate 1 samosa 9:19 - 9:23 add to food tracking", route: "food", hhmm: "09:19", payload: "samosa" },
   { text: "Gonna eat the Samosa, maybe watch a video and then work a little bit on BRAIN2 and then try to get some stuff done for Carl merch.", route: "plan", hhmm: "09:23" },
@@ -74,7 +74,7 @@ describe("follow-through verdicts", () => {
     expect(step("marilyn").verdict).toBe("open")
     expect(step("video").verdict).toBe("open")
   })
-  it("unplanned: the walk and the scrolling; not the dab pen, not the dishes done before any plan", () => {
+  it("unplanned: the walk and the scrolling; not the water bottle, not the dishes done before any plan", () => {
     expect(unplanned(l, "2026-11-09").map((a) => a.what).sort()).toEqual(["scrolling", "walk"])
   })
   it("every link is only proposed until confirmed", () => {

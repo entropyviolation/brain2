@@ -14,7 +14,7 @@
 "use client"
 
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react"
-import { ArrowUp, Mic, Paperclip, RotateCcw, Volume2, VolumeX } from "lucide-react"
+import { ArrowUp, Mic, Paperclip, RotateCcw, Search, Settings, Volume2, VolumeX } from "lucide-react"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { KeycapClose } from "@/components/keycap-close"
 import { BIM_CONSOLE_BIO, BIM_FULL, BIM_HANDLE, BIM_SHORT } from "@/lib/ingest/bim"
@@ -26,7 +26,8 @@ import { ALL_COMMANDS } from "@/lib/ingest/command-glossary"
 import { useIngestStore } from "@/lib/ingest/ingest-store"
 import { useBimLlmMode } from "@/lib/ingest/bim-switchboard"
 import { SecretsToggle } from "@/components/Secrets/SecretsToggle"
-import { BIM_QUICK, useBimChat, useFirstRunIntro } from "@/components/Bim/use-bim-chat"
+import { useBimChat, useFirstRunIntro } from "@/components/Bim/use-bim-chat"
+import { quickTip, useQuickKeys } from "@/lib/bim-quick-keys"
 import { insertSecretMarks } from "@/lib/secrets"
 import { maskSecrets, useSecretsShown } from "@/lib/secrets-store"
 import { ReportCard } from "@/components/Bim/report-card"
@@ -37,6 +38,7 @@ import { TimerCard } from "@/components/Bim/timer-card"
 import { ListCard } from "@/components/Bim/list-card"
 import { jumpToLine, sentText, useLineMenu } from "@/components/Bim/line-menu"
 import { quoteOf } from "@/lib/ingest/line-reply"
+import { startLookup } from "@/lib/learn-bimby/lookup"
 import { BimBlob } from "@/components/Bim/bim-blob"
 import { listOllamaModels } from "@/lib/bim-flow/ollama"
 import { LlmSuggestions } from "./llm-suggestions"
@@ -44,7 +46,8 @@ import { useSuggestionRun } from "./suggestion-run"
 import { appendDictated, useDesktopDictation } from "@/lib/desktop-dictation"
 import { dmMonoFace } from "@/lib/fonts/dm-mono"
 import { addToBimChat } from "@/lib/doc-selection/doc-selection-bus"
-import { keyDown, keyUp, setFoley, switchClack, useFoley } from "@/lib/key-foley"
+import { FOLEY_LEVELS, FOLEY_VOICES, keyDown, keyUp, setFoley, setFoleyLevel, setFoleyVoice, switchClack, unlockFoley, useFoley, useFoleySettings } from "@/lib/key-foley"
+import { useFitTextarea } from "@/lib/fit-textarea"
 import { getTrace } from "@/lib/agents/trace-store"
 import { useTaskStore } from "@/lib/task-store"
 import { itemTitle } from "@/lib/item-utils"
@@ -56,6 +59,8 @@ import { SpeakerGrille } from "../speaker-grille"
 import { useStampFontVariables } from "@/lib/fonts/stamp-font-variables"
 import "@/components/Bim/bim-ink.css"
 import "./bim-console.css"
+// Last, so BIM's cards on a phone outrank the keycap skin and the card files (`../card-touch.css`).
+import "@/components/Bim/card-touch.css"
 
 const TABS = ["chat", "log", "commands", "llm", "graph", "actions", "rules"] as const
 type ConsoleTab = (typeof TABS)[number]
@@ -86,13 +91,13 @@ const TAB_TIP: Record<ConsoleTab, string> = {
   rules: PLANNED.rules!,
 }
 
-const QUICK_TIP: Record<(typeof BIM_QUICK)[number], string> = {
-  info: "What BIM can do, and the commands",
-  today: "A snapshot of today",
-  status: "Where things stand right now",
-  inbox: "What's waiting in the inbox",
-  habits: "Today's habits",
-  undo: "Take back the last thing BIM wrote",
+
+/**
+ * Pressing Send or a quick key leaves the focus in the message box. On the phone the keycap deck then stays up
+ * (`components/Mobile/keyboard/`), and on the desktop the next keystroke still types.
+ */
+function keepFocus(event: { preventDefault: () => void }): void {
+  event.preventDefault()
 }
 
 /** Sentences to start from. They fill the message well; the person finishes and sends. */
@@ -125,7 +130,7 @@ export function clock(iso: string, now = new Date()): string {
 
 /** The chat history. Memoized: a keystroke in the well does not repaint every line under the glass. */
 const ChatLog = memo(function ChatLog({ lines, onTry, onThought, onRetry, onReply, onAnswer }: { lines: BimLine[]; onTry: (text: string) => void; onThought: (line: BimLine) => void; onRetry: (text: string) => void; onReply: (line: BimLine) => void; onAnswer: (text: string) => void }) {
-  // Right-click a line's background: Reply to, Copy (`line-menu.tsx`).
+  // Right-click a line's background: Reply to, Copy, Delete (`line-menu.tsx`).
   const { menu, lineProps } = useLineMenu(onReply, onRetry)
   return (
     <>
@@ -148,9 +153,14 @@ const ChatLog = memo(function ChatLog({ lines, onTry, onThought, onRetry, onRepl
             <span className="bim-msg-who">
               {line.who === "you" ? "YOU" : "BIM"} {clock(line.at)}
               {line.who === "you" && line.text.trim() ? (
-                <button data-no95 type="button" className="bim-resend" title="Send this again" aria-label="Send this again" onClick={() => onRetry(sentText(line))}>
-                  <RotateCcw size={11} strokeWidth={2} aria-hidden="true" />
-                </button>
+                <>
+                  <button data-no95 type="button" className="bim-line-icon" title="Send this again" aria-label="Send this again" onClick={() => onRetry(sentText(line))}>
+                    <RotateCcw size={12} strokeWidth={2} aria-hidden="true" />
+                  </button>
+                  <button data-no95 type="button" className="bim-line-icon" title="Google these exact words. Then paste what you learned here and BIM keeps it." aria-label="Search Google for this line" onClick={() => startLookup(sentText(line))}>
+                    <Search size={12} strokeWidth={2} aria-hidden="true" />
+                  </button>
+                </>
               ) : null}
             </span>
             {line.aboutLine ? (
@@ -169,6 +179,7 @@ const ChatLog = memo(function ChatLog({ lines, onTry, onThought, onRetry, onRepl
               <p className="bim-msg-text">{line.text}</p>
             )}
             {line.aboutCard ? <span className="bim-about">↳ re: {line.aboutCard}</span> : null}
+            {line.aboutLookup ? <span className="bim-about">↳ learned from Google: {line.aboutLookup}</span> : null}
             {line.readAs ? <span className="bim-msg-route">read as: {line.readAs}</span> : null}
             {line.route || (line.who === "bim" && line.traceId && !line.waiting) ? <ThoughtChip line={line} onThought={onThought} /> : null}
             {line.general ? <span className="bim-msg-route">general, not from your data</span> : null}
@@ -287,9 +298,11 @@ function EvidenceFold({ line, onThought }: { line: BimLine; onThought: (line: Bi
 }
 
 function ChatPane({ onThought }: { onThought: (line: BimLine) => void }) {
-  const { lines, busy, draft, setDraft, submit, onKeyDown, clear, checkIn, logRef, llm, setLlm, photos, addPhotos, removePhoto, photoError, replyTarget, clearReplyTarget, lineTarget, replyToLine } = useBimChat()
+  const { lines, busy, draft, setDraft, submit, onKeyDown, clear, checkIn, logRef, llm, setLlm, photos, addPhotos, removePhoto, photoError, replyTarget, clearReplyTarget, lineTarget, replyToLine, lookup, clearLookup } = useBimChat()
   const box = useRef<HTMLTextAreaElement>(null)
   useFirstRunIntro()
+  // Built-in keys plus the ones you asked BIM for, the same on the Mac and the iPhone (`lib/bim-quick-keys.ts`).
+  const quick = useQuickKeys()
   const onReplyLine = useCallback(
     (line: BimLine) => {
       replyToLine({ id: line.id, who: line.who, text: line.text })
@@ -316,6 +329,8 @@ function ChatPane({ onThought }: { onThought: (line: BimLine) => void }) {
   })
   const dictating = dictate.state !== "idle"
   const micOn = dictate.state === "warming" || dictate.state === "listening"
+  // The box is as tall as the words (to a cap), and the newest line stays in view as you type.
+  useFitTextarea(box, dictating && dictate.live ? appendDictated(draft, dictate.live) : draft)
 
   /**
    * A card button (Accept, Reject) is swapped out when its change saves, and the focus it held drops to the page,
@@ -383,6 +398,12 @@ function ChatPane({ onThought }: { onThought: (line: BimLine) => void }) {
               <button data-no95 type="button" aria-label="Stop replying to the card" title="Stop replying to the card" onClick={clearReplyTarget}>✕</button>
             </p>
           ) : null}
+          {lookup && !replyTarget && !lineTarget ? (
+            <p className="bim-replying">
+              ↳ looked up <b>{quoteOf(lookup.query)}</b> · paste what you learned and BIM keeps it
+              <button data-no95 type="button" aria-label="Stop waiting for what you learned" title="Stop waiting for what you learned" onClick={clearLookup}>✕</button>
+            </p>
+          ) : null}
           {lineTarget && !replyTarget ? (
             <p className="bim-replying">
               ↳ replying to <b>{lineTarget.who === "you" ? "you" : "BIM"}: {quoteOf(lineTarget.text)}</b>
@@ -395,7 +416,7 @@ function ChatPane({ onThought }: { onThought: (line: BimLine) => void }) {
             value={dictating && dictate.live ? appendDictated(draft, dictate.live) : draft}
             readOnly={dictating}
             className={dictating ? "is-dictating" : undefined}
-            placeholder={photos.length ? "Caption (or leave blank and I will ask)…" : replyTarget ? "Say what's wrong or what you know…" : lineTarget ? "Reply to that line (\"found one\", \"never mind\")…" : "Message BIM…"}
+            placeholder={photos.length ? "Caption (or leave blank and I will ask)…" : replyTarget ? "Say what's wrong or what you know…" : lookup && !lineTarget ? "Paste what you learned (the AI summary, or the parts that matter)…" : lineTarget ? "Reply to that line (\"found one\", \"never mind\")…" : "Message BIM…"}
             onChange={(event) => {
               setEditing(true)
               setDraft(event.target.value)
@@ -428,15 +449,15 @@ function ChatPane({ onThought }: { onThought: (line: BimLine) => void }) {
               </button>
             ) : null}
           </div>
-          <button data-no95 type="button" className="is-primary" aria-label="Send" title="Send this line. Enter sends. Shift+Enter is a new line." disabled={!draft.trim() && !photos.length} onClick={() => submit()}>
+          <button data-no95 type="button" className="is-primary" aria-label="Send" title="Send this line. Enter sends. Shift+Enter is a new line." disabled={!draft.trim() && !photos.length} onPointerDown={keepFocus} onClick={() => submit()}>
             <span className="bim-key-word">SEND ↵</span>
             <ArrowUp className="bim-key-icon" aria-hidden="true" />
           </button>
         </div>
       </div>
       <div className="bim-quick bim-tray" aria-label="Quick commands">
-        {BIM_QUICK.map((word) => (
-          <button data-no95 key={word} type="button" title={QUICK_TIP[word]} onClick={() => submit(word)}>
+        {quick.map((word) => (
+          <button data-no95 key={word} type="button" title={quickTip(word)} onPointerDown={keepFocus} onClick={() => submit(word)}>
             {word}
           </button>
         ))}
@@ -630,17 +651,73 @@ function soundFor(target: EventTarget | null, up: boolean): void {
   if (!el) return
   if (el.closest(".bim-sw-word")) return
   const key = el.closest("button")
-  if (!key || key.disabled || key.classList.contains("bim-sound-key")) return
+  // The speaker key and the voice keys play their own sound.
+  if (!key || key.disabled || key.classList.contains("bim-sound-key") || key.classList.contains("bim-voice-key")) return
   if (up) return keyUp()
   if (key.classList.contains("bim-sw-track")) return switchClack()
   keyDown(key.classList.contains("is-primary") ? 1.25 : 1)
+}
+
+/**
+ * SETTINGS (the gear key right of GRAPH): the key sound. Pick a switch voice and a level; each key plays it.
+ * Per device, like the speaker key. On the iPhone the keycap deck sounds the same while BIM is open.
+ */
+function SettingsPane() {
+  const { on, voice, level } = useFoleySettings()
+  return (
+    <div className="bim-crt-pane">
+      <div className="bim-glass bim-scroll bim-settings">
+        <p className="bim-legend">Key sound</p>
+        <div className="bim-settings-row bim-tray">
+          <button data-no95 type="button" className={`bim-voice-key${on ? " is-on" : ""}`} aria-pressed={on} title={on ? "Key sound is on. Tap to mute." : "Key sound is off. Tap to hear the keys."} onClick={() => setFoley(!on)}>
+            {on ? <Volume2 className="bim-key-icon" aria-hidden="true" /> : <VolumeX className="bim-key-icon" aria-hidden="true" />}
+            {on ? "on" : "off"}
+          </button>
+        </div>
+        <p className="bim-legend">Switch</p>
+        <div className="bim-settings-voices" role="radiogroup" aria-label="Key sound voice">
+          {FOLEY_VOICES.map((v) => (
+            <button
+              data-no95
+              key={v.id}
+              type="button"
+              role="radio"
+              aria-checked={voice === v.id}
+              className={`bim-voice-key${voice === v.id ? " is-on" : ""}`}
+              disabled={!on}
+              title={v.says}
+              onClick={() => setFoleyVoice(v.id)}
+            >
+              <span className="bim-voice-name">{v.name}</span>
+              <span className="bim-voice-says">{v.says}</span>
+            </button>
+          ))}
+        </div>
+        <p className="bim-legend">Level</p>
+        <div className="bim-settings-row bim-tray" role="radiogroup" aria-label="Key sound level">
+          {FOLEY_LEVELS.map((l) => (
+            <button data-no95 key={l.id} type="button" role="radio" aria-checked={level === l.id} className={`bim-voice-key${level === l.id ? " is-on" : ""}`} disabled={!on} onClick={() => setFoleyLevel(l.id)}>
+              {l.name}
+            </button>
+          ))}
+        </div>
+        <p className="bim-dim">Kept on this device. The console's keys and, on the iPhone, the keycap deck use it while BIM is open. The ringer switch still mutes it.</p>
+      </div>
+    </div>
+  )
 }
 
 const LIVE = TABS.filter((t) => !PLANNED[t])
 const SOON = TABS.filter((t) => PLANNED[t])
 
 export function BimConsole({ open, onOpenChange, onMinimize }: { open: boolean; onOpenChange: (open: boolean) => void; onMinimize?: () => void }) {
-  const [tab, setTab] = useState<ConsoleTab>("chat")
+  const [tab, setTabNow] = useState<ConsoleTab>("chat")
+  // The gear key's pane covers the tab's until a tab key (or the gear again) is pressed.
+  const [settings, setSettings] = useState(false)
+  const setTab = useCallback((t: ConsoleTab) => {
+    setSettings(false)
+    setTabNow(t)
+  }, [])
   const [thought, setThought] = useState<BimLine | null>(null)
   // The dialog portals to <body>, so the keys' DM Mono variable goes on <html>.
   useStampFontVariables(dmMonoFace)
@@ -657,21 +734,21 @@ export function BimConsole({ open, onOpenChange, onMinimize }: { open: boolean; 
     seen.current = asked
     setThought(null)
     setTab("graph")
-  }, [asked])
+  }, [asked, setTab])
 
   // ASK BIM on a graph node: the question joins the compose well, and CHAT shows it. Nothing is sent.
   const ask = useCallback((text: string) => {
     addToBimChat(text)
     setTab("chat")
-  }, [])
+  }, [setTab])
 
   const tabKey = (t: ConsoleTab) => (
     <button
       data-no95
       key={t}
       type="button"
-      className={`${t === tab ? "is-on" : ""}${PLANNED[t] ? " is-soon" : ""}${t === "llm" && sugLive ? " is-live" : ""}`.trim() || undefined}
-      aria-pressed={t === tab}
+      className={`${t === tab && !settings ? "is-on" : ""}${PLANNED[t] ? " is-soon" : ""}${t === "llm" && sugLive ? " is-live" : ""}`.trim() || undefined}
+      aria-pressed={t === tab && !settings}
       title={t === "llm" && sugLive ? "A suggestion pass is running. It keeps going if you switch tabs or close BIM." : TAB_TIP[t]}
       onClick={() => setTab(t)}
     >
@@ -681,7 +758,7 @@ export function BimConsole({ open, onOpenChange, onMinimize }: { open: boolean; 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bim-crt bim-ink" hideClose onPointerDownCapture={(e) => soundFor(e.target, false)} onPointerUpCapture={(e) => soundFor(e.target, true)}>
+      <DialogContent className="bim-crt bim-ink" hideClose onPointerDownCapture={(e) => soundFor(e.target, false)} onPointerUpCapture={(e) => soundFor(e.target, true)} onTouchEndCapture={unlockFoley}>
         <DialogTitle className="sr-only">{BIM_SHORT} Chat</DialogTitle>
         <DialogDescription className="sr-only">{BIM_FULL} console</DialogDescription>
         <div className="bim-crt-top">
@@ -691,7 +768,21 @@ export function BimConsole({ open, onOpenChange, onMinimize }: { open: boolean; 
           </div>
           <span className="bim-crt-name">{BIM_FULL}</span>
           <nav className="bim-crt-tabs" aria-label="BIM console tabs">
-            <div className="bim-tray bim-tabs-live">{LIVE.map(tabKey)}</div>
+            <div className="bim-tray bim-tabs-live">
+              {LIVE.map(tabKey)}
+              <button
+                data-no95
+                type="button"
+                data-m-kb-leave
+                className={`is-mod bim-gear-key${settings ? " is-on" : ""}`}
+                aria-pressed={settings}
+                aria-label="Settings"
+                title="Settings: the key sound"
+                onClick={() => setSettings(!settings)}
+              >
+                <Settings className="bim-key-icon" aria-hidden="true" />
+              </button>
+            </div>
             <span className="bim-crt-soon">not wired yet</span>
             <div className="bim-tray is-dashed bim-tabs-soon">{SOON.map(tabKey)}</div>
           </nav>
@@ -710,6 +801,8 @@ export function BimConsole({ open, onOpenChange, onMinimize }: { open: boolean; 
         </div>
         <div className="bim-crt-main">
           <div className="bim-crt-left">
+            {settings ? <SettingsPane /> : null}
+            <div className="bim-crt-left-keep" style={{ display: settings ? "none" : "contents" }}>
             {tab === "chat" ? <ChatPane onThought={setThought} /> : null}
             {tab === "log" ? <LogPane /> : null}
             {tab === "commands" ? <CommandsPane /> : null}
@@ -730,6 +823,7 @@ export function BimConsole({ open, onOpenChange, onMinimize }: { open: boolean; 
                 <p className="bim-dim">{planned}</p>
               </div>
             ) : null}
+            </div>
           </div>
           <Dossier />
         </div>

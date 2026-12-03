@@ -1,7 +1,7 @@
 /**
  * lib/stream-bimby/parse.ts — A stream of thought, minute by minute, read into filings to propose
  *
- * One message can run through a day: "8:17 hit dab pen", "9:27- 10:05 scrolling", "add to inbox: …",
+ * One message can run through a day: "8:17 hit water bottle", "9:27- 10:05 scrolling", "add to inbox: …",
  * a pasted link, a plan in future tense, a feeling. This file reads it with rules only (no model)
  * into one proposed filing per piece. A filing is one line in a command the BIM executor already
  * runs (`inbox:`, `shopping:`, `track:`, `intake food:`, `intake drink:`, `log:`, `note:`,
@@ -258,10 +258,13 @@ export function classify(seg: string, t: Clock, own: Clock | null): Filing {
     const name = activityName(seg)
     return { route: "activity", line: lineFor("activity", name, { ...own, hhmm: own.hhmm, end: own.end }), reasoning: "A start and an end time: a block of activity.", source }
   }
-  // 4. The dab pen (or any pen) tapped: a count.
-  if (/\bdab pen\b|\bpen\b/i.test(seg) && /\b(hit|hits|tap|tapped|once|again|dab)\b/i.test(seg)) {
-    const pen = /\bdab pen\b/i.test(seg) ? "dab pen" : "pen"
-    return { route: "count", line: lineFor("count", pen, t), reasoning: at(`A tap on the ${pen}. Filed as a count at its time.`), source }
+  // 4. A counter tapped: "hit water bottle once", "tapped the pen again".
+  const tap = seg.match(/\b(?:hit|hits|tap|tapped)\s+(?:the\s+)?(.+?)\s+(?:once|again)\b/i)
+  if (tap) {
+    const name = tap[1]!.trim()
+    if (name) {
+      return { route: "count", line: lineFor("count", name, t), reasoning: at(`A tap on the ${name}. Filed as a count at its time.`), source }
+    }
   }
   // 5. Food or drink taken in the past: intake, at its time.
   const drink = DRINK.exec(seg)

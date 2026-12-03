@@ -358,7 +358,6 @@ export function MemoryGraphPane({ onAsk, onThought }: { onAsk: (text: string) =>
                     tabIndex={0}
                     role="button"
                     aria-label={`${KIND_SAYS[n.kind]}: ${n.label}`}
-                    title={`${KIND_SAYS[n.kind]}: ${n.label}`}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" || e.key === " ") {
                         e.preventDefault()
@@ -366,6 +365,7 @@ export function MemoryGraphPane({ onAsk, onThought }: { onAsk: (text: string) =>
                       }
                     }}
                   >
+                    <title>{`${KIND_SAYS[n.kind]}: ${n.label}`}</title>
                     {n.id === graph.centerId ? <circle className="bim-graph-halo" r={r * 2.6} fill="url(#bim-graph-core)" /> : null}
                     {n.kind === "lane" ? <rect className="bim-graph-dot" x={-r} y={-r} width={r * 2} height={r * 2} transform="rotate(45)" /> : <circle className="bim-graph-dot" r={r} />}
                     <circle className="bim-graph-pip" r={Math.max(1.6, r * 0.32)} />

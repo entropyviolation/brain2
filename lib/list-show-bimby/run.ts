@@ -50,11 +50,22 @@ export function showItems(show: ListShow, tasks: readonly Task[]): Task[] {
   return [...rows.filter((t) => !isClearedFromWork(t)), ...rows.filter((t) => isClearedFromWork(t))]
 }
 
-function periodTitle(p: ShowPeriod): string {
+export function periodTitle(p: ShowPeriod): string {
   const d = parseLocalDate(p.date)!
   if (p.kind === "day") return `To Do · ${format(d, "EEE MMM d")}`
   if (p.kind === "week") return `To Do · week of ${format(d, "MMM d")}`
   return `To Do · ${format(d, "MMMM yyyy")}`
+}
+
+/** The To Do card for this grain, so a button on the standing list still shows today's items. */
+export function todoCardShow(kind: ShowPeriod["kind"], at: Date, label?: string): ListShow {
+  const date = `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, "0")}-${String(at.getDate()).padStart(2, "0")}`
+  const period: ShowPeriod = {
+    kind,
+    date,
+    label: label ?? (kind === "week" ? "this week" : kind === "month" ? "this month" : "today"),
+  }
+  return { title: periodTitle(period), period }
 }
 
 /** What the store gives this BIMBY. Bound to the live stores by default; tests pass their own. */

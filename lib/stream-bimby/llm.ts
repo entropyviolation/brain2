@@ -24,7 +24,7 @@ Routes (use only these):
 - shopping: something to buy
 - link: a web address
 - todo: something to do today
-- count: a tap on a counter, such as "dab pen"
+- count: a tap on a counter, such as "water bottle"
 - food: food eaten
 - drink: a drink taken
 - activity: something done with a start and an end time
@@ -40,8 +40,8 @@ Rules:
 - source: the exact sentence or phrase from the text this filing rests on.
 - reason: one short sentence on why.
 
-Example. Text: "8:17 hit dab pen once. 8:17 - 9:15 doing dishes. coffee around 9:15 add to drinks tracking."
-Filings: [{"route":"count","payload":"dab pen","time":"08:17","end":"","est":false,"source":"8:17 hit dab pen once","reason":"A tap on the dab pen."},{"route":"activity","payload":"dishes","time":"08:17","end":"09:15","est":false,"source":"8:17 - 9:15 doing dishes","reason":"A start and an end time."},{"route":"drink","payload":"coffee","time":"09:15","end":"","est":true,"source":"coffee around 9:15 add to drinks tracking","reason":"Said as a drink, with an approximate time."}]
+Example. Text: "8:17 hit water bottle once. 8:17 - 9:15 doing dishes. coffee around 9:15 add to drinks tracking."
+Filings: [{"route":"count","payload":"water bottle","time":"08:17","end":"","est":false,"source":"8:17 hit water bottle once","reason":"A tap on the water bottle."},{"route":"activity","payload":"dishes","time":"08:17","end":"09:15","est":false,"source":"8:17 - 9:15 doing dishes","reason":"A start and an end time."},{"route":"drink","payload":"coffee","time":"09:15","end":"","est":true,"source":"coffee around 9:15 add to drinks tracking","reason":"Said as a drink, with an approximate time."}]
 
 Output JSON only.`
 

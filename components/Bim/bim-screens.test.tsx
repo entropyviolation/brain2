@@ -7,6 +7,7 @@ import { BIM_PING } from "@/lib/ingest/bim"
 import { BimPhoneScreen } from "@/components/Bim/phone/bim-phone"
 import { BimConsole, clock } from "@/components/Bim/console/bim-console"
 import { BimKey, BIM_CHAT_OPEN_KEY } from "@/components/Bim/bim-key"
+import { useLookup } from "@/lib/learn-bimby/lookup"
 
 describe("BIM Chat screens", () => {
   beforeEach(() => {
@@ -62,6 +63,27 @@ describe("BIM Chat screens", () => {
     expect(within(quick).getByRole("button", { name: /^undo$/i })).toBeTruthy()
     expect(screen.getByRole("button", { name: "Minimize BIM Chat" })).toBeTruthy()
     expect(screen.getByRole("button", { name: "Close BIM Chat" })).toBeTruthy()
+  })
+
+  it("your line has plain redo and Google icons; Google opens a search and the next paste is learned", async () => {
+    const open = vi.spyOn(window, "open").mockImplementation(() => null)
+    useLookup.setState({ target: null })
+    useBimChatStore.setState({ lines: [{ id: "y", at: new Date().toISOString(), who: "you", text: "what is a heat pump?" }], busy: false })
+    render(<BimConsole open onOpenChange={() => {}} />)
+    const log = screen.getByRole("log")
+    const redo = within(log).getByRole("button", { name: "Send this again" })
+    expect(redo.className).toBe("bim-line-icon")
+    fireEvent.click(within(log).getByRole("button", { name: "Search Google for this line" }))
+    expect(open).toHaveBeenCalledWith("https://www.google.com/search?q=what%20is%20a%20heat%20pump%3F", "_blank", "noopener,noreferrer")
+    expect(useLookup.getState().target?.query).toBe("what is a heat pump?")
+    expect(await screen.findByText(/paste what you learned/)).toBeTruthy()
+    const box = screen.getByLabelText("Message BIM")
+    fireEvent.change(box, { target: { value: "A heat pump is a device that moves heat from one place to another.\n- Compressor: raises the pressure of the refrigerant." } })
+    fireEvent.keyDown(box, { key: "Enter" })
+    await waitFor(() => expect(screen.getByText(/^Learned: Heat pump\./)).toBeTruthy(), { timeout: 8000 })
+    expect(screen.getByText(/learned from Google: what is a heat pump\?/)).toBeTruthy()
+    expect(useLookup.getState().target).toBeNull()
+    open.mockRestore()
   })
 
   it("console Enter sends", async () => {

@@ -3,7 +3,7 @@
 status: open
 Cluster survivor. Frozen: [`BIM_CHAT_PLAN.md`](BIM_CHAT_PLAN.md), [`BIM_CHAT_SWITCHBOARD_PLAN.md`](BIM_CHAT_SWITCHBOARD_PLAN.md). Now: [`BIM_CHAT_USAGE.md`](BIM_CHAT_USAGE.md).
 
-_Last mapped: 2026-11-21_
+_Last mapped: 2026-12-02_
 
 The working plan to make BIM chat and the BIMBIES better, faster, more reliable and
 self-improving. Any agent can pick up the next open step from here. Each step is its
@@ -18,7 +18,7 @@ Read first: `docs/BIM_CHAT_USAGE.md` (what the real logs show), then
 | Step | What | Status |
 |------|------|--------|
 | 0 | Save, commit and push all uncommitted work | Done, on `main` (17cf876) |
-| 1 | Read every BIM chat log, map how BIM is used | Done, `docs/BIM_CHAT_USAGE.md` (PR #56, on `main`) |
+| 1 | Read every BIM chat log, map how BIM is used | Done. Redone 2026-12-02 from the synced Mac and iPhone chats (`data/private/bim-chats.json`). The public pointer is `docs/BIM_CHAT_USAGE.md` |
 | 2 | Scorecard on real lines, stage timing per turn | Done, PR #57 (waiting for merge) |
 | 3 | Fix the biggest failures, Telegram on the LLM path, many messages at once, learning loop | In progress |
 | 4 | Widen the scenarios and the replies | **Planned** |
@@ -28,17 +28,16 @@ Read first: `docs/BIM_CHAT_USAGE.md` (what the real logs show), then
 
 All of this is on the owner's Mac, under `~/brain2/data/` (gitignored). Never commit it.
 
-- `data/bim-log-export/`: the export of every BIM log. `bim-chat.jsonl` (126 messages,
-  Oct 30 to Nov 21), `telegram-feed.jsonl` (571 rows, Oct 14 to Nov 8),
-  `bimby-chats.jsonl` (1,015 rows: ingest log, BIMBY chats, traces, verdicts),
-  `flow-runs-summary.jsonl` (2,393 rows), the bench JSONs, `README.txt`, and
-  `export.mjs` to re-run the export.
-- `data/bim-log-export/real-lines.labelled.jsonl`: 514 labelled real lines. Each has
-  `text`, `ts`, `source`, `expectedLane`, `expectedAction`, `notes`, `labelConfidence`,
-  and what BIM did.
-- `data/bim-scorecards/`: dated scorecards from `npm run bim:scorecard`.
-- The BIM chat and BIMBY transcripts live only in the desktop app's localStorage. iPhone
-  BIM chat stays on the phone and is not in the export.
+- `data/private/bim-chats.json`: the synced BIM chats, Mac and iPhone, no cap. This is
+  the usage map as of 2026-12-02 (36 chats, 216 typed lines, Nov 1 – Dec 2).
+- `data/bim-log-export/`: the Nov 21 export. `bim-chat.jsonl` (126 messages, Oct 30 to
+  Nov 21; most of those desktop lines are not in the hub), `telegram-feed.jsonl` (571
+  rows), `bimby-chats.jsonl` (1,015 rows), `flow-runs-summary.jsonl` (2,393 rows), the
+  bench JSONs, and `export.mjs`.
+- `data/bim-log-export/real-lines.labelled.jsonl`: 514 labelled lines from that export.
+  Not rebuilt from the hub chats.
+- `data/bim-scorecards/`: dated scorecards from `npm run bim:scorecard`. The Nov 21
+  scorecard was not re-run for the Dec 2 map.
 
 The committed CI fixture is 41 paraphrased lines with made-up names. The repo is
 public: paraphrase every example, no real names, places or private details.

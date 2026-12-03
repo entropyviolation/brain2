@@ -1,0 +1,309 @@
+/*
+ * components/Bim/card-touch.css — BIM's cards on a phone (2026-12-02)
+ *
+ * Imported by the console (`console/bim-console.tsx`) and the phone screen (`phone/bim-phone.tsx`). Phone widths only.
+ *
+ * 1. Width. BIM's words stay in an 88% bubble, like yours. What BIM makes under them (plan and filing cards, list
+ *    cards, timers, setup, habit rows, answer keys, evidence) is shared work, so it takes the whole chat glass.
+ * 2. One frame. A plan card was a dark box around bordered changes: two rims, less room. The outer box goes; each
+ *    change is the card.
+ * 3. Touch. 44px targets, 16px fields (iOS does not zoom), labels above values, keys in an even row.
+ *    List rows are rows, not keycaps; the checkbox is BIM's own square.
+ *
+ * Selectors carry `.bim-ink` and a doubled class where they must outrank the console keycap skin
+ * (`.bim-crt button:not(.keycap-close)` and its hover and press rules).
+ */
+
+@media (max-width: 767px), (max-width: 980px) and (pointer: coarse) {
+  /* ---- 1. Width ---- */
+  .bim-ink .bim-msg.is-bim {
+    max-width: 100%;
+  }
+
+  .bim-ink .bim-msg.is-bim > .bim-msg-text,
+  .bim-ink .bim-msg.is-bim > .bim-wait,
+  .bim-ink .bim-msg.is-bim > .bim-quote {
+    max-width: 88%;
+  }
+
+  /* ---- 2. One frame ---- */
+  .bim-ink .bim-msg > .rc,
+  .bim-ink .bim-log-keep > .rc {
+    gap: 10px;
+    margin-top: 8px;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  .bim-ink .bim-msg > .rc:has(> .rc-effect),
+  .bim-ink .bim-log-keep > .rc:has(> .rc-effect) {
+    padding: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .bim-ink .rc-effect {
+    gap: 10px;
+    padding: 12px;
+    border-radius: 8px;
+    background: #07100f;
+  }
+
+  .bim-ink .rc-trace > summary,
+  .bim-ink .rc-effect > details > summary {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    font-size: 12px;
+    list-style: none;
+  }
+
+  .bim-ink .rc-trace > summary::-webkit-details-marker,
+  .bim-ink .rc-effect > details > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .bim-ink .rc-trace > summary::before,
+  .bim-ink .rc-effect > details > summary::before {
+    content: "▸";
+    width: 1em;
+  }
+
+  .bim-ink .rc-trace[open] > summary::before,
+  .bim-ink .rc-effect > details[open] > summary::before {
+    content: "▾";
+  }
+
+  /* Header: kind and status on a small top row, the title under them at full width. */
+  .bim-ink .rc-effect > header.rc-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 4px 8px;
+  }
+
+  .bim-ink .rc-effect > header.rc-head .rc-kind {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .bim-ink .rc-effect > header.rc-head .rc-status {
+    grid-column: 2;
+    grid-row: 1;
+    text-align: right;
+  }
+
+  .bim-ink .rc-effect > header.rc-head b {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    font-size: 16px;
+    line-height: 1.35;
+  }
+
+  .bim-ink .rc .rc-kind,
+  .bim-ink .rc .rc-status {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+  }
+
+  .bim-ink .rc .rc-why,
+  .bim-ink .rc .rc-evidence,
+  .bim-ink .rc-trace ol {
+    font-size: 13px;
+  }
+
+  /* ---- 3. Touch: fields ---- */
+  .bim-ink .rc .rc-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .bim-ink .rc .rc-field {
+    min-width: 0;
+    gap: 4px;
+    font-size: 11px;
+  }
+
+  .bim-ink .rc .rc-field.is-prose,
+  .bim-ink .rc .rc-field:has(input[type="datetime-local"]) {
+    grid-column: 1 / -1;
+  }
+
+  .bim-ink .rc .rc-field input,
+  .bim-ink .rc .rc-field select,
+  .bim-ink .rc .rc-field textarea,
+  .bim-ink .rc .rc-tweak textarea,
+  .bim-ink .rc .lc-filter {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px 10px;
+    font-size: 16px;
+    border-radius: 6px;
+  }
+
+  .bim-ink .rc .rc-field textarea {
+    min-height: 64px;
+  }
+
+  .bim-ink .rc .rc-field input:focus-visible,
+  .bim-ink .rc .rc-field select:focus-visible,
+  .bim-ink .rc .rc-field textarea:focus-visible,
+  .bim-ink .rc .rc-tweak textarea:focus-visible {
+    outline: 2px solid var(--bim-ink, #5cf2d6);
+    outline-offset: 0;
+  }
+
+  .bim-ink .rc .rc-result {
+    font-size: 13px;
+  }
+
+  /* ---- 3. Touch: keys. An even row across the card; Reply sits with the rest. ---- */
+  .bim-ink .rc .rc-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+    gap: 8px;
+  }
+
+  .bim-ink .rc .rc-actions.rc-actions button,
+  .bim-ink .rc .lc-acts.lc-acts button {
+    min-height: 44px;
+    padding: 0 10px;
+    margin: 0;
+    white-space: normal;
+    line-height: 1.15;
+  }
+
+  /* Accept is the console's primary cap (SEND): silver with a navy edge and ring. */
+  .bim-ink .rc .rc-actions.rc-actions button.rc-accept {
+    --cap-edge: #2a3570;
+    color: #1a2556;
+    outline: 2px solid #1d2a6b;
+    outline-offset: 1px;
+  }
+
+  /* ---- 3. Touch: list rows (List Show BIMBY). A row is the whole tap target; the title opens the item. ---- */
+  .bim-ink .rc.lc .lc-head b {
+    font-size: 13px;
+  }
+
+  .bim-ink .rc.lc .lc-rows {
+    max-height: min(52dvh, 420px);
+  }
+
+  .bim-ink .rc.lc .lc-row {
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    padding: 0 4px 0 2px;
+  }
+
+  .bim-ink .rc.lc .lc-row button.lc-title,
+  .bim-ink .rc.lc .lc-row button.lc-title:hover:not(:disabled):not(.is-on),
+  .bim-ink .rc.lc .lc-row button.lc-title:not(.keycap-close):active:not(:disabled) {
+    display: block;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 44px;
+    padding: 11px 0;
+    margin: 0;
+    font: 400 15px/1.4 var(--bim-mono) !important;
+    letter-spacing: 0;
+    text-transform: none;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    color: var(--bim-lcd, #fff);
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    transform: none;
+    filter: none;
+  }
+
+  .bim-ink .rc.lc .lc-row[data-done] button.lc-title {
+    color: var(--bim-legend, #9aa);
+    text-decoration: line-through;
+  }
+
+  .bim-ink .rc .lc-row input[type="checkbox"],
+  .bim-ink .rc .ob-row input[type="checkbox"],
+  .bim-ink .rc .dc-check input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    flex: none;
+    display: grid;
+    place-content: center;
+    width: 24px;
+    height: 24px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 1.5px solid var(--bim-ink, #5cf2d6);
+    border-radius: 4px;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .bim-ink .rc .lc-row input[type="checkbox"]::after,
+  .bim-ink .rc .ob-row input[type="checkbox"]::after,
+  .bim-ink .rc .dc-check input[type="checkbox"]::after {
+    content: "";
+    width: 12px;
+    height: 7px;
+    margin-top: -3px;
+    border: solid #04120f;
+    border-width: 0 0 2.5px 2.5px;
+    transform: rotate(-45deg);
+    opacity: 0;
+  }
+
+  .bim-ink .rc .lc-row input[type="checkbox"]:checked,
+  .bim-ink .rc .ob-row input[type="checkbox"]:checked,
+  .bim-ink .rc .dc-check input[type="checkbox"]:checked {
+    background: var(--bim-ink, #5cf2d6);
+    box-shadow: 0 0 6px color-mix(in srgb, var(--bim-ink, #5cf2d6) 60%, transparent);
+  }
+
+  .bim-ink .rc .lc-row input[type="checkbox"]:checked::after,
+  .bim-ink .rc .ob-row input[type="checkbox"]:checked::after,
+  .bim-ink .rc .dc-check input[type="checkbox"]:checked::after {
+    opacity: 1;
+  }
+
+  .bim-ink .rc .lc-acts {
+    gap: 8px;
+  }
+
+  .bim-ink .rc .lc-acts.lc-acts button.lc-clear {
+    margin-left: auto;
+  }
+
+  .bim-ink .rc .lc-last,
+  .bim-ink .rc .lc-hint {
+    font-size: 12px;
+  }
+
+  /* ---- Timer, setup, page keys, answer keys ---- */
+  .bim-ink .rc.tc .tc-face {
+    font-size: 44px;
+  }
+
+  .bim-ink .bim-msg > .ob-go,
+  .bim-ink .bim-msg > .bim-chips {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 8px;
+  }
+
+  .bim-ink .bim-msg > .ob-go button,
+  .bim-ink .bim-msg > .bim-chips button {
+    min-height: 44px;
+    white-space: normal;
+  }
+}

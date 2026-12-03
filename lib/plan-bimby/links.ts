@@ -11,7 +11,7 @@ import type { Task } from "@/lib/types"
 import type { PlanItem, PlanLink } from "./types"
 
 const DRINKS = "coffee espresso latte tea matcha water soda energy drink coke red bull monster kombucha juice".split(" ")
-const DRUGS = "adderall vyvanse ritalin ibuprofen advil tylenol melatonin creatine magnesium vitamin vitamins zyrtec claritin caffeine pill pills supplement supplements".split(" ")
+const DRUGS = "ibuprofen advil tylenol melatonin creatine magnesium vitamin vitamins zyrtec claritin caffeine pill pills supplement supplements".split(" ")
 const FOODS = "breakfast lunch dinner snack eggs toast sandwich salad".split(" ")
 /** Words that mean the person is putting it in their body, not just near it. */
 const TAKES = /\b(make|brew|pour|drink|have|get|grab|take|taking|eat|down|pop|refill|another|more)\b/i

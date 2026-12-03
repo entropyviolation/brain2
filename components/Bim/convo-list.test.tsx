@@ -51,4 +51,27 @@ describe("BIM chat list", () => {
     expect(key.textContent).toBe("chats 2")
     expect(key.disabled).toBe(false)
   })
+
+  it("asks before a chat goes: cancel keeps it, archive stays in search, delete removes it", () => {
+    render(<ConvoList onDone={() => {}} />)
+    fireEvent.click(screen.getByRole("button", { name: 'Delete "Store run"' }))
+    expect(screen.getByRole("group", { name: "Are you sure?" })).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }))
+    expect(useBimChatStore.getState().past.find((c) => c.id === "old")).toBeTruthy()
+    expect(screen.queryByRole("group", { name: "Are you sure?" })).toBeNull()
+
+    fireEvent.click(screen.getByRole("button", { name: 'Delete "Store run"' }))
+    fireEvent.click(screen.getByRole("button", { name: "Archive this chat" }))
+    expect(screen.queryByText("Store run")).toBeNull()
+    expect(useBimChatStore.getState().past.find((c) => c.id === "old")?.archived).toBe(true)
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search chats" }), { target: { value: "store" } })
+    expect(screen.getByText("Store run")).toBeTruthy()
+    expect(screen.getByText(/archived/)).toBeTruthy()
+
+    fireEvent.click(screen.getByRole("button", { name: 'Delete "Store run"' }))
+    fireEvent.click(screen.getByRole("button", { name: "Delete this chat" }))
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search chats" }), { target: { value: "store" } })
+    expect(screen.queryByText("Store run")).toBeNull()
+    expect(useBimChatStore.getState().past.find((c) => c.id === "old")).toBeUndefined()
+  })
 })

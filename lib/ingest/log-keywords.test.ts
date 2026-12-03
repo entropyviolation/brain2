@@ -121,7 +121,7 @@ describe("log keywords", () => {
       payload: "went outside 12:04",
     })
     expect(parseMessage("went outside").kind).toBe("capture")
-    expect(parseMessage("smoked weed").kind).not.toBe("event-log")
+    expect(parseMessage("left home").kind).not.toBe("event-log")
   })
 
   it("logs a saved phrase that still carries countId", () => {
@@ -143,9 +143,9 @@ describe("log keywords", () => {
   })
 
   it("still logs a whole-message discrete trigger without a log prefix", () => {
-    const smoked = ingestIncoming(sim("smoked weed"), SENT)
-    expect(smoked.status).toBe("ok")
-    expect(entry("smoked weed")?.kind).toBe("instant")
+    const left = ingestIncoming(sim("left home"), SENT)
+    expect(left.status).toBe("ok")
+    expect(entry("left home")?.kind).toBe("instant")
     const drank = ingestIncoming(sim("drank water"), SENT)
     expect(drank.status).toBe("ok")
     expect(entry("drank water")?.eventKind).toBe("intake.drink")

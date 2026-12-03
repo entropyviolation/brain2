@@ -36,6 +36,30 @@ const ARTICLE = /^(?:(?:a|an|the|some|new|little|small|tiny|quick|one|my)\s+)+/i
 /** Words that point at the list BIM just showed. */
 export const THIS_LIST = /^(?:this|that|the|it|here|list|my list|this one|that one|the list|this list|that list|the same list|these|these items|this card)$/i
 
+const TODOISH = /\b(?:to[\s-]?dos?|todos?)\b/
+const CLEAN_Q = /\b__Q__\b|_Q_/g
+
+/** "that to do list", "my to do", "this week's to do": the standing To Do, not a list by that title. */
+export function readTodoGrain(said: string): "day" | "week" | "month" | null {
+  const s = said
+    .toLowerCase()
+    .replace(/['’]/g, "")
+    .replace(CLEAN_Q, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+  if (!s || !TODOISH.test(s)) return null
+  const rest = s
+    .replace(/\b(?:this|that|the|my|our|todays?|daily|every|days?)\b/g, " ")
+    .replace(TODOISH, " ")
+    .replace(/\b(?:list|lists|item|items|task|tasks)\b/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+  if (/\bweeks?\b/.test(s) && !/\bmonths?\b/.test(rest.replace(/\bweeks?\b/g, " "))) return "week"
+  if (/\bmonths?\b/.test(s)) return "month"
+  if (!rest || /^(?:for|on|of|to|in)$/.test(rest)) return "day"
+  return null
+}
+
 /** A name in double or curly quotes, or in single quotes standing alone. */
 function quoted(text: string): { label?: string; rest: string } {
   const m = /["“”]([^"“”]{1,40})["“”]|(?:^|\s)['‘]([^'’]{1,40})['’](?=\s|$|[,.!?])/.exec(text)
@@ -95,7 +119,7 @@ const strip = (s: string) =>
 function listTail(s: string): { head: string; list: string | null } {
   const m = /^(.*?)\s*\b(?:from|on|off(?: of)?|for|in|of)\s+(?:the\s+|my\s+)?(.+)$/i.exec(s)
   if (!m) return { head: s, list: null }
-  const list = strip(m[2]!)
+  const list = strip(m[2]!).replace(CLEAN_Q, " ").replace(/\s+/g, " ").trim()
   return { head: m[1]!.trim(), list: THIS_LIST.test(list) ? null : list }
 }
 
@@ -147,7 +171,8 @@ export function readButtons(raw: string, now: Date): ButtonsAsk | null {
   const q = quoted(text)
   const u = readUntil(q.rest, now)
   let rest = u.rest
-  rest = rest.replace(/\s*\b(?:called|named|labeled|labelled|that says|saying)\s+__Q__/i, "").replace(/__Q__\s*/g, q.label ? "__Q__ " : "")
+  rest = rest.replace(/\s*\b(?:called|named|labeled|labelled|that says|saying)\s+__Q__/i, "").replace(/\b__Q__\b/g, " ").replace(/\s+/g, " ").trim()
+  rest = rest.replace(/[.!?]+\s*(?:this|the|that) button should\b.*$/i, "").trim()
   const verb = /^(?:add|make|create|give|put|set up|i want|i need|i'd like|we need|need|new|another|also add|and add|plus)\b\s*/i
   const isAdd = verb.test(rest) || /^(?:a|an)\s+.+\bbutton\b/i.test(rest)
   if (!isAdd) return null
@@ -159,7 +184,7 @@ export function readButtons(raw: string, now: Date): ButtonsAsk | null {
   const readings: AddReading[] = []
   const push = (action: string, list: string | null) => {
     const a = strip(action.replace(/__Q__/g, "")).replace(/^(?:to|that|which|for|so (?:it|they)|so|will|can|lets me|lets you)\s+/i, "").trim()
-    const l = list === null ? null : strip(list)
+    const l = list === null ? null : strip(list.replace(/__Q__/g, " "))
     if (l !== null && (!l || THIS_LIST.test(l))) return readings.push({ action: a, list: null })
     readings.push({ action: a, list: l })
   }

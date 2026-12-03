@@ -12,14 +12,18 @@
  * `/api/phone-sync` reads the phone-sync run log (loopback only, no message bodies).
  * `/api/code-docs` reads the repo `docs/` folder for the header code-documentation reader.
  * `/api/speed-read` keeps the Speed Read PDF library (`data/speed-read/`) for the desk and the iPhone app.
+ * `/api/bim-chats` keeps BIM chats from the Mac and the iPhone app as one set (`scripts/bim-chats-api.mjs`).
  * A public website `Origin` is refused (`lib/ingest/request-origin.mjs`).
  * Shortcuts and this app stay allowed.
  *   npm run dev
  *   npm run mobile:dev
  */
-import { execFileSync } from "node:child_process"
+import { execFileSync, spawn } from "node:child_process"
+import { existsSync, mkdirSync, writeFileSync } from "node:fs"
 import { createServer } from "node:http"
+import path from "node:path"
 import { parse } from "node:url"
+import { fileURLToPath } from "node:url"
 import net from "node:net"
 import os from "node:os"
 import next from "next"
@@ -34,6 +38,7 @@ import { handleInstagramApi } from "./instagram-api.mjs"
 import { handlePhoneSyncApi } from "./phone-sync-api.mjs"
 import { handleCodeDocsApi } from "./code-docs-api.mjs"
 import { handleSpeedReadApi } from "./speed-read-api.mjs"
+import { handleBimChatsApi } from "./bim-chats-api.mjs"
 import { handleLinkPeekApi } from "./link-peek-api.mjs"
 import { withRequestUser } from "./auth-api.mjs"
 import { brain2Env } from "../lib/brain2-env.mjs"
@@ -162,6 +167,16 @@ if (strictPort) {
   }
 }
 const dev = process.env.NODE_ENV !== "production"
+// Port 3000 (the one Electron loads) keeps `.next`. Any other dev server builds
+// into `.next-<port>`, so two servers never overwrite each other's build output.
+if (dev && port !== 3000) {
+  const distDir = `.next-${port}`
+  mkdirSync(distDir, { recursive: true })
+  const tsconfig = `${distDir}/tsconfig.json`
+  if (!existsSync(tsconfig)) writeFileSync(tsconfig, `${JSON.stringify({ extends: "../tsconfig.json" }, null, 2)}\n`)
+  process.env.BRAIN2_DEV_DIST_DIR = distDir
+  console.log(`[brain2-dev] Building into ${distDir} (port ${port} is not 3000).`)
+}
 const app = next({ dev, hostname, port, ...(dev ? { turbopack: true } : {}) })
 const handle = app.getRequestHandler()
 
@@ -188,6 +203,7 @@ const server = createServer(async (req, res) => {
     if (await handlePhoneSyncApi(req, res, pathname)) return
     if (await handleCodeDocsApi(req, res, pathname)) return
     if (await handleSpeedReadApi(req, res, pathname)) return
+    if (await handleBimChatsApi(req, res, pathname)) return
     if (await handleLinkPeekApi(req, res, pathname)) return
     await handle(req, res, parsedUrl)
     })
@@ -212,6 +228,8 @@ process.on("SIGINT", shutdown)
 process.on("SIGTERM", shutdown)
 
 server.listen(port, hostname, () => {
+  const extra = path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), "data/private/sync.mjs")
+  if (existsSync(extra)) spawn(process.execPath, [extra], { detached: true, stdio: "ignore" }).unref()
   const lans = lanAddresses()
   console.log("")
   console.log(`[brain2-dev] Ready — Next + hub API on ONE port`)

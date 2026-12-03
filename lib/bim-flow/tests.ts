@@ -183,7 +183,7 @@ const CHECKS: Record<string, TestChecks> = {
   "ask-hours": { answerMatches: [HOURS_SHAPE] },
   "topic-brain2": { answerMatches: ["\\d"], answerMaxLines: 7 },
   "topic-carl": { answerMatches: ["\\d"], answerMaxLines: 7 },
-  "day-latest": { answerNotContains: ["urinary"] },
+  "day-latest": { answerMatches: [DATE_SHAPE] },
   "calc-hours": { answerMatches: [HOURS_SHAPE] },
   "calc-streak": { answerMatches: ["\\d+"] },
   "calc-since": { answerMatches: ["\\d+ (days?|hours?|minutes?)|today|yesterday"] },

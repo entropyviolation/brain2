@@ -68,7 +68,7 @@ describe("compute", () => {
   })
 
   it("counts a moment with no length as an entry but adds no minutes", () => {
-    const r = run({ fn: "minutes" }, ["orgasm"], "today")
+    const r = run({ fn: "minutes" }, ["pushup"], "today")
     expect(r.total).toBe(1)
     expect(r.facts.join(" ")).toContain("0 minutes")
     expect(r.facts.join(" ")).toContain("no length")
