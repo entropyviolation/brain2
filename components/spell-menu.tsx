@@ -6,7 +6,8 @@
  * commands apply. This draws it in the silver keycap face of the BIM line menu. A guess replaces the word in place;
  * **Learn spelling** adds it to the dictionary. The field keeps focus the whole time (the menu never takes it),
  * because the replace and the edit commands act on the focused field's selection. Arrow keys move, Enter picks,
- * Escape closes. A browser tab and the phone keep their own native menus.
+ * Escape closes. A browser tab keeps its native menu; the iPhone app's deck draws this face too
+ * (`components/Mobile/keyboard/text-menu.tsx`).
  *
  * Mounted once in `app/layout.tsx`, so BIM chat, docs, and every other field get it.
  */

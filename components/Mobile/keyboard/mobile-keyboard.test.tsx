@@ -4,7 +4,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { useState } from "react"
 import { describe, expect, it, vi } from "vitest"
-import { MobileKeyboard } from "./mobile-keyboard"
+import { DECK_CLOSE_LOG_KEY, MobileKeyboard } from "./mobile-keyboard"
 
 function Note() {
   const [value, setValue] = useState("")
@@ -21,6 +21,20 @@ function Note() {
 
 function press(name: string) {
   fireEvent.pointerDown(screen.getByRole("button", { name }))
+}
+
+/** A chat box whose parent can draw it again (a new element, same label), and a Send key beside it. */
+function Chat({ round, gone }: { round: number; gone?: boolean }) {
+  const [value, setValue] = useState("")
+  return (
+    <div role="dialog" aria-label="BIM Chat">
+      {gone ? null : <textarea key={round} aria-label="Message BIM" value={value} onChange={(event) => setValue(event.target.value)} />}
+      <button type="button" onClick={() => setValue("")}>
+        Send
+      </button>
+      <MobileKeyboard />
+    </div>
+  )
 }
 
 describe("MobileKeyboard", () => {
@@ -93,5 +107,46 @@ describe("MobileKeyboard", () => {
     await waitFor(() => {
       expect(screen.queryByRole("group", { name: "Keyboard" })).toBeNull()
     })
+  })
+
+  it("types on in the copy a re-render draws in the field's place, and keeps the deck up", async () => {
+    const view = render(<Chat round={1} />)
+    act(() => screen.getByLabelText("Message BIM").focus())
+    press("h")
+    view.rerender(<Chat round={2} />)
+    await act(() => new Promise((done) => setTimeout(done, 20)))
+    press("i")
+    const box = screen.getByLabelText("Message BIM")
+    expect(screen.getByRole("group", { name: "Keyboard" })).toBeInTheDocument()
+    expect(box).toHaveFocus()
+    expect(box).toHaveValue("Hi")
+  })
+
+  it("keeps the deck when a tap on Send beside the field takes focus", async () => {
+    render(<Chat round={1} />)
+    const box = screen.getByLabelText("Message BIM")
+    act(() => box.focus())
+    press("h")
+    fireEvent.pointerUp(screen.getByRole("group", { name: "Keyboard" }))
+    await act(() => new Promise((done) => setTimeout(done, 120)))
+    const send = screen.getByRole("button", { name: "Send" })
+    fireEvent.pointerDown(send)
+    act(() => send.focus())
+    await act(() => new Promise((done) => setTimeout(done, 400)))
+    expect(screen.getByRole("group", { name: "Keyboard" })).toBeInTheDocument()
+    expect(box).toHaveFocus()
+  })
+
+  it("closes once the field is gone for good, and notes why", async () => {
+    localStorage.removeItem(DECK_CLOSE_LOG_KEY)
+    const view = render(<Chat round={1} />)
+    const box = screen.getByLabelText("Message BIM")
+    act(() => box.focus())
+    view.rerender(<Chat round={1} gone />)
+    press("h")
+    await waitFor(() => {
+      expect(screen.queryByRole("group", { name: "Keyboard" })).toBeNull()
+    })
+    expect(localStorage.getItem(DECK_CLOSE_LOG_KEY)).toContain("field removed")
   })
 })

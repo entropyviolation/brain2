@@ -13,6 +13,7 @@
 
 import Capacitor
 import UIKit
+import WebKit
 
 /// Serves the Next static export by its folders. Capacitor's own router sends
 /// every path without an extension to the root `index.html`, so
@@ -52,6 +53,11 @@ class AppViewController: CAPBridgeViewController {
         StaticExportRouter()
     }
 
+    /// `BrainWebView` hides the stock Cut / Copy / Paste bubble; the deck draws Brain2's own (TextPlugin.swift).
+    override func webView(with frame: CGRect, configuration: WKWebViewConfiguration) -> WKWebView {
+        BrainWebView(frame: frame, configuration: configuration)
+    }
+
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(LocationPlugin())
         bridge?.registerPluginInstance(NfcPlugin())
@@ -59,6 +65,7 @@ class AppViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(SpeechPlugin())
         bridge?.registerPluginInstance(RemindersPlugin())
         bridge?.registerPluginInstance(KeyboardPlugin())
+        bridge?.registerPluginInstance(TextPlugin())
     }
 }
 

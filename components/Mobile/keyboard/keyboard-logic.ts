@@ -32,6 +32,91 @@ export const DECK_COMPANION_ATTR = "data-m-kb-companion"
 /** A key inside a companion strip that does put the deck away (a hide key). */
 export const DECK_LEAVE_ATTR = "data-m-kb-leave"
 
+/** What a field is called, so a copy drawn in its place (a re-render) can be found again. */
+export type FieldName = { tag: string; label: string; id: string; name: string; scope: string }
+
+/** The pop-up a node sits in (a Radix dialog or sheet), or "" for the page. */
+function scopeOf(el: Element): Element | null {
+  return el.closest("[role='dialog'], [role='alertdialog']")
+}
+
+export function fieldName(el: HTMLElement): FieldName {
+  const scope = scopeOf(el)
+  return {
+    tag: el.tagName,
+    label: el.getAttribute("aria-label") ?? "",
+    id: el.id,
+    name: el.getAttribute("name") ?? "",
+    scope: scope ? scope.getAttribute("aria-label") ?? scope.id ?? "dialog" : "",
+  }
+}
+
+/**
+ * The field now on the page that carries `name`: same tag, same label, id or name, same pop-up, and drawn.
+ * Null when there is none, or when the name says nothing (no label, id or name to match).
+ */
+export function findFieldNamed(name: FieldName, root: ParentNode = document): HTMLElement | null {
+  if (!name.label && !name.id && !name.name) return null
+  const same: HTMLElement[] = []
+  for (const el of root.querySelectorAll<HTMLElement>(name.tag.toLowerCase())) {
+    if (!el.isConnected || !typingFieldOrArmed(el)) continue
+    const now = fieldName(el)
+    if (now.label !== name.label || now.id !== name.id || now.name !== name.name || now.scope !== name.scope) continue
+    same.push(el)
+  }
+  // A drawn copy first (a kept-but-hidden one has no boxes); with no layout at all, the first match.
+  return same.find((el) => typeof el.getClientRects === "function" && el.getClientRects().length > 0) ?? same[0] ?? null
+}
+
+function typingFieldOrArmed(el: HTMLElement): boolean {
+  return fieldOf(el) != null
+}
+
+/**
+ * A tap beside the field in the same pop-up is not leaving to type somewhere else: the deck stays and the
+ * field gets focus back. That covers keys (Send, a quick command, an answer chip, a settings or sound key) and,
+ * inside a pop-up, plain text too (a chat message). A close, minimize or hide key, a deck leave key, a link,
+ * another field, and anything in another pop-up do leave. On the bare page a tap on plain text still leaves.
+ */
+export function tapKeepsField(target: EventTarget | null, field: HTMLElement | null): boolean {
+  if (!(target instanceof Element) || !field?.isConnected) return false
+  if (typingField(target) || leaveKey(target)) return false
+  const key = target.closest("button, [role='button'], [role='menuitem'], [role='tab'], [role='switch'], label")
+  if (!key) {
+    const popup = scopeOf(field)
+    return popup != null && scopeOf(target) === popup
+  }
+  if (key instanceof HTMLButtonElement && key.type === "submit" && key.form && key.form !== (field as HTMLInputElement).form) return false
+  const a = scopeOf(key)
+  const b = scopeOf(field)
+  return a === b
+}
+
+/** A link, a deck leave key, or a key that says close, minimize, hide, cancel, done or back. */
+export function leaveKey(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false
+  if (target.closest("a[href]") || target.closest(`[${DECK_LEAVE_ATTR}]`)) return true
+  const key = target.closest("button, [role='button'], [role='menuitem'], [role='tab'], [role='switch'], label")
+  if (!key) return false
+  const said = `${key.getAttribute("aria-label") ?? ""} ${key.getAttribute("title") ?? ""} ${key.textContent ?? ""}`.toLowerCase()
+  return /\b(close|minimi[sz]e|hide|cancel|done|back)\b|✕|×/.test(said)
+}
+
+/** How long after a deck key a tap off the deck still counts as a missed key, not leaving the field. */
+export const TYPING_MS = 1200
+/** A touch this close above the deck's top edge is a thumb going for the top row. */
+export const NEAR_DECK_PX = 20
+
+/**
+ * True when a tap off the deck is a slip while typing: it came within `TYPING_MS` of the last key, or landed
+ * within `NEAR_DECK_PX` above the deck. A leave key (close, hide, back, a link) or another field still leaves.
+ */
+export function typingSlip(target: EventTarget | null, sinceKeyMs: number, y: number | null, deckTop: number | null): boolean {
+  if (typingField(target) || leaveKey(target)) return false
+  if (sinceKeyMs >= 0 && sinceKeyMs < TYPING_MS) return true
+  return y != null && deckTop != null && y >= deckTop - NEAR_DECK_PX
+}
+
 /** True for a touch on a companion strip, except on its leave key. */
 export function onDeckCompanion(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) return false

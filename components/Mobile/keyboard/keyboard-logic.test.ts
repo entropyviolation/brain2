@@ -3,6 +3,7 @@
  */
 import { describe, expect, it, vi } from "vitest"
 import {
+  tapKeepsField,
   afterLetter,
   autoCap,
   backspace,
@@ -16,6 +17,8 @@ import {
   returnKey,
   runReturn,
   typingField,
+  typingSlip,
+  leaveKey,
 } from "./keyboard-logic"
 
 describe("keyboard kind", () => {
@@ -234,5 +237,54 @@ describe("typingFieldsIn", () => {
     const root = document.createElement("div")
     root.innerHTML = '<input /><input type="checkbox" /><textarea readonly></textarea><textarea></textarea>'
     expect(typingFieldsIn(root).map((el) => el.tagName)).toEqual(["INPUT", "TEXTAREA"])
+  })
+})
+
+describe("typingSlip", () => {
+  const panel = () => {
+    const root = document.createElement("div")
+    root.innerHTML = '<div class="well"></div><button aria-label="Close">✕</button><a href="/x">link</a><textarea></textarea>'
+    document.body.append(root)
+    return root
+  }
+
+  it("keeps the deck for a tap just above it, and for any tap soon after a key", () => {
+    const root = panel()
+    const well = root.querySelector(".well")
+    expect(typingSlip(well, -1, 590, 600)).toBe(true)
+    expect(typingSlip(well, 300, 100, 600)).toBe(true)
+    expect(typingSlip(well, 5000, 100, 600)).toBe(false)
+    root.remove()
+  })
+
+  it("lets a close key, a link, or another field leave", () => {
+    const root = panel()
+    expect(leaveKey(root.querySelector("button"))).toBe(true)
+    expect(typingSlip(root.querySelector("button"), 100, 595, 600)).toBe(false)
+    expect(typingSlip(root.querySelector("a"), 100, 595, 600)).toBe(false)
+    expect(typingSlip(root.querySelector("textarea"), 100, 595, 600)).toBe(false)
+    root.remove()
+  })
+})
+
+describe("tapKeepsField", () => {
+  const popup = () => {
+    document.body.innerHTML = `<div role="dialog" aria-label="BIM Chat">
+      <p class="msg">hello</p><button class="gear">Settings</button><button>Close</button>
+      <a href="/x">link</a><textarea aria-label="Message BIM"></textarea></div>
+      <p class="page">page text</p><button class="pagekey">Go</button>`
+    return document.querySelector("textarea") as HTMLElement
+  }
+  it("keeps the deck for keys and text in the field's pop-up", () => {
+    const field = popup()
+    expect(tapKeepsField(document.querySelector(".gear"), field)).toBe(true)
+    expect(tapKeepsField(document.querySelector(".msg"), field)).toBe(true)
+  })
+  it("leaves for close keys, links and anything outside the pop-up", () => {
+    const field = popup()
+    expect(tapKeepsField(document.querySelector("button:not(.gear)"), field)).toBe(false)
+    expect(tapKeepsField(document.querySelector("a"), field)).toBe(false)
+    expect(tapKeepsField(document.querySelector(".page"), field)).toBe(false)
+    expect(tapKeepsField(document.querySelector(".pagekey"), field)).toBe(false)
   })
 })
