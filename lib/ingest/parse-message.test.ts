@@ -186,6 +186,19 @@ describe("parseMessage", () => {
     expect(parseMessage("inbox: random idea")).toMatchObject({ kind: "capture", payload: "random idea" })
   })
 
+  it("opens Inbox on bare inbox and open inbox, not capture", () => {
+    expect(parseMessage("inbox")).toMatchObject({ kind: "inbox", payload: "" })
+    expect(parseMessage("open inbox")).toMatchObject({ kind: "inbox", payload: "" })
+  })
+
+  it("does not treat a Today sentence as the today snapshot", () => {
+    expect(parseMessage("Today I really need to call Ada Lovelace")).toMatchObject({
+      kind: "capture",
+      payload: "Today I really need to call Ada Lovelace",
+    })
+    expect(parseMessage("today menu")).toMatchObject({ kind: "capture", payload: "today menu" })
+  })
+
   it("keeps list-path captures as capture, not a list verb", () => {
     expect(parseMessage("Chores: milk").kind).toBe("capture")
     expect(parseMessage("Chores: milk").payload).toBe("Chores: milk")

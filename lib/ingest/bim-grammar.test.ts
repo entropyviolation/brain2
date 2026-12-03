@@ -43,6 +43,8 @@ describe("day-stream grammar", () => {
   it("reads activity starts and stops", () => {
     expect(kinds("starting dishes")).toEqual(["start:dishes"])
     expect(kinds("taking a shower rn")).toEqual(["start:shower"])
+    expect(kinds("Just took a shower")).toEqual(["stop:shower"])
+    expect(kinds("had a bath")).toEqual(["stop:bath"])
     expect(kinds("home from walk")).toEqual(["stop:walk"])
     expect(kinds("done with laundry")).toEqual(["stop:laundry"])
     expect(readDayStream("walking since 4:40")?.[0]).toMatchObject({ kind: "start", what: "walking", since: { h: 4, m: 40 } })

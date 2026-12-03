@@ -36,10 +36,13 @@ describe("askIntent", () => {
     "ok so what's on today",
   ])("reads %s as the ask", (t) => expect(askIntent(t)).toBe(true))
 
-  it.each(["what should I get at the store", "plan for rn: coffee, shower, call mom", "today I need to do laundry, call mom, finish cds and pack", "what did Marilyn say"])(
-    "leaves %s alone",
-    (t) => expect(askIntent(t)).toBe(false),
-  )
+  it.each([
+    "what should I get at the store",
+    "plan for rn: coffee, shower, call mom",
+    "today I need to do laundry, call mom, finish cds and pack",
+    "Today I really need to call Ada Lovelace",
+    "what did Marilyn say",
+  ])("leaves %s alone", (t) => expect(askIntent(t)).toBe(false))
 })
 
 describe("tell", () => {
