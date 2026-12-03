@@ -12,6 +12,7 @@
  * does. The transcript is a per-device convenience in `localStorage`
  * (`bimchat-transcript`, no `brain2-` prefix, so it never joins the vault).
  */
+import { buildCardsDemo, cardsDemoId, CARDS_DEMO_TITLE, isCardsDemo } from "@/lib/bim-demo/cards"
 import { create, type StoreApi } from "zustand"
 import { createJSONStorage, persist } from "zustand/middleware"
 import { linkText } from "@/lib/bim-flow/entity-link"
@@ -2148,6 +2149,15 @@ function bimChatActions(set: StoreApi<BimChatState>["setState"], get: StoreApi<B
       send: async (raw, photos = [], about, line, lookup) => {
         const text = raw.trim()
         if (!text && !photos.length) return
+        // "demo cards": a chat with every display BIM can draw, for testing on the Mac and the iPhone (`lib/bim-demo/cards.ts`).
+        if (isCardsDemo(text) && !photos.length) {
+          const now = new Date()
+          const id = cardsDemoId(now)
+          const lines = buildCardsDemo(now)
+          set((s) => ({ past: shelve(s).filter((c) => c.id !== id), lines, openId: id, openStartedAt: lines[0]!.at, openMeta: { title: CARDS_DEMO_TITLE, titleBy: "you", titledAt: now.getTime() } }))
+          if (!get().busy) useMemoryOf(id)
+          return
+        }
         const tag = photos.length ? `${photos.length === 1 ? "Photo" : `${photos.length} photos`}` : ""
         const sentAt = new Date()
         const mine: BimLine = { id: lineId(), at: sentAt.toISOString(), who: "you", text: [tag, text].filter(Boolean).join(" · "), ...(about ? { aboutCard: about.label } : {}), ...(line && !about ? { aboutLine: { ...line, text: quoteOf(line.text) } } : {}), ...(lookup ? { aboutLookup: quoteOf(lookup.query) } : {}) }
