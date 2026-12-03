@@ -1067,10 +1067,74 @@ html.m-keyboard-open .docs-pbar {
   font-style: italic;
 }
 
+.docs-wiki-row[aria-selected="true"] {
+  background: #e7eef8;
+}
+
 .docs-surface a.docs-topic {
   color: #1a365d;
   text-decoration: underline dotted;
   cursor: pointer;
+}
+
+.docs-surface a.docs-topic.is-unresolved {
+  color: #3d4d7a;
+  text-decoration-style: dashed;
+}
+
+.docs-surface a.docs-tag {
+  color: #1a365d;
+  background: #eef1f4;
+  border-radius: 2px;
+  padding: 0 4px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.docs-surface mark {
+  background: #e7eef8;
+  color: inherit;
+}
+
+.docs-surface .docs-comment {
+  color: #6e7378;
+  font-size: 0.92em;
+}
+
+.docs-surface blockquote.docs-callout {
+  margin: 0.6em 0;
+  padding: 6px 12px;
+  background: #f4f6f8;
+  border-left: 3px solid #1a365d;
+}
+
+.docs-surface aside.docs-embed {
+  margin: 0.6em 0;
+  padding: 8px 12px;
+  border: 1px solid #c5c9ce;
+  background: #f7f8f9;
+  cursor: pointer;
+}
+
+.docs-surface aside.docs-embed .docs-embed-title {
+  display: block;
+  font-weight: 700;
+  color: #1a365d;
+}
+
+.docs-surface aside.docs-embed .docs-embed-body {
+  margin: 4px 0 0;
+  color: #3a3e42;
+  font-size: 0.92em;
+}
+
+.docs-switcher {
+  width: min(360px, calc(100vw - 24px));
+}
+
+.docs-switcher-list {
+  max-height: 240px;
+  overflow: auto;
 }
 
 .docs-surface table.docs-table {
@@ -1084,6 +1148,21 @@ html.m-keyboard-open .docs-pbar {
   min-width: 4em;
   padding: 4px 8px;
   vertical-align: top;
+}
+
+/* Google's sheet export, after its cell styles are inlined. Width stays the sheet's. */
+.docs-surface table.docs-google-sheet {
+  border-collapse: collapse;
+  width: max-content;
+  margin: 0.4em 0 0.8em;
+}
+
+.docs-surface table.docs-google-sheet td,
+.docs-surface table.docs-google-sheet th {
+  border: 1px solid #d0d0d0;
+  padding: 1px 4px;
+  vertical-align: bottom;
+  white-space: nowrap;
 }
 
 .docs-surface .docs-tick {

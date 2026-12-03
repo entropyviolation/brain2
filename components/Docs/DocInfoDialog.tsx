@@ -127,7 +127,20 @@ export function DocInfoDialog({ open, doc, html, previousOpenedAt, openedNowAt, 
     ["Status", documentStatus(doc)],
     ["Font", documentFont(doc)],
     ["Secret", doc.secret ? "Yes, hidden from search and BIM" : "No"],
-    ["Source", fromPdf ? "Uploaded PDF" : folder === "From phone" ? "Phone (Telegram)" : "Written here"],
+    [
+      "Source",
+      doc.attributes?.docSource === "google-drive"
+        ? "Google Drive"
+        : doc.attributes?.docSource === "apple-notes"
+          ? "Mac Notes"
+          : doc.attributes?.docSource === "iphone-notes"
+            ? "iPhone Notes"
+            : fromPdf
+              ? "Uploaded PDF"
+              : folder === "From phone"
+                ? "Phone (Telegram)"
+                : "Written here",
+    ],
     ["Text sent out", sends.length ? `${sends.length} time${sends.length === 1 ? "" : "s"}` : "Never", lastSend ? `last ${ago(lastSend)}` : undefined],
     ["Tags", doc.tags?.length ? doc.tags.join(", ") : "—"],
     ["ID", doc.id],

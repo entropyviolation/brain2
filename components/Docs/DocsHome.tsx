@@ -51,6 +51,9 @@ interface DocsHomeProps {
   onOpen: (id: string) => void
   onCreate: () => void
   onUpload: () => void
+  onImportGoogle?: () => void
+  onImportMac?: () => void
+  onImportIphone?: () => void
 }
 
 export function DocsHome({
@@ -63,6 +66,9 @@ export function DocsHome({
   onOpen,
   onCreate,
   onUpload,
+  onImportGoogle,
+  onImportMac,
+  onImportIphone,
 }: DocsHomeProps) {
   const homeRef = useRef<HTMLDivElement>(null)
   usePersistedScroll(docsHomeScrollSlot(folderId), homeRef)
@@ -81,6 +87,21 @@ export function DocsHome({
             <FileUp className="h-3.5 w-3.5" aria-hidden />
             Upload PDF
           </button>
+          {onImportGoogle ? (
+            <button type="button" className="docs-milled-key docs-cap" data-no95 onClick={onImportGoogle}>
+              Import from Google Drive
+            </button>
+          ) : null}
+          {onImportMac ? (
+            <button type="button" className="docs-milled-key docs-cap" data-no95 onClick={onImportMac}>
+              Import from Mac Notes
+            </button>
+          ) : null}
+          {onImportIphone ? (
+            <button type="button" className="docs-milled-key docs-cap" data-no95 onClick={onImportIphone}>
+              Import from iPhone Notes
+            </button>
+          ) : null}
         </div>
       </div>
 

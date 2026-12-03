@@ -66,7 +66,8 @@ function fetchAppleNotes(range) {
   }
   const sinceISO = range && range.sinceISO
   const untilISO = range && range.untilISO
-  const mode = range && (range.mode === "bodies" || range.mode === "snippet") ? range.mode : "preview"
+  const mode =
+    range && (range.mode === "bodies" || range.mode === "snippet" || range.mode === "html") ? range.mode : "preview"
   if (typeof sinceISO !== "string" || typeof untilISO !== "string") {
     return Promise.resolve({ ok: false, code: "invalid-range", error: "A start and end date are required." })
   }
@@ -76,6 +77,9 @@ function fetchAppleNotes(range) {
 
   const args = ["-l", "JavaScript", SCRIPT_PATH, sinceISO, untilISO, mode]
   if (mode !== "preview") args.push(JSON.stringify(range.ids.slice(0, 200)))
+  else if (typeof range.limit === "number" && range.limit > 0) {
+    args.push(String(Math.min(20000, Math.floor(range.limit))))
+  }
 
   if (inflight) {
     try { inflight.kill() } catch (e) {}

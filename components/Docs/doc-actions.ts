@@ -50,9 +50,9 @@ function stampUpdated(doc: Task, extra?: Record<string, string | number | boolea
   }
 }
 
-async function writePersisted(doc: Task, body?: string): Promise<void> {
+async function writePersisted(doc: Task, body?: string, keepUpdated = false): Promise<void> {
   const record = taskToPersistedDoc(doc, body)
-  record.updatedAt = new Date().toISOString()
+  if (!keepUpdated) record.updatedAt = new Date().toISOString()
   await putPersistedDoc(record)
 }
 
@@ -80,6 +80,50 @@ export function createDocument(title = "Untitled document", folder = "", body = 
   }
   store.addTask(doc)
   void writePersisted(doc, body)
+  return doc
+}
+
+export const DOC_SOURCE_ATTR = "docSource"
+export const GOOGLE_DRIVE_ID_ATTR = "googleDriveId"
+
+/** A page brought in from Drive or Notes, with the source dates kept. */
+export function createImportedDocument(input: {
+  title: string
+  folder: string
+  html: string
+  createdAt?: string
+  modifiedAt?: string
+  source: "google-drive" | "apple-notes" | "iphone-notes"
+  sourceId: string
+}): Task {
+  const created = input.createdAt ? new Date(input.createdAt) : new Date()
+  const createdOk = Number.isNaN(created.getTime()) ? new Date() : created
+  const modified = input.modifiedAt ? new Date(input.modifiedAt) : createdOk
+  const modifiedIso = Number.isNaN(modified.getTime()) ? createdOk.toISOString() : modified.toISOString()
+  const body = input.html.trim() || BLANK_BODY
+  const sourceKey = input.source === "google-drive" ? GOOGLE_DRIVE_ID_ATTR : "appleNoteId"
+  const doc: Task = {
+    id: genId("doc"),
+    description: input.title.trim() || "Untitled document",
+    type: NOTE_TYPE_ID,
+    stage: "list",
+    createdAt: createdOk,
+    completed: false,
+    lists: [],
+    body: previewDocBody(body),
+    attributes: {
+      [NOTE_ATTR.status]: "draft",
+      [NOTE_ATTR.folder]: input.folder.trim(),
+      [NOTE_ATTR.fontFamily]: DEFAULT_DOC_FONT,
+      [NOTE_ATTR.updatedAt]: modifiedIso,
+      [DOC_SOURCE_ATTR]: input.source,
+      [sourceKey]: input.sourceId,
+    },
+    links: [],
+    tags: ["docs"],
+  }
+  useTaskStore.getState().addTask(doc)
+  void writePersisted(doc, body, true)
   return doc
 }
 

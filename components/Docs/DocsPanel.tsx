@@ -9,21 +9,27 @@
 
 import { SecretMark } from "@/components/Secrets/SecretMark"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { Archive, ArrowLeft, Download, FileText, FileUp, Folder, Info, Plus, Save, Trash2, Waypoints } from "lucide-react"
+import { Archive, ArrowLeft, Download, FileDown, FileText, FileUp, Folder, Info, Link2, Plus, Save, Trash2, Waypoints } from "lucide-react"
 import { orbFor } from "@/components/Icons"
 import { useTaskStore } from "@/lib/task-store"
 import { APP_NAV_KEYS, writeStoredTab, writeStoredId, readStoredId, DOCS_SIDEBAR_SCROLL_SLOT } from "@/lib/app-navigation"
 import { subscribeNavRestore } from "@/lib/screen-location"
 import { usePersistedScroll } from "@/lib/use-persisted-scroll"
-import { exportDocumentAsPdf } from "@/lib/doc-export"
+import { exportDocumentAsPdf, exportDocumentsAsPdf } from "@/lib/doc-export"
+import { documentToMarkdown, documentsToMarkdown, downloadTextFile, markdownFileName } from "@/lib/doc-markdown"
+import { htmlToPlainText } from "@/lib/doc-html"
+import { renameTopicInHtml } from "@/lib/doc-wiki"
 import { listPersistedDocs } from "@/lib/doc-persist"
 import { DocumentEditor } from "@/components/Docs/DocumentEditor"
 import { DocsHome, docMatchesQuery } from "@/components/Docs/DocsHome"
+import { DocsImportSheet, type DocsImportKind } from "@/components/Docs/docs-import-sheet"
+import { isIosApp } from "@/lib/docs-import"
 import { DocInfoDialog } from "@/components/Docs/DocInfoDialog"
 import { itemTitle, itemTitleOrUntitled } from "@/lib/item-utils"
 import { normalizeTitle } from "@/lib/graph/extract/relation-phrases"
 import { buildTopicGraph, type DocText } from "@/lib/doc-topics"
 import { DocGraph } from "@/components/Docs/DocGraph"
+import { DocSwitcher } from "@/components/Docs/DocSwitcher"
 import { TopicRail } from "@/components/Docs/TopicRail"
 import {
   createDocument,
@@ -87,15 +93,26 @@ export function DocsPanel() {
   const [busy, setBusy] = useState<string | null>(null)
   const [hydrated, setHydrated] = useState(false)
   const [infoOpen, setInfoOpen] = useState(false)
+  const [switcherOpen, setSwitcherOpen] = useState(false)
+  const [linkTick, setLinkTick] = useState(0)
+  const [jump, setJump] = useState<{ id: string; heading: string; token: number } | null>(null)
+  const jumpN = useRef(0)
+  const draftRef = useRef("")
   const [openStamp, setOpenStamp] = useState<{ id: string; prev: Date | null; now: Date } | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pendingBody = useRef<string | null>(null)
   const selectedIdRef = useRef<string | null>(selectedId)
   const pdfInputRef = useRef<HTMLInputElement>(null)
+  const [importer, setImporter] = useState<DocsImportKind | null>(null)
+  const [onPhone, setOnPhone] = useState(false)
+  useEffect(() => {
+    setOnPhone(isIosApp())
+  }, [])
   const openStampRef = useRef<{ id: string; prev: Date | null; now: Date } | null>(null)
   const sidebarListRef = useRef<HTMLUListElement>(null)
 
   selectedIdRef.current = selectedId
+  draftRef.current = draft
   usePersistedScroll(DOCS_SIDEBAR_SCROLL_SLOT, sidebarListRef)
 
   const selected = useMemo(
@@ -241,6 +258,18 @@ export function DocsPanel() {
   }, [flushBody])
 
   useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.altKey || e.key.toLowerCase() !== "o") return
+      const root = document.querySelector(".docs95")
+      if (!root || root.getClientRects().length === 0) return
+      e.preventDefault()
+      setSwitcherOpen(true)
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [])
+
+  useEffect(() => {
     const flush = () => {
       void flushBody()
     }
@@ -278,23 +307,64 @@ export function DocsPanel() {
     setSaveState("saved")
   }
 
-  const openTopic = (title: string) => {
+  const askJump = (id: string | null, heading?: string) => {
+    if (!id || !heading?.trim()) return
+    jumpN.current += 1
+    setJump({ id, heading: heading.trim(), token: jumpN.current })
+  }
+
+  const openTopic = (title: string, heading = "") => {
     const key = normalizeTitle(title)
+    if (!key) {
+      askJump(selectedIdRef.current, heading)
+      return
+    }
     const hit = docs.find((d) => normalizeTitle(itemTitle(d)) === key)
     if (hit) {
       void flushBody()
       setGraphOn(false)
+      setSwitcherOpen(false)
       setSelectedId(hit.id)
+      askJump(hit.id, heading)
       return
     }
     void flushBody()
     const folder = folderFilter !== ALL_FOLDER && folderFilter !== UNFILED ? folderFilter : ""
-    const doc = createDocument(title.trim() || "Untitled document", folder)
+    const doc = createDocument(title.trim().replace(/\s+/g, " ") || "Untitled document", folder)
     setGraphOn(false)
+    setSwitcherOpen(false)
     setSelectedId(doc.id)
     setDraft("<p><br></p>")
+    draftRef.current = "<p><br></p>"
     setSaveState("saved")
+    askJump(doc.id, heading)
   }
+
+  const rewriteTopic = useCallback(async (from: string, to: string, currentId: string) => {
+    const records = await listPersistedDocs()
+    const seen = new Set<string>()
+    for (const rec of records) {
+      seen.add(rec.id)
+      if (rec.id === currentId) continue
+      const next = renameTopicInHtml(rec.body, from, to)
+      if (next !== rec.body) await setDocumentBody(rec.id, next)
+    }
+    for (const doc of listDocuments(useTaskStore.getState().tasks)) {
+      if (seen.has(doc.id) || doc.id === currentId) continue
+      const body = doc.body || ""
+      const next = renameTopicInHtml(body, from, to)
+      if (next !== body) await setDocumentBody(doc.id, next)
+    }
+    const html = pendingBody.current ?? draftRef.current
+    const next = renameTopicInHtml(html, from, to)
+    if (next !== html) {
+      draftRef.current = next
+      pendingBody.current = next
+      setDraft(next)
+      await setDocumentBody(currentId, next)
+      if (pendingBody.current === next) pendingBody.current = null
+    }
+  }, [])
 
   const topicDocs = useMemo<DocText[]>(
     () =>
@@ -312,6 +382,13 @@ export function DocsPanel() {
     [topicDocs, selectedId, draft],
   )
   const topicGraph = useMemo(() => buildTopicGraph(topicDocs), [topicDocs])
+  const topicPreviews = useMemo(
+    () =>
+      liveDocs
+        .filter((doc) => doc.id !== selectedId)
+        .map((doc) => ({ title: doc.title, text: htmlToPlainText(doc.html).slice(0, 280) })),
+    [liveDocs, selectedId],
+  )
 
   const handleUploadPdf = async (file: File) => {
     setBusy("Reading PDF…")
@@ -341,9 +418,12 @@ export function DocsPanel() {
   }
 
   const handleRenameBlur = () => {
-    if (!selectedId) return
+    if (!selectedId || !selected) return
     const next = titleDraft.trim()
-    if (next && next !== itemTitle(selected)) renameDocument(selectedId, next)
+    const prev = itemTitle(selected)
+    if (!next || next === prev) return
+    renameDocument(selectedId, next)
+    void rewriteTopic(prev, next, selectedId)
   }
 
   const handleFolderBlur = () => {
@@ -353,16 +433,47 @@ export function DocsPanel() {
     }
   }
 
-  const handleExportPdf = () => {
-    if (!selected) return
+  const exportRows = () => {
+    if (selected) {
+      return [
+        {
+          title: titleDraft.trim() || itemTitleOrUntitled(selected, "Untitled document"),
+          html: pendingBody.current ?? draft,
+          font: documentFont(selected),
+          folder: documentFolder(selected),
+        },
+      ]
+    }
+    return searchedDocs.map((doc) => ({
+      title: itemTitleOrUntitled(doc, "Untitled document"),
+      html: homeBodies[doc.id] || doc.body || "",
+      font: documentFont(doc),
+      folder: documentFolder(doc),
+    }))
+  }
+
+  const handleExportMarkdown = () => {
     void (async () => {
       await flushBody()
-      const html = pendingBody.current ?? draft
-      exportDocumentAsPdf({
-        title: titleDraft.trim() || itemTitleOrUntitled(selected, "Untitled document"),
-        html,
-        font: documentFont(selected),
-      })
+      const rows = exportRows()
+      if (rows.length === 0) return
+      if (rows.length === 1) {
+        const row = rows[0]!
+        downloadTextFile(markdownFileName(row.title), documentToMarkdown(row.title, row.html))
+        return
+      }
+      const name = folderFilter === ALL_FOLDER || folderFilter === UNFILED ? "Brain2 Docs" : folderLabel
+      downloadTextFile(markdownFileName(name), documentsToMarkdown(rows))
+    })()
+  }
+
+  const handleExportPdf = () => {
+    void (async () => {
+      await flushBody()
+      const rows = exportRows()
+      if (rows.length === 0) return
+      if (rows.length === 1) exportDocumentAsPdf(rows[0]!)
+      else exportDocumentsAsPdf(rows)
     })()
   }
 
@@ -428,6 +539,9 @@ export function DocsPanel() {
             <Plus className="h-3.5 w-3.5" />
             New
           </button>
+          <button type="button" className="docs-btn docs-cap" data-no95 onClick={() => setSwitcherOpen(true)}>
+            Open
+          </button>
           <button
             type="button"
             className="docs-btn docs-cap"
@@ -454,9 +568,17 @@ export function DocsPanel() {
                 <Save className="h-3.5 w-3.5" />
                 Save
               </button>
-              <button type="button" className="docs-btn docs-cap" data-no95 onClick={handleExportPdf}>
+              <button type="button" className="docs-btn docs-cap" data-no95 onClick={handleExportMarkdown}>
+                <FileDown className="h-3.5 w-3.5" />
+                Markdown
+              </button>
+              <button type="button" className="docs-btn docs-cap" data-no95 onClick={handleExportPdf} title="Save as PDF">
                 <Download className="h-3.5 w-3.5" />
-                Export PDF
+                PDF
+              </button>
+              <button type="button" className="docs-btn docs-cap" data-no95 onClick={() => setLinkTick((n) => n + 1)}>
+                <Link2 className="h-3.5 w-3.5" />
+                Link mentions
               </button>
               <button
                 type="button"
@@ -483,6 +605,18 @@ export function DocsPanel() {
               </button>
             </>
           )}
+          {!selected ? (
+            <>
+              <button type="button" className="docs-btn docs-cap" data-no95 onClick={handleExportMarkdown} disabled={searchedDocs.length === 0}>
+                <FileDown className="h-3.5 w-3.5" />
+                Markdown
+              </button>
+              <button type="button" className="docs-btn docs-cap" data-no95 onClick={handleExportPdf} disabled={searchedDocs.length === 0} title="Save as PDF">
+                <Download className="h-3.5 w-3.5" />
+                PDF
+              </button>
+            </>
+          ) : null}
           <button
             type="button"
             className="docs-btn docs-cap"
@@ -587,20 +721,26 @@ export function DocsPanel() {
               />
             ) : null}
             {!graphOn && !selected ? (
-              <DocsHome
-                folderLabel={folderLabel}
-                folderId={folderFilter}
-                docs={searchedDocs}
-                bodies={homeBodies}
-                query={query}
-                onQueryChange={setQuery}
-                onOpen={(id) => {
-                  void flushBody()
-                  setSelectedId(id)
-                }}
-                onCreate={handleCreate}
-                onUpload={() => pdfInputRef.current?.click()}
-              />
+              <>
+                <DocsHome
+                  folderLabel={folderLabel}
+                  folderId={folderFilter}
+                  docs={searchedDocs}
+                  bodies={homeBodies}
+                  query={query}
+                  onQueryChange={setQuery}
+                  onOpen={(id) => {
+                    void flushBody()
+                    setSelectedId(id)
+                  }}
+                  onCreate={handleCreate}
+                  onUpload={() => pdfInputRef.current?.click()}
+                  onImportGoogle={onPhone ? undefined : () => setImporter("google")}
+                  onImportMac={onPhone ? undefined : () => setImporter("mac")}
+                  onImportIphone={onPhone ? () => setImporter("iphone") : undefined}
+                />
+              {importer ? <DocsImportSheet kind={importer} onClose={() => setImporter(null)} /> : null}
+              </>
             ) : !graphOn && selected ? (
               <>
                 <div className="docs-meta-row">
@@ -664,7 +804,22 @@ export function DocsPanel() {
                 {dayLogDateOf(selected) ? <DayLogBar date={dayLogDateOf(selected)!} /> : null}
                 {weekLogStartOf(selected) ? <WeekLogBar start={weekLogStartOf(selected)!} /> : null}
 
-                <TopicRail docs={liveDocs} graph={topicGraph} docId={selected.id} onOpen={(id) => { void flushBody(); setSelectedId(id) }} onCreate={openTopic} />
+                <TopicRail
+                  docs={liveDocs}
+                  graph={topicGraph}
+                  docId={selected.id}
+                  onOpen={(id) => { void flushBody(); setSelectedId(id) }}
+                  onCreate={openTopic}
+                  onHeading={(heading) => askJump(selected.id, heading)}
+                  onLinkMentions={() => setLinkTick((n) => n + 1)}
+                  onTag={(tag) => {
+                    void flushBody()
+                    setGraphOn(false)
+                    setSelectedId(null)
+                    setFolderFilter(ALL_FOLDER)
+                    setQuery(`#${tag}`)
+                  }}
+                />
                 <div className="docs-editor-wrap">
                   <DocumentEditor
                     docId={selected.id}
@@ -674,14 +829,39 @@ export function DocsPanel() {
                     documentFont={documentFont(selected)}
                     onDocumentFontChange={(font) => setDocumentFont(selected.id, font)}
                     placeholder="Start writing…"
-                    topicTitles={liveDocs.filter((d) => d.id !== selected.id).map((d) => d.title)}
+                    topicTitles={liveDocs.map((d) => d.title)}
+                    selfTitle={titleDraft}
+                    topicPreviews={topicPreviews}
                     onTopic={openTopic}
+                    onTag={(tag) => {
+                      void flushBody()
+                      setGraphOn(false)
+                      setSelectedId(null)
+                      setFolderFilter(ALL_FOLDER)
+                      setQuery(`#${tag}`)
+                    }}
+                    jumpHeading={jump?.id === selected.id ? jump.heading : ""}
+                    jumpToken={jump?.id === selected.id ? jump.token : 0}
+                    linkTick={linkTick}
                   />
                 </div>
               </>
             ) : null}
           </section>
         </div>
+
+        <DocSwitcher
+          open={switcherOpen}
+          docs={docs.filter((doc) => documentStatus(doc) !== "archived").map((doc) => ({ id: doc.id, title: itemTitle(doc) }))}
+          onOpen={(id) => {
+            void flushBody()
+            setGraphOn(false)
+            setSwitcherOpen(false)
+            setSelectedId(id)
+          }}
+          onCreate={(title) => openTopic(title)}
+          onClose={() => setSwitcherOpen(false)}
+        />
 
         <div className="docs-statusbar">
           <span className="docs-status-field">

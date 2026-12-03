@@ -57,18 +57,30 @@ export function buildPrintableDocumentHtml(opts: {
 </html>`
 }
 
-/** Open a print window so the user can Save as PDF. */
-export function exportDocumentAsPdf(opts: { title: string; html: string; font?: string }): void {
+/** Several pages, each starting on its own sheet. */
+export function buildPrintableDocumentsHtml(docs: readonly { title: string; html: string; font?: string }[]): string {
+  const font = docs.find((doc) => doc.font)?.font
+  const body = docs
+    .map((doc, index) => {
+      const title = escapeHtmlText(doc.title || "Untitled document")
+      const rule = index === 0 ? "" : " style=\"page-break-before: always;\""
+      return `<article${rule}><h1>${title}</h1>${doc.html}</article>`
+    })
+    .join("\n")
+  return buildPrintableDocumentHtml({ title: docs.length === 1 ? docs[0]?.title || "Docs" : "Brain2 Docs", html: body, font })
+}
+
+function openPrintWindow(markup: string, windowTitle: string): void {
   if (typeof window === "undefined") return
   const w = window.open("", "_blank", "noopener,noreferrer")
   if (!w) {
     window.alert("Allow pop-ups to export this document as a PDF.")
     return
   }
-  const markup = buildPrintableDocumentHtml(opts)
   w.document.open()
   w.document.write(markup)
   w.document.close()
+  w.document.title = windowTitle
   const print = () => {
     try {
       w.focus()
@@ -90,4 +102,19 @@ export function exportDocumentAsPdf(opts: { title: string; html: string; font?: 
     w.onload = () => window.setTimeout(print, 350)
     window.setTimeout(print, 800)
   }
+}
+
+/** Open a print window so the user can Save as PDF. */
+export function exportDocumentAsPdf(opts: { title: string; html: string; font?: string }): void {
+  openPrintWindow(buildPrintableDocumentHtml(opts), opts.title || "Untitled document")
+}
+
+/** Open a print window for every page in the list. */
+export function exportDocumentsAsPdf(docs: readonly { title: string; html: string; font?: string }[]): void {
+  if (docs.length === 0) return
+  if (docs.length === 1) {
+    exportDocumentAsPdf(docs[0]!)
+    return
+  }
+  openPrintWindow(buildPrintableDocumentsHtml(docs), "Brain2 Docs")
 }

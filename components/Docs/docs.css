@@ -422,6 +422,47 @@
   flex-wrap: wrap;
 }
 
+.docs95 .docs-import-dialog {
+  width: min(920px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  display: flex;
+  flex-direction: column;
+}
+
+.docs95 .docs-import-body {
+  overflow: auto;
+}
+
+.docs95 .docs-import-count,
+.docs95 .docs-import-meta {
+  margin: 0 0 8px;
+  font-size: 12px;
+}
+
+.docs95 .docs-import-name {
+  margin: 0 0 4px;
+  font-size: 18px;
+}
+
+.docs95 .docs-import-error {
+  margin: 0 0 8px;
+  color: #7a1f1f;
+}
+
+.docs95 .docs-import-actions-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.docs95 .docs-import-preview {
+  max-height: 48vh;
+  overflow: auto;
+  border: 1px solid #c5c9ce;
+  background: #fff;
+  padding: 12px;
+}
+
 .docs95 .docs-milled-key {
   display: inline-flex;
   align-items: center;
@@ -440,6 +481,7 @@
   text-shadow: none;
   cursor: pointer;
   background: var(--keycap-face);
+  background-color: var(--keycap-top2);
   box-shadow: var(--keycap-ring);
 }
 
@@ -1075,7 +1117,7 @@
 
 .docs95 .docs-rail-label {
   flex: none;
-  width: 42px;
+  width: 72px;
   padding-top: 6px;
   font-size: 10px;
   font-weight: 700;

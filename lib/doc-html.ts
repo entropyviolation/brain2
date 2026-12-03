@@ -7,6 +7,7 @@
  */
 import { renderMarkdown } from "@/components/Editor/markdown"
 import { isAllowedFont } from "@/lib/google-fonts"
+import { decorateDocHtml, expandWikiSyntax } from "@/lib/doc-wiki"
 
 const BLOCK_TAGS = new Set([
   "P",
@@ -50,15 +51,20 @@ const ALLOWED_TAGS = new Set([
   "HR",
   "CODE",
   "PRE",
+  "MARK",
+  "ASIDE",
   "SUB",
   "SUP",
   "FONT",
   "TABLE",
   "THEAD",
   "TBODY",
+  "COLGROUP",
+  "COL",
   "TR",
   "TH",
   "TD",
+  "CAPTION",
 ])
 
 const ALLOWED_ATTRS = new Set([
@@ -77,7 +83,11 @@ const ALLOWED_ATTRS = new Set([
   "draggable",
   "contenteditable",
   "data-topic",
+  "data-heading",
+  "data-tag",
+  "data-callout",
   "data-checked",
+  "data-import-id",
 ])
 
 /** True when `src` looks like already-authored HTML (vs markdown). */
@@ -87,13 +97,13 @@ export function looksLikeHtml(src: string): boolean {
   return /^<[a-z][\s\S]*>/i.test(t)
 }
 
-/** Convert legacy markdown bodies (or empty) into editor HTML. */
+/** Convert legacy markdown bodies (or empty) into editor HTML. Wiki tokens become links. */
 export function bodyToEditorHtml(body: string | undefined | null): string {
   const raw = body ?? ""
   if (!raw.trim()) return "<p><br></p>"
-  if (looksLikeHtml(raw)) return sanitizeDocHtml(raw)
-  const rendered = renderMarkdown(raw)
-  return rendered ? sanitizeDocHtml(rendered) : "<p><br></p>"
+  const rendered = looksLikeHtml(raw) ? raw : renderMarkdown(raw)
+  const safe = sanitizeDocHtml(rendered || "")
+  return decorateDocHtml(expandWikiSyntax(safe || "<p><br></p>"))
 }
 
 /** Escape text for insertion into HTML. */
@@ -146,6 +156,10 @@ export function sanitizeDocHtml(html: string): string {
       }
       if (child.nodeType !== Node.ELEMENT_NODE) continue
       const el = child as HTMLElement
+      if (el.classList.contains("docs-embed-body")) {
+        el.remove()
+        continue
+      }
       const tag = el.tagName.toUpperCase()
       if (!ALLOWED_TAGS.has(tag)) {
         // Unwrap unknown elements (keep children).
@@ -159,6 +173,14 @@ export function sanitizeDocHtml(html: string): string {
         if (name.startsWith("on") || !ALLOWED_ATTRS.has(name)) {
           el.removeAttribute(attr.name)
           continue
+        }
+        if (name === "class") {
+          const next = attr.value
+            .split(/\s+/)
+            .filter((token) => token && token !== "is-unresolved")
+            .join(" ")
+          if (next) el.setAttribute("class", next)
+          else el.removeAttribute("class")
         }
         if (name === "href" && !isSafeHref(attr.value)) el.removeAttribute(attr.name)
         if (name === "src" && !isSafeSrc(attr.value)) el.removeAttribute(attr.name)

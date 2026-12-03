@@ -32,6 +32,8 @@ import { handleSyncApi, syncDataPath } from "./sync-api.mjs"
 import { handlePersistApi, sharedPersistPath } from "./persist-api.mjs"
 import { handleIngestApi, ingestDataPath } from "./ingest-api.mjs"
 import { handleNotesApi } from "./notes-api.mjs"
+import { handleGoogleDriveApi } from "./google-drive-api.mjs"
+import { handleDocsImportApi } from "./docs-import-api.mjs"
 import { handleScreenTimeApi } from "./screentime-api.mjs"
 import { handleChromeHistoryApi } from "./chrome-history-api.mjs"
 import { handleInstagramApi } from "./instagram-api.mjs"
@@ -197,6 +199,8 @@ const server = createServer(async (req, res) => {
     if (await handleSyncApi(req, res, pathname)) return
     if (await handleIngestApi(req, res, pathname)) return
     if (await handleNotesApi(req, res, pathname)) return
+    if (await handleGoogleDriveApi(req, res, pathname)) return
+    if (await handleDocsImportApi(req, res, pathname)) return
     if (await handleScreenTimeApi(req, res, pathname)) return
     if (await handleChromeHistoryApi(req, res, pathname)) return
     if (await handleInstagramApi(req, res, pathname)) return

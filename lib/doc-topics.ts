@@ -1,15 +1,19 @@
 /**
  * lib/doc-topics.ts — Topic names inside Docs
  *
- * A topic is a document title. `[[Title]]`, `[[Title|alias]]`, and
- * `[[relation::Title]]` in the body, and a saved `<a data-topic>`, are the
- * same link. A name with no document is still a node: opening it creates the
- * page. Nearness is a local term index (shared rare words, title counted
- * three times). The Ollama chunk index in `lib/doc-retrieval/` stays the
- * question ranker; this one is always on, with no model.
+ * A topic is a document title. `[[Title]]`, `[[Title|alias]]`,
+ * `[[Title#Heading]]`, and `[[relation::Title]]` in the body, and a saved
+ * `<a data-topic>`, are the same link. A name with no document is still a
+ * node: opening it creates the page. Nearness is a local term index (shared
+ * rare words, title counted three times). The Ollama chunk index in
+ * `lib/doc-retrieval/` stays the question ranker; this one is always on,
+ * with no model.
  */
 import { htmlToPlainText } from "@/lib/doc-html"
+import { parseWikiInner } from "@/lib/doc-wiki"
 import { normalizeTitle } from "@/lib/graph/extract/relation-phrases"
+
+export { parseWikiInner } from "@/lib/doc-wiki"
 
 export interface DocText {
   id: string
@@ -49,19 +53,6 @@ const STOP = new Set(
   ),
 )
 
-/** `[[relation::Title|alias]]` → the title and the visible alias. */
-export function parseWikiInner(inner: string): { title: string; alias: string } | null {
-  let rest = inner.trim()
-  if (!rest) return null
-  const cut = rest.indexOf("::")
-  if (cut >= 0) rest = rest.slice(cut + 2).trim()
-  const bar = rest.indexOf("|")
-  const title = (bar >= 0 ? rest.slice(0, bar) : rest).trim()
-  const alias = (bar >= 0 ? rest.slice(bar + 1) : title).trim()
-  if (!title || title.length > 180) return null
-  return { title, alias: alias || title }
-}
-
 function decodeAttr(value: string): string {
   return value
     .replace(/&lt;/g, "<")
@@ -83,7 +74,7 @@ export function topicRefsInHtml(html: string): { title: string }[] {
   const wiki = /\[\[([^[\]\n]+?)\]\]/g
   while ((m = wiki.exec(html))) {
     const parsed = parseWikiInner(m[1])
-    if (parsed) out.push({ title: parsed.title })
+    if (parsed?.title) out.push({ title: parsed.title })
   }
   return out
 }

@@ -6,6 +6,7 @@ import { useTaskStore } from "@/lib/task-store"
 import { NOTE_TYPE_ID, NOTE_ATTR } from "@/lib/note-types"
 import {
   createDocument,
+  createImportedDocument,
   deleteDocument,
   documentFolder,
   documentFont,
@@ -34,6 +35,24 @@ describe("doc-actions", () => {
     expect(documentFolder(doc)).toBe("Plans")
     expect(documentFont(doc)).toBe("Source Sans 3")
     expect(useTaskStore.getState().tasks).toHaveLength(1)
+  })
+
+  it("keeps a Drive file's created date", async () => {
+    const doc = createImportedDocument({
+      title: "Ada notes",
+      folder: "Google Drive/Recipes",
+      html: "<p>Hello</p>",
+      createdAt: "2019-04-01T15:00:00.000Z",
+      modifiedAt: "2020-05-02T15:00:00.000Z",
+      source: "google-drive",
+      sourceId: "drive-ada",
+    })
+    expect(doc.createdAt.toISOString()).toBe("2019-04-01T15:00:00.000Z")
+    expect(doc.attributes?.googleDriveId).toBe("drive-ada")
+    expect(documentFolder(doc)).toBe("Google Drive/Recipes")
+    const saved = await getPersistedDoc(doc.id)
+    expect(saved?.createdAt).toBe("2019-04-01T15:00:00.000Z")
+    expect(saved?.updatedAt).toBe("2020-05-02T15:00:00.000Z")
   })
 
   it("renames, folders, fonts, lists, and deletes", () => {

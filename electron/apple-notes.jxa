@@ -53,6 +53,17 @@ function bulk(spec, getter) {
   }
 }
 
+function readHtmlOne(note) {
+  try {
+    if (note.passwordProtected()) return { body: "", passwordProtected: true }
+  } catch (e) {}
+  try {
+    var html = note.body()
+    if (html != null && String(html).length) return { body: String(html), passwordProtected: false }
+  } catch (e) {}
+  return readBodyOne(note)
+}
+
 function readBodyOne(note) {
   try {
     if (note.passwordProtected()) return { body: "", passwordProtected: true }
@@ -97,8 +108,8 @@ function pushPreview(results, seen, id, title, folderName, accountName, modified
   })
 }
 
-function collectFolder(folder, accountName, since, until, results, seen) {
-  if (results.length >= PREVIEW_MAX) return
+function collectFolder(folder, accountName, since, until, results, seen, previewMax) {
+  if (results.length >= previewMax) return
   var folderName = ""
   try { folderName = String(folder.name()) } catch (e) {}
   if (isTrashFolder(folderName)) return
@@ -110,7 +121,7 @@ function collectFolder(folder, accountName, since, until, results, seen) {
   if (ids && mods) {
     var n = Math.min(ids.length, mods.length)
     for (var i = 0; i < n; i++) {
-      if (results.length >= PREVIEW_MAX) return
+      if (results.length >= previewMax) return
       var modified = inWindow(mods[i], since, until)
       if (!modified) continue
       var title = names && names[i] != null ? names[i] : ""
@@ -121,32 +132,32 @@ function collectFolder(folder, accountName, since, until, results, seen) {
   var children = []
   try { children = folder.folders() } catch (e) {}
   for (var c = 0; c < children.length; c++) {
-    collectFolder(children[c], accountName, since, until, results, seen)
-    if (results.length >= PREVIEW_MAX) return
+    collectFolder(children[c], accountName, since, until, results, seen, previewMax)
+    if (results.length >= previewMax) return
   }
 }
 
-function listPreview(Notes, since, until) {
+function listPreview(Notes, since, until, previewMax) {
   var results = []
   var seen = {}
   var accounts = []
   try { accounts = Notes.accounts() } catch (e) { accounts = [] }
   for (var a = 0; a < accounts.length; a++) {
-    if (results.length >= PREVIEW_MAX) break
+    if (results.length >= previewMax) break
     var account = accounts[a]
     var accountName = ""
     try { accountName = String(account.name()) } catch (e) {}
     var folders = []
     try { folders = account.folders() } catch (e) { folders = [] }
     for (var f = 0; f < folders.length; f++) {
-      collectFolder(folders[f], accountName, since, until, results, seen)
-      if (results.length >= PREVIEW_MAX) break
+      collectFolder(folders[f], accountName, since, until, results, seen, previewMax)
+      if (results.length >= previewMax) break
     }
   }
   return results
 }
 
-function fetchBodies(Notes, ids, maxChars) {
+function fetchBodies(Notes, ids, maxChars, asHtml) {
   var cap = typeof maxChars === "number" && maxChars > 0 ? maxChars : 20000
   var results = []
   for (var i = 0; i < ids.length; i++) {
@@ -165,7 +176,7 @@ function fetchBodies(Notes, ids, maxChars) {
     }
     if (!note) continue
 
-    var info = readBodyOne(note)
+    var info = asHtml ? readHtmlOne(note) : readBodyOne(note)
     var folder = ""
     var account = ""
     var title = ""
@@ -197,10 +208,15 @@ function run(argv) {
   if (isNaN(since.getTime())) throw new Error("invalid since date")
   if (isNaN(until.getTime())) throw new Error("invalid until date")
   var mode = String(argv[2] || "preview").toLowerCase()
+  var previewMax = PREVIEW_MAX
+  if (mode === "preview" && argv[3]) {
+    var cap = Number(argv[3])
+    if (cap > 0 && cap <= 20000) previewMax = Math.floor(cap)
+  }
   var Notes = Application("Notes")
 
   var results
-  if (mode === "bodies" || mode === "snippet") {
+  if (mode === "bodies" || mode === "snippet" || mode === "html") {
     var ids = []
     try {
       ids = JSON.parse(argv[3] || "[]")
@@ -208,9 +224,10 @@ function run(argv) {
       ids = []
     }
     if (!Array.isArray(ids)) ids = []
-    results = fetchBodies(Notes, ids.slice(0, 200), mode === "snippet" ? 800 : 20000)
+    var htmlCap = mode === "html" ? 400000 : 20000
+    results = fetchBodies(Notes, ids.slice(0, 200), mode === "snippet" ? 800 : htmlCap, mode === "html")
   } else {
-    results = listPreview(Notes, since, until)
+    results = listPreview(Notes, since, until, previewMax)
   }
 
   results.sort(function (a, b) {

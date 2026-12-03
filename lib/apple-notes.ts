@@ -83,15 +83,17 @@ export interface AppleNote {
   passwordProtected?: boolean
 }
 
-export type NotesFetchMode = "preview" | "snippet" | "bodies"
+export type NotesFetchMode = "preview" | "snippet" | "bodies" | "html"
 
 export interface AppleNotesRange {
   sinceISO: string
   untilISO: string
   /** `preview` = titles/dates; `snippet` = short body; `bodies` = full text for `ids`. */
   mode?: NotesFetchMode
-  /** Note ids to pull text for when `mode` is `snippet` or `bodies`. */
+  /** Note ids to pull text for when `mode` is `snippet`, `bodies`, or `html`. */
   ids?: string[]
+  /** Preview cap. The Notes reader stays at 500 when this is omitted. */
+  limit?: number
 }
 
 export type FetchAppleNotesResult =

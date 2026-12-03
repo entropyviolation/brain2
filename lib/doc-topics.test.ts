@@ -3,9 +3,11 @@ import { buildTopicGraph, linksOut, linkedFrom, parseWikiInner, topicRefsInHtml 
 
 describe("doc topics", () => {
   it("reads a wiki title, an alias, and a typed link", () => {
-    expect(parseWikiInner("Garden")).toEqual({ title: "Garden", alias: "Garden" })
-    expect(parseWikiInner("Garden|the beds")).toEqual({ title: "Garden", alias: "the beds" })
-    expect(parseWikiInner("part of::Garden|beds")).toEqual({ title: "Garden", alias: "beds" })
+    expect(parseWikiInner("Garden")).toEqual({ title: "Garden", alias: "Garden", heading: "" })
+    expect(parseWikiInner("Garden|the beds")).toEqual({ title: "Garden", alias: "the beds", heading: "" })
+    expect(parseWikiInner("part of::Garden|beds")).toEqual({ title: "Garden", alias: "beds", heading: "" })
+    expect(parseWikiInner("Garden#Soil|beds")).toEqual({ title: "Garden", alias: "beds", heading: "Soil" })
+    expect(parseWikiInner("#Soil")).toEqual({ title: "", alias: "Soil", heading: "Soil" })
     expect(parseWikiInner("  ")).toBeNull()
   })
 

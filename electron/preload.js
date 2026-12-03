@@ -399,6 +399,10 @@ const desktopApi = {
   // Read Apple Notes for a date window. Resolves to `{ ok, notes }` or
   // `{ ok: false, error, code }`. Absent in the web build.
   fetchAppleNotes: (range) => ipcRenderer.invoke(FETCH_APPLE_NOTES_IPC_CHANNEL, range),
+  // Google Drive docs. List is local. Export needs one Google sign-in in this app.
+  listGoogleDrive: () => ipcRenderer.invoke("cogs:drive:listDocs"),
+  exportGoogleDrive: (id, kind) => ipcRenderer.invoke("cogs:drive:exportDoc", id, kind),
+  openGoogleDriveLogin: () => ipcRenderer.invoke("cogs:drive:login"),
   // Query local ActivityWatch. Resolves to health or window/afk/web events.
   fetchScreenTime: (req) => ipcRenderer.invoke(FETCH_SCREENTIME_IPC_CHANNEL, req),
   // Data → Texts: loopback report server. Each resolves to `{ ok, … }`.
@@ -507,7 +511,7 @@ const desktopApi = {
 // 1's data. These bridges read user 1's Mac and accounts directly (Apple
 // Notes, Screen Time, iPhone texts, Instagram, Telegram, Spotify, sweep), so
 // they are left out of `window.desktop` for anyone but user 1.
-const OWNER_ONLY_BRIDGES = ["fetchAppleNotes", "fetchScreenTime", "texts", "instagram", "telegram", "instagramAccounts", "spotify", "sweep"]
+const OWNER_ONLY_BRIDGES = ["fetchAppleNotes", "fetchScreenTime", "texts", "instagram", "telegram", "instagramAccounts", "spotify", "sweep", "listGoogleDrive", "exportGoogleDrive", "openGoogleDriveLogin"]
 try {
   const user = localStorage.getItem("brain2-user")
   if (user && user !== "1") for (const name of OWNER_ONLY_BRIDGES) delete desktopApi[name]

@@ -62,6 +62,11 @@ const OPEN_MODULE_POPOUT_IPC_CHANNEL = "cogs:window:openModulePopout"
 // `window.desktop.fetchAppleNotes` in electron/preload.js.
 const FETCH_APPLE_NOTES_IPC_CHANNEL = "cogs:notes:fetchAppleNotes"
 
+// Google Drive docs import. MUST match preload `window.desktop.listGoogleDrive`.
+const LIST_GOOGLE_DRIVE_IPC = "cogs:drive:listDocs"
+const EXPORT_GOOGLE_DRIVE_IPC = "cogs:drive:exportDoc"
+const LOGIN_GOOGLE_DRIVE_IPC = "cogs:drive:login"
+
 // ActivityWatch screen time. MUST match `fetchScreenTime` in electron/ipc/channels.js +
 // `window.desktop.fetchScreenTime` in electron/preload.js.
 const FETCH_SCREENTIME_IPC_CHANNEL = "cogs:screentime:fetchScreenTime"
@@ -425,6 +430,21 @@ function registerNotesIpcHandlers() {
   })
 }
 
+function registerGoogleDriveIpcHandlers() {
+  ipcMain.handle(LIST_GOOGLE_DRIVE_IPC, () => {
+    const { listGoogleDriveDocs } = require("./google-drive-docs")
+    return listGoogleDriveDocs()
+  })
+  ipcMain.handle(EXPORT_GOOGLE_DRIVE_IPC, (_event, id, kind) => {
+    const { exportGoogleDriveDoc } = require("./google-drive-docs")
+    return exportGoogleDriveDoc(id, kind)
+  })
+  ipcMain.handle(LOGIN_GOOGLE_DRIVE_IPC, () => {
+    const { openGoogleDriveLogin } = require("./google-drive-docs")
+    return openGoogleDriveLogin()
+  })
+}
+
 /** Register the ActivityWatch screen-time IPC handler (loopback aw-server only). */
 function registerScreenTimeIpcHandlers() {
   ipcMain.handle(FETCH_SCREENTIME_IPC_CHANNEL, (_event, req) => {
@@ -528,6 +548,7 @@ app.whenReady().then(async () => {
   // renderer would only see "No handler registered" with no cause.
   for (const register of [
     registerNotesIpcHandlers,
+    registerGoogleDriveIpcHandlers,
     registerScreenTimeIpcHandlers,
     registerTelegramIpcHandlers,
     registerFileLinkIpcHandlers,

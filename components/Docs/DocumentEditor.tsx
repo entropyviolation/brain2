@@ -3,7 +3,8 @@
  *
  * Single viewing pane (no markdown split). Highlight text, then pick a font or
  * size from the keycap bar; the menu puts that range back before it styles.
- * `[[Title]]` becomes a topic link. Hyperlinks: click to open, right-click to edit, Ctrl/Cmd+K
+ * `[[Title]]` becomes a topic link, including a title that has no page yet.
+ * Hyperlinks: click to open, right-click to edit, Ctrl/Cmd+K
  * dialog, paste URL onto selection, type URL + space to auto-link. Cmd/Ctrl+V
  * pastes plain text (no rich formatting), like Google Sheets. Cmd/Ctrl+F finds
  * in this document (`doc-find-bar.tsx`).
@@ -73,7 +74,9 @@ import { canPersistScroller } from "@/lib/use-persisted-scroll"
 import "./document-editor.css"
 import { NO_MARKS, PhoneFormatBar, type BlockStyle, type FormatScope, type PhoneMarks } from "@/components/Docs/phone-format-bar"
 import { FontMenu, InkMenu, SizeStepper, ToolKey } from "@/components/Docs/format-menus"
-import { parseWikiInner } from "@/lib/doc-topics"
+import { applyLiveFormats } from "@/lib/doc-live"
+import { createTopicAnchor, expandWikiSyntax, fillEmbedPreviews, linkTitlesInRoot, markUnresolvedTopics, scrollToHeading } from "@/lib/doc-wiki"
+import { looksLikeDocMarkdown } from "@/lib/doc-markdown"
 import { useDocsPhone, useKeyboardInset } from "@/components/Docs/use-docs-phone"
 import { DocFindBar } from "@/components/Docs/doc-find-bar"
 
@@ -91,8 +94,19 @@ interface DocumentEditorProps {
   docId?: string
   /** Document titles for the `[[` topic menu. */
   topicTitles?: string[]
-  /** A `[[topic]]` was opened. */
-  onTopic?: (title: string) => void
+  /** Title of the open page. Typed mentions of it stay prose. */
+  selfTitle?: string
+  /** First lines of other pages, for `![[Title]]` previews. */
+  topicPreviews?: readonly { title: string; text: string }[]
+  /** A `[[topic]]` was opened. A heading scrolls inside that page. */
+  onTopic?: (title: string, heading?: string) => void
+  /** A `#tag` was opened. */
+  onTag?: (tag: string) => void
+  /** Scroll the page to this heading. `jumpToken` repeats the same heading. */
+  jumpHeading?: string
+  jumpToken?: number
+  /** Bumps when the page should wrap plain title mentions in links. */
+  linkTick?: number
 }
 
 export function DocumentEditor({
@@ -105,7 +119,13 @@ export function DocumentEditor({
   onDocumentFontChange,
   docId,
   topicTitles = [],
+  selfTitle = "",
+  topicPreviews = [],
   onTopic,
+  onTag,
+  jumpHeading = "",
+  jumpToken = 0,
+  linkTick = 0,
 }: DocumentEditorProps) {
   const surfaceRef = useRef<HTMLDivElement>(null)
   const imageInputRef = useRef<HTMLInputElement>(null)
@@ -115,6 +135,8 @@ export function DocumentEditor({
   const [selSize, setSelSize] = useState("16")
   const [blockTag, setBlockTag] = useState<string | null>("p")
   const [wikiAsk, setWikiAsk] = useState<{ query: string; x: number; y: number } | null>(null)
+  const [wikiHi, setWikiHi] = useState<number | null>(null)
+  const wikiQuery = useRef("")
   const [busy, setBusy] = useState<string | null>(null)
   const [wordCount, setWordCount] = useState(0)
   const [linkOpen, setLinkOpen] = useState(false)
@@ -306,6 +328,38 @@ export function DocumentEditor({
     setWordCount(htmlWordCount(html))
     onChange(html)
   }, [onChange])
+
+  const knownTitles = useCallback(
+    () => [...topicTitles, selfTitle].filter(Boolean),
+    [topicTitles, selfTitle],
+  )
+
+  useEffect(() => {
+    const el = surfaceRef.current
+    if (!el) return
+    markUnresolvedTopics(el, knownTitles())
+    fillEmbedPreviews(el, topicPreviews)
+  }, [knownTitles, topicPreviews, value, docId])
+
+  useEffect(() => {
+    if (!jumpHeading) return
+    const el = surfaceRef.current
+    if (!el) return
+    const timer = window.setTimeout(() => scrollToHeading(el, jumpHeading), 40)
+    return () => window.clearTimeout(timer)
+  }, [jumpHeading, jumpToken, docId])
+
+  const linkSeen = useRef(0)
+  useEffect(() => {
+    if (!linkTick || linkTick === linkSeen.current) return
+    linkSeen.current = linkTick
+    const el = surfaceRef.current
+    if (!el) return
+    if (linkTitlesInRoot(el, topicTitles, selfTitle) > 0) {
+      markUnresolvedTopics(el, knownTitles())
+      emit()
+    }
+  }, [linkTick, topicTitles, selfTitle, knownTitles, emit])
 
   /** The live selection when it is in the page, else the kept one. */
   const liveRangeInPage = (): Range | null => {
@@ -627,8 +681,13 @@ export function DocumentEditor({
     const before = (range.startContainer as Text).data.slice(0, range.startOffset)
     const m = before.match(/\[\[([^[\]]{0,60})$/)
     if (!m) {
+      wikiQuery.current = ""
       setWikiAsk(null)
       return
+    }
+    if (wikiQuery.current !== m[1]) {
+      wikiQuery.current = m[1]
+      setWikiHi(null)
     }
     const rect = range.getBoundingClientRect()
     const host = wrapRef.current?.getBoundingClientRect()
@@ -637,33 +696,6 @@ export function DocumentEditor({
       x: rect.left - (host?.left ?? 0),
       y: rect.bottom - (host?.top ?? 0) + 4,
     })
-  }
-
-  /** When the caret just closed `[[Title]]`, turn that token into a topic link. */
-  const closeWikiAtCaret = () => {
-    const root = surfaceRef.current
-    const sel = window.getSelection()
-    if (!root || !sel || !sel.isCollapsed || sel.rangeCount === 0) return
-    const range = sel.getRangeAt(0)
-    if (range.startContainer.nodeType !== Node.TEXT_NODE || !root.contains(range.startContainer)) return
-    const text = range.startContainer as Text
-    if (text.parentElement?.closest("a, code, pre")) return
-    const before = text.data.slice(0, range.startOffset)
-    const m = before.match(/\[\[([^[\]\n]+?)\]\]$/)
-    if (!m) return
-    const parsed = parseWikiInner(m[1])
-    if (!parsed) return
-    const token = document.createRange()
-    token.setStart(text, range.startOffset - m[0].length)
-    token.setEnd(text, range.startOffset)
-    const anchor = topicAnchor(parsed.title, parsed.alias)
-    token.deleteContents()
-    token.insertNode(anchor)
-    const after = document.createRange()
-    after.setStartAfter(anchor)
-    after.collapse(true)
-    sel.removeAllRanges()
-    sel.addRange(after)
   }
 
   const acceptWiki = (title: string) => {
@@ -679,7 +711,7 @@ export function DocumentEditor({
     const token = document.createRange()
     token.setStart(text, range.startOffset - m[0].length)
     token.setEnd(text, range.startOffset)
-    const anchor = topicAnchor(title, title)
+    const anchor = createTopicAnchor(title, title)
     token.deleteContents()
     token.insertNode(anchor)
     const after = document.createRange()
@@ -692,7 +724,9 @@ export function DocumentEditor({
   }
 
   const onSurfaceInput = () => {
-    closeWikiAtCaret()
+    const root = surfaceRef.current
+    if (root && !readOnly) applyLiveFormats(root, { titles: topicTitles, selfTitle })
+    if (root) markUnresolvedTopics(root, [...topicTitles, selfTitle].filter(Boolean))
     refreshWikiAsk()
     emit()
   }
@@ -858,8 +892,14 @@ export function DocumentEditor({
       }
     }
 
-    // Plain text only: escape + optional URL linkify, never clipboard HTML styles.
-    document.execCommand("insertHTML", false, sanitizeDocHtml(linkifyPlainText(plain)))
+    // Plain text stays plain. A paste that already looks like a note becomes links,
+    // headings, tasks, and callouts.
+    const pasted = looksLikeDocMarkdown(plain)
+      ? bodyToEditorHtml(plain)
+      : sanitizeDocHtml(expandWikiSyntax(linkifyPlainText(plain)))
+    document.execCommand("insertHTML", false, pasted)
+    const root = surfaceRef.current
+    if (root) markUnresolvedTopics(root, [...topicTitles, selfTitle].filter(Boolean))
     emit()
   }
 
@@ -984,12 +1024,29 @@ export function DocumentEditor({
             emit()
             return
           }
+          const embed = (e.target as HTMLElement | null)?.closest?.("aside.docs-embed")
+          if (embed && root.contains(embed)) {
+            e.preventDefault()
+            e.stopPropagation()
+            const title = embed.getAttribute("data-topic")
+            if (title) onTopic?.(title)
+            return
+          }
           const topicEl = (e.target as HTMLElement | null)?.closest?.("a.docs-topic")
           if (topicEl && root.contains(topicEl)) {
             e.preventDefault()
             e.stopPropagation()
-            const title = topicEl.getAttribute("data-topic")
-            if (title) onTopic?.(title)
+            const title = topicEl.getAttribute("data-topic") || ""
+            const heading = topicEl.getAttribute("data-heading") || ""
+            if (title || heading) onTopic?.(title, heading)
+            return
+          }
+          const tagEl = (e.target as HTMLElement | null)?.closest?.("a.docs-tag")
+          if (tagEl && root.contains(tagEl)) {
+            e.preventDefault()
+            e.stopPropagation()
+            const tag = tagEl.getAttribute("data-tag")
+            if (tag) onTag?.(tag)
             return
           }
           const img = (e.target as HTMLElement | null)?.closest?.("img")
@@ -1027,12 +1084,22 @@ export function DocumentEditor({
             setSelectedImg(null)
             setWikiAsk(null)
           }
-          if (wikiAsk && e.key === "Enter" && !e.shiftKey && wikiAsk.query.trim()) {
-            const q = wikiAsk.query.trim().toLowerCase()
-            const pick = topicTitles.find((t) => !q || t.toLowerCase().includes(q)) ?? (wikiAsk.query.trim() || null)
-            if (pick) {
+          if (wikiAsk && !e.shiftKey && (e.key === "Enter" || e.key === "ArrowDown" || e.key === "ArrowUp")) {
+            const picks = wikiPicks(topicTitles, wikiAsk.query)
+            const typed = wikiAsk.query.trim()
+            const showCreate = Boolean(typed) && !topicTitles.some((title) => title.toLowerCase() === typed.toLowerCase())
+            const count = picks.length + (showCreate ? 1 : 0)
+            if (count > 0) {
+              const current = wikiHi ?? wikiHighlight(picks, typed, showCreate)
+              if (e.key === "Enter") {
+                e.preventDefault()
+                if (showCreate && current === picks.length) acceptWiki(typed)
+                else if (picks[current]) acceptWiki(picks[current])
+                return
+              }
               e.preventDefault()
-              acceptWiki(pick)
+              const next = e.key === "ArrowDown" ? (current + 1) % count : (current + count - 1) % count
+              setWikiHi(next)
               return
             }
           }
@@ -1086,14 +1153,31 @@ export function DocumentEditor({
       )}
       {wikiAsk && !readOnly && (wikiPicks(topicTitles, wikiAsk.query).length > 0 || wikiAsk.query.trim()) ? (
         <div className="docs-wiki-menu" style={{ left: wikiAsk.x, top: wikiAsk.y }} role="listbox" aria-label="Topics">
-          {wikiPicks(topicTitles, wikiAsk.query).map((title) => (
-            <button key={title} type="button" className="docs-wiki-row" role="option" onMouseDown={(e) => e.preventDefault()} onClick={() => acceptWiki(title)}>
+          {wikiPicks(topicTitles, wikiAsk.query).map((title, index) => (
+            <button
+              key={title}
+              type="button"
+              className="docs-wiki-row"
+              role="option"
+              aria-selected={(wikiHi ?? wikiHighlight(wikiPicks(topicTitles, wikiAsk.query), Boolean(wikiAsk.query.trim()) && !topicTitles.some((item) => item.toLowerCase() === wikiAsk.query.trim().toLowerCase()))) === index}
+              onMouseDown={(e) => e.preventDefault()}
+              onMouseEnter={() => setWikiHi(index)}
+              onClick={() => acceptWiki(title)}
+            >
               {title}
             </button>
           ))}
           {wikiAsk.query.trim() && !topicTitles.some((t) => t.toLowerCase() === wikiAsk.query.trim().toLowerCase()) ? (
-            <button type="button" className="docs-wiki-row is-new" role="option" onMouseDown={(e) => e.preventDefault()} onClick={() => acceptWiki(wikiAsk.query.trim())}>
-              {wikiAsk.query.trim()}
+            <button
+              type="button"
+              className="docs-wiki-row is-new"
+              role="option"
+              aria-selected={(wikiHi ?? wikiHighlight(wikiPicks(topicTitles, wikiAsk.query), true)) === wikiPicks(topicTitles, wikiAsk.query).length}
+              onMouseDown={(e) => e.preventDefault()}
+              onMouseEnter={() => setWikiHi(wikiPicks(topicTitles, wikiAsk.query).length)}
+              onClick={() => acceptWiki(wikiAsk.query.trim())}
+            >
+              {`Create "${wikiAsk.query.trim()}"`}
             </button>
           ) : null}
         </div>
@@ -1164,13 +1248,14 @@ export function DocumentEditor({
   )
 }
 
-function topicAnchor(title: string, alias: string): HTMLAnchorElement {
-  const a = document.createElement("a")
-  a.className = "docs-topic"
-  a.dataset.topic = title
-  a.href = `#topic:${encodeURIComponent(title)}`
-  a.textContent = alias
-  return a
+function wikiHighlight(picks: string[], query: string, showCreate: boolean): number {
+  const q = query.trim().toLowerCase()
+  const exact = picks.findIndex((title) => title.toLowerCase() === q)
+  if (exact >= 0) return exact
+  const prefix = picks.findIndex((title) => title.toLowerCase().startsWith(q))
+  if (prefix >= 0) return prefix
+  if (showCreate) return picks.length
+  return 0
 }
 
 function wikiPicks(titles: string[], query: string): string[] {

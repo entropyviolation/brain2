@@ -53,6 +53,31 @@ describe("doc-html", () => {
     expect(html).not.toContain('target="_blank"')
   })
 
+  it("turns a markdown task and callout into editor blocks", () => {
+    const html = bodyToEditorHtml("- [x] Water\n\n> [!note] Remember\n> The gate")
+    expect(html).toContain('data-checked="1"')
+    expect(html).toContain('data-callout="note"')
+    expect(html).toContain("Remember")
+  })
+
+  it("turns a wiki token into a topic link, including one with no page yet", () => {
+    const html = bodyToEditorHtml("See [[Compost|the heap]] and [[#Soil]].")
+    expect(html).toContain('data-topic="Compost"')
+    expect(html).toContain("the heap")
+    expect(html).toContain('data-heading="Soil"')
+  })
+
+  it("keeps a callout, a highlight, and drops an embed preview", () => {
+    const html = sanitizeDocHtml(
+      '<blockquote class="docs-callout" data-callout="note"><p>Hi</p></blockquote><p><mark>sun</mark></p><aside class="docs-embed" data-topic="Garden"><span class="docs-embed-title">Garden</span><p class="docs-embed-body">preview</p></aside><a class="docs-topic is-unresolved" data-topic="Missing">Missing</a>',
+    )
+    expect(html).toContain('data-callout="note"')
+    expect(html).toContain("<mark>")
+    expect(html).not.toContain("docs-embed-body")
+    expect(html).not.toContain("is-unresolved")
+    expect(html).toContain('data-topic="Garden"')
+  })
+
   it("keeps image width attributes", () => {
     const html = sanitizeDocHtml('<img src="data:image/png;base64,abc" width="320" alt="a" />')
     expect(html).toContain("width")
