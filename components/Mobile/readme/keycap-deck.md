@@ -66,6 +66,12 @@ Eighth pass, 2026-12-02 (_Last mapped: 2026-12-02_). The deck still closes unask
 - **Away from the Mac.** A line the Mac does not take waits in `localStorage` `m-kb-unsent` (last 40) and goes with the next send or the next start.
 - **Read it.** `npm run kb:log` (`scripts/kb-close-report.mjs`) counts closes by reason and outside tap, and prints the last ones with their crumbs. Use `--since <ISO time>` to see only lines after a fix, and `--last N` to set how many it prints.
 
+Ninth pass, 2026-12-02 (_Last mapped: 2026-12-02_). The first evening of the eighth-pass log answered it. All 11 closes after the install were the deck's own hide key, logged `asked: true`. Each came 7–500 ms after a letter, a space or a board key, in the middle of a sentence. The hide cap sat between space and return, and `nearestKey` gave it any tap that missed them. The one `exit` that evening was the reinstall closing the app, not a crash. What changed:
+
+- **Hide moved.** It now sits just right of the board key: `123 · hide · mic · space · return` on letters, `ABC · hide · space · return` on symbols, `ABC · hide · return` on the phone pad. The order was the user's pick.
+- **Hide right after another key is a slip.** A hide tap within 900 ms of another key does nothing and leaves `hide ignored mid-typing` in the crumbs (`hideIsSlip`, `HIDE_SLIP_MS` in `keyboard-logic.ts`). A second hide tap, or hide after a pause, still closes the deck.
+- **Mic right after another key is a slip too.** The mic cap now sits at the far left of the bottom row, away from space. A mic tap that would start dictation within 900 ms of another key does nothing and leaves `mic ignored mid-typing` in the crumbs (`micIsSlip` in `keyboard-logic.ts`). Stopping dictation always works. A second mic tap, or one after a pause, starts it. _Last mapped: 2026-12-02_
+
 A pop-up of the pressed letter, a haptic tap, and a slide-down on close are **Planned**.
 
 ## Text menu and spelling

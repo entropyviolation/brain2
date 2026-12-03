@@ -117,6 +117,25 @@ export function typingSlip(target: EventTarget | null, sinceKeyMs: number, y: nu
   return y != null && deckTop != null && y >= deckTop - NEAR_DECK_PX
 }
 
+/**
+ * A hide tap this soon after another key is a slip, not a request. The close log (2026-12-02) caught 11 of 11
+ * hide closes landing 7–500 ms after a letter, space or board key: the hide cap sits between space and return.
+ */
+export const HIDE_SLIP_MS = 900
+
+/** True when a hide tap should be ignored: another key came just before it. A second hide in a row still hides. */
+export function hideIsSlip(sincePreviousKeyMs: number, previousKey: string): boolean {
+  return sincePreviousKeyMs >= 0 && sincePreviousKeyMs < HIDE_SLIP_MS && previousKey !== "hide keyboard"
+}
+
+/**
+ * A mic tap that would start dictation this soon after another key is a slip too (2026-12-02: once hide moved,
+ * the mic cap took its place beside space and caught the same slipped taps). Stopping dictation is never a slip.
+ */
+export function micIsSlip(sincePreviousKeyMs: number, previousKey: string): boolean {
+  return sincePreviousKeyMs >= 0 && sincePreviousKeyMs < HIDE_SLIP_MS && previousKey !== "dictate"
+}
+
 /** True for a touch on a companion strip, except on its leave key. */
 export function onDeckCompanion(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) return false

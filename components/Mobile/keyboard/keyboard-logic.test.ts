@@ -328,3 +328,25 @@ describe("tapKeepsField", () => {
     expect(tapKeepsField(document.querySelector(".pagekey"), field)).toBe(false)
   })
 })
+
+describe("hideIsSlip", () => {
+  it("ignores hide right after another key, and hides after a pause or a second hide", async () => {
+    const { hideIsSlip, HIDE_SLIP_MS } = await import("./keyboard-logic")
+    expect(hideIsSlip(29, "letter")).toBe(true)
+    expect(hideIsSlip(7, "symbols")).toBe(true)
+    expect(hideIsSlip(HIDE_SLIP_MS + 1, "letter")).toBe(false)
+    expect(hideIsSlip(200, "hide keyboard")).toBe(false)
+    expect(hideIsSlip(-1, "")).toBe(false)
+  })
+})
+
+describe("micIsSlip", () => {
+  it("ignores a mic start right after another key, and starts after a pause or a second tap", async () => {
+    const { micIsSlip, HIDE_SLIP_MS } = await import("./keyboard-logic")
+    expect(micIsSlip(40, "space")).toBe(true)
+    expect(micIsSlip(HIDE_SLIP_MS + 1, "space")).toBe(false)
+    expect(micIsSlip(150, "dictate")).toBe(false)
+    expect(micIsSlip(-1, "")).toBe(false)
+  })
+})
+

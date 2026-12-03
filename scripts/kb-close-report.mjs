@@ -14,7 +14,9 @@ const flag = (name) => {
   const i = args.indexOf(name)
   return i >= 0 ? args[i + 1] : undefined
 }
-const since = flag("--since") ? Date.parse(flag("--since")) : 0
+// Log times are UTC (`…Z`). A --since with no zone is read as UTC too, not as this Mac's local time.
+const sinceText = flag("--since")
+const since = sinceText ? Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(sinceText) || !sinceText.includes("T") ? sinceText : `${sinceText}Z`) : 0
 const tail = Number(flag("--last") ?? 8)
 const file = path.join(process.cwd(), "data", "phone-kb-close-log.jsonl")
 if (!fs.existsSync(file)) {

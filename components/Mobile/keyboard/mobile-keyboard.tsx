@@ -42,6 +42,8 @@ import {
   keyboardKind,
   letterGlyph,
   nearestKey,
+  hideIsSlip,
+  micIsSlip,
   readCaret,
   restoreCaret,
   returnKey,
@@ -105,8 +107,10 @@ type CloseNote = {
   asked?: boolean
 }
 
-function describe(target: EventTarget | null | undefined): string {
-  if (!(target instanceof Element)) return ""
+function describe(hit: EventTarget | null | undefined): string {
+  if (!(hit instanceof Element)) return ""
+  // A bare icon (`svg`, `path`) says nothing: name the key or link it sits in.
+  const target = hit.closest("button, a, [role='button'], [role='menuitem'], [role='tab']") ?? hit
   const label = target.getAttribute("aria-label") || target.getAttribute("title") || (target.textContent || "").trim().slice(0, 24)
   const cls = typeof target.className === "string" ? target.className.split(/\s+/).slice(0, 2).join(".") : ""
   return `${target.tagName.toLowerCase()}${cls ? "." + cls : ""}${label ? ` "${label}"` : ""}${target.isConnected ? "" : " (gone)"}`
@@ -173,6 +177,9 @@ function DeckBody() {
   const lastOutside = useRef(0)
   // When the last deck key went down. A tap off the deck soon after is a missed key, not leaving (`typingSlip`).
   const lastKey = useRef(0)
+  // The key before the one going down now, so hide can tell a slip from a request (`hideIsSlip`).
+  const lastKind = useRef("")
+  const previous = useRef({ at: 0, kind: "" })
   const lastSlip = useRef(0)
   const refocusing = useRef(false)
   const lastShift = useRef(0)
@@ -635,7 +642,9 @@ function DeckBody() {
     if (event.isPrimary) releaseAll()
     const touch: Touch = { key: keyAt(deckEl, event.target, event.clientX, event.clientY), timers: [] }
     touches.current.set(event.pointerId, touch)
+    previous.current = { at: lastKey.current, kind: lastKind.current }
     lastKey.current = Date.now()
+    lastKind.current = touch.key ? keyKind(touch.key) : ""
     revive()
     const key = touch.key
     const handle = key ? keyPresses.get(key) : undefined
@@ -691,6 +700,11 @@ function DeckBody() {
       await live?.stop().catch((error: unknown) => deckError("mic stop", error))
       return
     }
+    const before = previous.current
+    if (micIsSlip(before.at ? Date.now() - before.at : -1, before.kind)) {
+      crumb("mic ignored mid-typing")
+      return
+    }
     const el = fieldRef.current
     if (!el) return
     const live = el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement
@@ -734,6 +748,11 @@ function DeckBody() {
     }
   }
   const onHide = () => {
+    const before = previous.current
+    if (hideIsSlip(before.at ? Date.now() - before.at : -1, before.kind)) {
+      crumb("hide ignored mid-typing")
+      return
+    }
     finish("hide key")
     fieldRef.current?.blur()
   }
@@ -936,7 +955,7 @@ function LetterBoard({
         <Key label="delete" name="delete" className="is-mod" repeat onPress={onDelete} />
       </div>
       <div className="m-kb-row">
-        <Key label="123" name="numbers" className="is-mod" onPress={onNumbers} />
+        {/* Mic sits at the far left and hide beside the board key, both away from space: each caught slipped taps there (close log, 2026-12-02). Both ignore a tap right after another key. */}
         {onMic ? (
           <Key
             label={listening ? <span className="m-kb-led" aria-hidden="true" /> : <Mic aria-hidden="true" />}
@@ -946,11 +965,12 @@ function LetterBoard({
             onPress={onMic}
           />
         ) : null}
+        <Key label="123" name="numbers" className="is-mod" onPress={onNumbers} />
+        <Key label="hide" name="hide keyboard" className="is-mod" onPress={onHide} />
         {kind === "email" ? <Key label="@" name="at" onPress={() => onGlyph("@")} /> : null}
         {kind === "url" ? <Key label="/" name="slash" onPress={() => onGlyph("/")} /> : null}
         <Key label="space" name="space" className="is-space" onPress={() => onGlyph(" ")} />
         {kind === "url" ? <Key label=".com" name=".com" className="is-mod" onPress={() => onGlyph(".com")} /> : null}
-        <Key label="hide" name="hide keyboard" className="is-mod" onPress={onHide} />
         <Key label={returnLabel} name={returnLabel} className="is-mod is-return" onPress={onReturn} />
       </div>
     </>
@@ -1000,8 +1020,8 @@ function SymbolBoard({
       </div>
       <div className="m-kb-row">
         <Key label="ABC" name="letters" className="is-mod" onPress={onLetters} />
-        <Key label="space" name="space" className="is-space" onPress={() => onGlyph(" ")} />
         <Key label="hide" name="hide keyboard" className="is-mod" onPress={onHide} />
+        <Key label="space" name="space" className="is-space" onPress={() => onGlyph(" ")} />
         <Key label={returnLabel} name={returnLabel} className="is-mod is-return" onPress={onReturn} />
       </div>
     </>
