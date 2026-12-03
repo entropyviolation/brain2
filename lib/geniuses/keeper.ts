@@ -11,6 +11,7 @@
  * A keep is only a binding id (`GeniusBindings`), so nothing new is stored and the area read already counts it.
  */
 
+import { isFolderAllItemsCategoryId } from "@/lib/folder-all-items"
 import { isOperation } from "@/lib/operations"
 import { itemTitleOrUntitled } from "@/lib/item-utils"
 import { isSecret } from "@/lib/secrets"
@@ -58,6 +59,12 @@ export function keepRole(origin: GeniusOrigin): string {
     : "What you keep has a finish line: every done step moves it closer, and the last step is the point."
 }
 
+/**
+ * True for a list a keeper can watch: one whose items carry its id. The virtual Next Actions lists (`na-smart-*`) and
+ * a folder's All Items list gather items on the fly, so a keeper of one would see nothing.
+ */
+export const keepableList = (id: string): boolean => !id.startsWith("na-smart-") && !isFolderAllItemsCategoryId(id)
+
 /** Everything a friend could keep, newest-first within each kind. Done, secret and cleared things are left out. */
 export function keepChoices(v: Pick<AreaVault, "tasks" | "lists" | "goals" | "objectives" | "habits">): KeepChoice[] {
   const open = v.tasks.filter((t) => !t.completed && !isSecret(t))
@@ -65,7 +72,7 @@ export function keepChoices(v: Pick<AreaVault, "tasks" | "lists" | "goals" | "ob
   return [
     ...open.filter((t) => isOperation(t)).map((t) => ({ kind: "operation" as const, id: t.id, title: itemTitleOrUntitled(t) })),
     ...open.filter((t) => !isOperation(t) && !t.parentTaskId && parents.has(t.id)).map((t) => ({ kind: "item" as const, id: t.id, title: itemTitleOrUntitled(t) })),
-    ...v.lists.map((l) => ({ kind: "list" as const, id: l.id, title: l.name })),
+    ...v.lists.filter((l) => keepableList(l.id)).map((l) => ({ kind: "list" as const, id: l.id, title: l.name })),
     ...v.goals.filter((g) => !g.completed).map((g) => ({ kind: "goal" as const, id: g.id, title: g.title })),
     ...v.objectives.map((o) => ({ kind: "objective" as const, id: o.id, title: o.title })),
     ...v.habits.map((h) => ({ kind: "habit" as const, id: h.id, title: h.name })),

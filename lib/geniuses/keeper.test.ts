@@ -52,6 +52,8 @@ describe("keepers", () => {
   it("lists what can be kept: operations, project items, lists, goals, habits; never secret or done", () => {
     const kinds = keepChoices(vault).map((c) => `${c.kind}:${c.id}`)
     expect(kinds).toEqual(["operation:kitchen", "item:album", "list:reading", "goal:g1", "habit:h1"])
+    const withVirtual = keepChoices({ ...vault, lists: [...vault.lists, { id: "na-smart-completed", name: "Completed" } as List] })
+    expect(withVirtual.some((c) => c.id === "na-smart-completed")).toBe(false)
   })
   it("an Operation's area is its parts (under phases too) and its to-do list, not the operation itself", () => {
     const g = keeper({ rootItemIds: ["kitchen"] })

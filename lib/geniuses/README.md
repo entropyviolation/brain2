@@ -42,7 +42,7 @@ Three kinds, all in the store, all read back into the next prompt by `memory.ts`
 
 ## Keepers and visits (_2026-12-02_)
 
-- **Keepers.** Any friend card can keep an Operation, a project item, a list, a goal, an objective or a habit. From the work: the keeper chip on an Operation's home (`components/keeper-chip.tsx`). From the friend: "Make it a keeper" on its Genius page. A new keeper is named after its card, its area after the thing, its charter left empty for you. A keeper is a genius, so its missions, talk-back, councils and memory all work as before.
+- **Keepers.** Any friend card can keep an Operation, a project item, a list, a goal, an objective or a habit. From the work: the keeper chip (`components/keeper-chip.tsx`) on an Operation's home, a list's settings sheet, a goal row, an objective's detail, and a project item's detail (popup and page). `keepableList` leaves out the virtual Next Actions lists and folder All Items lists. From the friend: "Make it a keeper" on its Genius page. A new keeper is named after its card, its area after the thing, its charter left empty for you. A keeper is a genius, so its missions, talk-back, councils and memory all work as before.
 - **Visits.** On a keeper's Genius page you can talk with it about what it keeps, with no task on the table (`components/genius-visit.tsx`). It opens with news from code, then answers through the model. It may suggest one open step ("Take it on today" offers and accepts it as its mission) and offer to remember a line. Checked live on 2026-12-02 with `qwen2.5:14b-instruct` on the test account: the reply was in voice and its suggestion matched an open step of the operation.
 - This changes one rule in `docs/GENIUSES.md` "Talking back": there is now free chat with a genius outside an assignment, kept as a `visit` talk under the same caps.
 
@@ -50,4 +50,4 @@ Three kinds, all in the store, all read back into the next prompt by `memory.ts`
 
 - Relationship levels (GN-4). Talking back is open at every level for now.
 - Writing the new time anywhere but the decline reason; goal progress from a reply (GN-6).
-- The keeper chip on lists, goals and project items (only Operations have it today), a council view in the app (GN-8), the Agents Blueprint and Trace (asks first: shared with the BIMBIES).
+- The "Give this a keeper?" offer when you add a goal or a project, a council view in the app (GN-8), the Agents Blueprint and Trace (asks first: shared with the BIMBIES).

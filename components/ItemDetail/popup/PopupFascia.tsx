@@ -16,6 +16,7 @@ import { ItemSaveFlag } from "@/components/ItemDetail/chrome/ItemSaveFlag"
 import { ItemSettingsKey } from "@/components/ItemDetail/chrome/ItemSettingsKey"
 import { ItemTypeViewCards } from "@/components/ItemDetail/type-views/ItemTypeViewCards"
 import { WorkingNowBanner } from "@/components/ItemDetail/chrome/WorkingNowBanner"
+import { ItemKeeperChip } from "@/components/keeper-chip"
 import { KeycapClose } from "@/components/keycap-close"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -120,6 +121,7 @@ export function PopupFascia({
                 {task.completed ? "Completed" : task.stage}
               </Badge>
               <InboxClarifyKey task={task} getDraft={getDraft} commitDraft={commitDraft} />
+              <ItemKeeperChip task={task} />
               {task.actualDuration && (
                 <Badge variant="outline" className="id-chip">
                   <Timer className="h-3 w-3" />
@@ -131,7 +133,7 @@ export function PopupFascia({
               <div className="id-key-row" style={{ marginLeft: 0 }}>
                 <div className="id-save-cluster">
                   <ItemSaveFlag originalTask={originalTask} getDraft={getDraft} subscribeDraft={subscribeDraft} />
-                  <Button onClick={handleSave} className="id-btn id-btn-primary" title="Cmd/Ctrl+S">
+                  <Button onClick={handleSave} className="id-keycap id-btn id-btn-primary" title="Cmd/Ctrl+S">
                     <Save className="h-4 w-4" />
                     Save
                   </Button>
@@ -140,7 +142,7 @@ export function PopupFascia({
                   <Button
                     variant="outline"
                     onClick={handleReopen}
-                    className="id-btn id-btn-reopen"
+                    className="id-keycap id-btn id-btn-reopen"
                     title="Mark incomplete: undo Complete and keep everything else"
                   >
                     <Undo2 className="h-4 w-4" />
@@ -151,7 +153,7 @@ export function PopupFascia({
                   <Button
                     variant="outline"
                     onClick={handleComplete}
-                    className="id-btn id-btn-primary"
+                    className="id-keycap id-btn id-btn-primary"
                   >
                     <CheckCircle className="h-4 w-4" />
                     Complete
@@ -161,7 +163,7 @@ export function PopupFascia({
                   <Button
                     variant="outline"
                     onClick={handleMissed}
-                    className="id-btn id-btn-secondary"
+                    className="id-keycap id-btn id-btn-secondary"
                     title="Too late — file as a missed opportunity"
                   >
                     <TimerOff className="h-4 w-4" />
@@ -171,7 +173,7 @@ export function PopupFascia({
                 {cardTarget ? (
                   <Button
                     variant="outline"
-                    className="id-btn id-btn-secondary"
+                    className="id-keycap id-btn id-btn-secondary"
                     title="Open the To Do task card"
                     onClick={() => {
                       if (stackAbove) clearItemLayers()
@@ -185,7 +187,7 @@ export function PopupFascia({
                 <Button
                   variant="outline"
                   onClick={handleDelete}
-                  className="id-btn id-btn-danger id-btn-quiet"
+                  className="id-keycap id-btn id-btn-danger id-btn-quiet"
                 >
                   <Trash2 className="h-4 w-4" />
                   Delete

@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it } from "vitest"
 import { resetLocalStorage } from "@/tests/test-utils"
 import { useBabyAnimalsStore } from "@/lib/baby-animals-store"
 import { useGeniusesStore } from "@/lib/geniuses/store"
-import { KeeperChip } from "./keeper-chip"
+import { useTaskStore } from "@/lib/task-store"
+import type { Task } from "@/lib/types"
+import { ItemKeeperChip, KeeperChip } from "./keeper-chip"
 
 const card = (id: string, animalId: string, displayName: string) => ({
   id,
@@ -38,6 +40,27 @@ describe("KeeperChip", () => {
     expect(useGeniusesStore.getState().geniuses.find((g) => g.id === pip.id)!.bindings.rootItemIds).toEqual([])
 
     fireEvent.click(screen.getByRole("button", { name: "Ola lets go" }))
+    expect(screen.getByRole("button", { name: "Give this a keeper" })).toBeTruthy()
+  })
+
+  it("shows on a project item (top level, with steps) and an Operation, never on a plain step", () => {
+    const t = (id: string, extra: Partial<Task> = {}) => ({ id, title: id, lists: [], completed: false, stage: "list", ...extra }) as unknown as Task
+    const album = t("album", { title: "Album" })
+    const mix = t("mix", { parentTaskId: "album" } as Partial<Task>)
+    const socks = t("socks")
+    const kiln = t("kiln", { title: "Kiln", type: "operation" } as Partial<Task>)
+    useTaskStore.setState({ tasks: [album, mix, socks, kiln] })
+    const { rerender } = render(<ItemKeeperChip task={album} />)
+    fireEvent.click(screen.getByRole("button", { name: "Give this a keeper" }))
+    fireEvent.click(screen.getByRole("button", { name: /^Pip/ }))
+    const pip = useGeniusesStore.getState().geniuses.find((g) => g.animalId === "pack-pip")!
+    expect(pip).toMatchObject({ area: "Album", origin: "project" })
+    expect(pip.bindings.rootItemIds).toEqual(["album"])
+    rerender(<ItemKeeperChip task={mix} />)
+    expect(screen.queryByRole("button", { name: /keeper|Kept by/ })).toBeNull()
+    rerender(<ItemKeeperChip task={socks} />)
+    expect(screen.queryByRole("button", { name: /keeper|Kept by/ })).toBeNull()
+    rerender(<ItemKeeperChip task={kiln} />)
     expect(screen.getByRole("button", { name: "Give this a keeper" })).toBeTruthy()
   })
 })

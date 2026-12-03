@@ -185,7 +185,7 @@ Nothing is written until you press accept. Each write is one call through the ex
 
 A **keeper** is a genius named for what it keeps. You make one by pointing a friend card at a thing you run or build: an Operation, a project item, a list, a goal, an objective or a habit. This is the bridge between the friend gallery and the work, in both directions:
 
-- **From the work.** An Operation's home has a keeper chip: "Give this a keeper", or "Kept by Pip". It opens the friend cards (named or not). Picking one makes it the keeper; picking another hands the keep over; "lets go" drops it; "Wear" makes the keeper today's friend, so its missions come from here.
+- **From the work.** An Operation's home, a list's settings sheet, a goal row, an objective's detail, and a project item's detail (popup and page) have a keeper chip: "Give this a keeper", or "Kept by Pip". It opens the friend cards (named or not). Picking one makes it the keeper; picking another hands the keep over; "lets go" drops it; "Wear" makes the keeper today's friend, so its missions come from here.
 - **From the friend.** A card's Genius page has "Make it a keeper" (a grouped list of what can be kept). A keeper's page lists what it keeps, with "Keep another…".
 
 Rules: one keeper per thing. A card that is already a genius takes on one more keep; any other card becomes a new keeper, named after the card, its area after the thing, its charter left empty for you to write. The seven-active cap holds: an eighth keeper rests. A keep is only a binding id, so the area read, the picker, memory and the council need nothing new. A bound Operation brings its parts and its to-do list, and its mission and stage go into the prompt.
@@ -291,7 +291,7 @@ Built on the mission sheet: the smaller step as a new subtask (then accepted), a
 
 ### GN-7: new geniuses (keepers **Built** 2026-12-02)
 
-Built as **Keepers** (above): the keeper chip on an Operation's home and "Make it a keeper" on any card's Genius page, with the seven-active cap. Still **Planned**: the same chip on a list, a goal and a project item, and the quiet "Give this a keeper?" offer when you add one.
+Built as **Keepers** (above): the keeper chip on an Operation's home, a list's settings sheet, a goal row, an objective's detail, and a project item's detail (popup and page), and "Make it a keeper" on any card's Genius page, with the seven-active cap. An item shows the chip only when it is top level and has steps, or is an Operation. The virtual Next Actions lists and a folder's All Items list have none: their items do not carry the list's id, so a keeper would see nothing. Still **Planned**: the quiet "Give this a keeper?" offer when you add a goal or a project.
 
 - The "Give this a genius?" offer on the Goals tab and on a project list; the seven-active cap; retire and rest.
 
