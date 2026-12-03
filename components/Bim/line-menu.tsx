@@ -46,7 +46,16 @@ export function useLineMenu(onReply: (line: BimLine) => void, onResend?: (text: 
   const onPointerDown = useCallback((event: PointerEvent, line: BimLine) => {
     if (event.pointerType !== "touch" || line.waiting || keepNative(event.target)) return
     const { clientX: x, clientY: y } = event
-    press.current = { x, y, timer: setTimeout(() => setOpen({ x, y, line }), 500) }
+    // A hold that selected text is a selection, not a menu: the handles stay free to drag.
+    press.current = {
+      x,
+      y,
+      timer: setTimeout(() => {
+        press.current = null
+        if (window.getSelection()?.toString().trim()) return
+        setOpen({ x, y, line })
+      }, 500),
+    }
   }, [])
   const cancelPress = useCallback((event?: PointerEvent) => {
     const p = press.current

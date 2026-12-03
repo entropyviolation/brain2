@@ -19,7 +19,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as Reac
 import { DismissableLayerBranch } from "@radix-ui/react-dismissable-layer"
 import "@/components/spell-menu.css"
 import { backspace, insertText, spliceText, DECK_COMPANION_ATTR } from "@/components/Mobile/keyboard/keyboard-logic"
-import { menuItems, menuSpot, singleWord, wordAt, type MenuItem, type Span } from "@/components/Mobile/keyboard/text-menu-logic"
+import { HANDLE_GAP, menuItems, menuSpot, singleWord, wordAt, type MenuItem, type Span } from "@/components/Mobile/keyboard/text-menu-logic"
 import { canPaste, checkWord, copyText, learnWord, pasteText } from "@/lib/mobile/text-bridge"
 
 /** A tap shorter than this and steadier than `TAP_SLOP` is a tap, not a press or a scroll. */
@@ -28,7 +28,7 @@ const TAP_SLOP = 10
 /** A selection still for this long has settled: the handles are not being dragged. */
 const SETTLE_MS = 320
 
-type Menu = { items: MenuItem[]; x: number; y: number; word: Span | null; misspelled: string | null }
+type Menu = { items: MenuItem[]; x: number; y: number; word: Span | null; misspelled: string | null; selected: boolean }
 type Down = { x: number; y: number; at: number; focused: boolean; caret: number | null }
 
 export function TextMenu({ field }: { field: HTMLElement }) {
@@ -68,7 +68,7 @@ export function TextMenu({ field }: { field: HTMLElement }) {
       })
       if (!items.length) return false
       const span = word ?? (spelling.misspelled ? caretOf(field) : null)
-      setMenu({ items, x: at.x, y: at.y, word: span, misspelled: spelling.misspelled ? spellWord : null })
+      setMenu({ items, x: at.x, y: at.y, word: span, misspelled: spelling.misspelled ? spellWord : null, selected })
       return true
     }
 
@@ -168,7 +168,7 @@ export function TextMenu({ field }: { field: HTMLElement }) {
     const box = el.getBoundingClientRect()
     const deck = document.querySelector(".m-keyboard")?.getBoundingClientRect()
     const screen = { width: window.innerWidth, height: window.innerHeight }
-    const at = menuSpot({ x: menu.x, y: menu.y }, box, screen, safeTop(), deck && deck.height > 0 ? deck.top : screen.height)
+    const at = menuSpot({ x: menu.x, y: menu.y }, box, screen, safeTop(), deck && deck.height > 0 ? deck.top : screen.height, menu.selected ? HANDLE_GAP : undefined)
     setSpot({ ...at, arrow: Math.min(box.width - 18, Math.max(18, menu.x - at.left)) })
   }, [menu])
 
@@ -176,7 +176,14 @@ export function TextMenu({ field }: { field: HTMLElement }) {
   useEffect(() => {
     const el = menuRef.current
     if (!el) return
+    // Only a key's touch is held. A touch on the plate's edge or pointer may be a finger going for a selection
+    // handle under it: the menu steps aside and the touch goes through to the handle.
     const stop = (event: Event) => {
+      const onKey = event.target instanceof Element && event.target.closest("button")
+      if (event.type === "touchstart" && !onKey) {
+        setMenu(null)
+        return
+      }
       if (event.cancelable) event.preventDefault()
     }
     const swallow = (event: Event) => {

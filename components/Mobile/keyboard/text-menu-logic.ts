@@ -62,6 +62,11 @@ export type Box = { width: number; height: number }
 /** Room left between the menu and the screen edges, and between the menu and what it points at. */
 export const MENU_MARGIN = 8
 export const MENU_GAP = 14
+/**
+ * Room a selection menu leaves: iOS draws a knob above the start handle and below the end handle. The menu used
+ * to sit 14px off the touch, on top of the start knob, and a touch there landed on the menu, not the handle.
+ */
+export const HANDLE_GAP = 34
 
 /**
  * Where the menu goes: centred over the point, above it when it fits under the safe top, else below.
@@ -73,11 +78,12 @@ export function menuSpot(
   screen: Box,
   safeTop: number,
   deckTop: number,
+  gap: number = MENU_GAP,
 ): { left: number; top: number; below: boolean } {
   const maxLeft = Math.max(MENU_MARGIN, screen.width - menu.width - MENU_MARGIN)
   const left = Math.min(maxLeft, Math.max(MENU_MARGIN, point.x - menu.width / 2))
-  const above = point.y - MENU_GAP - menu.height
+  const above = point.y - gap - menu.height
   if (above >= safeTop + MENU_MARGIN) return { left, top: above, below: false }
   const floor = Math.min(deckTop, screen.height) - MENU_MARGIN - menu.height
-  return { left, top: Math.max(safeTop + MENU_MARGIN, Math.min(point.y + MENU_GAP, floor)), below: true }
+  return { left, top: Math.max(safeTop + MENU_MARGIN, Math.min(point.y + gap, floor)), below: true }
 }
