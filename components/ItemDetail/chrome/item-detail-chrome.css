@@ -3523,3 +3523,170 @@ body.win95-app .id95 .id-view-keys [role="tab"]:active,
     padding-bottom: max(12px, env(safe-area-inset-bottom, 0px)) !important;
   }
 }
+
+/*
+ * ---- List tags (2026-12-02) ----
+ * A list this item sits on (`chrome/ItemListTag.tsx`), in both rails.
+ * A squared silver plate: the list's color as a small lamp, the name, and a
+ * slim remove segment behind a hairline. Replaces the round pill with the
+ * circled ×.
+ */
+.id95 .id-list-tags,
+.id95-dialog .id-list-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.id95 .id-list-tag,
+.id95-dialog .id-list-tag {
+  display: inline-flex;
+  align-items: stretch;
+  min-height: 24px;
+  max-width: 100%;
+  font-size: 12px;
+  line-height: 1.2;
+  color: #1f2226;
+  border: 1px solid #6e7378;
+  border-radius: 3px;
+  background: var(--keycap-face);
+  background-color: var(--keycap-top2);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -2px 0 rgba(40, 48, 58, 0.16);
+  cursor: default;
+  user-select: none;
+}
+
+.id95 .id-list-tag-lamp,
+.id95-dialog .id-list-tag-lamp {
+  align-self: center;
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  margin: 0 6px 1px 8px;
+  border-radius: 50%;
+  background: var(--tag-lamp);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 0 4px var(--tag-lamp);
+}
+
+.id95 .id-list-tag-name,
+.id95-dialog .id-list-tag-name {
+  align-self: center;
+  min-width: 0;
+  padding: 3px 9px 4px 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+body.win95-app :is(.id95, .id95-dialog) button.id-list-tag-remove {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 22px;
+  min-height: 0;
+  margin: 0;
+  padding: 0 0 1px;
+  color: #6e7378;
+  border: 0 !important;
+  border-left: 1px solid rgba(40, 48, 58, 0.22) !important;
+  border-radius: 0 2px 2px 0 !important;
+  background: transparent !important;
+  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.6) !important;
+  cursor: pointer;
+}
+
+body.win95-app :is(.id95, .id95-dialog) button.id-list-tag-remove:hover {
+  color: #1f2226;
+  background: rgba(40, 48, 58, 0.08) !important;
+}
+
+body.win95-app :is(.id95, .id95-dialog) button.id-list-tag-remove:active {
+  background: rgba(40, 48, 58, 0.16) !important;
+}
+
+body.win95-app :is(.id95, .id95-dialog) button.id-list-tag-remove:focus-visible {
+  outline: 2px solid #2a2e31;
+  outline-offset: -2px;
+}
+
+/*
+ * ---- Fader scrollbar (2026-12-02) ----
+ * Item detail does not use the Win95 checker bar. The gutter is a mixer
+ * fader: a dark slot down the middle with a scale of ticks either side,
+ * and the thumb is a silver fader cap with three grip ridges. Webkit only
+ * (Electron and Safari); Firefox keeps its own bar.
+ */
+body.win95-app :is(.id95, .id95-dialog) ::-webkit-scrollbar,
+body.win95-app :is(.id95, .id95-dialog)::-webkit-scrollbar {
+  width: 14px;
+  height: 14px;
+}
+
+body.win95-app :is(.id95, .id95-dialog) ::-webkit-scrollbar-track,
+body.win95-app :is(.id95, .id95-dialog)::-webkit-scrollbar-track {
+  background:
+    repeating-linear-gradient(180deg, rgba(40, 48, 58, 0.38) 0 1px, transparent 1px 10px) 0 4px / 3px calc(100% - 8px) no-repeat,
+    repeating-linear-gradient(180deg, rgba(40, 48, 58, 0.38) 0 1px, transparent 1px 10px) 100% 4px / 3px calc(100% - 8px) no-repeat,
+    linear-gradient(90deg, #1f2326, #3a3f43 50%, #1f2326) 50% 4px / 4px calc(100% - 8px) no-repeat;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+body.win95-app :is(.id95, .id95-dialog) ::-webkit-scrollbar-track:horizontal,
+body.win95-app :is(.id95, .id95-dialog)::-webkit-scrollbar-track:horizontal {
+  background:
+    repeating-linear-gradient(90deg, rgba(40, 48, 58, 0.38) 0 1px, transparent 1px 10px) 4px 0 / calc(100% - 8px) 3px no-repeat,
+    repeating-linear-gradient(90deg, rgba(40, 48, 58, 0.38) 0 1px, transparent 1px 10px) 4px 100% / calc(100% - 8px) 3px no-repeat,
+    linear-gradient(180deg, #1f2326, #3a3f43 50%, #1f2326) 4px 50% / calc(100% - 8px) 4px no-repeat;
+  background-color: transparent;
+}
+
+body.win95-app :is(.id95, .id95-dialog) ::-webkit-scrollbar-thumb,
+body.win95-app :is(.id95, .id95-dialog)::-webkit-scrollbar-thumb {
+  min-height: 30px;
+  min-width: 30px;
+  border: 1px solid #5f656b;
+  border-radius: 3px;
+  background:
+    repeating-linear-gradient(180deg, #7d838a 0 1px, rgba(255, 255, 255, 0.9) 1px 2px, transparent 2px 4px) 50% 50% / 8px 11px no-repeat,
+    linear-gradient(90deg, #f3f5f7, #dfe2e6 55%, #c6cacf);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -2px 0 rgba(40, 48, 58, 0.22),
+    0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+body.win95-app :is(.id95, .id95-dialog) ::-webkit-scrollbar-thumb:horizontal,
+body.win95-app :is(.id95, .id95-dialog)::-webkit-scrollbar-thumb:horizontal {
+  background:
+    repeating-linear-gradient(90deg, #7d838a 0 1px, rgba(255, 255, 255, 0.9) 1px 2px, transparent 2px 4px) 50% 50% / 11px 8px no-repeat,
+    linear-gradient(180deg, #f3f5f7, #dfe2e6 55%, #c6cacf);
+}
+
+body.win95-app :is(.id95, .id95-dialog) ::-webkit-scrollbar-thumb:hover,
+body.win95-app :is(.id95, .id95-dialog)::-webkit-scrollbar-thumb:hover {
+  border-color: #2a2e31;
+}
+
+body.win95-app :is(.id95, .id95-dialog) ::-webkit-scrollbar-thumb:active,
+body.win95-app :is(.id95, .id95-dialog)::-webkit-scrollbar-thumb:active {
+  background:
+    linear-gradient(rgba(var(--crt-phosphor-rgb, 125, 255, 196), 0.9), rgba(var(--crt-phosphor-rgb, 125, 255, 196), 0.9)) 50% 50% / 8px 1px no-repeat,
+    repeating-linear-gradient(180deg, #7d838a 0 1px, rgba(255, 255, 255, 0.9) 1px 2px, transparent 2px 4px) 50% 50% / 8px 11px no-repeat,
+    linear-gradient(90deg, #e4e7ea, #d2d6da 55%, #bcc1c6);
+}
+
+body.win95-app :is(.id95, .id95-dialog) ::-webkit-scrollbar-corner,
+body.win95-app :is(.id95, .id95-dialog)::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Task card row in the rail: the plate, then the key, with air between. */
+.id95-dialog .id-rail-taskcard {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}

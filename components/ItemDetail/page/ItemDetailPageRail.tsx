@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label"
 import type { ItemDetailDraft } from "@/components/ItemDetail/draft/useItemDetailDraft"
 import { safeDateFormat } from "@/lib/date-utils"
 import type { ItemType, ItemTypeDefinition, Task } from "@/lib/types"
-import { XCircle } from "lucide-react"
+import { ItemListTag } from "@/components/ItemDetail/chrome/ItemListTag"
 
 type TypePick = { itemId: string | undefined; typeId: string | null }
 
@@ -115,36 +115,18 @@ export function ItemDetailPageRail({
           <CardTitle>Lists</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          <div className="flex flex-wrap gap-2">
+          <div className="id-list-tags">
             {task.lists?.map((categoryId) => {
               const category = lists.find((c) => c.id === categoryId)
               if (!category) return null
 
               return (
-                <Badge
+                <ItemListTag
                   key={categoryId}
-                  variant="secondary"
-                  className="flex items-center gap-1 cursor-pointer"
-                  style={{ backgroundColor: `${category.color}20`, borderColor: category.color }}
-                  title="Double-click to open this list"
-                  onDoubleClick={() => handleNavigateToList(categoryId)}
-                >
-                  <div className="w-2 h-2 rounded-full" style={{ backgroundColor: category.color }} />
-                  {category.name}
-                  {isEditing && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        removeFromCategory(categoryId)
-                      }}
-                      onDoubleClick={(e) => e.stopPropagation()}
-                      className="ml-1 hover:text-destructive"
-                    >
-                      <XCircle className="h-3 w-3" />
-                    </button>
-                  )}
-                </Badge>
+                  list={category}
+                  onOpen={() => handleNavigateToList(categoryId)}
+                  onRemove={isEditing ? () => removeFromCategory(categoryId) : undefined}
+                />
               )
             })}
           </div>

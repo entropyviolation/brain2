@@ -905,9 +905,107 @@ body.win95-app {
   accent-color: #000080;
 }
 
-body.win95-app input[type="checkbox"],
 body.win95-app input[type="radio"] {
   accent-color: #000080;
+}
+
+/*
+ * ---- Checkboxes (2026-12-02) ----
+ * One checkbox, every room: a small recessed well in the panel; checked is
+ * CRT glass with a phosphor tick. No blue fill, no round pill, no keycap ring.
+ * `.ui-check` is the Radix `Checkbox` (components/ui/checkbox.tsx, a button
+ * with `data-no95`); paint is !important so a room's `button` rule cannot
+ * dress it as a key. Native checkboxes get the same look at zero
+ * specificity (`:where`), so any room that draws its own still wins.
+ */
+body.win95-app {
+  --check-edge: #5f656b;
+  --check-well: linear-gradient(180deg, #d5d9dd, #f6f7f8 70%);
+  --check-well-ring: inset 0 1px 1px rgba(0, 0, 0, 0.3), 0 1px 0 rgba(255, 255, 255, 0.75);
+  --check-glass: var(--crt-scope, #070c0a);
+  --check-glass-ring: inset 0 0 5px rgba(var(--crt-phosphor-rgb, 125, 255, 196), 0.22), 0 1px 0 rgba(255, 255, 255, 0.75);
+  --check-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.2 6.4 4.9 9 9.8 3.2' fill='none' stroke='%237dffc4' stroke-width='2' stroke-linecap='square'/%3E%3C/svg%3E");
+  --check-dash: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 6h6' stroke='%237dffc4' stroke-width='2'/%3E%3C/svg%3E");
+}
+
+body.win95-app button.ui-check[role="checkbox"] {
+  display: inline-grid;
+  place-items: center;
+  padding: 0 !important;
+  min-height: 0;
+  border: 1px solid var(--check-edge) !important;
+  border-radius: 3px !important;
+  background: var(--check-well) !important;
+  box-shadow: var(--check-well-ring) !important;
+  color: var(--crt-phosphor, #7dffc4);
+  translate: none !important;
+  cursor: pointer;
+}
+
+body.win95-app button.ui-check[role="checkbox"]:hover:not(:disabled) {
+  border-color: #2a2e31 !important;
+}
+
+body.win95-app button.ui-check[role="checkbox"]:is([data-state="checked"], [data-state="indeterminate"]) {
+  border-color: #000 !important;
+  background: var(--check-glass) !important;
+  box-shadow: var(--check-glass-ring) !important;
+}
+
+body.win95-app button.ui-check[role="checkbox"]:focus-visible {
+  outline: 2px solid #2a2e31 !important;
+  outline-offset: 1px;
+}
+
+body.win95-app button.ui-check[role="checkbox"]:disabled {
+  opacity: 0.45;
+}
+
+.ui-check-mark {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+
+.ui-check-mark svg {
+  width: 75%;
+  height: 75%;
+  filter: drop-shadow(0 0 2px rgba(var(--crt-phosphor-rgb, 125, 255, 196), 0.55));
+}
+
+:where(body.win95-app input[type="checkbox"]) {
+  appearance: none;
+  -webkit-appearance: none;
+  flex-shrink: 0;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  vertical-align: middle;
+  border: 1px solid var(--check-edge);
+  border-radius: 3px;
+  background: var(--check-well);
+  box-shadow: var(--check-well-ring);
+  cursor: pointer;
+}
+
+:where(body.win95-app input[type="checkbox"]:hover:not(:disabled)) {
+  border-color: #2a2e31;
+}
+
+:where(body.win95-app input[type="checkbox"]:is(:checked, :indeterminate)) {
+  border-color: #000;
+  background: var(--check-tick) center / 78% no-repeat, var(--check-glass);
+  box-shadow: var(--check-glass-ring);
+}
+
+:where(body.win95-app input[type="checkbox"]:indeterminate) {
+  background: var(--check-dash) center / 78% no-repeat, var(--check-glass);
+}
+
+:where(body.win95-app input[type="checkbox"]:disabled) {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 /* A dialog panel takes focus when it opens or when the focused row leaves.
@@ -921,8 +1019,15 @@ body.win95-app .ui-dialog-content:focus-visible,
   outline: none !important;
 }
 
-body.win95-app input[type="checkbox"]:focus,
-body.win95-app input[type="checkbox"]:focus-visible,
+body.win95-app input[type="checkbox"]:focus {
+  outline: none;
+}
+
+body.win95-app input[type="checkbox"]:focus-visible {
+  outline: 2px solid #2a2e31 !important;
+  outline-offset: 1px;
+}
+
 body.win95-app input[type="radio"]:focus,
 body.win95-app input[type="radio"]:focus-visible {
   outline-width: 2px !important;

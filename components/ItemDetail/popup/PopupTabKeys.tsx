@@ -83,7 +83,7 @@ export function PopupTabKeys({
                 {popupTabs.includes("links") && (
                 <TabsTrigger value="links" className="flex items-center gap-2 id-tab-secondary">
                   <Link2 className="h-4 w-4" />
-                  Links
+                  Graph
                   {linkCount > 0 && <span className="id-tab-count">{linkCount}</span>}
                 </TabsTrigger>
                 )}

@@ -730,6 +730,8 @@ _Last mapped: 2026-12-02_
 
 **Keycap buttons are the way to go.** Every button in Brain2 is a keycap: word keys, segmented switches (Day / Week / Month, List / Bulk / Latest), toggle chips (Refer to · Plans · Events), Collapse and Expand, Copy, gear and icon keys, dialog action rows, room switchers and tabs. A new button is a keycap. An old button that is still milled metal, a flat chip, or a pill is a bug to fix, not a style to copy. The only non-keycap controls are the transport disc (Pause, Play, Stop), switches and checkboxes, and text links.
 
+A checkbox is a small square recessed well with a 3px corner, never a blue box, a round pill, or a key. Checked, the well is CRT glass with a phosphor tick (`app/win95.css` → Checkboxes, `components/ui/checkbox.tsx`; 2026-12-02).
+
 The owner likes this button and wants more of it. A word key is this cap. Reach for the pale silver one. Seafoam and cornflower are the only other plastics, for a word key that needs a color. Do not invent a new word-button shape.
 
 Word keys use the ortholinear keycap, from a round-screen terminal the owner picked. The cap is nearly square with a 3–4px corner.

@@ -8,12 +8,11 @@
 
 import type { Dispatch, SetStateAction } from "react"
 import type { CompletionStatus, ItemDetailPanel, ItemTypeCapabilities, List, Task } from "@/lib/types"
-import { XCircle } from "lucide-react"
+import { ItemListTag } from "@/components/ItemDetail/chrome/ItemListTag"
 import { ItemTaskCardKey } from "@/components/ItemDetail/chrome/ItemTaskCardKey"
 import { NotesPeek } from "@/components/ItemDetail/tabs/notes/ItemNotesLog"
 import { TagInput } from "@/components/ItemDetail/tags/TagInput"
 import { ListPicker } from "@/components/Lists/list-picker"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -69,7 +68,7 @@ export function PopupDetailsRail({
   return (
                     <aside className="id-details-rail" aria-label="Where this item lives">
                       {isTask && (
-                        <div className="space-y-2">
+                        <div className="id-rail-taskcard">
                           <Label className="id-rail-plate">Task card</Label>
                           <ItemTaskCardKey
                             task={task}
@@ -82,34 +81,18 @@ export function PopupDetailsRail({
                       )}
                       <div className="space-y-3">
                         <Label className="id-rail-plate">Lists</Label>
-                        <div className="flex flex-wrap gap-2">
+                        <div className="id-list-tags">
                           {task.lists?.map((categoryId) => {
                             const category = lists.find((c) => c.id === categoryId)
                             if (!category) return null
 
                             return (
-                              <Badge
+                              <ItemListTag
                                 key={categoryId}
-                                variant="secondary"
-                                className="flex items-center gap-2 px-3 py-1 text-sm font-medium cursor-pointer"
-                                style={{ backgroundColor: `${category.color}20`, borderColor: category.color }}
-                                title="Double-click to open this list"
-                                onDoubleClick={() => handleNavigateToList(categoryId)}
-                              >
-                                <div className="w-2 h-2 rounded-full" style={{ backgroundColor: category.color }} />
-                                {category.name}
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation()
-                                    removeFromCategory(categoryId)
-                                  }}
-                                  onDoubleClick={(e) => e.stopPropagation()}
-                                  className="ml-1 hover:text-destructive transition-colors"
-                                >
-                                  <XCircle className="h-3 w-3" />
-                                </button>
-                              </Badge>
+                                list={category}
+                                onOpen={() => handleNavigateToList(categoryId)}
+                                onRemove={() => removeFromCategory(categoryId)}
+                              />
                             )
                           })}
                         </div>
