@@ -10,9 +10,18 @@ The code router already called a line like this `build` and passed it through. T
 
 > create a list called "Foxtide Show Episodes" with 10 items (new item type "Episode"), with temporary titles episode 1 - episode 10. Give each episode item a text type attribute called "Outline".
 
+The same lane also reads a shorter count-first shape with no `called`:
+
+> Create a list of ten chapters, type Chapter, a text field Synopsis
+
+(`make a list of 10 …`, `text field` without `a`, and digit or word counts through forty.)
+
 | Part | Read as |
 |------|---------|
 | create / make / build / set up a list called (or named, titled) | A new list. The name is quoted, or the words up to `with` |
+| make a list of 10 chapters (digit or word count, then a noun) | A new list named from that noun (e.g. Chapters), that many numbered items |
+| type Chapter (comma clause, not only `item type`) | That item type |
+| a text field Synopsis (`field` / `attribute`, `called` optional) | A text (`string`) attribute |
 | add N items to a list / give the X list an attribute | A list you already have. A missing name is not created |
 | new item type "Episode", item type Episode, of type Episode | That type. A type you don't have is made. A built-in type is used as it is |
 | with 10 items | Ten items. With no titles, they are named from the type (`episode 1` …) or `item 1` … |

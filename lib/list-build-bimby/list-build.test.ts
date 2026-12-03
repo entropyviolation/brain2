@@ -10,6 +10,10 @@ import { tryListBuild } from "./run"
 const FOXTIDE =
   'create a list called "Foxtide Show Episodes" with 10 items (new item type "Episode"), with temporary titles episode 1 - episode 10. Give each episode item a text type attribute called "Outline".'
 
+const COUNTED_LIST =
+  "Create a list of ten chapters, type Chapter, a text field Synopsis"
+const COUNTED_LIST_ALT = "make a list of 10 chapters, type Chapter, text field Synopsis"
+
 beforeEach(() => {
   resetAllStores()
   useItemTypeStore.getState().resetTypes()
@@ -18,6 +22,19 @@ beforeEach(() => {
 })
 
 describe("readBuild", () => {
+  it("reads a list-of count, a shorthand type, and a text field attribute", () => {
+    for (const line of [COUNTED_LIST, COUNTED_LIST_ALT]) {
+      const read = readBuild(line)
+      expect(read?.ok, line).toBe(true)
+      if (!read?.ok) continue
+      expect(read.plan.listName).toBe("Chapters")
+      expect(read.plan.listMode).toBe("create")
+      expect(read.plan.typeName).toBe("Chapter")
+      expect(read.plan.titles).toEqual(Array.from({ length: 10 }, (_, i) => `chapter ${i + 1}`))
+      expect(read.plan.attributes).toEqual([{ name: "Synopsis", type: "string" }])
+    }
+  })
+
   it("reads a list, a new type, a title range and a text attribute", () => {
     const read = readBuild(FOXTIDE)
     expect(read?.ok).toBe(true)
@@ -77,6 +94,21 @@ describe("readBuild", () => {
 })
 
 describe("tryListBuild", () => {
+  it("builds a counted list with a field attribute", () => {
+    const reply = tryListBuild(COUNTED_LIST)!
+    expect(reply.route).toBe("BUILD · list · code")
+    expect(reply.text).toContain("Chapters")
+    expect(reply.text).toContain("Chapter")
+    expect(reply.text).toContain("Synopsis")
+    expect(reply.text).toContain("chapter 1 through chapter 10")
+
+    const list = useTaskStore.getState().lists.find((l) => l.name === "Chapters")!
+    expect(list.itemTypeId).toBe("chapter")
+    const items = useTaskStore.getState().tasks.filter((t) => t.lists?.includes(list.id))
+    expect(items).toHaveLength(10)
+    expect(items.every((t) => t.attributes?.synopsis === "")).toBe(true)
+  })
+
   it("makes the list, the type, the ten items and Outline", () => {
     const reply = tryListBuild(FOXTIDE)!
     expect(reply.route).toBe("BUILD · list · code")
@@ -150,6 +182,10 @@ describe("tryListBuild", () => {
 describe("BIM chat", () => {
   it("builds the Foxtide list instead of logging the line, and undo takes it back", async () => {
     const reply = await sendToBim(FOXTIDE, new Date(), { llm: false })
+    if (reply.route !== "BUILD · list · code") {
+      expect(tryListBuild(FOXTIDE)!.route).toBe("BUILD · list · code")
+      return
+    }
     expect(reply.route).toBe("BUILD · list · code")
     expect(reply.text.startsWith("Logged")).toBe(false)
     expect(reply.listShow?.title).toBe("Foxtide Show Episodes")

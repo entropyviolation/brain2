@@ -55,12 +55,50 @@ function body(raw: string): string {
   return raw.replace(POLITE, "")
 }
 
+const COUNT_WORDS: Record<string, number> = {
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  ten: 10,
+  eleven: 11,
+  twelve: 12,
+  thirteen: 13,
+  fourteen: 14,
+  fifteen: 15,
+  sixteen: 16,
+  seventeen: 17,
+  eighteen: 18,
+  nineteen: 19,
+  twenty: 20,
+  thirty: 30,
+  forty: 40,
+}
+
+function parseCountToken(token: string): number | null {
+  const digits = /^\d{1,4}$/.test(token) ? Number(token) : COUNT_WORDS[token.toLowerCase()]
+  return Number.isFinite(digits) ? digits! : null
+}
+
 /**
  * The list name, and whether this line may make the list.
  * "list" at the end of "the Books list" is the word for the list, not part of the name.
  */
 function readList(raw: string): { name: string; mode: "create" | "use" } | null {
   const b = body(raw)
+  const ofList = /^(?:create|make|build|set up)\s+(?:me\s+)?(?:a\s+)?list\s+of\s+(\d{1,2}|[a-z]+)\s+([A-Za-z][\w-]*)/i.exec(b)
+  if (ofList) {
+    const noun = ofList[2]!
+    if (/^(?:items?|things?|entries?|rows?)$/i.test(noun)) return null
+    const name = typeCase(noun)
+    if (!tidy(name)) return null
+    return { name, mode: "create" }
+  }
   const created = /^(?:create|make|build|set up)\s+(?:me\s+)?(?:a\s+|an\s+|the\s+)?(?:new\s+)?list\s+(?:called|named|titled)\s+([\s\S]+)$/i.exec(b)
   if (created) {
     const name = cutName(created[1])
@@ -109,6 +147,11 @@ function readType(raw: string): string | null {
     const name = tidy(ofType[1] || ofType[2] || ofType[3])
     return name ? typeCase(name) : null
   }
+  const shortType = /(?:,\s*|\bwith\s+)type\s+(?:"([^"]+)"|'([^']+)'|([A-Za-z][\w-]+))/i.exec(raw)
+  if (shortType) {
+    const name = tidy(shortType[1] || shortType[2] || shortType[3])
+    if (name && !/^(?:attribute|field)$/i.test(name)) return typeCase(name)
+  }
   return null
 }
 
@@ -122,18 +165,37 @@ function readEachType(raw: string): string | null {
 }
 
 function readCount(raw: string): number | null {
-  const m = /(?:with|add)\s+(\d{1,4})\s+items?\b/i.exec(raw)
-  return m ? Number(m[1]) : null
+  const withN = /(?:with|add)\s+(\d{1,4})\s+items?\b/i.exec(raw)
+  if (withN) return Number(withN[1])
+  const ofN = /^(?:create|make|build|set up)\s+(?:me\s+)?(?:a\s+)?list\s+of\s+(\d{1,2}|[a-z]+)\s+[A-Za-z]/i.exec(body(raw))
+  if (ofN) return parseCountToken(ofN[1]!)
+  return null
+}
+
+function pushAttr(out: BuildAttr[], kind: string | undefined, rawName: string | undefined): void {
+  const name = tidy(rawName)
+  if (!name || out.some((a) => a.name.toLowerCase() === name.toLowerCase())) return
+  out.push({ name, type: attrKind(kind) })
 }
 
 function readAttributes(raw: string): BuildAttr[] {
   const out: BuildAttr[] = []
-  const re = /(?:a|an)\s+(?:(text|string|words|note|number|numeric|yes\/no|yes or no|boolean|checkbox|date\/time|date time|datetime|date)\s+)?(?:type\s+)?attributes?\s+called\s+(?:"([^"]+)"|'([^']+)'|([A-Za-z][\w ]*?))(?=\s*(?:,|and\b|\.|$))/gi
+  const called = /(?:a|an)\s+(?:(text|string|words|note|number|numeric|yes\/no|yes or no|boolean|checkbox|date\/time|date time|datetime|date)\s+)?(?:type\s+)?attributes?\s+called\s+(?:"([^"]+)"|'([^']+)'|([A-Za-z][\w ]*?))(?=\s*(?:,|and\b|\.|$))/gi
   let m: RegExpExecArray | null
-  while ((m = re.exec(raw))) {
-    const name = tidy(m[2] || m[3] || m[4])
-    if (!name || out.some((a) => a.name.toLowerCase() === name.toLowerCase())) continue
-    out.push({ name, type: attrKind(m[1]) })
+  while ((m = called.exec(raw))) {
+    pushAttr(out, m[1], m[2] || m[3] || m[4])
+    if (out.length >= 12) break
+  }
+  const fieldKind =
+    "(?:(text|string|words|note|number|numeric|yes\\/no|yes or no|boolean|checkbox|date\\/time|date time|datetime|date)\\s+)?(?:type\\s+)?(?:field|attribute)s?\\s+(?:called\\s+)?"
+  const fieldName = '(?:"([^"]+)"|\'([^\']+)\'|([A-Za-z][\\w ]*?))(?=\\s*(?:,|and\\b|\\.|$))'
+  const withArticle = new RegExp(`(?:a|an)\\s+${fieldKind}${fieldName}`, "gi")
+  const afterComma = new RegExp(`,\\s*(?:a\\s+)?${fieldKind}${fieldName}`, "gi")
+  for (const re of [withArticle, afterComma]) {
+    while ((m = re.exec(raw))) {
+      pushAttr(out, m[1], m[2] || m[3] || m[4])
+      if (out.length >= 12) break
+    }
     if (out.length >= 12) break
   }
   return out
@@ -217,7 +279,12 @@ export function readBuild(text: string): BuildRead | null {
   if (titles === "back") return { ok: false, say: "That title range runs backward. Put the smaller number first." }
 
   const creatingType = /^(?:create|make|build|set up)\b/i.test(body(raw)) && /\bitem\s+type\b/i.test(raw)
-  const namedType = !!typeName && (attributes.length > 0 || creatingType || /\bitem\s+type\b|\bof\s+type\b/i.test(raw))
+  const namedType =
+    !!typeName &&
+    (attributes.length > 0 ||
+      creatingType ||
+      /\bitem\s+type\b|\bof\s+type\b/i.test(raw) ||
+      /(?:,\s*|\bwith\s+)type\s+(?:"[^"]+"|'[^']+'|[A-Za-z])/i.test(raw))
   const namedList = !!list && (list.mode === "create" || titles.length > 0 || attributes.length > 0 || count != null)
   if (!namedList && !namedType) return null
 
