@@ -10,7 +10,7 @@
  * remaps module aliases onto that family; `pcb-backdrop.css` paints the
  * desktop field (Snowflake PCB plate by default; teal and other plates optional); `baby-animal-nest.css` skins the header CRT companion;
  * `machine-loading.css` skins the wait instrument (phosphor sine + screen pet);
- * `win95.css` also sets navy `#000080` text-field and checkbox/radio focus (never WebKit orange);
+ * `win95.css` also sets navy `#121266` text-field and checkbox/radio focus (never WebKit orange);
  * `shell-chrome.css` skins the pinned mill title bar; `search-chrome.css` skins the Cmd/Ctrl-K palette; `modules-chrome.css` skins the Modules catalog; `settings-chrome.css` skins Settings dialogs; `header-popup-chrome.css` skins pin-bar capture/review dialogs; `code-docs.css` skins the code-documentation reader; `UiNamesHost` stamps
  * `data-ui-mode` on `<html>` (Names is the first overlay); `ChromePatina` writes the live gunmetal; `PcbBackdrop`
  * stamps `data-pcb-mode` on `<html>` (`suppressHydrationWarning` so a saved

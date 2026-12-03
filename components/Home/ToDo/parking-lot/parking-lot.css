@@ -26,7 +26,7 @@
 }
 
 .pl-mode:focus-visible {
-  outline: 2px solid #000080;
+  outline: 2px solid #121266;
   outline-offset: 1px;
 }
 
@@ -39,8 +39,8 @@
 }
 
 .pl-mode[aria-pressed="true"] .pl-mode-lamp {
-  background: radial-gradient(circle at 35% 35%, #d8fff0, #7dffc4 55%, #2a8c66);
-  box-shadow: 0 0 0 1px #4a4f53, 0 0 6px #7dffc4;
+  background: radial-gradient(circle at 35% 35%, #d8fff0, #74c695 55%, #2a8c66);
+  box-shadow: 0 0 0 1px #4a4f53, 0 0 6px #74c695;
 }
 
 .pl-stage {
@@ -90,7 +90,7 @@
 
 .todo-session-parked.pl-skin-rack .pl-detail {
   background: #070c0a;
-  color: #7dffc4;
+  color: #74c695;
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.8), 0 0 0 2px #3a3f43;
 }
 
@@ -115,7 +115,7 @@
 .todo-session-parked.pl-skin-well .pl-detail .todo-session-runline.is-current,
 .todo-session-parked.pl-skin-garage .pl-detail .todo-session-runline.is-current,
 .todo-session-parked.pl-skin-night .pl-detail .todo-session-runline.is-current {
-  background: rgba(125, 255, 196, 0.12);
+  background: rgba(116, 198, 149, 0.12);
 }
 
 .pl-detail .todo-session-current-path,

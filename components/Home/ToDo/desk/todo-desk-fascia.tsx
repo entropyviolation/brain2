@@ -68,8 +68,8 @@ export function TodoDeskFascia({
             >
               <svg className="todo-load-needle" viewBox="0 0 26 14" aria-hidden="true">
                 <path d="M2 13 A11 11 0 0 1 24 13" fill="none" stroke="#3f9c74" strokeWidth="1.5" />
-                <path d={`M13 13 L${(13 + Math.sin(headerLoad.angle) * 9).toFixed(1)} ${(13 - Math.cos(headerLoad.angle) * 9).toFixed(1)}`} stroke="#7dffc4" strokeWidth="1.6" />
-                <circle cx="13" cy="13" r="1.6" fill="#7dffc4" />
+                <path d={`M13 13 L${(13 + Math.sin(headerLoad.angle) * 9).toFixed(1)} ${(13 - Math.cos(headerLoad.angle) * 9).toFixed(1)}`} stroke="#74c695" strokeWidth="1.6" />
+                <circle cx="13" cy="13" r="1.6" fill="#74c695" />
               </svg>
               <span className="todo-load-readout-text">{headerLoad.text}</span>
               {headerLoad.overCap ? (

@@ -39,9 +39,9 @@
   --b2-shell-mid: var(--chrome-mid, #dfdfdf);
   --b2-shell-lo: var(--chrome-lo, #808080);
   --b2-shell-frame: var(--chrome-frame, #0a0a0a);
-  --b2-shell-blue: #000080;
-  --b2-shell-blue-light: #1084d0;
-  --b2-shell-crt: #7dffc4;
+  --b2-shell-blue: #121266;
+  --b2-shell-blue-light: #598cb2;
+  --b2-shell-crt: #74c695;
   --b2-shell-pewter: var(--chrome-slate);
   --b2-shell-silver: var(--chrome-key-mid);
   --b2-shell-raised: inset -1px -1px var(--b2-shell-frame), inset 1px 1px var(--b2-shell-hi),
@@ -832,15 +832,15 @@ body.win95-app .b2-shell-nav button:not([role="tab"]):not([role="switch"]):not([
 body.win95-app .b2-shell-nav button:not([role="tab"]):not([role="switch"]):not([data-no95]):not(.b2-close-key):not(.b2-shell-fold):not(.vd-face):not(.dvd-key):focus:not(:disabled),
 body.win95-app .b2-shell-nav button:not([role="tab"]):not([role="switch"]):not([data-no95]):not(.b2-close-key):not(.b2-shell-fold):not(.vd-face):not(.dvd-key):focus-visible:not(:disabled) {
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.22), transparent 55%),
+    radial-gradient(ellipse at 50% 0%, rgba(116, 198, 149, 0.22), transparent 55%),
     #070c0a;
   background-image:
-    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.22), transparent 55%),
+    radial-gradient(ellipse at 50% 0%, rgba(116, 198, 149, 0.22), transparent 55%),
     #070c0a;
-  color: #7dffc4;
+  color: #74c695;
   border-color: #070c0a;
-  text-shadow: 0 0 3px #7dffc4;
-  outline: 1px solid #7dffc4;
+  text-shadow: 0 0 3px #74c695;
+  outline: 1px solid #74c695;
   outline-offset: 1px;
   box-shadow:
     0 0 0 1px #000,
@@ -851,8 +851,8 @@ body.win95-app .b2-shell-nav button:not([role="tab"]):not([role="switch"]):not([
 
 body.win95-app .b2-shell-nav button:focus:not(:disabled) svg,
 body.win95-app .b2-shell-nav button:focus-visible:not(:disabled) svg {
-  color: #7dffc4;
-  filter: drop-shadow(0 0 3px #7dffc4);
+  color: #74c695;
+  filter: drop-shadow(0 0 3px #74c695);
 }
 
 body.win95-app .b2-shell-nav button.b2-shell-nav-btn:not([role="tab"]):not([role="switch"]):not([data-no95]):not(.b2-close-key):not(.b2-shell-fold):not(.vd-face):not(.dvd-key):not(:disabled):active {
@@ -954,7 +954,7 @@ body.win95-app .b2-shell-rail button.b2-reminder-bell .b2-reminder-count {
   text-shadow: 0 0 3px var(--b2-shell-crt), 0 0 1px var(--b2-shell-crt);
   box-shadow:
     inset 0 1px 2px rgba(0, 0, 0, 0.75),
-    inset 0 -1px 0 rgba(125, 255, 196, 0.12),
+    inset 0 -1px 0 rgba(116, 198, 149, 0.12),
     0 0 0 1px #1a1e1c;
   transform: translateX(-50%);
   pointer-events: none;
@@ -1183,7 +1183,7 @@ body.win95-app .b2-shell .b2-shell-count {
   text-shadow: 0 0 4px var(--b2-shell-crt), 0 0 1px var(--b2-shell-crt);
   box-shadow:
     inset 0 1px 2px rgba(0, 0, 0, 0.75),
-    inset 0 -1px 0 rgba(125, 255, 196, 0.12),
+    inset 0 -1px 0 rgba(116, 198, 149, 0.12),
     0 0 0 1px #1a1e1c;
   vertical-align: middle;
 }
@@ -2024,20 +2024,20 @@ body.win95-app .trk-pen-now.is-compact button.todo-cap[type="button"]:not([role=
   body.win95-app .b2-shell .b2-shell-nav button.b2-shell-nav-btn:not([role="tab"]):not([role="switch"]):not([data-no95]):not(.b2-close-key):not(.b2-shell-fold):not(.vd-face):not(.dvd-key):focus:not(:disabled),
   body.win95-app .b2-shell .b2-shell-nav button.b2-shell-nav-btn:not([role="tab"]):not([role="switch"]):not([data-no95]):not(.b2-close-key):not(.b2-shell-fold):not(.vd-face):not(.dvd-key):focus-visible:not(:disabled) {
     background:
-      radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.22), transparent 55%),
+      radial-gradient(ellipse at 50% 0%, rgba(116, 198, 149, 0.22), transparent 55%),
       #070c0a;
     background-image:
-      radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.22), transparent 55%),
+      radial-gradient(ellipse at 50% 0%, rgba(116, 198, 149, 0.22), transparent 55%),
       #070c0a;
-    color: #7dffc4;
+    color: #74c695;
     border-color: #070c0a;
-    text-shadow: 0 0 3px #7dffc4;
+    text-shadow: 0 0 3px #74c695;
     box-shadow:
       0 0 0 1px #000,
       inset 0 1px 0 rgba(255, 255, 255, 0.14),
       inset 0 8px 12px rgba(0, 0, 0, 0.45);
     transform: none;
-    outline: 1px solid #7dffc4;
+    outline: 1px solid #74c695;
     outline-offset: 1px;
   }
 
@@ -2194,15 +2194,15 @@ body.win95-app .trk-pen-now.is-compact button.todo-cap[type="button"]:not([role=
   html[data-boot-tab="modules"]:not([data-nav-ready]) body.win95-app .b2-shell [data-tab="modules"],
   html[data-boot-tab="analytics"]:not([data-nav-ready]) body.win95-app .b2-shell [data-tab="analytics"] {
     background:
-      radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.2), transparent 55%),
+      radial-gradient(ellipse at 50% 0%, rgba(116, 198, 149, 0.2), transparent 55%),
       #070c0a;
     background-image:
-      radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.2), transparent 55%),
+      radial-gradient(ellipse at 50% 0%, rgba(116, 198, 149, 0.2), transparent 55%),
       #070c0a;
-    color: #7dffc4;
+    color: #74c695;
     font-weight: 700;
     letter-spacing: 0.04em;
-    text-shadow: 0 0 3px #7dffc4;
+    text-shadow: 0 0 3px #74c695;
     box-shadow:
       0 0 0 1px #000,
       inset 0 1px 0 rgba(255, 255, 255, 0.14),

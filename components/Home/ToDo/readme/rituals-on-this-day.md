@@ -65,7 +65,7 @@ Under the period title, a strip (`TodoLoadPanel`) shows equal-height cells:
 | Days left | Hidden on the **day** lens. On week, month, and season: calendar days from today through the end of the period, including today. Week and month read `2 days left in week`. A season reads `N days left in season`, a year `N days left in year`. |
 | Working hours left | Future days × 10 hours, plus hours left today before 11pm. Clock hours (24h days) sit as a Casio sub-read and in the comfort tooltip — comfort still uses working hours. |
 | Est hours of work remaining | Sum of the minutes that count on each open row, filtered by scope latch lamps (**All assigned** / **Required** / **Required + prioritized**). Via-channel shows estimate hours against working hours. Tasks with no estimate are named; the count opens those lids. |
-| Comfort | Analog needle: estimated hours × 2 (Hofstadter) ÷ **working** hours. Under 1 is green **manageable**. From 1 through 10 is violet **overfilled**. Above 10 is red **behind**. Hub shows the ratio in CRT green `#7dffc4`. |
+| Comfort | Analog needle: estimated hours × 2 (Hofstadter) ÷ **working** hours. Under 1 is green **manageable**. From 1 through 10 is violet **overfilled**. Above 10 is red **behind**. Hub shows the ratio in CRT green `#74c695`. |
 | Scope | Latching lamps that re-aim the same estimate data (not pastel pills). |
 | In progress | Tek POWER lamp dim under the soft cap, rose when over. Sentence stays `N in progress (cap M)`. |
 

@@ -277,7 +277,7 @@ Type sits two pixels above the old 10–15px scale (root 14px), with tracking pu
 The Operations tab uses the house **milled fascia**
 ([`docs/DESIGN_STYLE.md` — Milled fascia](../../docs/DESIGN_STYLE.md#milled-fascia)):
 brushed silver bays, CRT black-glass titles (`#070c0a` + house phosphor
-`#7dffc4`), engraved nameplates, raised metal keys, and latching keycap view
+`#74c695`), engraved nameplates, raised metal keys, and latching keycap view
 keys (silver skirt at rest; the selected key is a CRT with a round green
 on-light; a press is the keycap drop, about 2px, with a shorter bottom skirt and a soft inner shadow). A few word keys use the same pale
 silver cap as To Do (`.ops-keycap`): the back arrow, the settings gear, **Open item detail**

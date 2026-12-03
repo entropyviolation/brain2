@@ -16,7 +16,7 @@
  * below); bare dialog tablists stay milled. Header Go keys are already caps.
  * Nothing here changes
  * behaviour — only appearance — except text-field focus, which is Win95 navy
- * `#000080` on every input/textarea/select (never WebKit orange), a 16px
+ * `#121266` on every input/textarea/select (never WebKit orange), a 16px
  * floor on those fields at phone width so iOS does not zoom the page on
  * focus, and the app-tab pin (`.b2-app-pin`), which sticks the bay under
  * the title bar.
@@ -122,8 +122,8 @@
   --w95-highlight: var(--chrome-hi);
   --w95-shadow: var(--chrome-lo);
   --w95-frame: var(--chrome-frame);
-  --w95-blue: #000080;
-  --w95-blue-light: #1084d0;
+  --w95-blue: #121266;
+  --w95-blue-light: #598cb2;
   --w95-desktop: var(--pcb-desk, #008080);
   --w95-raised: inset -1px -1px var(--w95-frame), inset 1px 1px var(--w95-highlight),
     inset -2px -2px var(--w95-shadow), inset 2px 2px var(--w95-face);
@@ -140,7 +140,7 @@
    * and win via later import + higher specificity — do not paint LED #7d6bb8 /
    * grade #508b51 / output #25366a here.
    */
-  --hab-crt-green: #7dffc4;
+  --hab-crt-green: #74c695;
   --hab-crt-glow: 0 0 3px var(--hab-crt-green);
   --fascia-nameplate: #2a2c2e;
   --fascia-scope: #070c0a;
@@ -168,7 +168,7 @@
     0 8px 0 rgba(74, 78, 82, 0.55);
   /* --fascia-key-face / -ring / -pressed are the keycap: app/chrome-tokens.css. */
   --fascia-crt-glass:
-    radial-gradient(ellipse at 18% 0%, rgba(125, 255, 196, 0.16), transparent 48%),
+    radial-gradient(ellipse at 18% 0%, rgba(116, 198, 149, 0.16), transparent 48%),
     var(--fascia-scope);
   --fascia-crt-ring:
     0 0 0 1px var(--chrome-pressed),
@@ -460,7 +460,7 @@ body.win95-app [role="tab"]:active {
 }
 body.win95-app [role="tab"][data-state="active"] {
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.2), transparent 55%),
+    radial-gradient(ellipse at 50% 0%, rgba(116, 198, 149, 0.2), transparent 55%),
     var(--fascia-scope);
   color: var(--hab-crt-green);
   font-weight: bold;
@@ -579,7 +579,7 @@ body.win95-app [data-ui-name="App tabs"] [role="tab"]:active {
 }
 body.win95-app [data-ui-name="App tabs"] [role="tab"][data-state="active"] {
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.2), transparent 55%),
+    radial-gradient(ellipse at 50% 0%, rgba(116, 198, 149, 0.2), transparent 55%),
     var(--fascia-scope);
   color: var(--hab-crt-green);
   font-weight: bold;
@@ -617,7 +617,7 @@ html[data-boot-tab="modules"]:not([data-nav-ready]) body.win95-app [data-tab="mo
 html[data-boot-tab="inventory"]:not([data-nav-ready]) body.win95-app [data-tab="inventory"],
 html[data-boot-tab="analytics"]:not([data-nav-ready]) body.win95-app [data-tab="analytics"] {
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.2), transparent 55%),
+    radial-gradient(ellipse at 50% 0%, rgba(116, 198, 149, 0.2), transparent 55%),
     var(--fascia-scope);
   color: var(--hab-crt-green);
   font-weight: bold;
@@ -902,11 +902,11 @@ body.win95-app *::-webkit-scrollbar-corner {
  */
 body.win95-app {
   --ring: 240 100% 25%;
-  accent-color: #000080;
+  accent-color: #121266;
 }
 
 body.win95-app input[type="radio"] {
-  accent-color: #000080;
+  accent-color: #121266;
 }
 
 /*
@@ -923,7 +923,7 @@ body.win95-app {
   --check-well: linear-gradient(180deg, #d5d9dd, #f6f7f8 70%);
   --check-well-ring: inset 0 1px 1px rgba(0, 0, 0, 0.3), 0 1px 0 rgba(255, 255, 255, 0.75);
   --check-glass: var(--crt-scope, #070c0a);
-  --check-glass-ring: inset 0 0 5px rgba(var(--crt-phosphor-rgb, 125, 255, 196), 0.22), 0 1px 0 rgba(255, 255, 255, 0.75);
+  --check-glass-ring: inset 0 0 5px rgba(var(--crt-phosphor-rgb, 116, 198, 149), 0.22), 0 1px 0 rgba(255, 255, 255, 0.75);
   --check-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.2 6.4 4.9 9 9.8 3.2' fill='none' stroke='%237dffc4' stroke-width='2' stroke-linecap='square'/%3E%3C/svg%3E");
   --check-dash: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 6h6' stroke='%237dffc4' stroke-width='2'/%3E%3C/svg%3E");
 }
@@ -937,7 +937,7 @@ body.win95-app button.ui-check[role="checkbox"] {
   border-radius: 3px !important;
   background: var(--check-well) !important;
   box-shadow: var(--check-well-ring) !important;
-  color: var(--crt-phosphor, #7dffc4);
+  color: var(--crt-phosphor, #74c695);
   translate: none !important;
   cursor: pointer;
 }
@@ -971,7 +971,7 @@ body.win95-app button.ui-check[role="checkbox"]:disabled {
 .ui-check-mark svg {
   width: 75%;
   height: 75%;
-  filter: drop-shadow(0 0 2px rgba(var(--crt-phosphor-rgb, 125, 255, 196), 0.55));
+  filter: drop-shadow(0 0 2px rgba(var(--crt-phosphor-rgb, 116, 198, 149), 0.55));
 }
 
 :where(body.win95-app input[type="checkbox"]) {
@@ -1032,7 +1032,7 @@ body.win95-app input[type="radio"]:focus,
 body.win95-app input[type="radio"]:focus-visible {
   outline-width: 2px !important;
   outline-style: solid !important;
-  outline-color: #000080 !important;
+  outline-color: #121266 !important;
   outline-offset: 1px;
   box-shadow: none;
 }
@@ -1067,10 +1067,10 @@ body.win95-app .native-select:focus,
 body.win95-app .native-select:focus-visible {
   outline-width: 2px !important;
   outline-style: solid !important;
-  outline-color: #000080 !important;
+  outline-color: #121266 !important;
   outline-offset: -2px;
   box-shadow: none;
-  --tw-ring-color: #000080;
+  --tw-ring-color: #121266;
   --tw-ring-offset-shadow: 0 0 #0000;
   --tw-ring-shadow: 0 0 #0000;
 }
@@ -1167,7 +1167,7 @@ html[data-boot-tab="modules"]:not([data-nav-ready]) body.win95-app .b2-shell-tab
 html[data-boot-tab="inventory"]:not([data-nav-ready]) body.win95-app .b2-shell-tabs [data-tab="inventory"],
 html[data-boot-tab="analytics"]:not([data-nav-ready]) body.win95-app .b2-shell-tabs [data-tab="analytics"] {
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.2), transparent 55%),
+    radial-gradient(ellipse at 50% 0%, rgba(116, 198, 149, 0.2), transparent 55%),
     var(--fascia-scope);
   color: var(--hab-crt-green);
   font-weight: 400;

@@ -5,7 +5,7 @@
  * From Notes, Phone Notes,
  * Metrics, Reviews / Morning, Affirmations, Post-mortem, and the header
  * Tracking dialog frame. Kin of settings-chrome / inbox / item-detail.
- * Phosphor #7dffc4. No LED #7d6bb8 / grade #508b51 / output #25366a.
+ * Phosphor #74c695. No LED #7d6bb8 / grade #508b51 / output #25366a.
  * Looks only — same verbs, fields, and accessible names.
  * Title-bar × is `KeycapClose`, placed with `--b2-close-top` / `--b2-close-right`
  * on `.hpp95-dialog`. Quick Add draws its own and reads those same offsets.
@@ -23,8 +23,8 @@
   --hpp-frame: var(--chrome-frame, #0a0a0a);
   --hpp-ink: #111111;
   --hpp-nameplate: #2a2c2e;
-  --hpp-crt: var(--hab-crt-green, #7dffc4);
-  --hpp-crt-glow: var(--hab-crt-glow, 0 0 3px #7dffc4);
+  --hpp-crt: var(--hab-crt-green, #74c695);
+  --hpp-crt-glow: var(--hab-crt-glow, 0 0 3px #74c695);
   --hpp-scope: #070c0a;
   --hpp-raised: inset -1px -1px var(--hpp-frame), inset 1px 1px var(--hpp-highlight),
     inset -2px -2px var(--hpp-shadow), inset 2px 2px var(--hpp-face);
@@ -49,7 +49,7 @@
     0 0 0 1px var(--chrome-ring-deep),
     0 1px 0 var(--chrome-lip);
   --hpp-crt-glass:
-    radial-gradient(ellipse at 18% 0%, rgba(125, 255, 196, 0.16), transparent 48%),
+    radial-gradient(ellipse at 18% 0%, rgba(116, 198, 149, 0.16), transparent 48%),
     #070c0a;
   --hpp-crt-ring:
     0 0 0 1px var(--chrome-pressed),
@@ -61,7 +61,7 @@
   font-size: 12px;
   -webkit-font-smoothing: none;
   --muted-foreground: 0 0% 25%;
-  accent-color: #000080;
+  accent-color: #121266;
 }
 
 .hpp95-dialog {
@@ -131,7 +131,7 @@
     radial-gradient(circle at 35% 30%, #e8fff4, var(--hpp-crt) 42%, #0a3a28 78%);
   box-shadow:
     0 0 0 1px #1a3a2a,
-    0 0 6px rgba(125, 255, 196, 0.65),
+    0 0 6px rgba(116, 198, 149, 0.65),
     inset 0 1px 1px rgba(255, 255, 255, 0.45);
 }
 
@@ -166,7 +166,7 @@
   height: 14px;
   flex-shrink: 0;
   color: var(--hpp-crt);
-  filter: drop-shadow(0 0 2px rgba(125, 255, 196, 0.55));
+  filter: drop-shadow(0 0 2px rgba(116, 198, 149, 0.55));
 }
 
 .hpp95 .hpp-caption [data-slot="dialog-description"],
@@ -402,9 +402,9 @@
 .hpp95-dialog .hpp-body select:focus,
 .hpp95 .hpp-body .native-select:focus,
 .hpp95-dialog .hpp-body .native-select:focus {
-  outline: 1px dotted #000080;
+  outline: 1px dotted #121266;
   outline-offset: 1px;
-  box-shadow: var(--hpp-field), 0 0 0 2px #000080;
+  box-shadow: var(--hpp-field), 0 0 0 2px #121266;
 }
 
 .hpp95 .hpp-body code,
@@ -444,7 +444,7 @@
 .hpp95 .hpp-body .hpp-mic-well svg,
 .hpp95-dialog .hpp-body .hpp-mic-well svg {
   color: var(--hpp-crt) !important;
-  filter: drop-shadow(0 0 2px rgba(125, 255, 196, 0.45));
+  filter: drop-shadow(0 0 2px rgba(116, 198, 149, 0.45));
 }
 
 /* Affirmations progress pips */
@@ -459,7 +459,7 @@
 .hpp95-dialog .hpp-body .hpp-aff-dot-done,
 .hpp95-dialog .hpp-body .hpp-aff-dot-now {
   background: var(--hpp-crt);
-  box-shadow: 0 0 4px rgba(125, 255, 196, 0.55);
+  box-shadow: 0 0 4px rgba(116, 198, 149, 0.55);
 }
 
 /* Warning / amber note → recessed mill chip (still readable) */
@@ -559,8 +559,8 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #7dffc4;
-  box-shadow: 0 0 3px #7dffc4;
+  background: #74c695;
+  box-shadow: 0 0 3px #74c695;
 }
 
 .qa-wrote-text {

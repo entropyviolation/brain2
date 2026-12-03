@@ -46,13 +46,13 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #f4fff8 0 18%, var(--hab-crt-green, #7dffc4) 38%, #0b4a32 100%);
+  background: radial-gradient(circle at 35% 30%, #f4fff8 0 18%, var(--hab-crt-green, #74c695) 38%, #0b4a32 100%);
   box-shadow:
     0 0 0 1px #142016,
     0 0 0 2px #9aa09c,
     inset 0 1px 1px rgba(255, 255, 255, 0.55),
     inset 0 -1px 1px rgba(0, 0, 0, 0.45),
-    0 0 5px var(--hab-crt-green, #7dffc4);
+    0 0 5px var(--hab-crt-green, #74c695);
 }
 
 .b2-search-query {
@@ -83,7 +83,7 @@
 
 .b2-search .b2-search-field:focus,
 .b2-search .b2-search-field:focus-visible {
-  outline: 2px solid #000080;
+  outline: 2px solid #121266;
   outline-offset: -2px;
   box-shadow: var(--w95-field);
 }
@@ -164,7 +164,7 @@
   overscroll-behavior: contain;
   border-radius: var(--r-2, 2px);
   background:
-    radial-gradient(ellipse at 18% 0%, rgba(125, 255, 196, 0.05), transparent 42%),
+    radial-gradient(ellipse at 18% 0%, rgba(116, 198, 149, 0.05), transparent 42%),
     #f3f4f5;
   box-shadow: var(--w95-field);
 }
@@ -245,22 +245,22 @@
 .b2-search-row.is-active {
   background: var(--fascia-crt-glass);
   box-shadow: var(--fascia-crt-ring);
-  color: var(--hab-crt-green, #7dffc4);
+  color: var(--hab-crt-green, #74c695);
 }
 
 .b2-search-row.is-active .b2-search-lamp {
-  background: radial-gradient(circle at 35% 30%, #f4fff8 0 18%, var(--hab-crt-green, #7dffc4) 42%, #0b4a32 100%);
+  background: radial-gradient(circle at 35% 30%, #f4fff8 0 18%, var(--hab-crt-green, #74c695) 42%, #0b4a32 100%);
   box-shadow:
     0 0 0 1px #142016,
     0 0 0 2px #9aa09c,
-    0 0 5px var(--hab-crt-green, #7dffc4);
+    0 0 5px var(--hab-crt-green, #74c695);
 }
 
 .b2-search-row.is-active .b2-search-kind,
 .b2-search-row.is-active .b2-search-title,
 .b2-search-row.is-active .b2-search-meta {
-  color: var(--hab-crt-green, #7dffc4);
-  text-shadow: var(--hab-crt-glow, 0 0 3px #7dffc4);
+  color: var(--hab-crt-green, #74c695);
+  text-shadow: var(--hab-crt-glow, 0 0 3px #74c695);
 }
 
 .b2-search-empty {

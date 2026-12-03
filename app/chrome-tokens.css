@@ -25,8 +25,8 @@
    * Phosphor and scope glass. One green. `--crt-phosphor-rgb` is for alpha:
    * `rgba(var(--crt-phosphor-rgb), 0.16)`.
    */
-  --crt-phosphor: #7dffc4;
-  --crt-phosphor-rgb: 125, 255, 196;
+  --crt-phosphor: #74c695;
+  --crt-phosphor-rgb: 116, 198, 149;
   --crt-glow: 0 0 3px var(--crt-phosphor);
   --crt-scope: #070c0a;
   --crt-bloom: radial-gradient(ellipse at 18% 0%, rgba(var(--crt-phosphor-rgb), 0.16), transparent 48%);
@@ -193,8 +193,8 @@
   --w95-highlight: var(--chrome-hi);
   --w95-shadow: var(--chrome-lo);
   --w95-frame: var(--chrome-frame);
-  --w95-blue: #000080;
-  --w95-blue-light: #1084d0;
+  --w95-blue: #121266;
+  --w95-blue-light: #598cb2;
   --w95-desktop: var(--pcb-desk, #008080);
   --w95-raised: inset -1px -1px var(--w95-frame), inset 1px 1px var(--w95-highlight),
     inset -2px -2px var(--w95-shadow), inset 2px 2px var(--w95-face);

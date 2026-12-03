@@ -46,7 +46,7 @@ describe("PersonDetail", () => {
     expect(screen.getByText("2 days until next birthday.")).toBeInTheDocument()
     const cake = document.querySelector(".person-birthday .person-cake")
     expect(cake?.tagName.toLowerCase()).toBe("svg")
-    expect(cake?.innerHTML).toContain("#7dffc4")
+    expect(cake?.innerHTML).toContain("#74c695")
     expect(document.querySelector(".person-birthday img")).toBeNull()
 
     fireEvent.change(screen.getByLabelText("Birthday"), { target: { value: "1990-10-10" } })

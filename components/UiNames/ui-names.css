@@ -11,17 +11,17 @@
  * [role="tablist"]) so App tabs and other named tab strips still outline.
  */
 html[data-ui-mode="names"] [data-ui-name] {
-  outline: 1px dashed color-mix(in srgb, var(--w95-blue, #000080) 50%, var(--chrome-hi, #ffffff)) !important;
+  outline: 1px dashed color-mix(in srgb, var(--w95-blue, #121266) 50%, var(--chrome-hi, #ffffff)) !important;
   outline-offset: 2px;
 }
 
 html[data-ui-mode="names"] [data-ui-name] [data-ui-name] {
-  outline: 1px dotted color-mix(in srgb, var(--w95-blue, #000080) 32%, var(--chrome-lo, #808080)) !important;
+  outline: 1px dotted color-mix(in srgb, var(--w95-blue, #121266) 32%, var(--chrome-lo, #808080)) !important;
   outline-offset: 1px;
 }
 
 html[data-ui-mode="names"] [data-ui-name][data-ui-current] {
-  outline: 2px solid var(--w95-blue, #000080) !important;
+  outline: 2px solid var(--w95-blue, #121266) !important;
   outline-offset: 2px;
 }
 
@@ -40,7 +40,7 @@ html[data-ui-mode="names"] [data-ui-name][data-ui-current] {
 .ui-name-outline {
   position: fixed;
   box-sizing: border-box;
-  border: 2px solid var(--w95-blue, #000080);
+  border: 2px solid var(--w95-blue, #121266);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--chrome-hi, #ffffff) 55%, transparent);
 }
 
@@ -61,7 +61,7 @@ html[data-ui-mode="names"] [data-ui-name][data-ui-current] {
 }
 
 .ui-nameplate-name {
-  background: var(--w95-blue, #000080);
+  background: var(--w95-blue, #121266);
   color: #fff;
   font-weight: 700;
   letter-spacing: 0.02em;

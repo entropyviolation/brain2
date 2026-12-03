@@ -98,7 +98,7 @@ export function createSanctuaryKit() {
       g.fillStyle = "rgba(190,205,225,.35)"; [20, 42].forEach((q) => g.fillRect(x * 64 + q, y * 64 + 2, 1, 60)) } }, { rep: [2, 1] })
   const ventT = () => ctex("vt", 128, 32, (g, w, h) => { g.fillStyle = "#08090b"; g.fillRect(0, 0, w, h); g.fillStyle = "#3b4047"; for (let y = 3; y < h; y += 6) g.fillRect(0, y, w, 2) })
   const stripeT = () => ctex("st", 512, 32, (g, w) => { ["#b5603f", "#d6a35a", "#8fa07c"].forEach((c, i) => { g.fillStyle = c; g.fillRect(0, 2 + i * 10, w, i === 0 ? 8 : 5) }) })
-  const dashT = () => ctex("da", 128, 32, (g, w, h) => { g.fillStyle = "#050807"; g.fillRect(0, 0, w, h); g.fillStyle = "#7dffc4"
+  const dashT = () => ctex("da", 128, 32, (g, w, h) => { g.fillStyle = "#050807"; g.fillRect(0, 0, w, h); g.fillStyle = "#74c695"
     g.font = "700 16px monospace"; g.fillText("88", 8, 22); for (let i = 0; i < 14; i++) g.fillRect(44 + i * 5, 24 - i, 3, i + 2); g.fillText("42", 104, 22) })
 
   const seam = std(0x040509, { roughness: 0.8 })

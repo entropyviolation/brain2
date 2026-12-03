@@ -32,11 +32,11 @@ body.win95-app .home95 .home-overview {
   --face-glass-2: #0b1714;
   --face-bezel: #1f2327;
   --face-bezel-hi: #3a4046;
-  --face-phosphor: var(--hab-crt-green, #7dffc4);
-  --face-glow: 0 0 1px rgba(214, 255, 236, 0.9), 0 0 6px rgba(125, 255, 196, 0.55),
-    0 0 14px rgba(125, 255, 196, 0.22);
-  --face-grid: rgba(125, 255, 196, 0.07);
-  --face-grid-major: rgba(125, 255, 196, 0.13);
+  --face-phosphor: var(--hab-crt-green, #74c695);
+  --face-glow: 0 0 1px rgba(214, 255, 236, 0.9), 0 0 6px rgba(116, 198, 149, 0.55),
+    0 0 14px rgba(116, 198, 149, 0.22);
+  --face-grid: rgba(116, 198, 149, 0.07);
+  --face-grid-major: rgba(116, 198, 149, 0.13);
   --face-rule: rgba(36, 76, 160, 0.06);
   --face-tile-h: 164px;
 
@@ -75,9 +75,9 @@ body.win95-app .home95 .home-overview {
 body.win95-app .home95 .home-tile.is-review { --home-caption-pip: #ff6a4d; }
 body.win95-app .home95 .home-tile.is-points { --home-caption-pip: #a678ff; }
 body.win95-app .home95 .home-tile.is-award { --home-caption-pip: #6f8dff; }
-body.win95-app .home95 .home-tile.is-progress { --home-caption-pip: #7dffc4; }
+body.win95-app .home95 .home-tile.is-progress { --home-caption-pip: #74c695; }
 body.win95-app .home95 .home-tile.is-weather { --home-caption-pip: #7ec8ff; }
-body.win95-app .home95 .home-tile.is-pet { --home-caption-pip: #7dffc4; }
+body.win95-app .home95 .home-tile.is-pet { --home-caption-pip: #74c695; }
 body.win95-app .home95 .home-tile.is-daylamp { --home-caption-pip: #ffa3c0; }
 body.win95-app .home95 .home-tile.is-daysuntil { --home-caption-pip: #d7cdff; }
 body.win95-app .home95 .home-tile.is-solar { --home-caption-pip: #ff8a66; }
@@ -212,17 +212,17 @@ body.win95-app .home95 .home-overview .home-tile .hab-score-caption::before {
     linear-gradient(90deg, rgba(255, 255, 255, 0.55) 0 1px, transparent 1px),
     linear-gradient(
       180deg,
-      color-mix(in srgb, var(--home-caption-pip, #7dffc4) 40%, #fff) 0%,
-      var(--home-caption-pip, #7dffc4) 30%,
-      color-mix(in srgb, var(--home-caption-pip, #7dffc4) 70%, #fff) 50%,
-      var(--home-caption-pip, #7dffc4) 70%,
-      color-mix(in srgb, var(--home-caption-pip, #7dffc4) 55%, #000) 100%
+      color-mix(in srgb, var(--home-caption-pip, #74c695) 40%, #fff) 0%,
+      var(--home-caption-pip, #74c695) 30%,
+      color-mix(in srgb, var(--home-caption-pip, #74c695) 70%, #fff) 50%,
+      var(--home-caption-pip, #74c695) 70%,
+      color-mix(in srgb, var(--home-caption-pip, #74c695) 55%, #000) 100%
     );
   box-shadow:
     0 0 0 1px rgba(20, 24, 28, 0.55),
     0 0 0 2px rgba(255, 255, 255, 0.45),
-    0 0 5px var(--home-caption-pip, #7dffc4),
-    0 0 11px color-mix(in srgb, var(--home-caption-pip, #7dffc4) 55%, transparent);
+    0 0 5px var(--home-caption-pip, #74c695),
+    0 0 11px color-mix(in srgb, var(--home-caption-pip, #74c695) 55%, transparent);
   transition: box-shadow 160ms ease;
 }
 
@@ -230,8 +230,8 @@ body.win95-app .home95 .home-overview .home-tile:hover .hab-score-caption::befor
   box-shadow:
     0 0 0 1px rgba(20, 24, 28, 0.55),
     0 0 0 2px rgba(255, 255, 255, 0.5),
-    0 0 7px var(--home-caption-pip, #7dffc4),
-    0 0 16px color-mix(in srgb, var(--home-caption-pip, #7dffc4) 70%, transparent);
+    0 0 7px var(--home-caption-pip, #74c695),
+    0 0 16px color-mix(in srgb, var(--home-caption-pip, #74c695) 70%, transparent);
 }
 
 /* Hide key sits level with the engraved name. */
@@ -256,7 +256,7 @@ body.win95-app .hab95 .home95 .home-overview .home-tile .hab-score-readout {
     /* edge vignette */
     radial-gradient(ellipse 85% 80% at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.55) 100%),
     /* phosphor bloom behind the trace */
-    radial-gradient(ellipse 70% 60% at 50% 58%, rgba(125, 255, 196, 0.1), transparent 70%),
+    radial-gradient(ellipse 70% 60% at 50% 58%, rgba(116, 198, 149, 0.1), transparent 70%),
     /* graticule: center cross, then a 10px minor grid */
     linear-gradient(90deg, transparent calc(50% - 0.5px), var(--face-grid-major) calc(50% - 0.5px), var(--face-grid-major) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
     linear-gradient(180deg, transparent calc(50% - 0.5px), var(--face-grid-major) calc(50% - 0.5px), var(--face-grid-major) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
@@ -269,7 +269,7 @@ body.win95-app .hab95 .home95 .home-overview .home-tile .hab-score-readout {
     0 -1px 0 rgba(0, 0, 0, 0.18),
     inset 0 0 0 1px rgba(255, 255, 255, 0.05),
     inset 0 8px 14px -6px rgba(0, 0, 0, 0.75),
-    inset 0 -4px 10px -6px rgba(125, 255, 196, 0.12);
+    inset 0 -4px 10px -6px rgba(116, 198, 149, 0.12);
 }
 
 /* A readout drawn inside a screen is the trace, not a second screen. */
@@ -301,7 +301,7 @@ body.win95-app .home95 .home-overview .home-crt.is-stack {
 
 body.win95-app .home95 .home-overview .home-crt.is-stack .hab-meter-name,
 body.win95-app .home95 .home-overview .home-crt.is-stack .hab-meter-stat {
-  text-shadow: 0 0 1px rgba(214, 255, 236, 0.8), 0 0 5px rgba(125, 255, 196, 0.4);
+  text-shadow: 0 0 1px rgba(214, 255, 236, 0.8), 0 0 5px rgba(116, 198, 149, 0.4);
 }
 
 body.win95-app .home95 .home-overview .home-crt.is-stack .hab-meter-stat {
@@ -312,16 +312,16 @@ body.win95-app .home95 .home-overview .home-widget-meter,
 body.win95-app .home95 .home-overview .hab-well-fill[role="progressbar"] {
   height: 5px;
   border-radius: 3px;
-  background: rgba(125, 255, 196, 0.08);
+  background: rgba(116, 198, 149, 0.08);
   box-shadow:
-    inset 0 0 0 1px rgba(125, 255, 196, 0.18),
+    inset 0 0 0 1px rgba(116, 198, 149, 0.18),
     inset 0 1px 2px rgba(0, 0, 0, 0.6);
 }
 
 body.win95-app .home95 .home-overview .home-widget-meter > span,
 body.win95-app .home95 .home-overview .hab-well-fill[role="progressbar"] > * {
   border-radius: 3px;
-  box-shadow: 0 0 6px rgba(125, 255, 196, 0.45);
+  box-shadow: 0 0 6px rgba(116, 198, 149, 0.45);
 }
 
 /* ---- Foot: etched caption under a double rule ---------------------------- */
@@ -603,7 +603,7 @@ body.win95-app .home95 .home-overview .home-tile[data-widget="moon"] {
 /* ---- Points ticker ------------------------------------------------------- */
 
 body.win95-app .home95 .home-overview .home-tile.is-ticker {
-  --ticker-up: var(--hab-crt-green, #7dffc4);
+  --ticker-up: var(--hab-crt-green, #74c695);
   --ticker-down: #ff7a6a;
   --ticker-ink: var(--ticker-up);
 }
@@ -636,7 +636,7 @@ body.win95-app .home95 .home-overview .home-ticker-symbol {
   font-weight: 700;
   letter-spacing: 0.14em;
   color: color-mix(in srgb, var(--face-phosphor) 70%, #fff);
-  text-shadow: 0 0 4px rgba(125, 255, 196, 0.35);
+  text-shadow: 0 0 4px rgba(116, 198, 149, 0.35);
   white-space: nowrap;
 }
 
@@ -784,7 +784,7 @@ body.win95-app .home95 .home-overview .home-ticker-keys button.home-ticker-key[t
 
 body.win95-app .home95 .home-overview .home-ticker-keys button.home-ticker-key[type="button"][aria-pressed="true"] {
   color: var(--face-phosphor);
-  text-shadow: 0 0 4px rgba(125, 255, 196, 0.6);
+  text-shadow: 0 0 4px rgba(116, 198, 149, 0.6);
   background: linear-gradient(180deg, var(--face-glass-2), var(--face-glass));
   box-shadow: 0 0 0 1px var(--face-bezel), inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
@@ -809,7 +809,7 @@ body.win95-app .home95 .home-overview .home-progress-col {
 
 /* Hairline divider between columns, like a ruled ledger. */
 body.win95-app .home95 .home-overview .home-progress-col + .home-progress-col {
-  box-shadow: inset 1px 0 0 rgba(125, 255, 196, 0.16);
+  box-shadow: inset 1px 0 0 rgba(116, 198, 149, 0.16);
 }
 
 body.win95-app .home95 .home-overview .home-progress-col-label {
@@ -822,7 +822,7 @@ body.win95-app .home95 .home-overview .home-progress-col-label {
   overflow: hidden;
   text-overflow: ellipsis;
   color: color-mix(in srgb, var(--face-phosphor) 65%, #fff);
-  text-shadow: 0 0 4px rgba(125, 255, 196, 0.35);
+  text-shadow: 0 0 4px rgba(116, 198, 149, 0.35);
 }
 
 body.win95-app .home95 .home-overview .home-progress-col .hab-meter {
@@ -848,8 +848,8 @@ body.win95-app .home95 .home-overview .home-progress-bar {
   height: 4px;
   border-radius: 2px;
   overflow: hidden;
-  background: rgba(125, 255, 196, 0.08);
-  box-shadow: inset 0 0 0 1px rgba(125, 255, 196, 0.16);
+  background: rgba(116, 198, 149, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(116, 198, 149, 0.16);
 }
 
 body.win95-app .home95 .home-overview .home-progress-bar > span {
@@ -857,5 +857,5 @@ body.win95-app .home95 .home-overview .home-progress-bar > span {
   height: 100%;
   border-radius: 2px;
   background: linear-gradient(90deg, var(--home-grad-led), var(--home-grad-grade), var(--home-grad-output));
-  box-shadow: 0 0 6px rgba(125, 255, 196, 0.45);
+  box-shadow: 0 0 6px rgba(116, 198, 149, 0.45);
 }

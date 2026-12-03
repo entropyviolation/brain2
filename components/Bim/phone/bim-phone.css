@@ -118,8 +118,8 @@
   margin-right: 6px;
   vertical-align: 1px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #f4fff8, #7dffc4 55%, #0b4a32);
-  box-shadow: 0 0 5px #7dffc4;
+  background: radial-gradient(circle at 35% 35%, #f4fff8, #74c695 55%, #0b4a32);
+  box-shadow: 0 0 5px #74c695;
 }
 
 .bim-phone-cursor {

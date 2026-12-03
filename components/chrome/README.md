@@ -21,7 +21,7 @@ locals instead of re-typing gradients.
 
 Already done across 70+ stylesheets (2026-11-21), value for value:
 
-- `#7dffc4` → `var(--crt-phosphor)`; `rgba(125, 255, 196, a)` → `rgba(var(--crt-phosphor-rgb), a)`.
+- `#74c695` → `var(--crt-phosphor)`; `rgba(116, 198, 149, a)` → `rgba(var(--crt-phosphor-rgb), a)`.
 - `#070c0a` → `var(--crt-scope)`; `#2a2c2e` → `var(--plate-ink)`.
 - The 1px mill hairlines → `var(--mill-lines-16|18|20|28)`; the key's specular lip → `var(--key-gloss)`; the phosphor bloom → `var(--crt-bloom)`.
 - A whole `box-shadow` / `background` / `text-shadow` that equalled a recipe → `var(--fascia-key-ring)`, `var(--fascia-crt-ring)`, `var(--fascia-crt-glass)`, `var(--crt-glow)`, and so on.

@@ -16,8 +16,8 @@
   --mod-hi: var(--chrome-hi, #ffffff);
   --mod-lo: var(--chrome-lo, #808080);
   --mod-frame: var(--chrome-frame, #0a0a0a);
-  --mod-blue: #000080;
-  --mod-blue-light: #1084d0;
+  --mod-blue: #121266;
+  --mod-blue-light: #598cb2;
   --mod-ink: #000000;
   --mod-muted: var(--chrome-ink-soft);
   --mod-scope: #0b1a12;

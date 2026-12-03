@@ -231,7 +231,7 @@ export function GanttView({
                     y={barY}
                     width={barW}
                     height={barH}
-                    fill={critical ? "#b00000" : "#000080"}
+                    fill={critical ? "#b00000" : "#121266"}
                     stroke={critical ? "#3a0000" : "none"}
                     strokeWidth={critical ? 1.5 : 0}
                   />

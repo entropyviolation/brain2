@@ -13,7 +13,7 @@
 .rl-composer,
 .rl-ledger,
 .rl-empty {
-  --rl-friend: #7dffc4;
+  --rl-friend: #74c695;
   --rl-family: #ffb3c7;
   --rl-romance: #ff7ab8;
   --rl-work: #8ab4ff;
@@ -23,7 +23,7 @@
   --rl-evidence: #c8ccd2;
   --rl-other: #c8ccd2;
   --rl-glass: #050807;
-  --rl-grid: rgba(125, 255, 196, 0.12);
+  --rl-grid: rgba(116, 198, 149, 0.12);
 }
 
 .rl-hue-friend { color: var(--rl-friend); stroke: var(--rl-friend); }
@@ -70,7 +70,7 @@
 .rl-graticule circle,
 .rl-graticule line {
   fill: none;
-  stroke: rgba(125, 255, 196, 0.16);
+  stroke: rgba(116, 198, 149, 0.16);
   stroke-width: 1;
   stroke-dasharray: 2 4;
 }
@@ -163,7 +163,7 @@
   bottom: 10px;
   margin: 0;
   text-align: center;
-  color: rgba(125, 255, 196, 0.6);
+  color: rgba(116, 198, 149, 0.6);
   font: 11px/1 ui-monospace, "SFMono-Regular", Menlo, monospace;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -211,8 +211,8 @@
 }
 
 .rl-switch[data-on="true"] .rl-lamp {
-  background: radial-gradient(circle at 35% 30%, #e8fff4, #7dffc4 42%, #0a3a28 78%);
-  box-shadow: 0 0 0 1px #1a3a2a, 0 0 5px rgba(125, 255, 196, 0.6);
+  background: radial-gradient(circle at 35% 30%, #e8fff4, #74c695 42%, #0a3a28 78%);
+  box-shadow: 0 0 0 1px #1a3a2a, 0 0 5px rgba(116, 198, 149, 0.6);
 }
 
 .rl-field {
@@ -325,7 +325,7 @@
 }
 
 .rl-menu-row[data-active="true"] {
-  background: #000080;
+  background: #121266;
   color: #fff;
 }
 
@@ -449,7 +449,7 @@
 }
 
 .rl-ledger-row[data-selected="true"] {
-  outline: 1px dotted #000080;
+  outline: 1px dotted #121266;
   outline-offset: -2px;
 }
 

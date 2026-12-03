@@ -242,7 +242,7 @@ describe("EnhancedTaskDetail", () => {
       {
         id: "list-habits-standing",
         name: "Habits",
-        color: "#000080",
+        color: "#121266",
         createdAt: new Date(),
         description: "",
       },

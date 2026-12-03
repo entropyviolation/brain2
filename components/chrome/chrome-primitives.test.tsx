@@ -54,7 +54,7 @@ describe("chrome primitives", () => {
 
   it("paints only from the shared tokens, never the raw phosphor or scope", () => {
     const css = readFileSync(join(process.cwd(), "components/chrome/chrome-primitives.css"), "utf8")
-    expect(css).not.toMatch(/#7dffc4|#070c0a|#2a2c2e|125,\s*255,\s*196/i)
+    expect(css).not.toMatch(/#74c695|#070c0a|#2a2c2e|125,\s*255,\s*196/i)
   })
 })
 

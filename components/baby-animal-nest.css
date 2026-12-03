@@ -98,8 +98,8 @@
   border-radius: var(--r-1, 1px);
   opacity: 0;
   box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, #7dffc4 0%, transparent),
-    inset 0 0 0 color-mix(in srgb, #7dffc4 0%, transparent);
+    inset 0 0 0 1px color-mix(in srgb, #74c695 0%, transparent),
+    inset 0 0 0 color-mix(in srgb, #74c695 0%, transparent);
   animation: baby-nest-crt-edge 560ms ease-out forwards;
 }
 
@@ -113,8 +113,8 @@
   border-radius: var(--r-1, 1px);
   background: radial-gradient(
     ellipse 70% 65% at 48% 42%,
-    color-mix(in srgb, #7dffc4 42%, transparent) 0%,
-    color-mix(in srgb, #7dffc4 12%, transparent) 42%,
+    color-mix(in srgb, #74c695 42%, transparent) 0%,
+    color-mix(in srgb, #74c695 12%, transparent) 42%,
     transparent 72%
   );
   opacity: 0;
@@ -136,14 +136,14 @@
   14% {
     opacity: 1;
     box-shadow:
-      inset 0 0 0 1.5px color-mix(in srgb, #7dffc4 88%, #fff),
-      inset 0 0 9px color-mix(in srgb, #7dffc4 50%, transparent);
+      inset 0 0 0 1.5px color-mix(in srgb, #74c695 88%, #fff),
+      inset 0 0 9px color-mix(in srgb, #74c695 50%, transparent);
   }
   38% {
     opacity: 1;
     box-shadow:
-      inset 0 0 0 1px color-mix(in srgb, #7dffc4 62%, #fff),
-      inset 0 0 12px color-mix(in srgb, #7dffc4 28%, transparent);
+      inset 0 0 0 1px color-mix(in srgb, #74c695 62%, #fff),
+      inset 0 0 12px color-mix(in srgb, #74c695 28%, transparent);
   }
   100% {
     opacity: 0;
@@ -359,7 +359,7 @@ body.win95-app .baby-friend-dialog:has(.friend-instrument) > button.keycap-close
 .baby-friend-request-input:focus-visible,
 .baby-friend-name:focus,
 .baby-friend-name:focus-visible {
-  outline: 2px solid #000080;
+  outline: 2px solid #121266;
   outline-offset: -2px;
 }
 
@@ -418,7 +418,7 @@ body.win95-app .baby-friend-dialog:has(.friend-instrument) > button.keycap-close
 }
 
 .baby-friend-card.is-on .baby-friend-wear {
-  box-shadow: var(--w95-sunken), 0 0 0 2px #000080;
+  box-shadow: var(--w95-sunken), 0 0 0 2px #121266;
 }
 
 .baby-friend-wear {
@@ -629,7 +629,7 @@ body.win95-app .baby-friend-dialog:has(.friend-instrument) > button.keycap-close
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #000080;
+  color: #121266;
 }
 
 .baby-friend-mission.fm98-dialog h2.baby-friend-mission-title {
@@ -660,7 +660,7 @@ body.win95-app .baby-friend-dialog:has(.friend-instrument) > button.keycap-close
   border: 0;
   text-align: left;
   font: inherit;
-  color: #000080;
+  color: #121266;
   background: #fff;
   box-shadow: var(--w95-sunken);
   cursor: pointer;
@@ -668,7 +668,7 @@ body.win95-app .baby-friend-dialog:has(.friend-instrument) > button.keycap-close
 
 .baby-friend-mission-task:hover,
 .baby-friend-mission-task:focus-visible {
-  background: #000080;
+  background: #121266;
   color: #fff;
 }
 
@@ -713,7 +713,7 @@ body.win95-app .baby-friend-dialog:has(.friend-instrument) > button.keycap-close
 
 .baby-friend-mission-pay {
   flex: none;
-  color: #000080;
+  color: #121266;
 }
 
 .baby-friend-mission-actions.is-stack {
@@ -792,7 +792,7 @@ body.win95-app .baby-friend-dialog:has(.friend-instrument) > button.keycap-close
 .baby-friend-cheer-ok {
   margin-left: auto;
   border: 0;
-  background: #000080;
+  background: #121266;
   color: #fff;
   padding: 6px 16px;
   font-weight: 700;

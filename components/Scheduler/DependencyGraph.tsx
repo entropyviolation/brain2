@@ -132,7 +132,7 @@ export function DependencyGraph({
                   width={NODE_W}
                   height={NODE_H}
                   fill={critical ? "#f3e6e6" : "#e8e8f0"}
-                  stroke={selected ? "#000" : critical ? "#800000" : "#000080"}
+                  stroke={selected ? "#000" : critical ? "#800000" : "#121266"}
                   strokeWidth={selected ? 2 : 1}
                 />
                 <image href={iconFor(task.id, task.icon)} x={6} y={16} width={16} height={16} />

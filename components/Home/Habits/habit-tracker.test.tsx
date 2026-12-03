@@ -386,7 +386,7 @@ describe("WeeklyTaskTracker", () => {
       expect(style.alignItems).toBe("center")
       expect(style.height).toBe("26px")
       expect(style.minHeight).toBe("26px")
-      expect(style.color === "var(--hab-crt-green)" || style.color === "rgb(125, 255, 196)").toBe(true)
+      expect(style.color === "var(--hab-crt-green)" || style.color === "rgb(116, 198, 149)").toBe(true)
     }
     expect(getComputedStyle(wells[0]).height).toBe(getComputedStyle(wells[1]).height)
   })

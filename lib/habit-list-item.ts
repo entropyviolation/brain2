@@ -37,7 +37,7 @@ function standingList(): List {
   const created: List = {
     id: HABIT_STANDING_LIST_ID,
     name: "Habits",
-    color: "#000080",
+    color: "#121266",
     createdAt: new Date(),
     description: "One item for each habit, so the habit can hold notes, links, and the rest of item detail.",
   }

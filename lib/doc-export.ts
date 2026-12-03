@@ -49,7 +49,7 @@ export function buildPrintableDocumentHtml(opts: {
     p { margin: 0 0 0.65em; }
     ul, ol { margin: 0 0 0.75em; padding-left: 1.85em; }
     img { max-width: 100%; height: auto; }
-    a { color: #000080; }
+    a { color: #121266; }
     blockquote { margin: 0 0 0.65em; padding: 4px 12px; border-left: 3px solid #808080; }
   </style>
 </head>

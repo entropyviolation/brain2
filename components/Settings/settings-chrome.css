@@ -3,7 +3,7 @@
  *
  * Brushed silver bays, engraved uppercase nameplates, raised metal keys.
  * CRT black glass only for the dialog title and hero counts (pairing code).
- * Phosphor #7dffc4. Does not repaint LED #7d6bb8 / grade #508b51 / output #25366a.
+ * Phosphor #74c695. Does not repaint LED #7d6bb8 / grade #508b51 / output #25366a.
  * Looks only — same controls, fields, and click actions. docs/DESIGN_STYLE.md#milled-fascia.
  */
 
@@ -16,8 +16,8 @@
   --s-frame: var(--chrome-frame, #0a0a0a);
   --s-ink: #111111;
   --s-nameplate: #2a2c2e;
-  --s-crt: var(--hab-crt-green, #7dffc4);
-  --s-crt-glow: var(--hab-crt-glow, 0 0 3px #7dffc4);
+  --s-crt: var(--hab-crt-green, #74c695);
+  --s-crt-glow: var(--hab-crt-glow, 0 0 3px #74c695);
   --s-scope: #070c0a;
   --s-raised: inset -1px -1px var(--s-frame), inset 1px 1px var(--s-highlight),
     inset -2px -2px var(--s-shadow), inset 2px 2px var(--s-face);
@@ -42,7 +42,7 @@
     0 0 0 1px var(--chrome-ring-deep),
     0 1px 0 var(--chrome-lip);
   --s-crt-glass:
-    radial-gradient(ellipse at 18% 0%, rgba(125, 255, 196, 0.16), transparent 48%),
+    radial-gradient(ellipse at 18% 0%, rgba(116, 198, 149, 0.16), transparent 48%),
     #070c0a;
   --s-crt-ring:
     0 0 0 1px var(--chrome-pressed),
@@ -54,7 +54,7 @@
   font-size: 12px;
   -webkit-font-smoothing: none;
   --muted-foreground: 0 0% 25%;
-  accent-color: #000080;
+  accent-color: #121266;
 }
 
 .set95-dialog {
@@ -114,7 +114,7 @@
     radial-gradient(circle at 35% 30%, #e8fff4, var(--s-crt) 42%, #0a3a28 78%);
   box-shadow:
     0 0 0 1px #1a3a2a,
-    0 0 6px rgba(125, 255, 196, 0.65),
+    0 0 6px rgba(116, 198, 149, 0.65),
     inset 0 1px 1px rgba(255, 255, 255, 0.45);
 }
 
@@ -329,9 +329,9 @@
 .set95-dialog select:focus,
 .set95 .native-select:focus,
 .set95-dialog .native-select:focus {
-  outline: 1px dotted #000080;
+  outline: 1px dotted #121266;
   outline-offset: 1px;
-  box-shadow: var(--s-field), 0 0 0 2px #000080;
+  box-shadow: var(--s-field), 0 0 0 2px #121266;
 }
 
 /* Keep Window gray range / ghost tick readable on mill. */
@@ -689,7 +689,7 @@
 }
 
 .set95.set95-settings .set-rail button:focus-visible {
-  outline: 1px dotted #000080;
+  outline: 1px dotted #121266;
   outline-offset: -2px;
 }
 
@@ -715,7 +715,7 @@
     radial-gradient(circle at 35% 30%, #e8fff4, var(--s-crt) 46%, #0a3a28 78%);
   box-shadow:
     0 0 0 1px #1a3a2a,
-    0 0 5px rgba(125, 255, 196, 0.75);
+    0 0 5px rgba(116, 198, 149, 0.75);
 }
 
 .set95.set95-settings .set-rail button.set-rail-section {

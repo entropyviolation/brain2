@@ -8,7 +8,7 @@
  * still owns a dirty draft.
  *
  * The title blur was the unskinned CRT caption in `app/win95.css`: `text-shadow:
- * var(--hab-crt-glow)` is `0 0 3px #7dffc4`, and `--fascia-crt-ring` lays
+ * var(--hab-crt-glow)` is `0 0 3px #74c695`, and `--fascia-crt-ring` lays
  * `inset 0 10px 14px` of black over a one-line well. On this long phosphor
  * line that bloom is the letter. The face stays the CRT well; the glow is off.
  * Do not move these rules into tracking-chrome.css — they have to beat that
@@ -77,7 +77,7 @@
   box-shadow:
     0 0 0 1px var(--chrome-pressed),
     inset 0 1px 0 rgba(255, 255, 255, 0.22);
-  color: var(--hab-crt-green, #7dffc4) !important;
+  color: var(--hab-crt-green, #74c695) !important;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 1px;

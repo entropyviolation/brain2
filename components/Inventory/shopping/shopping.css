@@ -253,7 +253,7 @@
 
 .inv-shop-go {
   padding: 8px 16px;
-  box-shadow: inset 3px 0 0 #000080;
+  box-shadow: inset 3px 0 0 #121266;
 }
 
 .inv-shop-go:disabled {
@@ -266,7 +266,7 @@
 .inv-shop-open:focus-visible,
 .inv-shop-new input:focus-visible,
 .inv-shop-field input:focus-visible {
-  outline: 2px solid #000080;
+  outline: 2px solid #121266;
   outline-offset: 2px;
 }
 

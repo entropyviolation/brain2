@@ -358,8 +358,8 @@ body.win95-app .sweep button.todo-cap.is-primary[type="button"]:not([role="tab"]
   width: 6px;
   height: 6px;
   border-radius: 1px;
-  background: #7dffc4;
-  box-shadow: 0 0 0 1px #0e3d2c, 0 0 4px rgba(125, 255, 196, 0.7);
+  background: #74c695;
+  box-shadow: 0 0 0 1px #0e3d2c, 0 0 4px rgba(116, 198, 149, 0.7);
 }
 
 .sweep button.todo-cap:active:not(:disabled),

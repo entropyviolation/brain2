@@ -71,8 +71,8 @@
   --t-highlight: var(--chrome-hi, #ffffff);
   --t-shadow: var(--chrome-lo, #808080);
   --t-frame: var(--chrome-frame, #0a0a0a);
-  --t-blue: #000080;
-  --t-blue-light: #1084d0;
+  --t-blue: #121266;
+  --t-blue-light: #598cb2;
   --t-ink: #111111;
   --t-nameplate: #2a2c2e;
   --t-raised: inset -1px -1px var(--t-frame), inset 1px 1px var(--t-highlight),
@@ -83,9 +83,9 @@
     inset -2px -2px var(--t-face), inset 2px 2px var(--t-frame);
   --t-pour: #ffffff;
   --t-copper: var(--chrome-lo);
-  --t-phosphor: var(--hab-crt-green, #7dffc4);
-  --t-crt: var(--hab-crt-green, #7dffc4);
-  --t-crt-glow: var(--hab-crt-glow, 0 0 3px #7dffc4);
+  --t-phosphor: var(--hab-crt-green, #74c695);
+  --t-crt: var(--hab-crt-green, #74c695);
+  --t-crt-glow: var(--hab-crt-glow, 0 0 3px #74c695);
   --t-amber: #666666;
   --trk-gap: 3px;
   --trk-well-pad: 3px;
@@ -159,7 +159,7 @@
   padding: 2px 12px 2px 8px;
   border-radius: var(--r-2, 2px);
   background:
-    radial-gradient(ellipse at 18% 0%, rgba(125, 255, 196, 0.14), transparent 46%),
+    radial-gradient(ellipse at 18% 0%, rgba(116, 198, 149, 0.14), transparent 46%),
     #070c0a;
   box-shadow:
     0 0 0 1px var(--chrome-pressed),
@@ -1041,7 +1041,7 @@ body.win95-app .trk95 .trk-tool-key[aria-pressed="true"] {
 }
 
 .trk95 .trk-pen-now-option[data-active="true"] {
-  background: #000080;
+  background: #121266;
   color: #fff;
 }
 
@@ -1129,10 +1129,10 @@ body.win95-app .trk95 .trk-tool-key[aria-pressed="true"] {
 
 .trk-span-switch > button[aria-pressed="true"],
 .trk95 .trk-span-switch > button[aria-pressed="true"] {
-  color: var(--t-crt, var(--hab-crt-green, #7dffc4));
-  text-shadow: var(--t-crt-glow, var(--hab-crt-glow, 0 0 3px #7dffc4));
+  color: var(--t-crt, var(--hab-crt-green, #74c695));
+  text-shadow: var(--t-crt-glow, var(--hab-crt-glow, 0 0 3px #74c695));
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.2), transparent 55%),
+    radial-gradient(ellipse at 50% 0%, rgba(116, 198, 149, 0.2), transparent 55%),
     #070c0a;
   box-shadow:
     0 0 0 1px var(--chrome-pressed),
@@ -1595,7 +1595,7 @@ body.win95-app .trk95 .trk-tool-key[aria-pressed="true"] {
   text-transform: uppercase;
   text-shadow: var(--t-crt-glow);
   background:
-    radial-gradient(ellipse at 18% 0%, rgba(125, 255, 196, 0.14), transparent 46%),
+    radial-gradient(ellipse at 18% 0%, rgba(116, 198, 149, 0.14), transparent 46%),
     #070c0a;
   box-shadow:
     0 0 0 1px var(--chrome-pressed),
@@ -1877,7 +1877,7 @@ body.win95-app .task-card .tcs-pens .trk-chain-node .ipt-x {
 }
 
 .trk95 .trk-parent-create input:not([type="color"])::selection {
-  background: #000080;
+  background: #121266;
   color: #fff;
   -webkit-text-fill-color: #fff;
 }
@@ -2088,7 +2088,7 @@ body.win95-app .task-card .tcs-pens .trk-chain-node .ipt-x {
 }
 
 .trk95 .trk-find-hit:hover {
-  background: #000080;
+  background: #121266;
   color: #fff;
 }
 
@@ -2651,7 +2651,7 @@ body.win95-app .task-card .tcs-pens .trk-chain-node .ipt-x {
   z-index: 8;
   max-width: calc(100% - 76px);
   padding: 3px 8px;
-  color: #7dffc4;
+  color: #74c695;
   background: #101c16;
   box-shadow: var(--t-sunken);
   font-family: ui-monospace, "Cascadia Mono", "MS Sans Serif", monospace;
@@ -2690,7 +2690,7 @@ body.win95-app .task-card .tcs-pens .trk-chain-node .ipt-x {
 }
 
 .trk95 .trk-probe[data-empty="true"] {
-  color: color-mix(in srgb, #7dffc4 35%, #1a2a22);
+  color: color-mix(in srgb, #74c695 35%, #1a2a22);
 }
 
 .trk95 .trk-ribbon {
@@ -2738,7 +2738,7 @@ body.win95-app .task-card .tcs-pens .trk-chain-node .ipt-x {
 }
 
 .trk95 .trk-cell-knob:focus-visible {
-  outline: 1px solid #000080;
+  outline: 1px solid #121266;
   outline-offset: 2px;
 }
 
@@ -3220,7 +3220,7 @@ body.win95-app .task-card .tcs-pens .trk-chain-node .ipt-x {
 }
 
 .trk95 .trk-summary-preview[aria-pressed="true"] {
-  box-shadow: var(--t-sunken, inset 1px 1px var(--chrome-lo), inset -1px -1px #fff), inset 0 0 0 1px #000080;
+  box-shadow: var(--t-sunken, inset 1px 1px var(--chrome-lo), inset -1px -1px #fff), inset 0 0 0 1px #121266;
 }
 
 .trk95 .trk-summary-preview-text {
@@ -3641,7 +3641,7 @@ body.win95-app .task-card .tcs-pens .trk-chain-node .ipt-x {
 
 .trk95 .trk-day-strip[data-center="true"] .trk-day-gutter {
   font-weight: 700;
-  color: #000080;
+  color: #121266;
 }
 
 .trk95 .trk-infinite-sentinel {
@@ -3669,7 +3669,7 @@ body.win95-app .task-card .tcs-pens .trk-chain-node .ipt-x {
 .trk95 .trk-week-band {
   margin-top: 4px;
   padding-top: 2px;
-  border-top: 2px solid #000080;
+  border-top: 2px solid #121266;
 }
 
 .trk95 .trk-week-band-label {
@@ -3682,7 +3682,7 @@ body.win95-app .task-card .tcs-pens .trk-chain-node .ipt-x {
   font-size: 10px;
   font-weight: bold;
   text-align: left;
-  color: #000080;
+  color: #121266;
   background: var(--t-face);
   cursor: pointer;
 }
@@ -3996,7 +3996,7 @@ body.win95-app .task-card .tcs-pens .trk-chain-node .ipt-x {
   padding: 12px;
   border-radius: var(--r-3, 3px);
   background:
-    radial-gradient(ellipse at 18% 0%, rgba(125, 255, 196, 0.16), transparent 52%),
+    radial-gradient(ellipse at 18% 0%, rgba(116, 198, 149, 0.16), transparent 52%),
     #070c0a;
   box-shadow:
     0 0 0 1px var(--chrome-pressed),
@@ -4146,7 +4146,7 @@ body.win95-app .task-card .tcs-pens .trk-chain-node .ipt-x {
 }
 
 .trk95 .trk-logbook-location-menu button[data-active="true"] {
-  background: #000080;
+  background: #121266;
   color: #fff;
 }
 
@@ -4709,7 +4709,7 @@ body.win95-app .task-card .tcs-pens .trk-chain-node .ipt-x {
 }
 
 .trk95 .trk-cycle-find input:focus {
-  outline: 1px solid #000080;
+  outline: 1px solid #121266;
   outline-offset: 0;
 }
 
@@ -5803,7 +5803,7 @@ body.win95-app .trk95 .trk-ribbon-basis button[aria-pressed="true"] {
 
 .trk95 .trk-motion-paint {
   background: rgba(234, 255, 246, 0.85);
-  box-shadow: 0 0 8px rgba(125, 255, 196, 0.8);
+  box-shadow: 0 0 8px rgba(116, 198, 149, 0.8);
   mix-blend-mode: screen;
   animation: trk-motion-strike 300ms steps(8, end) forwards;
 }
@@ -5818,7 +5818,7 @@ body.win95-app .trk95 .trk-ribbon-basis button[aria-pressed="true"] {
 }
 
 .trk95 .trk-motion-erase {
-  background: radial-gradient(120% 120% at 50% 50%, rgba(234, 255, 246, 0.75), rgba(125, 255, 196, 0.35) 60%, transparent);
+  background: radial-gradient(120% 120% at 50% 50%, rgba(234, 255, 246, 0.75), rgba(116, 198, 149, 0.35) 60%, transparent);
   animation: trk-motion-decay 480ms ease-out forwards;
 }
 
@@ -5829,7 +5829,7 @@ body.win95-app .trk95 .trk-ribbon-basis button[aria-pressed="true"] {
 
 .trk95 .trk-motion-cut {
   background: #eafff6;
-  box-shadow: 0 0 6px #7dffc4, 0 0 14px #7dffc4;
+  box-shadow: 0 0 6px #74c695, 0 0 14px #74c695;
   transform-origin: left top;
   animation: trk-motion-cut 280ms linear forwards;
 }
@@ -5863,7 +5863,7 @@ body.win95-app .trk95 .trk-ribbon-basis button[aria-pressed="true"] {
   top: 0;
   height: 2px;
   background: #eafff6;
-  box-shadow: 0 0 8px #7dffc4, 0 0 18px #7dffc4;
+  box-shadow: 0 0 8px #74c695, 0 0 18px #74c695;
   animation: trk-motion-sweep-y 560ms linear forwards;
 }
 
@@ -6262,8 +6262,8 @@ body.win95-app .trk95 button.trk-logbook-heading-open[data-no95] {
   overflow-x: auto;
 }
 body.win95-app .trk95 .trk-money-tabs > button.trk-keycap[data-no95][aria-selected="true"] {
-  color: #7dffc4;
-  text-shadow: 0 0 3px #7dffc4;
+  color: #74c695;
+  text-shadow: 0 0 3px #74c695;
   background: #070c0a;
   background-image: none;
   transform: translateY(1px);
@@ -6627,7 +6627,7 @@ body.win95-app .b2-now .trk-now-obj-mode-pair button.todo-cap.trk-now-obj-mode.i
 
 .trk-now-obj-picker-list button:hover,
 .trk-now-obj-picker-list button[aria-selected="true"] {
-  background: #000080;
+  background: #121266;
   color: #fff;
 }
 
@@ -6685,8 +6685,8 @@ body.win95-app .trk95 button.trk-keycap[data-no95]:active:not(:disabled) {
 }
 
 body.win95-app .trk95 .daylog-week-switch > button.trk-keycap[data-no95][aria-pressed="true"] {
-  color: #7dffc4;
-  text-shadow: 0 0 3px #7dffc4;
+  color: #74c695;
+  text-shadow: 0 0 3px #74c695;
   background: #070c0a;
   background-image: none;
   transform: translateY(1px);

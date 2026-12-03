@@ -29,7 +29,7 @@ body.win95-app [role="dialog"].code-docs-dialog.ui-dialog-content {
   flex: 0 0 auto;
   min-height: 28px;
   padding: 4px 42px 4px 10px;
-  background: #000080;
+  background: #121266;
   color: #fff;
 }
 
@@ -176,7 +176,7 @@ body.win95-app .code-docs-list button {
 }
 
 .code-docs-row[aria-current="page"] {
-  background: #000080;
+  background: #121266;
   color: #fff;
 }
 

@@ -893,7 +893,7 @@ body.win95-app .habit-gem-socket:active,
   font-weight: 700;
   letter-spacing: 0.04em;
   padding: 0 4px;
-  background: #000080;
+  background: #121266;
   color: #fff;
 }
 
@@ -911,7 +911,7 @@ body.win95-app .habit-gem-socket:active,
   appearance: none;
   border: none;
   background: transparent;
-  color: #000080;
+  color: #121266;
   text-decoration: underline;
   font: inherit;
   font-size: 11px;
@@ -1309,7 +1309,7 @@ button.habit-heat-cell {
 
 .hab-priority .habit95-habit-option:hover,
 .hab-priority .habit95-habit-option[aria-selected="true"] {
-  background: #000080;
+  background: #121266;
   color: #fff;
 }
 

@@ -140,7 +140,7 @@ describe("HomeOverview", () => {
       const style = getComputedStyle(node)
       expect(style.textAlign).toBe("center")
       expect(style.justifyContent === "center" || style.display === "flex").toBeTruthy()
-      expect(style.color === "var(--hab-crt-green)" || style.color === "rgb(125, 255, 196)").toBe(true)
+      expect(style.color === "var(--hab-crt-green)" || style.color === "rgb(116, 198, 149)").toBe(true)
       expect(style.textShadow === "var(--hab-crt-glow)" || /0px 0px 3px/.test(style.textShadow)).toBe(true)
     }
     const overview = screen.getByTestId("home-overview")
@@ -158,7 +158,7 @@ describe("HomeOverview", () => {
     expect(container.querySelector(".hab-score-well.is-today")).toBeNull()
     const glass = points!.querySelector(".home-points-crt") as HTMLElement
     expect(glass).toBeTruthy()
-    expect(getComputedStyle(glass).color === "var(--hab-crt-green)" || getComputedStyle(glass).color === "rgb(125, 255, 196)").toBe(
+    expect(getComputedStyle(glass).color === "var(--hab-crt-green)" || getComputedStyle(glass).color === "rgb(116, 198, 149)").toBe(
       true,
     )
   })

@@ -2,12 +2,12 @@
  * components/Focus/focus-bar.css — Focus bar and the task pen picker
  *
  * Same family as the Just Start room: dark glass, one phosphor accent
- * (`#7dffc4`), quiet milled keys. The bar docks at the foot of the window and
+ * (`#74c695`), quiet milled keys. The bar docks at the foot of the window and
  * never covers more than one line.
  */
 
 .focus-bar {
-  --fb-crt: #7dffc4;
+  --fb-crt: #74c695;
   position: fixed;
   left: 50%;
   bottom: 12px;
@@ -38,7 +38,7 @@
   height: 8px;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #f4fff8 0 16%, var(--fb-crt) 42%, #0b4a32 100%);
-  box-shadow: 0 0 6px rgba(125, 255, 196, 0.7);
+  box-shadow: 0 0 6px rgba(116, 198, 149, 0.7);
 }
 
 .focus-bar-swatch {
@@ -87,7 +87,7 @@ button.focus-bar-path {
   color: var(--fb-crt);
   font-variant-numeric: tabular-nums;
   text-align: right;
-  text-shadow: 0 0 6px rgba(125, 255, 196, 0.5);
+  text-shadow: 0 0 6px rgba(116, 198, 149, 0.5);
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.8), 0 0 0 1px #1f3a2e;
 }
 
@@ -120,7 +120,7 @@ button.focus-bar-path {
 .focus-bar-key.is-primary {
   background: radial-gradient(ellipse at 40% 28%, #1a2a22 0%, #040a08 70%);
   color: var(--fb-crt);
-  box-shadow: 0 0 0 1px #1f3a2e, 0 0 8px rgba(125, 255, 196, 0.2);
+  box-shadow: 0 0 0 1px #1f3a2e, 0 0 8px rgba(116, 198, 149, 0.2);
 }
 
 .focus-bar-key:focus-visible {
@@ -200,7 +200,7 @@ body.win95-app .task-pen-picker input.task-pen-picker-search {
   border-radius: 2px;
   background: #040a08;
   color: #f2f4f5;
-  caret-color: #7dffc4;
+  caret-color: #74c695;
   font: inherit;
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.8), 0 0 0 1px #2a2f33;
 }
@@ -239,7 +239,7 @@ body.win95-app .task-pen-picker input.task-pen-picker-search {
 }
 
 .task-pen-picker-list button:focus-visible {
-  box-shadow: inset 0 0 0 1px #000080;
+  box-shadow: inset 0 0 0 1px #121266;
 }
 
 .task-pen-picker-swatch {
@@ -380,7 +380,7 @@ input.sitting-end-field {
   border-radius: 2px;
   background: #040a08;
   color: #f2f4f5;
-  caret-color: #7dffc4;
+  caret-color: #74c695;
   font: inherit;
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.8), 0 0 0 1px #2a2f33;
 }

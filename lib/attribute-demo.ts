@@ -84,7 +84,7 @@ export function demoSvg(label: string, hue: number): Blob {
 <defs><radialGradient id="g" cx="35%" cy="30%"><stop offset="0" stop-color="hsl(${hue},90%,88%)"/><stop offset="1" stop-color="hsl(${hue},70%,22%)"/></radialGradient></defs>
 <rect width="320" height="240" fill="#070c0a"/>
 <circle cx="160" cy="112" r="78" fill="url(#g)"/>
-<text x="160" y="222" fill="#7dffc4" font-family="monospace" font-size="16" text-anchor="middle">${label}</text>
+<text x="160" y="222" fill="#74c695" font-family="monospace" font-size="16" text-anchor="middle">${label}</text>
 </svg>`
   return new Blob([svg], { type: "image/svg+xml" })
 }
@@ -213,7 +213,7 @@ export function attributeDemoList(now: Date = new Date()): List {
   return {
     id: ATTRIBUTE_DEMO_LIST_ID,
     name: "Attribute Demo",
-    color: "#7dffc4",
+    color: "#74c695",
     description: "One attribute of every type. Open the demo item to see each editor.",
     createdAt: now,
     itemAttributes: ATTRIBUTE_DEMO_SCHEMA,
@@ -238,7 +238,7 @@ export function attributeDemoItem(
     lent: false,
     status: "reading",
     shelves: ["Theory", "Annotate"],
-    spine: "#000080",
+    spine: "#121266",
     started: localDayIso(addDays(now, -19)),
     reading_time: "21:30",
     next_session: `${localDayIso(next)}T21:30`,

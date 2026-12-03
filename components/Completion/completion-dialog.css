@@ -68,13 +68,13 @@ body.win95-app [role="dialog"].completion-dialog h2.completion-caption {
   border-radius: var(--r-2, 2px);
   background: var(--fascia-crt-glass, #0c1210);
   box-shadow: var(--fascia-crt-ring, inset 0 0 0 1px #1a2420);
-  color: var(--hab-crt-green, #7dffc4);
+  color: var(--hab-crt-green, #74c695);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.14em;
   line-height: 1.25;
   text-transform: uppercase;
-  text-shadow: var(--hab-crt-glow, 0 0 6px rgba(125, 255, 196, 0.55));
+  text-shadow: var(--hab-crt-glow, 0 0 6px rgba(116, 198, 149, 0.55));
 }
 
 .completion-task {
@@ -211,8 +211,8 @@ body.win95-app .completion-dialog button.todo-cap.is-primary[type="button"]:not(
   width: 6px;
   height: 6px;
   border-radius: 1px;
-  background: #7dffc4;
-  box-shadow: 0 0 0 1px #0e3d2c, 0 0 4px rgba(125, 255, 196, 0.7);
+  background: #74c695;
+  box-shadow: 0 0 0 1px #0e3d2c, 0 0 4px rgba(116, 198, 149, 0.7);
 }
 
 .completion-dialog button.todo-cap:active:not(:disabled),

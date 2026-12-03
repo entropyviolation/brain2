@@ -26,7 +26,7 @@
   font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(125, 255, 196, 0.45);
+  color: rgba(116, 198, 149, 0.45);
   background: none;
   border: 0;
   cursor: pointer;
@@ -288,7 +288,7 @@
 }
 
 .import-wizard tr.is-merge td:first-child {
-  box-shadow: inset 3px 0 #1084d0;
+  box-shadow: inset 3px 0 #598cb2;
 }
 
 .import-wizard tr.is-skip td:first-child {

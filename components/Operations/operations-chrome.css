@@ -16,13 +16,13 @@
   --o-highlight: var(--chrome-hi, #ffffff);
   --o-shadow: var(--chrome-lo, #808080);
   --o-frame: var(--chrome-frame, #0a0a0a);
-  --o-blue: #000080;
+  --o-blue: #121266;
   --o-ink: #111111;
   --o-nameplate: #2a2c2e;
-  --o-crt: var(--hab-crt-green, #7dffc4);
-  --o-crt-glow: var(--hab-crt-glow, 0 0 3px #7dffc4);
+  --o-crt: var(--hab-crt-green, #74c695);
+  --o-crt-glow: var(--hab-crt-glow, 0 0 3px #74c695);
   --o-scope: #070c0a;
-  --o-phosphor: var(--hab-crt-green, #7dffc4);
+  --o-phosphor: var(--hab-crt-green, #74c695);
   --o-led: #7d6bb8;
   --o-week: #508b51;
   --o-perfect: #25366a;
@@ -49,7 +49,7 @@
     0 0 0 1px var(--chrome-ring-deep),
     0 1px 0 var(--chrome-lip);
   --o-crt-glass:
-    radial-gradient(ellipse at 18% 0%, rgba(125, 255, 196, 0.16), transparent 48%),
+    radial-gradient(ellipse at 18% 0%, rgba(116, 198, 149, 0.16), transparent 48%),
     #070c0a;
   --o-crt-ring:
     0 0 0 1px var(--chrome-pressed),
@@ -151,7 +151,7 @@
     radial-gradient(circle at 35% 30%, #e8fff4, var(--o-crt) 42%, #0a3a28 78%);
   box-shadow:
     0 0 0 1px #1a3a2a,
-    0 0 6px rgba(125, 255, 196, 0.65),
+    0 0 6px rgba(116, 198, 149, 0.65),
     inset 0 1px 1px rgba(255, 255, 255, 0.45);
 }
 
@@ -499,7 +499,7 @@
     radial-gradient(circle at 35% 30%, #e8fff4, var(--o-crt) 42%, #0a3a28 78%);
   box-shadow:
     0 0 0 1px #1a3a2a,
-    0 0 6px rgba(125, 255, 196, 0.55);
+    0 0 6px rgba(116, 198, 149, 0.55);
   animation: ops-blink 1.8s step-end infinite;
 }
 
@@ -576,10 +576,10 @@
 }
 
 .ops95 .ops-preset-object.is-on {
-  color: var(--o-phosphor, #7dffc4);
+  color: var(--o-phosphor, #74c695);
   text-shadow: var(--o-crt-glow);
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.18), transparent 55%),
+    radial-gradient(ellipse at 50% 0%, rgba(116, 198, 149, 0.18), transparent 55%),
     #070c0a;
   box-shadow:
     0 0 0 1px var(--chrome-pressed, #404040),
@@ -735,7 +735,7 @@
   background: radial-gradient(circle at 35% 30%, #e8fff4, var(--o-crt) 42%, #0a3a28 78%);
   box-shadow:
     0 0 0 1px #1a3a2a,
-    0 0 5px rgba(125, 255, 196, 0.7);
+    0 0 5px rgba(116, 198, 149, 0.7);
 }
 
 .ops95 .ops-stage-paused::before {
@@ -1287,7 +1287,7 @@ body.win95-app .ops95 .ops-view-keys [role="tab"][data-state="active"],
     radial-gradient(circle at 35% 30%, #e8fff4, var(--o-crt) 42%, #0a3a28 78%);
   box-shadow:
     0 0 0 1px #1a3a2a,
-    0 0 5px rgba(125, 255, 196, 0.7);
+    0 0 5px rgba(116, 198, 149, 0.7);
 }
 
 body.win95-app .ops95 .ops-view-keys [role="tab"]:active,
@@ -1427,7 +1427,7 @@ body.win95-app .ops95 .ops-view-keys [role="tab"]:active,
     radial-gradient(circle at 35% 30%, #e8fff4, var(--o-crt) 42%, #0a3a28 78%);
   box-shadow:
     0 0 0 1px #1a3a2a,
-    0 0 4px rgba(125, 255, 196, 0.55);
+    0 0 4px rgba(116, 198, 149, 0.55);
 }
 
 .ops95 .ops-category-count {
@@ -1665,12 +1665,12 @@ body.win95-app .ops95 .ops-view-keys [role="tab"]:active,
   --o-highlight: var(--chrome-hi, #ffffff);
   --o-shadow: var(--chrome-lo, #808080);
   --o-frame: var(--chrome-frame, #0a0a0a);
-  --o-blue: #000080;
+  --o-blue: #121266;
   --o-nameplate: #2a2c2e;
-  --o-crt: var(--hab-crt-green, #7dffc4);
-  --o-crt-glow: var(--hab-crt-glow, 0 0 3px #7dffc4);
+  --o-crt: var(--hab-crt-green, #74c695);
+  --o-crt-glow: var(--hab-crt-glow, 0 0 3px #74c695);
   --o-crt-glass:
-    radial-gradient(ellipse at 18% 0%, rgba(125, 255, 196, 0.16), transparent 48%),
+    radial-gradient(ellipse at 18% 0%, rgba(116, 198, 149, 0.16), transparent 48%),
     #070c0a;
   --o-crt-ring:
     0 0 0 1px var(--chrome-pressed),
@@ -1982,10 +1982,10 @@ body.win95-app .ops95 .ops-view-keys [role="tab"]:active,
 
 .ops95 .ops-btn-now.live,
 .ops-now-bar .ops-btn-now.live {
-  color: var(--hab-crt-green, #7dffc4) !important;
-  text-shadow: var(--hab-crt-glow, 0 0 3px #7dffc4) !important;
+  color: var(--hab-crt-green, #74c695) !important;
+  text-shadow: var(--hab-crt-glow, 0 0 3px #74c695) !important;
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.18), transparent 55%),
+    radial-gradient(ellipse at 50% 0%, rgba(116, 198, 149, 0.18), transparent 55%),
     #070c0a !important;
   box-shadow:
     0 0 0 1px var(--chrome-pressed),
@@ -2001,10 +2001,10 @@ body.win95-app .ops95 .ops-view-keys [role="tab"]:active,
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.08em;
   font-weight: 700;
-  color: var(--hab-crt-green, #7dffc4);
-  text-shadow: var(--hab-crt-glow, 0 0 3px #7dffc4);
+  color: var(--hab-crt-green, #74c695);
+  text-shadow: var(--hab-crt-glow, 0 0 3px #74c695);
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.14), transparent 55%),
+    radial-gradient(ellipse at 50% 0%, rgba(116, 198, 149, 0.14), transparent 55%),
     #070c0a;
   box-shadow:
     0 0 0 1px var(--chrome-pressed),
@@ -2067,10 +2067,10 @@ body.win95-app .ops95 .ops-view-keys [role="tab"]:active,
 .ops-now-bar.live .ops-now-led,
 .ops95 .ops-now-led.live {
   background:
-    radial-gradient(circle at 35% 30%, #e8fff4, var(--hab-crt-green, #7dffc4) 42%, #0a3a28 78%);
+    radial-gradient(circle at 35% 30%, #e8fff4, var(--hab-crt-green, #74c695) 42%, #0a3a28 78%);
   box-shadow:
     0 0 0 1px #1a3a2a,
-    0 0 6px rgba(125, 255, 196, 0.65);
+    0 0 6px rgba(116, 198, 149, 0.65);
   animation: ops-blink 1.8s step-end infinite;
 }
 

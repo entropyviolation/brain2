@@ -176,7 +176,7 @@ optional **Dark** is a Plan-only latch, not the normal view.
 - **View keys:** Season / Month / Week / Day are latching keycaps (`.plan-view-keys` / `.b2-keycap-tab`). The selected key is CRT black glass with the round green on-light (`--hab-crt-green`). A press is the keycap drop: about 2px (`translateY(2px)`), the bottom skirt from about 4px to about 2px, and a soft inner shadow. The face stays the silver gradient. _Last mapped: 2026-10-27._
 - **Legends:** fieldset captions are engraved uppercase nameplates floated off the
   bevel (padding + hairline), not blue underlined links.
-- **Focus:** text inputs, textareas, and selects use navy `#000080` **app-wide**
+- **Focus:** text inputs, textareas, and selects use navy `#121266` **app-wide**
   (`body.win95-app` in `win95.css`, `--ring` in `globals.css`). Gallery friend
   names, Lists `.fm-input`, Plan `--p-focus`, and shadcn fields all match.
   WebKit orange / peach rings are not allowed on any text field.

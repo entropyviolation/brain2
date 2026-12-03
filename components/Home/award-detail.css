@@ -4,10 +4,10 @@
 .award-detail {
   --award-bg: var(--friend-lcd, #07140f);
   --award-ink: #d7ffe9;
-  --award-label: rgba(125, 255, 196, 0.75);
+  --award-label: rgba(116, 198, 149, 0.75);
   --award-num: var(--friend-nixie, #4a7fd4);
   --award-muted: rgba(215, 255, 233, 0.55);
-  --award-rule: rgba(125, 255, 196, 0.18);
+  --award-rule: rgba(116, 198, 149, 0.18);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -157,7 +157,7 @@
 }
 
 .home-widget-dialog button.home-award-row[aria-expanded="true"] {
-  box-shadow: inset 0 0 0 1px #7dffc4;
+  box-shadow: inset 0 0 0 1px #74c695;
 }
 
 /* Data ledger: paper plate, cobalt numbers. */

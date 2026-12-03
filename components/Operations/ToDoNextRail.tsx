@@ -43,7 +43,7 @@ export function ToDoNextRail({
           <ul className="space-y-2">
             {next.map((task, i) => (
               <li key={task.id} className="ops-row">
-                <span className="tabular-nums text-[10px] text-[#000080]">{String(i + 1).padStart(2, "0")}</span>
+                <span className="tabular-nums text-[10px] text-[#121266]">{String(i + 1).padStart(2, "0")}</span>
                 <input
                   type="checkbox"
                   checked={task.completed}

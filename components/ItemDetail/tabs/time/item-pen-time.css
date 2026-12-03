@@ -127,7 +127,7 @@
 
 .ipt-options li > button:hover,
 .ipt-options li > button:focus-visible {
-  background: var(--accent, rgba(0, 0, 128, 0.08));
+  background: var(--accent, rgba(18, 18, 102, 0.08));
 }
 
 .ipt-options > li.ipt-quiet {
@@ -154,7 +154,7 @@
 .ipt-bar > span {
   display: block;
   height: 100%;
-  background: var(--id-blue, #000080);
+  background: var(--id-blue, #121266);
 }
 
 .ipt-bar.is-over > span {

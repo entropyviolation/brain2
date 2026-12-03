@@ -381,8 +381,8 @@ paper list. The dialog is the silver handheld (`home-widget-instrument`,
 Reuse:
 
 - Chart well: `#050806` / `#07110c`, inset `1px 1px #000` and `-1px -1px #1c3d2c`.
-- Phosphor: `#c8ffe8`, `#e7fff4`, `#7dffc4`, muted at about 45–78% of the mint.
-- Motion words: frozen muted, barely the secondary mint, visible `#7dffc4`,
+- Phosphor: `#c8ffe8`, `#e7fff4`, `#74c695`, muted at about 45–78% of the mint.
+- Motion words: frozen muted, barely the secondary mint, visible `#74c695`,
   too fast `#e6a23c` (the handheld amber).
 - Raised key: `.home-review-key` inside `.home-widget-dialog` for **Reset to
   real time**. Silver thumb on the range, same family as that key.

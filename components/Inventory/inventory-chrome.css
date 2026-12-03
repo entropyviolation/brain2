@@ -34,12 +34,12 @@
 }
 
 .inv-room .inv-scene-keys [role="tab"][data-state="active"] {
-  color: #7dffc4;
+  color: #74c695;
   font-weight: 700;
   letter-spacing: 0.08em;
-  text-shadow: 0 0 3px #7dffc4;
+  text-shadow: 0 0 3px #74c695;
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.2), transparent 55%),
+    radial-gradient(ellipse at 50% 0%, rgba(116, 198, 149, 0.2), transparent 55%),
     #070c0a;
   box-shadow:
     inset 2px 0 0 #141816,
@@ -56,11 +56,11 @@
   height: 8px;
   margin-right: 8px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #f4fff8 0 16%, #7dffc4 42%, #0b4a32 100%);
+  background: radial-gradient(circle at 35% 30%, #f4fff8 0 16%, #74c695 42%, #0b4a32 100%);
   box-shadow:
     0 0 0 1px #141816,
     0 0 0 2px #9aa09c,
-    0 0 4px #7dffc4;
+    0 0 4px #74c695;
 }
 
 .inv-room .inv-scene-keys [role="tab"]:active {
@@ -68,7 +68,7 @@
 }
 
 .inv-room .inv-scene-keys [role="tab"]:focus-visible {
-  outline: 2px solid #7dffc4;
+  outline: 2px solid #74c695;
   outline-offset: 2px;
 }
 

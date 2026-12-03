@@ -134,8 +134,8 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #f4fff8, #7dffc4 45%, #0b4a32);
-  box-shadow: 0 0 0 1px #3c4044, 0 0 8px rgba(125, 255, 196, 0.7);
+  background: radial-gradient(circle at 35% 30%, #f4fff8, #74c695 45%, #0b4a32);
+  box-shadow: 0 0 0 1px #3c4044, 0 0 8px rgba(116, 198, 149, 0.7);
 }
 .hh-lamp[data-busy="1"] { animation: hh-pulse 0.9s ease-in-out infinite; }
 @keyframes hh-pulse { 50% { opacity: 0.3; } }

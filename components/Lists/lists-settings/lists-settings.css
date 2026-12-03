@@ -6,7 +6,7 @@
  */
 
 .lst-set {
-  --lst-select: #000080;
+  --lst-select: #121266;
 }
 
 .lst-set-main {
@@ -97,8 +97,8 @@
   font-family: ui-monospace, "Cascadia Code", "Courier New", monospace;
   font-size: 20px;
   letter-spacing: 0.08em;
-  color: var(--s-crt, #7dffc4);
-  text-shadow: var(--s-crt-glow, 0 0 3px #7dffc4);
+  color: var(--s-crt, #74c695);
+  text-shadow: var(--s-crt-glow, 0 0 3px #74c695);
 }
 
 .lst-stat span {
@@ -234,7 +234,7 @@
 }
 
 .lst-nav-row:hover {
-  background: rgba(0, 0, 128, 0.06);
+  background: rgba(18, 18, 102, 0.06);
 }
 
 .lst-nav-row.is-selected {
@@ -257,7 +257,7 @@
 .lst-nav-row.is-drop-into {
   outline: 1px dotted var(--lst-select);
   outline-offset: -2px;
-  background: rgba(0, 0, 128, 0.14);
+  background: rgba(18, 18, 102, 0.14);
 }
 
 .lst-nav-row.is-dragging {

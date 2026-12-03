@@ -539,10 +539,10 @@ body.win95-app .plan-phone :is(
   .append-log-views button[aria-selected="true"]
 ) {
   background: #070c0a !important;
-  background-image: radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.2), transparent 55%), #070c0a !important;
+  background-image: radial-gradient(ellipse at 50% 0%, rgba(116, 198, 149, 0.2), transparent 55%), #070c0a !important;
   border-color: #070c0a !important;
-  color: #7dffc4 !important;
-  text-shadow: 0 0 3px #7dffc4 !important;
+  color: #74c695 !important;
+  text-shadow: 0 0 3px #74c695 !important;
   box-shadow:
     0 0 0 1px #000,
     inset 0 1px 0 rgba(255, 255, 255, 0.14),
@@ -899,8 +899,8 @@ body.win95-app .plan-phone :is(.plan-phone-seg, .append-log-views, .append-log-v
   html[data-plan-phone="true"] body .plan95-dialog input:focus,
   html[data-plan-phone="true"] body .plan95-dialog textarea:focus,
   html[data-plan-phone="true"] body .plan95-dialog select:focus {
-    outline: 2px solid #000080;
-    box-shadow: inset 0 0 0 2px #000080;
+    outline: 2px solid #121266;
+    box-shadow: inset 0 0 0 2px #121266;
   }
 
   html[data-plan-phone-dark="true"] body .plan95-dialog {

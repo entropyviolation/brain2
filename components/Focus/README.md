@@ -72,7 +72,7 @@ One clock: Tracking's pen-color **Working on right now** (`lib/pen-color-session
 | `FocusBarDock.tsx` | Mounted at the foot of Home (`home-dashboard.tsx`). Reads only whether a task is on the clock, then lazy-loads `FocusBar`. |
 | `SittingEnd.tsx` | The end-of-sitting strip: "Sat 52m. Left it here:", Keep saves the next leaf's `context`. Used by the focus bar, Just Start and a session's End. |
 | `use-clock-task.ts` | `useClockTask(session)`: the task and step on the clock, the path label, open-step choices, and the tie handler. Used by the focus bar, the header Now well and the Tracking NOW row. |
-| `focus-bar.css` | The bar and the picker: dark glass and the `#7dffc4` phosphor, the Just Start family. |
+| `focus-bar.css` | The bar and the picker: dark glass and the `#74c695` phosphor, the Just Start family. |
 
 **Just Start and the clock.** When the task has a pen, or is already on the clock, each step Just Start shows goes on the clock. Done ticks that step's objective, so the clock logs the time once at Stop, and Just Start writes no second time log. Without a pen, **Paint on Tracking** asks for one. **● on the clock** marks a step that is live.
 

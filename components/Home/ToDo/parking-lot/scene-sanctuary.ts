@@ -51,7 +51,7 @@ export const mount: MountLot = (host, { onPick, reducedMotion: RM }) => {
   const NS = "http://www.w3.org/2000/svg"
   const svg = document.createElementNS(NS, "svg")
   svg.setAttribute("class", "pl-sanctuary-leaders"); svg.setAttribute("aria-hidden", "true")
-  svg.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 0 3px rgba(125,255,196,.8))"
+  svg.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 0 3px rgba(116, 198, 149,.8))"
   host.appendChild(svg)
   const layer = document.createElement("div")
   layer.className = "pl-sanctuary-labels"
@@ -59,7 +59,7 @@ export const mount: MountLot = (host, { onPick, reducedMotion: RM }) => {
   host.appendChild(layer)
   const zoomBar = document.createElement("div")
   zoomBar.className = "pl-sanctuary-zoom"; zoomBar.setAttribute("role", "group"); zoomBar.setAttribute("aria-label", "Zoom")
-  zoomBar.style.cssText = "position:absolute;right:10px;bottom:10px;z-index:3;display:flex;gap:2px;padding:2px;border-radius:10px;background:rgba(3,14,9,.62);border:1px solid rgba(125,255,196,.28);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)"
+  zoomBar.style.cssText = "position:absolute;right:10px;bottom:10px;z-index:3;display:flex;gap:2px;padding:2px;border-radius:10px;background:rgba(3,14,9,.62);border:1px solid rgba(116, 198, 149,.28);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)"
   const zoomBtns = [1, 2, 3, 4].map((z) => { const b = document.createElement("button"); b.type = "button"; b.textContent = String(z)
     b.title = ZOOM_NAMES[z - 1]; b.setAttribute("aria-label", `Zoom: ${ZOOM_NAMES[z - 1]}`)
     b.style.cssText = "font:inherit;font-size:11px;min-width:24px;padding:3px 6px;border:0;border-radius:8px;cursor:pointer;background:transparent;color:#a9d8c4;font-variant-numeric:tabular-nums"
@@ -401,12 +401,12 @@ vec3 c=mix(vec3(.75,.95,1.),hor,.35);gl_FragColor=vec4(c,.03+f*.5+streak*.12);`,
   let drive: Drive | null = null
   let zoom = 2
 
-  const pillBase = "position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;margin:0;pointer-events:auto;cursor:pointer;white-space:nowrap;font:inherit;font-size:11px;line-height:1.4;color:#7dffc4;border-radius:999px;padding:3px 9px 3px 7px;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);will-change:transform;"
+  const pillBase = "position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;margin:0;pointer-events:auto;cursor:pointer;white-space:nowrap;font:inherit;font-size:11px;line-height:1.4;color:#74c695;border-radius:999px;padding:3px 9px 3px 7px;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);will-change:transform;"
   function pillLook(c: Parked) {
     const on = c.id === selected
     c.label.style.background = on ? "rgba(10,44,30,.88)" : "rgba(3,14,9,.74)"
-    c.label.style.border = `1px solid rgba(125,255,196,${on ? 0.9 : 0.38})`
-    c.label.style.boxShadow = on ? "0 0 14px rgba(125,255,196,.45)" : "0 0 calc(4px + var(--pl-glow)*14px) rgba(125,255,196,calc(.15 + var(--pl-glow)*.35))"
+    c.label.style.border = `1px solid rgba(116, 198, 149,${on ? 0.9 : 0.38})`
+    c.label.style.boxShadow = on ? "0 0 14px rgba(116, 198, 149,.45)" : "0 0 calc(4px + var(--pl-glow)*14px) rgba(116, 198, 149,calc(.15 + var(--pl-glow)*.35))"
     c.nm.style.maxWidth = on || zoom === 1 ? "none" : "9em"
   }
   function makeLabel(id: string) {
@@ -420,7 +420,7 @@ vec3 c=mix(vec3(.75,.95,1.),hor,.35);gl_FragColor=vec4(c,.03+f*.5+streak*.12);`,
     el.addEventListener("mouseleave", () => { const c = parked.find((p) => p.id === id); if (c) pillLook(c) })
     el.addEventListener("click", (e) => { e.stopPropagation(); onPick(id) })
     layer.appendChild(el)
-    const ln = document.createElementNS(NS, "line"); ln.setAttribute("stroke", "#7dffc4"); ln.setAttribute("stroke-width", "1"); ln.setAttribute("opacity", ".75"); svg.appendChild(ln)
+    const ln = document.createElementNS(NS, "line"); ln.setAttribute("stroke", "#74c695"); ln.setAttribute("stroke-width", "1"); ln.setAttribute("opacity", ".75"); svg.appendChild(ln)
     return { el, dot, nm, tm, ln }
   }
   function fillLabel(c: Parked, car: LotCar) {
@@ -470,7 +470,7 @@ vec3 c=mix(vec3(.75,.95,1.),hor,.35);gl_FragColor=vec4(c,.03+f*.5+streak*.12);`,
   function setZoom(z: number, instant = false) {
     z = MU.clamp(z, 1, 4); zoom = z
     zoomBtns.forEach((b, i) => { const on = i + 1 === z; b.setAttribute("aria-pressed", String(on))
-      b.style.background = on ? "rgba(125,255,196,.14)" : "transparent"; b.style.color = on ? "#7dffc4" : "#a9d8c4"; b.style.boxShadow = on ? "inset 0 0 0 1px rgba(125,255,196,.4)" : "none" })
+      b.style.background = on ? "rgba(116, 198, 149,.14)" : "transparent"; b.style.color = on ? "#74c695" : "#a9d8c4"; b.style.boxShadow = on ? "inset 0 0 0 1px rgba(116, 198, 149,.4)" : "none" })
     VEG.forEach((v) => { if (v.detail === true) v.m.visible = z <= 2; if (v.detail === false) v.m.visible = z >= 3 })
     parked.forEach(pillLook)
     const cfg = zoomCfg(z); dragEl = 0; dragHome = true

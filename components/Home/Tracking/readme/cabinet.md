@@ -24,7 +24,7 @@ Clicking a painted block (Time Grid, Activity Log, Day Log — **including Sleep
 
 Other families that informed the mix (swap **one** cluster later, not all): **A** classic raised keys, **B** module wells, **C** enamel/gem on the swatch only, **D** one holy TIME/DIV round (Day/Week/Infinite already is), **E** CRT title + milled fascia (shipped), **F** copper pads / gold Log activity (**rejected** for rails), **G** nature-window tabs (**rejected** as the view switcher), **H** HUD ticks (canvas overlay only).
 
-Plot: white field, **hairline** gray ticks (minute cells + hour rules — 1px / lighter stroke, not a heavy inset; **filled cells use a fainter left-only hairline** so color slabs stay paint), milled steel hour bezel, pad-like instants, occupancy well + stacked-day ribbon from `penTotals` (CRT-green `%`, hatched untracked). TIME/DIV, Cell **1m / 5m / 10m / 15m / 30m**, and Fill share one silkscreen strip on the plot bezel. The live cell step is the pointer on the steel amp dial, with the minutes beside it. Hover is `.trk-probe` phosphor LCD (`#7dffc4`) on that strip.
+Plot: white field, **hairline** gray ticks (minute cells + hour rules — 1px / lighter stroke, not a heavy inset; **filled cells use a fainter left-only hairline** so color slabs stay paint), milled steel hour bezel, pad-like instants, occupancy well + stacked-day ribbon from `penTotals` (CRT-green `%`, hatched untracked). TIME/DIV, Cell **1m / 5m / 10m / 15m / 30m**, and Fill share one silkscreen strip on the plot bezel. The live cell step is the pointer on the steel amp dial, with the minutes beside it. Hover is `.trk-probe` phosphor LCD (`#74c695`) on that strip.
 
 ### Locked: now line + sunrise/sunset
 

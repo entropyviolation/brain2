@@ -801,7 +801,7 @@ export function WeekGrid({ date, onDateChange, onOpenDay, compact = false, desk 
                       day: "numeric",
                     })}`}
                     className={`block w-full text-xs ${isToday ? "font-semibold" : ""}`}
-                    style={isToday ? { color: "#000080" } : undefined}
+                    style={isToday ? { color: "#121266" } : undefined}
                     title={`Open ${day.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })} on its own`}
                   >
                     {day.toLocaleDateString(undefined, { weekday: "short" })} {day.getDate()}

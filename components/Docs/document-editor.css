@@ -191,7 +191,7 @@
 }
 
 .docs-surface a {
-  color: #000080;
+  color: #121266;
   text-decoration: underline;
 }
 
@@ -293,7 +293,7 @@
   margin-bottom: 4px;
   color: #fff;
   font-weight: bold;
-  background: linear-gradient(90deg, #000080, #1084d0);
+  background: linear-gradient(90deg, #121266, #598cb2);
 }
 
 .docs-link-body {
@@ -494,7 +494,7 @@
 }
 .docs-selmenu button:hover,
 .docs-selmenu button:focus-visible {
-  background: #000080;
+  background: #121266;
   color: #fff;
   outline: none;
 }

@@ -4,7 +4,7 @@
  * Title bar + status bar stay Lists furniture. Chrome (range bay, left index)
  * is house milled fascia — brushed bays, engraved nameplates. Group and view
  * keys are latching keycaps at this layer (silver skirt, active = CRT
- * `#070c0a` + round power lamp, phosphor `#7dffc4`). _Last mapped: 2026-10-27._
+ * `#070c0a` + round power lamp, phosphor `#74c695`). _Last mapped: 2026-10-27._
  * Studio canvases stay a light instrument interior (Karla, ink on face-gray
  * `var(--chrome-face)`, white plot wells, phosphor traces `#3dff8a` only — not a dark CRT
  * theme, not cream). Empty / thin frames stay honest.
@@ -23,7 +23,7 @@
   --an-panel: var(--chrome-face);
   --an-recess: #a8a8a8;
   --an-hover: #d4d4d4;
-  --an-accent: #000080;
+  --an-accent: #121266;
   --an-fill: #1a6b5c;
   --an-empty: #b0b0b0;
   --an-hi: #ffffff;
@@ -31,10 +31,10 @@
   --an-phosphor: #3dff8a;
   --an-scope: #1a2a1e;
   --an-nameplate: var(--fascia-nameplate, #2a2c2e);
-  --an-crt: var(--hab-crt-green, #7dffc4);
-  --an-crt-glow: var(--hab-crt-glow, 0 0 3px #7dffc4);
+  --an-crt: var(--hab-crt-green, #74c695);
+  --an-crt-glow: var(--hab-crt-glow, 0 0 3px #74c695);
   --an-crt-glass:
-    radial-gradient(ellipse at 18% 0%, rgba(125, 255, 196, 0.16), transparent 48%),
+    radial-gradient(ellipse at 18% 0%, rgba(116, 198, 149, 0.16), transparent 48%),
     #070c0a;
   --an-crt-ring:
     0 0 0 1px var(--chrome-pressed),
@@ -170,7 +170,7 @@
     radial-gradient(circle at 35% 30%, #e8fff4, var(--an-crt) 42%, #0a3a28 78%);
   box-shadow:
     0 0 0 1px #1a3a2a,
-    0 0 5px rgba(125, 255, 196, 0.6),
+    0 0 5px rgba(116, 198, 149, 0.6),
     inset 0 1px 1px rgba(255, 255, 255, 0.4);
 }
 
@@ -365,7 +365,7 @@
     radial-gradient(circle at 35% 30%, #e8fff4, var(--an-crt) 42%, #0a3a28 78%);
   box-shadow:
     0 0 0 1px #1a3a2a,
-    0 0 5px rgba(125, 255, 196, 0.6),
+    0 0 5px rgba(116, 198, 149, 0.6),
     inset 0 1px 1px rgba(255, 255, 255, 0.4);
 }
 
@@ -1684,7 +1684,7 @@
 }
 
 .an-drill-mode.is-active {
-  background: #000080;
+  background: #121266;
   color: #fff;
   border-color: #000060;
   z-index: 1;
@@ -1838,7 +1838,7 @@
   font: inherit;
   font-size: 11px;
   font-weight: 700;
-  color: #000080;
+  color: #121266;
   text-decoration: underline;
   cursor: pointer;
 }

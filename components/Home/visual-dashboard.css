@@ -63,8 +63,8 @@ body.win95-app .hab95 .home95 .home-overview[data-style="milled"] > .vd-cell:not
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--hab-crt-green, #7dffc4);
-  box-shadow: 0 0 6px var(--hab-crt-green, #7dffc4);
+  background: var(--hab-crt-green, #74c695);
+  box-shadow: 0 0 6px var(--hab-crt-green, #74c695);
 }
 
 /* The banner over a Dash panel is a strip of the same glass. */
@@ -87,7 +87,7 @@ body.win95-app .hab95 .home95 .home-overview[data-style="milled"] > .vd-cell:not
 }
 
 .home-overview[data-editing="true"] > .vd-cell:focus-visible {
-  outline: 1px dotted #000080;
+  outline: 1px dotted #121266;
 }
 
 .home-overview > .vd-cell.is-dragging {
@@ -103,8 +103,8 @@ body.win95-app .hab95 .home95 .home-overview[data-style="milled"] > .vd-cell:not
   z-index: 4;
   width: 3px;
   border-radius: 2px;
-  background: var(--hab-crt-green, #7dffc4);
-  box-shadow: 0 0 6px var(--hab-crt-green, #7dffc4);
+  background: var(--hab-crt-green, #74c695);
+  box-shadow: 0 0 6px var(--hab-crt-green, #74c695);
 }
 
 .home-overview > .vd-cell[data-drop="before"]::before { left: -7px; }
@@ -148,7 +148,7 @@ body.win95-app .hab95 .home95 .home-overview[data-style="milled"] > .vd-cell:not
   padding: 2px 5px;
   border-radius: 2px;
   font: 700 10px/1 var(--w95-font, Tahoma, sans-serif);
-  color: var(--hab-crt-green, #7dffc4);
+  color: var(--hab-crt-green, #74c695);
   background: #050b0a;
   box-shadow: 0 0 0 1px #1d3a2c;
 }
@@ -177,9 +177,9 @@ body.win95-app .home-widget-dialog button.vd-gear {
 }
 
 body.win95-app .home-widget-dialog button.vd-gear.is-on {
-  color: var(--hab-crt-green, #7dffc4);
+  color: var(--hab-crt-green, #74c695);
   background: #07140f;
-  box-shadow: inset 0 0 0 1px #1d3a2c, 0 0 6px rgba(125, 255, 196, 0.45);
+  box-shadow: inset 0 0 0 1px #1d3a2c, 0 0 6px rgba(116, 198, 149, 0.45);
 }
 
 /* ---- Copy settings ------------------------------------------------------ */
@@ -242,7 +242,7 @@ body.win95-app .home-widget-dialog button.vd-gear.is-on {
 }
 
 .home-widget-dialog .vd-lamp-choice:has(input:focus-visible) {
-  outline: 1px dotted #000080;
+  outline: 1px dotted #121266;
   outline-offset: 2px;
 }
 
@@ -257,11 +257,11 @@ body.win95-app .home-widget-dialog button.vd-gear.is-on {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--lamp, #7dffc4);
-  box-shadow: 0 0 5px var(--lamp, #7dffc4);
+  background: var(--lamp, #74c695);
+  box-shadow: 0 0 5px var(--lamp, #74c695);
 }
 
-.home-widget-dialog .vd-lamp-choice[data-lamp="phosphor"] { --lamp: #7dffc4; }
+.home-widget-dialog .vd-lamp-choice[data-lamp="phosphor"] { --lamp: #74c695; }
 .home-widget-dialog .vd-lamp-choice[data-lamp="blue"] { --lamp: #9ad7ff; }
 .home-widget-dialog .vd-lamp-choice[data-lamp="violet"] { --lamp: #a98bff; }
 .home-widget-dialog .vd-lamp-choice[data-lamp="white"] { --lamp: #eef6ff; }
@@ -325,12 +325,12 @@ body.win95-app .home-widget-dialog button.vd-gear.is-on {
 }
 
 .home-widget-dialog .vd-guide-pips > i.is-done {
-  background: color-mix(in srgb, var(--hab-crt-green, #7dffc4) 45%, #1a221e);
+  background: color-mix(in srgb, var(--hab-crt-green, #74c695) 45%, #1a221e);
 }
 
 .home-widget-dialog .vd-guide-pips > i.is-on {
-  background: var(--hab-crt-green, #7dffc4);
-  box-shadow: 0 0 6px var(--hab-crt-green, #7dffc4);
+  background: var(--hab-crt-green, #74c695);
+  box-shadow: 0 0 6px var(--hab-crt-green, #74c695);
 }
 
 .home-widget-dialog .vd-guide-title {
@@ -338,9 +338,9 @@ body.win95-app .home-widget-dialog button.vd-gear.is-on {
   padding: 10px 12px;
   border-radius: var(--r-8, 8px);
   font-size: 17px;
-  color: var(--hab-crt-green, #7dffc4);
+  color: var(--hab-crt-green, #74c695);
   background: #07140f;
-  text-shadow: 0 0 6px rgba(125, 255, 196, 0.6);
+  text-shadow: 0 0 6px rgba(116, 198, 149, 0.6);
 }
 
 .home-widget-dialog .vd-guide-body {
@@ -423,7 +423,7 @@ body .home-widget-dialog.home-widget-instrument.vdg-dialog {
   border-radius: 6px;
   font-size: 9px;
   font-weight: 700;
-  color: #7dffc4;
+  color: #74c695;
   background: #07140f;
 }
 
@@ -497,10 +497,10 @@ body .home-widget-dialog.home-widget-instrument.vdg-dialog {
 }
 
 .vdg .vdg-chip[data-default="true"] {
-  color: #7dffc4;
+  color: #74c695;
   background: #07140f;
   box-shadow: inset 0 0 0 1px #1d3a2c;
-  text-shadow: 0 0 5px rgba(125, 255, 196, 0.5);
+  text-shadow: 0 0 5px rgba(116, 198, 149, 0.5);
 }
 
 .vdg .vdg-head-keys {
@@ -636,10 +636,10 @@ body .home-widget-dialog.home-widget-instrument.vdg-dialog {
   border-radius: 50%;
   font-size: 11px;
   font-weight: 700;
-  color: #7dffc4;
+  color: #74c695;
   background: #040a08;
   box-shadow: inset 0 0 0 1px #1c3d2c;
-  text-shadow: 0 0 5px rgba(125, 255, 196, 0.6);
+  text-shadow: 0 0 5px rgba(116, 198, 149, 0.6);
 }
 
 /* Settings for each copy: a spec sheet. */
@@ -703,7 +703,7 @@ body .home-widget-dialog.home-widget-instrument.vdg-dialog {
 
 .vdg .vdg-table :is(th, td) {
   padding: 5px 8px;
-  border-bottom: 1px solid rgba(125, 255, 196, 0.1);
+  border-bottom: 1px solid rgba(116, 198, 149, 0.1);
   text-align: left;
   vertical-align: top;
 }
@@ -722,10 +722,10 @@ body .home-widget-dialog.home-widget-instrument.vdg-dialog {
 }
 
 .vdg .vdg-table td[data-mine="true"] {
-  color: #7dffc4;
-  background: rgba(125, 255, 196, 0.1);
-  box-shadow: inset 0 0 0 1px rgba(125, 255, 196, 0.45);
-  text-shadow: 0 0 5px rgba(125, 255, 196, 0.5);
+  color: #74c695;
+  background: rgba(116, 198, 149, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(116, 198, 149, 0.45);
+  text-shadow: 0 0 5px rgba(116, 198, 149, 0.5);
 }
 
 /* Installed copies. */
@@ -788,9 +788,9 @@ body .home-widget-dialog.home-widget-instrument.vdg-dialog {
   padding: 8px 12px;
   border-radius: var(--r-8, 8px);
   font-size: 15px;
-  color: #7dffc4;
+  color: #74c695;
   background: #07140f;
-  text-shadow: 0 0 6px rgba(125, 255, 196, 0.55);
+  text-shadow: 0 0 6px rgba(116, 198, 149, 0.55);
 }
 
 .vdg .vdg-setup-form {
@@ -837,7 +837,7 @@ body .home-widget-dialog.home-widget-instrument.vdg-dialog {
 }
 
 .vdg .vdg-place-hit[aria-selected="true"] {
-  color: #7dffc4;
+  color: #74c695;
   background: #07140f;
 }
 
@@ -870,7 +870,7 @@ body .home-widget-dialog.home-widget-instrument.vdg-dialog {
 }
 
 .vdg .vdg-link:focus-visible {
-  outline: 1px dotted #000080;
+  outline: 1px dotted #121266;
 }
 
 .vdg .vdg-reset {
@@ -935,8 +935,8 @@ body.win95-app .home95 .home-title-widgets button.home-widgets-edit-key[aria-pre
 }
 
 .home95 .home-widgets-edit-key[aria-pressed="true"]::before {
-  background: #7dffc4;
-  box-shadow: 0 0 4px #7dffc4, 0 0 9px rgba(125, 255, 196, 0.55);
+  background: #74c695;
+  box-shadow: 0 0 4px #74c695, 0 0 9px rgba(116, 198, 149, 0.55);
 }
 
 body.win95-app .home95 .home-title-widgets button.home-widgets-style-key:not([data-no95]) {

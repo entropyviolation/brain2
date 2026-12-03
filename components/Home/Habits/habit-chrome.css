@@ -15,7 +15,7 @@
  * Grade detail popups use the portaled `.hab-grade-sheet` milled skin (outside
  * `.hab95`) — do not regress that sheet. Cool chrome tokens only — no brown-gray,
  * no 100vw breakout, no Home `#fff` cards. Phosphor stays `--hab-crt-green`
- * (`#7dffc4`). Widget hues stay on instrument fills only. Scoped under `.hab95`
+ * (`#74c695`). Widget hues stay on instrument fills only. Scoped under `.hab95`
  * so Lists / Plan stay their own rooms (grade sheet is global).
  */
 
@@ -27,7 +27,7 @@
   --hab-ink: #111111;
   --hab-muted: var(--chrome-ink-deep);
   /* Shared CRT phosphor — Week grade / Perfect output, Home strip, streak wells. */
-  --hab-crt-green: #7dffc4;
+  --hab-crt-green: #74c695;
   --hab-crt-glow: 0 0 3px var(--hab-crt-green);
   --hab-raised: var(
     --w95-raised,
@@ -182,7 +182,7 @@ body.win95-app main:has(.hab95) [role="tabpanel"]:has(.hab95) {
 .hab95 .hab-score-well.is-today {
   box-shadow:
     var(--hab-sunken),
-    inset 0 0 0 1px rgba(125, 255, 196, 0.42),
+    inset 0 0 0 1px rgba(116, 198, 149, 0.42),
     inset 0 0 8px rgba(176, 150, 255, 0.18);
 }
 
@@ -484,10 +484,10 @@ body.win95-app main:has(.hab95) [role="tabpanel"]:has(.hab95) {
   letter-spacing: 0.16em;
   text-transform: uppercase;
   white-space: nowrap;
-  color: var(--hab-crt-green, #7dffc4);
-  text-shadow: var(--hab-crt-glow, 0 0 3px #7dffc4);
+  color: var(--hab-crt-green, #74c695);
+  text-shadow: var(--hab-crt-glow, 0 0 3px #74c695);
   background:
-    radial-gradient(ellipse at 18% 0%, rgba(125, 255, 196, 0.14), transparent 46%),
+    radial-gradient(ellipse at 18% 0%, rgba(116, 198, 149, 0.14), transparent 46%),
     #070c0a;
   box-shadow:
     0 0 0 1px var(--chrome-pressed),
@@ -732,11 +732,11 @@ body.win95-app .trk95 .hab-view-changer [role="tab"] {
 .trk95 .hab-view-changer [role="tab"][data-state="active"],
 body.win95-app .hab95 .hab-view-changer [role="tab"][data-state="active"],
 body.win95-app .trk95 .hab-view-changer [role="tab"][data-state="active"] {
-  color: var(--hab-crt-green, #7dffc4);
+  color: var(--hab-crt-green, #74c695);
   font-weight: 700;
-  text-shadow: var(--hab-crt-glow, 0 0 3px #7dffc4);
+  text-shadow: var(--hab-crt-glow, 0 0 3px #74c695);
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.2), transparent 55%),
+    radial-gradient(ellipse at 50% 0%, rgba(116, 198, 149, 0.2), transparent 55%),
     #070c0a;
   box-shadow:
     0 0 0 1px var(--chrome-pressed),
@@ -753,12 +753,12 @@ body.win95-app .trk95 .hab-view-changer [role="tab"][data-state="active"]::befor
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #f4fff8 0 16%, #7dffc4 42%, #0b4a32 100%);
+  background: radial-gradient(circle at 35% 30%, #f4fff8 0 16%, #74c695 42%, #0b4a32 100%);
   box-shadow:
     0 0 0 1px #141816,
     0 0 0 2px #9aa09c,
     inset 0 1px 1px rgba(255, 255, 255, 0.55),
-    0 0 4px #7dffc4;
+    0 0 4px #74c695;
 }
 
 .hab95 .hab-view-changer [role="tab"]:active,
@@ -1516,7 +1516,7 @@ body.win95-app .hab-well:has(.habit-grid thead)::-webkit-scrollbar-track {
   color: var(--hab-crt-green);
   text-shadow: var(--hab-crt-glow);
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.12), transparent 55%),
+    radial-gradient(ellipse at 50% 0%, rgba(116, 198, 149, 0.12), transparent 55%),
     #040a08;
   box-shadow:
     0 0 0 1px var(--chrome-pressed),
@@ -1605,7 +1605,7 @@ body.win95-app .hab-well:has(.habit-grid thead)::-webkit-scrollbar-track {
   color: var(--hab-crt-green);
   text-shadow: var(--hab-crt-glow);
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.12), transparent 55%),
+    radial-gradient(ellipse at 50% 0%, rgba(116, 198, 149, 0.12), transparent 55%),
     #040a08;
   box-shadow:
     0 0 0 1px var(--chrome-pressed),
@@ -1857,12 +1857,12 @@ body.win95-app .hab-well:has(.habit-grid thead)::-webkit-scrollbar-track {
 }
 
 .hab-sort-key.is-on {
-  color: var(--hab-crt-green, #7dffc4);
+  color: var(--hab-crt-green, #74c695);
   font-weight: 700;
   letter-spacing: 0.04em;
-  text-shadow: var(--hab-crt-glow, 0 0 3px #7dffc4);
+  text-shadow: var(--hab-crt-glow, 0 0 3px #74c695);
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.18), transparent 55%),
+    radial-gradient(ellipse at 50% 0%, rgba(116, 198, 149, 0.18), transparent 55%),
     #070c0a;
   box-shadow:
     0 0 0 1px var(--chrome-pressed),
@@ -2416,7 +2416,7 @@ body.win95-app .hab-grade-sheet {
   --hab-grade-crt-glass: #070c0a;
   /* Hue of the tube, lightness floored so a 0% chip stays mint. */
   --hab-grade-phosphor: oklch(
-    from color-mix(in oklch, var(--hab-grade-tube) 42%, #7dffc4) max(0.86, l) c h
+    from color-mix(in oklch, var(--hab-grade-tube) 42%, #74c695) max(0.86, l) c h
   );
   --hab-grade-raised:
     inset -1px -1px var(--chrome-frame),
@@ -3065,7 +3065,7 @@ body.win95-app .hab-grade-sheet.is-output {
 
 .hab-settings-delta.is-over {
   color: #1a5c2e;
-  background: color-mix(in srgb, #7dffc4 28%, #c8d4c8);
+  background: color-mix(in srgb, #74c695 28%, #c8d4c8);
 }
 
 .hab-settings-delta.is-under {

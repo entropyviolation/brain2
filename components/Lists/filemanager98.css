@@ -6,7 +6,7 @@
  * desktop + photographed orbs stay the cabinet gold standard — do not sand
  * them into gray metal. Adapted from 98.css (Copyright (c) 2020 Jordan Scales,
  * MIT) for bevel/field ancestry; scoped under `.fm98` so it never leaks.
- * Text-field focus is navy `#000080` (aligned with `win95.css`; never orange).
+ * Text-field focus is navy `#121266` (aligned with `win95.css`; never orange).
  * Type floor is 10px (title glyphs, tree ±, orb badges, toolbar `.fm-btn-sm`).
  * Reading chrome sits at 11–13px: inspector facts / Default names / status 12px,
  * U·I meta and inspector buttons 11px, Quick Access labels 13px.
@@ -20,15 +20,15 @@
   --fm-button-face: var(--chrome-mid, #dfdfdf);
   --fm-button-shadow: var(--chrome-lo, #808080);
   --fm-window-frame: var(--chrome-frame, #0a0a0a);
-  --fm-dialog-blue: #000080;
-  --fm-dialog-blue-light: #1084d0;
+  --fm-dialog-blue: #121266;
+  --fm-dialog-blue-light: #598cb2;
   --fm-dialog-gray: var(--chrome-lo, #808080);
   --fm-dialog-gray-light: #b5b5b5;
   --fm-link-blue: #0000ff;
   --fm-desktop: #008080; /* classic teal */
   --fm-nameplate: #2a2c2e;
-  --fm-crt: var(--hab-crt-green, #7dffc4);
-  --fm-crt-glow: var(--hab-crt-glow, 0 0 3px #7dffc4);
+  --fm-crt: var(--hab-crt-green, #74c695);
+  --fm-crt-glow: var(--hab-crt-glow, 0 0 3px #74c695);
   --fm-led: #7d6bb8;
   --fm-week: #508b51;
   --fm-perfect: #25366a;
@@ -68,7 +68,7 @@
     0 0 0 1px var(--chrome-ring-deep),
     0 1px 0 var(--chrome-lip);
   --fm-crt-glass:
-    radial-gradient(ellipse at 18% 0%, rgba(125, 255, 196, 0.16), transparent 48%),
+    radial-gradient(ellipse at 18% 0%, rgba(116, 198, 149, 0.16), transparent 48%),
     #070c0a;
   --fm-crt-ring:
     0 0 0 1px var(--chrome-pressed),
@@ -713,7 +713,7 @@
   color: var(--fm-crt);
   text-shadow: var(--fm-crt-glow);
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.2), transparent 55%),
+    radial-gradient(ellipse at 50% 0%, rgba(116, 198, 149, 0.2), transparent 55%),
     #070c0a;
   box-shadow:
     0 0 0 1px var(--chrome-pressed),
@@ -722,12 +722,12 @@
 }
 
 .fm98 .fm-btn.fm-gravity-key.active .fm-view-key-led {
-  background: radial-gradient(circle at 35% 30%, #f4fff8 0 16%, #7dffc4 42%, #0b4a32 100%);
+  background: radial-gradient(circle at 35% 30%, #f4fff8 0 16%, #74c695 42%, #0b4a32 100%);
   box-shadow:
     0 0 0 1px #141816,
     0 0 0 2px #9aa09c,
     inset 0 1px 1px rgba(255, 255, 255, 0.55),
-    0 0 4px #7dffc4;
+    0 0 4px #74c695;
 }
 
 .fm98 .fm-btn.fm-gravity-key.active .fm-gravity-key-state {
@@ -1122,7 +1122,7 @@ body.win95-app .fm-sort-menu[role="listbox"] {
 
 .fm-sort-menu-option[data-active] {
   color: #fff;
-  background: #000080;
+  background: #121266;
 }
 
 /* The chosen key: a small lamp, not an OS check. */
@@ -1228,7 +1228,7 @@ body.win95-app .fm-sort-menu[role="listbox"] {
 .baby-friend-name:focus-visible,
 .baby-friend-request-input:focus,
 .baby-friend-request-input:focus-visible {
-  outline: 2px solid #000080;
+  outline: 2px solid #121266;
   outline-offset: -2px;
 }
 
@@ -1693,7 +1693,7 @@ body.win95-app .fm-sort-menu[role="listbox"] {
   border: 0;
   background: transparent;
   font-size: 11px;
-  color: var(--fm-dialog-blue, #000080);
+  color: var(--fm-dialog-blue, #121266);
   text-align: center;
   cursor: pointer;
 }
@@ -2347,7 +2347,7 @@ body.win95-app .fm-sort-menu[role="listbox"] {
 }
 
 .fm98 .fm-read-ig:focus-visible {
-  outline: 1px dotted #000080;
+  outline: 1px dotted #121266;
   outline-offset: 1px;
 }
 
@@ -2683,8 +2683,8 @@ body.win95-app .fm-sort-menu[role="listbox"] {
 .fm98-dialog {
   --fm-surface: var(--chrome-face, #c0c0c0);
   --fm-nameplate: #2a2c2e;
-  --fm-crt: var(--hab-crt-green, #7dffc4);
-  --fm-crt-glow: var(--hab-crt-glow, 0 0 3px #7dffc4);
+  --fm-crt: var(--hab-crt-green, #74c695);
+  --fm-crt-glow: var(--hab-crt-glow, 0 0 3px #74c695);
   --fm-mill:
     repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0 1px, transparent 1px 2px),
     linear-gradient(165deg, var(--chrome-sheen) 0%, var(--fm-surface) 48%, var(--chrome-shade) 100%);
@@ -2702,7 +2702,7 @@ body.win95-app .fm-sort-menu[role="listbox"] {
     0 0 0 1px var(--chrome-ring-deep),
     0 1px 0 var(--chrome-lip);
   --fm-crt-glass:
-    radial-gradient(ellipse at 18% 0%, rgba(125, 255, 196, 0.16), transparent 48%),
+    radial-gradient(ellipse at 18% 0%, rgba(116, 198, 149, 0.16), transparent 48%),
     #070c0a;
   --fm-crt-ring:
     0 0 0 1px var(--chrome-pressed),
@@ -2859,7 +2859,7 @@ body.win95-app .fm-sort-menu[role="listbox"] {
 
 .fm98 .fm-ctx-item:hover,
 .fm98 .fm-ctx-item:focus {
-  background: #000080;
+  background: #121266;
   color: #fff;
   outline: none;
 }
@@ -2885,7 +2885,7 @@ body.win95-app .fm-sort-menu[role="listbox"] {
 /* Photo gallery display (ListContentGallery) */
 .fm-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; padding: 8px; }
 .fm-gallery-tile { position: relative; margin: 0; cursor: pointer; background: #fff; border: 2px solid; border-color: #808080 #fff #fff #808080; }
-.fm-gallery-tile.selected { outline: 2px solid #000080; }
+.fm-gallery-tile.selected { outline: 2px solid #121266; }
 .fm-gallery-tile img, .fm-gallery-empty { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: #c0c0c0; }
 .fm-gallery-empty { display: grid; place-items: center; font-size: 11px; color: #404040; }
 .fm-gallery-tile figcaption { display: flex; flex-direction: column; padding: 2px 4px; font-size: 11px; overflow: hidden; }
@@ -2894,22 +2894,22 @@ body.win95-app .fm-sort-menu[role="listbox"] {
 
 /* Photo / Document gallery shared add bar + drop target */
 .fm-media { position: relative; min-height: 100%; }
-.fm-media.is-over { outline: 2px dashed #000080; outline-offset: -4px; }
+.fm-media.is-over { outline: 2px dashed #121266; outline-offset: -4px; }
 .fm-media-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px; border-bottom: 1px solid #808080; }
 .fm-media-text { flex: 1 1 220px; min-width: 0; padding: 3px 6px; font: inherit; border: 2px solid; border-color: #808080 #fff #fff #808080; }
-.fm-media-text:focus { outline: 1px solid #000080; }
+.fm-media-text:focus { outline: 1px solid #121266; }
 .fm-media-staged { font-size: 11px; color: #404040; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fm-media-clear { border: 0; background: none; cursor: pointer; font-size: 14px; line-height: 1; }
 .fm-media-zone { position: relative; }
-.fm-media-zone.is-over { outline: 2px dashed #000080; outline-offset: -4px; }
-.fm-media-drop { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(236, 240, 246, 0.85); color: #000080; font-size: 15px; letter-spacing: 0.04em; pointer-events: none; }
+.fm-media-zone.is-over { outline: 2px dashed #121266; outline-offset: -4px; }
+.fm-media-drop { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(236, 240, 246, 0.85); color: #121266; font-size: 15px; letter-spacing: 0.04em; pointer-events: none; }
 .fm-media-hint { margin-top: 4px; font-size: 11px; color: #606060; }
 .fm-media-empty { grid-column: 1 / -1; padding: 28px 8px; text-align: center; color: #404040; font-size: 12px; }
 
 /* Document gallery: a library shelf of covers */
 .fm-shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px 14px; padding: 14px 12px; align-items: start; }
 .fm-vol { position: relative; cursor: pointer; display: flex; flex-direction: column; gap: 6px; }
-.fm-vol.selected { outline: 2px solid #000080; outline-offset: 3px; }
+.fm-vol.selected { outline: 2px solid #121266; outline-offset: 3px; }
 .fm-vol-cover { position: relative; aspect-ratio: 2 / 3; overflow: hidden; background: #f4f1ea; border-radius: 2px 5px 5px 2px; box-shadow: inset 5px 0 6px -4px rgba(0, 0, 0, 0.35), 2px 3px 0 #808080, 3px 5px 8px rgba(0, 0, 0, 0.25); transition: transform 0.15s ease; }
 .fm-vol:hover .fm-vol-cover { transform: translateY(-3px); }
 .fm-vol-cover img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
@@ -3322,7 +3322,7 @@ body.win95-app .fm98:not(.fm-phone) :is(.fm-toolbar, .fm-sidebar) button.fm-btn.
   text-shadow: var(--fm-crt-glow);
   border-color: #000;
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.2), transparent 55%),
+    radial-gradient(ellipse at 50% 0%, rgba(116, 198, 149, 0.2), transparent 55%),
     #070c0a;
   box-shadow:
     inset 2px 0 0 #1b2420,

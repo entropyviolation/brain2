@@ -139,11 +139,11 @@ html:has(.cogs-mobile-app) body.win95-app [role="tab"]:not([data-state="active"]
 .cogs-mobile-main-tabs button.active {
   background: #070c0a !important;
   background-image:
-    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.2), transparent 55%),
+    radial-gradient(ellipse at 50% 0%, rgba(116, 198, 149, 0.2), transparent 55%),
     #070c0a !important;
   border-color: #070c0a !important;
-  color: #7dffc4 !important;
-  text-shadow: 0 0 3px #7dffc4;
+  color: #74c695 !important;
+  text-shadow: 0 0 3px #74c695;
   box-shadow:
     0 0 0 1px #000,
     inset 0 1px 0 rgba(255, 255, 255, 0.14),

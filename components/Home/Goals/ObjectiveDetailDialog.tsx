@@ -172,7 +172,7 @@ export function ObjectiveDetailDialog({
             </label>
 
             <div>
-              <p className="gol-legend" style={{ fontWeight: "bold", color: "#000080", marginBottom: 4 }}>
+              <p className="gol-legend" style={{ fontWeight: "bold", color: "#121266", marginBottom: 4 }}>
                 Prioritize for a period
               </p>
               <p>
@@ -213,7 +213,7 @@ export function ObjectiveDetailDialog({
             </div>
 
             <div>
-              <p className="gol-legend" style={{ fontWeight: "bold", color: "#000080" }}>
+              <p className="gol-legend" style={{ fontWeight: "bold", color: "#121266" }}>
                 Goals serving this objective ({linkedGoals.length})
               </p>
               {linkedGoals.length === 0 ? (
@@ -237,7 +237,7 @@ export function ObjectiveDetailDialog({
             </div>
 
             <div>
-              <p className="gol-legend" style={{ fontWeight: "bold", color: "#000080" }}>
+              <p className="gol-legend" style={{ fontWeight: "bold", color: "#121266" }}>
                 Contributing actions ({contributingActions.length})
               </p>
               {contributingActions.length === 0 ? (
@@ -257,7 +257,7 @@ export function ObjectiveDetailDialog({
             </div>
 
             <div>
-              <p className="gol-legend" style={{ fontWeight: "bold", color: "#000080" }}>
+              <p className="gol-legend" style={{ fontWeight: "bold", color: "#121266" }}>
                 Review this objective
               </p>
               <div className="gol-tabs" style={{ margin: "6px 0" }}>

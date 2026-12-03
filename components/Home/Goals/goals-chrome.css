@@ -19,10 +19,10 @@
   --g-highlight: var(--chrome-hi, #ffffff);
   --g-shadow: var(--chrome-lo, #808080);
   --g-frame: var(--chrome-frame, #0a0a0a);
-  --g-blue: #000080;
-  --g-blue-light: #1084d0;
+  --g-blue: #121266;
+  --g-blue-light: #598cb2;
   --g-ink: #111111;
-  --g-crt: var(--hab-crt-green, #7dffc4);
+  --g-crt: var(--hab-crt-green, #74c695);
   --g-raised: inset -1px -1px var(--g-frame), inset 1px 1px var(--g-highlight),
     inset -2px -2px var(--g-shadow), inset 2px 2px var(--g-face);
   --g-sunken: inset -1px -1px var(--g-highlight), inset 1px 1px var(--g-frame),
@@ -59,7 +59,7 @@
   padding: 4px 14px 4px 8px;
   border-radius: var(--r-2, 2px);
   background:
-    radial-gradient(ellipse at 18% 0%, rgba(125, 255, 196, 0.16), transparent 48%),
+    radial-gradient(ellipse at 18% 0%, rgba(116, 198, 149, 0.16), transparent 48%),
     #070c0a;
   box-shadow:
     0 0 0 1px var(--chrome-pressed),
@@ -132,10 +132,10 @@
 
 .gol95 .gol-btn:not(:disabled):active,
 .gol95 .gol-btn[aria-pressed="true"] {
-  color: #7dffc4;
-  text-shadow: 0 0 3px #7dffc4;
+  color: #74c695;
+  text-shadow: 0 0 3px #74c695;
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.18), transparent 55%),
+    radial-gradient(ellipse at 50% 0%, rgba(116, 198, 149, 0.18), transparent 55%),
     #070c0a;
   translate: 0 2px;
   box-shadow: var(--keycap-drop);
@@ -558,7 +558,7 @@ body.win95-app .gol95 .gol-tabs[role="tablist"] {
   font-family: var(--w95-font, Tahoma, "MS Sans Serif", Geneva, sans-serif);
   box-shadow: inset -1px -1px var(--chrome-frame), inset 1px 1px #fff, inset -2px -2px var(--chrome-lo),
     inset 2px 2px var(--chrome-mid);
-  accent-color: #000080;
+  accent-color: #121266;
 }
 
 .gol95-dialog .gol-dialog-caption {
@@ -568,7 +568,7 @@ body.win95-app .gol95 .gol-tabs[role="tablist"] {
   padding: 2px 4px;
   margin: 0 0 8px;
   color: #fff;
-  background: linear-gradient(90deg, #000080, #1084d0);
+  background: linear-gradient(90deg, #121266, #598cb2);
 }
 
 .gol95-dialog .gol-dialog-caption h2 {
@@ -589,7 +589,7 @@ body.win95-app .gol95 .gol-tabs[role="tablist"] {
   display: block;
   font-size: 11px;
   font-weight: bold;
-  color: #000080;
+  color: #121266;
   margin-bottom: 2px;
 }
 
@@ -622,7 +622,7 @@ body.win95-app .gol95 .gol-tabs[role="tablist"] {
 .gol95-dialog select:focus,
 .gol95-dialog textarea:focus,
 .gol95-dialog .native-select:focus {
-  outline: 2px solid #000080;
+  outline: 2px solid #121266;
   outline-offset: -2px;
 }
 
@@ -770,11 +770,11 @@ body.win95-app .gol95 .gol-tabs [role="tab"] {
 body.win95-app .gol95 .gol-tabs [role="tab"][data-state="active"] {
   transform: translateY(2px);
   padding-left: 19px;
-  color: #7dffc4;
+  color: #74c695;
   font-weight: 700;
-  text-shadow: 0 0 3px #7dffc4;
+  text-shadow: 0 0 3px #74c695;
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.2), transparent 55%),
+    radial-gradient(ellipse at 50% 0%, rgba(116, 198, 149, 0.2), transparent 55%),
     #070c0a;
   box-shadow:
     0 0 0 1.5px #0e0f11,
@@ -793,8 +793,8 @@ body.win95-app .gol95 .gol-tabs [role="tab"][data-state="active"]::before {
   height: 5px;
   margin-top: -2.5px;
   border-radius: 50%;
-  background: #7dffc4;
-  box-shadow: 0 0 4px #7dffc4;
+  background: #74c695;
+  box-shadow: 0 0 4px #74c695;
 }
 
 .gol95 .gol-btn.is-star.is-on {
@@ -852,7 +852,7 @@ body.win95-app .gol95 .gol-tabs [role="tab"][data-state="active"]::before {
 
 .gol95 .gol-index .gol-btn[aria-pressed="true"]::before {
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.18), transparent 55%),
+    radial-gradient(ellipse at 50% 0%, rgba(116, 198, 149, 0.18), transparent 55%),
     #070c0a;
 }
 
@@ -865,8 +865,8 @@ body.win95-app .gol95 .gol-tabs [role="tab"][data-state="active"]::before {
   height: 5px;
   margin-top: -2px;
   border-radius: 50%;
-  background: #7dffc4;
-  box-shadow: 0 0 4px #7dffc4;
+  background: #74c695;
+  box-shadow: 0 0 4px #74c695;
 }
 
 .gol95 .gol-goals {
@@ -974,7 +974,7 @@ body.win95-app .gol95 .gol-tabs [role="tab"][data-state="active"]::before {
   height: 96px;
   border-radius: 50%;
   background:
-    radial-gradient(circle at 50% 30%, rgba(125, 255, 196, 0.12), transparent 60%),
+    radial-gradient(circle at 50% 30%, rgba(116, 198, 149, 0.12), transparent 60%),
     #070c0a;
   box-shadow:
     0 0 0 1px var(--chrome-pressed),
@@ -997,37 +997,37 @@ body.win95-app .gol95 .gol-tabs [role="tab"][data-state="active"]::before {
 
 .gol95 .gol-dial-track {
   fill: none;
-  stroke: rgba(125, 255, 196, 0.12);
+  stroke: rgba(116, 198, 149, 0.12);
   stroke-width: 5;
 }
 
 .gol95 .gol-dial-arc {
   fill: none;
-  stroke: #7dffc4;
+  stroke: #74c695;
   stroke-width: 5;
-  filter: drop-shadow(0 0 2px #7dffc4);
+  filter: drop-shadow(0 0 2px #74c695);
 }
 
 .gol95 .gol-dial-tick {
-  stroke: rgba(125, 255, 196, 0.3);
+  stroke: rgba(116, 198, 149, 0.3);
   stroke-width: 0.6;
 }
 
 .gol95 .gol-dial-tick.is-major {
-  stroke: rgba(125, 255, 196, 0.7);
+  stroke: rgba(116, 198, 149, 0.7);
   stroke-width: 1;
 }
 
 .gol95 .gol-dial-inner {
   fill: none;
-  stroke: rgba(125, 255, 196, 0.2);
+  stroke: rgba(116, 198, 149, 0.2);
   stroke-width: 0.6;
   stroke-dasharray: 1 2.5;
 }
 
 .gol95 .gol-dial-star {
   fill: #d8fff0;
-  filter: drop-shadow(0 0 2px #7dffc4);
+  filter: drop-shadow(0 0 2px #74c695);
 }
 
 .gol95 .gol-dir-crt {

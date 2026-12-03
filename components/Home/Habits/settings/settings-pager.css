@@ -50,12 +50,12 @@
 }
 
 .hab-settings-tabs [role="tab"][data-state="active"] {
-  color: #7dffc4;
-  text-shadow: 0 0 3px #7dffc4;
+  color: #74c695;
+  text-shadow: 0 0 3px #74c695;
   border: 1px solid #141816;
   border-radius: 4px;
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.2), transparent 55%),
+    radial-gradient(ellipse at 50% 0%, rgba(116, 198, 149, 0.2), transparent 55%),
     #070c0a;
   box-shadow: inset 0 8px 10px rgba(0, 0, 0, 0.4);
 }
@@ -67,11 +67,11 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #f4fff8 0 16%, #7dffc4 42%, #0b4a32 100%);
+  background: radial-gradient(circle at 35% 30%, #f4fff8 0 16%, #74c695 42%, #0b4a32 100%);
   box-shadow:
     0 0 0 1px #141816,
     0 0 0 2px #9aa09c,
-    0 0 4px #7dffc4;
+    0 0 4px #74c695;
 }
 
 .hab-settings-tabs [role="tab"]:active {

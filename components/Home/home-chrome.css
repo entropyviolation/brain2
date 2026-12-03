@@ -11,7 +11,7 @@
  * silver skirt at rest, selected key a CRT with the green on-light.
  * _Last mapped: 2026-10-27._ The date plate is a milled
  * bay: weekday in a CRT, calendar date on a nameplate with a power lamp,
- * Widgets as a raised key. CRT numerals use `--hab-crt-green` (`#7dffc4`) +
+ * Widgets as a raised key. CRT numerals use `--hab-crt-green` (`#74c695`) +
  * `--hab-crt-glow`. Each tile is nameplate + CRT + full-width silver footer.
  * Tile copy (and Modules catalog cards) is Karla, one step above the pixel
  * plate — see the overview-type rule below. Detail handhelds stay on w95fa.
@@ -29,10 +29,10 @@
   --h-highlight: var(--chrome-hi, #ffffff);
   --h-shadow: var(--chrome-lo, #808080);
   --h-frame: var(--chrome-frame, #0a0a0a);
-  --h-blue: #000080;
-  --h-blue-light: #1084d0;
+  --h-blue: #121266;
+  --h-blue-light: #598cb2;
   /* Same CRT phosphor as Habits Week grade / Perfect output (`habit-chrome.css`). */
-  --hab-crt-green: #7dffc4;
+  --hab-crt-green: #74c695;
   --hab-crt-glow: 0 0 3px var(--hab-crt-green);
   --h-raised: inset -1px -1px var(--h-frame), inset 1px 1px var(--h-highlight),
     inset -2px -2px var(--h-shadow), inset 2px 2px var(--h-face);
@@ -124,7 +124,7 @@
   color: var(--hab-crt-green);
   text-shadow: var(--hab-crt-glow);
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.18), transparent 52%),
+    radial-gradient(ellipse at 50% 0%, rgba(116, 198, 149, 0.18), transparent 52%),
     #040a08;
   box-shadow:
     0 0 0 1px var(--chrome-pressed),
@@ -162,11 +162,11 @@
   height: 7px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #f4fff8 0 16%, #7dffc4 42%, #0b4a32 100%);
+  background: radial-gradient(circle at 35% 30%, #f4fff8 0 16%, #74c695 42%, #0b4a32 100%);
   box-shadow:
     0 0 0 1px #141816,
     0 0 0 2px #9aa09c,
-    0 0 4px #7dffc4;
+    0 0 4px #74c695;
 }
 
 .home95 .home-date-plate .home-title-year {
@@ -455,14 +455,14 @@
     radial-gradient(
       circle at 35% 30%,
       #f4fff8 0 16%,
-      var(--home-caption-pip, var(--hab-crt-green, #7dffc4)) 40%,
+      var(--home-caption-pip, var(--hab-crt-green, #74c695)) 40%,
       #102018 100%
     );
   box-shadow:
     0 0 0 1px #141816,
     0 0 0 2px #9aa09c,
     inset 0 1px 1px rgba(255, 255, 255, 0.55),
-    0 0 4px var(--home-caption-pip, var(--hab-crt-green, #7dffc4));
+    0 0 4px var(--home-caption-pip, var(--hab-crt-green, #74c695));
 }
 
 .home95 .home-tile.is-review { --home-caption-pip: #ffd24a; }
@@ -470,7 +470,7 @@
 .home95 .home-tile.is-award { --home-caption-pip: #25366a; }
 .home95 .home-tile.is-progress { --home-caption-pip: #508b51; }
 .home95 .home-tile.is-weather { --home-caption-pip: #7ec8ff; }
-.home95 .home-tile.is-pet { --home-caption-pip: #7dffc4; }
+.home95 .home-tile.is-pet { --home-caption-pip: #74c695; }
 .home95 .home-tile.is-daylamp { --home-caption-pip: #ffb020; }
 .home95 .home-tile.is-daysuntil { --home-caption-pip: #c9a6ff; }
 .home95 .home-tile.is-solar { --home-caption-pip: #ff9a3c; }
@@ -514,7 +514,7 @@
   color: var(--hab-crt-green);
   text-shadow: var(--hab-crt-glow);
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.16), transparent 46%),
+    radial-gradient(ellipse at 50% 0%, rgba(116, 198, 149, 0.16), transparent 46%),
     var(--home-crt-glass, #040a08);
   box-shadow:
     0 0 0 1px var(--chrome-pressed),
@@ -636,7 +636,7 @@
   color: var(--hab-crt-green);
   text-shadow: var(--hab-crt-glow);
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.14), transparent 42%),
+    radial-gradient(ellipse at 50% 0%, rgba(116, 198, 149, 0.14), transparent 42%),
     var(--home-crt-glass, #040a08);
   box-shadow:
     0 0 0 1px var(--chrome-pressed),
@@ -949,7 +949,7 @@
 
 .home95 .home-presence-update:hover,
 .home95 .home-presence-update:focus-visible {
-  outline: 1px solid #000080;
+  outline: 1px solid #121266;
   outline-offset: 1px;
 }
 
@@ -988,7 +988,7 @@
 body .home-widget-dialog.home-widget-instrument {
   --friend-silver: #c8c8c8;
   --friend-ink: #1c140f;
-  --friend-glow: #7dffc4;
+  --friend-glow: #74c695;
   /* Vibrant navy LED on dark wells — same family as Win95 title blue. */
   --friend-nixie: #4a7fd4;
   --friend-lcd: #07140f;
@@ -1054,8 +1054,8 @@ body .home-widget-dialog.home-widget-instrument.home-widget-hide-dialog {
   height: 8px;
   flex: none;
   border-radius: 50%;
-  background: var(--friend-glow, #7dffc4);
-  box-shadow: 0 0 6px var(--friend-glow, #7dffc4);
+  background: var(--friend-glow, #74c695);
+  box-shadow: 0 0 6px var(--friend-glow, #74c695);
 }
 
 .home-widget-power.is-amber {
@@ -1082,11 +1082,11 @@ body .home-widget-dialog.home-widget-instrument.home-widget-hide-dialog {
   padding: 10px 12px;
   border-radius: var(--r-8, 8px);
   background: var(--friend-lcd, #07140f);
-  color: var(--friend-glow, #7dffc4);
+  color: var(--friend-glow, #74c695);
   font-size: 18px;
   font-weight: 700;
   letter-spacing: 0.03em;
-  text-shadow: 0 0 6px rgba(125, 255, 196, 0.65);
+  text-shadow: 0 0 6px rgba(116, 198, 149, 0.65);
 }
 
 .home-widget-dialog .home-widget-note {
@@ -1117,7 +1117,7 @@ body .home-widget-dialog.home-widget-instrument.home-widget-hide-dialog {
   font-size: 9px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: rgba(125, 255, 196, 0.72);
+  color: rgba(116, 198, 149, 0.72);
 }
 
 .home-widget-glow,
@@ -1130,8 +1130,8 @@ body .home-widget-dialog.home-widget-instrument.home-widget-hide-dialog {
 }
 
 .home-widget-glow {
-  color: var(--friend-glow, #7dffc4);
-  text-shadow: 0 0 6px rgba(125, 255, 196, 0.75);
+  color: var(--friend-glow, #74c695);
+  text-shadow: 0 0 6px rgba(116, 198, 149, 0.75);
 }
 
 .home-widget-nixie {
@@ -1230,8 +1230,8 @@ body .home-widget-dialog.home-widget-instrument.home-widget-hide-dialog {
 .home-widget-dialog .home-review-key.is-on,
 .home-widget-dialog .home-widget-hide-actions .home-review-key:last-child {
   background: #102018;
-  color: var(--friend-glow, #7dffc4);
-  box-shadow: inset 0 0 0 1px #7dffc4, 0 0 8px rgba(125, 255, 196, 0.45);
+  color: var(--friend-glow, #74c695);
+  box-shadow: inset 0 0 0 1px #74c695, 0 0 8px rgba(116, 198, 149, 0.45);
 }
 
 .home-widget-meter {
@@ -1321,7 +1321,7 @@ body .home-widget-dialog.home-widget-instrument.home-widget-hide-dialog {
   font-size: 9px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: rgba(125, 255, 196, 0.72);
+  color: rgba(116, 198, 149, 0.72);
 }
 
 .home-widget-spark {
@@ -1377,7 +1377,7 @@ body .home-widget-dialog.home-widget-instrument.home-widget-hide-dialog {
   padding: 1px 4px;
   border-radius: var(--r-4, 4px);
   background: #102018;
-  color: var(--friend-glow, #7dffc4);
+  color: var(--friend-glow, #74c695);
   font-family: ui-monospace, Menlo, Consolas, monospace;
   font-size: 10px;
   font-weight: 700;
@@ -1389,7 +1389,7 @@ body .home-widget-dialog.home-widget-instrument.home-widget-hide-dialog {
   font-size: 10px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: rgba(125, 255, 196, 0.8);
+  color: rgba(116, 198, 149, 0.8);
 }
 
 .home-points-mode {
@@ -1412,8 +1412,8 @@ body .home-widget-dialog.home-widget-instrument.home-widget-hide-dialog {
 
 .home-widget-dialog .home-points-mode-key[aria-pressed="true"] {
   background: #102018;
-  color: var(--friend-glow, #7dffc4);
-  box-shadow: inset 0 0 0 1px #7dffc4, 0 0 6px rgba(125, 255, 196, 0.45);
+  color: var(--friend-glow, #74c695);
+  box-shadow: inset 0 0 0 1px #74c695, 0 0 6px rgba(116, 198, 149, 0.45);
 }
 
 .home-points-quote {
@@ -1427,8 +1427,8 @@ body .home-widget-dialog.home-widget-instrument.home-widget-hide-dialog {
 .home-points-quote strong {
   font-family: ui-monospace, Menlo, Consolas, monospace;
   font-size: 22px;
-  color: var(--friend-glow, #7dffc4);
-  text-shadow: 0 0 6px rgba(125, 255, 196, 0.75);
+  color: var(--friend-glow, #74c695);
+  text-shadow: 0 0 6px rgba(116, 198, 149, 0.75);
 }
 
 .home-points-change {
@@ -1448,7 +1448,7 @@ body .home-widget-dialog.home-widget-instrument.home-widget-hide-dialog {
 
 .home-points-chart {
   min-height: 90px;
-  color: var(--friend-glow, #7dffc4);
+  color: var(--friend-glow, #74c695);
 }
 
 .home-points-chart svg {
@@ -1456,7 +1456,7 @@ body .home-widget-dialog.home-widget-instrument.home-widget-hide-dialog {
 }
 
 .home-points-zero {
-  stroke: rgba(125, 255, 196, 0.25);
+  stroke: rgba(116, 198, 149, 0.25);
   stroke-width: 1;
 }
 
@@ -1471,7 +1471,7 @@ body .home-widget-dialog.home-widget-instrument.home-widget-hide-dialog {
 }
 
 .home-points-bar.is-now {
-  fill: var(--friend-glow, #7dffc4);
+  fill: var(--friend-glow, #74c695);
 }
 
 .home-points-bar.is-down {
@@ -1480,12 +1480,12 @@ body .home-widget-dialog.home-widget-instrument.home-widget-hide-dialog {
 
 .home-points-line {
   fill: none;
-  stroke: var(--friend-glow, #7dffc4);
+  stroke: var(--friend-glow, #74c695);
   stroke-width: 1.8;
 }
 
 .home-points-area {
-  fill: var(--friend-glow, #7dffc4);
+  fill: var(--friend-glow, #74c695);
   opacity: 0.14;
 }
 
@@ -1529,7 +1529,7 @@ body .home-widget-dialog.home-widget-instrument.home-widget-hide-dialog {
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: rgba(125, 255, 196, 0.85);
+  color: rgba(116, 198, 149, 0.85);
   list-style: none;
 }
 
@@ -1597,14 +1597,14 @@ body .home-widget-dialog.home-widget-instrument.home-widget-hide-dialog {
   color: inherit;
   font: inherit;
   text-align: left;
-  text-decoration: underline dotted rgba(125, 255, 196, 0.5);
+  text-decoration: underline dotted rgba(116, 198, 149, 0.5);
   text-underline-offset: 3px;
   cursor: pointer;
 }
 
 .home-widget-remain-open:hover,
 .home-widget-remain-open:focus-visible {
-  color: #7dffc4;
+  color: #74c695;
   text-decoration-style: solid;
 }
 
@@ -1675,7 +1675,7 @@ body .home-widget-dialog.home-widget-instrument.home-widget-hide-dialog {
   font-size: 24px;
   box-shadow:
     var(--h-field),
-    inset 0 0 0 1px rgba(125, 255, 196, 0.12);
+    inset 0 0 0 1px rgba(116, 198, 149, 0.12);
 }
 
 .home95 .home-weather-icon {
@@ -1789,7 +1789,7 @@ body .home-widget-dialog.home-widget-instrument.home-widget-hide-dialog {
 
 .home95.home-weather-dialog {
   --ring: 240 100% 25%;
-  --tw-ring-color: #000080;
+  --tw-ring-color: #121266;
   max-width: 500px;
   padding: 6px 6px 10px;
   gap: 0;
@@ -1799,15 +1799,15 @@ body .home-widget-dialog.home-widget-instrument.home-widget-hide-dialog {
   box-shadow: var(--h-raised);
   font-family: var(--w95-font, Tahoma, "MS Sans Serif", Geneva, sans-serif);
   color: #000;
-  accent-color: #000080;
-  caret-color: #000080;
-  -webkit-focus-ring-color: #000080;
-  -webkit-tap-highlight-color: color-mix(in srgb, var(--hab-crt-green, #7dffc4) 28%, transparent);
+  accent-color: #121266;
+  caret-color: #121266;
+  -webkit-focus-ring-color: #121266;
+  -webkit-tap-highlight-color: color-mix(in srgb, var(--hab-crt-green, #74c695) 28%, transparent);
 }
 
 .home95.home-weather-dialog ::selection,
 .home95.home-weather-dialog *::selection {
-  background: #000080;
+  background: #121266;
   color: #fff;
 }
 
@@ -1836,7 +1836,7 @@ body .home-widget-dialog.home-widget-instrument.home-widget-hide-dialog {
 .home95.home-weather-dialog .home-weather-dialog-title {
   margin: 0;
   padding: 5px 28px 5px 10px;
-  background: linear-gradient(90deg, #000080, #1084d0);
+  background: linear-gradient(90deg, #121266, #598cb2);
 }
 
 .home95.home-weather-dialog .home-weather-dialog-title h2 {
@@ -1940,8 +1940,8 @@ body .home-widget-dialog.home-widget-instrument.home-widget-hide-dialog {
   letter-spacing: 0;
   text-transform: none;
   color: #000;
-  caret-color: #000080;
-  accent-color: #000080;
+  caret-color: #121266;
+  accent-color: #121266;
   -webkit-appearance: none;
   appearance: none;
 }
@@ -1950,17 +1950,17 @@ body .home-widget-dialog.home-widget-instrument.home-widget-hide-dialog {
 .home95.home-weather-dialog .home-weather-search input:focus-visible {
   outline-width: 2px;
   outline-style: solid;
-  outline-color: #000080;
+  outline-color: #121266;
   outline-offset: -2px;
-  box-shadow: var(--h-field), inset 0 0 0 2px #000080;
+  box-shadow: var(--h-field), inset 0 0 0 2px #121266;
 }
 
 .home95.home-weather-dialog .home-weather-search input:-webkit-autofill,
 .home95.home-weather-dialog .home-weather-search input:-webkit-autofill:hover,
 .home95.home-weather-dialog .home-weather-search input:-webkit-autofill:focus {
   -webkit-text-fill-color: #000;
-  caret-color: #000080;
-  box-shadow: 0 0 0 1000px #fff inset, inset 0 0 0 2px #000080;
+  caret-color: #121266;
+  box-shadow: 0 0 0 1000px #fff inset, inset 0 0 0 2px #121266;
 }
 
 .home95.home-weather-dialog input[type="search"]::-webkit-search-decoration,
@@ -1974,7 +1974,7 @@ body .home-widget-dialog.home-widget-instrument.home-widget-hide-dialog {
 .home95.home-weather-dialog button:focus-visible {
   outline-width: 1px;
   outline-style: dotted;
-  outline-color: #000080;
+  outline-color: #121266;
   outline-offset: -3px;
 }
 
@@ -2002,7 +2002,7 @@ body .home-widget-dialog.home-widget-instrument.home-widget-hide-dialog {
 
 .home95.home-weather-dialog .home-weather-hits button:hover,
 .home95.home-weather-dialog .home-weather-hits button:focus {
-  background: #000080;
+  background: #121266;
   color: #fff;
   outline-color: #fff;
 }
@@ -2030,7 +2030,7 @@ body .home-widget-dialog.home-widget-instrument.home-widget-hide-dialog {
 .home95.home-weather-dialog .home-weather-beach.is-on,
 .home95.home-weather-dialog .home-weather-pane.is-on {
   box-shadow: var(--h-sunken);
-  color: #000080;
+  color: #121266;
 }
 
 .home95.home-weather-dialog .home-weather-panes {
@@ -2247,7 +2247,7 @@ body .home-widget-dialog.home-widget-instrument.home-widget-hide-dialog {
 }
 
 .home95 .home-pet-body {
-  fill: #7dffc4;
+  fill: #74c695;
 }
 
 .home95 .home-pet-mark,
@@ -2466,8 +2466,8 @@ body .home-widget-dialog.home-widget-instrument.home-widget-hide-dialog {
   letter-spacing: 0.04em;
   line-height: 1.15;
   text-align: center;
-  color: var(--hab-crt-green, #7dffc4);
-  text-shadow: var(--hab-crt-glow, 0 0 3px #7dffc4);
+  color: var(--hab-crt-green, #74c695);
+  text-shadow: var(--hab-crt-glow, 0 0 3px #74c695);
 }
 
 .home-moon-facts {
@@ -2572,8 +2572,8 @@ body .home-widget-dialog.home-widget-instrument.is-money {
 
 .home-catalog-pick[aria-selected="true"] {
   background: #040a08;
-  color: #7dffc4;
-  text-shadow: 0 0 6px rgba(125, 255, 196, 0.55);
+  color: #74c695;
+  text-shadow: 0 0 6px rgba(116, 198, 149, 0.55);
   box-shadow: inset 0 0 0 1px #1c3d2c;
 }
 
@@ -2652,10 +2652,10 @@ body .home-widget-dialog.home-widget-instrument.is-money {
   text-align: center;
   font-size: 16px;
   font-weight: 700;
-  color: #7dffc4;
-  text-shadow: 0 0 6px rgba(125, 255, 196, 0.7);
+  color: #74c695;
+  text-shadow: 0 0 6px rgba(116, 198, 149, 0.7);
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.16), transparent 55%),
+    radial-gradient(ellipse at 50% 0%, rgba(116, 198, 149, 0.16), transparent 55%),
     #040a08;
   box-shadow: inset 0 0 0 1px #1c3d2c;
 }
@@ -2789,7 +2789,7 @@ body.win95-app .home-widget-dialog.home-widget-instrument.is-sky .home-sky-reado
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: #f4fff9;
-  text-shadow: 0 0 5px rgba(125, 255, 196, 0.65);
+  text-shadow: 0 0 5px rgba(116, 198, 149, 0.65);
   -webkit-font-smoothing: none;
 }
 
@@ -2798,7 +2798,7 @@ body.win95-app .home-widget-dialog.home-widget-instrument.is-sky .home-sky-reado
   width: 14px;
   height: 14px;
   margin: 0;
-  accent-color: #7dffc4;
+  accent-color: #74c695;
   color-scheme: dark;
 }
 
@@ -2842,13 +2842,13 @@ body .home-widget-dialog.is-sky .home-sky-near-title {
 
 .home-sky-orbit {
   fill: none;
-  stroke: rgba(125, 255, 196, 0.22);
+  stroke: rgba(116, 198, 149, 0.22);
   stroke-width: 0.6;
   vector-effect: non-scaling-stroke;
 }
 
 .home-sky-equinox {
-  stroke: rgba(125, 255, 196, 0.28);
+  stroke: rgba(116, 198, 149, 0.28);
   stroke-dasharray: 2 3;
   vector-effect: non-scaling-stroke;
 }
@@ -3119,7 +3119,7 @@ body.win95-app .home-widget-dialog.home-widget-instrument.is-sky .home-sky-reado
   background-color: #0a100e;
   background-image:
     linear-gradient(180deg, rgba(184, 255, 220, 0.16) 0, transparent 34%),
-    repeating-linear-gradient(180deg, rgba(125, 255, 196, 0.08) 0 1px, transparent 1px 3px);
+    repeating-linear-gradient(180deg, rgba(116, 198, 149, 0.08) 0 1px, transparent 1px 3px);
   box-shadow:
     inset 0 1px 0 rgba(200, 255, 230, 0.22),
     inset 0 -1px 0 rgba(0, 0, 0, 0.72),
@@ -3132,7 +3132,7 @@ body.win95-app .home-widget-dialog.home-widget-instrument.is-sky .home-sky-reado
   line-height: 1.2;
   text-align: center;
   text-transform: uppercase;
-  text-shadow: 0 0 6px rgba(125, 255, 196, 0.95);
+  text-shadow: 0 0 6px rgba(116, 198, 149, 0.95);
   white-space: nowrap;
   -webkit-font-smoothing: none;
   cursor: pointer;
@@ -3149,7 +3149,7 @@ body.win95-app .home-widget-dialog.home-widget-instrument.is-sky .home-sky-reado
 
 .home-sky-readout button.home-review-key:not(.home-sky-now):focus-visible,
 body.win95-app .home-widget-dialog.home-widget-instrument.is-sky .home-sky-readout button.home-review-key:not(.home-sky-now):focus-visible {
-  outline: 1px dotted #7dffc4;
+  outline: 1px dotted #74c695;
   outline-offset: 1px;
 }
 
@@ -3157,14 +3157,14 @@ body.win95-app .home-widget-dialog.home-widget-instrument.is-sky .home-sky-reado
 body.win95-app .home-widget-dialog.home-widget-instrument.is-sky .home-sky-readout button.home-review-key:not(.home-sky-now).is-on {
   background-color: #082018;
   background-image:
-    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.34), transparent 58%),
+    radial-gradient(ellipse at 50% 0%, rgba(116, 198, 149, 0.34), transparent 58%),
     linear-gradient(180deg, #143c2c 0%, #071610 74%);
   box-shadow:
-    inset 0 0 0 1px #7dffc4,
+    inset 0 0 0 1px #74c695,
     inset 0 1px 0 rgba(244, 255, 249, 0.5),
-    0 0 12px rgba(125, 255, 196, 0.38);
+    0 0 12px rgba(116, 198, 149, 0.38);
   color: #ffffff;
-  text-shadow: 0 0 2px #f4fff9, 0 0 8px #7dffc4;
+  text-shadow: 0 0 2px #f4fff9, 0 0 8px #74c695;
 }
 
 .home-sky-readout button.home-review-key:not(.home-sky-now):active,
@@ -3177,7 +3177,7 @@ body.win95-app .home-widget-dialog.home-widget-instrument.is-sky .home-sky-reado
 .home-sky-readout button.home-review-key:not(.home-sky-now).is-on:active,
 body.win95-app .home-widget-dialog.home-widget-instrument.is-sky .home-sky-readout button.home-review-key:not(.home-sky-now).is-on:active {
   box-shadow:
-    inset 0 0 0 1px #7dffc4,
+    inset 0 0 0 1px #74c695,
     inset 0 2px 6px rgba(0, 0, 0, 0.45);
 }
 
@@ -3336,7 +3336,7 @@ body.win95-app .home-widget-dialog.home-widget-instrument.is-sky .home-sky-reado
 }
 
 .home-sky-when input:focus {
-  outline: 1px dotted #7dffc4;
+  outline: 1px dotted #74c695;
   outline-offset: 1px;
 }
 
@@ -3366,7 +3366,7 @@ body.win95-app .home-widget-dialog.home-widget-instrument.is-sky .home-sky-reado
 
 .home-sky-when .home-sky-now:focus-visible,
 body.win95-app .home-widget-dialog.home-widget-instrument.is-sky .home-sky-readout .home-sky-when button.home-sky-now:focus-visible {
-  outline: 1px dotted #000080;
+  outline: 1px dotted #121266;
   outline-offset: 1px;
 }
 
@@ -3414,7 +3414,7 @@ body .home-widget-dialog.is-sky .home-sky-progress-label {
 }
 
 .home-sky-progress li[data-state="done"] {
-  color: #7dffc4;
+  color: #74c695;
 }
 
 .home-sky-progress li[data-state="done"]::before {
@@ -3537,7 +3537,7 @@ body.win95-app .home-widget-dialog.home-widget-instrument.is-sky .home-sky-reado
   background-color: #0a100e;
   background-image:
     linear-gradient(180deg, rgba(184, 255, 220, 0.12) 0, transparent 40%),
-    repeating-linear-gradient(180deg, rgba(125, 255, 196, 0.07) 0 1px, transparent 1px 3px);
+    repeating-linear-gradient(180deg, rgba(116, 198, 149, 0.07) 0 1px, transparent 1px 3px);
   box-shadow:
     inset 0 1px 0 rgba(200, 255, 230, 0.16),
     inset 0 -1px 0 rgba(0, 0, 0, 0.65),
@@ -3549,7 +3549,7 @@ body.win95-app .home-widget-dialog.home-widget-instrument.is-sky .home-sky-reado
   letter-spacing: 0.03em;
   line-height: 1.2;
   text-align: left;
-  text-shadow: 0 0 5px rgba(125, 255, 196, 0.8);
+  text-shadow: 0 0 5px rgba(116, 198, 149, 0.8);
   -webkit-font-smoothing: none;
   cursor: pointer;
 }
@@ -3565,7 +3565,7 @@ body.win95-app .home-widget-dialog.home-widget-instrument.is-sky .home-sky-reado
 
 .home-sky-roster button:focus-visible,
 body.win95-app .home-widget-dialog.home-widget-instrument.is-sky .home-sky-readout .home-sky-roster button:focus-visible {
-  outline: 1px dotted #7dffc4;
+  outline: 1px dotted #74c695;
   outline-offset: 1px;
 }
 
@@ -3573,14 +3573,14 @@ body.win95-app .home-widget-dialog.home-widget-instrument.is-sky .home-sky-reado
 body.win95-app .home-widget-dialog.home-widget-instrument.is-sky .home-sky-readout .home-sky-roster button.is-on {
   background-color: #082018;
   background-image:
-    radial-gradient(ellipse at 18% 0%, rgba(125, 255, 196, 0.28), transparent 62%),
+    radial-gradient(ellipse at 18% 0%, rgba(116, 198, 149, 0.28), transparent 62%),
     linear-gradient(180deg, #143c2c 0%, #071610 74%);
   box-shadow:
-    inset 0 0 0 1px #7dffc4,
+    inset 0 0 0 1px #74c695,
     inset 0 1px 0 rgba(244, 255, 249, 0.4),
-    0 0 10px rgba(125, 255, 196, 0.32);
+    0 0 10px rgba(116, 198, 149, 0.32);
   color: #f7fff9;
-  text-shadow: 0 0 6px rgba(125, 255, 196, 0.85);
+  text-shadow: 0 0 6px rgba(116, 198, 149, 0.85);
 }
 
 .home-sky-bead {
@@ -3669,7 +3669,7 @@ body .home-widget-dialog.is-sky .home-sky-motion-ctl output {
   height: 4px;
   margin: 0;
   appearance: none;
-  background: rgba(125, 255, 196, 0.18);
+  background: rgba(116, 198, 149, 0.18);
   border-radius: var(--r-2, 2px);
   accent-color: #c8ffe8;
 }
@@ -3711,7 +3711,7 @@ body.win95-app .home-widget-dialog.home-widget-instrument.is-sky .home-sky-motio
   background-color: #0a100e;
   background-image:
     linear-gradient(180deg, rgba(184, 255, 220, 0.16) 0, transparent 34%),
-    repeating-linear-gradient(180deg, rgba(125, 255, 196, 0.08) 0 1px, transparent 1px 3px);
+    repeating-linear-gradient(180deg, rgba(116, 198, 149, 0.08) 0 1px, transparent 1px 3px);
   box-shadow:
     inset 0 1px 0 rgba(200, 255, 230, 0.22),
     inset 0 -1px 0 rgba(0, 0, 0, 0.72),
@@ -3724,7 +3724,7 @@ body.win95-app .home-widget-dialog.home-widget-instrument.is-sky .home-sky-motio
   line-height: 1.2;
   text-align: center;
   text-transform: uppercase;
-  text-shadow: 0 0 6px rgba(125, 255, 196, 0.95);
+  text-shadow: 0 0 6px rgba(116, 198, 149, 0.95);
   -webkit-font-smoothing: none;
   cursor: pointer;
 }
@@ -3740,7 +3740,7 @@ body.win95-app .home-widget-dialog.home-widget-instrument.is-sky .home-sky-motio
 
 .home-sky-motion .home-review-key:focus-visible,
 body.win95-app .home-widget-dialog.home-widget-instrument.is-sky .home-sky-motion button.home-review-key:focus-visible {
-  outline: 1px dotted #7dffc4;
+  outline: 1px dotted #74c695;
   outline-offset: 1px;
 }
 
@@ -3748,14 +3748,14 @@ body.win95-app .home-widget-dialog.home-widget-instrument.is-sky .home-sky-motio
 body.win95-app .home-widget-dialog.home-widget-instrument.is-sky .home-sky-motion button.home-review-key.is-on {
   background-color: #082018;
   background-image:
-    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.34), transparent 58%),
+    radial-gradient(ellipse at 50% 0%, rgba(116, 198, 149, 0.34), transparent 58%),
     linear-gradient(180deg, #143c2c 0%, #071610 74%);
   box-shadow:
-    inset 0 0 0 1px #7dffc4,
+    inset 0 0 0 1px #74c695,
     inset 0 1px 0 rgba(244, 255, 249, 0.5),
-    0 0 12px rgba(125, 255, 196, 0.38);
+    0 0 12px rgba(116, 198, 149, 0.38);
   color: #ffffff;
-  text-shadow: 0 0 2px #f4fff9, 0 0 8px #7dffc4;
+  text-shadow: 0 0 2px #f4fff9, 0 0 8px #74c695;
 }
 
 .home-sky-motion .home-review-key:active,
@@ -3767,7 +3767,7 @@ body.win95-app .home-widget-dialog.home-widget-instrument.is-sky .home-sky-motio
 .home-sky-motion .home-review-key.is-on:active,
 body.win95-app .home-widget-dialog.home-widget-instrument.is-sky .home-sky-motion button.home-review-key.is-on:active {
   box-shadow:
-    inset 0 0 0 1px #7dffc4,
+    inset 0 0 0 1px #74c695,
     inset 0 2px 6px rgba(0, 0, 0, 0.45);
 }
 
@@ -3798,7 +3798,7 @@ body .home-widget-dialog.is-sky .home-sky-motion-held {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #7dffc4;
+  color: #74c695;
 }
 
 .home-sky-motion-scale,
@@ -3827,7 +3827,7 @@ body .home-widget-dialog.is-sky .home-sky-motion-scale {
   align-items: center;
   gap: 12px;
   padding: 7px 0;
-  border-top: 1px solid rgba(125, 255, 196, 0.18);
+  border-top: 1px solid rgba(116, 198, 149, 0.18);
 }
 
 .home-sky-motion-name,
@@ -3899,7 +3899,7 @@ body .home-widget-dialog.is-sky .home-sky-motion-state {
 }
 
 .home-sky-motion-state small[data-kind="visible"] {
-  color: #7dffc4;
+  color: #74c695;
 }
 
 .home-sky-motion-state small[data-kind="fast"] {
@@ -4265,7 +4265,7 @@ body .home-widget-dialog.is-sky .home-sky-motion-sum {
 .home95.home-weather-dialog.home-widget-instrument {
   --friend-silver: #c8c8c8;
   --friend-ink: #1c140f;
-  --friend-glow: #7dffc4;
+  --friend-glow: #74c695;
   --friend-nixie: #4a7fd4;
   --friend-lcd: #07140f;
   width: min(36rem, calc(100vw - 1.5rem));
@@ -4331,7 +4331,7 @@ body .home-widget-dialog.is-sky .home-sky-motion-sum {
   font-size: 9px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: rgba(125, 255, 196, 0.72);
+  color: rgba(116, 198, 149, 0.72);
 }
 
 .home95.home-weather-dialog.home-widget-instrument .home-weather-dialog-cond {
@@ -4344,7 +4344,7 @@ body .home-widget-dialog.is-sky .home-sky-motion-sum {
 .home95.home-weather-dialog.home-widget-instrument .home-weather-readout.is-dialog {
   border-radius: var(--r-8, 8px);
   background: var(--friend-lcd);
-  box-shadow: inset 0 0 0 1px #1d3a2c, 0 0 12px rgba(125, 255, 196, 0.12);
+  box-shadow: inset 0 0 0 1px #1d3a2c, 0 0 12px rgba(116, 198, 149, 0.12);
 }
 
 .home95.home-weather-dialog.home-widget-instrument .home-weather-beach,
@@ -4362,7 +4362,7 @@ body .home-widget-dialog.is-sky .home-sky-motion-sum {
 .home95.home-weather-dialog.home-widget-instrument .home-weather-pane.is-on {
   background: #102018;
   color: var(--friend-glow);
-  box-shadow: inset 0 0 0 1px #7dffc4, 0 0 8px rgba(125, 255, 196, 0.45);
+  box-shadow: inset 0 0 0 1px #74c695, 0 0 8px rgba(116, 198, 149, 0.45);
 }
 
 .home95.home-weather-dialog.home-widget-instrument .home-weather-search input,
@@ -4493,13 +4493,13 @@ body .home-widget-dialog.is-sky .home-sky-motion-sum {
   min-height: 28px;
   padding: 2px 10px 3px 6px;
   border-radius: var(--r-2, 2px);
-  color: var(--hab-crt-green, #7dffc4);
+  color: var(--hab-crt-green, #74c695);
   font-size: 16px;
   font-weight: 700;
   letter-spacing: 0.08em;
-  text-shadow: var(--hab-crt-glow, 0 0 3px #7dffc4);
+  text-shadow: var(--hab-crt-glow, 0 0 3px #74c695);
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.16), transparent 55%),
+    radial-gradient(ellipse at 50% 0%, rgba(116, 198, 149, 0.16), transparent 55%),
     #070c0a;
   box-shadow:
     0 0 0 1px var(--chrome-pressed),
@@ -4550,8 +4550,8 @@ body .home-widget-dialog.is-sky .home-sky-motion-sum {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #f4fff8 0 16%, #7dffc4 42%, #0b4a32 100%);
-  box-shadow: 0 0 0 1px #141816, 0 0 4px #7dffc4;
+  background: radial-gradient(circle at 35% 30%, #f4fff8 0 16%, #74c695 42%, #0b4a32 100%);
+  box-shadow: 0 0 0 1px #141816, 0 0 4px #74c695;
 }
 
 .home95 .home-na-reason-count {
@@ -4780,7 +4780,7 @@ body.win95-app .home95 .home-na button.todo-cap:focus-visible {
  * Home sub-tab row (`data-ui-name="Home tabs"`). _Last mapped: 2026-10-27_
  * Five latching keycaps (`.b2-keycap-tab` in `app/win95.css`): pale silver
  * skirt at rest, selected key = CRT black glass `#070c0a` + green legend
- * `#7dffc4` + the round phosphor lamp. A press is the milled sink. Air sits
+ * `#74c695` + the round phosphor lamp. A press is the milled sink. Air sits
  * ABOVE the bay (margin-top); panels sit flush under the keys.
  */
 body.win95-app .home-body {
@@ -4851,12 +4851,12 @@ body.win95-app .home-tabs [role="tab"] {
 body.win95-app [data-ui-name="Home tabs"] [role="tab"][data-state="active"],
 body.win95-app .home-tabs [role="tab"][data-state="active"] {
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.2), transparent 55%),
+    radial-gradient(ellipse at 50% 0%, rgba(116, 198, 149, 0.2), transparent 55%),
     #070c0a;
-  color: #7dffc4;
+  color: #74c695;
   font-weight: bold;
   letter-spacing: 0.12em;
-  text-shadow: 0 0 3px #7dffc4;
+  text-shadow: 0 0 3px #74c695;
   box-shadow:
     0 0 0 1px var(--chrome-pressed),
     inset 0 1px 0 rgba(255, 255, 255, 0.16),
@@ -4871,12 +4871,12 @@ body.win95-app .home-tabs [role="tab"][data-state="active"]::before {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #f4fff8 0 16%, #7dffc4 42%, #0b4a32 100%);
+  background: radial-gradient(circle at 35% 30%, #f4fff8 0 16%, #74c695 42%, #0b4a32 100%);
   box-shadow:
     0 0 0 1px #141816,
     0 0 0 2px #9aa09c,
     inset 0 1px 1px rgba(255, 255, 255, 0.55),
-    0 0 4px #7dffc4;
+    0 0 4px #74c695;
 }
 
 body.win95-app [data-ui-name="Home tabs"] [role="tab"]:active,
@@ -4981,7 +4981,7 @@ body.win95-app .home-tabs [role="tab"]:active {
   font-size: 30px;
   line-height: 1;
   text-shadow: none;
-  filter: drop-shadow(0 0 4px rgba(125, 255, 196, 0.35));
+  filter: drop-shadow(0 0 4px rgba(116, 198, 149, 0.35));
 }
 
 .home95 .home-vocab-word-stack {
@@ -5044,7 +5044,7 @@ body.win95-app .home-tabs [role="tab"]:active {
   padding: 10px 12px;
   border-radius: var(--r-8, 8px);
   background: var(--friend-lcd, #07140f);
-  color: var(--friend-glow, #7dffc4);
+  color: var(--friend-glow, #74c695);
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
 }
 
@@ -5102,7 +5102,7 @@ body.win95-app .home-widget-dialog.home-widget-instrument .home-vocab-card butto
   background-color: #0a100e;
   background-image:
     linear-gradient(180deg, rgba(184, 255, 220, 0.16) 0, transparent 34%),
-    repeating-linear-gradient(180deg, rgba(125, 255, 196, 0.08) 0 1px, transparent 1px 3px);
+    repeating-linear-gradient(180deg, rgba(116, 198, 149, 0.08) 0 1px, transparent 1px 3px);
   box-shadow:
     inset 0 1px 0 rgba(200, 255, 230, 0.22),
     inset 0 -1px 0 rgba(0, 0, 0, 0.72),
@@ -5112,12 +5112,12 @@ body.win95-app .home-widget-dialog.home-widget-instrument .home-vocab-card butto
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  text-shadow: 0 0 6px rgba(125, 255, 196, 0.95);
+  text-shadow: 0 0 6px rgba(116, 198, 149, 0.95);
   cursor: pointer;
 }
 
 body.win95-app .home-widget-dialog.home-widget-instrument .home-vocab-card button.home-vocab-speak:focus-visible {
-  outline: 1px dotted #7dffc4;
+  outline: 1px dotted #74c695;
   outline-offset: 1px;
 }
 
@@ -5156,7 +5156,7 @@ body.win95-app .home-widget-dialog.home-widget-instrument .home-vocab-card butto
   flex-direction: column;
   gap: 4px;
   padding-top: 8px;
-  border-top: 1px dashed rgba(125, 255, 196, 0.35);
+  border-top: 1px dashed rgba(116, 198, 149, 0.35);
   color: #cfe9ff;
 }
 
@@ -5297,8 +5297,8 @@ body.win95-app .home-widget-dialog.home-widget-instrument .home-vocab-card butto
 .home-widget-dialog .home-vocab-flash-progress > span {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, #5ee0c5, #7dffc4);
-  box-shadow: 0 0 6px rgba(125, 255, 196, 0.8);
+  background: linear-gradient(90deg, #5ee0c5, #74c695);
+  box-shadow: 0 0 6px rgba(116, 198, 149, 0.8);
   transition: width 240ms ease;
 }
 
@@ -5426,10 +5426,10 @@ body.win95-app .home-widget-dialog .home-vocab-flash button.home-vocab-flash-car
 /* Back: phosphor glass. */
 .home-widget-dialog .home-vocab-flash-face.is-back {
   transform: rotateY(180deg);
-  color: var(--friend-glow, #7dffc4);
+  color: var(--friend-glow, #74c695);
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.14), transparent 55%),
-    repeating-linear-gradient(180deg, rgba(125, 255, 196, 0.05) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at 50% 0%, rgba(116, 198, 149, 0.14), transparent 55%),
+    repeating-linear-gradient(180deg, rgba(116, 198, 149, 0.05) 0 1px, transparent 1px 3px),
     var(--friend-lcd, #07140f);
   box-shadow:
     inset 0 0 0 1px #1e4a36,
@@ -5486,7 +5486,7 @@ body.win95-app .home-widget-dialog .home-vocab-flash button.home-vocab-flash-car
 }
 
 .home-widget-dialog .is-back .home-vocab-flash-word {
-  text-shadow: 0 0 8px rgba(125, 255, 196, 0.6);
+  text-shadow: 0 0 8px rgba(116, 198, 149, 0.6);
 }
 
 .home-widget-dialog .home-vocab-flash-reading {
@@ -5612,7 +5612,7 @@ body.win95-app .home-widget-dialog .home-vocab-flash button.home-vocab-flash-kno
   gap: 10px;
   padding: 24px 16px;
   border-radius: 10px;
-  color: var(--friend-glow, #7dffc4);
+  color: var(--friend-glow, #74c695);
   background: var(--friend-lcd, #07140f);
   box-shadow: inset 0 0 0 1px #1e4a36;
 }
@@ -5626,7 +5626,7 @@ body.win95-app .home-widget-dialog .home-vocab-flash button.home-vocab-flash-kno
   font-size: 48px;
   font-weight: 700;
   line-height: 1;
-  text-shadow: 0 0 10px rgba(125, 255, 196, 0.7);
+  text-shadow: 0 0 10px rgba(116, 198, 149, 0.7);
 }
 
 .home-widget-dialog .home-vocab-flash-done-figure span {

@@ -78,7 +78,7 @@ export const mount: MountLot = (host, { onPick, reducedMotion: RM }) => {
       g.fillStyle = "rgba(255,255,255,.85)"
       g.fillRect(60, 40, 90, 14)
       g.fillRect(300, 30, 140, 10)
-      g.fillStyle = "rgba(125,255,196,.25)"
+      g.fillStyle = "rgba(116, 198, 149,.25)"
       g.fillRect(0, 150, 512, 6)
     }
   }

@@ -11,8 +11,8 @@
   --h95-highlight: #ffffff;
   --h95-shadow: var(--chrome-lo);
   --h95-frame: var(--chrome-frame);
-  --h95-blue: #000080;
-  --h95-blue-light: #1084d0;
+  --h95-blue: #121266;
+  --h95-blue-light: #598cb2;
   --h95-ink: #000000;
   --h95-field: #ffffff;
   --h95-raised: inset -1px -1px var(--h95-frame), inset 1px 1px var(--h95-highlight),
@@ -1391,7 +1391,7 @@ body.win95-app .hab-willpower-lab-play button.hab-willpower-gems-hit,
 
 .hab-willpower-spark path {
   fill: none;
-  stroke: #7dffc4;
+  stroke: #74c695;
   stroke-width: 1.5;
   vector-effect: non-scaling-stroke;
 }
@@ -1489,7 +1489,7 @@ body.win95-app .hab-willpower-lab-play button.hab-willpower-gems-hit,
   padding: 0;
   opacity: 0;
   cursor: pointer;
-  accent-color: #000080;
+  accent-color: #121266;
 }
 
 .hab-willpower-knob em {
@@ -1503,7 +1503,7 @@ body.win95-app .hab-willpower-lab-play button.hab-willpower-gems-hit,
 }
 
 .hab-willpower-knobs .hab-willpower-explain-toggle {
-  color: #000080;
+  color: #121266;
 }
 
 .hab-willpower-knobs .hab-willpower-explain {
@@ -1890,10 +1890,10 @@ html:has(.cogs-mobile-app) .hab-willpower-lab-dialog .hab-willpower-lab button.m
 html:has(.cogs-mobile-app) .hab-willpower-lab-dialog .hab-willpower-lab button.m-keycap[aria-pressed="true"],
 .hab-willpower-lab-dialog.is-phone-physics .hab-willpower-lab button.m-keycap[aria-pressed="true"] {
   background: #070c0a !important;
-  background-image: radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.2), transparent 55%), #070c0a !important;
+  background-image: radial-gradient(ellipse at 50% 0%, rgba(116, 198, 149, 0.2), transparent 55%), #070c0a !important;
   border-color: #070c0a !important;
-  color: #7dffc4 !important;
-  text-shadow: 0 0 3px #7dffc4;
+  color: #74c695 !important;
+  text-shadow: 0 0 3px #74c695;
 }
 
 html:has(.cogs-mobile-app) .hab-willpower-lab-dialog .hab-willpower-eq-head.m-keycap,

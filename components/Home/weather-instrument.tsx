@@ -50,7 +50,7 @@ import { cn } from "@/lib/utils"
 const WEATHER_FIND_HIGHLIGHT = `
 .home95.home-weather-dialog ::highlight(search-text),
 .home95.home-weather-dialog ::highlight(target-text) {
-  background-color: color-mix(in srgb, var(--hab-crt-green, #7dffc4) 50%, #040a08);
+  background-color: color-mix(in srgb, var(--hab-crt-green, #74c695) 50%, #040a08);
   color: #fff;
 }
 `

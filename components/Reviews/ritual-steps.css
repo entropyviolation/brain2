@@ -39,22 +39,22 @@
   transition: background 160ms ease, box-shadow 160ms ease;
 }
 .rst-lamp[data-answered="true"] {
-  background: var(--hpp-crt, #7dffc4);
-  box-shadow: 0 0 4px var(--hpp-crt, #7dffc4);
+  background: var(--hpp-crt, #74c695);
+  box-shadow: 0 0 4px var(--hpp-crt, #74c695);
 }
 .rst-lamp[data-current="true"] {
-  box-shadow: inset 0 0 0 1px #e8fff4, 0 0 6px var(--hpp-crt, #7dffc4);
+  box-shadow: inset 0 0 0 1px #e8fff4, 0 0 6px var(--hpp-crt, #74c695);
   animation: rst-breathe 2.4s ease-in-out infinite;
 }
 .rst-lamp:focus-visible {
-  outline: 1px dotted var(--hpp-crt, #7dffc4);
+  outline: 1px dotted var(--hpp-crt, #74c695);
   outline-offset: 2px;
 }
 .rst-tally {
   margin-left: 6px;
   font: 600 11px/1 ui-monospace, "SFMono-Regular", Menlo, monospace;
   letter-spacing: 0.08em;
-  color: var(--hpp-crt, #7dffc4);
+  color: var(--hpp-crt, #74c695);
   text-shadow: var(--hpp-crt-glow);
 }
 @keyframes rst-breathe {
@@ -148,8 +148,8 @@
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25);
 }
 .rst-index-row[data-answered="true"] .rst-index-lamp {
-  background: radial-gradient(circle at 35% 30%, #e8fff4, var(--hpp-crt, #7dffc4) 45%, #0a3a28 85%);
-  box-shadow: 0 0 4px var(--hpp-crt, #7dffc4);
+  background: radial-gradient(circle at 35% 30%, #e8fff4, var(--hpp-crt, #74c695) 45%, #0a3a28 85%);
+  box-shadow: 0 0 4px var(--hpp-crt, #74c695);
 }
 .rst-index-num {
   font: 600 10px/1 ui-monospace, Menlo, monospace;
@@ -222,7 +222,7 @@
 .rst-walk-key:active:not(:disabled) { box-shadow: var(--hpp-sunken); }
 .rst-walk-key:disabled { opacity: 0.45; cursor: default; }
 .rst-walk-key.is-go {
-  color: var(--hpp-crt, #7dffc4);
+  color: var(--hpp-crt, #74c695);
   text-shadow: var(--hpp-crt-glow);
   background: var(--hpp-crt-glass, #0b1a14);
   box-shadow: var(--hpp-crt-ring, var(--hpp-raised));
@@ -326,8 +326,8 @@
 .mr-affirm-list button.mr-affirm-said:hover { background: rgba(46, 92, 110, 0.08); }
 .mr-affirm-list button.mr-affirm-said.is-on {
   background: #07140f;
-  color: #7dffc4;
-  box-shadow: 0 0 6px rgba(125, 255, 196, 0.45);
+  color: #74c695;
+  box-shadow: 0 0 6px rgba(116, 198, 149, 0.45);
 }
 
 /* Go through to do list: stored values grey, new values ink. */
@@ -570,7 +570,7 @@
   gap: 14px;
   padding: 8px 12px;
   font: 600 12px/1 ui-monospace, Menlo, monospace;
-  color: var(--hpp-crt, #7dffc4);
+  color: var(--hpp-crt, #74c695);
   background: var(--hpp-crt-glass, #0b1a14);
   text-shadow: var(--hpp-crt-glow);
 }
@@ -603,7 +603,7 @@
 .la-count {
   padding: 2px 7px;
   font: 600 11px/1.4 ui-monospace, Menlo, monospace;
-  color: var(--hpp-crt, #7dffc4);
+  color: var(--hpp-crt, #74c695);
   background: var(--hpp-crt-glass, #0b1a14);
   text-shadow: var(--hpp-crt-glow);
 }
@@ -645,11 +645,11 @@
 
 /* Partial: started, not finished. Half-lit, not counted in the tally. */
 .rst-lamp[data-answered="partial"] {
-  background: linear-gradient(90deg, var(--hpp-crt, #7dffc4) 50%, #0f2a20 50%);
-  box-shadow: 0 0 3px rgba(125, 255, 196, 0.5);
+  background: linear-gradient(90deg, var(--hpp-crt, #74c695) 50%, #0f2a20 50%);
+  box-shadow: 0 0 3px rgba(116, 198, 149, 0.5);
 }
 .rst-index-row[data-answered="partial"] .rst-index-lamp {
-  background: linear-gradient(90deg, var(--hpp-crt, #7dffc4) 50%, #9aa5a8 50%);
+  background: linear-gradient(90deg, var(--hpp-crt, #74c695) 50%, #9aa5a8 50%);
 }
 
 /* Phone. Review dialogs that carry this walk become a sheet. Other hpp dialogs stay. */

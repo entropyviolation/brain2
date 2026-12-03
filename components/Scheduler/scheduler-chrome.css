@@ -17,12 +17,12 @@
   --s-highlight: var(--chrome-hi, #ffffff);
   --s-shadow: var(--chrome-lo, #808080);
   --s-frame: var(--chrome-frame, #0a0a0a);
-  --s-blue: #000080;
-  --s-blue-light: #1084d0;
+  --s-blue: #121266;
+  --s-blue-light: #598cb2;
   --s-ink: #111111;
   --s-nameplate: #2a2c2e;
-  --s-crt: var(--hab-crt-green, #7dffc4);
-  --s-crt-glow: var(--hab-crt-glow, 0 0 3px #7dffc4);
+  --s-crt: var(--hab-crt-green, #74c695);
+  --s-crt-glow: var(--hab-crt-glow, 0 0 3px #74c695);
   --s-raised: inset -1px -1px var(--s-frame), inset 1px 1px var(--s-highlight),
     inset -2px -2px var(--s-shadow), inset 2px 2px var(--s-face);
   --s-sunken: inset -1px -1px var(--s-highlight), inset 1px 1px var(--s-frame),
@@ -79,7 +79,7 @@
   padding: 4px 12px 4px 8px;
   border-radius: var(--r-2, 2px);
   background:
-    radial-gradient(ellipse at 18% 0%, rgba(125, 255, 196, 0.14), transparent 46%),
+    radial-gradient(ellipse at 18% 0%, rgba(116, 198, 149, 0.14), transparent 46%),
     #070c0a;
   box-shadow:
     0 0 0 1px var(--chrome-pressed),
@@ -338,7 +338,7 @@ body.win95-app .sch95 .sch-view-keys button.sch-btn[type="button"][aria-pressed=
   border-color: #141816;
   background-color: #070c0a;
   background-image:
-    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.2), transparent 55%),
+    radial-gradient(ellipse at 50% 0%, rgba(116, 198, 149, 0.2), transparent 55%),
     linear-gradient(#070c0a, #070c0a);
   box-shadow:
     0 0 0 1px var(--chrome-pressed),
@@ -354,12 +354,12 @@ body.win95-app .sch95 .sch-view-keys button.sch-btn[type="button"][aria-pressed=
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #f4fff8 0 16%, #7dffc4 42%, #0b4a32 100%);
+  background: radial-gradient(circle at 35% 30%, #f4fff8 0 16%, #74c695 42%, #0b4a32 100%);
   box-shadow:
     0 0 0 1px #141816,
     0 0 0 2px #9aa09c,
     inset 0 1px 1px rgba(255, 255, 255, 0.55),
-    0 0 4px #7dffc4;
+    0 0 4px #74c695;
 }
 
 .sch95 .sch-address {
@@ -446,7 +446,7 @@ body.win95-app .sch95 .sch-period-tabs [role="tab"][data-state="active"],
   font-weight: 700;
   text-shadow: var(--s-crt-glow);
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.2), transparent 55%),
+    radial-gradient(ellipse at 50% 0%, rgba(116, 198, 149, 0.2), transparent 55%),
     #070c0a;
   box-shadow:
     0 0 0 1px var(--chrome-pressed),
@@ -462,12 +462,12 @@ body.win95-app .sch95 .sch-period-tabs [role="tab"][data-state="active"]::before
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #f4fff8 0 16%, #7dffc4 42%, #0b4a32 100%);
+  background: radial-gradient(circle at 35% 30%, #f4fff8 0 16%, #74c695 42%, #0b4a32 100%);
   box-shadow:
     0 0 0 1px #141816,
     0 0 0 2px #9aa09c,
     inset 0 1px 1px rgba(255, 255, 255, 0.55),
-    0 0 4px #7dffc4;
+    0 0 4px #74c695;
 }
 
 body.win95-app .sch95 .sch-period-tabs [role="tab"]:active,
@@ -1107,7 +1107,7 @@ body.win95-app .sch95 button.sch-bucket-name[type="button"] {
   display: inline-block;
   width: 10px;
   height: 10px;
-  background: #000080;
+  background: #121266;
   box-shadow: inset 1px 1px #fff, inset -1px -1px #000;
 }
 

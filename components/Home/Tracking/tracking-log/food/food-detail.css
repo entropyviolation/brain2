@@ -28,7 +28,7 @@
 }
 
 .trk-food-dialog .trk-food-kpis strong {
-  color: #7dffc4;
+  color: #74c695;
   font-variant-numeric: tabular-nums;
   font-size: 18px;
 }
@@ -42,8 +42,8 @@
 
 body.win95-app .trk95.trk-food-dialog button.trk-keycap[data-no95][aria-pressed="true"],
 body.win95-app .trk95.trk-food-dialog button.trk-keycap[data-no95][aria-selected="true"] {
-  color: #7dffc4;
-  text-shadow: 0 0 3px #7dffc4;
+  color: #74c695;
+  text-shadow: 0 0 3px #74c695;
   background: #070c0a;
   background-image: none;
   transform: translateY(1px);

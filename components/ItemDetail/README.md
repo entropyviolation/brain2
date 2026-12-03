@@ -76,7 +76,7 @@ Tag, link, list, and dependency helpers patch the draft until `commitDraft`.
 
 Chrome is the house [milled fascia](../../docs/DESIGN_STYLE.md#milled-fascia)
 (`.id95` / `.id95-dialog` in `chrome/item-detail-chrome.css`): brushed silver bays,
-engraved nameplates, CRT title readout (`#7dffc4`), raised metal action keys,
+engraved nameplates, CRT title readout (`#74c695`), raised metal action keys,
 and sibling detail tabs as latching keycaps in one bay (silver skirt at rest;
 active = CRT + round power lamp, dim when off). _Last mapped: 2026-10-27._ **Body** and **Scheduling** lead the bay; **Analysis** / **Time** /
 **History** use quieter `.id-tab-secondary` keys (still real tabs — not a

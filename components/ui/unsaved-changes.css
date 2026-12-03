@@ -16,8 +16,8 @@
   --w95c-frame: var(--chrome-frame, #0a0a0a);
   --w95c-ink: #111111;
   --w95c-nameplate: var(--fascia-nameplate, #2a2c2e);
-  --w95c-crt: var(--hab-crt-green, #7dffc4);
-  --w95c-crt-glow: var(--hab-crt-glow, 0 0 3px #7dffc4);
+  --w95c-crt: var(--hab-crt-green, #74c695);
+  --w95c-crt-glow: var(--hab-crt-glow, 0 0 3px #74c695);
   --w95c-scope: var(--fascia-scope, #070c0a);
   --w95c-mill: var(
     --fascia-mill,
@@ -65,7 +65,7 @@
   );
   --w95c-crt-glass: var(
     --fascia-crt-glass,
-    radial-gradient(ellipse at 18% 0%, rgba(125, 255, 196, 0.16), transparent 48%),
+    radial-gradient(ellipse at 18% 0%, rgba(116, 198, 149, 0.16), transparent 48%),
     var(--w95c-scope)
   );
   --w95c-crt-ring: var(

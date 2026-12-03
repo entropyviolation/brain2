@@ -12,7 +12,7 @@
   --friend-silver-lo: #8a8a8a;
   --friend-ink: #1c140f;
   --friend-lace: #f4ead8;
-  --friend-glow: #7dffc4;
+  --friend-glow: #74c695;
   --friend-nixie: #9fd4ff;
   --friend-lcd: #07140f;
   --friend-signal: #9fd4ff;
@@ -125,7 +125,7 @@
   border-radius: var(--r-8, 8px);
   pointer-events: none;
   opacity: var(--bond-glow);
-  background: radial-gradient(circle at 50% 42%, rgba(125, 255, 196, 0.55), transparent 68%);
+  background: radial-gradient(circle at 50% 42%, rgba(116, 198, 149, 0.55), transparent 68%);
 }
 
 .friend-portrait-photo {
@@ -259,7 +259,7 @@
 .friend-bond-fill {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, #f3c6ff, #7dffc4, #9fd4ff, #f3c6ff);
+  background: linear-gradient(90deg, #f3c6ff, #74c695, #9fd4ff, #f3c6ff);
   background-size: 200% 100%;
   animation: friend-nacre 60s linear infinite;
 }
@@ -286,7 +286,7 @@
 
 .friend-nixie.is-points {
   color: var(--friend-glow);
-  text-shadow: 0 0 6px rgba(125, 255, 196, 0.8);
+  text-shadow: 0 0 6px rgba(116, 198, 149, 0.8);
 }
 
 .friend-say {
@@ -466,8 +466,8 @@
   --cap-skirt: #1c2a24;
   --cap-edge: #0b1a14;
   background: #070c0a;
-  color: #7dffc4;
-  text-shadow: 0 0 6px rgba(125, 255, 196, 0.55);
+  color: #74c695;
+  text-shadow: 0 0 6px rgba(116, 198, 149, 0.55);
 }
 
 .friend-key:disabled {
@@ -539,7 +539,7 @@
   justify-content: space-between;
   gap: 8px;
   padding: 4px 0;
-  border-top: 1px solid rgba(125, 255, 196, 0.16);
+  border-top: 1px solid rgba(116, 198, 149, 0.16);
   font-size: 12px;
 }
 
@@ -682,7 +682,7 @@
 }
 
 .friend-eq-curve polyline.is-fill {
-  fill: rgba(125, 255, 196, 0.28);
+  fill: rgba(116, 198, 149, 0.28);
   stroke: none;
 }
 
@@ -817,7 +817,7 @@
   height: 7px;
   background: linear-gradient(135deg, #eafff6, #3ecf8e 46%, #0c5a3c);
   transform: rotate(45deg);
-  box-shadow: 0 0 4px rgba(125, 255, 196, 0.7);
+  box-shadow: 0 0 4px rgba(116, 198, 149, 0.7);
 }
 
 .friend-tray {
@@ -988,7 +988,7 @@
 .friend-log-source,
 .friend-log-row time,
 .friend-log-notes time {
-  color: rgba(125, 255, 196, 0.72);
+  color: rgba(116, 198, 149, 0.72);
   font-size: 10px;
 }
 
@@ -1161,11 +1161,11 @@
 .friend-nub.is-se { bottom: 10px; right: 10px; }
 
 .friend-portrait-glow {
-  box-shadow: 0 0 calc(8px + var(--bond-glow) * 36px) rgba(125, 255, 196, var(--bond-glow));
+  box-shadow: 0 0 calc(8px + var(--bond-glow) * 36px) rgba(116, 198, 149, var(--bond-glow));
 }
 
 .friend-portrait.is-sparkle .friend-portrait-glass::after {
-  background: linear-gradient(100deg, transparent 30%, rgba(243, 198, 255, 0.55), rgba(125, 255, 196, 0.7), rgba(159, 212, 255, 0.65), transparent 70%);
+  background: linear-gradient(100deg, transparent 30%, rgba(243, 198, 255, 0.55), rgba(116, 198, 149, 0.7), rgba(159, 212, 255, 0.65), transparent 70%);
   background-size: 220% 100%;
 }
 
@@ -1178,7 +1178,7 @@
 }
 
 .friend-portrait.is-level .friend-name {
-  text-shadow: 0 0 8px rgba(125, 255, 196, 0.9);
+  text-shadow: 0 0 8px rgba(116, 198, 149, 0.9);
 }
 
 @keyframes friend-spring {
@@ -1272,7 +1272,7 @@
 
 .friend-capsule.is-lit {
   background: linear-gradient(90deg, #9effd8, #3ecf8e 45%, #0c5a3c);
-  box-shadow: 0 0 6px rgba(125, 255, 196, 0.85), inset 1px 0 1px rgba(255, 255, 255, 0.7);
+  box-shadow: 0 0 6px rgba(116, 198, 149, 0.85), inset 1px 0 1px rgba(255, 255, 255, 0.7);
 }
 
 .friend-points-numeral {
@@ -1314,7 +1314,7 @@
   position: relative;
   background: #07140f;
   color: #d7ffe9;
-  box-shadow: inset 0 0 0 1px rgba(125, 255, 196, 0.28);
+  box-shadow: inset 0 0 0 1px rgba(116, 198, 149, 0.28);
 }
 
 .friend-mission.is-scope .friend-mission-kicker,
@@ -1399,8 +1399,8 @@
 
 .friend-eq-curve {
   background:
-    linear-gradient(rgba(125, 255, 196, 0.18) 1px, transparent 1px) 0 0 / 100% 8px,
-    linear-gradient(90deg, rgba(125, 255, 196, 0.18) 1px, transparent 1px) 0 0 / 12px 100%,
+    linear-gradient(rgba(116, 198, 149, 0.18) 1px, transparent 1px) 0 0 / 100% 8px,
+    linear-gradient(90deg, rgba(116, 198, 149, 0.18) 1px, transparent 1px) 0 0 / 12px 100%,
     #07140f;
   border-radius: var(--r-4, 4px);
 }
@@ -1496,7 +1496,7 @@
   height: 8px;
   border-radius: var(--r-2, 2px);
   background: #3ecf8e;
-  box-shadow: 0 0 6px #7dffc4;
+  box-shadow: 0 0 6px #74c695;
   pointer-events: none;
   animation: friend-fly 700ms ease-in forwards;
   animation-delay: calc(var(--fly) * 80ms);
@@ -1677,7 +1677,7 @@
   padding: 8px;
   border-radius: 4px;
   background: var(--friend-lcd, #07140f);
-  color: var(--friend-glow, #7dffc4);
+  color: var(--friend-glow, #74c695);
   box-shadow: inset 0 0 0 1px #1d3a2c;
 }
 
@@ -1878,7 +1878,7 @@ p.friend-mission-title {
   padding: 0 8px;
   border: 0;
   border-radius: 0;
-  border-bottom: 1px solid rgba(125, 255, 196, 0.28);
+  border-bottom: 1px solid rgba(116, 198, 149, 0.28);
   background: transparent;
   color: #d7ffe9;
   font-size: var(--friend-text);
@@ -1996,7 +1996,7 @@ p.friend-mission-title {
 }
 
 .friend-keeps li button[aria-pressed="true"] {
-  box-shadow: inset 0 0 0 2px #000080;
+  box-shadow: inset 0 0 0 2px #121266;
 }
 
 .friend-keeps-name {
@@ -2172,11 +2172,11 @@ p.friend-mission-title {
 }
 
 .friend-commit-lamp.is-unsaved {
-  color: #000080;
+  color: #121266;
 }
 
 .friend-commit-lamp.is-unsaved::before {
-  background: #000080;
+  background: #121266;
   box-shadow: none;
 }
 
@@ -2474,7 +2474,7 @@ p.friend-mission-title {
 }
 
 .friend-instrument .friend-mission.is-scope .friend-pixel {
-  filter: drop-shadow(0 0 4px rgba(125, 255, 196, 0.35));
+  filter: drop-shadow(0 0 4px rgba(116, 198, 149, 0.35));
 }
 
 /* Task rows: the matched sprite leads the title, the task's pixel orb ends it. */

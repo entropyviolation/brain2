@@ -49,7 +49,7 @@ status counts — `filemanager98.css`), velvet desktop, photographed orb “trin
 photographed folder cut-outs (assigned like orbs),
 and useful motion such as auto-organize. Velvet and orbs are the cabinet; do not
 sand them into gray metal.
-Text-field focus is navy `#000080` (never WebKit orange), matching `win95.css`
+Text-field focus is navy `#121266` (never WebKit orange), matching `win95.css`
 app-wide. Other tabs should match both halves of that tension — never prettier
 chrome, never plainer contents. See [`docs/DESIGN_STYLE.md`](../../docs/DESIGN_STYLE.md).
 

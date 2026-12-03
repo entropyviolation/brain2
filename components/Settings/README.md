@@ -9,7 +9,7 @@ brushed silver section bays, engraved uppercase nameplates (`#2a2c2e`, 11px / 70
 tracking ~0.14em), raised metal keys (title-bar close is `KeycapClose`, the
 same grey keycap as Inbox and the pin-bar dialogs; brick on hover),
 CRT black glass only for the dialog title, the selected section, and
-the message-ingest pairing code (phosphor `#7dffc4`). The main dialog
+the message-ingest pairing code (phosphor `#74c695`). The main dialog
 (`.set95-settings`) is one instrument: caption, find well, sunken index,
 sunken body of raised bays. Nested Item Types stays a plain `.set95-dialog`.
 Imported from `app/layout.tsx`.

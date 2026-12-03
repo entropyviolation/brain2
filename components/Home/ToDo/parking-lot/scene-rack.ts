@@ -102,7 +102,7 @@ function drawPlate(car: LotCar) {
   return (g: CanvasRenderingContext2D, w: number, h: number) => {
     g.fillStyle = "#040a08"
     g.fillRect(0, 0, w, h)
-    g.fillStyle = "#7dffc4"
+    g.fillStyle = "#74c695"
     g.font = `34px ${FONT}`
     g.textAlign = "center"
     g.fillText(clip(g, car.title.toUpperCase(), w - 16), w / 2, 34)

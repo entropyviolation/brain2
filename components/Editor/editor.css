@@ -195,7 +195,7 @@
 }
 
 .rte-preview a {
-  color: var(--w95-blue, #000080);
+  color: var(--w95-blue, #121266);
   text-decoration: underline;
 }
 
@@ -251,7 +251,7 @@
 
 .rte-preview .rte-link-card-host {
   font-size: 10px;
-  color: var(--w95-blue, #000080);
+  color: var(--w95-blue, #121266);
   text-transform: uppercase;
   letter-spacing: 0.4px;
 }

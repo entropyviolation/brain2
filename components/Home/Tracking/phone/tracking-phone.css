@@ -162,7 +162,7 @@ body.win95-app .trk-phone .trk-phone-days button.trk-phone-key[data-no95] {
 .trk-phone-days button[aria-pressed="true"] {
   background: #070c0a;
   background-image:
-    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.2), transparent 55%),
+    radial-gradient(ellipse at 50% 0%, rgba(116, 198, 149, 0.2), transparent 55%),
     #070c0a;
   border-color: #070c0a;
   color: #fff;
@@ -173,7 +173,7 @@ body.win95-app .trk-phone .trk-phone-days button.trk-phone-key[data-no95] {
 }
 
 .trk-phone-days button[aria-pressed="true"] strong {
-  color: #7dffc4;
+  color: #74c695;
 }
 
 .trk-phone-utilities button.trk-phone-key,
@@ -207,11 +207,11 @@ body.win95-app :is(.trk-phone, .trk-phone-sheet) button.trk-phone-key[data-no95]
 :is(.trk-phone, .trk-phone-sheet) button.trk-phone-key[data-no95][aria-pressed="true"] {
   background: #070c0a;
   background-image:
-    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.2), transparent 55%),
+    radial-gradient(ellipse at 50% 0%, rgba(116, 198, 149, 0.2), transparent 55%),
     #070c0a;
   border-color: #070c0a;
-  color: #7dffc4;
-  text-shadow: 0 0 3px #7dffc4;
+  color: #74c695;
+  text-shadow: 0 0 3px #74c695;
   transform: translateY(2px);
   box-shadow:
     inset 2px 0 0 #0b4a32,
@@ -267,11 +267,11 @@ body.win95-app .trk-phone .trk-phone-views [role="tab"]:active {
 body.win95-app .trk-phone .trk-phone-views [role="tab"][data-state="active"] {
   background: #070c0a;
   background-image:
-    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.2), transparent 55%),
+    radial-gradient(ellipse at 50% 0%, rgba(116, 198, 149, 0.2), transparent 55%),
     #070c0a;
   border-color: #070c0a;
-  color: #7dffc4;
-  text-shadow: 0 0 3px #7dffc4;
+  color: #74c695;
+  text-shadow: 0 0 3px #74c695;
   box-shadow:
     0 0 0 1px #000,
     inset 0 1px 0 rgba(255, 255, 255, 0.14),

@@ -12,8 +12,8 @@
 
 .trk95 {
   --scope-crt-bg: #050b09;
-  --scope-crt: var(--hab-crt-green, #7dffc4);
-  --scope-crt-glow: 0 0 3px #7dffc4, 0 0 9px rgba(125, 255, 196, 0.35);
+  --scope-crt: var(--hab-crt-green, #74c695);
+  --scope-crt-glow: 0 0 3px #74c695, 0 0 9px rgba(116, 198, 149, 0.35);
   --scope-ice: #9ad7ff;
   --scope-violet: #a35cff;
   --scope-hour: 22px;
@@ -320,10 +320,10 @@ body.win95-app .trk95 .trk-screw:hover {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: radial-gradient(circle at 38% 32%, #ffffff, #7dffc4 38%, #1f8a5e 90%);
+  background: radial-gradient(circle at 38% 32%, #ffffff, #74c695 38%, #1f8a5e 90%);
   box-shadow:
     0 0 0 1.5px #1b1d1c,
-    0 0 9px #7dffc4;
+    0 0 9px #74c695;
 }
 
 /* section with a pale-green band */
@@ -393,7 +393,7 @@ body.win95-app .trk95 .trk-screw:hover {
   border-radius: 3px;
   color: var(--scope-crt);
   background:
-    radial-gradient(120% 70% at 50% 0%, rgba(125, 255, 196, 0.1), transparent 60%),
+    radial-gradient(120% 70% at 50% 0%, rgba(116, 198, 149, 0.1), transparent 60%),
     var(--scope-crt-bg);
   box-shadow:
     inset 0 0 0 1px #000,
@@ -559,10 +559,10 @@ body.win95-app .trk95 .trk-push[data-tone="mint"][aria-pressed="true"] {
 
 .trk95 .trk-push[aria-pressed="true"]::before,
 body.win95-app .trk95 .trk-push[aria-pressed="true"]::before {
-  background: radial-gradient(circle at 35% 30%, #fff, #7dffc4 45%, #1f8a5e);
+  background: radial-gradient(circle at 35% 30%, #fff, #74c695 45%, #1f8a5e);
   box-shadow:
     0 0 0 1px rgba(0, 0, 0, 0.4),
-    0 0 6px #7dffc4;
+    0 0 6px #74c695;
 }
 
 .trk95 .trk-push[data-tone="mint"][aria-pressed="true"]::before,
@@ -673,7 +673,7 @@ body.win95-app .trk95 .trk-knob-mark[data-current="true"] {
 
 .trk95 .trk-scope.is-bare .trk-knob-mark[data-current="true"],
 body.win95-app .trk95 .trk-scope.is-bare .trk-knob-mark[data-current="true"] {
-  color: #7dffc4;
+  color: #74c695;
 }
 
 .trk95 .trk-knob {
@@ -804,7 +804,7 @@ body.win95-app .trk95 .trk-slide-labels button[aria-checked="true"] {
 
 .trk95 .trk-scope.is-bare .trk-slide-labels button[aria-checked="true"],
 body.win95-app .trk95 .trk-scope.is-bare .trk-slide-labels button[aria-checked="true"] {
-  color: #7dffc4;
+  color: #74c695;
 }
 
 .trk95 .trk-slide-track {
@@ -1133,9 +1133,9 @@ body.win95-app .trk95 .trk-ckey[aria-pressed="true"]::before {
   right: 32%;
   height: 2px;
   border-radius: 1px;
-  background: #7dffc4;
+  background: #74c695;
   box-shadow:
-    0 0 5px #7dffc4,
+    0 0 5px #74c695,
     0 0 1px #fff;
 }
 
@@ -1315,7 +1315,7 @@ body.win95-app .trk95 .trk-cled:disabled {
   pointer-events: none;
   border-radius: 14px / 10px;
   background:
-    radial-gradient(130% 90% at 50% 0%, rgba(125, 255, 196, 0.06), transparent 55%),
+    radial-gradient(130% 90% at 50% 0%, rgba(116, 198, 149, 0.06), transparent 55%),
     repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.18) 0 1px, transparent 1px 3px);
 }
 
@@ -1340,11 +1340,11 @@ body.win95-app .trk95 .trk-cled:disabled {
 }
 
 .trk95 [data-face="glass"] .trk-cell {
-  box-shadow: inset 1px 0 0 rgba(125, 255, 196, 0.07);
+  box-shadow: inset 1px 0 0 rgba(116, 198, 149, 0.07);
 }
 
 .trk95 [data-face="glass"] .trk-cell-quarter {
-  box-shadow: inset 1px 0 0 rgba(125, 255, 196, 0.16);
+  box-shadow: inset 1px 0 0 rgba(116, 198, 149, 0.16);
 }
 
 .trk95 [data-face="glass"] .trk-cell-painted {
@@ -1352,18 +1352,18 @@ body.win95-app .trk95 .trk-cled:disabled {
 }
 
 .trk95 [data-face="glass"] .trk-hour-row {
-  box-shadow: inset 0 -1px 0 rgba(125, 255, 196, 0.055);
+  box-shadow: inset 0 -1px 0 rgba(116, 198, 149, 0.055);
 }
 
 .trk95 [data-face="glass"] .trk-hour-row.trk-cell-quarter {
-  box-shadow: inset 0 1px 0 rgba(125, 255, 196, 0.16);
+  box-shadow: inset 0 1px 0 rgba(116, 198, 149, 0.16);
 }
 
 .trk95 [data-face="glass"] .trk-hour-bezel,
 .trk95 [data-face="glass"] .trk-grid .trk-hour-bezel {
   color: #5f8f7e;
   background: rgba(4, 10, 8, 0.85);
-  border-right: 1px solid rgba(125, 255, 196, 0.18);
+  border-right: 1px solid rgba(116, 198, 149, 0.18);
   box-shadow: none;
   text-shadow: none;
 }
@@ -1371,7 +1371,7 @@ body.win95-app .trk95 .trk-cled:disabled {
 .trk95 [data-face="glass"] .trk-time-axis {
   color: #a9cfc0;
   background: #071310;
-  border-bottom: 1px solid rgba(125, 255, 196, 0.25);
+  border-bottom: 1px solid rgba(116, 198, 149, 0.25);
 }
 
 .trk95 [data-face="glass"] .trk-time-axis button {
@@ -1380,12 +1380,12 @@ body.win95-app .trk95 .trk-cled:disabled {
 }
 
 .trk95 [data-face="glass"] .trk-silkscreen {
-  color: rgba(125, 255, 196, 0.35);
+  color: rgba(116, 198, 149, 0.35);
 }
 
 .trk95 [data-face="glass"] .trk-day-strip {
   background: transparent;
-  border-bottom-color: rgba(125, 255, 196, 0.14);
+  border-bottom-color: rgba(116, 198, 149, 0.14);
 }
 
 .trk95 [data-face="glass"] .trk-day-gutter {
@@ -1417,7 +1417,7 @@ body.win95-app .trk95 .trk-cled:disabled {
 }
 
 .trk95 [data-face="glass"] .trk-dayhead {
-  border-left-color: rgba(125, 255, 196, 0.14);
+  border-left-color: rgba(116, 198, 149, 0.14);
 }
 
 .trk95 .trk-dayhead-row {
@@ -1469,8 +1469,8 @@ body.win95-app .trk95 .trk-dayhead-row button {
   top: 2px;
   bottom: 2px;
   border-radius: 3px;
-  background: linear-gradient(180deg, #eafff6, #7dffc4 45%, #2a9a6a);
-  box-shadow: 0 0 6px #7dffc4;
+  background: linear-gradient(180deg, #eafff6, #74c695 45%, #2a9a6a);
+  box-shadow: 0 0 6px #74c695;
 }
 
 .trk95 .trk-meter i[data-low="true"] {
@@ -1878,10 +1878,10 @@ body.win95-app .trk95 .trk-dayhead-row button:hover {
 }
 
 .trk95 .trk-now-row:has(.ops-now-bar.live) .trk-now-lamp {
-  background: radial-gradient(circle at 35% 30%, #eafff6, #7dffc4 40%, #1f8a5e 90%);
+  background: radial-gradient(circle at 35% 30%, #eafff6, #74c695 40%, #1f8a5e 90%);
   box-shadow:
     0 0 0 1px #2c3a33,
-    0 0 6px #7dffc4;
+    0 0 6px #74c695;
 }
 
 .trk95 .trk-now-plate {
@@ -2075,7 +2075,7 @@ body.win95-app .trk95 .trk-logbook .trk-logbook-sub .trk-span-switch > button[ar
     linear-gradient(180deg, #d6d9dc 0%, #c3c7cb 50%, #b0b4b8 100%);
   box-shadow:
     inset 0 3px 5px rgba(0, 0, 0, 0.22),
-    inset 0 2px 0 #7dffc4,
+    inset 0 2px 0 #74c695,
     0 1px 0 0 #2c3034,
     0 2px 3px rgba(0, 0, 0, 0.6);
 }
@@ -2163,24 +2163,24 @@ body.win95-app .trk95 .trk-logbook-chip {
   color: var(--scope-crt);
   background: var(--scope-crt-bg);
   box-shadow:
-    inset 0 0 0 1px rgba(125, 255, 196, 0.18),
+    inset 0 0 0 1px rgba(116, 198, 149, 0.18),
     0 1px 0 rgba(255, 255, 255, 0.15);
   font-size: 11px;
-  text-shadow: 0 0 3px rgba(125, 255, 196, 0.6);
+  text-shadow: 0 0 3px rgba(116, 198, 149, 0.6);
   cursor: pointer;
 }
 
 .trk95 .trk-logbook-chip:hover,
 body.win95-app .trk95 .trk-logbook-chip:hover {
   box-shadow:
-    inset 0 0 0 1px rgba(125, 255, 196, 0.5),
-    0 0 8px rgba(125, 255, 196, 0.35);
+    inset 0 0 0 1px rgba(116, 198, 149, 0.5),
+    0 0 8px rgba(116, 198, 149, 0.35);
 }
 
 .trk95 .trk-logbook-chip[aria-pressed="true"],
 body.win95-app .trk95 .trk-logbook-chip[aria-pressed="true"] {
   color: #04140d;
-  background: #7dffc4;
+  background: #74c695;
   text-shadow: none;
 }
 
@@ -2228,7 +2228,7 @@ body.win95-app .trk95 .trk-logbook-chip[aria-pressed="true"] {
 .trk95 .trk-logbook-board > .trk-aside-well[data-drop="true"] {
   box-shadow:
     0 0 0 1px #050505,
-    0 0 0 2px #7dffc4,
+    0 0 0 2px #74c695,
     0 0 0 3px #145c38;
 }
 
@@ -2289,7 +2289,7 @@ body.win95-app .trk95 .trk-logbook-board .trk-log-row {
   padding: 6px 10px;
   line-height: 1.4;
   border: 0;
-  border-bottom: 1px solid rgba(125, 255, 196, 0.08);
+  border-bottom: 1px solid rgba(116, 198, 149, 0.08);
   border-radius: 0;
   color: #d6efe4;
   background: transparent;
@@ -2299,12 +2299,12 @@ body.win95-app .trk95 .trk-logbook-board .trk-log-row {
 
 .trk95 .trk-logbook-board .trk-log-row:hover,
 body.win95-app .trk95 .trk-logbook-board .trk-log-row:hover {
-  background: rgba(125, 255, 196, 0.06);
+  background: rgba(116, 198, 149, 0.06);
 }
 
 .trk95 .trk-logbook-board .trk-log-row[data-selected="true"],
 body.win95-app .trk95 .trk-logbook-board .trk-log-row[data-selected="true"] {
-  background: rgba(125, 255, 196, 0.14);
+  background: rgba(116, 198, 149, 0.14);
 }
 
 .trk95 .trk-logbook-board .trk-log-row *,
@@ -2316,7 +2316,7 @@ body.win95-app .trk95 .trk-logbook-board .trk-log-row[data-selected="true"] {
   width: 5.5rem;
   padding-top: 1px;
   color: var(--scope-crt) !important;
-  text-shadow: 0 0 3px rgba(125, 255, 196, 0.55);
+  text-shadow: 0 0 3px rgba(116, 198, 149, 0.55);
 }
 
 .trk95 .trk-logbook-board .trk-log-when.is-dated {
@@ -2418,7 +2418,7 @@ body.win95-app .trk95 .trk-logbook-board > .trk-aside-well[data-face="steel"] .t
 }
 
 .trk95 .trk-logbook-board > .trk-aside-well[data-face="steel"] .trk-log-when {
-  color: #000080 !important;
+  color: #121266 !important;
   font-variant-numeric: tabular-nums;
   text-shadow: none;
 }
@@ -2558,25 +2558,25 @@ body.win95-app .trk95 .trk-logbook-well-add > button.trk-keycap[data-no95]:disab
 .trk95 .trk-logbook .trk-log-week-col,
 .trk95 .trk-logbook .trk-log-week-col[data-today="true"] {
   background: transparent;
-  box-shadow: inset 1px 0 0 rgba(125, 255, 196, 0.14);
+  box-shadow: inset 1px 0 0 rgba(116, 198, 149, 0.14);
 }
 
 .trk95 .trk-logbook .trk-log-week-col[data-today="true"] {
-  background: rgba(125, 255, 196, 0.04);
+  background: rgba(116, 198, 149, 0.04);
 }
 
 .trk95 .trk-logbook .trk-log-week-head,
 body.win95-app .trk95 .trk-logbook .trk-log-week-head {
   color: var(--scope-crt);
   background: #071310;
-  border-bottom: 1px solid rgba(125, 255, 196, 0.25);
+  border-bottom: 1px solid rgba(116, 198, 149, 0.25);
   box-shadow: none;
   text-shadow: var(--scope-crt-glow);
 }
 
 .trk95 .trk-logbook .trk-log-week-head[data-today="true"],
 body.win95-app .trk95 .trk-logbook .trk-log-week-head[data-today="true"] {
-  box-shadow: inset 0 -2px 0 #7dffc4;
+  box-shadow: inset 0 -2px 0 #74c695;
 }
 
 .trk95 .trk-logbook .trk-log-week-empty {
@@ -2586,16 +2586,16 @@ body.win95-app .trk95 .trk-logbook .trk-log-week-head[data-today="true"] {
 .trk95 .trk-logbook .trk-log-week-row,
 body.win95-app .trk95 .trk-logbook .trk-log-week-row {
   color: #d6efe4;
-  border-bottom: 1px solid rgba(125, 255, 196, 0.08);
+  border-bottom: 1px solid rgba(116, 198, 149, 0.08);
 }
 
 .trk95 .trk-logbook .trk-log-week-row:hover {
-  background: rgba(125, 255, 196, 0.06);
+  background: rgba(116, 198, 149, 0.06);
 }
 
 .trk95 .trk-logbook .trk-log-week-when {
   color: var(--scope-crt);
-  text-shadow: 0 0 3px rgba(125, 255, 196, 0.55);
+  text-shadow: 0 0 3px rgba(116, 198, 149, 0.55);
 }
 
 .trk95 .trk-logbook .trk-log-week-amount {

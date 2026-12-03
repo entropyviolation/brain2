@@ -112,7 +112,7 @@ function PersonCake() {
       <rect x="7" y="7" width="1" height="2" fill="#ffffff" />
       <rect x="7" y="2" width="2" height="3" fill="#111" />
       <rect x="7" y="3" width="2" height="2" fill="#2a2c2e" />
-      <rect x="7" y="0" width="2" height="2" fill="#7dffc4" />
+      <rect x="7" y="0" width="2" height="2" fill="#74c695" />
       <rect x="7" y="0" width="1" height="1" fill="#e9fff6" />
     </svg>
   )
@@ -527,7 +527,7 @@ export function PersonDetail({
               >
                 <svg viewBox="0 0 12 16" width="12" height="16" aria-hidden>
                   <path d="M6 15s5-5.6 5-9A5 5 0 0 0 1 6c0 3.4 5 9 5 9Z" fill="#050807" />
-                  <circle cx="6" cy="6" r="2" fill="#7dffc4" />
+                  <circle cx="6" cy="6" r="2" fill="#74c695" />
                 </svg>
               </a>
             ) : null}

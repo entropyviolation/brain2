@@ -61,12 +61,12 @@
 }
 
 .htk-panes button[aria-selected="true"] {
-  color: #7dffc4;
+  color: #74c695;
   background:
-    radial-gradient(ellipse at 18% 0%, rgba(125, 255, 196, 0.16), transparent 46%),
+    radial-gradient(ellipse at 18% 0%, rgba(116, 198, 149, 0.16), transparent 46%),
     #070c0a;
   box-shadow:
-    0 0 6px rgba(125, 255, 196, 0.35),
+    0 0 6px rgba(116, 198, 149, 0.35),
     inset 0 0 0 1px #1c3d32;
 }
 
@@ -179,7 +179,7 @@ button.htk-lane:hover {
   box-shadow:
     inset 1px 1px var(--chrome-frame),
     inset 2px 2px var(--chrome-lo),
-    inset 0 -3px 0 #000080;
+    inset 0 -3px 0 #121266;
 }
 
 .htk-lane[data-kind="empty"] .htk-lane-name {
@@ -631,7 +631,7 @@ body.win95-app .htk-update.b2-now button.htk-value.todo-cap[type="button"] {
 
 .htk-intake-classes > button[aria-pressed="true"] {
   color: #fff;
-  background: linear-gradient(180deg, #1a2a8a, #000080);
+  background: linear-gradient(180deg, #1a2a8a, #121266);
   box-shadow:
     inset 0 1px 2px rgba(0, 0, 0, 0.45),
     0 0 0 1px var(--chrome-frame);

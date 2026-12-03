@@ -20,7 +20,7 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--friend-glow, #7dffc4);
+  color: var(--friend-glow, #74c695);
   background: var(--friend-lcd, #07140f);
 }
 
@@ -65,10 +65,10 @@
 }
 
 .home-widget-dialog .home-placement-ladder li.is-on {
-  color: var(--friend-glow, #7dffc4);
+  color: var(--friend-glow, #74c695);
   background: var(--friend-lcd, #07140f);
   box-shadow: inset 0 0 0 1px #1e4a36;
-  text-shadow: 0 0 6px rgba(125, 255, 196, 0.6);
+  text-shadow: 0 0 6px rgba(116, 198, 149, 0.6);
 }
 
 .home-widget-dialog .home-placement-start {
@@ -99,8 +99,8 @@
 }
 
 .home-widget-dialog .home-placement-steps i.is-done {
-  background: #7dffc4;
-  box-shadow: 0 0 5px rgba(125, 255, 196, 0.8);
+  background: #74c695;
+  box-shadow: 0 0 5px rgba(116, 198, 149, 0.8);
 }
 
 .home-widget-dialog .home-placement-steps i.is-miss {
@@ -225,7 +225,7 @@ body.win95-app .home-widget-dialog .home-placement-choices button.home-placement
   border-radius: 3px;
   font-size: 10px;
   font-weight: 700;
-  color: var(--friend-glow, #7dffc4);
+  color: var(--friend-glow, #74c695);
   background: var(--friend-lcd, #07140f);
 }
 
@@ -293,7 +293,7 @@ body.win95-app .home-widget-dialog .home-placement-choices button.home-placement
 .home-widget-dialog .home-placement-pips i.is-on {
   background: currentColor;
   opacity: 1;
-  box-shadow: 0 0 5px rgba(125, 255, 196, 0.7);
+  box-shadow: 0 0 5px rgba(116, 198, 149, 0.7);
 }
 
 @media (max-width: 520px) {

@@ -2,7 +2,7 @@
    Tokens from app/win95.css (--fascia-*, --hab-crt-green, --w95-font). */
 
 .ml-load {
-  --ml-phosphor: var(--hab-crt-green, #7dffc4);
+  --ml-phosphor: var(--hab-crt-green, #74c695);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -52,10 +52,10 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #e9fff6 0%, #7dffc4 42%, #1d8a62 78%);
+  background: radial-gradient(circle at 35% 30%, #e9fff6 0%, #74c695 42%, #1d8a62 78%);
   box-shadow:
     0 0 0 1px #0c3d30,
-    0 0 6px #7dffc4,
+    0 0 6px #74c695,
     inset 0 1px 1px rgba(255, 255, 255, 0.75);
   animation: ml-power 1.6s ease-in-out infinite;
 }
@@ -115,7 +115,7 @@
     rgba(255, 255, 255, 0.16) 0%,
     transparent 26%,
     transparent 72%,
-    rgba(125, 255, 196, 0.06) 100%
+    rgba(116, 198, 149, 0.06) 100%
   );
 }
 
@@ -128,7 +128,7 @@
 }
 
 .ml-grid {
-  stroke: rgba(125, 255, 196, 0.18);
+  stroke: rgba(116, 198, 149, 0.18);
   stroke-width: 0.6;
 }
 
@@ -144,7 +144,7 @@
 }
 
 .ml-sine-ghost {
-  stroke: rgba(125, 255, 196, 0.28);
+  stroke: rgba(116, 198, 149, 0.28);
   stroke-width: 1;
 }
 
@@ -198,11 +198,11 @@
   width: 100%;
   height: 100%;
   shape-rendering: crispEdges;
-  filter: drop-shadow(0 0 2px #7dffc4);
+  filter: drop-shadow(0 0 2px #74c695);
 }
 
 .ml-pet-body {
-  fill: #7dffc4;
+  fill: #74c695;
 }
 
 .ml-pet-eyes {
@@ -213,7 +213,7 @@
 }
 
 .ml-pet-leg {
-  fill: #7dffc4;
+  fill: #74c695;
   transform-box: fill-box;
   transform-origin: center bottom;
   animation: ml-leg 0.28s steps(1, end) infinite;
@@ -247,7 +247,7 @@
   color: var(--ml-phosphor);
   background: var(--fascia-scope, #070c0a);
   box-shadow: var(--w95-field, inset 1px 1px var(--chrome-ink-soft), inset -1px -1px #fff);
-  text-shadow: 0 0 4px rgba(125, 255, 196, 0.9);
+  text-shadow: 0 0 4px rgba(116, 198, 149, 0.9);
 }
 
 .ml-bars {
