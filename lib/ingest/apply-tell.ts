@@ -27,6 +27,7 @@ import { useTaskStore } from "@/lib/task-store"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import type { ItemNoteEntry, Task } from "@/lib/types"
 import {
+  findDay,
   isDecline,
   isoOf,
   parseDayAnswer,
@@ -152,6 +153,56 @@ function findEvent(phrase: string, now: Date): PlanEvent | null {
   return events
     .filter((e) => ids.has(e.id))
     .sort((a, b) => a.date.getTime() - b.date.getTime())[0] ?? null
+}
+
+// ---------------------------------------------------------------- log lines
+
+/** Words a question carries that say nothing about its subject. */
+const ASK_GLUE = new Set([
+  "a", "an", "and", "at", "be", "come", "comes", "do", "does", "for", "get", "gets", "going", "i", "in", "is", "it",
+  "its", "me", "my", "next", "of", "on", "the", "to", "will", "your",
+])
+
+function askWords(text: string): string[] {
+  return normalizeName(text)
+    .split(" ")
+    .filter((w) => w.length >= 2 && !ASK_GLUE.has(w))
+    .map((w) => w.replace(/(?:es|s)$/, "").replace(/(?:ing|ed)$/, ""))
+    .filter((w) => w.length >= 2)
+}
+
+const LOG_LOOKBACK_DAYS = 120
+
+/**
+ * A Tracking log line that answers "when is …": it shares most of the question's
+ * words and names a day. "Hit weekly cursor limit, blocked until Dec 6th" answers
+ * "When does my cursor limit reset?". The day is read relative to the day it was logged.
+ */
+function findLoggedDate(phrase: string, now: Date): { iso: string; title: string; loggedOn: string } | null {
+  const want = askWords(titleFromPhrase(phrase))
+  if (want.length === 0) return null
+  const need = want.length === 1 ? 1 : Math.max(2, Math.ceil(want.length / 2))
+  const since = isoOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() - LOG_LOOKBACK_DAYS))
+  const today = isoOf(now)
+  let best: { iso: string; title: string; loggedOn: string; hits: number } | null = null
+  for (const e of useTimeTrackingStore.getState().entries) {
+    if (e.generatedBy?.kind !== "text" || !e.title || e.date < since || e.date > today) continue
+    const have = askWords(e.title)
+    const hits = want.filter((w) => have.some((h) => h === w || (w.length >= 4 && (h.startsWith(w) || w.startsWith(h))))).length
+    if (hits < need) continue
+    const logged = parseLocalDate(e.date)
+    const day = logged ? findDay(e.title, logged, "future") : null
+    if (!day) continue
+    if (!best || hits > best.hits || (hits === best.hits && e.date > best.loggedOn)) {
+      best = { iso: day.iso, title: e.title, loggedOn: e.date, hits }
+    }
+  }
+  return best ? { iso: best.iso, title: best.title, loggedOn: best.loggedOn } : null
+}
+
+/** "my cursor limit reset" → "your cursor limit reset", for a reply. */
+function toYou(text: string): string {
+  return text.replace(/\bmy\b/gi, "your").replace(/\bi\b/g, "you")
 }
 
 function endClock(time: string): string {
@@ -339,8 +390,15 @@ export function applyTell(tell: Tell, now: Date, pick: Picked = {}): TellReply |
         const iso = isoOf(toLocalCalendarDate(event.date))
         return say(`${event.title}: ${dayLabel(iso, now)} (${relative(iso, now)}).`, `Event ${event.title}`)
       }
+      const logged = findLoggedDate(tell.phrase, now)
+      if (logged) {
+        return say(
+          `${dayLabel(logged.iso, now)} (${relative(logged.iso, now)}). You logged on ${dayLabel(logged.loggedOn, now)}: "${logged.title}"`,
+          `Date from log: ${logged.title}`,
+        )
+      }
       return ask(
-        `I don't have a date for ${titleFromPhrase(tell.phrase)}. Do you know when?`,
+        `I don't have a date for ${toYou(tell.phrase.replace(/^(?:when|the day|the date)\s+/i, ""))}. Do you know when?`,
         { kind: "date", tell },
         "No event date",
       )

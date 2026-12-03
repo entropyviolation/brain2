@@ -4,6 +4,7 @@ import { useEventStore } from "@/lib/event-store"
 import { useHomeDaysUntilStore } from "@/lib/home-days-until-store"
 import { taskScheduledOnDay } from "@/lib/date-utils"
 import { useTaskStore } from "@/lib/task-store"
+import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import type { Task } from "@/lib/types"
 import { openTellQuestion, sendToBim } from "./bim-chat"
 
@@ -126,5 +127,33 @@ describe("BIM Chat: told facts, questions, commands", () => {
     const line = await sendToBim("I don't remember", NOW)
     expect(line.text).toBe("I'll leave it blank.")
     expect(byId("p-marilyn").personProfile?.interactions).toBeUndefined()
+  })
+
+  it("answers 'when does my cursor limit reset' from a logged 'blocked until' line", async () => {
+    useTimeTrackingStore.setState({
+      entries: [
+        {
+          id: "te-cursor",
+          date: "2026-10-28",
+          scopeId: "activity",
+          penId: "pen-text",
+          startMin: 1238,
+          endMin: 1238,
+          kind: "instant",
+          title: "Hit weekly cursor limit btw blocked until Nov 3rd",
+          generatedBy: { kind: "text", id: "2026-10-28" },
+        },
+      ],
+    } as never)
+    const line = await sendToBim("When does my cursor limit reset?", NOW)
+    expect(line.status).toBe("ok")
+    expect(line.text).toContain("November 3 (4 days away)")
+    expect(line.text).toContain("Hit weekly cursor limit")
+  })
+
+  it("an unknown date asks in the second person", async () => {
+    const line = await sendToBim("When does my cursor limit reset?", NOW)
+    expect(line.status).toBe("needs_clarify")
+    expect(line.text).toBe("I don't have a date for your cursor limit reset. Do you know when?")
   })
 })
