@@ -32,6 +32,8 @@ export function staticExportBuild() {
       "--delete",
       "--exclude", "/node_modules",
       "--exclude", "/.next",
+      "--exclude", "/.next-*",
+      "--exclude", "/.claude",
       "--exclude", "/out",
       "--exclude", "/.git",
       "--exclude", "/.mobile-build",
