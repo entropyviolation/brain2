@@ -17,6 +17,20 @@ describe("detectResistance", () => {
   it("ignores plain lines, questions and commands", () => {
     for (const t of ["making garlic confit now", "i have to buy milk", "why can't i start the cds?", "log: avoiding the cds"]) expect(detectResistance(t).hit).toBe(false)
   })
+  it("ignores showers and app-bug complaints (2026-12-02)", () => {
+    for (const t of [
+      "just took a shower",
+      "about to shower",
+      "Feeling strong resistance to shower",
+      "the brain2 keyboard keeps collapsing when I type",
+    ])
+      expect(detectResistance(t).hit).toBe(false)
+  })
+  it("still hits a named chore you cannot start", async () => {
+    const r = await tryResistance("I can't start cleaning the kitchen", false)
+    expect(r?.route).toMatch(/^RESISTANCE/)
+    expect(r?.text).toMatch(/kitchen/i)
+  })
 })
 
 describe("experiment", () => {

@@ -16,7 +16,7 @@ import type { ResistanceEntry } from "@/lib/overcome-bimby/types"
 import { readClock, segments, type Filing, type Piece } from "@/lib/stream-bimby/parse"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import { isDayStory } from "@/lib/recap-bimby/story"
-import { nextQuestion, openGap, readAnswer, readTypedReason, type Answer, type Choice, type Question } from "./ask"
+import { mundaneLine, nextQuestion, openGap, readAnswer, readTypedReason, type Answer, type Choice, type Question } from "./ask"
 import { clock, LATE_AFTER_MIN, sameStep, span, unplanned, type LinkChange } from "./link"
 import { readFollowWithModel, type FollowAsk, type FollowReading } from "./llm"
 import { dayEnd, dreadLine, findings, realismLine, unconfirmed } from "./learn"
@@ -386,7 +386,7 @@ export function readText(text: string, at: Date, source: RecordSource): Reading 
 export function observeLine(text: string, now: Date, source: RecordSource = "chat"): boolean {
   const t = text.trim()
   // A command, a question, or a tap answer is not a line of the stream.
-  if (t.length < 8 || t.endsWith("?") || /^[a-z][a-z ]{0,24}:/i.test(t) || readAnswer(t) || isDayStory(t)) return false
+  if (t.length < 8 || t.endsWith("?") || /^[a-z][a-z ]{0,24}:/i.test(t) || readAnswer(t) || isDayStory(t) || mundaneLine(t)) return false
   const r = readText(t, now, source)
   if (!r) return false
   useFollowStore.getState().take(r, now)

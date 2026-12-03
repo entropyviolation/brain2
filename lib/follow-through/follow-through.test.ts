@@ -247,6 +247,37 @@ describe("a typed answer to BIM's gap question (2026-12-01)", () => {
   })
 })
 
+describe("mundane lines skip reflective questions (2026-12-02)", () => {
+  const Q = 'What pulled you away from "help with 3 documents"?'
+  const now = new Date("2026-12-02T15:00:00Z")
+  const pull = { kind: "pull" as const, text: '"call mom": how much do you want to?', choices: [] }
+  const push = { kind: "push" as const, text: '"dishes": how much resistance?', choices: [] }
+
+  it("grocery add: not a plain log, so no gap", async () => {
+    const { mayAskGap } = await import("./ask")
+    expect(mayAskGap({ kind: "quicklists" }, Q, [], now, "add oats to grocery list")).toBe(false)
+  })
+
+  it("app bug complaint: no gap, no pull or push", async () => {
+    const { mayAskGap, mayAskReflective, mundaneLine } = await import("./ask")
+    expect(mundaneLine("the BIM chat keyboard keeps collapsing when I type on my phone")).toBe(true)
+    expect(mayAskGap({ kind: "event-log" }, Q, [], now, "brain2 keyboard dismisses every time I try to log")).toBe(false)
+    expect(mayAskReflective("the keyboard in the app won't stay open", pull)).toBe(false)
+    expect(mayAskReflective("the keyboard in the app won't stay open", push)).toBe(false)
+  })
+
+  it("shower: no gap, no pull or push", async () => {
+    const { mayAskGap, mayAskReflective, mundaneLine } = await import("./ask")
+    const { observeLine } = await import("./run")
+    for (const said of ["just took a shower", "about to shower", "Feeling strong resistance to shower"]) {
+      expect(mundaneLine(said)).toBe(true)
+      expect(mayAskGap({ kind: "event-log" }, Q, [], now, said)).toBe(false)
+      expect(mayAskReflective(said, pull)).toBe(false)
+      expect(observeLine(said, now)).toBe(false)
+    }
+  })
+})
+
 describe("when a gap question may ride on a reply (2026-12-01)", () => {
   const Q = 'What pulled you away from "help with 3 documents"?'
   const now = new Date("2026-12-01T15:00:00Z")

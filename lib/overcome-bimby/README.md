@@ -41,7 +41,7 @@ The loop in chat: push → tap **Started** or **Stuck** → on Stuck, a **Reset 
 
 ## Files
 
-- `detect.ts`: code-only test for "I cannot start" in a chat line (strong phrases, or "have to" + "but" + lateness). Questions and commands never hit.
+- `detect.ts`: code-only test for "I cannot start" in a chat line (strong phrases, or "have to" + "but" + lateness). Questions and commands never hit. Showers and app-bug complaints never hit (`mundaneLine`, shared with follow-through `ask.ts`). _Last mapped: 2026-12-02_
 - `experiment.ts`: `withExperiment` swaps a push's last tactic for the least-offered one that fits (chat and the lab both pass `explore`); `tacticScoreboard` counts offered / Started / Still stuck per tactic. The entry keeps `experiment` and `source` (`lab` or `chat`).
 - `flow.ts` (+ `flow.test.ts`): the pipeline as a BIM flow graph, flow id `overcome`, registered in `lib/bim-flow/flows.ts` with a door in `entries.ts`. READ and PUSH reuse the real prompts. LOG and PICK are code, so the graph folds them into LOG + GATHER (reads the `overcome-log` dataset, `lib/bim-flow/datasets.ts`) and PICK + PUSH (one answer node). The lab writes nothing. The lab saves the graph in the browser, which is where critique is kept.
 - `types.ts`, `tactics.ts`, `read.ts`, `pick.ts`, `push.ts`, `store.ts`, `run.ts`, `overcome.test.ts`.
