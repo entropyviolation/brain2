@@ -2,13 +2,13 @@
  * lib/google-export-html.test.ts — Sheet classes become inline styles
  */
 import { describe, expect, it } from "vitest"
-import { googleExportToDocHtml } from "./google-export-html"
+import { googleSheetToDocHtml } from "./google-export-html"
 
-describe("googleExportToDocHtml", () => {
+describe("googleSheetToDocHtml", () => {
   it("writes a sheet cell's class rule onto the cell", () => {
     const html = `<!doctype html><html><head><style>.s0{background-color:#fff2cc;font-family:Arial}</style></head>
       <body><table><tr><td class="s0">Ada</td></tr></table></body></html>`
-    const out = googleExportToDocHtml(html, {
+    const { html: out } = googleSheetToDocHtml([{ name: "Sheet1", html }], {
       line: "Created Jan 2, 2020",
       href: "https://docs.google.com/spreadsheets/d/abc/edit",
       kind: "sheet",

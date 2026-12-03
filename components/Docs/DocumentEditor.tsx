@@ -43,6 +43,7 @@ import {
 import {
   GOOGLE_FONTS,
   ensureGoogleFontsLoaded,
+  fontsInHtml,
   fontFamilyCss,
   isAllowedFont,
   DEFAULT_DOC_FONT,
@@ -312,9 +313,10 @@ export function DocumentEditor({
       ...(isAllowedFont(documentFont) ? [documentFont] : []),
       ...(isAllowedFont(selFont) ? [selFont] : []),
       ...GOOGLE_FONTS.slice(0, 12),
+      ...fontsInHtml(value),
     ]
     ensureGoogleFontsLoaded(fonts)
-  }, [documentFont, selFont])
+  }, [documentFont, selFont, value])
 
   useEffect(() => {
     if (isAllowedFont(documentFont)) setSelFont(documentFont)

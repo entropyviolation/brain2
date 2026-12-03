@@ -227,6 +227,31 @@ function driveSession() {
   return ses
 }
 
+/**
+ * Fetch with this app's Google sign-in. Electron's session fetch has no page
+ * behind it, so Chromium leaves out SameSite=Lax cookies (SID, HSID…), and
+ * Google answers 401 even after sign-in. The cookies the session would send to
+ * each URL are written as the Cookie header instead, and redirects are
+ * followed by hand so each hop gets its own host's cookies.
+ */
+async function signedInFetch(url, opts = {}) {
+  const ses = driveSession()
+  let at = url
+  for (let hop = 0; hop < 6; hop++) {
+    const cookies = await ses.cookies.get({ url: at })
+    const headers = { "User-Agent": CHROME_UA }
+    if (cookies.length) headers.Cookie = cookies.map((c) => `${c.name}=${c.value}`).join("; ")
+    const res = await ses.fetch(at, { ...opts, headers, credentials: "omit", redirect: "manual" })
+    const next = res.status >= 300 && res.status < 400 ? res.headers.get("location") : ""
+    if (!next) {
+      Object.defineProperty(res, "url", { value: at, configurable: true })
+      return res
+    }
+    at = new URL(next, at).toString()
+  }
+  throw new Error("too many redirects")
+}
+
 function exportUrl(id, kind) {
   // `export?format=html` answers 400 for a Sheet. The zip is the HTML export.
   if (kind === "sheet") return `https://docs.google.com/spreadsheets/d/${encodeURIComponent(id)}/export?format=zip`
@@ -277,7 +302,7 @@ async function inlineImages(html, fetcher) {
 async function exportGoogleDriveDoc(id, kind, deps = {}) {
   if (!ID_RE.test(String(id || ""))) return { ok: false, code: "bad-id", error: "That Drive file has no id." }
   const which = kind === "sheet" ? "sheet" : "doc"
-  const fetcher = deps.fetch || ((url, opts) => driveSession().fetch(url, opts))
+  const fetcher = deps.fetch || signedInFetch
   try {
     const res = await fetcher(exportUrl(id, which), { redirect: "follow" })
     const type = String(res.headers.get("content-type") || "")
@@ -289,6 +314,9 @@ async function exportGoogleDriveDoc(id, kind, deps = {}) {
     const html = await res.text()
     if (looksLikeLogin(res.url, html)) {
       return { ok: false, code: "login", error: "Sign in to Google once in the window, then come back." }
+    }
+    if (res.status === 401) {
+      return { ok: false, code: "login", error: "Google wants you signed in. Sign in once in the window, then come back." }
     }
     if (res.status === 404 || res.status === 403) {
       return { ok: false, code: "login", error: "Google would not open that file for this sign-in. Sign in with the account that owns it." }

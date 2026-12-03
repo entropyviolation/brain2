@@ -150,6 +150,18 @@ export function mapPdfFontToAllowed(fontName: string): {
   return { family: "Arial", bold, italic }
 }
 
+/** Allow-listed families named in a page's inline `font-family` styles. */
+export function fontsInHtml(html: string): string[] {
+  const found = new Set<string>()
+  const re = /font-family:\s*(?:&quot;|["'])?([^;"'&,]+)/gi
+  let m: RegExpExecArray | null
+  while ((m = re.exec(html || ""))) {
+    const name = m[1].trim()
+    if (isAllowedFont(name)) found.add(name)
+  }
+  return [...found]
+}
+
 /** Extract `{font:Name}` markers from markdown so the preview can preload them. */
 export function extractFontMarkers(markdown: string): string[] {
   const found = new Set<string>()

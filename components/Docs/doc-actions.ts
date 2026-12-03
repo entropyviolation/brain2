@@ -95,6 +95,8 @@ export function createImportedDocument(input: {
   modifiedAt?: string
   source: "google-drive" | "apple-notes" | "iphone-notes"
   sourceId: string
+  /** Page font from the source (most of a Google page's text). */
+  font?: string
 }): Task {
   const created = input.createdAt ? new Date(input.createdAt) : new Date()
   const createdOk = Number.isNaN(created.getTime()) ? new Date() : created
@@ -114,7 +116,7 @@ export function createImportedDocument(input: {
     attributes: {
       [NOTE_ATTR.status]: "draft",
       [NOTE_ATTR.folder]: input.folder.trim(),
-      [NOTE_ATTR.fontFamily]: DEFAULT_DOC_FONT,
+      [NOTE_ATTR.fontFamily]: input.font && isAllowedFont(input.font) ? input.font : DEFAULT_DOC_FONT,
       [NOTE_ATTR.updatedAt]: modifiedIso,
       [DOC_SOURCE_ATTR]: input.source,
       [sourceKey]: input.sourceId,

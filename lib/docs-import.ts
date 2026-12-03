@@ -8,7 +8,7 @@
  */
 import { fetchAppleNotes, type AppleNote } from "@/lib/apple-notes"
 import { sanitizeDocHtml, escapeHtmlText } from "@/lib/doc-html"
-import { googleExportToDocHtml } from "@/lib/google-export-html"
+import { googleDocToDocHtml, googleSheetToDocHtml, type GoogleSheetTab } from "@/lib/google-export-html"
 import { installIosNotesReader, iosNotesReaderAvailable, openIosNotesReader } from "@/lib/mobile/notes-bridge"
 import { readPhoneHubTokenPin } from "@/lib/phone-window"
 import { readMobileSyncUrl } from "@/lib/mobile-sync"
@@ -28,7 +28,18 @@ export interface ImportRow {
   text?: string
   /** Set once the page has been fetched. */
   html?: string
+  /** Font used for most of a Google page, set as the Docs page font on import. */
+  font?: string
   passwordProtected?: boolean
+}
+
+/** A Doc comes back as one HTML page; a Sheet as one page per tab. */
+export interface DriveExport {
+  ok: boolean
+  html?: string
+  tabs?: GoogleSheetTab[]
+  error?: string
+  code?: string
 }
 
 export interface DriveListResult {
@@ -40,7 +51,7 @@ export interface DriveListResult {
 
 interface DesktopDrive {
   listGoogleDrive?: () => Promise<DriveListResult & { docs?: Array<Omit<ImportRow, "kind"> & { kind: "doc" | "sheet" }> }>
-  exportGoogleDrive?: (id: string, kind: string) => Promise<{ ok: boolean; html?: string; error?: string; code?: string }>
+  exportGoogleDrive?: (id: string, kind: string) => Promise<DriveExport>
   openGoogleDriveLogin?: () => Promise<{ ok: boolean }>
 }
 
@@ -93,7 +104,7 @@ export async function listDriveDocs(): Promise<DriveListResult> {
   }
 }
 
-export async function exportDrivePage(id: string, kind: "doc" | "sheet"): Promise<{ ok: boolean; html?: string; error?: string; code?: string }> {
+export async function exportDrivePage(id: string, kind: "doc" | "sheet"): Promise<DriveExport> {
   const bridge = desktop()
   if (!bridge?.exportGoogleDrive) {
     return { ok: false, code: "needs-desktop", error: "Open the Brain2 desktop window to bring the formatted page over. The browser cannot sign in to Google for this." }
@@ -110,7 +121,7 @@ function driveHref(id: string, kind: "doc" | "sheet"): string {
   return `https://docs.google.com/${host}/d/${encodeURIComponent(id)}/edit`
 }
 
-export function driveRowToHtml(row: ImportRow, rawHtml: string): string {
+export function driveRowToHtml(row: ImportRow, exported: Pick<DriveExport, "html" | "tabs">): { html: string; font?: string } {
   const line = [
     row.createdAt ? `Created ${fmtWhen(row.createdAt)}` : "",
     row.modifiedAt ? `Modified ${fmtWhen(row.modifiedAt)}` : "",
@@ -118,13 +129,13 @@ export function driveRowToHtml(row: ImportRow, rawHtml: string): string {
   ]
     .filter(Boolean)
     .join(" · ")
-  const fragment = googleExportToDocHtml(rawHtml, {
-    line,
-    href: driveHref(row.id, row.kind === "sheet" ? "sheet" : "doc"),
-    kind: row.kind === "sheet" ? "sheet" : "doc",
-    importId: row.id,
-  })
-  return sanitizeDocHtml(fragment)
+  const kind = row.kind === "sheet" ? "sheet" : "doc"
+  const meta = { line, href: driveHref(row.id, kind), kind, importId: row.id } as const
+  const fragment =
+    kind === "sheet"
+      ? googleSheetToDocHtml(exported.tabs || [], meta)
+      : googleDocToDocHtml(exported.html || "", meta)
+  return { html: sanitizeDocHtml(fragment.html), font: fragment.font }
 }
 
 const NOTES_SINCE = "1990-01-01T00:00:00.000Z"

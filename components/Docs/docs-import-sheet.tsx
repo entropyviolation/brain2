@@ -21,6 +21,8 @@ import {
   startIphoneNotesImport,
   type ImportRow,
 } from "@/lib/docs-import"
+import { ArrowLeft, ArrowRight, Download, FileDown } from "lucide-react"
+import { ensureGoogleFontsLoaded, fontFamilyCss, fontsInHtml, isAllowedFont } from "@/lib/google-fonts"
 import { createImportedDocument } from "./doc-actions"
 
 export type DocsImportKind = "google" | "mac" | "iphone"
@@ -152,9 +154,9 @@ export function DocsImportSheet({ kind, onClose }: DocsImportSheetProps) {
           setBusy(false)
           return
         }
-        const html = driveRowToHtml(row, exported.html || "")
+        const { html, font } = driveRowToHtml(row, exported)
         if (stop) return
-        setRows((prev) => prev.map((item) => (item.id === row.id ? { ...item, html } : item)))
+        setRows((prev) => prev.map((item) => (item.id === row.id ? { ...item, html, font } : item)))
         setPreview(html)
         setBusy(false)
         return
@@ -208,6 +210,7 @@ export function DocsImportSheet({ kind, onClose }: DocsImportSheetProps) {
       modifiedAt: row.modifiedAt,
       source: kind === "google" ? "google-drive" : kind === "mac" ? "apple-notes" : "iphone-notes",
       sourceId: row.id,
+      font: row.font,
     })
     setRows((prev) => prev.filter((item) => item.id !== row.id))
     setError("")
@@ -215,11 +218,32 @@ export function DocsImportSheet({ kind, onClose }: DocsImportSheetProps) {
 
   const waiting = kind === "iphone" && rows.length === 0
   const done = !busy && !waiting && index >= rows.length
+  const total = rows.length
+  const pad = String(Math.max(total, 1)).length
+  const readout = waiting
+    ? heard
+      ? `${heard} arrived`
+      : "Waiting"
+    : done
+      ? total
+        ? "All seen"
+        : "Nothing new"
+      : `${String(index + 1).padStart(pad, "0")} / ${total}`
+  const kindLabel = row?.kind === "sheet" ? "Sheet" : row?.kind === "doc" ? "Doc" : "Note"
+  const when = row?.modifiedAt ? new Date(row.modifiedAt) : null
+  const whenText = when && !Number.isNaN(when.getTime()) ? `Edited ${when.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}` : ""
+  const place = [row?.account, row?.folder].filter(Boolean).join(" / ")
+  const font = row?.font && isAllowedFont(row.font) ? row.font : ""
+
+  useEffect(() => {
+    if (!preview) return
+    ensureGoogleFontsLoaded([...(font ? [font] : []), ...fontsInHtml(preview)])
+  }, [preview, font])
 
   return (
-    <div className="docs-link-overlay" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="docs-link-overlay docs-import-overlay" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div
-        className="docs-link-dialog docs-import-dialog"
+        className="docs-import-dialog"
         role="dialog"
         aria-modal="true"
         aria-label={TITLES[kind]}
@@ -230,29 +254,55 @@ export function DocsImportSheet({ kind, onClose }: DocsImportSheetProps) {
           }
         }}
       >
-        <div className="docs-link-title">{TITLES[kind]}</div>
-        <div className="docs-link-body docs-import-body">
-          <p className="docs-import-count">
-            {waiting
-              ? heard
-                ? `${heard} arrived`
-                : "Waiting for Notes"
-              : done
-                ? rows.length
-                  ? "That’s the last one"
-                  : "Nothing new to import"
-                : `${index + 1} of ${rows.length}`}
-            {skipped ? ` · ${skipped} already in Docs` : ""}
-          </p>
-          {error ? <p className="docs-import-error">{error}</p> : null}
+        <header className="docs-import-cap">
+          <div className="docs-import-crt">
+            <FileDown className="docs-title-icon" aria-hidden />
+            <h2>{TITLES[kind]}</h2>
+            <span className="docs-import-readout" aria-live="polite">
+              {readout}
+            </span>
+          </div>
+          <button type="button" className="b2-close-key" aria-label="Close" onClick={onClose} />
+        </header>
+
+        {total > 0 && !waiting ? (
+          <div className="docs-import-meter" aria-hidden="true">
+            <span style={{ width: `${Math.min(100, ((done ? total : index + 1) / total) * 100)}%` }} />
+          </div>
+        ) : null}
+
+        <div className="docs-import-body">
+          {skipped ? <p className="docs-import-note">{skipped} already in Docs, left off the list.</p> : null}
+          {error ? (
+            <div className="docs-import-alert" role="alert">
+              <span className="docs-import-lamp" aria-hidden="true" />
+              <span className="docs-import-alert-text">{error}</span>
+              {login ? (
+                <button
+                  type="button"
+                  className="docs-btn docs-cap is-primary"
+                  data-no95
+                  onClick={() => {
+                    void signInToGoogle().then(() => {
+                      setLogin(false)
+                      setRows((prev) => prev.map((item) => (item.id === row?.id ? { ...item, html: undefined } : item)))
+                    })
+                  }}
+                >
+                  Sign in to Google
+                </button>
+              ) : null}
+            </div>
+          ) : null}
           {kind === "iphone" ? (
             <div className="docs-import-actions-row">
-              <button type="button" className="docs-btn" onClick={() => void installIphoneReader().then((r) => r.ok || setError(r.error || ""))}>
+              <button type="button" className="docs-btn docs-cap" data-no95 onClick={() => void installIphoneReader().then((r) => r.ok || setError(r.error || ""))}>
                 Install reader
               </button>
               <button
                 type="button"
-                className="docs-btn docs-btn-primary"
+                className="docs-btn docs-cap is-primary"
+                data-no95
                 disabled={!postUrl}
                 onClick={() => void openIphoneReader(postUrl).then((r) => r.ok || setError(r.error || ""))}
               >
@@ -262,55 +312,58 @@ export function DocsImportSheet({ kind, onClose }: DocsImportSheetProps) {
           ) : null}
           {row && !done ? (
             <>
-              <p className="docs-import-name">{row.title || "Untitled"}</p>
-              <p className="docs-import-meta">
-                {[row.kind === "sheet" ? "Sheet" : row.kind === "doc" ? "Doc" : "Note", row.folder, row.account]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </p>
-              {row.passwordProtected ? <p className="docs-import-error">This note is locked.</p> : null}
-              {preview ? (
-                <div className="docs-surface docs-import-preview" dangerouslySetInnerHTML={{ __html: preview }} />
-              ) : (
-                <p className="docs-import-meta">{busy ? "Fetching the page…" : ""}</p>
-              )}
+              <div className="docs-import-head">
+                <span className="docs-import-tag" data-kind={row.kind}>
+                  {kindLabel}
+                </span>
+                <div className="docs-import-headtext">
+                  <p className="docs-import-name">{row.title || "Untitled"}</p>
+                  <p className="docs-import-meta">{[whenText, place, font].filter(Boolean).join(" · ")}</p>
+                </div>
+              </div>
+              {row.passwordProtected ? <p className="docs-import-note">This note is locked.</p> : null}
+              <div className="docs-import-well">
+                {preview ? (
+                  <div
+                    className="docs-surface docs-import-preview"
+                    style={font ? { fontFamily: fontFamilyCss(font) } : undefined}
+                    dangerouslySetInnerHTML={{ __html: preview }}
+                  />
+                ) : (
+                  <p className="docs-import-empty">{busy ? "Fetching the page…" : "No preview yet."}</p>
+                )}
+              </div>
             </>
           ) : null}
+          {done && !waiting ? <p className="docs-import-empty">{total ? "That’s the last one." : "Nothing new to import."}</p> : null}
           {waiting ? (
-            <p className="docs-import-meta">
+            <p className="docs-import-note">
               Install the reader once, then Read Notes. Each note on the iPhone is sent here. Come back to this screen and choose Import or Skip.
             </p>
           ) : null}
         </div>
-        <div className="docs-link-actions">
-          <button type="button" className="docs-btn" onClick={onClose}>
-            Close
-          </button>
-          <span className="docs-link-actions-spacer" />
-          {login ? (
-            <button
-              type="button"
-              className="docs-btn docs-btn-primary"
-              onClick={() => {
-                void signInToGoogle().then(() => {
-                  setLogin(false)
-                  setRows((prev) => prev.map((item) => (item.id === row?.id ? { ...item, html: undefined } : item)))
-                })
-              }}
-            >
-              Sign in to Google
-            </button>
-          ) : null}
-          <button type="button" className="docs-btn" disabled={!row || index === 0} onClick={() => setIndex((n) => Math.max(0, n - 1))}>
+
+        <footer className="docs-import-bay">
+          <button type="button" className="docs-btn docs-cap" data-no95 disabled={!row || index === 0} onClick={() => setIndex((n) => Math.max(0, n - 1))}>
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
             Back
           </button>
-          <button type="button" className="docs-btn" disabled={!row || done} onClick={advance}>
+          <span className="docs-import-spacer" />
+          <button type="button" className="docs-btn docs-cap" data-no95 disabled={!row || done} onClick={advance}>
             Skip
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden />
           </button>
-          <button type="button" className="docs-btn docs-btn-primary" disabled={!row || done || !preview || !!row?.passwordProtected} onClick={importCurrent}>
+          <button
+            type="button"
+            className="docs-btn docs-cap is-primary"
+            data-no95
+            disabled={!row || done || !preview || !!row?.passwordProtected}
+            onClick={importCurrent}
+          >
+            <Download className="h-3.5 w-3.5" aria-hidden />
             Import
           </button>
-        </div>
+        </footer>
       </div>
     </div>
   )
