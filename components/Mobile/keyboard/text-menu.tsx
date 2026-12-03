@@ -20,6 +20,7 @@ import { DismissableLayerBranch } from "@radix-ui/react-dismissable-layer"
 import "@/components/spell-menu.css"
 import { backspace, insertText, spliceText, DECK_COMPANION_ATTR } from "@/components/Mobile/keyboard/keyboard-logic"
 import { HANDLE_GAP, menuItems, menuSpot, singleWord, wordAt, type MenuItem, type Span } from "@/components/Mobile/keyboard/text-menu-logic"
+import { crumb, deckError } from "@/components/Mobile/keyboard/deck-log"
 import { canPaste, checkWord, copyText, learnWord, pasteText } from "@/lib/mobile/text-bridge"
 
 /** A tap shorter than this and steadier than `TAP_SLOP` is a tap, not a press or a scroll. */
@@ -248,7 +249,9 @@ export function TextMenu({ field }: { field: HTMLElement }) {
     event.stopPropagation()
     const key = event.target instanceof Element ? event.target.closest<HTMLElement>("button[data-index]") : null
     const item = key ? menu.items[Number(key.dataset.index)] : undefined
-    if (item) void run(item)
+    if (!item) return
+    crumb(`menu ${item.action}`)
+    void run(item).catch((error: unknown) => deckError(`menu ${item.action}`, error))
   }
 
   const spelling = menu.misspelled != null

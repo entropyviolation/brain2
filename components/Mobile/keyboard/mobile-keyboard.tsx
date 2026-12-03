@@ -22,7 +22,7 @@
  */
 "use client"
 
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react"
+import { Component, useEffect, useLayoutEffect, useRef, useState, type ErrorInfo, type PointerEvent as ReactPointerEvent, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { DismissableLayerBranch } from "@radix-ui/react-dismissable-layer"
 import { Mic } from "lucide-react"
@@ -56,7 +56,9 @@ import {
   onDeckCompanion as onCompanion,
 } from "@/components/Mobile/keyboard/keyboard-logic"
 import { TextMenu } from "@/components/Mobile/keyboard/text-menu"
-import { setDeckOpen } from "@/lib/mobile/keyboard-bridge"
+import { crumb, deckError, deckState, guarded, installDeckLog, recentCrumbs, sendToMac } from "@/components/Mobile/keyboard/deck-log"
+import { installSelectionHandles } from "@/components/Mobile/keyboard/selection-handles"
+import { lastExitNotes, setDeckOpen } from "@/lib/mobile/keyboard-bridge"
 import { foleyHere, keyDown, keyUp, unlockFoley } from "@/lib/key-foley"
 import { isDictationAvailable, startDictation, type Dictation } from "@/lib/mobile/speech-bridge"
 import { chakraPetchFace } from "@/lib/fonts/deck-face"
@@ -91,7 +93,17 @@ const SHIELD_MS = 700
 /** The last closes nobody asked for, newest last, for reading on the phone (`localStorage`, off the vault). */
 export const DECK_CLOSE_LOG_KEY = "m-kb-close-log"
 
-type CloseNote = { board?: string; sinceOutsideMs?: number; outside?: string; active?: string }
+type CloseNote = {
+  board?: string
+  sinceOutsideMs?: number
+  sinceKeyMs?: number
+  outside?: string
+  /** Whether the outside tap kept the field, judged while its target was still in the page. */
+  keptAtTouch?: boolean
+  active?: string
+  /** A close the deck took as asked for (hide, a return that blurs). A mis-hit cap shows up here. */
+  asked?: boolean
+}
 
 function describe(target: EventTarget | null | undefined): string {
   if (!(target instanceof Element)) return ""
@@ -101,7 +113,8 @@ function describe(target: EventTarget | null | undefined): string {
 }
 
 function noteClose(reason: string, name: FieldName | null, extra: CloseNote = {}): void {
-  const entry = { at: new Date().toISOString(), reason, field: name?.label || name?.id || name?.name || name?.tag || "", ...extra }
+  // `crumbs`: what the deck did just before (key kinds, board swaps, iOS keyboard and app events), never text.
+  const entry = { at: new Date().toISOString(), kind: "close", reason, field: name?.label || name?.id || name?.name || name?.tag || "", ...extra, crumbs: recentCrumbs(12) }
   try {
     const log = JSON.parse(localStorage.getItem(DECK_CLOSE_LOG_KEY) || "[]") as unknown[]
     log.push(entry)
@@ -109,15 +122,16 @@ function noteClose(reason: string, name: FieldName | null, extra: CloseNote = {}
   } catch {
     /* the log is a convenience */
   }
+  crumb(`${extra.asked ? "asked" : "unasked"} close: ${reason}`)
   // In the iPhone app each one also goes to the Mac (`data/phone-kb-close-log.jsonl`), where it can be read.
-  if (!iosWebKit()) return
-  void import("@/lib/phone-window")
-    .then(async ({ phoneHubRoute }) => {
-      const { url, headers } = await phoneHubRoute()
-      if (!url) return
-      await fetch(`${url}/api/phone-kb-log`, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(entry) })
-    })
-    .catch(() => undefined)
+  sendToMac(entry)
+}
+
+/** What a cap is, for the crash log: its name for a modifier, only "letter" or "glyph" otherwise. Never the text. */
+function keyKind(key: HTMLElement): string {
+  if (key.classList.contains("is-return")) return "return"
+  if (key.classList.contains("is-mod") || key.classList.contains("is-space") || key.classList.contains("is-mic")) return key.getAttribute("aria-label") || "mod"
+  return /^[a-z]$/i.test(key.getAttribute("aria-label") || "") ? "letter" : "glyph"
 }
 
 /** Each rendered cap's action. The deck looks it up by the cap it resolves a touch to. */
@@ -125,7 +139,26 @@ const keyPresses = new WeakMap<Element, { press: () => void; repeat: boolean }>(
 
 type Touch = { key: HTMLElement | null; timers: number[] }
 
-export function MobileKeyboard() {
+/**
+ * The deck, behind a guard: a render error is noted (`deck-log.ts`) and the deck starts over closed, instead of
+ * taking the whole page down with it.
+ */
+export class MobileKeyboard extends Component<object, { round: number }> {
+  state = { round: 0 }
+  static getDerivedStateFromError(): null {
+    return null
+  }
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    deckError("render", Object.assign(error, { stack: `${error.stack ?? ""}\n${(info.componentStack ?? "").slice(0, 300)}` }))
+    this.setState(({ round }) => ({ round: round + 1 }))
+  }
+  render() {
+    // After a few starts in a row that all failed, stay off rather than loop.
+    return this.state.round > 3 ? null : <DeckBody key={this.state.round} />
+  }
+}
+
+function DeckBody() {
   const [field, setField] = useState<HTMLElement | null>(null)
   const [board, setBoard] = useState<Board>("letters")
   const boardRef = useRef<Board>("letters")
@@ -150,6 +183,13 @@ export function MobileKeyboard() {
   // What the field is called, so a copy drawn in its place is found again; what the last outside tap hit.
   const named = useRef<FieldName | null>(null)
   const outsideTarget = useRef<EventTarget | null>(null)
+  // `tapKeepsField` for the last outside tap, asked at the touch. A conversation pick or a chip that removes
+  // itself is gone by the blur, and a removed node has no pop-up to belong to.
+  const outsideKeeps = useRef(false)
+  // Why the deck is closing, set by whoever closes it. Empty at a close means no path claimed it: logged.
+  const closeWhy = useRef("")
+  const askedWhy = useRef("")
+  const awaiting = useRef(false)
   const caretMem = useRef<CaretRange | null>(null)
   const [shield, setShield] = useState<{ top: number; left: number; width: number; height: number } | null>(null)
   const shieldTimer = useRef(0)
@@ -171,6 +211,7 @@ export function MobileKeyboard() {
     const deck = deckRef.current
     const rect = deck?.getBoundingClientRect()
     rememberCaret()
+    closeWhy.current = reason
     noteClose(reason, named.current, closeContext())
     setField(null)
     if (!rect || rect.height === 0) return
@@ -183,7 +224,9 @@ export function MobileKeyboard() {
   const closeContext = (): CloseNote => ({
     board: boardRef.current,
     sinceOutsideMs: lastOutside.current ? Date.now() - lastOutside.current : -1,
+    sinceKeyMs: lastKey.current ? Date.now() - lastKey.current : -1,
     outside: describe(outsideTarget.current),
+    keptAtTouch: outsideKeeps.current,
     active: describe(document.activeElement),
   })
 
@@ -209,12 +252,20 @@ export function MobileKeyboard() {
 
   /** The field was removed. Give the page a moment to draw it again, then type into that copy or close. */
   const awaitRedraw = () => {
+    // The observer and the blur can both see one removal: one wait, one close, one log line.
+    if (awaiting.current) return
+    awaiting.current = true
     const started = Date.now()
     const look = () => {
-      if (!fieldRef.current || fieldRef.current.isConnected) return
-      if (recover()) return
+      if (!fieldRef.current || fieldRef.current.isConnected || recover()) {
+        awaiting.current = false
+        return
+      }
       if (Date.now() - started < REDRAW_MS) window.setTimeout(look, 50)
-      else closeUnasked("field removed")
+      else {
+        awaiting.current = false
+        closeUnasked("field removed")
+      }
     }
     look()
   }
@@ -238,15 +289,42 @@ export function MobileKeyboard() {
     setCanDictate(isDictationAvailable())
   }, [])
 
+  // The crash recorder, and selection handles that a dialog's scroll lock would otherwise freeze.
+  useEffect(() => {
+    const stopLog = installDeckLog(lastExitNotes)
+    const stopHandles = installSelectionHandles()
+    return () => {
+      stopHandles()
+      stopLog()
+    }
+  }, [])
+
   // Leaving the field (or hiding the deck) ends dictation.
   useEffect(() => {
     setDeckOpen(field != null)
+    deckState(field != null, field ? fieldName(field).label || fieldName(field).tag || "" : "")
     if (field) return
     releaseAll()
     clearGrace()
     const live = dictation.current
     dictation.current = null
     if (live) void live.stop().catch(() => undefined)
+  }, [field])
+
+  // Every close is logged. One no path claimed is the bug this log hunts; one taken as asked shows a mis-hit.
+  const wasOpen = useRef(false)
+  useEffect(() => {
+    if (field) {
+      wasOpen.current = true
+      closeWhy.current = ""
+      return
+    }
+    if (!wasOpen.current) return
+    wasOpen.current = false
+    const why = closeWhy.current
+    closeWhy.current = ""
+    if (why.startsWith("asked:")) noteClose(why.slice(7), named.current, { ...closeContext(), asked: true })
+    else if (!why) noteClose("no reason recorded", named.current, closeContext())
   }, [field])
 
   useEffect(() => {
@@ -266,6 +344,9 @@ export function MobileKeyboard() {
     setShift("off")
     setBoard(boardForKind(keyboardKind(field, field.dataset.mKbSavedMode || "")))
   }, [field])
+  useEffect(() => {
+    crumb(`board ${board}`)
+  }, [board])
 
   useEffect(() => {
     const onPointer = (event: Event) => {
@@ -285,6 +366,7 @@ export function MobileKeyboard() {
         }
         lastOutside.current = Date.now()
         outsideTarget.current = event.target
+        outsideKeeps.current = tapKeepsField(event.target, fieldRef.current)
       }
     }
     // The page's own blur (a re-render, a dialog moving focus) leaves the deck
@@ -303,6 +385,7 @@ export function MobileKeyboard() {
       // A key or text beside the field in the same pop-up: the blur handler gives the field its focus back.
       if (tapKeepsField(event.target, fieldRef.current)) return
       rememberCaret()
+      closeWhy.current = "tapped the page"
       noteClose("tapped the page", named.current, closeContext())
       setField(null)
     }
@@ -351,6 +434,7 @@ export function MobileKeyboard() {
         if (holding() || refocusing.current) return
         if (typingField(document.activeElement)) return
         if (asked) {
+          closeWhy.current = `asked: ${askedWhy.current || "return or hide"}`
           setField(null)
           return
         }
@@ -374,7 +458,9 @@ export function MobileKeyboard() {
         // Not the user's doing: keep the deck. The next key brings the field back.
         if (Date.now() - lastOutside.current > OUTSIDE_MS) return
         // Send, a quick command, an answer chip beside the field: the deck stays and the field gets focus back.
-        if (tapKeepsField(outsideTarget.current, fieldRef.current)) {
+        const target = outsideTarget.current
+        const keeps = target instanceof Node && target.isConnected ? tapKeepsField(target, fieldRef.current) : outsideKeeps.current
+        if (keeps) {
           const keep = fieldRef.current
           window.setTimeout(() => {
             if (!keep.isConnected || typingField(document.activeElement) || fieldRef.current !== keep) return
@@ -556,12 +642,14 @@ export function MobileKeyboard() {
     if (!key || !handle) return
     key.classList.add("is-down")
     // In BIM chat the deck's keys click like the console's (`lib/key-foley.ts`); everywhere else it stays quiet.
-    if (foleyHere()) keyDown(key.classList.contains("is-return") ? 1.25 : 1)
-    handle.press()
+    if (foleyHere()) guarded("key sound", () => keyDown(key.classList.contains("is-return") ? 1.25 : 1))
+    crumb(`key ${keyKind(key)}`)
+    // A key that throws is noted and the deck carries on (`deck-log.ts`).
+    guarded(`key ${keyKind(key)}`, handle.press)
     if (!handle.repeat) return
     touch.timers.push(
       window.setTimeout(() => {
-        touch.timers.push(window.setInterval(() => keyPresses.get(key)?.press(), REPEAT_MS))
+        touch.timers.push(window.setInterval(() => guarded("key repeat", () => keyPresses.get(key)?.press()), REPEAT_MS))
       }, REPEAT_WAIT_MS),
     )
   }
@@ -576,7 +664,8 @@ export function MobileKeyboard() {
       if (touches.current.get(id) === touch) touches.current.delete(id)
     }, LIFT_MS)
   }
-  const finish = () => {
+  const finish = (why: string) => {
+    askedWhy.current = why
     closing.current = true
     window.clearTimeout(closingTimer.current)
     closingTimer.current = window.setTimeout(() => {
@@ -590,7 +679,7 @@ export function MobileKeyboard() {
     const action = returnKey(el).action
     // Only a return that blurs the field is a request to close. A submit keeps
     // the field (a chat box), so it must not leave the next blur marked "asked".
-    if (action === "blur") finish()
+    if (action === "blur") finish("return")
     runReturn(el, action)
   }
   const onMic = async () => {
@@ -598,7 +687,8 @@ export function MobileKeyboard() {
       const live = dictation.current
       dictation.current = null
       setListening(false)
-      await live?.stop().catch(() => undefined)
+      crumb("mic stop")
+      await live?.stop().catch((error: unknown) => deckError("mic stop", error))
       return
     }
     const el = fieldRef.current
@@ -616,12 +706,14 @@ export function MobileKeyboard() {
       written = text.length
     }
     setListening(true)
+    crumb("mic start")
     try {
       const session = await startDictation(
         (words) => {
           if (live) write(words)
         },
         () => {
+          crumb("mic ended")
           dictation.current = null
           setListening(false)
         },
@@ -636,12 +728,13 @@ export function MobileKeyboard() {
               return words
             },
           }
-    } catch {
+    } catch (error) {
+      deckError("mic start", error)
       setListening(false)
     }
   }
   const onHide = () => {
-    finish()
+    finish("hide key")
     fieldRef.current?.blur()
   }
 

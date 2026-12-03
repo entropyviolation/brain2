@@ -37,6 +37,22 @@ function Chat({ round, gone }: { round: number; gone?: boolean }) {
   )
 }
 
+/** A chat with a conversation list whose row is gone once picked, as BIM Chat's drawer does. */
+function Picker() {
+  const [picked, setPicked] = useState(false)
+  return (
+    <div role="dialog" aria-label="BIM Chat">
+      <textarea aria-label="Message BIM" />
+      {picked ? null : (
+        <button type="button" onPointerDown={() => setPicked(true)}>
+          Sprouts Location
+        </button>
+      )}
+      <MobileKeyboard />
+    </div>
+  )
+}
+
 describe("MobileKeyboard", () => {
   it("types a capital, deletes it, and hides the system keyboard", () => {
     render(<Note />)
@@ -148,5 +164,16 @@ describe("MobileKeyboard", () => {
       expect(screen.queryByRole("group", { name: "Keyboard" })).toBeNull()
     })
     expect(localStorage.getItem(DECK_CLOSE_LOG_KEY)).toContain("field removed")
+  })
+
+  it("keeps the deck when a picked row in the same pop-up is gone by the blur", async () => {
+    render(<Picker />)
+    const box = screen.getByLabelText("Message BIM")
+    act(() => box.focus())
+    const row = screen.getByRole("button", { name: "Sprouts Location" })
+    fireEvent.pointerDown(row)
+    act(() => box.blur())
+    await act(() => new Promise((done) => setTimeout(done, 500)))
+    expect(screen.getByRole("group", { name: "Keyboard" })).toBeInTheDocument()
   })
 })
