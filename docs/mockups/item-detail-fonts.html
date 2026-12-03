@@ -6,7 +6,7 @@
 <title>Item detail fonts</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;600;700;800&family=Hanken+Grotesk:wght@400;500;600;700;800&family=B612:wght@400;700&family=B612+Mono:wght@400;700&family=Archivo+Narrow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@400;500;600;700;800&family=Saira+Semi+Condensed:wght@400;500;600;700;800&family=Chakra+Petch:wght@400;500;600;700&family=Oxanium:wght@400;500;600;700;800&family=Michroma&family=JetBrains+Mono:wght@400;500;700;800&family=Martian+Mono:wght@400;500;600;700;800&family=Red+Hat+Mono:wght@400;500;600;700&family=Azeret+Mono:wght@400;500;600;700;800&family=Share+Tech+Mono&family=VT323&family=DotGothic16&family=Silkscreen:wght@400;700&family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;600;700;800&family=Hanken+Grotesk:wght@400;500;600;700;800&family=B612:wght@400;700&family=B612+Mono:wght@400;700&family=Archivo+Narrow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@400;500;600;700;800&family=Saira+Semi+Condensed:wght@400;500;600;700;800&family=Chakra+Petch:wght@400;500;600;700&family=Oxanium:wght@400;500;600;700;800&family=Michroma&family=JetBrains+Mono:wght@400;500;700;800&family=Martian+Mono:wght@400;500;600;700;800&family=Red+Hat+Mono:wght@400;500;600;700&family=Azeret+Mono:wght@400;500;600;700;800&family=Share+Tech+Mono&family=VT323&family=DotGothic16&family=Silkscreen:wght@400;700&family=Pixelify+Sans:wght@400;500;600;700&family=Arimo:wght@400;500;600;700&family=News+Cycle:wght@400;700&family=Work+Sans:wght@400;500;600;700&family=Archivo:wght@400;500;600;700&family=Public+Sans:wght@400;500;600;700&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a bench sheet in the Brain2 house style, quiet and exact; Braun/TE discipline, no emoji, no orange.
    IDEA: a type specimen bench: the real item detail popup on the left, a rack of font slots on the right.
@@ -17,7 +17,15 @@
 :root{color-scheme:light dark;--bg:light-dark(#e9edf0,#14181b);--paper:light-dark(#f6f8f9,#1c2125);--ink:light-dark(#1b1f23,#e3e7ea);--dim:light-dark(#5b6369,#9aa3a9);--rule:light-dark(#c9d0d5,#2f363b);--green:#7dffc4;--glass:#070c0a;
 --f-title:"w95fa";--f-key:"w95fa";--f-chip:"w95fa";--f-tab:"DM Mono";--f-plate:"w95fa";--f-label:"w95fa";--f-field:"w95fa";--f-body:"w95fa";--f-readout:"w95fa";--f-tag:"w95fa";
 --s-title:12px;--s-key:12px;--s-chip:10px;--s-tab:10.5px;--s-plate:10px;--s-label:11px;--s-field:14px;--s-body:12px;--s-readout:11px;--s-tag:12px;
---m-title:none;--m-key:none;--m-chip:none;--m-tab:antialiased;--m-plate:none;--m-label:none;--m-field:none;--m-body:none;--m-readout:none;--m-tag:none}
+--m-title:none;--m-key:none;--m-chip:none;--m-tab:antialiased;--m-plate:none;--m-label:none;--m-field:none;--m-body:none;--m-readout:none;--m-tag:none;
+--w-key:700;--t-key:normal;--c-key:none;--x-key:none;--w-tab:500;--t-tab:.12em;--c-tab:uppercase;--x-tab:none}
+.cap:not(.chip){font-weight:var(--w-key);letter-spacing:var(--t-key);text-transform:var(--c-key);text-shadow:var(--x-key)}
+.ink{display:inline-block}
+html[data-wear] .ink{-webkit-mask-image:var(--wear-mask);mask-image:var(--wear-mask);-webkit-mask-size:var(--wear-size,70px);mask-size:var(--wear-size,70px);-webkit-mask-composite:source-in;mask-composite:intersect;opacity:var(--wear-op,1);text-shadow:var(--wear-shadow,none)}
+html[data-wear] .ink{-webkit-mask-position:var(--rx) var(--ry);mask-position:var(--rx) var(--ry);-webkit-mask-repeat:repeat;mask-repeat:repeat}
+html:is([data-wear=thumb],[data-wear=dead]) .ink{-webkit-mask-position:center,var(--rx) var(--ry);mask-position:center,var(--rx) var(--ry);-webkit-mask-repeat:no-repeat,repeat;mask-repeat:no-repeat,repeat}
+html.caps-all :is(.cap,.tab,.winkey){text-transform:uppercase!important}
+.tab{font-weight:var(--w-tab)!important;letter-spacing:var(--t-tab)!important;text-transform:var(--c-tab)!important;text-shadow:var(--x-tab)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -73,7 +81,7 @@ h1{font:600 clamp(28px,3.4vw,40px)/1.05 Inter,sans-serif;margin:0 0 8px;text-wra
 .h3{display:flex;align-items:center;gap:8px;margin-bottom:12px;font:600 calc(var(--s-label) + 1px)/1.2 var(--f-label),sans-serif;-webkit-font-smoothing:var(--m-label)}
 .check{display:flex;align-items:center;gap:8px;font:500 var(--s-body)/1.2 var(--f-body),sans-serif;-webkit-font-smoothing:var(--m-body)}
 .box{width:15px;height:15px;flex:none;border:1px solid #5f656b;border-radius:3px;background:linear-gradient(180deg,#d5d9dd,#f6f7f8 70%);box-shadow:inset 0 1px 1px rgba(0,0,0,.3),0 1px 0 rgba(255,255,255,.75)}
-.box.on{border-color:#000;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.2 6.4 4.9 9 9.8 3.2' fill='none' stroke='%237dffc4' stroke-width='2' stroke-linecap='square'/%3E%3C/svg%3E") center/78% no-repeat,#070c0a}
+.box.on{border-color:#000;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.2 6.4 4.9 9 9.8 3.2' fill='none' stroke='%237dffc4' stroke-width='2' stroke-linecap='square'/%3E%3C/svg%3E") center/78%,#070c0a}
 .rail{display:flex;flex-direction:column;gap:14px;padding:12px;border-radius:4px;background:rgba(255,255,255,.22);box-shadow:0 0 0 1px #9aa0a6}
 .tc{display:flex;align-items:center;gap:12px}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
@@ -94,8 +102,8 @@ h1{font:600 clamp(28px,3.4vw,40px)/1.05 Inter,sans-serif;margin:0 0 8px;text-wra
 .status b{font-family:var(--f-field);font-weight:500}
 /* fader scrollbar, as shipped */
 .body::-webkit-scrollbar{width:14px}
-.body::-webkit-scrollbar-track{background:repeating-linear-gradient(180deg,rgba(40,48,58,.38) 0 1px,transparent 1px 10px) 0 4px/3px calc(100% - 8px) no-repeat,repeating-linear-gradient(180deg,rgba(40,48,58,.38) 0 1px,transparent 1px 10px) 100% 4px/3px calc(100% - 8px) no-repeat,linear-gradient(90deg,#1f2326,#3a3f43 50%,#1f2326) 50% 4px/4px calc(100% - 8px) no-repeat}
-.body::-webkit-scrollbar-thumb{min-height:30px;border:1px solid #5f656b;border-radius:3px;background:repeating-linear-gradient(180deg,#7d838a 0 1px,rgba(255,255,255,.9) 1px 2px,transparent 2px 4px) 50% 50%/8px 11px no-repeat,linear-gradient(90deg,#f3f5f7,#dfe2e6 55%,#c6cacf);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -2px 0 rgba(40,48,58,.22)}
+.body::-webkit-scrollbar-track{background:repeating-linear-gradient(180deg,rgba(40,48,58,.38) 0 1px,transparent 1px 10px) 0 4px/3px calc(100% - 8px),repeating-linear-gradient(180deg,rgba(40,48,58,.38) 0 1px,transparent 1px 10px) 100% 4px/3px calc(100% - 8px),linear-gradient(90deg,#1f2326,#3a3f43 50%,#1f2326) 50% 4px/4px calc(100% - 8px)}
+.body::-webkit-scrollbar-thumb{min-height:30px;border:1px solid #5f656b;border-radius:3px;background:repeating-linear-gradient(180deg,#7d838a 0 1px,rgba(255,255,255,.9) 1px 2px,transparent 2px 4px) 50% 50%/8px 11px,linear-gradient(90deg,#f3f5f7,#dfe2e6 55%,#c6cacf);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -2px 0 rgba(40,48,58,.22)}
 .ab{display:inline-flex;gap:4px;padding:4px;border-radius:8px;background:var(--paper);border:1px solid var(--rule);margin:0 0 12px}
 
 /* ---- The slot rack ---- */
@@ -167,6 +175,8 @@ pre{margin:12px 0 0;font:12px/1.5 "JetBrains Mono",monospace;background:var(--bg
 </div>
 <div class="rack">
  <div class="presets" id="presets"></div>
+ <label class="capslock" style="display:flex;align-items:center;gap:8px;margin:10px 0"><input type="checkbox" id="caps"> Caps lock: force all keys to capitals</label>
+ <label style="display:flex;align-items:center;gap:8px;margin:0 0 10px">Key wear <select id="wear"><option value="">None, fresh print</option><option value="speckle">Worn ink: pinholes in the print</option><option value="faded">Faded: sun and years</option><option value="thumb">Thumb-worn: middle rubbed off</option><option value="chipped">Chipped: rub-on transfer cracking</option><option value="offset">Pad print offset: second pass slipped</option><option value="bled">Bled silkscreen: soft, fat ink</option><option value="dead">Dead key: ten thousand presses</option></select></label>
  <div class="all"><label for="all">One face everywhere</label><select id="all"><option value="">Pick a face for all ten slots&hellip;</option></select></div>
  <div id="slots"></div>
  <div class="out"><button id="copy" type="button">Copy CSS</button><button id="reset" type="button">Back to original</button><span id="said" class="note" style="margin:0" aria-live="polite"></span></div>
@@ -183,6 +193,7 @@ const GROUPS={
  "Grotesk":["Inter","IBM Plex Sans","Space Grotesk","Geist","Hanken Grotesk","B612"],
  "Condensed and wide":["Archivo Narrow","Barlow Semi Condensed","Saira Semi Condensed","Chakra Petch","Oxanium","Michroma"],
  "Mono":["IBM Plex Mono","JetBrains Mono","Geist Mono","Space Mono","B612 Mono","Martian Mono","Red Hat Mono","Azeret Mono","Share Tech Mono"],
+ "Silkscreen grotesk":["Arimo","News Cycle","Public Sans","Instrument Sans","Work Sans","Archivo"],
  "Pixel and CRT":["VT323","DotGothic16","Silkscreen","Pixelify Sans"],
 };
 const PIXEL=new Set(["w95fa","VT323","DotGothic16","Silkscreen","Pixelify Sans"]);
@@ -198,6 +209,9 @@ const SLOTS=[
  {id:"readout",name:"CRT readouts",where:"0 / 0, tab counts",now:"11px bold, phosphor",size:[9,16,11],sample:"0 / 0   2",dark:true,sel:".id95-dialog :is(.id-attrs-count, .id-tab-count)"},
  {id:"tag",name:"List tags",where:".id-list-tag",now:"12px",size:[10,16,12],sample:"To Do – Dec 2, 2026",sel:".id95-dialog .id-list-tag"},
 ];
+const LOOK0={key:{w:700,t:"normal",c:"none",x:"none"},tab:{w:500,t:".12em",c:"uppercase",x:"none"}};
+const BLEED="0 0 .5px currentColor, 0 0 .5px currentColor";
+const SILK=(name,key,tab)=>({...ORIG,key:key[0],tab:tab[0],look:{key:{w:key[1],t:key[2],c:key[3]||"uppercase",x:key[4]||"none"},tab:{w:tab[1],t:tab[2],c:"uppercase",x:tab[4]||"none"}}});
 const P=(a,b,c)=>({title:a,key:b,chip:a,tab:c,plate:c,label:b,field:b,body:b,readout:a,tag:b});
 const PRESETS={
  "Original":{...ORIG},
@@ -214,13 +228,36 @@ const PRESETS={
  "Martian":{...P("Martian Mono","Inter","Martian Mono"),key:"Martian Mono"},
  "Narrow desk":{...P("Red Hat Mono","Barlow Semi Condensed","Barlow Semi Condensed"),tab:"Red Hat Mono"},
  "w95 + Oxanium":{...ORIG,title:"Oxanium",tab:"Oxanium",plate:"Oxanium",readout:"Oxanium"},
+ "Silk: Helvetica":SILK(0,["Arimo",500,".1em"],["Arimo",500,".16em"]),
+ "Silk: bled ink":SILK(0,["Arimo",600,".07em",0,BLEED],["Arimo",500,".14em",0,BLEED]),
+ "Silk: Univers":SILK(0,["Public Sans",600,".08em"],["Public Sans",500,".14em"]),
+ "Silk: News Gothic":SILK(0,["News Cycle",700,".12em"],["News Cycle",400,".2em"]),
+ "Silk: Akzidenz":SILK(0,["Instrument Sans",600,".09em"],["Instrument Sans",500,".15em"]),
+ "Silk: wide faceplate":SILK(0,["Work Sans",500,".18em"],["Work Sans",500,".24em"]),
+ "Silk: Archivo":SILK(0,["Archivo",600,".1em"],["Archivo",500,".18em"]),
+ "Silk: Inter tracked":SILK(0,["Inter",500,".14em"],["Inter",500,".2em"]),
+ "Silk: lower case":SILK(0,["Arimo",500,".03em","none"],["Arimo",500,".16em"]),
 };
+for(const v of Object.values(PRESETS))v.look=v.look||LOOK0;
+const noise=(f,k,o,seed,oct=2)=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='${f}' numOctaves='${oct}' seed='${seed}' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  ${-k} 0 0 0 ${o}'/></filter><rect width='100%' height='100%' filter='url(#n)'/></svg>`)}")`;
+const WEAR={
+ speckle:{mask:noise(1.1,6,3.6,4)},
+ faded:{mask:noise(.7,3,2.4,9),op:.62},
+ thumb:{mask:`radial-gradient(ellipse 55% 70% at 50% 55%, rgba(0,0,0,.25), #000 85%), ${noise(.9,5,3.3,2)}`,size:"100% 100%, 70px"},
+ chipped:{mask:noise(.35,7,4.6,7,3),size:"90px"},
+ offset:{mask:noise(1.2,5,3.4,5),shadow:".7px .5px 0 color-mix(in srgb, currentColor 30%, transparent)"},
+ bled:{mask:noise(1.4,4,2.9,3),shadow:"0 0 .6px currentColor, 0 0 1.2px color-mix(in srgb, currentColor 45%, transparent)"},
+ dead:{mask:`radial-gradient(ellipse 60% 80% at 45% 50%, rgba(0,0,0,.08), #000 95%), ${noise(.5,7,4.2,11,3)}`,size:"100% 100%, 80px",op:.75},
+};
+function wrapInk(){for(const el of document.querySelectorAll(".cap,.tab"))for(const n of [...el.childNodes])if(n.nodeType===3&&n.textContent.trim()){const sp=document.createElement("span");sp.className="ink";sp.textContent=n.textContent;sp.style.setProperty("--rx",(Math.random()*140|0)+"px");sp.style.setProperty("--ry",(Math.random()*140|0)+"px");n.replaceWith(sp)}}
+function applyWear(w){if(!w){delete root.dataset.wear;return}const v=WEAR[w];root.dataset.wear=w;root.style.setProperty("--wear-mask",v.mask);root.style.setProperty("--wear-size",v.size||"70px");root.style.setProperty("--wear-op",v.op||1);root.style.setProperty("--wear-shadow",v.shadow||"none")}
 const fam=f=>`"${f}"`;
 const stack=f=>fam(f)+(/Mono|VT323|w95fa/.test(f)?", ui-monospace, monospace":", system-ui, sans-serif");
 const root=document.documentElement;
 const SIZES=Object.fromEntries(SLOTS.map(s=>[s.id,s.size[2]]));
 let state={};
 try{state=JSON.parse(localStorage.getItem("item-detail-fonts-1")||"{}")}catch(e){state={}}
+state.look=state.look||LOOK0;
 for(const s of SLOTS){state[s.id]=state[s.id]||ORIG[s.id];state["s-"+s.id]=state["s-"+s.id]||SIZES[s.id]}
 let showA=false;
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -232,7 +269,7 @@ document.getElementById("slots").innerHTML=SLOTS.map(s=>`<div class="slot"><h3>$
 <div class="spec${s.dark?" dark":""}" id="p-${s.id}">${esc(s.sample)}</div></div>`).join("");
 document.getElementById("presets").innerHTML=Object.keys(PRESETS).map(n=>`<button type="button" data-p="${esc(n)}" aria-pressed="false">${esc(n)}</button>`).join("");
 function paint(){
- const view=showA?{...ORIG,...Object.fromEntries(SLOTS.map(s=>["s-"+s.id,SIZES[s.id]]))}:state;
+ const view=showA?{...ORIG,look:LOOK0,...Object.fromEntries(SLOTS.map(s=>["s-"+s.id,SIZES[s.id]]))}:state;
  for(const s of SLOTS){
   const f=view[s.id],z=view["s-"+s.id];
   root.style.setProperty("--f-"+s.id,stack(f));
@@ -243,15 +280,27 @@ function paint(){
   document.getElementById("o-"+s.id).textContent=state["s-"+s.id]+"px";
   const p=document.getElementById("p-"+s.id);p.style.fontFamily=stack(state[s.id]);p.style.webkitFontSmoothing=PIXEL.has(state[s.id])?"none":"antialiased";
  }
- for(const b of document.querySelectorAll("[data-p]")){const p=PRESETS[b.dataset.p];b.setAttribute("aria-pressed",String(SLOTS.every(s=>p[s.id]===state[s.id])))}
+ const LV={w:"w",t:"t",c:"c",x:"x"};
+ for(const k of ["key","tab"]){for(const v in LV)root.style.setProperty(`--${v}-${k}`,view.look[k][v]);
+  const sp=document.getElementById("p-"+k).style;sp.fontWeight=state.look[k].w;sp.letterSpacing=state.look[k].t;sp.textTransform=state.look[k].c;sp.textShadow=state.look[k].x}
+ root.classList.toggle("caps-all",!!state.caps&&!showA);document.getElementById("caps").checked=!!state.caps;
+ for(const k of ["key","tab"])if(state.caps)document.getElementById("p-"+k).style.textTransform="uppercase";
+ applyWear(showA?"":state.wear||"");document.getElementById("wear").value=state.wear||"";
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ for(const b of document.querySelectorAll("[data-p]")){const p=PRESETS[b.dataset.p];b.setAttribute("aria-pressed",String(SLOTS.every(s=>p[s.id]===state[s.id])&&same(p.look,state.look)))}
  document.getElementById("ab-a").setAttribute("aria-pressed",String(showA));
  document.getElementById("ab-b").setAttribute("aria-pressed",String(!showA));
  const lines=["/* components/ItemDetail/chrome/item-detail-chrome.css */"];
  for(const s of SLOTS){
   const f=state[s.id],z=state["s-"+s.id];
-  if(f===ORIG[s.id]&&z===SIZES[s.id])continue;
-  lines.push(`${s.sel} {\n  font-family: ${stack(f)}${s.id==="tab"?" !important":""};\n  font-size: ${z}px;\n  -webkit-font-smoothing: ${PIXEL.has(f)?"none":"antialiased"};\n}`);
+  const L=state.look[s.id],L0=LOOK0[s.id],lk=L&&JSON.stringify(L)!==JSON.stringify(L0);
+  if(f===ORIG[s.id]&&z===SIZES[s.id]&&!lk)continue;
+  const im=s.id==="tab"?" !important":"";
+  const extra=lk?`\n  font-weight: ${L.w}${im};\n  letter-spacing: ${L.t}${im};\n  text-transform: ${L.c}${im};${L.x!=="none"?`\n  text-shadow: ${L.x};`:""}`:"";
+  lines.push(`${s.sel} {\n  font-family: ${stack(f)}${im};\n  font-size: ${z}px;${extra}\n  -webkit-font-smoothing: ${PIXEL.has(f)?"none":"antialiased"};\n}`);
  }
+ if(state.caps)lines.push(`.id95-dialog :is(.id-keycap, .id-btn, .id-view-keys [role="tab"]) {\n  text-transform: uppercase !important;\n}`);
+ if(state.wear)lines.push(`/* Key wear "${state.wear}": wrap key text in <span class="ink">, then:\n.id95-dialog .ink { display: inline-block; mask-image: ${WEAR[state.wear].mask.slice(0,60)}...; opacity: ${WEAR[state.wear].op||1}; } */`);
  if(lines.length===1)lines.push("/* Nothing changed: this is what ships. */");
  const faces=[...new Set(SLOTS.map(s=>state[s.id]))].filter(f=>f!=="w95fa"&&f!=="DM Mono");
  if(faces.length)lines.push(`/* Load with next/font in app/layout: ${faces.join(", ")} */`);
@@ -264,10 +313,13 @@ for(const s of SLOTS){
 }
 document.getElementById("all").addEventListener("change",e=>{const f=e.target.value;if(!f)return;for(const s of SLOTS)state[s.id]=f;e.target.value="";showA=false;paint()});
 document.getElementById("presets").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;Object.assign(state,PRESETS[b.dataset.p]);showA=false;paint()});
+document.getElementById("wear").addEventListener("change",e=>{state.wear=e.target.value;showA=false;paint()});
+document.getElementById("caps").addEventListener("change",e=>{state.caps=e.target.checked;showA=false;paint()});
 document.getElementById("ab-a").addEventListener("click",()=>{showA=true;paint()});
 document.getElementById("ab-b").addEventListener("click",()=>{showA=false;paint()});
-document.getElementById("reset").addEventListener("click",()=>{for(const s of SLOTS){state[s.id]=ORIG[s.id];state["s-"+s.id]=SIZES[s.id]}showA=false;paint()});
+document.getElementById("reset").addEventListener("click",()=>{for(const s of SLOTS){state[s.id]=ORIG[s.id];state["s-"+s.id]=SIZES[s.id]}state.look=LOOK0;state.caps=false;state.wear="";showA=false;paint()});
 document.getElementById("copy").addEventListener("click",async()=>{const said=document.getElementById("said");try{await navigator.clipboard.writeText(document.getElementById("css").textContent);said.textContent="Copied."}catch(e){said.textContent="Copy was blocked here; select the text below."}});
+wrapInk();
 paint();
 }
 </script>

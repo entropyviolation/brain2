@@ -10,6 +10,7 @@ import type { Dispatch, SetStateAction } from "react"
 import type { ItemWriteAttribution } from "@/lib/item-write-source"
 import type { ItemType, ItemTypeCapabilities, ItemTypeDefinition, Task } from "@/lib/types"
 import { CheckCircle, Save, Timer, TimerOff, Trash2, Undo2 } from "lucide-react"
+import { CrtTypedTitle } from "@/components/ItemDetail/chrome/CrtTypedTitle"
 import { FasciaOrb } from "@/components/ItemDetail/chrome/FasciaOrb"
 import { InboxClarifyKey } from "@/components/ItemDetail/chrome/InboxClarifyKey"
 import { ItemSaveFlag } from "@/components/ItemDetail/chrome/ItemSaveFlag"
@@ -86,15 +87,17 @@ export function PopupFascia({
               <div className="id-mark">
                 <span className="id-power-lamp is-on" aria-hidden />
                 <FasciaOrb id={task.id} icon={task.icon} onPick={(icon) => writeDraft({ icon })} />
-                <IsolatedInput
-                  value={task.description}
-                  onLiveChange={(description) => touchDraft({ description, title: description })}
-                  onCommit={(description) =>
-                    setTask((prev) => (prev ? { ...prev, description, title: description } : prev))
-                  }
-                  className="id-title-input id-title"
-                  placeholder="Item name"
-                />
+                <CrtTypedTitle itemId={task.id} text={task.description}>
+                  <IsolatedInput
+                    value={task.description}
+                    onLiveChange={(description) => touchDraft({ description, title: description })}
+                    onCommit={(description) =>
+                      setTask((prev) => (prev ? { ...prev, description, title: description } : prev))
+                    }
+                    className="id-title-input id-title"
+                    placeholder="Item name"
+                  />
+                </CrtTypedTitle>
               </div>
               <div className="id-window-keys">
                 <ItemSettingsKey

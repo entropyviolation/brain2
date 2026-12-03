@@ -19,11 +19,11 @@
   --id-highlight: var(--chrome-hi, #ffffff);
   --id-shadow: var(--chrome-lo, #808080);
   --id-frame: var(--chrome-frame, #0a0a0a);
-  --id-blue: #000080;
+  --id-blue: #121266;
   --id-ink: #111111;
   --id-nameplate: #2a2c2e;
-  --id-crt: var(--hab-crt-green, #7dffc4);
-  --id-crt-glow: var(--hab-crt-glow, 0 0 3px #7dffc4);
+  --id-crt: var(--hab-crt-green, #74c695);
+  --id-crt-glow: var(--hab-crt-glow, 0 0 3px #74c695);
   --id-raised: inset -1px -1px var(--id-frame), inset 1px 1px var(--id-highlight),
     inset -2px -2px var(--id-shadow), inset 2px 2px var(--id-face);
   --id-sunken: inset -1px -1px var(--id-highlight), inset 1px 1px var(--id-frame),
@@ -47,7 +47,7 @@
     0 0 0 1px var(--chrome-ring-deep),
     0 1px 0 var(--chrome-lip);
   --id-crt-glass:
-    radial-gradient(ellipse at 18% 0%, rgba(125, 255, 196, 0.16), transparent 48%),
+    radial-gradient(ellipse at 18% 0%, rgba(116, 198, 149, 0.16), transparent 48%),
     #070c0a;
   --id-crt-ring:
     0 0 0 1px var(--chrome-pressed),
@@ -187,7 +187,7 @@
   border: none;
   border-radius: 50%;
   background: radial-gradient(circle at 50% 40%, #1a1f1d, #050807 72%);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(125, 255, 196, 0.18);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(116, 198, 149, 0.18);
 }
 
 .id95 button.id-fascia-orb,
@@ -228,7 +228,7 @@
     radial-gradient(circle at 35% 30%, #e8fff4, var(--id-crt) 42%, #0a3a28 78%);
   box-shadow:
     0 0 0 1px #1a3a2a,
-    0 0 6px rgba(125, 255, 196, 0.65),
+    0 0 6px rgba(116, 198, 149, 0.65),
     inset 0 1px 1px rgba(255, 255, 255, 0.45);
 }
 
@@ -452,7 +452,7 @@
 }
 
 .id-settings-attr button.id-settings-jump:hover {
-  color: #000080;
+  color: #121266;
 }
 
 .id-settings-type {
@@ -578,7 +578,7 @@ body.win95-app button.id-settings-key:active img {
 }
 
 body.win95-app button.id-settings-key:focus-visible {
-  outline: 1px dotted var(--id-crt, #7dffc4);
+  outline: 1px dotted var(--id-crt, #74c695);
   outline-offset: 2px;
 }
 
@@ -820,7 +820,7 @@ body.win95-app button.id-settings-key img {
     radial-gradient(circle at 35% 30%, #e8fff4, var(--id-crt) 42%, #0a3a28 78%);
   box-shadow:
     0 0 0 1px #1a3a2a,
-    0 0 6px rgba(125, 255, 196, 0.65);
+    0 0 6px rgba(116, 198, 149, 0.65);
 }
 
 .id95 .id-save-flag.is-unsaved .id-save-flag-lamp,
@@ -933,14 +933,14 @@ body.win95-app :is(.id95, .id95-dialog) button.id-btn-danger {
 }
 
 body.win95-app :is(.id95, .id95-dialog) button.id-type-plate.is-view {
-  color: var(--id-crt, #7dffc4) !important;
+  color: var(--id-crt, #74c695) !important;
   background: var(--id-crt-glass, #070c0a) !important;
   background-image: none !important;
   box-shadow:
     inset 2px 0 0 #0a3a28,
     inset -2px 0 0 #0a3a28,
     inset 0 -4px 0 #0a3a28,
-    inset 0 0 0 1px var(--id-crt, #7dffc4),
+    inset 0 0 0 1px var(--id-crt, #74c695),
     0 1px 0 rgba(0, 0, 0, 0.35) !important;
 }
 
@@ -1172,7 +1172,7 @@ body.win95-app .id95 .id-view-keys [role="tab"]:active,
   background: radial-gradient(circle at 35% 30%, #e8fff4, var(--id-crt) 42%, #0a3a28 78%);
   box-shadow:
     0 0 0 1px #1a3a2a,
-    0 0 6px rgba(125, 255, 196, 0.75);
+    0 0 6px rgba(116, 198, 149, 0.75);
 }
 
 .id95 .id-view-keys [role="tab"] svg,
@@ -1347,7 +1347,7 @@ body.win95-app .id95 .id-view-keys [role="tab"]:active,
   margin: 0;
   font-family: var(--w95-font, Tahoma, "MS Sans Serif", Geneva, Arial, sans-serif);
   font-size: 11px;
-  color: #000080;
+  color: #121266;
 }
 
 .item-activity-well {
@@ -1384,7 +1384,7 @@ body.win95-app .id95 .id-view-keys [role="tab"]:active,
 }
 
 .item-activity-when {
-  color: #000080;
+  color: #121266;
   white-space: nowrap;
 }
 
@@ -1583,14 +1583,14 @@ body.win95-app .id95 .id-view-keys [role="tab"]:active,
 .id95 .id-type-plate.is-view,
 .id95-dialog .id-type-plate.is-view {
   background: #070c0a;
-  color: #7dffc4;
-  text-shadow: 0 0 6px rgba(125, 255, 196, 0.45);
-  box-shadow: inset 0 0 0 1px #7dffc4;
+  color: #74c695;
+  text-shadow: 0 0 6px rgba(116, 198, 149, 0.45);
+  box-shadow: inset 0 0 0 1px #74c695;
 }
 
 .id95 .id-type-plate.is-view .id-type-primary,
 .id95-dialog .id-type-plate.is-view .id-type-primary {
-  color: #7dffc4;
+  color: #74c695;
 }
 
 /* Computer Project desk — same milled bay, not a new skin. */
@@ -1658,7 +1658,7 @@ body.win95-app .id95 .id-view-keys [role="tab"]:active,
 .id95 .cp-link,
 .id95-dialog .cp-link {
   font-size: 12px;
-  color: #000080;
+  color: #121266;
 }
 
 .id95 .cp-rows,
@@ -2164,12 +2164,12 @@ body.win95-app .id95 .id-view-keys [role="tab"]:active,
 .id95 .id-attr-type-key[aria-checked="true"],
 .id95-dialog .id-attr-type-key[aria-checked="true"],
 .id-attr-type-key[aria-checked="true"] {
-  color: var(--hab-crt-green, #7dffc4);
-  text-shadow: 0 0 3px rgba(125, 255, 196, 0.7);
+  color: var(--hab-crt-green, #74c695);
+  text-shadow: 0 0 3px rgba(116, 198, 149, 0.7);
   background: #0b1612;
   box-shadow:
     inset 0 0 0 1px #000,
-    0 0 6px rgba(125, 255, 196, 0.3);
+    0 0 6px rgba(116, 198, 149, 0.3);
 }
 
 .id-attr-type-blurb {
@@ -2297,7 +2297,7 @@ body.win95-app .id95 .id-view-keys [role="tab"]:active,
   font: inherit;
   font-size: 11px;
   font-weight: 700;
-  color: #000080;
+  color: #121266;
   background: transparent;
   border: 0;
   cursor: pointer;
@@ -2387,7 +2387,7 @@ body.win95-app .id95 .id-view-keys [role="tab"]:active,
   padding-top: 1px;
   font-size: 11px;
   font-weight: 700;
-  color: #000080;
+  color: #121266;
   white-space: nowrap;
 }
 
@@ -2513,8 +2513,8 @@ body.win95-app .id95 .id-view-keys [role="tab"]:active,
 .id95-dialog .id-res-tray.is-dragging {
   border-color: #1a3a2a;
   box-shadow:
-    inset 0 0 0 2px rgba(125, 255, 196, 0.6),
-    0 0 10px rgba(125, 255, 196, 0.45);
+    inset 0 0 0 2px rgba(116, 198, 149, 0.6),
+    0 0 10px rgba(116, 198, 149, 0.45);
 }
 
 .id95 .id-res-tray-copy,
@@ -2573,7 +2573,7 @@ body.win95-app .id95 .id-view-keys [role="tab"]:active,
 .id95-dialog .id-res-card[aria-pressed="true"] {
   box-shadow:
     0 0 0 2px #1a3a2a,
-    0 0 8px rgba(125, 255, 196, 0.6);
+    0 0 8px rgba(116, 198, 149, 0.6);
 }
 
 .id95 .id-res-face,
@@ -2769,7 +2769,7 @@ body.win95-app .id95 .id-view-keys [role="tab"]:active,
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #7dffc4;
+  color: #74c695;
   border: 1px solid currentColor;
   border-radius: 2px;
   background: rgba(0, 0, 0, 0.55);
@@ -3033,7 +3033,7 @@ body.win95-app .id95 .id-view-keys [role="tab"]:active,
   gap: 4px;
   padding: 9px 12px;
   background: var(--id-crt-glass);
-  color: rgba(125, 255, 196, 0.62);
+  color: rgba(116, 198, 149, 0.62);
 }
 
 .id95 .id-sched-cell[data-on="true"],
@@ -3163,7 +3163,7 @@ body.win95-app .id95 .id-view-keys [role="tab"]:active,
 .id95 .id-sched-row [role="switch"][data-state="checked"],
 .id95-dialog .id-sched-row [role="switch"][data-state="checked"] {
   background: #0c3a29 !important;
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.7), 0 0 0 1px #1a3a2a, 0 0 8px rgba(125, 255, 196, 0.45);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.7), 0 0 0 1px #1a3a2a, 0 0 8px rgba(116, 198, 149, 0.45);
 }
 
 .id95 .id-sched-row [role="switch"] > span,
@@ -3468,14 +3468,14 @@ body.win95-app .id95 .id-view-keys [role="tab"]:active,
   }
 
   body.win95-app :is(.id95, .id95-dialog) button.id-type-plate.is-view {
-    color: var(--id-crt, #7dffc4) !important;
+    color: var(--id-crt, #74c695) !important;
     background: var(--id-crt-glass, #070c0a) !important;
     background-image: none !important;
     box-shadow:
       inset 2px 0 0 #0a3a28,
       inset -2px 0 0 #0a3a28,
       inset 0 -4px 0 #0a3a28,
-      inset 0 0 0 1px var(--id-crt, #7dffc4),
+      inset 0 0 0 1px var(--id-crt, #74c695),
       0 1px 0 rgba(0, 0, 0, 0.35) !important;
   }
 
@@ -3614,22 +3614,27 @@ body.win95-app :is(.id95, .id95-dialog) button.id-list-tag-remove:focus-visible 
 /*
  * ---- Fader scrollbar (2026-12-02) ----
  * Item detail does not use the Win95 checker bar. The gutter is a mixer
- * fader: a dark slot down the middle with a scale of ticks either side,
- * and the thumb is a silver fader cap with three grip ridges. Webkit only
- * (Electron and Safari); Firefox keeps its own bar.
+ * channel: a recessed black slot down the middle with a lit phosphor hairline,
+ * a scale either side (short tick every 8px, long tick every 40px), and the
+ * thumb is a fader cap: graphite body, silver lip, ribbed grip, and a
+ * phosphor index line across the middle that brightens while dragged.
+ * Webkit only (Electron and Safari); Firefox keeps its own bar.
  */
 body.win95-app :is(.id95, .id95-dialog) ::-webkit-scrollbar,
 body.win95-app :is(.id95, .id95-dialog)::-webkit-scrollbar {
-  width: 14px;
-  height: 14px;
+  width: 18px;
+  height: 18px;
 }
 
 body.win95-app :is(.id95, .id95-dialog) ::-webkit-scrollbar-track,
 body.win95-app :is(.id95, .id95-dialog)::-webkit-scrollbar-track {
   background:
-    repeating-linear-gradient(180deg, rgba(40, 48, 58, 0.38) 0 1px, transparent 1px 10px) 0 4px / 3px calc(100% - 8px) no-repeat,
-    repeating-linear-gradient(180deg, rgba(40, 48, 58, 0.38) 0 1px, transparent 1px 10px) 100% 4px / 3px calc(100% - 8px) no-repeat,
-    linear-gradient(90deg, #1f2326, #3a3f43 50%, #1f2326) 50% 4px / 4px calc(100% - 8px) no-repeat;
+    linear-gradient(rgba(116, 198, 149, 0.55), rgba(116, 198, 149, 0.55)) 50% 6px / 1px calc(100% - 12px) no-repeat,
+    linear-gradient(90deg, #050807, #161b19 50%, #050807) 50% 4px / 5px calc(100% - 8px) no-repeat,
+    repeating-linear-gradient(180deg, rgba(31, 35, 38, 0.7) 0 1px, transparent 1px 40px) 1px 4px / 5px calc(100% - 8px) no-repeat,
+    repeating-linear-gradient(180deg, rgba(31, 35, 38, 0.7) 0 1px, transparent 1px 40px) calc(100% - 1px) 4px / 5px calc(100% - 8px) no-repeat,
+    repeating-linear-gradient(180deg, rgba(40, 48, 58, 0.4) 0 1px, transparent 1px 8px) 3px 4px / 3px calc(100% - 8px) no-repeat,
+    repeating-linear-gradient(180deg, rgba(40, 48, 58, 0.4) 0 1px, transparent 1px 8px) calc(100% - 3px) 4px / 3px calc(100% - 8px) no-repeat;
   background-color: transparent;
   box-shadow: none;
 }
@@ -3637,45 +3642,57 @@ body.win95-app :is(.id95, .id95-dialog)::-webkit-scrollbar-track {
 body.win95-app :is(.id95, .id95-dialog) ::-webkit-scrollbar-track:horizontal,
 body.win95-app :is(.id95, .id95-dialog)::-webkit-scrollbar-track:horizontal {
   background:
-    repeating-linear-gradient(90deg, rgba(40, 48, 58, 0.38) 0 1px, transparent 1px 10px) 4px 0 / calc(100% - 8px) 3px no-repeat,
-    repeating-linear-gradient(90deg, rgba(40, 48, 58, 0.38) 0 1px, transparent 1px 10px) 4px 100% / calc(100% - 8px) 3px no-repeat,
-    linear-gradient(180deg, #1f2326, #3a3f43 50%, #1f2326) 4px 50% / calc(100% - 8px) 4px no-repeat;
+    linear-gradient(rgba(116, 198, 149, 0.55), rgba(116, 198, 149, 0.55)) 6px 50% / calc(100% - 12px) 1px no-repeat,
+    linear-gradient(180deg, #050807, #161b19 50%, #050807) 4px 50% / calc(100% - 8px) 5px no-repeat,
+    repeating-linear-gradient(90deg, rgba(31, 35, 38, 0.7) 0 1px, transparent 1px 40px) 4px 1px / calc(100% - 8px) 5px no-repeat,
+    repeating-linear-gradient(90deg, rgba(31, 35, 38, 0.7) 0 1px, transparent 1px 40px) 4px calc(100% - 1px) / calc(100% - 8px) 5px no-repeat,
+    repeating-linear-gradient(90deg, rgba(40, 48, 58, 0.4) 0 1px, transparent 1px 8px) 4px 3px / calc(100% - 8px) 3px no-repeat,
+    repeating-linear-gradient(90deg, rgba(40, 48, 58, 0.4) 0 1px, transparent 1px 8px) 4px calc(100% - 3px) / calc(100% - 8px) 3px no-repeat;
   background-color: transparent;
 }
 
 body.win95-app :is(.id95, .id95-dialog) ::-webkit-scrollbar-thumb,
 body.win95-app :is(.id95, .id95-dialog)::-webkit-scrollbar-thumb {
-  min-height: 30px;
-  min-width: 30px;
-  border: 1px solid #5f656b;
+  min-height: 36px;
+  min-width: 36px;
+  border: 1px solid #0e1012;
   border-radius: 3px;
   background:
-    repeating-linear-gradient(180deg, #7d838a 0 1px, rgba(255, 255, 255, 0.9) 1px 2px, transparent 2px 4px) 50% 50% / 8px 11px no-repeat,
-    linear-gradient(90deg, #f3f5f7, #dfe2e6 55%, #c6cacf);
+    linear-gradient(rgba(116, 198, 149, 0.75), rgba(116, 198, 149, 0.75)) 50% 50% / 100% 1px no-repeat,
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0 1px, rgba(0, 0, 0, 0.55) 1px 2px, transparent 2px 4px) 50% 50% / 100% 70% no-repeat,
+    linear-gradient(90deg, #4a5056, #2a2e32 45%, #1a1d20);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    inset 0 -2px 0 rgba(40, 48, 58, 0.22),
-    0 1px 2px rgba(0, 0, 0, 0.3);
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.45),
+    inset 1px 0 0 rgba(255, 255, 255, 0.12),
+    0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
 body.win95-app :is(.id95, .id95-dialog) ::-webkit-scrollbar-thumb:horizontal,
 body.win95-app :is(.id95, .id95-dialog)::-webkit-scrollbar-thumb:horizontal {
   background:
-    repeating-linear-gradient(90deg, #7d838a 0 1px, rgba(255, 255, 255, 0.9) 1px 2px, transparent 2px 4px) 50% 50% / 11px 8px no-repeat,
-    linear-gradient(180deg, #f3f5f7, #dfe2e6 55%, #c6cacf);
+    linear-gradient(rgba(116, 198, 149, 0.75), rgba(116, 198, 149, 0.75)) 50% 50% / 1px 100% no-repeat,
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.22) 0 1px, rgba(0, 0, 0, 0.55) 1px 2px, transparent 2px 4px) 50% 50% / 70% 100% no-repeat,
+    linear-gradient(180deg, #4a5056, #2a2e32 45%, #1a1d20);
 }
 
 body.win95-app :is(.id95, .id95-dialog) ::-webkit-scrollbar-thumb:hover,
 body.win95-app :is(.id95, .id95-dialog)::-webkit-scrollbar-thumb:hover {
-  border-color: #2a2e31;
+  border-color: #000;
+  background:
+    linear-gradient(#a8f0c4, #a8f0c4) 50% 50% / 100% 1px no-repeat,
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.26) 0 1px, rgba(0, 0, 0, 0.55) 1px 2px, transparent 2px 4px) 50% 50% / 100% 70% no-repeat,
+    linear-gradient(90deg, #555c62, #31363a 45%, #1f2225);
 }
 
 body.win95-app :is(.id95, .id95-dialog) ::-webkit-scrollbar-thumb:active,
 body.win95-app :is(.id95, .id95-dialog)::-webkit-scrollbar-thumb:active {
   background:
-    linear-gradient(rgba(var(--crt-phosphor-rgb, 125, 255, 196), 0.9), rgba(var(--crt-phosphor-rgb, 125, 255, 196), 0.9)) 50% 50% / 8px 1px no-repeat,
-    repeating-linear-gradient(180deg, #7d838a 0 1px, rgba(255, 255, 255, 0.9) 1px 2px, transparent 2px 4px) 50% 50% / 8px 11px no-repeat,
-    linear-gradient(90deg, #e4e7ea, #d2d6da 55%, #bcc1c6);
+    linear-gradient(#e8fff2, #e8fff2) 50% 50% / 100% 1px no-repeat,
+    linear-gradient(rgba(116, 198, 149, 0.5), rgba(116, 198, 149, 0.5)) 50% 50% / 100% 5px no-repeat,
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0 1px, rgba(0, 0, 0, 0.55) 1px 2px, transparent 2px 4px) 50% 50% / 100% 70% no-repeat,
+    linear-gradient(90deg, #4a5056, #2a2e32 45%, #1a1d20);
+  box-shadow: 0 0 8px rgba(116, 198, 149, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.3);
 }
 
 body.win95-app :is(.id95, .id95-dialog) ::-webkit-scrollbar-corner,
@@ -3689,4 +3706,298 @@ body.win95-app :is(.id95, .id95-dialog)::-webkit-scrollbar-corner {
   align-items: center;
   flex-wrap: wrap;
   gap: 6px 12px;
+}
+
+/*
+ * ---- One keycap, no double ring (2026-12-02) ----
+ * The global button skin and `.id-keycap` both paint `--keycap-ring`, whose
+ * last layer is a 1px spread edge. Most item-detail keys also carry their own
+ * 1px border, so the edge drew twice: a thick, rounded, bumpy outline.
+ * Here the ring drops that spread layer, and every key that had no border
+ * gets the 1px edge as a border. Result: the `.todo-cap` cap, nothing else.
+ * Tabs keep their own paint (`:not([role="tab"])`).
+ */
+body.win95-app :is(.id95, .id95-dialog) :is(button, a):not([role="tab"]) {
+  --keycap-ring:
+    inset 2px 0 0 var(--keycap-skirt-glass),
+    inset -2px 0 0 var(--keycap-skirt-glass),
+    inset 0 -4px 0 var(--keycap-skirt-glass),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    var(--keycap-cast);
+  --keycap-drop:
+    inset 2px 0 0 var(--keycap-skirt-glass),
+    inset -2px 0 0 var(--keycap-skirt-glass),
+    inset 0 -2px 0 var(--keycap-skirt-glass),
+    var(--keycap-press-shadow);
+}
+
+/* Borderless keys that should be caps: give them the edge and the face. */
+body.win95-app :is(.id95, .id95-dialog) :is(button.id-attr-icon-key, button.id-note-pin-key, .attr-mini-key, button.id-res-card) {
+  border: 1px solid var(--keycap-edge) !important;
+  border-radius: 4px !important;
+  background: var(--keycap-face) !important;
+  background-color: var(--keycap-top2) !important;
+  box-shadow: var(--keycap-ring) !important;
+  text-decoration: none !important;
+}
+
+body.win95-app :is(.id95, .id95-dialog) button.id-attr-icon-key {
+  width: 26px;
+  height: 24px;
+  padding: 0 0 3px;
+}
+
+body.win95-app :is(.id95, .id95-dialog) button.id-note-pin-key {
+  min-height: 26px;
+  padding: 2px 9px 5px;
+  color: #1f2226;
+}
+
+body.win95-app :is(.id95, .id95-dialog) .attr-mini-key {
+  min-height: 28px;
+  padding: 2px 10px 5px;
+  color: #1f2226;
+}
+
+body.win95-app :is(.id95, .id95-dialog) :is(button.id-attr-icon-key, button.id-note-pin-key, .attr-mini-key):active {
+  translate: 0 2px;
+  box-shadow: var(--keycap-drop) !important;
+}
+
+/* Hover is a lighter face, never a warm legend. */
+body.win95-app :is(.id95, .id95-dialog) :is(.id-attr-icon-key, .id-res-remove):hover:not(:disabled) {
+  color: #5c1e22 !important;
+  filter: brightness(1.03);
+}
+
+/*
+ * ---- CRT title: DotGothic16, typed on (2026-12-02) ----
+ * `CrtTypedTitle` wraps the name. While typing, the real input is invisible
+ * and the screen layer prints the name behind a block cursor.
+ */
+:is(.id95, .id95-dialog) .id-crt-title {
+  position: relative;
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: var(--font-dotgothic), "DotGothic16", monospace;
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.25;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: var(--id-crt, #74c695);
+  text-shadow: var(--id-crt-glow);
+}
+
+body.win95-app :is(.id95, .id95-dialog) .id-crt-title .id-title-input,
+:is(.id95, .id95-dialog) .id-crt-title .id-title-input {
+  font-family: inherit !important;
+  font-size: inherit !important;
+  font-weight: 400 !important;
+  line-height: inherit !important;
+  letter-spacing: inherit !important;
+  text-transform: none !important;
+  text-shadow: inherit !important;
+}
+
+:is(.id95, .id95-dialog) h1.id-title:has(.id-crt-title) {
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+:is(.id95, .id95-dialog) .id-crt-title.is-live .id-title-input,
+:is(.id95, .id95-dialog) .id-crt-title.is-live {
+  caret-color: transparent;
+}
+
+:is(.id95, .id95-dialog) .id-crt-title.is-live > :not(.id-crt-title-screen),
+body.win95-app :is(.id95, .id95-dialog) .id-crt-title.is-live .id-title-input {
+  color: transparent !important;
+  text-shadow: none !important;
+}
+
+:is(.id95, .id95-dialog) .id-crt-title.is-live {
+  color: transparent;
+}
+
+:is(.id95, .id95-dialog) .id-crt-title-screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  white-space: pre;
+  pointer-events: none;
+  color: var(--id-crt, #74c695);
+  text-shadow: var(--id-crt-glow);
+  animation: id-crt-warm 520ms steps(6, end) both;
+}
+
+:is(.id95, .id95-dialog) .id-crt-cursor {
+  display: inline-block;
+  flex: none;
+  width: 0.6em;
+  height: 1.05em;
+  margin-left: 2px;
+  background: var(--id-crt, #74c695);
+  box-shadow: 0 0 6px rgba(116, 198, 149, 0.8);
+}
+
+:is(.id95, .id95-dialog) .id-crt-cursor.is-blink {
+  animation: id-crt-blink 0.42s steps(1, end) infinite;
+}
+
+/* A short warm-up: the tube comes on dim, flickers once, then holds. */
+@keyframes id-crt-warm {
+  0% { opacity: 0; filter: brightness(2.2) blur(1px); }
+  35% { opacity: 0.55; }
+  50% { opacity: 0.25; }
+  100% { opacity: 1; filter: none; }
+}
+
+@keyframes id-crt-blink {
+  50% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.id95, .id95-dialog) .id-crt-title-screen,
+  :is(.id95, .id95-dialog) .id-crt-cursor.is-blink {
+    animation: none;
+  }
+}
+
+/*
+ * ---- Type plate lamps: house on-light, not the type color ----
+ * A type color can be any hue (orange included), so the lamp is the house
+ * lamp: green on the plate in view (or the only plate), dim on the others.
+ */
+:is(.id95, .id95-dialog) :is(.id-type-plate:not(.is-switch), .id-type-plate.is-view) .id-type-lamp {
+  background: var(--keycap-lamp-on);
+  box-shadow: 0 0 0 1px #141816, 0 0 4px var(--crt-phosphor, #74c695);
+}
+
+:is(.id95, .id95-dialog) .id-type-plate.is-switch:not(.is-view) .id-type-lamp {
+  background: radial-gradient(circle at 35% 30%, #6a706c, #2a2e2c 70%);
+  box-shadow: 0 0 0 1px #141816, inset 0 1px 1px rgba(255, 255, 255, 0.25);
+}
+
+/* ---- Standing note: cool paper, graphite rule (no yellow) ---- */
+.id95 .id-note-standing,
+.id95-dialog .id-note-standing {
+  border-left: 3px solid #3f4a56;
+  background: #eef1f4;
+}
+
+/*
+ * ---- Resources, refined (2026-12-02) ----
+ * Same markup and handlers. The tray is a recessed bay, each file a keycap
+ * tile with a full-width glass face, and the open file sits in a frame
+ * under a dark caption.
+ */
+.id95 .id-res-tray,
+.id95-dialog .id-res-tray {
+  border: 1px dashed #7d838a;
+  border-radius: 4px;
+  background:
+    repeating-linear-gradient(0deg, rgba(40, 48, 58, 0.04) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #d9dde1, #e6e9ec);
+  box-shadow: inset 0 2px 4px rgba(20, 24, 28, 0.22), inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+}
+
+.id95 .id-res-grid,
+.id95-dialog .id-res-grid {
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 10px;
+  align-items: start;
+}
+
+body.win95-app :is(.id95, .id95-dialog) button.id-res-card {
+  gap: 5px;
+  padding: 5px 5px 9px;
+  transition: translate 60ms ease, box-shadow 60ms ease;
+}
+
+body.win95-app :is(.id95, .id95-dialog) button.id-res-card:hover {
+  filter: brightness(1.03);
+}
+
+body.win95-app :is(.id95, .id95-dialog) button.id-res-card[aria-pressed="true"] {
+  border-color: #1a3a2a !important;
+  box-shadow:
+    var(--keycap-ring),
+    0 0 0 2px var(--crt-phosphor, #74c695),
+    0 0 8px rgba(116, 198, 149, 0.55) !important;
+}
+
+.id95 .id-res-face,
+.id95-dialog .id-res-face {
+  align-self: stretch;
+  width: 100%;
+  box-shadow: inset 0 0 0 1px #000, inset 0 0 14px rgba(0, 0, 0, 0.7);
+}
+
+/* Scanlines on the glass, over a plate or a photo alike. */
+.id95 .id-res-face::after,
+.id95-dialog .id-res-face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.18) 0 1px, transparent 1px 3px);
+  mix-blend-mode: multiply;
+}
+
+.id95 .id-res-plate,
+.id95-dialog .id-res-plate {
+  font-family: var(--font-dotgothic), monospace;
+  font-weight: 400;
+  font-size: 22px;
+}
+
+.id95 .id-res-name,
+.id95-dialog .id-res-name {
+  padding: 0 2px;
+  font-size: 12px;
+}
+
+.id95 .id-res-meta,
+.id95-dialog .id-res-meta {
+  padding: 0 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.id95 .id-res-viewer,
+.id95-dialog .id-res-viewer {
+  padding: 0 0 10px;
+  overflow: hidden;
+  border: 1px solid #2a2e31;
+  border-radius: 4px;
+}
+
+.id95 .id-res-viewer > :not(.id-res-viewer-head),
+.id95-dialog .id-res-viewer > :not(.id-res-viewer-head) {
+  margin-inline: 10px;
+}
+
+.id95 .id-res-viewer-head,
+.id95-dialog .id-res-viewer-head {
+  padding: 6px 8px 6px 10px;
+  background: var(--id-crt-glass);
+  border-bottom: 1px solid #000;
+}
+
+.id95 .id-res-viewer-head .id-res-viewer-name,
+.id95-dialog .id-res-viewer-head .id-res-viewer-name {
+  font-family: var(--font-dotgothic), monospace;
+  font-weight: 400;
+  font-size: 14px;
+  color: var(--id-crt, #74c695);
+  text-shadow: var(--id-crt-glow);
+}
+
+.id95 .id-res-viewer-head .attr-file-size,
+.id95-dialog .id-res-viewer-head .attr-file-size {
+  color: rgba(116, 198, 149, 0.6);
 }

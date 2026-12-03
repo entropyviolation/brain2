@@ -1,6 +1,7 @@
 // Page-only fascia for the full-screen item detail. Not for ItemDetailPopup, the To do drawer, or the task card.
 
 import type { Dispatch, MutableRefObject, SetStateAction } from "react"
+import { CrtTypedTitle } from "@/components/ItemDetail/chrome/CrtTypedTitle"
 import { FasciaOrb } from "@/components/ItemDetail/chrome/FasciaOrb"
 import { InboxClarifyKey } from "@/components/ItemDetail/chrome/InboxClarifyKey"
 import { ItemDoneBanner } from "@/components/ItemDetail/chrome/ItemDoneBanner"
@@ -105,6 +106,7 @@ export function ItemDetailPageFascia({
             onPick={isEditing ? (icon) => setTask((prev) => (prev ? { ...prev, icon } : prev)) : undefined}
           />
           <h1 className="id-title">
+            <CrtTypedTitle itemId={task.id} text={task.description}>
             {isEditing ? (
               <IsolatedInput
                 value={task.description}
@@ -118,6 +120,7 @@ export function ItemDetailPageFascia({
             ) : (
               task.description
             )}
+            </CrtTypedTitle>
           </h1>
         </div>
         <div className="id-key-row">
