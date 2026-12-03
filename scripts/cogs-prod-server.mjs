@@ -28,6 +28,7 @@ import { handlePhoneSyncApi } from "./phone-sync-api.mjs"
 import { handleCodeDocsApi } from "./code-docs-api.mjs"
 import { handleSpeedReadApi } from "./speed-read-api.mjs"
 import { handleBimChatsApi } from "./bim-chats-api.mjs"
+import { handleItemExpertApi } from "./item-expert-api.mjs"
 import { handleLinkPeekApi } from "./link-peek-api.mjs"
 import { withRequestUser } from "./auth-api.mjs"
 
@@ -95,6 +96,7 @@ const server = createServer(async (req, res) => {
     if (await handleCodeDocsApi(req, res, pathname)) return
     if (await handleSpeedReadApi(req, res, pathname)) return
     if (await handleBimChatsApi(req, res, pathname)) return
+    if (await handleItemExpertApi(req, res, pathname)) return
     if (await handleLinkPeekApi(req, res, pathname)) return
     if (pathname.startsWith("/api/")) {
       res.statusCode = 404

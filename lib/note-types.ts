@@ -27,6 +27,8 @@ export const NOTE_ATTR = {
   fontFamily: "docsFontFamily",
   /** ISO timestamp of the last Docs body/metadata save. */
   updatedAt: "docsUpdatedAt",
+  /** Paper, orientation and margin, "letter|portrait|1" (`lib/doc-page-setup.ts`). */
+  pageSetup: "docsPageSetup",
 } as const
 
 const NOTE_ATTRIBUTES: AttributeDefinition[] = [
@@ -41,6 +43,7 @@ const NOTE_ATTRIBUTES: AttributeDefinition[] = [
   { id: NOTE_ATTR.folder, name: "Docs folder", type: "string" },
   { id: NOTE_ATTR.fontFamily, name: "Font family", type: "string" },
   { id: NOTE_ATTR.updatedAt, name: "Updated", type: "string" },
+  { id: NOTE_ATTR.pageSetup, name: "Page setup", type: "string" },
 ]
 
 /**

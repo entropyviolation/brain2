@@ -39,6 +39,7 @@ import {
   deleteDocument,
   documentFolder,
   documentFont,
+  documentPageSetup,
   documentStatus,
   hydrateDocumentsFromIdb,
   listDocumentFolders,
@@ -461,6 +462,7 @@ export function DocsPanel() {
           html: pendingBody.current ?? draft,
           font: documentFont(selected),
           folder: documentFolder(selected),
+          page: documentPageSetup(selected),
         },
       ]
     }

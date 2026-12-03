@@ -508,8 +508,6 @@ body.win95-app :is(.mod95, .mod95-ws) button.todo-cap.is-primary[data-no95]:not(
   --cap-edge: #2a3570;
   color: #1a2556 !important;
   letter-spacing: 0.02em;
-  outline: 2px solid var(--todo-cap-navy);
-  outline-offset: 1px;
 }
 
 body.win95-app :is(.mod95, .mod95-ws) button.todo-cap.is-primary[data-no95]::before {

@@ -448,8 +448,6 @@
   --cap-edge: #2a3570;
   color: #1a2556;
   letter-spacing: 0.02em;
-  outline: 2px solid #22306c;
-  outline-offset: 1px;
 }
 
 .friend-key.is-primary::before {

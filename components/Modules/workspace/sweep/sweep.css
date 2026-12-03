@@ -338,8 +338,6 @@ body.win95-app .sweep button.todo-cap.is-mod[type="button"]:not([role="tab"]):no
 body.win95-app .sweep button.todo-cap.is-primary[type="button"]:not([role="tab"]):not([role="switch"]):not([data-no95]):not(.b2-close-key):not(.b2-shell-fold):not(.vd-face):not(.dvd-key) {
   --cap-edge: #2a3570;
   color: #1a2556;
-  outline: 2px solid var(--todo-cap-navy);
-  outline-offset: 1px;
 }
 
 .sweep button.todo-cap.is-primary::before {

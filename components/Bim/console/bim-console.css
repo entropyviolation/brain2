@@ -2305,90 +2305,146 @@ body.win95-app .ui-dialog-content.bim-crt button.keycap-close.bim-crt-x,
     padding-bottom: 6px !important;
   }
 
-  /* 2. The molded bezel: a raised silver rim (`::before`), a funnel that slopes down to the glass (shaded top
-     wall, lit bottom wall), and the glass set in a thin black gasket. About 9px a side. */
+  /* Pass 4 (2026-12-03): the screen is inlaid. The plate slopes gently down into a soft well (shaded at the top,
+     lit at the bottom), a thin black gasket holds the tube, and nothing stands off the plate. The sheen is drawn
+     on the bezel (`::after`), outside the scroller, so it stays put while the log scrolls. */
   .bim-bezel {
     position: relative;
     flex: 1 1 auto;
     min-height: 0;
     display: flex;
     flex-direction: column;
-    margin: 3px 3px 4px;
-    padding: 6px;
-    border-radius: 14px;
-    background: linear-gradient(180deg, #50565b 0%, #7c8287 16%, #a9aeb2 58%, #d3d6d9 100%);
+    margin: 4px 0 6px;
+    padding: 7px;
+    border-radius: 22px;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.14) 0%, rgba(0, 0, 0, 0.05) 35%, rgba(255, 255, 255, 0.04) 70%, rgba(255, 255, 255, 0.22) 100%);
     box-shadow:
-      inset 0 1px 2px rgba(0, 0, 0, 0.55),
-      inset 0 -1px 0 rgba(255, 255, 255, 0.65);
+      inset 0 3px 7px rgba(0, 0, 0, 0.2),
+      inset 0 -2px 5px rgba(255, 255, 255, 0.45),
+      0 1px 0 rgba(255, 255, 255, 0.55);
   }
 
   .bim-bezel::before {
+    content: none;
+  }
+
+  .bim-bezel::after {
     content: "";
     position: absolute;
-    inset: -4px;
-    z-index: -1;
-    border-radius: 18px;
-    background: linear-gradient(180deg, #fbfcfc 0%, #e1e4e7 30%, #c3c7cb 75%, #aeb3b7 100%);
+    inset: 7px;
+    z-index: 3;
+    border-radius: 17px / 21px;
+    pointer-events: none;
+    background:
+      radial-gradient(85% 50% at 18% 0%, rgba(230, 245, 238, 0.2) 0%, rgba(230, 245, 238, 0.08) 45%, transparent 72%),
+      linear-gradient(160deg, rgba(255, 255, 255, 0.07) 0%, transparent 38%),
+      radial-gradient(ellipse at 50% 50%, transparent 58%, rgba(0, 0, 0, 0.4) 100%);
     box-shadow:
-      inset 0 1px 0 #fff,
-      inset 0 -1px 0 rgba(0, 0, 0, 0.22),
-      0 1px 0 rgba(0, 0, 0, 0.3),
-      0 2px 3px rgba(0, 0, 0, 0.22),
-      0 6px 12px rgba(0, 0, 0, 0.22);
+      inset 0 1px 0 rgba(255, 255, 255, 0.1),
+      inset 1px 0 0 rgba(255, 255, 255, 0.05);
   }
 
   .bim-bezel > .bim-glass {
     flex: 1 1 auto;
     min-height: 0;
-    border-radius: 9px;
+    border-radius: 17px / 21px;
     box-shadow:
-      inset 0 0 0 1px color-mix(in srgb, var(--bim-ink) 9%, transparent),
-      inset 0 10px 16px -8px rgba(0, 0, 0, 0.9),
-      inset 0 0 28px rgba(0, 0, 0, 0.7),
-      0 0 0 1.5px #111416,
-      0 1px 0 1.5px rgba(255, 255, 255, 0.28);
+      inset 0 8px 14px -8px rgba(0, 0, 0, 0.85),
+      inset 0 0 36px rgba(0, 0, 0, 0.6),
+      0 0 0 1.5px #15191b;
   }
 
-  /* 4. Every key gets a real body: a sculpted face lit from above, a side wall under it, and a soft shadow on the
-     plate. A press sinks 2px and the wall shortens to match, so the key's foot stays put. Per key, so the
-     modifier, primary and latched keys keep their own colours. */
-  .bim-crt button:not(.keycap-close) {
-    --cap-wall: color-mix(in srgb, var(--cap-skirt) 45%, var(--cap-edge));
+  /* The message well is inlaid the same way: a soft sunk rim round a black gasket. */
+  .ui-dialog-content.bim-crt .bim-compose .bim-well,
+  .ui-dialog-content.bim-crt .bim-compose .bim-well:focus-within {
+    border-radius: 14px;
+    box-shadow:
+      inset 0 6px 12px -6px rgba(0, 0, 0, 0.85),
+      inset 0 0 22px rgba(0, 0, 0, 0.5),
+      0 0 0 1.5px #15191b,
+      0 0 0 5px rgba(0, 0, 0, 0.06),
+      0 1px 0 5px rgba(255, 255, 255, 0.45);
+  }
+
+  /* 4. Keys: a 70s machine cap. The button is the cap's body (darker, sides shaded); `::after` is the raised top
+     face, inset 2px at the top, 4px at the sides and 7px at the front, so the body shows as a thin back edge,
+     side walls and a tall front skirt. Matte: no gloss, only a soft step where the face meets the body. A hard
+     foot and a short soft shadow sit it on the plate. Per key through `--cap-top`, `--cap-top2`, `--cap-skirt`. */
+  :where(.bim-crt button) {
+    position: relative;
+  }
+
+  .bim-crt button:not(.keycap-close):not(.bim-sw-track):where(:not(.bim-scroll:not(.bim-settings) button)) {
     --cap-face:
-      radial-gradient(130% 90% at 50% -12%, rgba(255, 255, 255, 0.78), transparent 58%),
-      linear-gradient(180deg, var(--cap-top), var(--cap-top2));
+      linear-gradient(90deg, rgba(255, 255, 255, 0.1), transparent 22%, transparent 78%, rgba(0, 0, 0, 0.1)),
+      linear-gradient(180deg, color-mix(in srgb, var(--cap-skirt) 80%, #fff) 0%, var(--cap-skirt) 45%, color-mix(in srgb, var(--cap-skirt) 78%, #000) 100%);
     --cap-3d:
-      inset 0 1px 0 rgba(255, 255, 255, 0.95),
-      inset 1.5px 0 0 color-mix(in srgb, var(--cap-skirt) 55%, transparent),
-      inset -1.5px 0 0 var(--cap-skirt),
-      inset 0 -3px 0 var(--cap-skirt),
-      inset 0 -5px 4px rgba(0, 0, 0, 0.07),
-      0 3px 0 var(--cap-wall),
-      0 4px 0 rgba(0, 0, 0, 0.32),
-      0 5px 7px rgba(0, 0, 0, 0.26);
+      0 1px 0 color-mix(in srgb, var(--cap-skirt) 55%, #000),
+      0 2px 2px rgba(0, 0, 0, 0.22),
+      0 4px 7px rgba(0, 0, 0, 0.14);
     --cap-3d-down:
-      inset 1.5px 0 0 var(--cap-skirt),
-      inset -1.5px 0 0 var(--cap-skirt),
-      inset 0 -2px 0 var(--cap-skirt),
-      inset 0 2px 3px rgba(0, 0, 0, 0.22),
-      0 1px 0 var(--cap-wall),
-      0 2px 2px rgba(0, 0, 0, 0.3);
+      0 1px 0 rgba(0, 0, 0, 0.4),
+      0 1px 2px rgba(0, 0, 0, 0.25);
+    --cap-top: #d3d4d3;
+    --cap-top2: #c5c6c5;
+    --cap-skirt: #a7a9a9;
+    --cap-edge: #7b7e80;
+    isolation: isolate;
+    border-color: color-mix(in srgb, var(--cap-edge) 70%, #000);
+    border-radius: 6px;
+    padding: 2px 9px 9px;
+    min-height: 36px;
   }
 
-  /* Latched (CHAT, an open toggle): the CRT key sits pressed in, its short wall still showing. */
-  .ui-dialog-content.bim-crt button.is-on:not(.bim-gear-key) {
+  /* Mods (attach, send, CLEAR) a shade darker, as on the board. */
+  .ui-dialog-content.bim-crt button.is-mod:not(.bim-gear-key),
+  .ui-dialog-content.bim-crt .bim-send button.is-primary {
+    --cap-top: #babcbc;
+    --cap-top2: #aeb0b0;
+    --cap-skirt: #929595;
+  }
+
+  .bim-crt button:not(.keycap-close):not(.bim-sw-track):where(:not(.bim-scroll:not(.bim-settings) button))::after {
+    content: "";
+    position: absolute;
+    inset: 2px 3px 8px;
+    z-index: -1;
+    border-radius: 5px;
+    background:
+      linear-gradient(90deg, rgba(0, 0, 0, 0.06), transparent 14%, transparent 86%, rgba(0, 0, 0, 0.06)),
+      linear-gradient(180deg, rgba(0, 0, 0, 0.05), transparent 30%),
+      linear-gradient(180deg, var(--cap-top) 0%, var(--cap-top2) 100%);
     box-shadow:
-      inset 0 0 8px rgba(116, 198, 149, 0.18),
-      inset 0 2px 4px rgba(0, 0, 0, 0.85),
-      inset 0 -2px 0 #1b2622,
-      0 1px 0 #2b322f,
-      0 2px 2px rgba(0, 0, 0, 0.3);
+      0 0 0 0.5px rgba(0, 0, 0, 0.16),
+      0 1px 0 rgba(0, 0, 0, 0.08),
+      0 2px 3px rgba(0, 0, 0, 0.1),
+      inset 0 1px 0 rgba(255, 255, 255, 0.4),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.05);
+    transition: inset 60ms ease;
   }
 
-  /* Mute and minimize keep the × key's face; they take the same body. */
+  /* Bare keys (the route line, the gear) stay bare: no cap face. */
+  .ui-dialog-content.bim-crt button.bim-route-key::after,
+  .ui-dialog-content.bim-crt button.bim-gear-key::after {
+    content: none;
+  }
+
+  .bim-crt button:not(.keycap-close):not(.bim-sw-track):where(:not(.bim-scroll:not(.bim-settings) button)):active:not(:disabled) {
+    transform: translateY(2px);
+    padding-top: 2px;
+    padding-bottom: 6px;
+  }
+
+  .bim-crt button:not(.keycap-close):not(.bim-sw-track):where(:not(.bim-scroll:not(.bim-settings) button)):active:not(:disabled)::after {
+    inset: 2px 3px 6px;
+  }
+
+  /* Mute and minimize take the same cap; their own rule set a flat face as the background. */
   .ui-dialog-content.bim-crt button.bim-crt-min,
   .ui-dialog-content.bim-crt .bim-speaker button.bim-sound-key {
+    background: var(--cap-face);
     box-shadow: var(--cap-3d);
+    padding: 0 0 6px;
   }
 
   .ui-dialog-content.bim-crt button.bim-crt-min:active:not(:disabled),
@@ -2396,116 +2452,154 @@ body.win95-app .ui-dialog-content.bim-crt button.keycap-close.bim-crt-x,
     box-shadow: var(--cap-3d-down);
   }
 
-  body.win95-app .ui-dialog-content.bim-crt button.keycap-close.bim-crt-x {
+  /* Latched (CHAT, an open toggle): a black cap held down. */
+  .ui-dialog-content.bim-crt button.is-on:not(.bim-gear-key) {
+    transform: translateY(2px);
+    background: linear-gradient(180deg, #1a201e, #0a0e0d);
     box-shadow:
-      inset 0 1px 0 var(--kc-sheen),
-      inset 1.5px 0 0 var(--kc-skirt),
-      inset -1.5px 0 0 var(--kc-skirt),
-      inset 0 -3px 0 var(--kc-skirt),
-      0 3px 0 color-mix(in srgb, var(--kc-skirt) 45%, var(--kc-edge)),
-      0 4px 0 rgba(0, 0, 0, 0.32),
-      0 5px 7px rgba(0, 0, 0, 0.26);
+      0 1px 0 rgba(0, 0, 0, 0.5),
+      0 1px 2px rgba(0, 0, 0, 0.3);
+  }
+
+  .ui-dialog-content.bim-crt button.is-on:not(.bim-gear-key)::after {
+    background: linear-gradient(180deg, #121816, #080b0a);
+    box-shadow:
+      0 0 0 1px rgba(0, 0, 0, 0.4),
+      inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+
+  body.win95-app .ui-dialog-content.bim-crt button.keycap-close.bim-crt-x {
+    border-radius: 6px;
+    box-shadow:
+      inset 0 0 0 1px rgba(0, 0, 0, 0.06),
+      inset 0 -6px 0 var(--kc-skirt),
+      inset 3px 0 0 var(--kc-skirt),
+      inset -3px 0 0 color-mix(in srgb, var(--kc-skirt) 85%, #000),
+      0 1px 0 rgba(0, 0, 0, 0.5),
+      0 2px 0 rgba(0, 0, 0, 0.3),
+      0 4px 6px rgba(0, 0, 0, 0.28);
   }
 
   body.win95-app .ui-dialog-content.bim-crt button.keycap-close.bim-crt-x:active {
     transform: translateY(2px);
     box-shadow:
-      inset 1.5px 0 0 var(--kc-skirt),
-      inset -1.5px 0 0 var(--kc-skirt),
-      inset 0 -2px 0 var(--kc-skirt),
-      inset 0 2px 3px rgba(0, 0, 0, 0.22),
-      0 1px 0 color-mix(in srgb, var(--kc-skirt) 45%, var(--kc-edge)),
-      0 2px 2px rgba(0, 0, 0, 0.3);
+      inset 0 -4px 0 var(--kc-skirt),
+      inset 3px 0 0 var(--kc-skirt),
+      inset -3px 0 0 color-mix(in srgb, var(--kc-skirt) 85%, #000),
+      0 1px 0 rgba(0, 0, 0, 0.4),
+      0 1px 2px rgba(0, 0, 0, 0.25);
   }
 
-  /* Room under each rank for the walls and shadows. */
+  /* The quick keys sit as one tight block, like the mockup's: a dark well that shows only as narrow gaps. */
+  .bim-quick.bim-tray,
+  .bim-crt-tabs .bim-tray {
+    border: 1px solid rgba(0, 0, 0, 0.3);
+    border-radius: 10px;
+    background: linear-gradient(180deg, #686e72, #7a8084);
+    box-shadow:
+      inset 0 2px 4px rgba(0, 0, 0, 0.4),
+      0 1px 0 rgba(255, 255, 255, 0.6);
+  }
+
+  /* The gear is printed on the tray: light grey, a hairline shadow under it. Open, it lights CRT green. */
+  .ui-dialog-content.bim-crt .bim-crt-tabs button.bim-gear-key,
+  .ui-dialog-content.bim-crt .bim-crt-tabs button.bim-gear-key:hover:not(:disabled),
+  .ui-dialog-content.bim-crt .bim-crt-tabs button.bim-gear-key:active:not(:disabled) {
+    color: #dde0e2;
+    filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.45));
+  }
+
+  .ui-dialog-content.bim-crt .bim-crt-tabs button.bim-gear-key.is-on {
+    color: #a9e6c3;
+    filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.45));
+  }
+
   .bim-quick {
-    row-gap: 9px;
+    row-gap: 4px;
+    column-gap: 4px;
   }
 
   .bim-quick.bim-tray {
-    padding: 8px 8px 11px;
+    padding: 4px 4px 6px;
+  }
+
+  .bim-quick button {
+    min-height: 40px;
   }
 
   .bim-crt-tabs .bim-tray {
-    padding-bottom: 8px;
+    padding: 4px 4px 6px;
+    gap: 4px;
   }
 
   .bim-win.bim-tray {
     padding-bottom: 7px;
   }
 
-  /* 3. Attach and send: domed round keys standing in a shallow socket, a wall and a shadow under them. */
+  /* 3. Attach and send: square caps, the same body and face as every key. */
   .ui-dialog-content.bim-crt .bim-send button {
-    --cap-face: radial-gradient(circle at 50% 26%, #fff 0%, var(--cap-top) 36%, var(--cap-top2) 72%, var(--cap-skirt) 100%);
-    --cap-3d:
-      inset 0 1px 1px rgba(255, 255, 255, 0.95),
-      inset 0 -3px 5px rgba(0, 0, 0, 0.16),
-      0 3px 0 var(--cap-wall),
-      0 4px 0 rgba(0, 0, 0, 0.3),
-      0 6px 9px rgba(0, 0, 0, 0.32),
-      0 0 0 4px rgba(0, 0, 0, 0.07),
-      0 1px 0 4px rgba(255, 255, 255, 0.45);
-    --cap-3d-down:
-      inset 0 2px 5px rgba(0, 0, 0, 0.26),
-      0 1px 0 var(--cap-wall),
-      0 2px 3px rgba(0, 0, 0, 0.3),
-      0 -2px 0 4px rgba(0, 0, 0, 0.07),
-      0 -1px 0 4px rgba(255, 255, 255, 0.45);
-    margin-bottom: 4px;
+    border-radius: 7px;
+    padding: 0 0 6px;
+    margin: 2px;
   }
 
-  /* 5. The ROUTER / LLM slide switch, after the warm console mockup in our colours: a raised silver housing round a
-     black slot, a ridged silver block that throws a shadow into the open side, and plain lamps. No glow. */
+  .ui-dialog-content.bim-crt .bim-send button::after {
+    border-radius: 5px;
+  }
+
+  /* 5. ROUTER / LLM, like the mockup's: a plain raised frame round a dark slot, and a matte square block with a
+     centre seam that casts a short shadow into the open side. No ridges, no sheen, no glow. */
   .ui-dialog-content.bim-crt .bim-mode button.bim-sw-track,
-  .ui-dialog-content.bim-crt .bim-mode button.bim-sw-track:active {
-    width: 58px;
-    height: 28px;
-    border: 1px solid #0a0d0c;
-    border-radius: 4px;
-    background: linear-gradient(180deg, #020403 0%, #0a0f0d 60%, #141a18 100%);
-    box-shadow:
-      inset 0 3px 5px rgba(0, 0, 0, 0.95),
-      inset 0 -1px 0 rgba(255, 255, 255, 0.07),
-      0 0 0 2px #c3c7cb,
-      0 -1px 0 2px #f4f6f7,
-      0 1px 0 2px #7c8287,
-      0 3px 4px 2px rgba(0, 0, 0, 0.22);
-    margin: 3px;
-  }
-
+  .ui-dialog-content.bim-crt .bim-mode button.bim-sw-track:active,
   .ui-dialog-content.bim-crt .bim-mode .is-llm button.bim-sw-track {
-    background: linear-gradient(180deg, #020403 0%, #0a0f0d 60%, #141a18 100%);
+    width: 56px;
+    height: 26px;
+    min-height: 0;
+    padding: 0;
+    transform: none;
+    border: 1px solid #15181a;
+    border-radius: 3px;
+    background: linear-gradient(180deg, #070908 0%, #121614 100%);
+    box-shadow:
+      inset 0 3px 4px rgba(0, 0, 0, 0.9),
+      0 0 0 3px #cdd1d4,
+      0 -1px 0 3px #e2e5e7,
+      0 1px 0 3px #9aa0a5,
+      0 2px 0 3px #80868b,
+      0 4px 5px 3px rgba(0, 0, 0, 0.22);
+    margin: 4px 6px 7px;
   }
 
   .bim-crt .bim-sw-knob {
-    top: 2px;
-    left: 2px;
-    width: 26px;
+    top: 1px;
+    left: 1px;
+    width: 28px;
     height: 22px;
-    border: 1px solid #575c61;
+    border: 1px solid #50565b;
     border-radius: 3px;
     background:
-      repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.24) 0 1px, rgba(255, 255, 255, 0.6) 1px 2px, transparent 2px 4px) center / 11px 11px no-repeat,
-      linear-gradient(180deg, #fbfcfc 0%, #e5e8eb 40%, #c5cacf 100%);
+      linear-gradient(90deg, transparent calc(50% - 1px), rgba(0, 0, 0, 0.08) calc(50% - 1px) 50%, rgba(255, 255, 255, 0.1) 50% calc(50% + 1px), transparent calc(50% + 1px)) 0 2px / 100% 14px no-repeat,
+      linear-gradient(180deg, #c8ccd0 0%, #b9bec2 70%, #a3a9ae 100%);
     box-shadow:
-      inset 0 1px 0 #fff,
-      inset 1px 0 0 rgba(255, 255, 255, 0.6),
-      inset -1px 0 0 rgba(0, 0, 0, 0.14),
-      inset 0 -3px 0 #a7adb2,
-      0 1px 0 rgba(0, 0, 0, 0.6),
-      4px 1px 4px rgba(0, 0, 0, 0.8);
+      inset 0 -5px 0 #959ba0,
+      inset 3px 0 0 rgba(255, 255, 255, 0.08),
+      inset -3px 0 0 rgba(0, 0, 0, 0.08),
+      inset 0 1px 0 rgba(255, 255, 255, 0.25),
+      5px 1px 4px rgba(0, 0, 0, 0.75);
   }
 
   .bim-crt .bim-sw.is-llm .bim-sw-knob {
-    left: 28px;
+    left: 25px;
     box-shadow:
-      inset 0 1px 0 #fff,
-      inset 1px 0 0 rgba(255, 255, 255, 0.6),
-      inset -1px 0 0 rgba(0, 0, 0, 0.14),
-      inset 0 -3px 0 #a7adb2,
-      0 1px 0 rgba(0, 0, 0, 0.6),
-      -4px 1px 4px rgba(0, 0, 0, 0.8);
+      inset 0 -5px 0 #959ba0,
+      inset 3px 0 0 rgba(255, 255, 255, 0.08),
+      inset -3px 0 0 rgba(0, 0, 0, 0.08),
+      inset 0 1px 0 rgba(255, 255, 255, 0.25),
+      -5px 1px 4px rgba(0, 0, 0, 0.75);
+  }
+
+  .bim-crt .bim-sw {
+    gap: 5px;
   }
 
   .bim-crt .bim-sw-word {
@@ -2528,5 +2622,47 @@ body.win95-app .ui-dialog-content.bim-crt button.keycap-close.bim-crt-x,
     box-shadow:
       0 0 0 1px rgba(0, 0, 0, 0.45),
       0 1px 0 1px rgba(255, 255, 255, 0.55);
+  }
+
+  /* 6. Window keys (2026-12-03): mute, minimize and close are one identical cap, a middle ground of the three.
+     One element, no face layer: a matte grey top, a 5px front skirt, a soft foot. */
+  body.win95-app .ui-dialog-content.bim-crt .bim-win button.keycap-close.bim-crt-x,
+  .ui-dialog-content.bim-crt .bim-win button.bim-crt-min,
+  .ui-dialog-content.bim-crt .bim-win .bim-speaker button.bim-sound-key {
+    --kc-top: #cfd1d1;
+    --kc-top2: #c1c3c3;
+    --kc-skirt: #9c9fa0;
+    border: 1px solid #6d7173;
+    border-radius: 7px;
+    padding: 0 0 5px;
+    background: linear-gradient(180deg, #cfd1d1 0%, #c1c3c3 100%);
+    color: #2a2d2f;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.45),
+      inset 2px 0 0 #b3b6b7,
+      inset -2px 0 0 #a9acad,
+      inset 0 -5px 0 #9c9fa0,
+      0 1px 0 rgba(0, 0, 0, 0.3),
+      0 2px 2px rgba(0, 0, 0, 0.2),
+      0 4px 7px rgba(0, 0, 0, 0.14);
+  }
+
+  .ui-dialog-content.bim-crt .bim-win button.bim-crt-min::after,
+  .ui-dialog-content.bim-crt .bim-win .bim-speaker button.bim-sound-key::after {
+    content: none;
+  }
+
+  body.win95-app .ui-dialog-content.bim-crt .bim-win button.keycap-close.bim-crt-x:active:not(:disabled),
+  .ui-dialog-content.bim-crt .bim-win button.bim-crt-min:active:not(:disabled),
+  .ui-dialog-content.bim-crt .bim-win .bim-speaker button.bim-sound-key:active:not(:disabled) {
+    transform: translateY(2px);
+    padding: 0 0 3px;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.35),
+      inset 2px 0 0 #b3b6b7,
+      inset -2px 0 0 #a9acad,
+      inset 0 -3px 0 #9c9fa0,
+      0 1px 0 rgba(0, 0, 0, 0.3),
+      0 1px 2px rgba(0, 0, 0, 0.2);
   }
 }

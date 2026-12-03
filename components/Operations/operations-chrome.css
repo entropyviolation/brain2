@@ -2305,8 +2305,6 @@ body.win95-app .ops95 button.ops-keycap.is-primary[data-no95]:not(:disabled),
 body.win95-app .ops95-dialog button.ops-keycap.is-primary[data-no95]:not(:disabled) {
   --cap-edge: #2a3570;
   color: #1a2556 !important;
-  outline: 2px solid #22306c;
-  outline-offset: 1px;
 }
 
 body.win95-app .ops95 button.ops-keycap.is-primary[data-no95]::before,

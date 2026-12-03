@@ -115,6 +115,7 @@ const TASK_FIELDS: Record<keyof Task, true> = {
   completionReview: true,
   dayRatings: true,
   resistanceReadings: true,
+  watchedFolders: true,
   completedChunks: true,
   taskDescription: true,
   schedulingConstraints: true,

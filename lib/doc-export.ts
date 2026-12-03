@@ -6,6 +6,7 @@
  */
 import { DEFAULT_DOC_FONT, fontFamilyCss, googleFontsStylesheetUrl, isAllowedFont } from "@/lib/google-fonts"
 import { escapeHtmlText } from "@/lib/doc-html"
+import { pageCssRule, type PageSetup } from "@/lib/doc-page-setup"
 
 export function fontsUsedInHtml(html: string): string[] {
   const found = new Set<string>()
@@ -22,6 +23,8 @@ export function buildPrintableDocumentHtml(opts: {
   title: string
   html: string
   font?: string
+  /** Paper and margin. Without one the browser's own paper and a 0.75in margin. */
+  page?: PageSetup
 }): string {
   const pageFont = opts.font && isAllowedFont(opts.font) ? opts.font : DEFAULT_DOC_FONT
   const families = [pageFont, ...fontsUsedInHtml(opts.html)]
@@ -34,14 +37,13 @@ export function buildPrintableDocumentHtml(opts: {
   <title>${title}</title>
   ${stylesheet ? `<link rel="stylesheet" href="${stylesheet}" />` : ""}
   <style>
-    @page { margin: 0.75in; }
+    ${opts.page ? pageCssRule(opts.page) : "@page { margin: 0.75in; }"}
     html, body { background: #fff; color: #111; }
     body {
       font-family: ${fontFamilyCss(pageFont)};
       font-size: 16px;
       line-height: 1.55;
-      max-width: 800px;
-      margin: 0 auto;
+      ${opts.page ? "margin: 0;" : "max-width: 800px;\n      margin: 0 auto;"}
     }
     h1 { font-size: 1.85em; line-height: 1.25; margin: 0.85em 0 0.35em; }
     h2 { font-size: 1.45em; line-height: 1.25; margin: 0.85em 0 0.35em; }
@@ -105,7 +107,7 @@ function openPrintWindow(markup: string, windowTitle: string): void {
 }
 
 /** Open a print window so the user can Save as PDF. */
-export function exportDocumentAsPdf(opts: { title: string; html: string; font?: string }): void {
+export function exportDocumentAsPdf(opts: { title: string; html: string; font?: string; page?: PageSetup }): void {
   openPrintWindow(buildPrintableDocumentHtml(opts), opts.title || "Untitled document")
 }
 

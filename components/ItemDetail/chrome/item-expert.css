@@ -279,6 +279,113 @@ body.win95-app button.id-expert-trace-key {
   color: #7d868c;
 }
 
+/* Proposal card: what the expert offers to file. A phosphor-ruled tray on the CRT, keys from the panel. */
+.id-expert-proposals {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid rgba(116, 198, 149, 0.35);
+  border-radius: 2px;
+  background: rgba(116, 198, 149, 0.04);
+  white-space: normal;
+}
+
+.id-expert-proposals-head {
+  display: block;
+  margin-bottom: 6px;
+  color: #7d868c;
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.id-expert-proposal {
+  margin-bottom: 6px;
+}
+
+/* Item-detail labels are dark ink on the mill face; on the CRT they read light. */
+.id-expert-panel .id-expert-proposal-row,
+.id-expert-panel .id-expert-proposal-row span,
+.id-expert-panel .id-expert-proposal-folder label {
+  color: #dde1e4;
+}
+
+.id-expert-proposal-row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.id-expert-proposal-row input {
+  margin: 2px 0 0;
+  accent-color: #74c695;
+}
+
+.id-expert-proposal-text {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 4px 0 0 20px;
+  max-width: calc(100% - 20px);
+  padding: 4px 6px;
+  border: 1px solid rgba(116, 198, 149, 0.3);
+  border-radius: 2px;
+  background: #0d1411;
+  color: #c7cdd1;
+  font: 11px/1.4 var(--font-dmmono, ui-monospace, monospace);
+  resize: vertical;
+}
+
+.id-expert-proposal-folder {
+  display: grid;
+  gap: 6px;
+  margin: 4px 0 6px 20px;
+  color: #98a2a8;
+  font-size: 11px;
+}
+
+.id-expert-proposal-folder select {
+  max-width: 100%;
+  font: 11px/1.2 var(--w95-font, Tahoma, sans-serif);
+}
+
+.id-expert-proposal-note {
+  margin: 0;
+  color: #7d868c;
+}
+
+.id-expert-proposal-keys {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-top: 4px;
+}
+
+.id-expert-proposal-said {
+  color: #98a2a8;
+  font-size: 10px;
+}
+
+.id-expert-proposals.is-done {
+  border-color: rgba(116, 198, 149, 0.18);
+  background: none;
+}
+
+.id-expert-proposal-done {
+  margin: 0 0 2px;
+  font-size: 10px;
+}
+
+.id-expert-proposal-done.is-applied {
+  color: #aeb8b2;
+}
+
+.id-expert-proposal-done.is-dismissed {
+  color: #5f686e;
+  text-decoration: line-through;
+}
+
 .id-expert-ask {
   display: flex;
   gap: 6px;

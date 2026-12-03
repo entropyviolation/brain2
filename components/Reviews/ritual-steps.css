@@ -88,7 +88,7 @@
   letter-spacing: 0.01em;
   color: var(--rst-ink);
 }
-.rst-nav-key {
+.rst-nav-key:not(.rk-cap) {
   display: inline-grid;
   place-items: center;
   width: 26px;
@@ -99,7 +99,7 @@
   box-shadow: var(--hpp-raised);
   color: var(--rst-ink);
 }
-.rst-nav-key[aria-pressed="true"] {
+.rst-nav-key:not(.rk-cap)[aria-pressed="true"] {
   box-shadow: var(--hpp-sunken);
   color: var(--rst-accent);
 }
@@ -205,28 +205,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.rst-walk-key {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 30px;
-  padding: 0 12px;
-  border: 0;
-  cursor: pointer;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--rst-ink);
-  background: var(--hpp-face, #dfdfdf);
-  box-shadow: var(--hpp-raised);
-}
-.rst-walk-key:active:not(:disabled) { box-shadow: var(--hpp-sunken); }
-.rst-walk-key:disabled { opacity: 0.45; cursor: default; }
-.rst-walk-key.is-go {
-  color: var(--hpp-crt, #74c695);
-  text-shadow: var(--hpp-crt-glow);
-  background: var(--hpp-crt-glass, #0b1a14);
-  box-shadow: var(--hpp-crt-ring, var(--hpp-raised));
-}
+/* The walk keys are `.rk-cap` (end of file): < and > arrows, Finish on the ink cap. */
 
 /* Narrow: the index folds into a strip above the card so the question keeps
    the full width. */
@@ -242,9 +221,6 @@
   }
   .rst-index-row { flex-shrink: 0; }
   .rst-index-label { max-width: 9em; }
-}
-@media (max-width: 560px) {
-  .rst-walk-hint { display: none; }
 }
 
 /* ── Morning review interior ─────────────────────────────── */
@@ -690,3 +666,401 @@
     max-width: 100%;
   }
 }
+
+/* ── Ritual keycaps (2026-12-03, second pass) ─────────────────
+   Boxy 80s machine keys after the MSX board and cassette deck refs in
+   `designrefs/`: a nearly square body whose side walls and tall front skirt
+   show plainly (lit left wall, shaded right wall, dark skirt), a flat top
+   face (`::after`) set back on it, and a hard foot. A press sinks 3px and the
+   skirt shortens. `data-plastic="mod"` is the darker grey of ESC and CTRL;
+   `data-plastic="ink"` is a black cap with CRT green legend (Next, Finish,
+   Submit). `.rst-own` keeps the `.hpp-body button` skin off it. */
+.rk-cap {
+  --rk-top: #dcdcd8;
+  --rk-top2: #cfcfcb;
+  --rk-wall: #b3b3ae;
+  --rk-skirt: #8f8f8a;
+  --rk-edge: #3e403f;
+  --rk-legend: #222524;
+  --rk-sink: 3px;
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 3px 14px 12px;
+  border: 1px solid var(--rk-edge);
+  border-radius: 3px;
+  cursor: pointer;
+  font: 600 12px/1.1 var(--font-dmmono), "DM Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--rk-legend);
+  text-shadow: none;
+  /* Body: left wall lit, right wall shaded, front skirt darkest at the foot. */
+  background:
+    linear-gradient(90deg,
+      color-mix(in srgb, var(--rk-wall) 70%, #fff) 0 5px,
+      var(--rk-wall) 5px calc(100% - 5px),
+      color-mix(in srgb, var(--rk-wall) 72%, #000) calc(100% - 5px)),
+    var(--rk-wall);
+  box-shadow:
+    inset 0 -11px 0 var(--rk-skirt),
+    inset 0 -12px 0 color-mix(in srgb, var(--rk-skirt) 80%, #fff),
+    0 1px 0 #1c1e1d,
+    0 3px 0 rgba(0, 0, 0, 0.35),
+    0 5px 8px rgba(0, 0, 0, 0.22);
+  transition: transform 50ms ease, box-shadow 50ms ease, padding 50ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.rk-cap::after {
+  content: "";
+  position: absolute;
+  inset: 2px 5px 12px;
+  z-index: -1;
+  border-radius: 2px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.35), transparent 3px),
+    linear-gradient(180deg, var(--rk-top) 0%, var(--rk-top2) 100%);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--rk-wall) 60%, #000),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.06);
+  transition: inset 50ms ease;
+}
+.rk-cap:hover:not(:disabled) { filter: brightness(1.04); }
+.rk-cap:active:not(:disabled),
+.rk-cap[aria-pressed="true"] {
+  transform: translateY(var(--rk-sink));
+  padding-bottom: 9px;
+  box-shadow:
+    inset 0 -8px 0 var(--rk-skirt),
+    inset 0 -9px 0 color-mix(in srgb, var(--rk-skirt) 80%, #fff),
+    0 1px 0 #1c1e1d,
+    0 1px 2px rgba(0, 0, 0, 0.3);
+}
+.rk-cap:active:not(:disabled)::after,
+.rk-cap[aria-pressed="true"]::after { inset: 2px 5px 9px; }
+.rk-cap:disabled { opacity: 0.45; cursor: default; }
+.rk-cap:focus-visible { outline: 2px solid var(--rst-accent, #2e6f86); outline-offset: 3px; }
+.rk-cap svg { width: 16px; height: 16px; flex: none; stroke-width: 2.4; }
+
+.rk-cap[data-plastic="mod"] {
+  --rk-top: #a9aaa7;
+  --rk-top2: #9c9d9a;
+  --rk-wall: #8a8b88;
+  --rk-skirt: #6c6d6a;
+  --rk-legend: #1a1c1b;
+}
+
+.rk-cap[data-plastic="ink"] {
+  --rk-top: #2b302e;
+  --rk-top2: #1d2220;
+  --rk-wall: #171b19;
+  --rk-skirt: #0b0e0d;
+  --rk-edge: #000;
+  --rk-legend: var(--hpp-crt, #74c695);
+  text-shadow: 0 0 4px rgba(116, 198, 149, 0.55);
+}
+.rk-cap[data-plastic="ink"]::after {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.12), transparent 3px),
+    linear-gradient(180deg, var(--rk-top) 0%, var(--rk-top2) 100%);
+  box-shadow: 0 0 0 1px #000, inset 0 -2px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* Square arrow keys. */
+.rk-cap.is-arrow {
+  width: 58px;
+  padding-left: 0;
+  padding-right: 0;
+}
+.rk-cap.is-arrow svg { width: 22px; height: 22px; stroke-width: 2.8; }
+
+/* Engraved panel lettering, as printed over a deck's transport keys. */
+.rst-engrave {
+  display: block;
+  font: 600 9px/1 var(--font-dmmono), "DM Mono", ui-monospace, monospace;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #3b4140;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
+  white-space: nowrap;
+}
+
+/* ── The machine: a brushed plate with screws, seams and windows ── */
+.hpp95-dialog .hpp-body:has(> .rst) {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  overflow: hidden;
+}
+.rst {
+  position: relative;
+  padding: 14px 14px 12px;
+  border-radius: 4px;
+  background:
+    /* screws, one in each corner */
+    radial-gradient(circle at 9px 9px, #5b5f5e 0 1px, transparent 1.5px),
+    radial-gradient(circle at calc(100% - 9px) 9px, #5b5f5e 0 1px, transparent 1.5px),
+    radial-gradient(circle at 9px calc(100% - 9px), #5b5f5e 0 1px, transparent 1.5px),
+    radial-gradient(circle at calc(100% - 9px) calc(100% - 9px), #5b5f5e 0 1px, transparent 1.5px),
+    radial-gradient(circle at 9px 9px, #e9ebea 0 3px, #8d9291 3.5px, transparent 4.5px),
+    radial-gradient(circle at calc(100% - 9px) 9px, #e9ebea 0 3px, #8d9291 3.5px, transparent 4.5px),
+    radial-gradient(circle at 9px calc(100% - 9px), #e9ebea 0 3px, #8d9291 3.5px, transparent 4.5px),
+    radial-gradient(circle at calc(100% - 9px) calc(100% - 9px), #e9ebea 0 3px, #8d9291 3.5px, transparent 4.5px),
+    /* brushed aluminium */
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0 1px, rgba(0, 0, 0, 0.025) 1px 2px, transparent 2px 3px),
+    linear-gradient(180deg, #d9dcdb 0%, #c6cac9 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.2),
+    0 0 0 1px #6f7473,
+    0 2px 0 #4c5150;
+}
+
+/* Meter window: the lamp strip sits behind smoked glass in a milled bezel. */
+.rst-strip {
+  margin: 4px 6px 0;
+  padding: 7px 9px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #050807, #0c1310);
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.9),
+    0 0 0 2px #2a2e2d,
+    0 0 0 3px #9ea3a2,
+    0 1px 0 4px rgba(255, 255, 255, 0.5);
+}
+.rst-lamp { border-radius: 1px; height: 7px; }
+
+/* Step plate: the counter is a small LCD, the title engraved beside it. */
+.rst-plate { padding: 6px 6px 0; gap: 10px; }
+.rst-count {
+  padding: 4px 7px 3px;
+  border-radius: 2px;
+  font-size: 15px;
+  color: var(--hpp-crt, #74c695);
+  text-shadow: 0 0 4px rgba(116, 198, 149, 0.5);
+  background: #08100c;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 0 1px #2a2e2d, 0 1px 0 1px rgba(255, 255, 255, 0.5);
+}
+.rst-count i { color: #3c6b54; }
+.rst-title {
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #2b302f;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+.rst-plate .rk-cap.rst-nav-key { width: 44px; min-height: 38px; padding: 2px 0 10px; }
+.rst-plate .rk-cap.rst-nav-key[aria-pressed="true"] { --rk-legend: var(--rst-accent); padding-bottom: 7px; }
+
+/* The question card: graph paper set into the plate like a chart window. */
+.rst-card {
+  border-radius: 3px;
+  box-shadow:
+    inset 0 2px 3px rgba(0, 0, 0, 0.18),
+    0 0 0 1px #8a8f8e,
+    0 1px 0 1px rgba(255, 255, 255, 0.55);
+}
+.rst-room { padding: 0 2px; }
+
+/* Transport: a recessed tray, engraved labels over Back and Next, a readout between. */
+.rst-walk {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+  margin: 2px 0 0;
+  padding: 8px 10px 10px;
+  border-radius: 3px;
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #b9bdbc, #c9cdcc);
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.28),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.18),
+    0 1px 0 rgba(255, 255, 255, 0.7);
+}
+.rst-walk-slot { display: grid; justify-items: center; gap: 5px; }
+.rst-walk-lcd { display: grid; gap: 5px; min-width: 0; justify-items: stretch; }
+.rst-walk-lcd .rst-engrave { text-align: center; }
+.rst-walk-window {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 36px;
+  margin-bottom: 4px;
+  padding: 0 10px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #050807, #0b120f);
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.9),
+    0 0 0 1px #2a2e2d,
+    0 1px 0 1px rgba(255, 255, 255, 0.45);
+}
+.rst-walk-window b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+  font: 400 13px/1 var(--face-dotgothic, "DotGothic16", ui-monospace, monospace);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--hpp-crt, #74c695);
+  text-shadow: 0 0 4px rgba(116, 198, 149, 0.5);
+}
+.rst-walk .rk-cap.is-go:not(.is-arrow) { padding-left: 14px; padding-right: 14px; }
+
+/* Ritual footer: Close, Save progress, Submit, on a lower deck behind a seam. */
+.rst-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+  margin-top: 8px;
+  padding: 10px 8px 6px;
+  border-top: 1px solid rgba(0, 0, 0, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+.rst-actions .rk-cap { font-size: 12px; padding-left: 14px; padding-right: 14px; }
+.rst-actions .rk-cap[data-plastic="ink"] { min-width: 112px; }
+@media (max-width: 420px) {
+  .rst-actions { gap: 6px; padding-left: 2px; padding-right: 2px; }
+  .rst-actions .rk-cap { flex: 1 1 0; min-width: 0; padding-left: 6px; padding-right: 6px; letter-spacing: 0.04em; }
+  .rst-actions .rk-cap[data-plastic="ink"] { flex: 1.15 1 0; min-width: 0; }
+}
+
+/* Numbered lines (gratitude, new to-dos): a textarea that grows with its text. */
+.mr-line { align-items: flex-start; }
+.mr-line-num { padding-top: 11px; }
+.mr-line-field {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  padding: 9px 10px;
+  resize: none;
+  overflow: hidden;
+  border: 0;
+  border-radius: 2px;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--rst-ink, #12191c);
+  background: #fff;
+  box-shadow: var(--hpp-field);
+  overflow-wrap: anywhere;
+}
+.mr-line-field:focus { outline: 2px solid var(--rst-accent, #2e6f86); outline-offset: 0; }
+.mr-line-field::placeholder { color: #8b979b; }
+@media (max-width: 767px) {
+  .mr-line-field { font-size: 16px; }
+}
+
+/* ── Undone from last period: small numbered tickets ───────── */
+.rv-undone {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.rv-undone-row {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px 7px 10px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow:
+    0 0 0 1px rgba(46, 92, 110, 0.16),
+    0 1px 0 rgba(255, 255, 255, 0.9) inset,
+    0 2px 4px -2px rgba(18, 25, 28, 0.18);
+  animation: rst-enter 180ms ease-out both;
+}
+.rv-undone-row[data-pulled="true"] {
+  background: rgba(228, 240, 234, 0.75);
+  box-shadow: 0 0 0 1px rgba(31, 122, 84, 0.25);
+}
+.rv-undone-num {
+  flex: none;
+  width: 22px;
+  font: 600 11px/1 var(--font-dmmono), "DM Mono", ui-monospace, monospace;
+  color: var(--rst-accent);
+  font-variant-numeric: tabular-nums;
+}
+.rv-undone-title {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1.25;
+  color: var(--rst-ink);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}
+.rv-undone-row[data-pulled="true"] .rv-undone-title { color: var(--rst-quiet); }
+.rv-undone-row:hover { box-shadow: 0 0 0 1px var(--rst-accent), 0 2px 4px -2px rgba(18, 25, 28, 0.18); }
+.rv-undone-title:focus-visible { outline: 2px solid var(--rst-accent); outline-offset: 2px; border-radius: 3px; }
+.rv-undone-row .rk-cap { flex: none; min-height: 38px; }
+.rv-undone-in {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 9px;
+  border-radius: 6px;
+  font: 600 11px/1 var(--font-dmmono), "DM Mono", ui-monospace, monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--hpp-crt, #74c695);
+  background: var(--hpp-scope, #070c0a);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+.rv-undone-in svg { width: 12px; height: 12px; }
+.rv-undone-empty {
+  margin: 0;
+  padding: 14px;
+  border-radius: 9px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--rst-quiet);
+  background: rgba(255, 255, 255, 0.6);
+  border: 1px dashed rgba(46, 92, 110, 0.28);
+}
+.rv-undone-notes { display: grid; gap: 4px; }
+.rv-undone-notes > span {
+  font: 600 10px/1 var(--font-dmmono), "DM Mono", ui-monospace, monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--rst-quiet);
+}
+@media (max-width: 767px) {
+  .rv-undone-row { padding: 8px 8px 8px 10px; }
+  .rv-undone-title { font-size: 15px; }
+}
+
+/* Rituals read in DotGothic16, not the Windows face (2026-12-03). Every rite's
+   dialog holds a `.rst`; the app's `--w95-font` rules pick the face up from here. */
+.hpp95-dialog:has(.rst) {
+  --w95-font: var(--face-dotgothic, "DotGothic16", ui-monospace, monospace);
+  font-family: var(--w95-font);
+}
+.hpp95-dialog:has(.rst) :is(input, textarea, select, label, p, span, h2, h3, li) {
+  font-family: var(--w95-font);
+}
+.hpp95-dialog:has(.rst) .rk-cap { font-family: var(--font-dmmono), "DM Mono", ui-monospace, monospace; }

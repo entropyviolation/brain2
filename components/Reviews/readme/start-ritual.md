@@ -1,0 +1,18 @@
+<!-- Part of `components/Reviews/README.md`. Its Sections list names every part. -->
+
+## Start ritual (week–year)
+
+_Last mapped: 2026-10-16_ Stepped: Undone from last period · Priorities · Required (text + Required / Prioritized marks) · Intentions · Plan · Gratitude. Moving between steps is **Save progress**. Test: `StartRitualDialog.test.tsx`.
+
+1. **Undone from last period** — pull into this period or note them.
+2. **Priorities** — free text for what matters most.
+3. **Required** — required outcomes, plus `CommitmentMarkList` (`marks="both"`) that marks this period's assigned tasks **Required** or **Prioritized** (`Task.todoMarks`).
+4. **Intentions** — tone / focus.
+5. **Plan** — concrete plan for the period.
+6. **Gratitude**.
+
+_Last mapped: 2026-11-02._ **Plans reach the Plan tab** (`lib/start-plans.ts`). The Plan step's text is appended to that period's own plan log (Week / Month / Season Plan) on **Finish**, as a normal entry whose stamp label is `WEEK START PLAN`, `MONTH START PLAN`, or `SEASON START PLAN` (Morning: `MORNING PLAN`). A new step, **Plan the days / weeks / months / seasons**, writes optional plans into the smaller periods inside (week → days, month → weeks, season → months, year → seasons); each lands in that period's own log labelled by the ritual that wrote it, so a week planned at month start reads `MONTH START PLAN:` in the week's log. Blank text writes nothing. `PeriodStartRitual.planLogged` remembers the last text appended per target so a re-save does not repeat it; drafts live in `childPlans`. Moving between steps never logs, only Finish does. The year has no plan log of its own, so its own plan stays on the ritual (**Planned:** a year plan log). Telegram `ritual start` also appends the plan. Plan tab entries show the label in bold small type after the date (`components/append-log.tsx`).
+
+**Close** saves a draft. **Save progress** / **Submit** (was **Save Start ritual**; it submits, so the key says so). A start ritual that was already submitted stays submitted if you close it after a tweak. Undone from the last period uses the same date-scoped unfinished list as the night ritual. Telegram: `ritual start week` (etc.). After must-dos, the text walk asks `required: 1, 8` and `priority: 2` (a bare comma list marks required).
+
+_Last mapped: 2026-12-03._ **Keycaps and a cuter Undone step.** The footer (Close, Save progress, Submit) and the Back / Next keys are `.rk-cap` keycaps in `ritual-steps.css`: the matte 70s cap from the iPhone BIM chat (body and skirt, a raised `::after` face, a 2px press). `data-plastic="mod"` is a shade darker (Save progress); `data-plastic="ink"` is the black cap with CRT green legend (Submit, Next, Finish). Back and Next are bare `<` `>` arrow keys with the step name in their tooltip, in every rite. The footer is `.rst-actions`, not `.hpp-actions`, so the house key skin does not fight the caps. Undone rows are small numbered tickets (`.rv-undone`): title on up to two lines, a **BRING →** keycap (was a wide "Bring into this month" key that clipped the title). Tapping anywhere else on a row opens that item's detail popup over the ritual (`openItemDetailPopup`); the ritual's `onInteractOutside` ignores taps inside another dialog, so it stays open underneath. A pulled row disappears from the list, as before. Every rite reads in DotGothic16 (`--w95-font` is swapped on any `.hpp95-dialog` that holds a `.rst`); keycap legends stay DM Mono, like BIM's keys. Test: the undone-row case in `StartRitualDialog.test.tsx`. Checked in the browser at phone width as `testpilot`; that account has nothing undone, so the rows were checked by the test only.

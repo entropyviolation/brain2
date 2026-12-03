@@ -9,6 +9,7 @@ import { useTaskStore } from "@/lib/task-store"
 import { getWeekString } from "@/lib/date-utils"
 import { MorningReviewDialog } from "./MorningReview"
 import { StartRitualDialog } from "./StartRitualDialog"
+import { OPEN_ITEM_POPUP_EVENT } from "@/lib/points-ledger-nav"
 
 describe("StartRitualDialog steps", () => {
   beforeEach(() => {
@@ -36,6 +37,37 @@ describe("StartRitualDialog steps", () => {
     fireEvent.click(screen.getByRole("button", { name: "Finish" }))
     expect(useReviewsStore.getState().getStartRitual("week", "2026-10-12_2026-10-18")?.completed).toBe(true)
     expect(onClose).toHaveBeenCalled()
+  })
+})
+
+describe("StartRitualDialog undone rows", () => {
+  beforeEach(() => {
+    resetAllStores()
+    localStorage.clear()
+  })
+
+  it("a row opens item detail over the ritual; Bring only pulls the task in", () => {
+    useTaskStore.getState().addTask({
+      id: "u",
+      description: "Ship the zine",
+      stage: "scheduled",
+      scheduledMonth: "2026-09",
+      createdAt: new Date(2026, 8, 2),
+      completed: false,
+      lists: [],
+    } as never)
+    const opened: string[] = []
+    const onOpen = (e: Event) => opened.push((e as CustomEvent<{ id: string }>).detail.id)
+    window.addEventListener(OPEN_ITEM_POPUP_EVENT, onOpen)
+    const onClose = vi.fn()
+    render(<StartRitualDialog open period="month" periodKey="2026-10" onClose={onClose} />)
+    fireEvent.click(screen.getByText("Ship the zine"))
+    expect(opened).toEqual(["u"])
+    expect(onClose).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole("button", { name: "Bring Ship the zine into this month" }))
+    expect(opened).toEqual(["u"])
+    expect(useTaskStore.getState().tasks.find((t) => t.id === "u")?.scheduledMonth).toBe("2026-10")
+    window.removeEventListener(OPEN_ITEM_POPUP_EVENT, onOpen)
   })
 })
 

@@ -23,6 +23,7 @@ import {
   taskToPersistedDoc,
 } from "@/lib/doc-persist"
 import { pdfArrayBufferToHtml } from "@/lib/pdf-to-html"
+import { formatPageSetup, parsePageSetup, type PageSetup } from "@/lib/doc-page-setup"
 import { hydrateDocumentsFromIdb } from "@/lib/doc-hydrate"
 import { useDocOpened } from "@/lib/doc-opened"
 
@@ -243,6 +244,23 @@ export function documentFolder(doc: Task): string {
 export function documentFont(doc: Task): string {
   const raw = doc.attributes?.[NOTE_ATTR.fontFamily]
   return typeof raw === "string" && isAllowedFont(raw) ? raw : DEFAULT_DOC_FONT
+}
+
+/** Paper, orientation and margin for the page view and Save as PDF. */
+export function documentPageSetup(doc: Task): PageSetup {
+  return parsePageSetup(doc.attributes?.[NOTE_ATTR.pageSetup])
+}
+
+export function setDocumentPageSetup(docId: string, setup: PageSetup): void {
+  const store = useTaskStore.getState()
+  const doc = store.tasks.find((t) => t.id === docId)
+  if (!doc) return
+  const updated = stampUpdated(doc, { [NOTE_ATTR.pageSetup]: formatPageSetup(setup) })
+  store.updateTask(updated)
+  void (async () => {
+    const rec = await getPersistedDoc(docId)
+    await writePersisted(updated, rec?.body ?? doc.body)
+  })()
 }
 
 export function documentStatus(doc: Task): string {

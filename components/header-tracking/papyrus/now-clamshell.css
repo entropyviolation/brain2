@@ -495,8 +495,6 @@
 }
 .pap .pap-cap.is-primary {
   --lg: var(--pap-navy);
-  outline: 2px solid var(--pap-navy);
-  outline-offset: 1px;
 }
 .pap .pap-cap svg {
   width: 13px;

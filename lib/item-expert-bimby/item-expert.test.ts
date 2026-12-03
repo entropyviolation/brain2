@@ -52,6 +52,67 @@ describe("item expert facts", () => {
   })
 })
 
+const album = {
+  id: "album-1",
+  title: "Finish the demo album",
+  description: "Finish the demo album",
+  type: "task",
+  stage: "scheduled",
+  completed: false,
+  createdAt: new Date("2026-10-04T12:00:00"),
+  scheduledDate: new Date("2026-12-02T12:00:00"),
+  lists: [],
+  urgency: 4,
+  why: "Marilyn Monroe asked for it",
+  daysPushed: 3,
+  priorityLog: [{ at: "2026-12-01T09:00:00Z", dayKey: "2026-12-01", kind: "set", reasoning: "it pays" }],
+  dependencies: ["other"],
+  estimatedDuration: 120,
+  timeLogs: [{ id: "t1", date: "2026-11-30", startTime: "10:00", endTime: "10:45", durationMinutes: 45, stepId: "s3", notes: "carvings fixed" }],
+  subtasks: [
+    {
+      id: "s1",
+      description: "Cover design",
+      completed: false,
+      subtasks: [
+        { id: "s2", description: "Insert", completed: false, subtasks: [{ id: "s3", description: "fix signature carvings", completed: true }, { id: "s4", description: "export and upload", completed: false, estimatedDuration: 30 }] },
+      ],
+    },
+    { id: "s5", description: "Disc", completed: true },
+  ],
+  someNewField: { mood: "calm", ok: true },
+} as unknown as Task
+
+describe("item expert sees everything", () => {
+  const facts = itemFacts(album, { lists: [], types: [], tasks: [album, other], history: [] })
+  const text = facts.map((f) => `${f.section}|${f.label}|${f.text}`).join("\n")
+
+  it("reads the step tree with paths and a summary", () => {
+    expect(text).toContain("Steps|Cover design > Insert|[open] export and upload — estimate 30 min")
+    expect(text).toContain("Steps|Cover design > Insert|[done] fix signature carvings")
+    expect(facts.find((f) => f.label === "All steps")!.text).toContain("5 steps, 2 done, 3 open")
+    expect(facts.find((f) => f.label === "All steps")!.text).toContain("export and upload")
+  })
+
+  it("reads plan, needs, time and unknown fields", () => {
+    expect(text).toContain("Plan|urgency|4")
+    expect(text).toContain("Plan|Pushed|pushed forward 3 days")
+    expect(text).toContain("starred: it pays")
+    expect(text).toContain("Item|Why|Marilyn Monroe asked for it")
+    expect(text).toContain('Needs|Depends on|"Control theory notes"')
+    expect(text).toContain('45 min — on step "fix signature carvings" · carvings fixed')
+    expect(text).toContain("Other|some new field|mood: calm, ok: yes")
+  })
+
+  it("keeps the steps when the question is about steps and says what it left out", () => {
+    const many = [...facts, ...Array.from({ length: 80 }, (_, i) => ({ id: `H${i + 1}`, section: "History" as const, label: "History", text: `line ${i} `.repeat(8) }))]
+    const sheet = factSheet(many, 1800, "what are the steps")
+    expect(sheet).toContain("export and upload")
+    expect(sheet).toMatch(/more facts left out for space: \d+ history/)
+    expect(sheet.length).toBeLessThanOrEqual(1800)
+  })
+})
+
 describe("item expert answers", () => {
   const facts = itemFacts(book, src)
 

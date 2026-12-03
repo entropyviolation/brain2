@@ -441,8 +441,6 @@
 .trk95.trk-dialog.trk-entry button.trk-entry-key.is-primary {
   --cap-edge: #2a3570;
   color: #1a2556;
-  outline: 2px solid #22306c;
-  outline-offset: 1px;
 }
 
 .trk95.trk-dialog.trk-entry button.trk-entry-key.is-primary::before {

@@ -75,7 +75,7 @@
 .hh-cap:focus-visible { outline: 2px solid #9ad7ff; outline-offset: 1px; }
 .hh-cap.is-mod { --cap-top: #c9ccd0; --cap-top2: #b9bdc1; --cap-skirt: #969a9f; --cap-edge: #55595d; color: #25282b; }
 .hh-cap.is-mod:hover:not(:disabled) { --cap-top: #d3d6d9; --cap-top2: #c3c7cb; }
-.hh-cap.is-primary { --cap-edge: #2a3570; color: #1a2556; letter-spacing: 0.02em; outline: 2px solid #22306c; outline-offset: 1px; }
+.hh-cap.is-primary { --cap-edge: #2a3570; color: #1a2556; letter-spacing: 0.02em; }
 .hh-cap.is-primary::before {
   content: "";
   flex: none;

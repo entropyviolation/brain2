@@ -9,11 +9,10 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { ArrowRight, Sparkles } from "lucide-react"
+import { ArrowRight, Check } from "lucide-react"
 import { RitualSunIcon } from "@/components/Icons"
 import { useTaskStore } from "@/lib/task-store"
 import type { PeriodStartRitual, ReviewPeriod, Task } from "@/lib/types"
@@ -32,7 +31,9 @@ import { taskIsPrioritized, taskIsRequired, tasksWithCommitment } from "@/lib/to
 import { CommitmentMarkList } from "@/components/Reviews/CommitmentMarkList"
 import { RitualStepper, useRitualStep, type RitualStep } from "@/components/Reviews/RitualSteps"
 import { LookAheadSection, type LookAheadTarget } from "@/components/Reviews/LookAheadSection"
+import { StringListEditor } from "@/components/Reviews/morning/StringListEditor"
 import { PlanLogGlimpse } from "@/components/Reviews/PlanLogGlimpse"
+import { openItemDetailPopup } from "@/lib/points-ledger-nav"
 import { childPlanTargets, logStartPlans, ownPlanTarget, startPlanLabel } from "@/lib/start-plans"
 
 export function StartRitualDialog({
@@ -181,51 +182,68 @@ export function StartRitualDialog({
   const stepDefs: (RitualStep & { body: ReactNode })[] = [
     {
       id: "undone",
-      label: `Undone from last ${period === "quarter" ? "season" : period}`,
+      label: `Undone from last ${unitName}`,
       answered: undone.length === 0 || undone.every((t) => pulled.includes(t.id)) || !!undoneNotes.trim(),
       body: (
-        <section className="space-y-2">
+        <section className="space-y-3">
           <p className="mr-lede">
-            Undone from last {period} ({undone.length}). Bring it in, or note what you leave behind.
+            {undone.length === 0
+              ? `Nothing left undone from last ${unitName}.`
+              : `${undone.length} left from last ${unitName}. Bring them in, or note what you leave behind.`}
           </p>
           {undone.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nothing left undone. Clean slate.</p>
+            <p className="rv-undone-empty">Clean slate.</p>
           ) : (
-            <div className="space-y-2">
-              {undone.map((task) => (
-                <div
-                  key={task.id}
-                  className="border rounded-md p-2 flex items-center justify-between gap-2"
-                >
-                  <span className="text-sm flex-1 truncate">{itemTitle(task)}</span>
-                  {pulled.includes(task.id) ? (
-                    <span className="text-xs text-muted-foreground">Pulled in</span>
-                  ) : (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="h-7"
-                      onClick={() => pullIntoPeriod(task)}
-                    >
-                      <ArrowRight className="h-3.5 w-3.5 mr-1" />
-                      Bring into this {period}
-                    </Button>
-                  )}
-                </div>
-              ))}
-            </div>
+            <ol className="rv-undone">
+              {undone.map((task, i) => {
+                const isIn = pulled.includes(task.id)
+                return (
+                  <li
+                    key={task.id}
+                    className="rv-undone-row"
+                    data-pulled={isIn ? "true" : undefined}
+                    onClick={() => openItemDetailPopup(task.id)}
+                  >
+                    <span className="rv-undone-num" aria-hidden>
+                      {String(i + 1).padStart(2, "0")}
+                    </span>
+                    <button type="button" className="rv-undone-title rst-own" title={`Open ${itemTitle(task)}`}>
+                      {itemTitle(task)}
+                    </button>
+                    {isIn ? (
+                      <span className="rv-undone-in">
+                        <Check aria-hidden />
+                        In
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="rk-cap rst-own"
+                        aria-label={`Bring ${itemTitle(task)} into this ${unitName}`}
+                        title={`Bring into this ${unitName}`}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          pullIntoPeriod(task)
+                        }}
+                      >
+                        Bring
+                        <ArrowRight aria-hidden />
+                      </button>
+                    )}
+                  </li>
+                )
+              })}
+            </ol>
           )}
-          <div className="space-y-1">
-            <Label className="text-xs text-muted-foreground">
-              Notes on what you are leaving behind
-            </Label>
+          <label className="rv-undone-notes">
+            <span>Left behind</span>
             <Textarea
               value={undoneNotes}
               onChange={(e) => setUndoneNotes(e.target.value)}
               rows={2}
-              placeholder="Anything to remember about last period’s open items…"
+              placeholder="Anything to remember about what stays behind…"
             />
-          </div>
+          </label>
         </section>
       ),
     },
@@ -391,20 +409,8 @@ export function StartRitualDialog({
       answered: gratitude.some((g) => !!g.trim()),
       body: (
         <section className="space-y-2">
-          {gratitude.map((g, i) => (
-            <Input
-              key={i}
-              value={g}
-              onChange={(e) =>
-                setGratitude((arr) => arr.map((x, j) => (j === i ? e.target.value : x)))
-              }
-              placeholder="I'm grateful for…"
-            />
-          ))}
-          <Button variant="outline" size="sm" onClick={() => setGratitude((arr) => [...arr, ""])}>
-            <Sparkles className="h-4 w-4 mr-1" />
-            Add
-          </Button>
+          <p className="mr-lede">What are you grateful for, going into this {unitName}?</p>
+          <StringListEditor values={gratitude} onChange={setGratitude} placeholder="I'm grateful for…" enterAdvances />
         </section>
       ),
     },
@@ -435,6 +441,11 @@ export function StartRitualDialog({
         className="hpp95 hpp95-dialog sm:max-w-2xl max-h-[88vh] overflow-hidden flex flex-col"
         data-ui-name="Start ritual"
         data-ui-docs="components/Reviews/README.md"
+        // Item detail opens over the ritual (a row tap); working in it must not close the ritual.
+        onInteractOutside={(e) => {
+          const target = e.target as Element | null
+          if (target?.closest?.('[role="dialog"], [data-radix-popper-content-wrapper]')) e.preventDefault()
+        }}
       >
         <DialogHeader className="hpp-caption">
           <div className="hpp-caption-mark">
@@ -465,16 +476,16 @@ export function StartRitualDialog({
           </RitualStepper>
         </div>
 
-        <div className="hpp-actions">
-          <Button variant="outline" onClick={dismiss}>
+        <div className="rst-actions">
+          <button type="button" className="rk-cap rst-own" onClick={dismiss}>
             Close
-          </Button>
-          <Button variant="outline" onClick={handleSaveProgress}>
+          </button>
+          <button type="button" className="rk-cap rst-own" data-plastic="mod" onClick={handleSaveProgress}>
             Save progress
-          </Button>
-          <Button className="hpp-key-go" onClick={handleSave}>
-            Save Start ritual
-          </Button>
+          </button>
+          <button type="button" className="rk-cap rst-own" data-plastic="ink" onClick={handleSave}>
+            Submit
+          </button>
         </div>
       </DialogContent>
     </Dialog>

@@ -718,6 +718,11 @@ export interface Task extends Item {
   notes?: string
   /** Dated note entries (the Notes tab log). Newest is shown first. */
   noteLog?: ItemNoteEntry[]
+  /**
+   * Folders on the Mac this item is worked in. File changes there count as
+   * sittings on the item (`lib/item-expert-bimby/folder-watch.ts`).
+   */
+  watchedFolders?: WatchedFolder[]
   /** Files attached to this item as resources (PDFs, images, anything). Bytes live in IndexedDB. */
   resources?: ItemResource[]
   parentTaskId?: string // For subtasks
@@ -984,6 +989,16 @@ export interface AttributeDefinition {
   datetimeMode?: "date" | "time" | "datetime"
   /** ISO time this definition was created. Older definitions omit it. */
   createdAt?: string
+}
+
+/** A folder whose file changes count as work on the item (`Task.watchedFolders`). */
+export interface WatchedFolder {
+  /** Absolute POSIX path on the Mac. */
+  path: string
+  /** ISO time: changes before this are not counted. */
+  since: string
+  /** Activity pen to paint sittings with. None: time logs only. */
+  penId?: string
 }
 
 /** One dated entry in an item's Notes log (`Task.noteLog`). */

@@ -16,6 +16,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
+import { StringListEditor } from "@/components/Reviews/morning/StringListEditor"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -508,29 +509,7 @@ function ReviewDialog({
       answered: filledGratitude,
       body: (
         <section className="space-y-2">
-          {gratitude.map((g, i) => (
-            <div key={i} className="flex gap-2">
-              <Input
-                value={g}
-                onChange={(e) => setGratitude((arr) => arr.map((x, j) => (j === i ? e.target.value : x)))}
-                placeholder="I'm grateful for…"
-              />
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-9 w-9 shrink-0"
-                onClick={() =>
-                  setGratitude((arr) => (arr.length > 1 ? arr.filter((_, j) => j !== i) : arr))
-                }
-              >
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
-          ))}
-          <Button variant="outline" size="sm" onClick={() => setGratitude((arr) => [...arr, ""])}>
-            <Plus className="h-4 w-4 mr-1" />
-            Add
-          </Button>
+          <StringListEditor values={gratitude} onChange={setGratitude} placeholder="I'm grateful for…" enterAdvances />
         </section>
       ),
     },

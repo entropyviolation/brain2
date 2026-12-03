@@ -435,6 +435,10 @@ const desktopApi = {
     extractText: (p) => ipcRenderer.invoke(FILE_LINK_CHANNELS.extractText, p),
     previewUrl: (p) => ipcRenderer.invoke(FILE_LINK_CHANNELS.previewUrl, p),
   },
+  // Item Expert folder watch: file save times after a cursor (electron/folder-watch.js).
+  folderWatch: {
+    scan: (root, sinceMs) => ipcRenderer.invoke("cogs:folder-watch:scan", root, sinceMs),
+  },
   // Instagram report: status, check for a new export, keep the report's ig-* keys.
   instagram: {
     status: () => ipcRenderer.invoke(INSTAGRAM_CHANNELS.status),

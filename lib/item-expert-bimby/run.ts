@@ -3,10 +3,17 @@
  *
  * Reads the item and its neighbors from the stores (read only), builds the fact
  * sheet, and asks the local model the way BIM chat finds it (`chatCrew`). When
- * no model answers, the code answer stands in. Threads are kept per item in
- * localStorage (`brain2-item-expert-threads`), 40 lines each.
+ * no model answers, the code answer stands in. Every answer carries the
+ * proposals code and the model made (`propose.ts`).
+ *
+ * Threads are kept per item in localStorage (`brain2-item-expert-threads`),
+ * 40 lines each, and on the hub (`/api/item-expert`), so the Mac app and the
+ * iPhone app show one thread. `syncThread` sends this device's copy and takes
+ * back the merge (`thread-merge.mjs`); offline, the local copy stands and goes
+ * up on the next sync.
  */
 
+import { blockedReasonLabel } from "@/lib/blocked-reason"
 import { chatCrew } from "@/lib/bim-flow/chat-models"
 import { ollamaCall, type ModelCall } from "@/lib/bim-flow/ollama"
 import { formatHistoryLine, listItemActivity } from "@/lib/item-activity"
@@ -14,11 +21,16 @@ import { useItemTypeStore } from "@/lib/item-type-store"
 import { itemTitle } from "@/lib/item-utils"
 import { isSecret, withoutSecrets } from "@/lib/secrets"
 import { secretsShown } from "@/lib/secrets-store"
+import { isPhoneWebStorage } from "@/lib/phone-device"
+import { useReviewsStore } from "@/lib/reviews-store"
 import { persistKey } from "@/lib/storage-keys"
 import { useTaskStore } from "@/lib/task-store"
 import type { Task } from "@/lib/types"
 import { checkReply, EXPERT_SCHEMA, expertPrompt, scriptAnswer, type ExpertLine } from "./ask"
 import { itemFacts, type ItemFact } from "./facts"
+import { lastFolderChange } from "./folder-watch"
+import { checkProposals, codeProposals, proposalId, type ExpertProposal } from "./propose"
+import { lineId, mergeThread, normalizeThread, sameThread } from "./thread-merge.mjs"
 
 export const THREADS_KEY = persistKey("item-expert-threads")
 export const MAX_THREAD = 40
@@ -31,8 +43,25 @@ export function liveFacts(item: Task): ItemFact[] {
     schemaLists: lists,
     types: useItemTypeStore.getState().types,
     tasks: withoutSecrets(tasks, secretsShown("chat")),
-    history: listItemActivity(item.id).slice(0, 15).map(formatHistoryLine),
+    history: listItemActivity(item.id).slice(0, 80).map(formatHistoryLine),
+    now: new Date(),
+    blockedReasons: blockedFor(item.id),
+    folderChange: lastFolderChange(item),
   })
+}
+
+/** "Why was it blocked" answers from period reviews for this item, newest first. */
+function blockedFor(itemId: string): { when: string; text: string }[] {
+  try {
+    return useReviewsStore
+      .getState()
+      .reviews.filter((r) => r.blockedReasons?.[itemId])
+      .sort((a, b) => b.periodKey.localeCompare(a.periodKey))
+      .map((r) => ({ when: `${r.period} ${r.periodKey}`, text: blockedReasonLabel(r.blockedReasons![itemId]) }))
+      .filter((b) => b.text)
+  } catch {
+    return []
+  }
 }
 
 export interface ExpertModel {
@@ -57,9 +86,15 @@ export async function askItemExpert(input: {
   const title = itemTitle(input.item) || "this item"
   const facts = input.facts ?? liveFacts(input.item)
   const at = () => new Date().toISOString()
+  const fromCode = codeProposals(input.said, (input.item.watchedFolders ?? []).map((w) => w.path))
+  const withProposals = (line: ExpertLine, extra: ExpertProposal[] = []): ExpertLine => {
+    const all = [...fromCode, ...extra]
+    return { ...line, id: proposalId().replace("xp-", "e-"), ...(all.length ? { proposals: all } : {}) }
+  }
   const code = (why: string): ExpertLine => {
     const r = scriptAnswer(title, facts, input.said)
-    return { who: "expert", text: r.answer, cites: r.cites, thought: `${why} ${r.thought}`.trim(), by: "code", ms: Date.now() - started, at: at() }
+    const text = fromCode.length && !r.cites.length ? "Here is what I can file from that." : r.answer
+    return withProposals({ who: "expert", text, cites: r.cites, thought: `${why} ${r.thought}`.trim(), by: "code", ms: Date.now() - started, at: at() })
   }
   if (isSecret(input.item) && !secretsShown("chat")) return code("This item is secret and chat secrets are off, so no model saw it.")
   const model = input.model ?? (await liveModel())
@@ -68,9 +103,13 @@ export async function askItemExpert(input: {
   let why = ""
   for (const name of model.ladder) {
     try {
-      const raw = await model.call({ model: name, ...prompt, schema: EXPERT_SCHEMA, maxTokens: 500, temperature: 0.3 })
+      const raw = await model.call({ model: name, ...prompt, schema: EXPERT_SCHEMA, maxTokens: 900, temperature: 0.3 })
       const c = checkReply(raw, facts)
-      if (c.ok) return { who: "expert", text: c.value.answer, cites: c.value.cites, thought: c.value.thought, by: "model", model: name, ms: Date.now() - started, at: at() }
+      if (c.ok)
+        return withProposals(
+          { who: "expert", text: c.value.answer, cites: c.value.cites, thought: c.value.thought, by: "model", model: name, ms: Date.now() - started, at: at() },
+          checkProposals(c.value.proposals, facts),
+        )
       why = `${name}: ${c.why}.`
     } catch (error) {
       why = `${name}: ${error instanceof Error ? error.message : String(error)}.`
@@ -81,7 +120,13 @@ export async function askItemExpert(input: {
 
 // ---------------------------------------------------------------- threads
 
-function readAll(): Record<string, ExpertLine[]> {
+export interface ExpertThread {
+  lines: ExpertLine[]
+  /** ISO time of the last Clear, so a clear on one device clears the other. */
+  clearedAt: string
+}
+
+function readAll(): Record<string, unknown> {
   try {
     const raw = localStorage.getItem(THREADS_KEY)
     const v = raw ? JSON.parse(raw) : null
@@ -91,18 +136,69 @@ function readAll(): Record<string, ExpertLine[]> {
   }
 }
 
-export function loadThread(itemId: string): ExpertLine[] {
-  const lines = readAll()[itemId]
-  return Array.isArray(lines) ? lines : []
+/** This device's copy. Older copies were a bare array of lines; they read the same. */
+export function loadExpertThread(itemId: string): ExpertThread {
+  return normalizeThread(readAll()[itemId]) as ExpertThread
 }
 
-export function saveThread(itemId: string, lines: readonly ExpertLine[]): void {
+export function loadThread(itemId: string): ExpertLine[] {
+  return loadExpertThread(itemId).lines
+}
+
+export function saveExpertThread(itemId: string, thread: ExpertThread): void {
   try {
     const all = readAll()
-    if (lines.length) all[itemId] = lines.slice(-MAX_THREAD)
+    if (thread.lines.length || thread.clearedAt) all[itemId] = { lines: thread.lines.slice(-MAX_THREAD), clearedAt: thread.clearedAt }
     else delete all[itemId]
     localStorage.setItem(THREADS_KEY, JSON.stringify(all))
   } catch {
-    // Storage full or off: the thread lives only while the panel is open.
+    // Storage full or off: the thread lives on the hub and while the panel is open.
+  }
+}
+
+/** Keep the lines, with the clear stamp this device already has. */
+export function saveThread(itemId: string, lines: readonly ExpertLine[]): void {
+  saveExpertThread(itemId, { lines: lines.map((l) => (l.id ? l : { ...l, id: lineId(l) })), clearedAt: loadExpertThread(itemId).clearedAt })
+}
+
+/** Clear on every device: the stamp goes with the next sync. */
+export function clearThread(itemId: string, now = new Date()): ExpertThread {
+  const thread = { lines: [], clearedAt: now.toISOString() }
+  saveExpertThread(itemId, thread)
+  return thread
+}
+
+type Hub = { base: string; headers: Record<string, string> } | null
+
+async function hubRoute(): Promise<Hub> {
+  // The Mac: this origin. The iPhone app: the Mac that last answered; none yet = offline.
+  if (!isPhoneWebStorage()) return { base: "", headers: {} }
+  const route = await import("@/lib/phone-window").then((m) => m.phoneHubRoute())
+  return route.url ? { base: route.url.replace(/\/+$/, ""), headers: route.headers } : null
+}
+
+/**
+ * Send this device's thread and keep the merge. Returns the merged thread, or
+ * null when the hub did not answer (the local copy stands).
+ */
+export async function syncThread(itemId: string, deps: { fetch?: typeof fetch; hub?: () => Promise<Hub> } = {}): Promise<ExpertThread | null> {
+  try {
+    const hub = await (deps.hub ?? hubRoute)()
+    if (!hub) return null
+    const local = loadExpertThread(itemId)
+    const res = await (deps.fetch ?? fetch)(`${hub.base}/api/item-expert`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json", ...hub.headers },
+      body: JSON.stringify({ item: itemId, lines: local.lines, clearedAt: local.clearedAt }),
+    })
+    if (!res.ok) return null
+    const body = (await res.json()) as { ok?: boolean; thread?: unknown }
+    if (!body.ok) return null
+    // Lines added here while the request was out stay: merge with what is saved now.
+    const merged = mergeThread(loadExpertThread(itemId), body.thread, MAX_THREAD) as ExpertThread
+    if (!sameThread(merged, loadExpertThread(itemId))) saveExpertThread(itemId, merged)
+    return merged
+  } catch {
+    return null
   }
 }

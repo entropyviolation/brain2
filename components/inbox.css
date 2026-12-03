@@ -573,8 +573,6 @@ body.win95-app .inbox-partitions [role="tab"][aria-selected="true"] .inbox-parti
   --cap-edge: #2a3570;
   color: #1a2556 !important;
   letter-spacing: 0.02em;
-  outline: 2px solid var(--cap-navy);
-  outline-offset: 1px;
 }
 
 .inbox-dialog button.inbox-cap-primary::before {

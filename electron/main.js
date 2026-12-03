@@ -460,6 +460,12 @@ function registerTextsIpcHandlers() {
   app.on("will-quit", () => texts.stopTextsServer())
 }
 
+/** Item Expert folder watch: file save times in a folder tied to an item (`folder-watch.js`). */
+function registerFolderWatchIpcHandlers() {
+  // eslint-disable-next-line global-require
+  require("./folder-watch").registerFolderWatchIpc(ipcMain)
+}
+
 /** Linked resources: pick, stat, follow a move, open, reveal, text, preview. */
 function registerFileLinkIpcHandlers() {
   // eslint-disable-next-line global-require
@@ -547,6 +553,7 @@ app.whenReady().then(async () => {
     registerScreenTimeIpcHandlers,
     registerTelegramIpcHandlers,
     registerFileLinkIpcHandlers,
+    registerFolderWatchIpcHandlers,
     registerInstagramAccountsIpcHandlers,
     registerSpotifyAccountsIpcHandlers,
     registerTextsIpcHandlers,

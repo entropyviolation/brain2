@@ -13,6 +13,7 @@
  * `/api/code-docs` reads the repo `docs/` folder for the header code-documentation reader.
  * `/api/speed-read` keeps the Speed Read PDF library (`data/speed-read/`) for the desk and the iPhone app.
  * `/api/bim-chats` keeps BIM chats from the Mac and the iPhone app as one set (`scripts/bim-chats-api.mjs`).
+ * `/api/item-expert` keeps each item's Item Expert chat for the Mac and the iPhone app (`scripts/item-expert-api.mjs`).
  * A public website `Origin` is refused (`lib/ingest/request-origin.mjs`).
  * Shortcuts and this app stay allowed.
  *   npm run dev
@@ -41,6 +42,7 @@ import { handlePhoneSyncApi } from "./phone-sync-api.mjs"
 import { handleCodeDocsApi } from "./code-docs-api.mjs"
 import { handleSpeedReadApi } from "./speed-read-api.mjs"
 import { handleBimChatsApi } from "./bim-chats-api.mjs"
+import { handleItemExpertApi } from "./item-expert-api.mjs"
 import { handleLinkPeekApi } from "./link-peek-api.mjs"
 import { withRequestUser } from "./auth-api.mjs"
 import { brain2Env } from "../lib/brain2-env.mjs"
@@ -208,6 +210,7 @@ const server = createServer(async (req, res) => {
     if (await handleCodeDocsApi(req, res, pathname)) return
     if (await handleSpeedReadApi(req, res, pathname)) return
     if (await handleBimChatsApi(req, res, pathname)) return
+    if (await handleItemExpertApi(req, res, pathname)) return
     if (await handleLinkPeekApi(req, res, pathname)) return
     await handle(req, res, parsedUrl)
     })

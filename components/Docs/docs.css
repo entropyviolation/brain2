@@ -185,8 +185,6 @@
 
 .docs95 .docs-btn.is-primary {
   color: #1a2556;
-  outline: 2px solid #22306c;
-  outline-offset: 1px;
 }
 
 .docs95 .docs-btn:hover:not(:disabled) {
@@ -1306,15 +1304,41 @@
   min-width: 0;
 }
 
-.docs95 .docs-rail-label {
+.docs95 .docs-rail-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.docs95 .docs-rail-summary {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: #3a3e42;
+}
+
+.docs95 .docs-rail-chip.docs-rail-fold,
+.docs95 .docs-rail-chip.docs-rail-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   flex: none;
-  width: 72px;
-  padding-top: 6px;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #3a3e42;
+}
+
+.docs95 .docs-rail-chip.docs-rail-label {
+  width: 92px;
+  --cap-top: #c9ccd0;
+  --cap-top2: #b9bdc1;
+  --cap-skirt: #969a9f;
+  --cap-edge: #55595d;
+  color: #25282b;
 }
 
 .docs95 .docs-rail-chips {
@@ -1324,25 +1348,61 @@
   min-width: 0;
 }
 
+/* Every rail key is the silver keycap (docs/DESIGN_STYLE.md). */
 .docs95 .docs-rail-chip {
+  --cap-top: #f1f3f5;
+  --cap-top2: #dfe2e6;
+  --cap-skirt: #b3b8be;
+  --cap-edge: #6e7378;
+  box-sizing: border-box;
   max-width: 220px;
+  min-height: 28px;
   overflow: hidden;
   text-overflow: ellipsis;
-  border: 1px solid #8a8f94;
+  white-space: nowrap;
+  border: 1px solid var(--cap-edge);
   border-radius: 4px;
-  padding: 3px 8px 5px;
-  background: linear-gradient(180deg, #f7f8f9, #e6e8eb);
-  box-shadow: inset 0 -2px 0 #c5c9ce, 0 1px 0 rgba(0, 0, 0, 0.2);
+  padding: 3px 9px 7px;
+  background: linear-gradient(180deg, var(--cap-top), var(--cap-top2));
+  box-shadow:
+    inset 2px 0 0 var(--cap-skirt),
+    inset -2px 0 0 var(--cap-skirt),
+    inset 0 -4px 0 var(--cap-skirt),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 1px 0 rgba(0, 0, 0, 0.35);
   color: #1f2226;
   font: inherit;
   font-size: 12px;
   cursor: pointer;
 }
 
+.docs95 .docs-rail-chip:hover {
+  filter: brightness(1.03);
+}
+
+.docs95 .docs-rail-chip:active,
+.docs95 .docs-rail-chip[aria-pressed="true"] {
+  transform: translateY(2px);
+  box-shadow:
+    inset 2px 0 0 var(--cap-skirt),
+    inset -2px 0 0 var(--cap-skirt),
+    inset 0 -2px 0 var(--cap-skirt),
+    inset 0 2px 3px rgba(0, 0, 0, 0.25);
+}
+
+/* A name with no page yet: the same cap, legend in grey italic. */
 .docs95 .docs-rail-chip.is-name {
-  background: #fff;
-  border-style: dashed;
-  box-shadow: none;
+  color: #4a4e53;
+  font-style: italic;
+}
+
+/* Link keys are the grey modifier cap. */
+.docs95 .docs-rail-chip.is-mod {
+  --cap-top: #c9ccd0;
+  --cap-top2: #b9bdc1;
+  --cap-skirt: #969a9f;
+  --cap-edge: #55595d;
+  color: #25282b;
 }
 
 .docs95 .docs-graph {

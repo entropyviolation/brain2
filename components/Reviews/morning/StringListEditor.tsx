@@ -2,13 +2,14 @@
  * components/Reviews/morning/StringListEditor.tsx — Numbered lines.
  *
  * New to-dos and gratitude. Enter can move to the next line and keep the text.
+ * Each line is a one-row textarea that grows with its text, so a long line
+ * wraps instead of running off the field (2026-12-03, the iPhone cut them off).
  */
 "use client"
 
 import { useEffect, useRef, useState } from "react"
 import { Plus, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 
 export function StringListEditor({
   values,
@@ -25,8 +26,12 @@ export function StringListEditor({
   max?: number
 }) {
   const rows = values.length ? values : [""]
-  const refs = useRef<Array<HTMLInputElement | null>>([])
+  const refs = useRef<Array<HTMLTextAreaElement | null>>([])
   const [focusAt, setFocusAt] = useState<number | null>(null)
+  // Grow each line to its text (iOS Safari has no `field-sizing: content` yet).
+  useEffect(() => {
+    for (const el of refs.current) fitLine(el)
+  })
   useEffect(() => {
     if (focusAt === null) return
     refs.current[focusAt]?.focus()
@@ -45,12 +50,17 @@ export function StringListEditor({
           <span className="mr-line-num" aria-hidden>
             {i + 1}
           </span>
-          <Input
+          <textarea
+            rows={1}
+            className="mr-line-field"
             ref={(el) => {
               refs.current[i] = el
             }}
             value={v}
-            onChange={(e) => onChange(rows.map((x, j) => (j === i ? e.target.value : x)))}
+            onChange={(e) => {
+              fitLine(e.currentTarget)
+              onChange(rows.map((x, j) => (j === i ? e.target.value : x)))
+            }}
             onKeyDown={
               enterAdvances
                 ? (e) => {
@@ -81,4 +91,10 @@ export function StringListEditor({
       ) : null}
     </div>
   )
+}
+
+function fitLine(el: HTMLTextAreaElement | null) {
+  if (!el) return
+  el.style.height = "auto"
+  el.style.height = `${el.scrollHeight + 2}px`
 }

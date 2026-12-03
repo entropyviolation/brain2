@@ -81,8 +81,6 @@
   --cap-edge: #2a3570;
   --cap-legend: #1a2556;
   letter-spacing: 0.02em;
-  outline: 2px solid var(--keycap-navy);
-  outline-offset: 1px;
 }
 
 .b2-keycap[data-plastic="primary"]::before {

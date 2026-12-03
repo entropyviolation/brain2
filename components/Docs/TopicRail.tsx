@@ -5,10 +5,14 @@
  * and with **Context** on, the paragraphs that hold the mention. An unlinked
  * row has a **Link** key that turns the plain words in that page into a link
  * to this one (`onLinkMentionIn`).
+ *
+ * The whole rail folds behind one **Topics** key, and each row folds behind
+ * its own label key. Both are kept per device (`brain2-docs-rail`).
  */
 "use client"
 
-import { useMemo, useState, type ReactNode } from "react"
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
+import { ChevronDown, ChevronRight } from "lucide-react"
 import type { DocText, MentionContext, TopicGraph } from "@/lib/doc-topics"
 import { backlinkContexts, linksOut, unlinkedContexts } from "@/lib/doc-topics"
 import { headingsInHtml, plainTitleMentions, tagsInHtml } from "@/lib/doc-wiki"
@@ -54,9 +58,37 @@ export function TopicRail({
       const id = n.a === docId ? n.b : n.a
       return { id, title: docs.find((d) => d.id === id)?.title?.trim() || "Untitled document" }
     })
-  if (out.length + back.length + near.length + headings.length + mentions.length + unlinked.length + tags.length === 0) return null
+  const fold = useRailFold()
+  const total = out.length + back.length + near.length + headings.length + mentions.length + unlinked.length + tags.length
+  if (total === 0) return null
+  const counts: [string, number][] = [
+    ["links", out.length],
+    ["from", back.length],
+    ["near", near.length],
+    ["outline", headings.length],
+    ["mentions", mentions.length],
+    ["unlinked", unlinked.length],
+    ["tags", tags.length],
+  ]
+  const summary = counts.filter(([, n]) => n > 0).map(([name, n]) => `${n} ${name}`).join(" · ")
   return (
-    <div className="docs-rail" aria-label="Topics">
+    <div className={fold.state.closed ? "docs-rail is-closed" : "docs-rail"} aria-label="Topics">
+      <div className="docs-rail-head">
+        <button
+          type="button"
+          className="docs-rail-chip docs-rail-fold"
+          data-no95
+          aria-expanded={!fold.state.closed}
+          title={fold.state.closed ? "Show links, backlinks and near pages" : "Hide the topic rail"}
+          onClick={fold.toggleAll}
+        >
+          {fold.state.closed ? <ChevronRight className="h-3.5 w-3.5" aria-hidden /> : <ChevronDown className="h-3.5 w-3.5" aria-hidden />}
+          Topics
+        </button>
+        {fold.state.closed ? <span className="docs-rail-summary">{summary}</span> : null}
+      </div>
+      {fold.state.closed ? null : (
+      <RailFold.Provider value={fold}>
       <Rail label="Links" empty={out.length === 0}>
         {out.map((item) => (
           <button
@@ -127,7 +159,7 @@ export function TopicRail({
               {onLinkMentionIn ? (
                 <button
                   type="button"
-                  className="docs-rail-chip docs-rail-link"
+                  className="docs-rail-chip docs-rail-link is-mod"
                   data-no95
                   title={`Link the plain mentions in “${item.title}”`}
                   onClick={() => onLinkMentionIn(item.id)}
@@ -147,16 +179,65 @@ export function TopicRail({
           </button>
         ))}
       </Rail>
+      </RailFold.Provider>
+      )}
     </div>
   )
 }
 
+const RAIL_KEY = "brain2-docs-rail"
+type FoldState = { closed: boolean; rows: string[] }
+
+function readFold(): FoldState {
+  if (typeof window === "undefined") return { closed: false, rows: [] }
+  try {
+    const raw = JSON.parse(window.localStorage.getItem(RAIL_KEY) || "{}") as Partial<FoldState>
+    return { closed: raw.closed === true, rows: Array.isArray(raw.rows) ? raw.rows.filter((r) => typeof r === "string") : [] }
+  } catch {
+    return { closed: false, rows: [] }
+  }
+}
+
+/** Fold state for the rail and each row, kept per device. */
+function useRailFold() {
+  const [state, setState] = useState<FoldState>({ closed: false, rows: [] })
+  useEffect(() => setState(readFold()), [])
+  const save = (next: FoldState) => {
+    setState(next)
+    try {
+      window.localStorage.setItem(RAIL_KEY, JSON.stringify(next))
+    } catch {
+      /* private mode: fold for this visit only */
+    }
+  }
+  return {
+    state,
+    toggleAll: () => save({ ...state, closed: !state.closed }),
+    toggleRow: (label: string) =>
+      save({ ...state, rows: state.rows.includes(label) ? state.rows.filter((r) => r !== label) : [...state.rows, label] }),
+  }
+}
+
+const RailFold = createContext<ReturnType<typeof useRailFold> | null>(null)
+
 function Rail({ label, empty, children }: { label: string; empty: boolean; children: ReactNode }) {
+  const fold = useContext(RailFold)
   if (empty) return null
+  const folded = fold?.state.rows.includes(label) ?? false
   return (
-    <div className="docs-rail-row">
-      <span className="docs-rail-label">{label}</span>
-      <div className="docs-rail-chips">{children}</div>
+    <div className={folded ? "docs-rail-row is-folded" : "docs-rail-row"}>
+      <button
+        type="button"
+        className="docs-rail-chip docs-rail-label"
+        data-no95
+        aria-expanded={!folded}
+        title={folded ? `Show ${label}` : `Hide ${label}`}
+        onClick={() => fold?.toggleRow(label)}
+      >
+        {folded ? <ChevronRight className="h-3 w-3" aria-hidden /> : <ChevronDown className="h-3 w-3" aria-hidden />}
+        {label}
+      </button>
+      {folded ? null : <div className="docs-rail-chips">{children}</div>}
     </div>
   )
 }
@@ -195,7 +276,7 @@ function ContextList({
             </button>
             <span className="docs-rail-count">{item.count === 1 ? "1 place" : `${item.count} places`}</span>
             {onLink ? (
-              <button type="button" className="docs-rail-chip docs-rail-link" data-no95 onClick={() => onLink(item.id)}>
+              <button type="button" className="docs-rail-chip docs-rail-link is-mod" data-no95 onClick={() => onLink(item.id)}>
                 Link
               </button>
             ) : null}

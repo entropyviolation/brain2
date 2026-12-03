@@ -4,7 +4,7 @@
  * A ritual hands in its steps (id, label, answered) and the current step's
  * body. This draws the lamp strip, the step plate (`03 / 09`), a side index
  * that folds away (open by default on wide screens, the choice is
- * remembered), and Back / Next. Arrow keys with Alt move between steps.
+ * remembered), and Back / Next as < and > keycaps (`.rk-cap`). Arrow keys with Alt move between steps.
  * Every rite uses it: Morning, Night / end, Start, and Star Lord.
  * The ritual owns saving; `onStep` fires before the index changes so it can
  * write progress. `useRitualStep` remembers the step per ritual and day.
@@ -136,7 +136,7 @@ export function RitualStepper({
         <h3 className="rst-title">{step.label}</h3>
         <button
           type="button"
-          className="rst-nav-key rst-own"
+          className="rst-nav-key rk-cap rst-own"
           aria-pressed={navOpen}
           aria-label={navOpen ? "Hide step index" : "Show step index"}
           title={navOpen ? "Hide step index" : "Show step index"}
@@ -173,24 +173,50 @@ export function RitualStepper({
         </div>
       </div>
 
-      <div className="rst-walk">
-        <button type="button" className="rst-walk-key rst-own" disabled={index === 0} onClick={() => onStep(index - 1)}>
-          <ChevronLeft className="h-4 w-4" />
-          Back
-        </button>
-        <span className="rst-walk-hint">
-          {steps[index + 1] ? `Next: ${steps[index + 1].label}` : "Last step"}
-        </span>
-        {last ? (
-          <button type="button" className="rst-walk-key is-go rst-own" onClick={onFinish}>
-            {finishLabel}
+      {/* Transport: engraved labels over boxy keys, a readout window between them. */}
+      <div className="rst-walk" role="group" aria-label="Step transport">
+        <div className="rst-walk-slot">
+          <span className="rst-engrave" aria-hidden>
+            Back
+          </span>
+          <button
+            type="button"
+            className="rst-walk-key rk-cap is-arrow rst-own"
+            disabled={index === 0}
+            aria-label="Back"
+            title={index > 0 ? `Back: ${steps[index - 1].label}` : "Back"}
+            onClick={() => onStep(index - 1)}
+          >
+            <ChevronLeft aria-hidden />
           </button>
-        ) : (
-          <button type="button" className="rst-walk-key is-go rst-own" onClick={() => onStep(index + 1)}>
-            Next
-            <ChevronRight className="h-4 w-4" />
-          </button>
-        )}
+        </div>
+        <div className="rst-walk-lcd" aria-hidden>
+          <span className="rst-engrave">{last ? "Last step" : "Next up"}</span>
+          <span className="rst-walk-window">
+            <b>{steps[index + 1] ? steps[index + 1].label : finishLabel}</b>
+          </span>
+        </div>
+        <div className="rst-walk-slot">
+          <span className="rst-engrave" aria-hidden>
+            {last ? finishLabel : "Next"}
+          </span>
+          {last ? (
+            <button type="button" className="rst-walk-key rk-cap is-go rst-own" data-plastic="ink" onClick={onFinish}>
+              {finishLabel}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="rst-walk-key rk-cap is-arrow is-go rst-own"
+              data-plastic="ink"
+              aria-label="Next"
+              title={`Next: ${steps[index + 1].label}`}
+              onClick={() => onStep(index + 1)}
+            >
+              <ChevronRight aria-hidden />
+            </button>
+          )}
+        </div>
       </div>
     </div>
   )

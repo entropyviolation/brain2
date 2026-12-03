@@ -883,8 +883,6 @@ body.win95-app .todo-session button.todo-btn,
 .todo-session-run .ses-key.is-primary {
   --cap-edge: #2a3570;
   color: #1a2556;
-  outline: 2px solid var(--ses-navy);
-  outline-offset: 1px;
 }
 
 .todo-session-run .ses-key:active:not(:disabled),
@@ -2236,8 +2234,6 @@ body.win95-app .todo-session .ses-tube.is-typing input.ses-tube-input:not([type=
   --cap-edge: #2a3570;
   min-width: 7.5rem;
   color: #1a2556;
-  outline: 2px solid #22306c;
-  outline-offset: 1px;
 }
 
 .todo-session .todo-session-draft button.ses-key:disabled {

@@ -15,6 +15,10 @@ lists. The widget Open fix (Phase 0) is built. See [`docs/RITUALS_REDESIGN.md`](
 Internal persistence still uses `PeriodReview` / `reviews-store` so existing
 data opens unchanged. User-facing copy is Rituals.
 
+## Sections
+
+- [`readme/start-ritual.md`](readme/start-ritual.md): Start ritual (week–year).
+
 ## Public door
 
 Other rooms may import:
@@ -40,7 +44,7 @@ _Last mapped: 2026-10-27._
 | `StarLordReportDialog.tsx` | Star Lord Report (`data-ui-name="Star Lord Report"`). Preparation, three ledger questions, three inner-alchemy questions, closing. New moon is at home, facing north. Close saves a draft. Save awards section points plus the whole-ritual bonus |
 | `StartRitualDialog.tsx` | Start / planning ritual for week–year (`data-ui-name="Start ritual"`): undone from last period, priorities, must-dos, **mark assigned tasks** required / prioritized, intentions, plan, gratitude. Open tasks in the period and the previous period key are `tasksScheduledInPeriod` / `previousKeyFor` in `lib/ingest/apply-ritual.ts` |
 | `MorningReview.tsx` | _Last mapped: 2026-10-27._ Public door for the day morning ritual (HM2). Re-exports `MorningReview` and `MorningReviewDialog`. Import `@/components/Reviews/MorningReview`. The twelve step bodies, the session draft, and `commitMorning` live in `morning/` |
-| `RitualSteps.tsx` | `RitualStepper` + `useRitualStep`: one question at a time. Lamp strip, `03 / 09` plate, optional step index (remembered per viewer), Back / Next, Alt+←/→. Styles in `ritual-steps.css`. Its own buttons carry `.rst-own` so the house key chrome skips them. _Last mapped: 2026-10-16_ Every rite uses it: Morning, Night / end, Start, Star Lord. The side index opens by default at 720px and wider; a toggle is remembered (`brain2-ritual-nav-open`). Under 640px the index is a strip above the card. Each rite hands in `{ id, label, answered, body }` steps and owns saving: moving to another step writes a draft. Step keys: `brain2-morning-step:{day}`, `brain2-ritual-step:end:{period}:{key}`, `brain2-ritual-step:start:{period}:{key}`, `brain2-ritual-step:star-lord:{kind}:{date}`. The last step's key is **Finish** (same as the primary save). A step's `answered` may be `"partial"`: a half-lit lamp, `(started)` in its label, not counted in the tally (night: Unfinished items, Reflection). `tone` colors the rite (`data-tone` in `ritual-steps.css`): `dawn` cool green for Morning and Start (was amber; yellow paper and orange numbers removed 2026-11-02), `dusk` ink blue for Night and End, `north` silver for Star Lord |
+| `RitualSteps.tsx` | `RitualStepper` + `useRitualStep`: one question at a time. Lamp strip, `03 / 09` plate, optional step index (remembered per viewer), Back / Next as `<` `>` keycaps (2026-12-03), Alt+←/→. Styles in `ritual-steps.css`. Its own buttons carry `.rst-own` so the house key chrome skips them. _Last mapped: 2026-10-16_ Every rite uses it: Morning, Night / end, Start, Star Lord. The side index opens by default at 720px and wider; a toggle is remembered (`brain2-ritual-nav-open`). Under 640px the index is a strip above the card. Each rite hands in `{ id, label, answered, body }` steps and owns saving: moving to another step writes a draft. Step keys: `brain2-morning-step:{day}`, `brain2-ritual-step:end:{period}:{key}`, `brain2-ritual-step:start:{period}:{key}`, `brain2-ritual-step:star-lord:{kind}:{date}`. The last step's key is **Finish** (same as the primary save). A step's `answered` may be `"partial"`: a half-lit lamp, `(started)` in its label, not counted in the tally (night: Unfinished items, Reflection). `tone` colors the rite (`data-tone` in `ritual-steps.css`): `dawn` cool green for Morning and Start (was amber; yellow paper and orange numbers removed 2026-11-02), `dusk` ink blue for Night and End, `north` silver for Star Lord |
 | `CommitmentMarkList.tsx` | Shared required / prioritized task checkboxes (`marks`: `required` \| `prioritized` \| `both`) for morning sections and start-ritual rows |
 | `AffirmationsDialog.tsx` | Spoken-affirmations ritual from the morning dialog |
 | `end/DayReviewTomorrowSection.tsx` | Night / day end: "make a plan for tomorrow" (plan log + schedule/create tomorrow to-dos) |
@@ -157,18 +161,7 @@ section below. Desktop and text `gm` share `replaceMorningReview`.
 
 ## Start ritual (week–year)
 
-_Last mapped: 2026-10-16_ Stepped: Undone from last period · Priorities · Required (text + Required / Prioritized marks) · Intentions · Plan · Gratitude. Moving between steps is **Save progress**. Test: `StartRitualDialog.test.tsx`.
-
-1. **Undone from last period** — pull into this period or note them.
-2. **Priorities** — free text for what matters most.
-3. **Required** — required outcomes, plus `CommitmentMarkList` (`marks="both"`) that marks this period's assigned tasks **Required** or **Prioritized** (`Task.todoMarks`).
-4. **Intentions** — tone / focus.
-5. **Plan** — concrete plan for the period.
-6. **Gratitude**.
-
-_Last mapped: 2026-11-02._ **Plans reach the Plan tab** (`lib/start-plans.ts`). The Plan step's text is appended to that period's own plan log (Week / Month / Season Plan) on **Finish**, as a normal entry whose stamp label is `WEEK START PLAN`, `MONTH START PLAN`, or `SEASON START PLAN` (Morning: `MORNING PLAN`). A new step, **Plan the days / weeks / months / seasons**, writes optional plans into the smaller periods inside (week → days, month → weeks, season → months, year → seasons); each lands in that period's own log labelled by the ritual that wrote it, so a week planned at month start reads `MONTH START PLAN:` in the week's log. Blank text writes nothing. `PeriodStartRitual.planLogged` remembers the last text appended per target so a re-save does not repeat it; drafts live in `childPlans`. Moving between steps never logs, only Finish does. The year has no plan log of its own, so its own plan stays on the ritual (**Planned:** a year plan log). Telegram `ritual start` also appends the plan. Plan tab entries show the label in bold small type after the date (`components/append-log.tsx`).
-
-**Close** saves a draft. **Save progress** / **Save Start ritual**. A start ritual that was already submitted stays submitted if you close it after a tweak. Undone from the last period uses the same date-scoped unfinished list as the night ritual. Telegram: `ritual start week` (etc.). After must-dos, the text walk asks `required: 1, 8` and `priority: 2` (a bare comma list marks required).
+In [`readme/start-ritual.md`](readme/start-ritual.md): the steps, plans reaching the Plan tab, the footer keys, keycaps, undone rows and the ritual font.
 
 ## Night / Review (end) flow (`ReviewDialog`)
 
