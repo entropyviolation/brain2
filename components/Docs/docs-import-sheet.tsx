@@ -17,7 +17,6 @@ import {
   noteToDocHtml,
   openIphoneReader,
   pollIphoneNotes,
-  signInToGoogle,
   startIphoneNotesImport,
   type ImportRow,
 } from "@/lib/docs-import"
@@ -146,10 +145,11 @@ export function DocsImportSheet({ kind, onClose }: DocsImportSheetProps) {
     setBusy(true)
     void (async () => {
       if (kind === "google") {
-        const exported = await exportDrivePage(row.id, row.kind === "sheet" ? "sheet" : "doc")
-        if (stop) return
+        const exported = await exportDrivePage(row.id, row.kind === "sheet" ? "sheet" : "doc", row.title)
+        if (stop || exported.code === "cancelled") return
         if (!exported.ok) {
-          setLogin(exported.code === "login")
+          // `login` here means: offer to open the browser again.
+          setLogin(exported.code !== "needs-desktop")
           setError(exported.error || "Could not fetch that page.")
           setBusy(false)
           return
@@ -283,13 +283,12 @@ export function DocsImportSheet({ kind, onClose }: DocsImportSheetProps) {
                   className="docs-btn docs-cap is-primary"
                   data-no95
                   onClick={() => {
-                    void signInToGoogle().then(() => {
-                      setLogin(false)
-                      setRows((prev) => prev.map((item) => (item.id === row?.id ? { ...item, html: undefined } : item)))
-                    })
+                    setLogin(false)
+                    setError("")
+                    setRows((prev) => prev.map((item) => (item.id === row?.id ? { ...item, html: undefined } : item)))
                   }}
                 >
-                  Sign in to Google
+                  Try again
                 </button>
               ) : null}
             </div>
@@ -330,7 +329,7 @@ export function DocsImportSheet({ kind, onClose }: DocsImportSheetProps) {
                     dangerouslySetInnerHTML={{ __html: preview }}
                   />
                 ) : (
-                  <p className="docs-import-empty">{busy ? "Fetching the page…" : "No preview yet."}</p>
+                  <p className="docs-import-empty">{busy ? (kind === "google" ? "Your browser is downloading the page from Google. It comes in here when it lands in Downloads." : "Fetching the page…") : "No preview yet."}</p>
                 )}
               </div>
             </>

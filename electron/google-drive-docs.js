@@ -2,10 +2,15 @@
  * electron/google-drive-docs.js — List and export this Mac's Google Drive docs
  *
  * Listing reads Drive for desktop's metadata database (title, created, modified,
- * folder, owner). The shortcut files on disk have no page body. Export asks
- * Google for the page through a saved sign-in in this app: a Doc as HTML, a
- * Sheet as Google's zip of one HTML page per tab. Images in a Doc are fetched
- * with the same sign-in and kept in the page, since Google's image links expire.
+ * folder, owner). The `.gdoc` shortcut files on disk are only an id, no page.
+ * Export opens Google's export link in the default browser, which is already
+ * signed in, and reads the file it saves to Downloads: a Doc as HTML, a Sheet
+ * as Google's zip of one HTML page per tab. The file then goes to the Trash.
+ * Images in a Doc are fetched and kept in the page, since Google's links expire.
+ *
+ * Signing in inside this app does not work: Google answers "Couldn't sign you
+ * in. This browser or app may not be secure" to Electron, even dressed as
+ * Firefox. So the app never signs in to Google itself.
  * CommonJS, same as electron/main.js.
  */
 const fs = require("fs")
@@ -17,13 +22,14 @@ const { parseDriveProto, driveFolderPath } = require("../lib/google-drive-proto"
 
 const DOC = "application/vnd.google-apps.document"
 const SHEET = "application/vnd.google-apps.spreadsheet"
-const PARTITION = "persist:brain2-google-drive"
-const CHROME_UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 const ID_RE = /^[a-zA-Z0-9_-]{8,}$/
 const SQLITE_CLI = "/usr/bin/sqlite3"
 const MAX_IMAGES = 80
 const MAX_IMAGE_BYTES = 6 * 1024 * 1024
+const DOWNLOAD_WAIT_MS = 120000
+const DOWNLOAD_POLL_MS = 500
+// Chrome, Safari and Firefox write a partial file under these names first.
+const PARTIAL_RE = /\.(crdownload|download|part)$/i
 
 function metadataDbs() {
   const base = path.join(os.homedir(), "Library", "Application Support", "Google", "DriveFS")
@@ -220,38 +226,6 @@ function sheetTabsFromZip(buf) {
     }))
 }
 
-function driveSession() {
-  const { session } = require("electron")
-  const ses = session.fromPartition(PARTITION)
-  ses.setUserAgent(CHROME_UA)
-  return ses
-}
-
-/**
- * Fetch with this app's Google sign-in. Electron's session fetch has no page
- * behind it, so Chromium leaves out SameSite=Lax cookies (SID, HSID…), and
- * Google answers 401 even after sign-in. The cookies the session would send to
- * each URL are written as the Cookie header instead, and redirects are
- * followed by hand so each hop gets its own host's cookies.
- */
-async function signedInFetch(url, opts = {}) {
-  const ses = driveSession()
-  let at = url
-  for (let hop = 0; hop < 6; hop++) {
-    const cookies = await ses.cookies.get({ url: at })
-    const headers = { "User-Agent": CHROME_UA }
-    if (cookies.length) headers.Cookie = cookies.map((c) => `${c.name}=${c.value}`).join("; ")
-    const res = await ses.fetch(at, { ...opts, headers, credentials: "omit", redirect: "manual" })
-    const next = res.status >= 300 && res.status < 400 ? res.headers.get("location") : ""
-    if (!next) {
-      Object.defineProperty(res, "url", { value: at, configurable: true })
-      return res
-    }
-    at = new URL(next, at).toString()
-  }
-  throw new Error("too many redirects")
-}
-
 function exportUrl(id, kind) {
   // `export?format=html` answers 400 for a Sheet. The zip is the HTML export.
   if (kind === "sheet") return `https://docs.google.com/spreadsheets/d/${encodeURIComponent(id)}/export?format=zip`
@@ -299,75 +273,127 @@ async function inlineImages(html, fetcher) {
   return { html: out, images: found.size, missed }
 }
 
-async function exportGoogleDriveDoc(id, kind, deps = {}) {
+function downloadsDir() {
+  return path.join(os.homedir(), "Downloads")
+}
+
+/** How a browser writes a Google title as a file name: path and odd characters become `_`. */
+function fileStem(title) {
+  return String(title || "")
+    .replace(/[\\/:*?"<>|~]/g, "_")
+    .trim()
+    .slice(0, 60)
+}
+
+/**
+ * The finished export in `dir`: a new `.html` (Doc) or `.zip` (Sheet), written
+ * after `since`, whose size held still for one poll. A name that starts like
+ * the title wins over any other new file of that type. Pure over `entries`.
+ * @param {Array<{ name: string, mtimeMs: number, size: number }>} entries
+ * @param {Map<string, number>} lastSize name → size seen on the last poll
+ */
+function pickDownload(entries, { ext, since, stem, lastSize }) {
+  const fresh = entries.filter(
+    (e) => e.name.toLowerCase().endsWith(ext) && !PARTIAL_RE.test(e.name) && e.mtimeMs >= since && e.size > 0 && lastSize.get(e.name) === e.size,
+  )
+  if (fresh.length === 0) return null
+  const named = stem ? fresh.filter((e) => e.name.toLowerCase().startsWith(stem.toLowerCase())) : []
+  const pool = named.length ? named : fresh
+  return pool.sort((a, b) => b.mtimeMs - a.mtimeMs)[0]
+}
+
+function listEntries(dir) {
+  const out = []
+  for (const name of fs.readdirSync(dir)) {
+    try {
+      const st = fs.statSync(path.join(dir, name))
+      if (st.isFile()) out.push({ name, mtimeMs: Math.max(st.mtimeMs, st.birthtimeMs || 0), size: st.size })
+    } catch {
+      /* gone between list and stat */
+    }
+  }
+  return out
+}
+
+let pendingExport = 0
+
+/** Open the export link in the default browser, then wait for the file in Downloads. */
+async function exportViaBrowser(id, kind, title, deps = {}) {
+  const ticket = ++pendingExport
+  const dir = deps.dir || downloadsDir()
+  const openUrl = deps.openExternal || ((url) => require("electron").shell.openExternal(url, { activate: false }))
+  const ext = kind === "sheet" ? ".zip" : ".html"
+  const since = Date.now() - 2000
+  const lastSize = new Map()
+  await openUrl(exportUrl(id, kind))
+  const until = Date.now() + (deps.waitMs || DOWNLOAD_WAIT_MS)
+  while (Date.now() < until) {
+    if (ticket !== pendingExport) return { cancelled: true }
+    let entries = []
+    try {
+      entries = listEntries(dir)
+    } catch {
+      return { error: "Could not read the Downloads folder. Allow this app to read Downloads, then try again." }
+    }
+    const hit = pickDownload(entries, { ext, since, stem: fileStem(title), lastSize })
+    if (hit) {
+      const file = path.join(dir, hit.name)
+      const data = fs.readFileSync(file)
+      const trash = deps.trash || ((p) => require("electron").shell.trashItem(p))
+      await Promise.resolve(trash(file)).catch(() => {})
+      return { data }
+    }
+    for (const e of entries) lastSize.set(e.name, e.size)
+    await new Promise((r) => setTimeout(r, deps.pollMs || DOWNLOAD_POLL_MS))
+  }
+  return { timeout: true }
+}
+
+async function plainFetch(url) {
+  return require("electron").net.fetch(url, { credentials: "omit" })
+}
+
+async function exportGoogleDriveDoc(id, kind, title, deps = {}) {
   if (!ID_RE.test(String(id || ""))) return { ok: false, code: "bad-id", error: "That Drive file has no id." }
   const which = kind === "sheet" ? "sheet" : "doc"
-  const fetcher = deps.fetch || signedInFetch
+  let got
   try {
-    const res = await fetcher(exportUrl(id, which), { redirect: "follow" })
-    const type = String(res.headers.get("content-type") || "")
-    if (which === "sheet" && /zip/i.test(type) && res.ok) {
-      const tabs = sheetTabsFromZip(Buffer.from(await res.arrayBuffer()))
+    got = await exportViaBrowser(id, which, title, deps)
+  } catch {
+    return { ok: false, code: "export", error: "Could not open your browser to fetch that page." }
+  }
+  if (got.cancelled) return { ok: false, code: "cancelled", error: "" }
+  if (got.error) return { ok: false, code: "export", error: got.error }
+  if (got.timeout) {
+    return {
+      ok: false,
+      code: "timeout",
+      error: "The page did not arrive in Downloads. If your browser asked you to sign in to Google or to allow downloads, do that, then try again.",
+    }
+  }
+  try {
+    if (which === "sheet") {
+      const tabs = sheetTabsFromZip(got.data)
       if (tabs.length === 0) return { ok: false, code: "export", error: "Google sent an empty sheet." }
       return { ok: true, tabs }
     }
-    const html = await res.text()
-    if (looksLikeLogin(res.url, html)) {
-      return { ok: false, code: "login", error: "Sign in to Google once in the window, then come back." }
+    const html = got.data.toString("utf8")
+    if (looksLikeLogin("", html) || html.length < 20) {
+      return { ok: false, code: "export", error: "Your browser saved a sign-in page, not the doc. Sign in to Google in your browser, then try again." }
     }
-    if (res.status === 401) {
-      return { ok: false, code: "login", error: "Google wants you signed in. Sign in once in the window, then come back." }
-    }
-    if (res.status === 404 || res.status === 403) {
-      return { ok: false, code: "login", error: "Google would not open that file for this sign-in. Sign in with the account that owns it." }
-    }
-    if (!res.ok || which === "sheet" || !html || html.length < 20) {
-      return { ok: false, code: "export", error: `Google did not return that page (${res.status}).` }
-    }
-    const withImages = await inlineImages(html, fetcher)
+    const withImages = await inlineImages(html, deps.fetch || plainFetch)
     return { ok: true, html: withImages.html, images: withImages.images, missedImages: withImages.missed }
   } catch {
-    return { ok: false, code: "export", error: "Could not reach Google to fetch that page." }
+    return { ok: false, code: "export", error: "Could not read the page your browser saved." }
   }
-}
-
-let loginWindow = null
-
-function openGoogleDriveLogin() {
-  const { BrowserWindow } = require("electron")
-  if (loginWindow && !loginWindow.isDestroyed()) {
-    loginWindow.focus()
-    return Promise.resolve({ ok: true })
-  }
-  const win = new BrowserWindow({
-    width: 480,
-    height: 720,
-    title: "Sign in to Google",
-    autoHideMenuBar: true,
-    webPreferences: {
-      session: driveSession(),
-      nodeIntegration: false,
-      contextIsolation: true,
-      sandbox: true,
-    },
-  })
-  loginWindow = win
-  win.loadURL(
-    "https://accounts.google.com/ServiceLogin?continue=" + encodeURIComponent("https://drive.google.com/drive/my-drive"),
-  )
-  return new Promise((resolve) => {
-    win.on("closed", () => {
-      if (loginWindow === win) loginWindow = null
-      resolve({ ok: true })
-    })
-  })
 }
 
 module.exports = {
   listGoogleDriveDocs,
   exportGoogleDriveDoc,
-  openGoogleDriveLogin,
   docsFromRows,
+  pickDownload,
+  fileStem,
   readZip,
   sheetTabsFromZip,
   inlineImages,

@@ -65,7 +65,6 @@ const FETCH_APPLE_NOTES_IPC_CHANNEL = "cogs:notes:fetchAppleNotes"
 // Google Drive docs import. MUST match preload `window.desktop.listGoogleDrive`.
 const LIST_GOOGLE_DRIVE_IPC = "cogs:drive:listDocs"
 const EXPORT_GOOGLE_DRIVE_IPC = "cogs:drive:exportDoc"
-const LOGIN_GOOGLE_DRIVE_IPC = "cogs:drive:login"
 
 // ActivityWatch screen time. MUST match `fetchScreenTime` in electron/ipc/channels.js +
 // `window.desktop.fetchScreenTime` in electron/preload.js.
@@ -435,13 +434,9 @@ function registerGoogleDriveIpcHandlers() {
     const { listGoogleDriveDocs } = require("./google-drive-docs")
     return listGoogleDriveDocs()
   })
-  ipcMain.handle(EXPORT_GOOGLE_DRIVE_IPC, (_event, id, kind) => {
+  ipcMain.handle(EXPORT_GOOGLE_DRIVE_IPC, (_event, id, kind, title) => {
     const { exportGoogleDriveDoc } = require("./google-drive-docs")
-    return exportGoogleDriveDoc(id, kind)
-  })
-  ipcMain.handle(LOGIN_GOOGLE_DRIVE_IPC, () => {
-    const { openGoogleDriveLogin } = require("./google-drive-docs")
-    return openGoogleDriveLogin()
+    return exportGoogleDriveDoc(id, kind, typeof title === "string" ? title : "")
   })
 }
 

@@ -740,6 +740,7 @@ export function DocsPanel() {
             {graphOn && graphFace === "pages" ? (
               <DocGraph
                 graph={topicGraph}
+                docs={topicDocs}
                 focusId={selectedId}
                 onOpen={(id) => {
                   void flushBody()

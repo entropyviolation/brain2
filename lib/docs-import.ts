@@ -51,8 +51,7 @@ export interface DriveListResult {
 
 interface DesktopDrive {
   listGoogleDrive?: () => Promise<DriveListResult & { docs?: Array<Omit<ImportRow, "kind"> & { kind: "doc" | "sheet" }> }>
-  exportGoogleDrive?: (id: string, kind: string) => Promise<DriveExport>
-  openGoogleDriveLogin?: () => Promise<{ ok: boolean }>
+  exportGoogleDrive?: (id: string, kind: string, title: string) => Promise<DriveExport>
 }
 
 function desktop(): DesktopDrive | undefined {
@@ -104,16 +103,13 @@ export async function listDriveDocs(): Promise<DriveListResult> {
   }
 }
 
-export async function exportDrivePage(id: string, kind: "doc" | "sheet"): Promise<DriveExport> {
+/** The desktop app opens Google's export in the default browser and reads the download. */
+export async function exportDrivePage(id: string, kind: "doc" | "sheet", title = ""): Promise<DriveExport> {
   const bridge = desktop()
   if (!bridge?.exportGoogleDrive) {
-    return { ok: false, code: "needs-desktop", error: "Open the Brain2 desktop window to bring the formatted page over. The browser cannot sign in to Google for this." }
+    return { ok: false, code: "needs-desktop", error: "Open the Brain2 desktop window to bring the formatted page over. The page comes over through your browser's Google sign-in." }
   }
-  return bridge.exportGoogleDrive(id, kind)
-}
-
-export async function signInToGoogle(): Promise<void> {
-  await desktop()?.openGoogleDriveLogin?.()
+  return bridge.exportGoogleDrive(id, kind, title)
 }
 
 function driveHref(id: string, kind: "doc" | "sheet"): string {
