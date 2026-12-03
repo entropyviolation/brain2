@@ -200,4 +200,4 @@ export interface TraceStage {
   model?: string
 }
 
-export type HabitRoute = "rule" | "log" | "answer" | "span" | "shorthand" | "reasons" | "nudge" | "question"
+export type HabitRoute = "rule" | "log" | "answer" | "span" | "shorthand" | "reasons" | "nudge" | "question" | "purge" | "purge-reply"

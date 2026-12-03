@@ -17,6 +17,7 @@ import { headOf, match } from "./match"
 import { scoreClause } from "./lexicon"
 import { suggestShorthands } from "./shorthand"
 import { parseWordRule, pickHabitForRule, ruleText, looksLikeWordRule } from "./rule"
+import { isPurgeNo, isPurgeYes, pickPurge, purgeQuestion, PURGE_TTL_MS, readPurge, type PendingPurge, type PurgeData } from "./purge"
 import { attachBooks, EMPTY_MEMORY, readSubjects, STARTER_SUBJECTS, type SubjectMemory } from "./subject"
 import { tagText } from "./tags"
 import type { Ask, HabitRoute, BimbyContext, Proposal, Tag, TraceStage } from "./types"
@@ -42,11 +43,18 @@ export interface HabitsBimbyRun {
   pendingSpan?: PendingSpan
   /** For `reasons`: the habit asked about. */
   reasonsFor?: string
+  /** `purge`: the bulk delete asked about, waiting for a yes. */
+  purgeAsked?: PendingPurge
+  /** `purge-reply` with a yes: the habits to delete now. The store deletes them; run never writes. */
+  purgeConfirmed?: PendingPurge
+  /** A purge question was open and this message did not say yes, so it is dropped. */
+  purgeDropped?: boolean
 }
 
 export const QUESTION_REPLY =
   "I read what you did and didn't do today, and propose the cells for you to approve. Try “drank water, read 10 pages, stretched”, " +
-  "“I didn't go outside because it was dark”, “what's left today?”, “show my reasons for go outside”, or “give my habits shorthand names”."
+  "“I didn't go outside because it was dark”, “what's left today?”, “show my reasons for go outside”, or “give my habits shorthand names”. " +
+  "To start fresh: “delete all existing habits”, “delete all built-in habits” or “delete all habits I have never completed”. I ask “are you sure?” first, and only a yes deletes."
 
 function safeRe(pattern: string): RegExp | null {
   try {
@@ -108,6 +116,15 @@ export interface RunInput {
   pendingSpan?: PendingSpan | null
   /** What the reading lens has learned: title aliases and "not a book" words (`subject.ts`). */
   memory?: SubjectMemory
+  /** Every habit and every bucket of cells, for "delete all … habits" (`purge.ts`). Absent: a bulk delete is refused. */
+  purge?: PurgeData
+  /** A bulk delete asked about, waiting for a yes. */
+  pendingPurge?: PendingPurge | null
+}
+
+/** The open bulk delete, unless it is older than `PURGE_TTL_MS`. */
+export function livePurge(p: PendingPurge | null | undefined, now: Date): PendingPurge | null {
+  return p && now.getTime() - new Date(p.at).getTime() <= PURGE_TTL_MS ? p : null
 }
 
 export async function runHabitsBimby(input: RunInput): Promise<HabitsBimbyRun> {
@@ -115,9 +132,32 @@ export async function runHabitsBimby(input: RunInput): Promise<HabitsBimbyRun> {
   const trace: TraceStage[] = []
   const today = dateKey(ctx.now)
   const t0 = Date.now()
+
+  // A bulk delete waits on "are you sure?". Only a plain yes deletes; any other message drops it.
+  const open = livePurge(input.pendingPurge, ctx.now)
+  if (open && (isPurgeYes(plainText(text)) || isPurgeNo(plainText(text)))) {
+    const yes = isPurgeYes(plainText(text))
+    trace.push({ stage: "route", ms: Date.now() - t0, note: yes ? "purge-reply: yes" : "purge-reply: no", output: "purge-reply" })
+    const base = { route: "purge-reply" as const, proposals: [], asks: [], notes: [], tags: [], marked: text, trace }
+    return yes ? { ...base, reply: "", purgeConfirmed: open } : { ...base, reply: "Kept them. Nothing was deleted.", purgeDropped: true }
+  }
+  const dropped = !!input.pendingPurge
+
+  const purgeAsk = readPurge(text)
+  if (purgeAsk) {
+    trace.push({ stage: "route", ms: Date.now() - t0, note: "purge", output: "purge" })
+    const base = { route: "purge" as const, proposals: [], asks: [], notes: [], tags: [], marked: text, trace, ...(dropped ? { purgeDropped: true } : {}) }
+    if (!input.purge) return { ...base, reply: "I can't reach the habit list from here, so nothing was deleted." }
+    const hit = pickPurge(purgeAsk, input.purge)
+    trace.push({ stage: "compute", ms: 0, note: `${hit.length} habits to delete`, output: hit.map((t) => ({ id: t.id, name: t.name })) })
+    if (!hit.length) return { ...base, reply: `No habit fits that, so nothing would be deleted. (${purgeAsk.builtIn ? "No built-in habit is left" : "Every habit has been completed at least once"}${purgeAsk.builtIn && purgeAsk.neverDone ? " among the ones never completed" : ""}.)` }
+    const pending: PendingPurge = { ...purgeAsk, ids: hit.map((t) => t.id), at: ctx.now.toISOString() }
+    return { ...base, reply: purgeQuestion(purgeAsk, hit.map((t) => t.name)), purgeAsked: pending }
+  }
+
   const route = routeOf(text, flow, input.pending ?? null, ctx, input.pendingSpan)
   trace.push({ stage: "route", ms: Date.now() - t0, note: route, output: route })
-  const base = { route, proposals: [] as Proposal[], asks: [] as Ask[], notes: [] as string[], tags: [] as Tag[], marked: text, trace }
+  const base = { route, proposals: [] as Proposal[], asks: [] as Ask[], notes: [] as string[], tags: [] as Tag[], marked: text, trace, ...(dropped ? { purgeDropped: true } : {}) }
 
   if (route === "question") return { ...base, reply: QUESTION_REPLY }
 

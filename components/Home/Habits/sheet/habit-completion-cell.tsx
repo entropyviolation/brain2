@@ -163,7 +163,8 @@ export function HabitCompletionCell({
   const listDetail = listGoalOpensDetail(task) && !exemptionWand && !missedOpWand
   // A habit with a module feed or a stored detail view opens its breakdown on a double-click, whatever its source.
   const feedDetail = habitHasDetailView(task) && !exemptionWand && !missedOpWand
-  const showDetail = sourceDetail || listDetail || feedDetail
+  const changeNote = [...(completion?.changes ?? [])].reverse().find((change) => change.note?.trim())?.note
+  const showDetail = sourceDetail || listDetail || feedDetail || !!changeNote
   const openSourceDetail = (event: { preventDefault: () => void; stopPropagation: () => void }) => {
     event.preventDefault()
     event.stopPropagation()
@@ -335,22 +336,29 @@ export function HabitCompletionCell({
         variant === "daily"
           ? !!(completion?.trackedCompleted || completion?.sleepCompleted || completion?.listCompleted)
           : !!completion?.trackedCompleted
-      const title =
+      const title = [
         variant === "daily"
           ? autoCheckHint(completion) ?? (completion?.trackedCompleted ? trackedCellHint(task, completion, variant) : undefined)
           : completion?.trackedCompleted
             ? trackedCellHint(task, completion, variant)
-            : undefined
+            : undefined,
+        changeNote,
+      ]
+        .filter(Boolean)
+        .join(" — ")
       return (
-        <div className="habit-lamp-cell" title={title}>
-          <HabitLedLamp
-            checked={completion?.completed || false}
-            saved={completion}
-            onCheckedChange={onBooleanChange}
-            label={`${task.name} ${periodLabel}`}
-            tracked={tracked}
-          />
-        </div>
+        <>
+          <div className="habit-lamp-cell" title={title || undefined} onDoubleClick={showDetail ? openSourceDetail : undefined}>
+            <HabitLedLamp
+              checked={completion?.completed || false}
+              saved={completion}
+              onCheckedChange={onBooleanChange}
+              label={`${task.name} ${periodLabel}`}
+              tracked={tracked}
+            />
+          </div>
+          {detailDialog}
+        </>
       )
     }
 

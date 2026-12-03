@@ -1,7 +1,8 @@
 /**
  * components/Home/Habits/habit-source-detail.tsx — One square, read only
  *
- * Opens from a double-click on a cell whose pipeline has no By hand source.
+ * Opens from a double-click on a cell whose pipeline has no By hand source,
+ * and from a double-click on any cell whose change log has a note.
  * Shows the habit, that period, each source that was asked, the numbers it
  * pulled, and the result. A previous-period compare also shows each pair,
  * which side won, and how many were higher.

@@ -939,6 +939,10 @@ interface HabitsState {
   addTask: (task: WeeklyTask) => void
   updateTask: (task: WeeklyTask) => void
   deleteTask: (taskId: string) => void
+  /** Delete many habits and every cell they hold, in one write (the Habits BIMBY's confirmed "delete all …"). */
+  deleteTasks: (taskIds: string[]) => void
+  /** `contentRev` of the last `deleteTasks`. A copy older than it never heals the deleted rows back. */
+  purgedRev?: number
   setTasks: (tasks: WeeklyTask[]) => void
   setCategories: (categories: Category[]) => void
   /**
@@ -1677,6 +1681,35 @@ export const useHabitsStore = create<HabitsState>()(
           syncGradeBonusesFromState(live, date)
         }
       },
+      deleteTasks: (taskIds) =>
+        set((state) => {
+          const gone = new Set(taskIds)
+          if (!state.tasks.some((t) => gone.has(t.id))) return state
+          let weeklyData = state.weeklyData
+          let weeklyHabitData = state.weeklyHabitData
+          let monthlyHabitData = state.monthlyHabitData
+          let quarterlyHabitData = state.quarterlyHabitData
+          let habitExemptions = state.habitExemptions ?? emptyExemptionBooks()
+          for (const id of gone) {
+            weeklyData = stripCompletionFromData(weeklyData, id)
+            weeklyHabitData = stripCompletionFromData(weeklyHabitData, id)
+            monthlyHabitData = stripCompletionFromData(monthlyHabitData, id)
+            quarterlyHabitData = stripCompletionFromData(quarterlyHabitData, id)
+            habitExemptions = stripTaskExemptions(habitExemptions, id)
+          }
+          const contentRev = nextContentRev(state.contentRev)
+          return {
+            contentRev,
+            // A deliberate wipe: the rehydrate merge must not "heal" these rows back from an older copy.
+            purgedRev: contentRev,
+            tasks: state.tasks.filter((t) => !gone.has(t.id)),
+            weeklyData,
+            weeklyHabitData,
+            monthlyHabitData,
+            quarterlyHabitData,
+            habitExemptions,
+          }
+        }),
       deleteTask: (taskId) =>
         set((state) => ({
           contentRev: nextContentRev(state.contentRev),
@@ -2031,8 +2064,11 @@ export const useHabitsStore = create<HabitsState>()(
         const persistedContentRev = typeof p.contentRev === "number" ? p.contentRev : 0
         const keepLiveContent = liveContentRev > persistedContentRev
         const diskTasks = Array.isArray(p.tasks) ? (p.tasks as WeeklyTask[]) : null
+        // Habits deleted on purpose after the disk copy was written: an empty or short list is not a hollow seed.
+        const purgedSinceDisk = typeof current.purgedRev === "number" && current.purgedRev > persistedContentRev
         const healSeedTasks =
           keepLiveContent &&
+          !purgedSinceDisk &&
           diskTasks != null &&
           ((looksLikeSeedHabits(current.tasks) && !looksLikeSeedHabits(diskTasks)) ||
             rowsMissingMass(diskTasks, current.tasks))

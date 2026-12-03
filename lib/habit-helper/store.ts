@@ -5,7 +5,8 @@
  * proposals (each `accepted` or `dismissed`, or still open) and its asks (a clause two habits fit; the
  * person picks one, then code computes the proposal). Opening the chat once a day lists today's unmet
  * habits with a nudge each and asks the first why-question; each answer asks the next, at most
- * `flow.ask.maxQuestions` a day. Nothing reaches the habits until Accept.
+ * `flow.ask.maxQuestions` a day. Nothing reaches the habits until Accept. A bulk delete ("delete all existing
+ * habits") is asked "are you sure?" and waits in `pendingPurge`; only a typed yes deletes.
  */
 "use client"
 
@@ -15,7 +16,8 @@ import { chatCrew } from "@/lib/bim-flow/chat-models"
 import { ollamaCall } from "@/lib/bim-flow/ollama"
 import { dateKey } from "@/lib/tracking-helper/clock"
 import type { AcceptGrade } from "@/lib/accept-grade"
-import { applyProposals, buildContext } from "./accept"
+import { applyProposals, applyPurge, buildContext, purgeData } from "./accept"
+import type { PendingPurge } from "./purge"
 import { computeItem, editProposal, reviseProposal, type ProposalPatch } from "./compute"
 import { loadFlow } from "./flow"
 import { nudges, whyQueue } from "./history"
@@ -64,6 +66,8 @@ interface BimbyState {
   pending: PendingWhy | null
   /** A session found in the BIM log with one end known, waiting for the other. */
   pendingSpan: PendingSpan | null
+  /** "Delete all … habits" asked "are you sure?" and waits for a yes (`purge.ts`). */
+  pendingPurge: PendingPurge | null
   /** Why-questions asked, with the day they were asked on. */
   asked: { habitId: string; day: string; on: string }[]
   /** The day the opening nudges were last shown. */
@@ -131,6 +135,7 @@ export const useHabitsBimby = create<BimbyState>()(
       busy: false,
       pending: null,
       pendingSpan: null,
+      pendingPurge: null,
       asked: [],
       greetedOn: null,
 
@@ -165,7 +170,17 @@ export const useHabitsBimby = create<BimbyState>()(
           const ctx = buildContext()
           // Words handed over from BIM chat are a message of their own, never the answer to a question open here.
           const fromBim = !!opts?.fromBim
-          const run = await runHabitsBimby({ text, flow, ctx, call: crew ? ollamaCall(crew.main) : null, ladder, pending: fromBim ? null : get().pending, pendingSpan: fromBim ? null : get().pendingSpan, logs: bimLogs(), memory: loadSubjectMemory() })
+          // A bulk delete's yes may come from BIM chat too (`lib/ingest/bimby-handoff.ts`), so it is offered either way.
+          const run = await runHabitsBimby({ text, flow, ctx, call: crew ? ollamaCall(crew.main) : null, ladder, pending: fromBim ? null : get().pending, pendingSpan: fromBim ? null : get().pendingSpan, logs: bimLogs(), memory: loadSubjectMemory(), purge: purgeData(), pendingPurge: get().pendingPurge })
+          // Only a typed yes to "are you sure?" deletes, and only the habits named in the question.
+          if (run.purgeConfirmed) {
+            const names = applyPurge(run.purgeConfirmed.ids)
+            run.reply = names.length
+              ? `Deleted ${names.length} ${names.length === 1 ? "habit" : "habits"} and every cell ${names.length === 1 ? "it held" : "they held"}. ${run.purgeConfirmed.builtIn || run.purgeConfirmed.neverDone ? "The rest are as they were." : "The habit list is empty: add new ones from the Habits page, or tell me what to track."}`
+              : "Those habits were already gone. Nothing was deleted."
+          } else if (run.purgeDropped && run.route !== "purge-reply") {
+            run.reply = `(The delete was dropped. Nothing was deleted.)\n${run.reply}`
+          }
           const line: BimbyLine = {
             id: newId(),
             who: "bimby",
@@ -189,6 +204,7 @@ export const useHabitsBimby = create<BimbyState>()(
           set((s) => ({
             busy: false,
             pendingSpan: run.pendingSpan ?? (fromBim ? s.pendingSpan : null),
+            pendingPurge: run.purgeAsked ? { ...run.purgeAsked, ...(fromBim ? { fromBim: true } : {}) } : null,
             lines: [...s.lines, line, ...(why ? [why.line] : [])].slice(-MAX_LINES),
             ...(answered ? { pending: why?.pending ?? null } : {}),
             ...(why ? { asked: why.asked } : {}),
@@ -238,12 +254,12 @@ export const useHabitsBimby = create<BimbyState>()(
         }))
       },
 
-      clear: () => set({ lines: [], pending: null, pendingSpan: null, greetedOn: null }),
+      clear: () => set({ lines: [], pending: null, pendingSpan: null, pendingPurge: null, greetedOn: null }),
     }),
     {
       name: "habithelper-chat-v1",
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ lines: s.lines.map(({ trace: _t, ...l }) => l), pending: s.pending, pendingSpan: s.pendingSpan, asked: s.asked, greetedOn: s.greetedOn }),
+      partialize: (s) => ({ lines: s.lines.map(({ trace: _t, ...l }) => l), pending: s.pending, pendingSpan: s.pendingSpan, pendingPurge: s.pendingPurge, asked: s.asked, greetedOn: s.greetedOn }),
     },
   ),
 )

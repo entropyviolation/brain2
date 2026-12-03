@@ -1,8 +1,9 @@
 /**
  * components/Home/Habits/helper/proposal-table.tsx — One BIMBY line's proposals, as cards to approve
  *
- * Each card, top to bottom: the habit and the day, old → new, why, the Book it logs on, and the words it came
- * from, then the keys. Stacked, not a table, so nothing squeezes to one letter wide in BIM chat. After Accept a
+ * Each card: the habit and the day, old → new, why, the Book it logs on, and the words it came from, with the
+ * keys in a column on the right when the card is wide and under it when narrow (a container query, so BIM chat
+ * stacks). Stacked, not a table, so nothing squeezes to one letter wide in BIM chat. After Accept a
  * card opens what it wrote: **Open day** (the habit day detail with its change log) and **Open book** (the Book's
  * item detail). The new value, a miss reason and a
  * shorthand name are editable before Accept. A clause two habits fit shows one key per habit; picking one
@@ -129,17 +130,20 @@ export function ProposalTable({ line, onReasons }: { line: BimbyLine; onReasons:
   const [dayOpen, setDayOpen] = useState<{ habitId: string; day: string } | null>(null)
   const [bookOpen, setBookOpen] = useState<string | null>(null)
   const BookPopup = useItemDetailPopup(bookOpen)
-  const habits = useMemo(() => buildContext().habits.map((h) => ({ id: h.id, name: displayName(h), kind: h.kind, unit: h.unit })), [line.proposals, line.asks])
   const proposals = line.proposals ?? []
   const asks = openAsks(line)
-  if (!proposals.length && !asks.length) return null
   const open = openProposals(line)
+  // The habit list feeds the pickers on open rows and asks only. A decided line skips it, so a long
+  // transcript does not rebuild the context once per old line.
+  const live = asks.length > 0 || open.length > 0
+  const habits = useMemo(() => (live ? buildContext().habits.map((h) => ({ id: h.id, name: displayName(h), kind: h.kind, unit: h.unit })) : []), [live, line.proposals, line.asks])
+  if (!proposals.length && !asks.length) return null
 
   return (
     <div className="hh-board">
       {asks.map((a) => (
         <div key={a.id} className="hh-ask">
-          <span>“{a.words}” is which habit?</span>
+          <span className="hh-ask-q">“{a.words}” is which habit?</span>
           {a.options.map((o) => (
             <button key={o.id} type="button" className="hh-cap" data-no95="" onClick={() => choose(line.id, a.id, o.id)}>{o.name}</button>
           ))}
@@ -158,53 +162,51 @@ export function ProposalTable({ line, onReasons }: { line: BimbyLine; onReasons:
             const bookId = accepted && p.book ? bookIdOf(line, p) : undefined
             return (
               <li key={p.id} className="hh-row" data-state={state ?? "open"} data-kind={p.kind}>
-                <div className="hh-row-head">
-                  <div className="hh-field hh-field-habit">
-                    <span className="hh-label">Habit</span>
-                    {state || p.kind === "shorthand" ? (
-                      <b className="hh-habit-name">{p.habit}</b>
-                    ) : (
-                      <select className="hh-inline-input hh-select" aria-label="Habit" value={p.habitId} onChange={(e) => revise(line.id, p.id, { habitId: e.target.value })}>
-                        {habits.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
-                      </select>
-                    )}
+                <div className="hh-row-body">
+                  <div className="hh-row-head">
+                    <div className="hh-field hh-field-habit">
+                      <span className="hh-label">Habit</span>
+                      {state || p.kind === "shorthand" ? (
+                        <b className="hh-habit-name">{p.habit}</b>
+                      ) : (
+                        <select className="hh-inline-input hh-select" aria-label="Habit" value={p.habitId} onChange={(e) => revise(line.id, p.id, { habitId: e.target.value })}>
+                          {habits.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+                        </select>
+                      )}
+                    </div>
+                    <div className="hh-field hh-field-day">
+                      <span className="hh-label">Day</span>
+                      {state || !p.day ? (
+                        <span className="hh-day">{p.day ? dayLabel(p.day) : "—"}</span>
+                      ) : (
+                        <input type="date" className="hh-inline-input hh-date" aria-label="Day" value={p.day} onChange={(e) => e.target.value && revise(line.id, p.id, { day: e.target.value })} />
+                      )}
+                    </div>
+                    {state ? <span className="hh-state">{state}{line.grades?.[p.id] === "ok" ? " · neutral" : ""}</span> : null}
                   </div>
-                  <div className="hh-field hh-field-day">
-                    <span className="hh-label">Day</span>
-                    {state || !p.day ? (
-                      <span className="hh-day">{p.day ? dayLabel(p.day) : "—"}</span>
-                    ) : (
-                      <input type="date" className="hh-inline-input hh-date" aria-label="Day" value={p.day} onChange={(e) => e.target.value && revise(line.id, p.id, { day: e.target.value })} />
-                    )}
+
+                  <div className="hh-change">
+                    <span className="hh-change-line">
+                      <span className="hh-from">{p.from}</span>
+                      <span className="hh-arrow" aria-hidden>→</span>
+                      <Value p={p} state={state} habits={habits} lineId={line.id} />
+                    </span>
+                    {p.needs && !state ? <small className="hh-needs">{p.needs}</small> : null}
+                    {p.why ? <small className="hh-why">{p.why}</small> : null}
                   </div>
-                  {state ? <span className="hh-state">{state}{line.grades?.[p.id] === "ok" ? " · neutral" : ""}</span> : null}
+
+                  {p.book ? (
+                    <div className="hh-book">
+                      <span className="hh-label">Book</span>
+                      <span className="hh-book-line">{bookLine(p.book)}</span>
+                      {!state ? (
+                        <button type="button" className="hh-link" data-no95="" title="These words are not a book: log no pages on a Book, and never read them as a title again" onClick={() => notABook(line.id, p.id)}>Not a book</button>
+                      ) : null}
+                    </div>
+                  ) : null}
+
+                  <blockquote className="hh-words" title="From your words">“{p.words}”</blockquote>
                 </div>
-
-                <div className="hh-change">
-                  <span className="hh-label">Change</span>
-                  <span className="hh-change-line">
-                    <span className="hh-from">{p.from}</span>
-                    <span className="hh-arrow" aria-hidden>→</span>
-                    <Value p={p} state={state} habits={habits} lineId={line.id} />
-                  </span>
-                  {p.needs && !state ? <small className="hh-needs">{p.needs}</small> : null}
-                  {p.why ? <small className="hh-why">{p.why}</small> : null}
-                </div>
-
-                {p.book ? (
-                  <div className="hh-book">
-                    <span className="hh-label">Book</span>
-                    <span className="hh-book-line">{bookLine(p.book)}</span>
-                    {!state ? (
-                      <button type="button" className="hh-link" data-no95="" title="These words are not a book: log no pages on a Book, and never read them as a title again" onClick={() => notABook(line.id, p.id)}>Not a book</button>
-                    ) : null}
-                  </div>
-                ) : null}
-
-                <blockquote className="hh-words">
-                  <span className="hh-label">From your words</span>
-                  “{p.words}”
-                </blockquote>
 
                 <div className="hh-act">
                   {state ? (
@@ -219,9 +221,9 @@ export function ProposalTable({ line, onReasons }: { line: BimbyLine; onReasons:
                     </>
                   ) : (
                     <>
-                      <button type="button" className="hh-cap hh-go" data-no95="" onClick={() => setSaid(accept(line.id, [p.id]))}>Accept</button>
-                      <button type="button" className="hh-cap" data-no95="" title={NEUTRAL_HINT} onClick={() => setSaid(accept(line.id, [p.id], "ok"))}>{NEUTRAL_LABEL}</button>
-                      <button type="button" className="hh-cap" data-no95="" aria-label={`Dismiss ${p.habit}`} onClick={() => dismiss(line.id, p.id)}>×</button>
+                      <button type="button" className="hh-cap is-primary" data-no95="" onClick={() => setSaid(accept(line.id, [p.id]))}>Accept</button>
+                      <button type="button" className="hh-cap is-mod" data-no95="" title={NEUTRAL_HINT} onClick={() => setSaid(accept(line.id, [p.id], "ok"))}>{NEUTRAL_LABEL}</button>
+                      <button type="button" className="hh-cap is-mod hh-x" data-no95="" aria-label={`Dismiss ${p.habit}`} title="Dismiss: write nothing" onClick={() => dismiss(line.id, p.id)}>×</button>
                     </>
                   )}
                 </div>
@@ -232,8 +234,8 @@ export function ProposalTable({ line, onReasons }: { line: BimbyLine; onReasons:
       ) : null}
       {open.length > 1 ? (
         <div className="hh-foot">
-          <button type="button" className="hh-cap hh-go" data-no95="" onClick={() => setSaid(accept(line.id))}>Accept all {open.length}</button>
-          <button type="button" className="hh-cap" data-no95="" title={NEUTRAL_HINT} onClick={() => setSaid(accept(line.id, undefined, "ok"))}>{NEUTRAL_LABEL} all</button>
+          <button type="button" className="hh-cap is-primary" data-no95="" onClick={() => setSaid(accept(line.id))}>Accept all {open.length}</button>
+          <button type="button" className="hh-cap is-mod" data-no95="" title={NEUTRAL_HINT} onClick={() => setSaid(accept(line.id, undefined, "ok"))}>{NEUTRAL_LABEL} all</button>
         </div>
       ) : null}
       {said ? <p className="hh-said" role="status">{said}</p> : null}

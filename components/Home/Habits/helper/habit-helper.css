@@ -1,171 +1,368 @@
 /*
- * components/Home/Habits/helper/habit-helper.css — The Habits BIMBY dialog and its proposal table
+ * components/Home/Habits/helper/habit-helper.css — The Habits BIMBY dialog and its proposal cards
  *
- * Same family as the Tracking Helper: cool paper with a faint graph rule, silver keycaps, teal ink for
- * "go", violet for a miss (never yellow). A decided row greys; a why-question line gets a rule on its left.
+ * A small BIM console (2026-12-01): a silver mill frame with an engraved nameplate and a power lamp, the
+ * transcript and the compose well on one CRT glass in BIM's phosphor ink, and the house keycap for every
+ * word key (docs/DESIGN_STYLE.md → Keycaps): silver, grey modifier, navy primary. The proposal cards wear
+ * the same dark glass here and in BIM chat (`components/Bim/habit-card.tsx`, `.bim-habit-card`), so a row
+ * looks the same wherever it is accepted. Teal for go, violet for a miss or a why-question (never yellow).
+ * A decided row dims; a dismissed one is struck through.
  */
 
 .hab-head .hh-key { margin-left: 6px; }
 
-.hh-cap {
-  appearance: none;
-  border: 1px solid hsl(var(--border));
-  border-bottom-color: hsl(215 14% 62%);
-  background: linear-gradient(180deg, hsl(210 20% 98%), hsl(214 14% 86%));
-  color: hsl(222 30% 18%);
-  font: 600 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  text-decoration: none;
-  display: inline-block;
-  padding: 6px 10px;
-  border-radius: 3px;
-  cursor: pointer;
-  box-shadow: 0 1px 0 hsl(0 0% 100% / 0.8) inset, 0 1px 1px hsl(215 20% 30% / 0.25);
+/* ---- Inks. BIM chat sets these on `.bim-ink`; the dialog carries its own still copy. ---- */
+.hh-dialog,
+.bim-habit-card {
+  --hh-ink: var(--bim-ink, #5cf2d6);
+  --hh-ink-2: var(--bim-ink-2, #8fd3ff);
+  --hh-lcd: var(--bim-lcd, #cdeeff);
+  --hh-violet: var(--bim-violet, #b39cff);
+  --hh-glass: var(--bim-glass, #020708);
+  --hh-glass-2: var(--bim-glass-2, #061214);
+  --hh-mono: var(--bim-mono, var(--font-dotgothic), "DotGothic16", "w95fa", ui-monospace, monospace);
+  --hh-dim: #8ea7ad;
+  --hh-line: color-mix(in srgb, var(--hh-ink) 28%, transparent);
+  --hh-glow: 0 0 1px rgba(205, 238, 255, 0.85), 0 0 7px rgba(205, 238, 255, 0.28);
+  --hh-ink-glow: 0 0 1px color-mix(in srgb, var(--hh-ink) 90%, transparent), 0 0 7px color-mix(in srgb, var(--hh-ink) 40%, transparent);
 }
-.hh-cap:hover:not(:disabled) { background: linear-gradient(180deg, hsl(210 30% 100%), hsl(214 18% 90%)); }
-.hh-cap:active:not(:disabled) { transform: translateY(1px); box-shadow: none; }
-.hh-cap:disabled { opacity: 0.45; cursor: default; }
-.hh-go { color: hsl(178 70% 20%); border-color: hsl(178 40% 55%); }
 
+/* ---- Word keys: the house keycap (`.todo-cap`), painted here because the dialog and BIM chat sit
+   outside `.todo95`. Every key carries `data-no95`, so the win95 mill rule leaves it alone. ---- */
+.hh-cap {
+  --cap-top: #f1f3f5;
+  --cap-top2: #dfe2e6;
+  --cap-skirt: #b3b8be;
+  --cap-edge: #6e7378;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 3px 10px 6px;
+  font-family: var(--font-pixel, var(--w95-font, inherit));
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  text-decoration: none;
+  white-space: nowrap;
+  color: #1f2226;
+  background: linear-gradient(180deg, var(--cap-top), var(--cap-top2));
+  border: 1px solid var(--cap-edge);
+  border-radius: 4px;
+  box-shadow:
+    inset 2px 0 0 var(--cap-skirt),
+    inset -2px 0 0 var(--cap-skirt),
+    inset 0 -4px 0 var(--cap-skirt),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 1px 0 rgba(0, 0, 0, 0.35);
+  outline: 0;
+  cursor: pointer;
+  transition: transform 60ms ease, box-shadow 60ms ease;
+}
+.hh-cap:hover:not(:disabled) { --cap-top: #f7f8f9; --cap-top2: #e8eaed; }
+.hh-cap:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    inset 2px 0 0 var(--cap-skirt),
+    inset -2px 0 0 var(--cap-skirt),
+    inset 0 -2px 0 var(--cap-skirt),
+    inset 0 2px 3px rgba(0, 0, 0, 0.25);
+}
+.hh-cap:focus-visible { outline: 2px solid #9ad7ff; outline-offset: 1px; }
+.hh-cap.is-mod { --cap-top: #c9ccd0; --cap-top2: #b9bdc1; --cap-skirt: #969a9f; --cap-edge: #55595d; color: #25282b; }
+.hh-cap.is-mod:hover:not(:disabled) { --cap-top: #d3d6d9; --cap-top2: #c3c7cb; }
+.hh-cap.is-primary { --cap-edge: #2a3570; color: #1a2556; letter-spacing: 0.02em; outline: 2px solid #22306c; outline-offset: 1px; }
+.hh-cap.is-primary::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 1px;
+  background: #22306c;
+  box-shadow: 0 0 0 1px #0f1638, 0 0 4px rgba(154, 215, 255, 0.55);
+}
+.hh-cap:disabled { --cap-top: #c4c8cc; --cap-top2: #b9bdc1; color: #7d8185; cursor: default; }
+.hh-cap:disabled::before { background: #7d8185; box-shadow: none; }
+.hh-cap.hh-x { min-width: 30px; padding-inline: 8px; font-size: 14px; }
+
+.hh-link {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: 12px;
+  color: var(--hh-ink-2);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.hh-link:hover:not(:disabled) { color: var(--hh-ink); }
+.hh-link:disabled { opacity: 0.45; cursor: default; }
+
+/* ---- The frame: brushed silver mill, nameplate, lamp, doors ---- */
 .hh-dialog.hh-dialog {
-  width: min(860px, 96vw) !important;
+  width: min(880px, 96vw) !important;
   max-width: 96vw !important;
-  height: min(84vh, 880px) !important;
-  max-height: 84vh !important;
+  height: min(86vh, 900px) !important;
+  max-height: 86vh !important;
   padding: 0 !important;
   display: grid !important;
-  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 0;
   overflow: hidden;
+  border: 1px solid #5c6064;
+  border-radius: 4px;
   background:
-    linear-gradient(hsl(210 30% 50% / 0.06) 1px, transparent 1px) 0 0 / 100% 24px,
-    linear-gradient(90deg, hsl(210 30% 50% / 0.06) 1px, transparent 1px) 0 0 / 24px 100%,
-    hsl(var(--background));
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #e4e7ea, #cfd3d7);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 18px 48px rgba(10, 16, 20, 0.35);
 }
-.hh-head { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 2px 10px; padding: 14px 52px 10px 18px; border-bottom: 1px solid hsl(var(--border)); }
-.hh-sub { grid-column: 2; font-size: 12px; }
-.hh-doors { grid-column: 3; grid-row: 1; display: flex; gap: 6px; }
-.hh-lamp { width: 9px; height: 9px; border-radius: 50%; background: hsl(178 55% 45%); box-shadow: 0 0 8px hsl(178 80% 55% / 0.7); grid-row: 1 / span 2; }
+.hh-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 3px 10px;
+  padding: 12px 56px 10px 16px;
+}
+.hh-lamp {
+  grid-row: 1;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f4fff8, #7dffc4 45%, #0b4a32);
+  box-shadow: 0 0 0 1px #3c4044, 0 0 8px rgba(125, 255, 196, 0.7);
+}
 .hh-lamp[data-busy="1"] { animation: hh-pulse 0.9s ease-in-out infinite; }
 @keyframes hh-pulse { 50% { opacity: 0.3; } }
+.hh-dialog .hh-plate {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #2a2c2e;
+}
+.hh-sub { grid-column: 1 / 3; grid-row: 2; margin: 0; font-size: 12px; line-height: 1.35; color: #4b5156; }
+.hh-doors { grid-column: 3; grid-row: 1 / span 2; display: flex; gap: 6px; align-items: center; }
 
-.hh-log { overflow-y: auto; padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
-.hh-empty { display: flex; flex-wrap: wrap; gap: 8px; order: 99; }
-.hh-chip { text-align: left; border: 1px dashed hsl(var(--border)); background: hsl(var(--card) / 0.7); padding: 7px 10px; border-radius: 4px; font-size: 12px; cursor: pointer; }
-.hh-chip:hover { border-color: hsl(178 40% 55%); }
+/* ---- The glass: one CRT for the transcript and the reasons ---- */
+.hh-glass {
+  margin: 0 12px;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  border: 1px solid #3a3f43;
+  border-radius: 3px;
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.55), transparent 14px),
+    linear-gradient(160deg, rgba(143, 211, 255, 0.05), transparent 40%),
+    linear-gradient(180deg, var(--hh-glass-2), var(--hh-glass));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04), 0 1px 0 rgba(255, 255, 255, 0.7);
+  color: var(--hh-lcd);
+  font-family: var(--hh-mono);
+  overflow: hidden;
+}
+.hh-log {
+  overflow-y: auto;
+  padding: 16px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  scrollbar-color: var(--hh-line) transparent;
+}
 
-.hh-line { display: flex; flex-direction: column; gap: 8px; }
+.hh-empty { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding-top: 4px; }
+.hh-empty .hh-who { flex-basis: 100%; margin: 0; }
+.hh-chip {
+  appearance: none;
+  text-align: left;
+  font: 13px/1.35 var(--hh-mono);
+  color: var(--hh-lcd);
+  background: transparent;
+  border: 1px dashed var(--hh-line);
+  border-radius: 3px;
+  padding: 7px 10px;
+  cursor: pointer;
+}
+.hh-chip:hover { border-style: solid; border-color: var(--hh-ink); color: #fff; text-shadow: var(--hh-glow); }
+
+/* A line: the legend, then the words. BIMBY's on the glass, yours set right in blue. */
+.hh-line { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .hh-line[data-who="you"] { align-items: flex-end; }
-.hh-bubble { max-width: 86%; padding: 9px 12px; border-radius: 4px; border: 1px solid hsl(var(--border)); background: hsl(var(--card)); font-size: 14px; line-height: 1.45; }
-.hh-line[data-who="you"] .hh-bubble { background: hsl(222 30% 18%); color: hsl(210 30% 96%); border-color: transparent; }
-.hh-line[data-why="1"] .hh-bubble { border-left: 3px solid hsl(262 45% 58%); }
-.hh-bubble p { margin: 0; white-space: pre-wrap; }
-.hh-who { display: block; font: 600 10px/1 ui-monospace, Menlo, monospace; letter-spacing: 0.08em; opacity: 0.6; margin-bottom: 5px; }
-.hh-thinking { display: inline-flex; gap: 4px; }
-.hh-thinking i { width: 20px; height: 4px; background: hsl(178 50% 45%); animation: hh-pulse 0.9s ease-in-out infinite; }
+.hh-bubble { max-width: 86%; font-size: 14px; line-height: 1.55; min-width: 0; }
+.hh-bubble p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; text-shadow: var(--hh-glow); }
+.hh-line[data-who="you"] .hh-bubble {
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--hh-ink-2) 35%, transparent);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--hh-ink-2) 7%, transparent);
+  text-align: left;
+}
+.hh-line[data-who="you"] .hh-bubble p { color: var(--hh-ink-2); }
+.hh-line[data-why="1"] .hh-bubble { padding-left: 12px; border-left: 2px solid var(--hh-violet); }
+.hh-line[data-why="1"] .hh-bubble p { color: #e1d8ff; }
+.hh-who {
+  display: block;
+  margin-bottom: 4px;
+  font: 10px/1 var(--hh-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--hh-ink);
+  opacity: 0.7;
+  text-shadow: var(--hh-ink-glow);
+}
+.hh-line[data-who="you"] .hh-who { text-align: right; color: var(--hh-ink-2); }
+.hh-bubble-keys { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; }
+.hh-thinking { display: inline-flex; gap: 4px; padding: 6px 0; }
+.hh-thinking i { width: 18px; height: 4px; background: var(--hh-ink); box-shadow: var(--hh-ink-glow); animation: hh-pulse 0.9s ease-in-out infinite; }
 .hh-thinking i:nth-child(2) { animation-delay: 0.15s; }
 .hh-thinking i:nth-child(3) { animation-delay: 0.3s; }
 
-.hh-link { appearance: none; border: 0; background: none; padding: 0; color: hsl(200 60% 32%); text-decoration: underline dotted; cursor: pointer; font: inherit; }
+/* ---- Reasons: a drawer at the foot of the glass ---- */
+.hh-reasons {
+  border-top: 1px solid var(--hh-line);
+  padding: 10px 18px 12px;
+  max-height: 32vh;
+  overflow-y: auto;
+  font-size: 13px;
+  line-height: 1.5;
+  background: rgba(0, 0, 0, 0.3);
+}
+.hh-reasons header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+.hh-reasons header b { font-weight: 400; letter-spacing: 0.1em; text-transform: uppercase; font-size: 11px; color: var(--hh-ink); text-shadow: var(--hh-ink-glow); }
+.hh-reasons ol { margin: 0; padding-left: 18px; display: grid; gap: 3px; }
+.hh-reasons time { font-size: 11px; color: var(--hh-dim); margin-right: 8px; }
+.hh-tally { margin: 0 0 8px; color: var(--hh-dim); }
 
-.hh-board { display: grid; gap: 8px; }
-.hh-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; padding: 8px 10px; border: 1px dashed hsl(262 35% 65%); border-radius: 4px; background: hsl(var(--card)); }
-.hh-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+/* ---- Compose: a glass well on the mill, Send beside it ---- */
+.hh-compose { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 10px 12px 12px; align-items: stretch; }
+.hh-well {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px 6px;
+  border: 1px solid #3a3f43;
+  border-radius: 3px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.5), transparent 10px), var(--hh-glass);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+.hh-well:focus-within { border-color: color-mix(in srgb, var(--hh-ink) 60%, #3a3f43); box-shadow: 0 0 0 1px var(--hh-line), 0 1px 0 rgba(255, 255, 255, 0.7); }
+.hh-well[data-why="1"] { border-left: 2px solid var(--hh-violet); }
+.hh-dialog .hh-well textarea {
+  resize: none;
+  min-height: 44px;
+  padding: 2px 0 !important;
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  color: var(--hh-lcd);
+  font: 14px/1.5 var(--hh-mono) !important;
+  text-shadow: var(--hh-glow);
+  caret-color: var(--hh-ink);
+}
+.hh-dialog .hh-well textarea::placeholder { color: var(--hh-ink-2); -webkit-text-fill-color: var(--hh-ink-2); opacity: 0.55; text-shadow: none; }
+.hh-hint { align-self: flex-end; font: 10px/1 var(--hh-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--hh-dim); opacity: 0.7; }
+.hh-cap.hh-send { align-self: end; min-width: 84px; min-height: 34px; padding-inline: 16px; }
+
+/* ---- Proposal cards: dark glass, here and in BIM chat ---- */
+.hh-board { display: grid; gap: 8px; container-type: inline-size; min-width: 0; }
+.hh-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  font-size: 13px;
+  color: var(--hh-lcd);
+  background: var(--hh-glass-2);
+  border: 1px dashed var(--hh-violet);
+  border-radius: 3px;
+}
+.hh-ask-q { margin-right: 4px; color: #e1d8ff; }
+.hh-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .hh-row {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
-  padding: 12px 14px;
+  padding: 10px 12px;
   font-size: 13px;
   line-height: 1.45;
-  background: hsl(var(--card));
-  border: 1px solid hsl(var(--border));
-  border-left: 3px solid hsl(178 45% 50%);
-  border-radius: 4px;
+  color: var(--hh-lcd);
+  background: color-mix(in srgb, var(--hh-glass-2) 88%, var(--hh-ink) 4%);
+  border: 1px solid var(--hh-line);
+  border-left: 2px solid var(--hh-ink);
+  border-radius: 3px;
   min-width: 0;
 }
-.hh-row[data-kind="missed"] { border-left-color: hsl(262 45% 58%); }
-.hh-row[data-state="accepted"] { border-left-color: hsl(var(--border)); }
-.hh-row[data-state="dismissed"] { opacity: 0.5; border-left-color: hsl(var(--border)); }
+.hh-row-body { display: grid; gap: 7px; min-width: 0; }
+.hh-row[data-kind="missed"] { border-left-color: var(--hh-violet); }
+.hh-row[data-state="accepted"],
+.hh-row[data-state="dismissed"] { border-left-color: var(--hh-line); }
+.hh-row[data-state="accepted"] .hh-row-body { opacity: 0.8; }
+.hh-row[data-state="dismissed"] { opacity: 0.45; }
 .hh-row[data-state="dismissed"] .hh-to { text-decoration: line-through; }
-.hh-row[data-kind="missed"] .hh-to { color: hsl(262 45% 45%); }
-.hh-label { display: block; font: 600 10px/1 ui-monospace, Menlo, monospace; letter-spacing: 0.1em; text-transform: uppercase; color: hsl(var(--muted-foreground)); margin-bottom: 5px; }
-.hh-row-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 18px; }
+.hh-label { display: block; margin-bottom: 3px; font: 9px/1 var(--hh-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--hh-ink-2); opacity: 0.7; }
+.hh-row-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 16px; }
 .hh-field { min-width: 0; }
 .hh-field-habit { flex: 1 1 22ch; max-width: 56ch; }
 .hh-field-day { flex: 0 0 auto; }
-.hh-habit-name { font-weight: 600; overflow-wrap: anywhere; }
+.hh-habit-name { font-weight: 400; font-size: 14px; color: #fff; text-shadow: var(--hh-glow); overflow-wrap: anywhere; }
+.hh-day { color: var(--hh-lcd); }
 .hh-select { width: 100%; max-width: 100%; }
 .hh-date { width: auto; }
-.hh-change-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 15px; }
-.hh-arrow { color: hsl(178 50% 38%); }
-.hh-from { color: hsl(var(--muted-foreground)); }
-.hh-to { font-weight: 600; }
+.hh-change-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 15px; }
+.hh-from { color: var(--hh-dim); }
+.hh-arrow { color: var(--hh-ink); }
+.hh-to { font-weight: 400; color: var(--hh-ink); text-shadow: var(--hh-ink-glow); }
+.hh-row[data-kind="missed"] .hh-to { color: var(--hh-violet); }
 .hh-unit { color: inherit; }
-.hh-why, .hh-needs { display: block; font-size: 12px; margin-top: 4px; max-width: 62ch; }
-.hh-why { color: hsl(var(--muted-foreground)); }
-.hh-needs { color: hsl(262 45% 45%); }
-.hh-book { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.hh-why, .hh-needs { display: block; font-size: 12px; margin-top: 3px; max-width: 64ch; }
+.hh-why { color: var(--hh-dim); }
+.hh-needs { color: var(--hh-violet); }
+.hh-book { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
 .hh-book .hh-label { flex-basis: 100%; margin-bottom: 0; }
-.hh-book-line { overflow-wrap: anywhere; }
-.hh-words { margin: 0; padding: 0; color: hsl(var(--muted-foreground)); font-style: italic; overflow-wrap: anywhere; }
-.hh-words .hh-label { font-style: normal; }
-.hh-act { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 2px; }
-.hh-state { margin-left: auto; align-self: center; font: 600 10px/1 ui-monospace, Menlo, monospace; letter-spacing: 0.1em; text-transform: uppercase; color: hsl(178 55% 32%); }
-.hh-row[data-state="dismissed"] .hh-state { color: hsl(var(--muted-foreground)); }
-.hh-inline { appearance: none; border: 0; border-bottom: 1px dashed hsl(178 40% 55%); background: none; padding: 0 2px; font: inherit; font-weight: 600; cursor: text; color: inherit; }
-.hh-inline-input { font: inherit; padding: 3px 6px; border: 1px solid hsl(178 40% 55%); border-radius: 3px; min-width: 0; background: hsl(var(--background)); color: inherit; }
+.hh-book-line { color: var(--hh-dim); overflow-wrap: anywhere; }
+.hh-words { margin: 0; padding: 0 0 0 8px; border-left: 1px solid var(--hh-line); font-size: 12px; color: var(--hh-lcd); opacity: 0.75; overflow-wrap: anywhere; }
+.hh-act { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.hh-state { margin-left: auto; align-self: center; font: 10px/1 var(--hh-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--hh-ink); text-shadow: var(--hh-ink-glow); }
+.hh-row[data-state="dismissed"] .hh-state { color: var(--hh-dim); text-shadow: none; }
+
+/* Wide card: keys in a column on the right, the decision beside what it decides. */
+@container (min-width: 560px) {
+  .hh-row { grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; }
+  .hh-act { flex-direction: column; align-items: stretch; justify-content: flex-start; min-width: 104px; }
+  .hh-act .hh-link { align-self: center; padding-top: 2px; }
+}
+
+.hh-inline { appearance: none; border: 0; border-bottom: 1px dashed var(--hh-ink); background: none; padding: 0 2px; font: inherit; color: var(--hh-ink); text-shadow: var(--hh-ink-glow); cursor: text; }
+.hh-inline:hover { border-bottom-style: solid; }
+.hh-inline-input {
+  font: inherit;
+  font-size: 13px;
+  padding: 3px 6px;
+  min-width: 0;
+  color: var(--hh-lcd);
+  background: var(--hh-glass) !important;
+  border: 1px solid color-mix(in srgb, var(--hh-ink) 50%, transparent) !important;
+  border-radius: 3px;
+  box-shadow: none !important;
+  color-scheme: dark;
+}
+.hh-inline-input:focus { outline: 1px solid var(--hh-ink); outline-offset: 1px; }
 /* An edit opens where its key was, about the key's size. */
 .hh-inline-input.hh-fit { display: inline-block; flex: 0 0 auto; max-width: 100%; box-sizing: border-box; text-align: center; }
 .hh-other { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .hh-times { display: inline-flex; align-items: center; gap: 6px; }
-.hh-foot { display: flex; justify-content: flex-end; }
-.hh-said { margin: 0; font-size: 12px; color: hsl(178 60% 26%); }
+.hh-foot { display: flex; justify-content: flex-end; gap: 8px; padding-top: 2px; }
+.hh-said { margin: 0; font-size: 12px; color: var(--hh-ink); text-shadow: var(--hh-ink-glow); }
 
-.hh-reasons { border-top: 1px solid hsl(var(--border)); padding: 10px 18px; max-height: 32vh; overflow-y: auto; background: hsl(var(--card)); font-size: 13px; }
-.hh-reasons header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-.hh-reasons ol { margin: 0; padding-left: 18px; display: grid; gap: 3px; }
-.hh-reasons time { font: 600 11px/1 ui-monospace, Menlo, monospace; color: hsl(var(--muted-foreground)); margin-right: 6px; }
-.hh-tally { margin: 0 0 6px; color: hsl(var(--muted-foreground)); }
-
-.hh-compose { display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 12px 18px 16px; border-top: 1px solid hsl(var(--border)); background: hsl(var(--background) / 0.9); align-items: end; }
-.hh-compose textarea { resize: none; border: 1px solid hsl(var(--border)); border-radius: 4px; padding: 10px 12px; font-size: 14px; background: hsl(var(--card)); color: inherit; font-family: inherit; }
-.hh-compose textarea:focus { outline: 2px solid hsl(178 55% 45% / 0.55); outline-offset: 1px; }
-
-/*
- * Inside BIM chat (components/Bim/habit-card.tsx): the same cards on BIM's dark glass with its phosphor ink
- * (bim-ink.css), so the card reads as part of the console, not a white sheet pasted in. Keycaps stay silver.
- */
+/* In BIM chat the card sits under BIM's reply on the console's own glass. */
 .bim-habit-card { margin-top: 8px; max-width: 100%; }
-.bim-habit-card .hh-row {
-  background: var(--bim-glass-2, #061214);
-  border-color: color-mix(in srgb, var(--bim-ink, #5cf2d6) 28%, transparent);
-  border-left-color: var(--bim-ink, #5cf2d6);
-  color: var(--bim-lcd, #cdeeff);
-  font-size: 14px;
-}
-.bim-habit-card .hh-row[data-kind="missed"] { border-left-color: var(--bim-violet, #b39cff); }
-.bim-habit-card .hh-row[data-state="accepted"],
-.bim-habit-card .hh-row[data-state="dismissed"] { border-left-color: color-mix(in srgb, var(--bim-ink, #5cf2d6) 28%, transparent); }
-.bim-habit-card .hh-label { color: var(--bim-ink-2, #8fd3ff); opacity: 0.8; }
-.bim-habit-card .hh-from,
-.bim-habit-card .hh-why,
-.bim-habit-card .hh-words,
-.bim-habit-card .hh-book-line { color: #9fb6bb; }
-.bim-habit-card .hh-words { color: var(--bim-lcd, #cdeeff); opacity: 0.85; }
-.bim-habit-card .hh-to,
-.bim-habit-card .hh-arrow,
-.bim-habit-card .hh-state,
-.bim-habit-card .hh-said { color: var(--bim-ink, #5cf2d6); }
-.bim-habit-card .hh-needs,
-.bim-habit-card .hh-row[data-kind="missed"] .hh-to { color: var(--bim-violet, #b39cff); }
-.bim-habit-card .hh-link { color: var(--bim-ink-2, #8fd3ff); }
-.bim-habit-card .hh-inline { border-bottom-color: var(--bim-ink, #5cf2d6); color: var(--bim-ink, #5cf2d6); }
-.bim-habit-card .hh-inline-input {
-  background: var(--bim-glass, #020708);
-  color: var(--bim-lcd, #cdeeff);
-  border-color: color-mix(in srgb, var(--bim-ink, #5cf2d6) 55%, transparent);
-  color-scheme: dark;
-}
-.bim-habit-card .hh-inline-input:focus { outline: 1px solid var(--bim-ink, #5cf2d6); outline-offset: 1px; }
-.bim-habit-card .hh-ask { background: var(--bim-glass-2, #061214); color: var(--bim-lcd, #cdeeff); border-color: var(--bim-violet, #b39cff); }
+.bim-habit-card .hh-row { font-size: 14px; }

@@ -294,6 +294,13 @@ export function HabitsBimbyLab() {
                 {!asks.length ? <li className="bf-k">nothing to ask</li> : null}
               </ul>
             </>
+          ) : stage === "purge" ? (
+            <>
+              <b className="bf-k">6 · Delete in bulk · code</b>
+              <p className="th-help">
+                Fixed in code (`lib/habit-helper/purge.ts`), never a model: “delete all existing habits”, “delete all built-in habits” (the stock habits Brain2 started with) and “delete all habits I have never completed” (no cell ever done or met, any frequency). The two filters can be said together. The chat lists the habits and asks “are you sure?”; only a typed yes within 15 minutes deletes them, with every cell they hold. Any other reply keeps them. This bench never deletes.
+              </p>
+            </>
           ) : (
             <>
               <b className="bf-k">5 · Propose · code</b>

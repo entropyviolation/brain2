@@ -6,7 +6,7 @@ Named a BIMBY (BIM + baby: a small, single-job sub-agent; see `CLAUDE.md`). Code
 
 A BIMBY for daily habits, built the way the Tracking Helper was. It reads what was done or missed from
 plain words, asks why habits get missed, nudges about open ones, and suggests shorthand names. Every change
-is a proposal; nothing is written until the person accepts it. Reasoning and examples:
+is a proposal; nothing is written until the person accepts it. The one exception is a bulk delete ("delete all existing habits"), which asks "are you sure?" and waits for a typed yes. Reasoning and examples:
 [`docs/HABIT_HELPER.md`](../../docs/HABIT_HELPER.md). The chat is
 [`components/Home/Habits/helper/`](../../components/Home/Habits/helper/README.md). The bench is
 [`components/Lab/HabitHelper/`](../../components/Lab/HabitHelper/README.md); its Blueprint is
@@ -77,13 +77,14 @@ _2026-11-11:_ `accept(lineId, ids, "ok")` is the **Neutral** accept (Habits chat
 | `history.ts` | `missDays`, `whyQueue`, `nudges`, `usualMinute`, `reasonsOf`, `pausedOn` |
 | `shorthand.ts` | `candidates`, `suggestShorthands` |
 | `flow.ts` | `HabitsBimbyFlow`, `starterFlow`, `loadFlow`/`saveFlow` (`habithelper-flow-v1`), `HABITS_BIMBY_REV` |
-| `run.ts` | `runHabitsBimby`, `routeOf`, `looksLikeLog` |
-| `accept.ts` | `briefOf`, `buildContext` (daily habits, 60 days, Tracking tag names), `applyProposals` (the only writer) |
-| `store.ts` | `useHabitsBimby`: chat lines, proposals, decisions, asks, the open why-question (`habithelper-chat-v1`); `awaitingFromBim` |
+| `run.ts` | `runHabitsBimby`, `routeOf`, `looksLikeLog`, `livePurge` |
+| `accept.ts` | `briefOf`, `buildContext` (daily habits, 60 days, Tracking tag names), `applyProposals` (the writer for rows), `purgeData`, `applyPurge` (the bulk delete, after a yes) |
+| `store.ts` | `useHabitsBimby`: chat lines, proposals, decisions, asks, the open why-question, the open bulk delete `pendingPurge` (`habithelper-chat-v1`); `awaitingFromBim` |
 | `open.ts` | `openHabitsBimby`, `useHabitsBimbyOpenRequest`: go to Home → Habits and open the chat |
 | `tests.ts` | `FIXTURE` habits, `SHIPPED_TESTS`, `replay`, `byRules`; user cases in `habithelper-tests-v1` |
 | `subject.ts`, `subject.test.ts` | The reading lens: `readSubjects` (titles, pages, notes, liking; blanked before TAG), `attachBooks`, `bookLine`, `SubjectMemory` (`habithelper-subjects-v1`: `learnAlias`, `learnNotTitle`) |
 | `rule.ts` | `looksLikeWordRule`, `parseWordRule`, `pickHabitForRule`, `ruleText`: the words-in-a-document rule |
+| `purge.ts`, `purge.test.ts` | `readPurge`, `pickPurge`, `purgeQuestion`, `isPurgeYes`, `isPurgeNo`, `PendingPurge`, `PURGE_TTL_MS`: "delete all … habits", asked "are you sure?" first |
 | `habit-helper.test.ts` | Every shipped case by replay and by rules, plus tags, compute, routes, history, shorthand |
 
 ## Goals, notes, and the reading lens
@@ -125,6 +126,20 @@ _Last mapped: 2026-11-11_
 BIM chat hands a plain line to this BIMBY without being told to when the line reads as a daily-habit log (`auto.ts`, `readHabitLog`; code only, the same tags and lexicon as the flow). A clause names a habit when the habit's words cover at least half of its content words. The line is taken when two or more clauses name habits and they are at least half of the clauses ("did skincare, stretched, drank water"), or when its one clause names a habit, covers every content word, has an amount and is not negated ("read 10 pages"). _Last mapped: 2026-11-21_ A yes/no habit needs no amount when the line says it was just done ("also just stretched", "just went outside"); a bare "stretched" is still left, so the old strictness holds for a lone word. A question, a line with a colon or a clock, and more than one line are left to BIM's other lanes. It is strict because a line taken here is filed nowhere else.
 
 The lane is `habit-auto` in `lib/ingest/bim-lanes.ts`, after the wire lane and before the report lane; `tryHabitAuto` (`lib/ingest/bimby-handoff.ts`) runs it. BIM's own `did <habit>` command keeps a one-habit line; `did` with two or more habits comes here. A busy BIMBY takes nothing. BIM chat draws the proposals under its reply (`components/Bim/habit-card.tsx`), so they can be accepted there. The rows live only in this store; the Habits chat shows the same line in the same state.
+
+## Deleting habits in bulk
+
+_Last mapped: 2026-12-01_
+
+"Delete all existing habits", "delete all built-in habits", "delete all habits I have never completed" start fresh. Read in code (`purge.ts` `readPurge`), before ROUTE and never by a model. The words need a delete verb and "all" / "every" or "habits", so "delete the drink water habit" is not taken, and a line about cells ("clear all habits for today") is left alone. Two filters, said together or apart: **built-in** (the stock rows from `getDefaultHabits`, `task-*` ids, even renamed) and **never completed** (no cell ever `completed` or goal-met, in any of the four buckets). "All" means every frequency, not only daily.
+
+`runHabitsBimby` returns `purgeAsked`: the ids and a reply that names them (twelve shown, the rest counted) and asks "Are you sure?". The store keeps it as `pendingPurge` (persisted in `habithelper-chat-v1`). The next message decides. A plain yes (`isPurgeYes`: "yes", "yes, delete them", "do it"; "ok" is not enough, and "yes but wait" is not a yes) within `PURGE_TTL_MS` (15 minutes) returns `purgeConfirmed`, and the store calls `applyPurge` (`accept.ts`). "no" keeps them. Any other message drops the question, says so, and runs as usual. Only ids named in the question are deleted, and only those still there.
+
+`applyPurge` → `useHabitsStore.deleteTasks`: one write that drops the habits, their cells in all four buckets, and their exemptions, the same strip `deleteTask` does for one. It sets `purgedRev`, so the rehydrate merge's "hollow seed" heal (an empty or short list treated as a seed and filled back from disk) does not put the habits back from a copy older than the delete.
+
+From BIM chat: the `habit-purge` lane (`lib/ingest/bim-lanes.ts`, right after `handoff`) hands "delete all … habits" to this BIMBY (`tryHabitPurge`, `lib/ingest/bimby-handoff.ts`), code only, so it works with LLM off. The question is then marked `fromBim`, and the yes or no typed next in BIM chat goes back here. "tell habits bimby delete all habits" takes the `handoff` lane and lands the same. The Habits chat is the direct way; BIM chat gets there in one more hop.
+
+Not built, so a slip is not saved: no undo and no copy kept. The phone writes patches, and the vault refuses a patch that drops ten or more rows and a quarter of a collection ("mass removal", `lib/vault-guard.js`), so a big delete must be done on the Mac. **Planned:** delete in bulk by other filters ("paused habits", "weekly habits"), and an undo for a few minutes after.
 
 ## Writes
 

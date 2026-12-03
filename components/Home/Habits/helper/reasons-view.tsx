@@ -19,7 +19,7 @@ export function ReasonsView({ habitId, onClose }: { habitId: string; onClose: ()
     <section className="hh-reasons" aria-label={`Reasons for ${displayName(habit)}`}>
       <header>
         <b>Reasons · {displayName(habit)}</b>
-        <button type="button" className="hh-cap" data-no95="" onClick={onClose}>Close</button>
+        <button type="button" className="hh-cap is-mod" data-no95="" onClick={onClose}>Close</button>
       </header>
       {r.list.length ? (
         <>

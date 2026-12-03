@@ -4,7 +4,8 @@
  * `buildContext` reads daily habits from `useHabitsStore` (not paused today, 60 days of cells) and the
  * Tracking tag names that fill them. `briefOf` is the pure part, so tests and the lab build the same thing.
  * `applyProposals` is the only writer: a cell through `updateCompletion`, a shorthand through `updateTask`.
- * Nothing calls it until the person approves a row or presses Accept all.
+ * Nothing calls it until the person approves a row or presses Accept all. `applyPurge` is the one other writer:
+ * a bulk delete, called only after a typed yes to "are you sure?" (`purge.ts`).
  */
 "use client"
 
@@ -12,7 +13,7 @@ import { formatLocalDateKey, parseLocalDate } from "@/lib/date-utils"
 import { keywordPhrases } from "@/lib/habit-keyword-source"
 import { activeTrackingLink } from "@/lib/habit-tracking"
 import { isHabitGoalMet, isGoalType, normalizeTaskType } from "@/lib/habit-utils"
-import { useHabitsStore } from "@/lib/habits-store"
+import { getDefaultHabits, useHabitsStore } from "@/lib/habits-store"
 import { PEN_PALETTE, useTimeTrackingStore } from "@/lib/time-tracking-store"
 import { activityForHabit } from "@/lib/habit-logged-span"
 import { TaskType, type TaskCompletion, type WeeklyData, type WeeklyTask } from "@/lib/types"
@@ -29,6 +30,7 @@ import { taskRepository } from "@/lib/data/task-repository"
 import { applyModuleOutput } from "@/lib/module-output-apply"
 import { BOOK_ATTR, BOOK_TYPE_ID } from "@/lib/book-types"
 import type { ItemNoteEntry, ItemRecord } from "@/lib/types"
+import type { PurgeData } from "./purge"
 import { learnAlias } from "./subject"
 import type { BookBrief, CellBrief, HabitBrief, BimbyContext, Proposal } from "./types"
 import { unitOf } from "./words"
@@ -275,4 +277,26 @@ function writingView(task: WeeklyTask, measure: string) {
   const base = { ...task, detailView: task.detailView ?? { panels: [{ kind: "sources" as const }] } }
   const withBreakdown = withPanel(base, { kind: "breakdown", measure })
   return withPanel({ ...base, detailView: withBreakdown }, { kind: "entry", measure, attach: true, verb: "wrote", label: "By hand" })
+}
+
+/** Every habit (all frequencies) and every bucket of cells, for "delete all … habits". */
+export function purgeData(): PurgeData {
+  const s = useHabitsStore.getState()
+  return {
+    tasks: s.tasks,
+    buckets: [s.weeklyData, s.weeklyHabitData, s.monthlyHabitData, s.quarterlyHabitData].filter(Boolean),
+    builtInIds: new Set(getDefaultHabits().map((t) => t.id)),
+  }
+}
+
+/**
+ * Delete the habits a confirmed purge named, with every cell they hold, in one store write. Only ids that still
+ * exist go. Returns the names deleted.
+ */
+export function applyPurge(ids: string[]): string[] {
+  const store = useHabitsStore.getState()
+  const want = new Set(ids)
+  const gone = store.tasks.filter((t) => want.has(t.id))
+  if (gone.length) store.deleteTasks(gone.map((t) => t.id))
+  return gone.map((t) => t.name)
 }

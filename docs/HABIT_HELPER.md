@@ -22,6 +22,10 @@ Named a BIMBY (BIM + baby: a small, single-job sub-agent; see `CLAUDE.md`). Code
 | "what's left today?" | Each open habit with one nudge from its own record |
 | "show my reasons for go outside" | A count of reasons and themes, and a **Reasons** view |
 
+| "delete all existing habits" | A list of every habit (all frequencies) and "Are you sure?". Only "yes, delete them" deletes them, with every cell |
+| "delete all built-in habits" | The same, for the stock habits Brain2 started with (`task-*` ids) |
+| "delete all habits I have never completed" | The same, for habits with no cell ever done or met. "built-in habits I never did" uses both filters |
+
 These are the shipped tests in `lib/habit-helper/tests.ts`, replayed with no model, and read by rules, on every
 test run.
 
@@ -66,6 +70,13 @@ _Last mapped: 2026-11-30_ A cell write passes `source: "llm-suggestion"` and a `
 person's whole message and the day it was said: "Accepted from BIM chat, in your own words: “…” on 11/30/2026"
 ("Neutrally accepted" for the Neutral key). A reading row that names a book also logs its pages on that Book
 (`lib/habit-helper/subject.ts`, see the folder README).
+
+**Deleting in bulk.** _Last mapped: 2026-12-01_ The one write that skips Accept, and the one that cannot be
+taken back, so it is read in code and asked twice (`lib/habit-helper/purge.ts`). The reply names the habits and
+asks "are you sure?". Only a plain typed yes within 15 minutes deletes, through `applyPurge` →
+`useHabitsStore.deleteTasks` (one write: the habits, every daily, weekly, monthly and season cell, and their
+exemptions). "no", or any other message, keeps them. Said in BIM chat, it reaches the BIMBY the same way, and so
+does the yes (see `lib/habit-helper/README.md`).
 
 ## Limits and Planned
 
