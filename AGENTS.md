@@ -23,6 +23,10 @@ To update the iPhone app, from the repo root, unsandboxed, and without reading a
 
 Style slants (Hipgnosis, retrofuturism) live in `docs/mockups/slants/`. Use one only when asked for it by name. A slant never changes the house style.
 
+## Test account
+
+To sign in to the running app for a test, use `testpilot` (user 3, demo fiction only). How, and where the password is: `docs/TEST_ACCOUNT.md`.
+
 ## Rules that are not pasted here
 
 Cursor already loads `.cursor/rules/`. Other agents should open the matching file when the task needs it, rather than carrying every rule in this note:
