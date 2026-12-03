@@ -1,0 +1,107 @@
+/* components/Lab/BimTests/bim-tests.css — Test runs lab. Rides on `../lab-frame.css`; only what the frame lacks.
+   Seafoam is right, cornflower is a miss. No yellow, orange or gold, no emoji. */
+
+.bt-runs { max-height: 46vh; overflow: auto; }
+.bt-run-name { display: grid; min-width: 0; overflow-wrap: anywhere; font-size: 12px; }
+.bt-run-name small { font-weight: 400; color: var(--ink-3); }
+.lf-pick .bt-run-name small { margin-left: 0; }
+
+.bt-select,
+.bt-input {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 6px;
+  padding: 5px 7px;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+}
+.bt-seg { display: flex; flex-wrap: wrap; gap: 4px; }
+.bt-link { border: 0; background: none; padding: 0; color: var(--corn); cursor: pointer; text-decoration: underline; font: inherit; }
+
+.bt-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 12px; }
+@media (max-width: 1100px) { .bt-grid { grid-template-columns: 1fr; } }
+
+.bt-meter { display: inline-grid; grid-template-columns: 70px auto; gap: 6px; align-items: center; }
+
+.lf-table tbody tr { cursor: pointer; }
+.lf-table tbody tr:hover td { background: #e7ecf6; }
+.lf-table tbody tr.is-on td { background: #dfe8fb; }
+.bt-rows td small { margin-top: 2px; }
+.bt-clip { max-width: 560px; }
+.bt-lamps { white-space: nowrap; }
+.bt-lamps .lf-lamp { margin-right: 3px; }
+.bt-neurons code, .bt-timeline code { font-size: 12px; }
+
+/* The line's own sheet: pinned to the right, over the lines, scrolls alone. */
+.bt-detail {
+  position: fixed;
+  top: 18px;
+  right: 18px;
+  bottom: 18px;
+  width: min(640px, 92vw);
+  overflow: auto;
+  z-index: 60;
+  padding: 10px;
+  background: #e2e5e8;
+  border: 1px solid #5c6064;
+  border-radius: 6px;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.35);
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+.bt-said { font-size: 15px; margin: 0 0 6px; }
+.bt-pre {
+  margin: 0;
+  padding: 8px;
+  max-height: 340px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 12px/1.45 ui-monospace, Menlo, monospace;
+  background: #f4f5f7;
+  border: 1px solid var(--rule-soft);
+  border-radius: 3px;
+}
+
+.bt-timeline { display: grid; gap: 1px; }
+.bt-neuron-head {
+  display: grid;
+  grid-template-columns: auto auto auto auto minmax(0, 1fr) 160px 54px;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  padding: 3px 6px;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+.bt-neuron:nth-child(odd) .bt-neuron-head { background: #f0f2f4; }
+.bt-neuron.is-skip { opacity: 0.55; }
+.bt-note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); }
+.bt-track { position: relative; height: 8px; background: #e4e7ea; border: 1px solid var(--rule-soft); border-radius: 2px; }
+.bt-track span { position: absolute; top: 0; bottom: 0; background: var(--corn-lamp); border-radius: 1px; }
+.bt-neuron.is-ok .bt-track span { background: var(--sea-lamp); }
+
+/* Resend finder: one send per row in a correction's sheet. */
+.bt-send { display: grid; grid-template-columns: auto auto auto minmax(0, 1fr); gap: 8px; align-items: center; padding: 3px 6px; }
+.bt-neuron:nth-child(odd) .bt-send { background: #f0f2f4; }
+
+/* Coverage board. Red is the board's one fault: a lane no real line names. Same wine as `.lf-error`. */
+.bt-red { color: #8c3b4a; font-weight: 700; }
+.bt-red-lamp {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #b0465a;
+  box-shadow: 0 0 6px #b0465a, inset 0 -1px 1px rgba(0, 0, 0, 0.2);
+}
+.bt-cover tr.is-red td:nth-child(2) code { color: #8c3b4a; }
+.bt-cover tr.bt-cover-more td { background: #f4f5f7; cursor: default; }
+.bt-file { margin-right: 8px; }

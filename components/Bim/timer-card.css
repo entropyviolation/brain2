@@ -1,0 +1,35 @@
+/* The Timer BIMBY's live face (timer-card.tsx), on the plan-card glass from report-card.css. No yellow, no orange. */
+
+.tc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tc-head b {
+  color: var(--bim-lcd, #fff);
+  letter-spacing: 0.08em;
+  font-size: 11px;
+}
+
+.tc-face {
+  font: 500 34px/1 var(--bim-mono, ui-monospace, monospace);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: var(--bim-ink, #5cf2d6);
+}
+
+.tc[data-state="over"] .tc-face {
+  color: var(--bim-fault, #ff6b6b);
+}
+
+.tc[data-state="stopped"] .tc-face {
+  color: var(--bim-legend, #9aa);
+}
+
+.tc-note {
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: #9fb6bb;
+}

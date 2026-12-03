@@ -1,0 +1,2021 @@
+/**
+ * components/Home/Habits/habit-form-dialog.css — Win95 chrome for Add/Edit Habit
+ * and the Willpower gems physics popup.
+ *
+ * Portaled dialogs sit outside `.home95` / `.fm98`, so this file is self-contained.
+ */
+
+.habit95-dialog {
+  --h95-surface: var(--chrome-face);
+  --h95-face: var(--chrome-mid);
+  --h95-highlight: #ffffff;
+  --h95-shadow: var(--chrome-lo);
+  --h95-frame: var(--chrome-frame);
+  --h95-blue: #000080;
+  --h95-blue-light: #1084d0;
+  --h95-ink: #000000;
+  --h95-field: #ffffff;
+  --h95-raised: inset -1px -1px var(--h95-frame), inset 1px 1px var(--h95-highlight),
+    inset -2px -2px var(--h95-shadow), inset 2px 2px var(--h95-face);
+  --h95-sunken: inset -1px -1px var(--h95-highlight), inset 1px 1px var(--h95-frame),
+    inset -2px -2px var(--h95-face), inset 2px 2px var(--h95-shadow);
+  --h95-field-bevel: inset -1px -1px var(--h95-highlight), inset 1px 1px var(--h95-shadow),
+    inset -2px -2px var(--h95-face), inset 2px 2px var(--h95-frame);
+  --h95-font: var(--w95-font, Tahoma, "MS Sans Serif", Geneva, Verdana, sans-serif);
+
+  display: flex !important;
+  flex-direction: column;
+  padding: 3px !important;
+  gap: 0 !important;
+  max-width: min(36rem, calc(100vw - 1.5rem)) !important;
+  max-height: min(90vh, 800px) !important;
+  border: none !important;
+  border-radius: var(--r-0, 0px) !important;
+  background: var(--h95-surface) !important;
+  color: var(--h95-ink);
+  box-shadow: var(--h95-raised), 4px 4px 0 rgba(0, 0, 0, 0.35) !important;
+  font-family: var(--h95-font);
+  font-size: 12px;
+  letter-spacing: 0.2px;
+  -webkit-font-smoothing: none;
+  overflow: hidden;
+}
+
+/* Hide the shadcn/Radix overlay close; the title-bar × is the real control. */
+.habit95-dialog > button.absolute {
+  display: none !important;
+}
+
+.habit95-title-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  min-height: 22px;
+  padding: 2px 3px 2px 6px;
+  color: #fff;
+  background: linear-gradient(90deg, var(--h95-blue), var(--h95-blue-light));
+  user-select: none;
+}
+
+.habit95-title-bar h2,
+.habit95-title-bar .habit95-title-text {
+  flex: 1;
+  margin: 0;
+  font-size: 13px;
+  font-weight: bold;
+  letter-spacing: 0.4px;
+  color: #fff !important;
+  text-shadow: 1px 1px 0 #000;
+  line-height: 1.2;
+}
+
+/* Face, size, and the centered × live on `.b2-close-key` (win95.css). */
+.habit95-title-btn {
+  flex-shrink: 0;
+  margin-left: auto;
+  cursor: pointer;
+}
+
+.habit95-title-btn:not(.b2-close-key):active {
+  box-shadow: var(--h95-sunken);
+}
+
+.habit95-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  padding: 10px 12px 8px;
+  overflow: hidden;
+}
+
+.habit95-form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  gap: 0;
+}
+
+.habit95-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 8px 10px 12px;
+  background: var(--h95-face);
+  box-shadow: var(--h95-sunken);
+}
+
+/* Visual reading order of the habit settings page. */
+.habit95-fields > .habit95-sec-pause { order: -1; }
+.habit95-fields > .habit95-sec-neglect { order: 0; }
+.habit95-fields > .habit95-sec-name { order: 10; }
+.habit95-fields > .habit95-sec-freq { order: 12; }
+.habit95-fields > .habit95-sec-type { order: 14; }
+.habit95-fields > .habit95-sec-gem { order: 16; }
+.habit95-fields > .habit95-sec-target { order: 20; }
+.habit95-fields > .habit95-sec-sources { order: 30; }
+.habit95-fields > .habit95-sec-fill { order: 32; }
+.habit95-fields > .habit95-sec-keywords { order: 34; }
+.habit95-fields > .habit95-sec-links { order: 36; }
+.habit95-fields > .habit95-sec-lift { order: 38; }
+.habit95-fields > .habit95-sec-points { order: 40; }
+.habit95-fields > .habit95-sec-time { order: 50; }
+.habit95-fields > .habit95-sec-priority { order: 5; }
+.habit95-fields > .habit95-sec-wording { order: 70; }
+
+.habit95-fields > [id^="habit95-sec-"] {
+  scroll-margin-top: 8px;
+}
+
+.habit95-fields > :focus {
+  outline: 1px dotted var(--h95-blue);
+  outline-offset: 2px;
+}
+
+/* Pinned above the scroll well. Keys scroll only this well; they do not hide sections. */
+.habit95-section-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  flex-shrink: 0;
+  margin: 0 0 6px;
+  padding: 4px;
+  background: var(--h95-surface);
+  box-shadow: var(--h95-sunken);
+}
+
+.habit95-section-nav .habit95-section-key {
+  min-width: 0;
+  min-height: 22px;
+  padding: 1px 7px;
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+.habit95-section-nav .habit95-section-key[aria-current="true"],
+.habit95-section-nav .habit95-section-key[aria-current="true"]:hover,
+.habit95-section-nav .habit95-section-key[aria-selected="true"],
+.habit95-section-nav .habit95-section-key[aria-selected="true"]:hover {
+  color: #fff !important;
+  background: var(--h95-blue) !important;
+  box-shadow: var(--h95-sunken);
+}
+
+.habit95-field {
+  display: grid;
+  grid-template-columns: minmax(8.5rem, 11.5rem) minmax(0, 1fr);
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 3px;
+  margin: 0;
+}
+
+.habit95-field > label,
+label.habit95-field,
+.habit95-legend {
+  font-size: 11px;
+  font-weight: bold;
+  color: var(--h95-ink);
+}
+
+.habit95-field > .habit95-hint,
+.habit95-field > .habit95-btn {
+  grid-column: 2;
+}
+
+.habit95-field > .habit95-btn {
+  justify-self: start;
+  margin-top: 2px;
+}
+
+.habit95-field > input,
+.habit95-field > select,
+.habit95-field > .habit95-input,
+.habit95-field > .habit95-pick,
+label.habit95-field > input,
+label.habit95-field > select,
+label.habit95-field > .habit95-input,
+.habit95-field > .native-select,
+label.habit95-field > .native-select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  font-weight: normal;
+}
+
+.habit95-neglect-line {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: bold;
+  line-height: 1.35;
+  color: var(--h95-ink);
+}
+
+.habit95-hint {
+  margin: 0;
+  max-width: 62ch;
+  font-size: 10px;
+  font-weight: normal;
+  line-height: 1.35;
+  color: var(--chrome-ink-soft);
+}
+
+.habit95-group > .habit95-hint {
+  margin: 0 0 6px;
+}
+
+.habit95-brick {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 6px;
+  background: var(--h95-surface);
+  box-shadow: var(--h95-field-bevel, inset 1px 1px 0 #fff, inset -1px -1px 0 var(--chrome-lo));
+}
+
+.habit95-brick .habit95-field {
+  flex: none;
+  min-width: 0;
+}
+
+.habit95-brick .habit95-btn {
+  align-self: flex-start;
+  flex: 0 0 auto;
+  margin-bottom: 1px;
+}
+
+.habit95-form input[type="text"],
+.habit95-form input[type="number"],
+.habit95-form select,
+.habit95-form .habit95-input,
+.habit95-form .habit95-select,
+.habit95-form .native-select {
+  height: 24px;
+  padding: 2px 6px;
+  border: none;
+  border-radius: var(--r-0, 0px);
+  background: var(--h95-field);
+  color: var(--h95-ink);
+  box-shadow: var(--h95-field-bevel);
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.habit95-form select,
+.habit95-form .native-select {
+  appearance: none;
+  padding-right: 18px;
+  background-image: linear-gradient(45deg, transparent 50%, #000 50%), linear-gradient(135deg, #000 50%, transparent 50%);
+  background-position: calc(100% - 12px) 9px, calc(100% - 7px) 9px;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+
+.habit95-sources {
+  position: relative;
+}
+
+.habit95-select {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+
+.habit95-select-label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.habit95-select-arrow {
+  flex: 0 0 auto;
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid #000;
+}
+
+.habit95-select-menu {
+  position: absolute;
+  z-index: 6;
+  left: 0;
+  right: 0;
+  margin-top: 2px;
+  padding: 6px;
+  background: var(--h95-surface);
+  box-shadow: var(--h95-raised);
+}
+
+.habit95-source-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 6px;
+  align-items: center;
+  margin-top: 4px;
+}
+
+.habit95-source-hint {
+  grid-column: 1 / -1;
+}
+
+.habit95-source-moves {
+  display: flex;
+  gap: 3px;
+}
+
+.habit95-source-rank {
+  font-variant-numeric: tabular-nums;
+}
+
+.habit95-pipeline {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.habit95-pipeline-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.habit95-pipeline-row {
+  padding: 6px;
+  background: var(--h95-surface);
+  box-shadow: var(--h95-field-bevel);
+}
+
+.habit95-pipeline-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.habit95-pipeline-head .habit95-field {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+
+.habit95-pipeline-moves {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 3px;
+}
+
+.habit95-pipeline-types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.habit95-pipeline-config {
+  margin-top: 6px;
+}
+
+.habit95-list-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.habit95-list-row > .habit95-field {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+
+.habit95-list-open {
+  flex: 0 0 auto;
+  margin-bottom: 1px;
+}
+
+.habit95-stat-builder {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.habit95-stat-modules {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.habit95-stat-module {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  background: var(--h95-field);
+  box-shadow: var(--h95-field-bevel);
+}
+
+.habit95-stat-name-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.habit95-stat-name-row > .habit95-field {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+
+.habit95-stat-live {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  margin: 0 0 2px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.habit95-stat-live[data-empty="true"] {
+  opacity: 0.45;
+}
+
+.habit95-stat-var {
+  font-size: 11px;
+}
+
+.habit95-stat-nested {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-left: 10px;
+}
+
+.habit95-stat-module-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.habit95-stat-text {
+  align-self: flex-start;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.habit95-stat-text:focus-visible {
+  outline: 1px dotted #000;
+  outline-offset: 2px;
+}
+
+.habit95-stat-readout {
+  margin: 2px 0 6px;
+  padding: 2px 6px;
+  list-style: none;
+  background: var(--h95-field);
+  box-shadow: var(--h95-field-bevel);
+}
+
+.habit95-stat-readout li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Three quiet facts for a list-fed goal. Numbers share one column. The frozen length is ink, not a field. */
+.habit95-span-facts {
+  margin: 10px 0 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.habit95-span-facts li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 4px 0;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.habit95-span-facts li + li {
+  box-shadow: inset 0 1px rgba(0, 0, 0, 0.08);
+}
+
+.habit95-span-facts-num {
+  flex: 0 0 3ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.habit95-span-facts li[data-frozen="true"] .habit95-span-facts-num {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  min-height: 0;
+}
+
+.habit95-list-popup {
+  z-index: 80;
+  width: min(28rem, 92vw) !important;
+  max-height: min(70vh, 520px) !important;
+}
+
+.habit95-list-popup-body {
+  max-height: 360px;
+  overflow: auto;
+  background: var(--h95-field);
+  box-shadow: var(--h95-field-bevel);
+}
+
+.habit95-list-popup-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 6px 2px;
+}
+
+.habit95-list-popup-tools .habit95-btn {
+  min-width: 0;
+}
+
+.habit95-list-popup-tools .habit95-btn[aria-pressed="true"] {
+  box-shadow: var(--h95-sunken);
+}
+
+.habit95-list-target {
+  margin: 0;
+  padding: 2px 8px 6px;
+  font-size: 12px;
+  color: #000;
+}
+
+.habit95-list-rows.fm98 {
+  height: auto;
+}
+
+.habit95-list-names {
+  margin: 0;
+  padding: 4px 8px 8px;
+  list-style: none;
+}
+
+.habit95-list-names li {
+  padding: 3px 0;
+  color: #000;
+}
+
+.habit-span-names li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.habit-span-amount {
+  font-variant-numeric: tabular-nums;
+}
+
+.habit95-list-empty {
+  margin: 0;
+  padding: 8px;
+  color: #000;
+}
+
+/* Daily-habit picker: same Win95 menu as completion sources, with a search
+   well and navy option highlight (the pen-parent menu, in this dialog's skin). */
+.habit95-pick {
+  position: relative;
+}
+
+.habit95-habit-menu {
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.habit95-habit-menu .habit95-input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.habit95-habit-options {
+  display: flex;
+  flex-direction: column;
+  max-height: 180px;
+  overflow: auto;
+}
+
+.habit95-habit-option {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 3px 6px;
+  border: 0;
+  text-align: left;
+  font-family: inherit;
+  font-size: 12px;
+  color: var(--h95-ink);
+  background: transparent;
+  cursor: pointer;
+}
+
+.habit95-habit-option:hover,
+.habit95-habit-option[data-active="true"] {
+  color: #fff;
+  background: var(--h95-blue);
+}
+
+.habit95-keyword-test {
+  margin-top: 8px;
+  padding: 6px;
+  background: var(--h95-face);
+  box-shadow: var(--h95-field-bevel);
+}
+
+.habit95-keyword-result {
+  margin: 6px 0 0;
+  min-height: 2.4em;
+}
+
+.habit95-form input:focus,
+.habit95-form select:focus,
+.habit95-form .habit95-input:focus,
+.habit95-form .native-select:focus {
+  outline: 1px dotted #000;
+  outline-offset: -3px;
+}
+
+.habit95-group {
+  margin: 0;
+  padding: 8px 0 4px;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+
+.habit95-group > legend {
+  float: none;
+  display: block;
+  width: 100%;
+  margin: 0 0 6px;
+  padding: 0 0 3px;
+  font-size: 11px;
+  font-weight: bold;
+  color: var(--h95-blue);
+  box-shadow: inset 0 -1px var(--h95-shadow), inset 0 -2px var(--h95-highlight);
+}
+
+.habit95-group > legend + * {
+  clear: none;
+}
+
+.habit95-details > summary {
+  display: block;
+  margin: 0;
+  padding: 0 0 3px;
+  font-size: 11px;
+  font-weight: bold;
+  color: var(--h95-blue);
+  cursor: pointer;
+  list-style: none;
+  box-shadow: inset 0 -1px var(--h95-shadow), inset 0 -2px var(--h95-highlight);
+}
+
+.habit95-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.habit95-details > summary::before {
+  content: "▸ ";
+}
+
+.habit95-details[open] > summary {
+  margin-bottom: 6px;
+}
+
+.habit95-details[open] > summary::before {
+  content: "▾ ";
+}
+
+.habit95-freq {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.habit95-types {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.habit95-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 40px;
+  padding: 6px 8px;
+  border: none;
+  border-radius: var(--r-0, 0px);
+  text-align: left;
+  color: var(--h95-ink);
+  background: var(--h95-surface);
+  box-shadow: var(--h95-raised);
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.habit95-choice:hover {
+  background: var(--h95-face);
+}
+
+.habit95-freq .habit95-choice {
+  min-height: 28px;
+  padding: 4px 6px;
+  align-items: center;
+}
+
+.habit95-choice[aria-checked="true"] {
+  background: #e8eef8;
+  box-shadow: var(--h95-sunken);
+}
+
+.habit95-choice-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: bold;
+}
+
+.habit95-choice-desc {
+  font-size: 10px;
+  color: var(--chrome-ink-soft);
+  line-height: 1.25;
+}
+
+.habit95-goal-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Tracking tag chips — pressed state mirrors .habit95-choice[aria-checked]. */
+.habit95-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.habit95-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px;
+  border: none;
+  border-radius: var(--r-0, 0px);
+  color: var(--h95-ink);
+  background: var(--h95-surface);
+  box-shadow: var(--h95-raised);
+  font-family: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.habit95-tag:hover {
+  background: var(--h95-face);
+}
+
+.habit95-tag[aria-pressed="true"] {
+  background: #e8eef8;
+  box-shadow: var(--h95-sunken);
+  font-weight: bold;
+}
+
+.habit95-tag-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  box-shadow: var(--h95-field-bevel);
+}
+
+.habit95-tag-line {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 2px;
+}
+
+.habit95-tag-edit {
+  font-weight: normal;
+}
+
+.habit95-tag-mark {
+  font-size: 10px;
+  font-weight: normal;
+  opacity: 0.65;
+}
+
+.habit95-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 11px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.habit-priority-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.habit-priority-star {
+  width: 16px;
+  height: 16px;
+  color: #2f9d4a;
+  flex: none;
+}
+
+.habit-priority-log {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.35;
+  color: #1c1e20;
+}
+
+.habit-priority-why {
+  display: block;
+  margin: 1px 0 3px;
+  font-size: 10px;
+  font-weight: normal;
+  line-height: 1.35;
+  color: var(--chrome-ink-soft);
+  white-space: pre-wrap;
+}
+
+.habit95-reason-dialog.habit95-dialog {
+  max-width: min(22rem, calc(100vw - 1.5rem)) !important;
+  gap: 0 !important;
+}
+
+.habit95-reason-subject {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: bold;
+  line-height: 1.35;
+}
+
+.habit95-reason-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: bold;
+}
+
+.habit95-reason-note {
+  width: 100%;
+  min-height: 7.5rem;
+  max-height: 10rem;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 4px 6px;
+  border: none;
+  border-radius: var(--r-0, 0px);
+  resize: vertical;
+  overflow-y: auto;
+  background: var(--h95-field);
+  color: var(--h95-ink);
+  box-shadow: var(--h95-field-bevel);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: normal;
+  line-height: 1.35;
+}
+
+.habit95-reason-note:focus {
+  outline: 1px dotted #000;
+  outline-offset: -3px;
+}
+
+.habit-priority-mark {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  margin: 4px 0 0;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: #5c6166;
+}
+
+.habit-priority-mult {
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.habit95-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  box-shadow: inset 0 -1px var(--h95-shadow), inset 0 -2px var(--h95-highlight);
+}
+
+.habit95-metric-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.habit95-add-row {
+  display: flex;
+  gap: 6px;
+}
+
+.habit95-add-row input {
+  flex: 1;
+}
+
+.habit95-btn-danger {
+  margin-right: auto;
+  color: #4a1010 !important;
+}
+
+.habit95-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+  margin-top: 2px;
+  padding-top: 10px;
+  box-shadow: inset 0 1px var(--h95-shadow), inset 0 2px var(--h95-highlight);
+}
+
+.habit95-btn {
+  box-sizing: border-box;
+  min-width: 88px;
+  min-height: 26px;
+  padding: 3px 14px;
+  border: none;
+  border-radius: var(--r-0, 0px);
+  color: #000 !important;
+  background: var(--h95-surface) !important;
+  box-shadow: var(--h95-raised);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.habit95-btn:hover:not(:disabled) {
+  background: var(--h95-face) !important;
+}
+
+.habit95-btn:focus-visible {
+  outline: 1px dotted #000;
+  outline-offset: -5px;
+}
+
+.habit95-btn:not(:disabled):active {
+  box-shadow: var(--h95-sunken);
+}
+
+.habit95-btn:disabled {
+  color: var(--chrome-lo) !important;
+  text-shadow: none;
+  cursor: default;
+}
+
+.habit95-btn-default {
+  box-shadow: inset -1px -1px var(--h95-frame), inset 1px 1px var(--h95-frame),
+    inset -2px -2px var(--h95-shadow), inset 2px 2px var(--h95-highlight),
+    inset -3px -3px var(--h95-frame), inset 3px 3px var(--h95-face);
+  font-weight: bold;
+}
+
+/* Willpower gems physics lab — portaled, so tokens live here. */
+.hab-willpower-lab-dialog.habit95-dialog {
+  max-width: min(76rem, 98vw) !important;
+  max-height: min(94vh, 920px) !important;
+}
+
+.hab-willpower-lab-dialog .habit95-body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 10px 12px 10px;
+  gap: 0;
+}
+
+.hab-willpower-lab-play {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  flex: 0 0 auto;
+  padding: 40px 28px 16px;
+  overflow: visible;
+}
+
+/* Beat `body.win95-app button.hab-willpower-gems-hit { width: 100% }` so the
+ * lab plate stays an oval around the crystal, not a stretched sausage. */
+body.win95-app .hab-willpower-lab-play button.hab-willpower-gems-hit,
+.hab95 .hab-willpower-lab-play button.hab-willpower-gems-hit,
+.hab-willpower-lab-play .hab-willpower-gems-hit {
+  width: min(22.5rem, 86%);
+  max-width: 400px;
+  --hab-willpower-scale: 2.12;
+  --hab-raised: inset -1px -1px var(--chrome-frame), inset 1px 1px #fff, inset -2px -2px var(--chrome-lo),
+    inset 2px 2px var(--chrome-mid);
+  --hab-sunken: inset -1px -1px #fff, inset 1px 1px var(--chrome-frame), inset -2px -2px var(--chrome-mid),
+    inset 2px 2px var(--chrome-lo);
+}
+
+.hab-willpower-lab-play .hab-willpower-stage {
+  min-height: calc(72px * var(--hab-willpower-scale, 1));
+}
+
+.hab-willpower-lab {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 10px;
+  overflow: hidden;
+  color: #111;
+  font-size: 12px;
+}
+
+.hab-willpower-lab-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(22rem, 1fr);
+  gap: 14px;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+
+.hab-willpower-lab-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.hab-willpower-lab-toolbar .habit95-btn {
+  min-width: 0;
+}
+
+.hab-willpower-lab-readout,
+.hab-willpower-knobs {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.hab-willpower-knobs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  align-content: start;
+}
+
+.hab-willpower-lab-readout {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  background: #050806;
+  color: #9fffd4;
+  box-shadow: var(--h95-field-bevel);
+}
+
+.hab-willpower-eq-block,
+.hab-willpower-eq-meta,
+.hab-willpower-graphs,
+.hab-willpower-extra {
+  background: #07110c;
+  box-shadow: inset 1px 1px #000, inset -1px -1px #1c3d2c;
+  border: 1px solid #0a1c14;
+}
+
+.hab-willpower-eq-block {
+  padding: 12px 14px 14px;
+}
+
+.hab-willpower-lab h3 {
+  margin: 0 0 8px;
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: inherit;
+}
+
+.hab-willpower-eq-block h3,
+.hab-willpower-knob-group h3 {
+  color: inherit;
+}
+
+.hab-willpower-eq-block h3 {
+  color: #c8ffe8;
+}
+
+.hab-willpower-eq-list {
+  display: grid;
+  gap: 8px;
+}
+
+.hab-willpower-eq-card {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px 10px;
+  background: #040a08;
+  box-shadow: inset 1px 1px #000, inset -1px -1px #14261c;
+}
+
+.hab-willpower-extra {
+  display: grid;
+  gap: 6px;
+}
+
+.hab-willpower-eq-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(5.5rem, auto);
+  gap: 12px;
+  align-items: center;
+}
+
+.hab-willpower-eq-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 4px 6px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: center;
+  cursor: pointer;
+  font: inherit;
+  min-width: 0;
+}
+
+.hab-willpower-eq-identity {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  color: #e7fff4;
+}
+
+.hab-willpower-eq-identity .hab-willpower-latex {
+  max-width: 100%;
+  overflow-x: auto;
+  text-align: center;
+}
+
+.hab-willpower-eq-head small,
+.hab-willpower-explain-toggle {
+  font-family: var(--h95-font);
+  font-style: normal;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #8be0b8;
+}
+
+.hab-willpower-eq-row em {
+  margin: 0;
+  padding: 2px 0;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-style: normal;
+  font-size: 12px;
+  color: #9fffd4;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.hab-willpower-eq-body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 10px 12px 12px;
+  background: #020705;
+  box-shadow: inset 1px 1px #000, inset -1px -1px #1a3224;
+  color: #c8ffe8;
+  text-align: center;
+  overflow-x: auto;
+}
+
+.hab-willpower-latex {
+  color: inherit;
+  line-height: 1.35;
+}
+
+.hab-willpower-latex .katex {
+  color: inherit;
+  font-size: 1.05em;
+}
+
+.hab-willpower-latex.is-display .katex {
+  font-size: 1.12em;
+}
+
+.hab-willpower-latex.is-fallback {
+  font-family: ui-serif, "Times New Roman", Georgia, serif;
+  font-style: italic;
+  white-space: pre-wrap;
+}
+
+.hab-willpower-knob-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.hab-willpower-explain-toggle {
+  justify-self: start;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  color: #8be0b8;
+}
+
+.hab-willpower-explain {
+  margin: 0;
+  padding: 8px 10px;
+  background: #040a08;
+  box-shadow: inset 1px 1px #000, inset -1px -1px #14261c;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #b7ecd2;
+}
+
+.hab-willpower-extra {
+  padding: 10px 12px 12px;
+}
+
+.hab-willpower-extra dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 14px;
+}
+
+.hab-willpower-extra dl div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.hab-willpower-extra dt {
+  font-family: ui-serif, "Times New Roman", Georgia, serif;
+  font-style: italic;
+  font-size: 12px;
+  color: #e7fff4;
+  min-width: 0;
+}
+
+.hab-willpower-extra dt .hab-willpower-latex .katex {
+  font-size: 0.98em;
+}
+
+.hab-willpower-extra dd {
+  margin: 0;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 12px;
+  color: #9fffd4;
+  text-align: right;
+}
+
+.hab-willpower-eq-meta {
+  margin: 0;
+  padding: 8px 12px;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: #8be0b8;
+}
+
+.hab-willpower-graphs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 10px;
+  padding: 8px;
+}
+
+.hab-willpower-spark-wrap {
+  margin: 0;
+  padding: 4px 4px 6px;
+  background: #040a08;
+  box-shadow: inset 1px 1px #000, inset -1px -1px #14261c;
+}
+
+.hab-willpower-spark-wrap figcaption {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0 0 2px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8be0b8;
+}
+
+.hab-willpower-spark-wrap em {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-style: normal;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #e7fff4;
+}
+
+.hab-willpower-spark {
+  display: block;
+  width: 100%;
+  height: 48px;
+  background: #020605;
+}
+
+.hab-willpower-spark line {
+  stroke: rgba(159, 255, 212, 0.28);
+  stroke-width: 1;
+}
+
+.hab-willpower-spark path {
+  fill: none;
+  stroke: #7dffc4;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.hab-willpower-knob-group {
+  margin: 0;
+  padding: 10px 10px 8px;
+  background: var(--h95-face);
+  box-shadow: var(--h95-sunken);
+}
+
+.hab-willpower-knob-group h3 {
+  margin-bottom: 8px;
+  color: #000;
+}
+
+.hab-willpower-knob-block {
+  display: grid;
+  gap: 3px;
+  margin: 0 0 8px;
+}
+
+.hab-willpower-knob-block:last-child {
+  margin-bottom: 0;
+}
+
+.hab-willpower-knob {
+  display: grid;
+  grid-template-columns: 4.6rem minmax(0, 1fr) 5.2rem;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+}
+
+.hab-willpower-knob > span:first-child {
+  display: flex;
+  flex-direction: column;
+  font-family: ui-serif, "Times New Roman", Georgia, serif;
+  font-style: italic;
+  font-size: 14px;
+  line-height: 1.1;
+  color: #000;
+}
+
+.hab-willpower-knob small {
+  font-family: var(--h95-font);
+  font-style: normal;
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--chrome-ink-soft);
+}
+
+.hab-willpower-slider {
+  position: relative;
+  display: block;
+  height: 22px;
+  background: var(--chrome-face);
+  box-shadow: var(--h95-sunken);
+}
+
+.hab-willpower-slider-track {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 9px;
+  height: 4px;
+  background: var(--chrome-lo);
+  border: 1px solid #000;
+  box-shadow: inset 1px 1px var(--chrome-ink-soft), inset -1px -1px #fff;
+  pointer-events: none;
+}
+
+.hab-willpower-slider-thumb {
+  position: absolute;
+  top: 1px;
+  width: 11px;
+  height: 20px;
+  background: var(--chrome-face);
+  border: 1px solid #000;
+  border-radius: var(--r-0, 0px);
+  box-shadow: inset 1px 1px #fff, inset -1px -1px var(--chrome-lo), inset -2px -2px #000;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.hab-willpower-slider input[type="range"] {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+  accent-color: #000080;
+}
+
+.hab-willpower-knob em {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-style: normal;
+  font-size: 11px;
+  line-height: 1.2;
+  text-align: right;
+  color: #000;
+  white-space: nowrap;
+}
+
+.hab-willpower-knobs .hab-willpower-explain-toggle {
+  color: #000080;
+}
+
+.hab-willpower-knobs .hab-willpower-explain {
+  background: #fff;
+  box-shadow: var(--h95-sunken);
+  color: #222;
+}
+
+.hab-willpower-knobs .hab-willpower-explain code {
+  color: #000;
+}
+
+.hab-willpower-lab-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  z-index: 3;
+  padding: 10px 4px 2px;
+  margin-top: 2px;
+  background: var(--h95-face);
+  border-top: 1px solid var(--chrome-lo);
+  box-shadow: inset 0 1px 0 #fff;
+}
+
+.hab-willpower-lab-foot p {
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  color: #222;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.hab-willpower-lab-reset {
+  flex: 0 0 auto;
+  margin: 0;
+  position: static;
+}
+
+@media (max-width: 560px) {
+  .habit95-field,
+  label.habit95-field {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .habit95-field > .habit95-hint,
+  .habit95-field > .habit95-btn {
+    grid-column: 1;
+  }
+
+  .habit95-freq,
+  .habit95-types {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .hab-willpower-lab-main {
+    grid-template-columns: 1fr;
+  }
+
+  .hab-willpower-knobs {
+    grid-template-columns: 1fr;
+  }
+
+  .hab-willpower-extra dl {
+    grid-template-columns: 1fr;
+  }
+
+  .hab-willpower-lab-foot {
+    flex-wrap: wrap;
+  }
+}
+
+/* Phone sheet. Desktop habit windows above stay on the pixel face. */
+@media (max-width: 767px) {
+  .habit95-dialog,
+  .hab-willpower-lab-dialog.habit95-dialog {
+    left: 0 !important;
+    right: 0 !important;
+    top: calc(max(env(safe-area-inset-top, 0px), var(--phone-sheet-top, 0px)) + 12px) !important;
+    bottom: auto !important;
+    transform: none !important;
+    translate: none !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: calc(100dvh - max(env(safe-area-inset-top, 0px), var(--phone-sheet-top, 0px)) - 12px - env(safe-area-inset-bottom, 0px)) !important;
+    margin: 0 !important;
+    box-sizing: border-box;
+    border-radius: 16px 16px 0 0;
+    overflow: hidden;
+    padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+  }
+
+  .habit95-dialog .habit95-body,
+  .habit95-form {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: clip;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .habit95-form input[type="text"],
+  .habit95-form input[type="number"],
+  .habit95-form input[type="search"],
+  .habit95-form input[type="date"],
+  .habit95-form input[type="time"],
+  .habit95-form input[type="email"],
+  .habit95-form select,
+  .habit95-form textarea,
+  .habit95-form .habit95-input,
+  .habit95-form .habit95-select,
+  .habit95-form .native-select,
+  .habit95-field > input,
+  .habit95-field > select,
+  .habit95-field > textarea,
+  label.habit95-field > input,
+  label.habit95-field > select,
+  label.habit95-field > textarea {
+    font-size: 16px;
+    min-height: 44px;
+    height: auto;
+  }
+
+  .habit95-form input[type="checkbox"],
+  .habit95-form input[type="radio"],
+  .habit95-form input[type="range"] {
+    min-height: 0;
+    width: auto;
+    font-size: 16px;
+  }
+}
+
+/*
+ * Add / Edit Habit on a phone. WebKit sizes an auto-height flex item
+ * with flex-basis 0 and min-height 0 to nothing, so the sheet was a
+ * title bar and no fields. The fields set the height and the sheet
+ * scrolls. On a phone each section key is a tab and only that section
+ * shows. The physics lab keeps its own phone layout. Landscape
+ * phones are wider than 767px and still coarse.
+ */
+@media (max-width: 767px), (max-width: 980px) and (pointer: coarse) {
+  /* Hug the open tab. `inset` on `.ui-dialog-content` would stretch a short
+     section into an empty sheet. A long section still scrolls inside max-height. */
+  .habit95-dialog.ui-dialog-content:not(.hab-willpower-lab-dialog) {
+    top: calc(max(env(safe-area-inset-top, 0px), var(--phone-sheet-top, 0px)) + 12px) !important;
+    right: 0 !important;
+    bottom: auto !important;
+    left: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: fit-content !important;
+    max-height: calc(100dvh - max(env(safe-area-inset-top, 0px), var(--phone-sheet-top, 0px)) - 12px - env(safe-area-inset-bottom, 0px)) !important;
+    margin: 0 !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+  }
+
+  .habit95-dialog:not(.hab-willpower-lab-dialog) .habit95-title-bar {
+    position: sticky;
+    top: 0;
+    z-index: 8;
+    min-height: 48px;
+  }
+
+  .habit95-dialog:not(.hab-willpower-lab-dialog) .habit95-body,
+  .habit95-dialog:not(.hab-willpower-lab-dialog) .habit95-form,
+  .habit95-dialog:not(.hab-willpower-lab-dialog) .habit95-fields {
+    flex: 0 0 auto !important;
+    height: auto !important;
+    min-height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  /* One section per tab. The title bar stays sticky; the strip scrolls sideways. */
+  .habit95-dialog:not(.hab-willpower-lab-dialog) .habit95-title-btn.keycap-close {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    max-width: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
+    flex: 0 0 44px !important;
+  }
+
+  .habit95-form[data-phone-tabs="true"] .habit95-section-nav {
+    position: sticky;
+    top: 48px;
+    z-index: 7;
+    flex-wrap: nowrap;
+    gap: 6px;
+    margin: 0 0 8px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .habit95-form[data-phone-tabs="true"] .habit95-section-nav .habit95-section-key {
+    flex: 0 0 auto;
+    min-width: 44px;
+    min-height: 44px !important;
+    height: auto !important;
+    padding: 8px 14px;
+    font-size: 15px;
+    line-height: 1.2;
+  }
+
+  .habit95-form[data-phone-tabs="true"] .habit95-actions .habit95-btn {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .habit95-form[data-phone-tabs="true"] input[type="text"],
+  .habit95-form[data-phone-tabs="true"] input[type="number"],
+  .habit95-form[data-phone-tabs="true"] input[type="search"],
+  .habit95-form[data-phone-tabs="true"] input[type="date"],
+  .habit95-form[data-phone-tabs="true"] input[type="time"],
+  .habit95-form[data-phone-tabs="true"] input[type="email"],
+  .habit95-form[data-phone-tabs="true"] select,
+  .habit95-form[data-phone-tabs="true"] textarea,
+  .habit95-form[data-phone-tabs="true"] .habit95-input,
+  .habit95-form[data-phone-tabs="true"] .habit95-select,
+  .habit95-form[data-phone-tabs="true"] .native-select {
+    font-size: 16px;
+    min-height: 44px;
+  }
+}
+
+/*
+ * Phone physics lab. Portaled, so this is gated on the iOS shell
+ * (`html:has(.cogs-mobile-app)`), not on viewport width. Desktop habit
+ * windows, including a narrow desktop window, stay on the rules above.
+ * The sheet starts below the status bar (`--phone-sheet-top`, at least
+ * 59px when the inset is 0). The title-bar close is a 44px key in that
+ * band. A 100dvh sheet put that key under the island.
+ */
+html:has(.cogs-mobile-app) .hab-willpower-lab-dialog.habit95-dialog,
+.hab-willpower-lab-dialog.is-phone-physics.habit95-dialog {
+  top: calc(max(env(safe-area-inset-top, 0px), var(--phone-sheet-top, 0px)) + 12px) !important;
+  right: 0 !important;
+  bottom: auto !important;
+  left: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: auto !important;
+  max-height: calc(100dvh - max(env(safe-area-inset-top, 0px), var(--phone-sheet-top, 0px)) - 12px - env(safe-area-inset-bottom, 0px)) !important;
+  margin: 0 !important;
+  transform: none !important;
+  translate: none !important;
+  box-sizing: border-box !important;
+  padding-top: 0 !important;
+  padding-right: env(safe-area-inset-right, 0px) !important;
+  padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+  padding-left: env(safe-area-inset-left, 0px) !important;
+  overflow: hidden !important;
+  border-radius: 0 !important;
+}
+
+html:has(.cogs-mobile-app) .hab-willpower-lab-dialog .habit95-title-bar,
+.hab-willpower-lab-dialog.is-phone-physics .habit95-title-bar {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  min-height: 48px;
+  padding: 6px 8px;
+  flex-shrink: 0;
+}
+
+html:has(.cogs-mobile-app) .hab-willpower-lab-dialog .habit95-title-btn.keycap-close,
+.hab-willpower-lab-dialog.is-phone-physics .habit95-title-btn.keycap-close {
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  max-width: 44px !important;
+  min-height: 44px !important;
+  max-height: 44px !important;
+  flex: 0 0 44px !important;
+}
+
+html:has(.cogs-mobile-app) .hab-willpower-lab-dialog .habit95-body,
+.hab-willpower-lab-dialog.is-phone-physics .habit95-body {
+  overflow-x: visible;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Taller oval, crystal low, so a hop has sky inside the dish. */
+html:has(.cogs-mobile-app) .hab-willpower-lab-play,
+.hab-willpower-lab-dialog.is-phone-physics .hab-willpower-lab-play {
+  padding: 6px 10px 4px;
+  overflow: visible;
+}
+
+html:has(.cogs-mobile-app) .hab-willpower-lab-play .hab-willpower-gems-hit,
+.hab-willpower-lab-dialog.is-phone-physics .hab-willpower-lab-play .hab-willpower-gems-hit {
+  width: min(19.5rem, 94%);
+  max-width: none;
+  --hab-willpower-scale: 1.45;
+  touch-action: none;
+  overflow: visible;
+}
+
+html:has(.cogs-mobile-app) .hab-willpower-lab-play .hab-willpower-stage,
+.hab-willpower-lab-dialog.is-phone-physics .hab-willpower-lab-play .hab-willpower-stage {
+  height: 280px;
+  min-height: 280px;
+  overflow: visible;
+}
+
+html:has(.cogs-mobile-app) .hab-willpower-lab-play .hab-willpower-crystal,
+.hab-willpower-lab-dialog.is-phone-physics .hab-willpower-lab-play .hab-willpower-crystal {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 132px;
+  width: 100%;
+  margin: 0;
+  transform: scale(1.15);
+  transform-origin: 50% 42%;
+}
+
+html:has(.cogs-mobile-app) figure.hab-willpower-gems .hab-willpower-stage {
+  min-height: 200px;
+  overflow: visible;
+}
+
+html:has(.cogs-mobile-app) figure.hab-willpower-gems .hab-willpower-crystal {
+  margin-top: 36px;
+}
+
+html:has(.cogs-mobile-app) figure.hab-willpower-gems .hab-willpower-gems-hit {
+  touch-action: none;
+  overflow: visible;
+}
+
+/* Pale silver keycap, same skirt as `.cogs-mobile-app .m-keycap` in mobile.css.
+   The dialog is portaled outside that shell, so the face is repeated here. */
+html:has(.cogs-mobile-app) .hab-willpower-lab-dialog .hab-willpower-lab button.m-keycap,
+.hab-willpower-lab-dialog.is-phone-physics .hab-willpower-lab button.m-keycap {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  height: auto;
+  padding: 8px 12px 12px !important;
+  border: 1px solid #6e7378 !important;
+  border-radius: 4px !important;
+  background: #dfe2e6 !important;
+  background-image: linear-gradient(180deg, #f1f3f5, #dfe2e6) !important;
+  box-shadow:
+    inset 2px 0 0 #b3b8be,
+    inset -2px 0 0 #b3b8be,
+    inset 0 -4px 0 #b3b8be,
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 1px 0 rgba(0, 0, 0, 0.35) !important;
+  color: #1f2226 !important;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.15;
+  text-shadow: none;
+  text-transform: none;
+  white-space: normal;
+  cursor: pointer;
+}
+
+html:has(.cogs-mobile-app) .hab-willpower-lab-dialog .hab-willpower-lab button.m-keycap:active:not(:disabled),
+.hab-willpower-lab-dialog.is-phone-physics .hab-willpower-lab button.m-keycap:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    inset 2px 0 0 #b3b8be,
+    inset -2px 0 0 #b3b8be,
+    inset 0 -2px 0 #b3b8be,
+    inset 0 2px 3px rgba(0, 0, 0, 0.25) !important;
+}
+
+html:has(.cogs-mobile-app) .hab-willpower-lab-dialog .hab-willpower-lab button.m-keycap[aria-pressed="true"],
+.hab-willpower-lab-dialog.is-phone-physics .hab-willpower-lab button.m-keycap[aria-pressed="true"] {
+  background: #070c0a !important;
+  background-image: radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.2), transparent 55%), #070c0a !important;
+  border-color: #070c0a !important;
+  color: #7dffc4 !important;
+  text-shadow: 0 0 3px #7dffc4;
+}
+
+html:has(.cogs-mobile-app) .hab-willpower-lab-dialog .hab-willpower-eq-head.m-keycap,
+.hab-willpower-lab-dialog.is-phone-physics .hab-willpower-eq-head.m-keycap {
+  width: 100%;
+}
+
+html:has(.cogs-mobile-app) .hab-willpower-lab-dialog .hab-willpower-lab-reset.m-keycap,
+.hab-willpower-lab-dialog.is-phone-physics .hab-willpower-lab-reset.m-keycap {
+  width: 100%;
+}
+
+html:has(.cogs-mobile-app) .hab-willpower-lab-dialog .hab-willpower-explain-lead,
+.hab-willpower-lab-dialog.is-phone-physics .hab-willpower-explain-lead {
+  margin: 0;
+  padding: 2px 2px 6px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #1c1e20;
+}
+
+html:has(.cogs-mobile-app) .hab-willpower-lab-dialog .hab-willpower-lab-readout .hab-willpower-explain-lead,
+.hab-willpower-lab-dialog.is-phone-physics .hab-willpower-lab-readout .hab-willpower-explain-lead {
+  color: #d7ffe9;
+}
+
+html:has(.cogs-mobile-app) .hab-willpower-lab-dialog .hab-willpower-slider,
+.hab-willpower-lab-dialog.is-phone-physics .hab-willpower-slider {
+  height: 44px;
+}
+
+html:has(.cogs-mobile-app) .hab-willpower-lab-dialog .hab-willpower-slider-track,
+.hab-willpower-lab-dialog.is-phone-physics .hab-willpower-slider-track {
+  top: 20px;
+}
+
+html:has(.cogs-mobile-app) .hab-willpower-lab-dialog .hab-willpower-slider-thumb,
+.hab-willpower-lab-dialog.is-phone-physics .hab-willpower-slider-thumb {
+  top: 12px;
+}
+
+html:has(.cogs-mobile-app) .hab-willpower-lab-dialog .hab-willpower-lab-foot,
+.hab-willpower-lab-dialog.is-phone-physics .hab-willpower-lab-foot {
+  flex-wrap: wrap;
+}
+
+/* The desktop lab is a two-pane flex trap. On the phone the sheet itself
+   scrolls, so the readout and knobs grow and the pinned close stays put. */
+html:has(.cogs-mobile-app) .hab-willpower-lab-dialog .hab-willpower-lab,
+.hab-willpower-lab-dialog.is-phone-physics .hab-willpower-lab {
+  flex: none;
+  height: auto;
+  overflow: visible;
+}
+
+html:has(.cogs-mobile-app) .hab-willpower-lab-dialog .hab-willpower-lab-main,
+.hab-willpower-lab-dialog.is-phone-physics .hab-willpower-lab-main {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  height: auto;
+  overflow: visible;
+}
+
+html:has(.cogs-mobile-app) .hab-willpower-lab-dialog .hab-willpower-lab-readout,
+html:has(.cogs-mobile-app) .hab-willpower-lab-dialog .hab-willpower-knobs,
+.hab-willpower-lab-dialog.is-phone-physics .hab-willpower-lab-readout,
+.hab-willpower-lab-dialog.is-phone-physics .hab-willpower-knobs {
+  flex: none;
+  height: auto;
+  max-height: none;
+  overflow: visible;
+}
+
+/* Detail view: where an amount came from (by hand / auto from a document / from a module), and its scans. */
+.habit95-origins {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 6px;
+}
+.habit95-origin {
+  display: inline-block;
+  padding: 0 6px;
+  border: 1px solid currentColor;
+  font-size: 10px;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  color: var(--chrome-ink-soft);
+}
+.habit95-origin.is-doc {
+  color: #2f6f8f;
+}
+.habit95-origin.is-hand {
+  color: #4a4f57;
+}
+.habit95-origin.is-module {
+  color: #5b6f86;
+}
+.habit95-origin.is-none {
+  border-style: dashed;
+  opacity: 0.7;
+}
+.habit95-scans {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-left: 6px;
+}
+.habit95-scan {
+  padding: 0 6px;
+  border: 1px solid var(--chrome-ink-soft);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+/* The habit day detail's change log (habit-cell-changes.tsx). */
+.habit95-change-list { display: grid; gap: 4px; padding: 4px 6px; }
+.habit95-change-list li { display: grid; gap: 2px; }
+.habit95-change-head { display: flex; justify-content: space-between; gap: 8px; }
+.habit95-change-head > span:last-child { color: var(--chrome-ink-soft); }
+.habit95-change-note { font-size: 10px; line-height: 1.35; color: var(--chrome-ink-soft); overflow-wrap: anywhere; }

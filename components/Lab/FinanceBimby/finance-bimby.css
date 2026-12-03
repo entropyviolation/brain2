@@ -1,0 +1,32 @@
+/* components/Lab/FinanceBimby/finance-bimby.css — The Financial BIMBY lab: the chat well and purchase rows, on the
+   shared lab frame (`../lab-frame.css`). Verdict edges are seafoam (glad), silver (mixed), cornflower (regret). */
+.fb-log {
+  max-height: 46vh;
+  overflow-y: auto;
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  background: #fff;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+.fb-line { max-width: 88%; }
+.fb-line p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fb-line[data-who="you"] { justify-self: end; padding: 6px 10px; border-radius: 4px; background: #e6ecf8; border: 1px solid #c3d0ee; }
+.fb-line[data-who="bimby"] { justify-self: start; padding-left: 10px; border-left: 2px solid var(--sea); }
+.fb-line .lf-row { margin-top: 6px; }
+.fb-compose { display: grid; gap: 8px; }
+.fb-end { margin-left: auto; }
+.fb-purchases { list-style: none; margin: 0; padding: 0; display: grid; }
+.fb-purchase { display: grid; gap: 4px; padding: 8px 0 8px 10px; border-bottom: 1px solid var(--rule-soft); border-left: 3px solid transparent; }
+.fb-purchase[data-verdict="regret"] { border-left-color: var(--corn); }
+.fb-purchase[data-verdict="mixed"] { border-left-color: var(--rule); }
+.fb-purchase[data-verdict="satisfied"] { border-left-color: var(--sea); }
+.fb-purchase-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; font-variant-numeric: tabular-nums; }
+.fb-why { margin: 0; color: var(--ink-2); }
+.fb-keys { display: inline-flex; gap: 4px; margin-left: auto; }
+.fb-keys button[aria-pressed="true"] { background: #2b3036; border-color: #2b3036; color: #eef3f5; }
+.fb-receipt { display: inline-block; width: 44px; height: 56px; border: 1px solid var(--rule); border-radius: 3px; overflow: hidden; font-size: 0.65rem; text-align: center; line-height: 56px; background: #fff; color: var(--ink-3); }
+.fb-receipt img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fb-receipt-missing { opacity: 0.6; }

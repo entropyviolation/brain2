@@ -1,0 +1,213 @@
+/*
+ * components/Bim/bim-ink.css — BIM's phosphor, shared by the desktop console and the phone tab.
+ *
+ * One idea: the ghost ink of the Dash (`#5cf2d6`) that drifts, slowly, to the Dash's blue (`#8fd3ff`)
+ * and back. `--bim-ink` is the drifting ink; `--bim-ink-2` runs the other way, so a second section
+ * of the same screen never matches the first. `--bim-lcd` (white-blue), `--bim-violet` (commands)
+ * and `--bim-route` (the chat route line and the compose placeholder) are fixed.
+ * Put `.bim-ink` on the screen's root and read the tokens below it. Drift stops under reduced motion.
+ */
+
+@property --bim-ink {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #5cf2d6;
+}
+
+@property --bim-ink-2 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #8fd3ff;
+}
+
+/* About three minutes a lap. `steps` keeps repaint to one tick a second instead of every frame. */
+@keyframes bim-drift {
+  0%,
+  100% {
+    --bim-ink: #5cf2d6;
+  }
+  50% {
+    --bim-ink: #8fd3ff;
+  }
+}
+
+@keyframes bim-drift-2 {
+  0%,
+  100% {
+    --bim-ink-2: #8fd3ff;
+  }
+  50% {
+    --bim-ink-2: #5cf2d6;
+  }
+}
+
+.bim-ink {
+  --bim-lcd: #cdeeff;
+  --bim-violet: #b39cff;
+  --bim-route: #8fd3ff;
+  --bim-fault: #ff9a9a;
+  --bim-glass: #020708;
+  --bim-glass-2: #061214;
+  --bim-mono: var(--font-dotgothic), "DotGothic16", "w95fa", ui-monospace, monospace;
+  --bim-pixel: var(--font-silkscreen), Silkscreen, "w95fa", ui-monospace, monospace;
+  --bim-legend: color-mix(in srgb, var(--bim-ink) 72%, #9fb8bd);
+  --bim-dim: color-mix(in srgb, var(--bim-ink) 52%, transparent);
+  --bim-line: color-mix(in srgb, var(--bim-ink) 30%, transparent);
+  --bim-ghost: color-mix(in srgb, var(--bim-ink) 8%, transparent);
+  --bim-glow: 0 0 1px color-mix(in srgb, var(--bim-ink) 90%, transparent), 0 0 7px color-mix(in srgb, var(--bim-ink) 42%, transparent);
+  --bim-glow-2: 0 0 1px color-mix(in srgb, var(--bim-ink-2) 90%, transparent), 0 0 7px color-mix(in srgb, var(--bim-ink-2) 42%, transparent);
+  /* One glow for every ink (2026-11-24), so the guide, evidence, route chips and legends bloom like the chat. */
+  --bim-glow-lcd: 0 0 1px rgba(205, 238, 255, 0.9), 0 0 7px rgba(205, 238, 255, 0.35);
+  --bim-glow-violet: 0 0 1px rgba(179, 156, 255, 0.85), 0 0 7px rgba(179, 156, 255, 0.32);
+  --bim-glow-route: 0 0 1px rgba(143, 211, 255, 0.85), 0 0 7px rgba(143, 211, 255, 0.32);
+  --bim-glow-soft: 0 0 6px color-mix(in srgb, var(--bim-ink) 30%, transparent);
+  font-synthesis: none;
+  -webkit-text-stroke: 0;
+  animation:
+    bim-drift 180s steps(90) infinite,
+    bim-drift-2 180s steps(90) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bim-ink {
+    animation: none;
+  }
+}
+
+/* The glass: black, a faint bloom, scanlines. The same well the Dash and the habit CRTs sit in. */
+.bim-glass {
+  position: relative;
+  color: var(--bim-ink);
+  text-shadow: var(--bim-glow);
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.2) 0 1px, transparent 1px 3px),
+    radial-gradient(120% 90% at 50% 30%, var(--bim-glass-2) 0%, var(--bim-glass) 72%);
+  border-radius: 6px;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--bim-ink) 9%, transparent),
+    inset 0 0 28px rgba(0, 0, 0, 0.7),
+    0 0 0 3px #3b4044,
+    0 -1px 0 3px #6b7175;
+}
+
+/* BIM chat conversations list (`convo-list.tsx`), shared by console and phone. */
+.bim-convo-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bim-convo-list li {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  border-bottom: 1px solid var(--bim-line, rgba(143, 211, 255, 0.18));
+  padding-bottom: 4px;
+}
+
+.bim-convo-list .bim-convo-open {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 6px 8px;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: var(--bim-ink);
+  text-align: left;
+  cursor: pointer;
+  font: 12px/1.35 var(--bim-mono, ui-monospace);
+}
+
+.bim-convo-list .bim-convo-open:hover,
+.bim-convo-list .bim-convo-open:focus-visible {
+  background: rgba(143, 211, 255, 0.08);
+}
+
+.bim-convo-title {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bim-convo-meta {
+  font-size: 10px;
+  color: var(--bim-legend, #7f9aa6);
+}
+
+.bim-convo-list .bim-convo-drop {
+  flex: none;
+  align-self: center;
+  padding: 2px 7px;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: var(--bim-legend, #7f9aa6);
+  cursor: pointer;
+}
+
+/* The open chat: a rule down its left edge, like the open folder in a list. */
+.bim-convo-list li.is-open .bim-convo-open {
+  box-shadow: inset 2px 0 0 var(--bim-ink);
+  background: rgba(143, 211, 255, 0.05);
+}
+
+/* "New chat": not named yet. */
+.bim-convo-title.is-new {
+  color: var(--bim-legend, #7f9aa6);
+}
+
+.bim-convo-list .bim-convo-name {
+  flex: none;
+  align-self: center;
+  padding: 2px 6px;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: var(--bim-legend, #7f9aa6);
+  font: 10px/1.2 var(--bim-mono, ui-monospace);
+  cursor: pointer;
+  opacity: 0;
+}
+
+.bim-convo-list li:hover .bim-convo-name,
+.bim-convo-list li.is-open .bim-convo-name,
+.bim-convo-list .bim-convo-name:focus-visible {
+  opacity: 1;
+}
+
+/* Touch screens have no hover: the key is always shown. */
+@media (hover: none) {
+  .bim-convo-list .bim-convo-name {
+    opacity: 1;
+  }
+}
+
+.bim-convo-list .bim-convo-open.is-editing {
+  cursor: default;
+}
+
+.bim-convo-rename {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 2px 4px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--bim-ink);
+  border-radius: 2px;
+  color: var(--bim-ink);
+  font: 12px/1.35 var(--bim-mono, ui-monospace);
+  outline: none;
+}
+
+.bim-convo-empty {
+  margin: 0;
+  color: var(--bim-legend, #7f9aa6);
+  font: 12px/1.45 var(--bim-mono, ui-monospace);
+}

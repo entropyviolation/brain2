@@ -1,0 +1,2430 @@
+/**
+ * components/Operations/operations-chrome.css — milled fascia for Operations
+ *
+ * Brushed silver bays, engraved nameplates, CRT titles, raised metal keys,
+ * equal-fill view keys are latching keycaps (`.b2-keycap-tab` in `app/win95.css`):
+ * silver skirt at rest, active = CRT + power lamp, press = milled sink.
+ * A few word keys are the house ortholinear cap (`.ops-keycap`, same skirt as
+ * `.todo-cap`): back arrow, Settings, Add kind, and the settings-dialog keys.
+ * _Last mapped: 2026-10-27._ Same verbs as before.
+ * docs/DESIGN_STYLE.md#milled-fascia. Portaled dialogs use `.ops95-dialog`.
+ */
+
+.ops95 {
+  --o-surface: var(--chrome-face, #c0c0c0);
+  --o-face: var(--chrome-mid, #dfdfdf);
+  --o-highlight: var(--chrome-hi, #ffffff);
+  --o-shadow: var(--chrome-lo, #808080);
+  --o-frame: var(--chrome-frame, #0a0a0a);
+  --o-blue: #000080;
+  --o-ink: #111111;
+  --o-nameplate: #2a2c2e;
+  --o-crt: var(--hab-crt-green, #7dffc4);
+  --o-crt-glow: var(--hab-crt-glow, 0 0 3px #7dffc4);
+  --o-scope: #070c0a;
+  --o-phosphor: var(--hab-crt-green, #7dffc4);
+  --o-led: #7d6bb8;
+  --o-week: #508b51;
+  --o-perfect: #25366a;
+  --o-raised: inset -1px -1px var(--o-frame), inset 1px 1px var(--o-highlight),
+    inset -2px -2px var(--o-shadow), inset 2px 2px var(--o-face);
+  --o-sunken: inset -1px -1px var(--o-highlight), inset 1px 1px var(--o-frame),
+    inset -2px -2px var(--o-face), inset 2px 2px var(--o-shadow);
+  --o-field: inset -1px -1px var(--o-highlight), inset 1px 1px var(--o-shadow),
+    inset -2px -2px var(--o-face), inset 2px 2px var(--o-frame);
+  --o-mill:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0 1px, transparent 1px 2px),
+    linear-gradient(165deg, var(--chrome-sheen) 0%, var(--o-surface) 48%, var(--chrome-shade) 100%);
+  --o-bay-ring:
+    0 0 0 1px var(--chrome-ring),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    inset 0 -1px 0 rgba(40, 42, 46, 0.4),
+    inset 0 0 0 2px var(--chrome-inset);
+  --o-key-face:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0, rgba(255, 255, 255, 0.14) 14%, transparent 30%),
+    linear-gradient(165deg, var(--chrome-key-sheen) 0%, var(--chrome-key-mid) 36%, var(--o-surface) 70%, var(--chrome-key-shade) 100%);
+  --o-key-ring:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 rgba(55, 58, 62, 0.45),
+    0 0 0 1px var(--chrome-ring-deep),
+    0 1px 0 var(--chrome-lip);
+  --o-crt-glass:
+    radial-gradient(ellipse at 18% 0%, rgba(125, 255, 196, 0.16), transparent 48%),
+    #070c0a;
+  --o-crt-ring:
+    0 0 0 1px var(--chrome-pressed),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 10px 14px rgba(0, 0, 0, 0.4);
+
+  font-family: var(--w95-font, Tahoma, "MS Sans Serif", Geneva, sans-serif);
+  font-size: 14px; /* room type; named sizes below sit +2px on the old 10–15 scale */
+  color: var(--o-ink);
+  -webkit-font-smoothing: none;
+  height: min(82vh, 880px);
+  min-height: 540px;
+  --muted-foreground: 0 0% 25%;
+  accent-color: var(--o-blue);
+}
+
+.ops95 .ops-window {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 3px;
+  background: var(--o-surface);
+  box-shadow: var(--o-raised);
+}
+
+/* ---- Fascia / CRT title / power lamp ----------------------------------- */
+
+.ops95 .ops-fascia {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 8px;
+  border-radius: var(--r-3, 3px);
+  background: var(--o-mill);
+  box-shadow: var(--o-bay-ring);
+}
+
+.ops95 .ops-fascia-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.ops95 .ops-fascia-gear {
+  margin-left: auto;
+}
+
+.ops95 .ops-fascia-gear svg {
+  width: 16px;
+  height: 16px;
+}
+
+.ops95 .ops-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 0;
+  flex: 1 1 auto;
+  padding: 4px 14px 4px 8px;
+  border-radius: var(--r-2, 2px);
+  background: var(--o-crt-glass);
+  box-shadow: var(--o-crt-ring);
+}
+
+.ops95 .ops-mark h2 {
+  flex: 1;
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--o-crt) !important;
+  text-shadow: var(--o-crt-glow);
+}
+
+.ops95 .ops-power-lamp {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 35% 30%, var(--chrome-lip), #2a2c2e 55%, var(--chrome-frame));
+  box-shadow:
+    0 0 0 1px #1a1c1e,
+    inset 0 1px 1px rgba(255, 255, 255, 0.25),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.5);
+}
+
+.ops95 .ops-power-lamp.is-on {
+  background:
+    radial-gradient(circle at 35% 30%, #e8fff4, var(--o-crt) 42%, #0a3a28 78%);
+  box-shadow:
+    0 0 0 1px #1a3a2a,
+    0 0 6px rgba(125, 255, 196, 0.65),
+    inset 0 1px 1px rgba(255, 255, 255, 0.45);
+}
+
+.ops95 .ops-title-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  color: var(--o-crt);
+  filter: drop-shadow(0 0 2px var(--o-crt));
+}
+
+.ops95 .ops-title-name {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0;
+  border: none;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--o-crt) !important;
+  font: inherit;
+  font-weight: 700;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-shadow: inherit;
+  text-align: left;
+  cursor: text;
+}
+
+.ops95 .ops-title-rename {
+  flex: 1;
+  min-width: 0;
+  max-width: 18rem;
+  height: 28px !important;
+  min-height: 28px !important;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Legacy title-bar class still used by portaled dialogs */
+.ops95 .ops-title-bar,
+.ops95-dialog .ops-title-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 4px 8px;
+  border-radius: var(--r-2, 2px);
+  color: var(--o-crt);
+  background: var(--o-crt-glass);
+  box-shadow: var(--o-crt-ring);
+  user-select: none;
+}
+
+.ops95 .ops-title-bar h2,
+.ops95-dialog .ops-title-bar h2,
+.ops95-dialog .ops-title-text {
+  flex: 1;
+  margin: 0;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--o-crt) !important;
+  text-shadow: var(--o-crt-glow);
+}
+
+/* ---- Raised metal keys ------------------------------------------------- */
+
+.ops95 .ops-title-btn:not(.b2-close-key),
+.ops95 .ops-btn {
+  box-sizing: border-box;
+  min-height: 30px;
+  padding: 3px 10px 4px;
+  border: none;
+  border-radius: var(--r-2, 2px);
+  color: #1c1e20 !important;
+  text-shadow: none;
+  background: var(--o-key-face) !important;
+  box-shadow: var(--o-key-ring);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.ops95 .ops-btn.ops-btn-danger {
+  color: #800000 !important;
+}
+
+.ops95 .ops-title-btn:not(.b2-close-key) {
+  min-width: 32px;
+  min-height: 32px;
+  height: 32px;
+  padding: 0 6px;
+  font-size: 16px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.ops95 .ops-btn:hover:not(:disabled),
+.ops95 .ops-title-btn:not(.b2-close-key):hover:not(:disabled) {
+  filter: brightness(1.04);
+}
+
+.ops95 .ops-btn:not(:disabled):active,
+.ops95 .ops-title-btn:not(.b2-close-key):not(:disabled):active,
+.ops95 .ops-btn.active,
+.ops95 .ops-btn[aria-pressed="true"] {
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.35),
+    0 0 0 1px var(--chrome-pressed);
+}
+
+.ops95 .ops-btn:disabled {
+  color: var(--chrome-lo) !important;
+  text-shadow: none;
+  cursor: default;
+  filter: none;
+}
+
+.ops95 .ops-btn-default {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(55, 58, 62, 0.5),
+    0 0 0 1px var(--chrome-pressed),
+    0 0 0 2px var(--chrome-key-shade),
+    0 1px 0 var(--chrome-lip);
+}
+
+.ops95 .ops-icon-btn {
+  min-width: 26px;
+  padding: 0 6px;
+}
+
+/* ---- Menubar / toolbar bays -------------------------------------------- */
+
+.ops95 .ops-menubar,
+.ops95 .ops-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 6px 8px;
+  border-radius: var(--r-3, 3px);
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.08), transparent 30%),
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0 1px, transparent 1px 2px),
+    var(--chrome-grade-sheen);
+  box-shadow:
+    0 0 0 1px var(--chrome-lip),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    inset 0 2px 3px rgba(0, 0, 0, 0.12);
+}
+
+.ops95 .ops-fascia .ops-menubar {
+  margin: 0;
+  padding: 6px 8px;
+}
+
+.ops95 .ops-menubar input[type="text"],
+.ops95 .ops-input,
+.ops95 input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+.ops95 select,
+.ops95 .native-select {
+  box-sizing: border-box;
+  height: 34px;
+  min-height: 34px;
+  padding: 4px 10px;
+  border: none;
+  border-radius: var(--r-2, 2px);
+  background: #fff;
+  color: #000;
+  box-shadow: var(--o-field);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.ops95 select,
+.ops95 .native-select {
+  padding-right: 28px;
+}
+
+/* Stage only. The shared right padding leaves room for a native dropdown
+   arrow. This field draws its own chevron, so that gutter sat the icon
+   inward. Other selects keep the shared padding. _Last mapped: 2026-10-27_ */
+.ops95 #op-stage.native-select {
+  padding-right: 6px;
+}
+
+.ops95 textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  min-height: 10rem;
+  margin: 0;
+  padding: 12px 14px;
+  border: none;
+  border-radius: var(--r-2, 2px);
+  background: #fff;
+  color: #000;
+  box-shadow: var(--o-field);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.ops95 .ops-menubar input[type="text"] {
+  flex: 1;
+  min-width: 180px;
+  max-width: 320px;
+  padding: 4px 10px;
+}
+
+.ops95 .ops-add-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ops95 .ops-add-row .ops-input,
+.ops95 .ops-add-row input:not([type="checkbox"]) {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+
+.ops95 .ops-res-add {
+  flex-wrap: wrap;
+}
+
+.ops95 .ops-res-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ops95 .ops-res {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: var(--r-2, 2px);
+  background: #fff;
+  box-shadow: var(--o-field);
+}
+
+.ops95 .ops-res-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ops95 .ops-res-kind {
+  flex: none;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.ops95 .ops-res-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+.ops95 .ops-res-name a {
+  color: inherit;
+}
+
+.ops95 .ops-res-where {
+  margin: 0;
+  font-size: 11px;
+  color: var(--chrome-ink-soft, #3a3d40);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ops95 .ops-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  overflow: auto;
+}
+
+.ops95 .ops-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  margin: 0 3px 3px;
+  padding: 6px 10px;
+  border-radius: var(--r-2, 2px);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--o-nameplate);
+  text-shadow: none;
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0 1px, transparent 1px 2px),
+    #b8bcc0;
+  box-shadow:
+    0 0 0 1px var(--chrome-lip),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    inset 0 2px 3px rgba(0, 0, 0, 0.12);
+}
+
+.ops95 .ops-status-led {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 35% 30%, #e8fff4, var(--o-crt) 42%, #0a3a28 78%);
+  box-shadow:
+    0 0 0 1px #1a3a2a,
+    0 0 6px rgba(125, 255, 196, 0.55);
+  animation: ops-blink 1.8s step-end infinite;
+}
+
+@keyframes ops-blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* ---- CRT empty / vacant wells ---------------------------------------- */
+
+.ops95 .ops-empty,
+.ops95 .ops-vacant {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  margin: 8px;
+  max-width: none;
+  padding: 24px 18px;
+  text-align: center;
+  border-radius: var(--r-2, 2px);
+  background: var(--o-crt-glass);
+  color: var(--o-phosphor);
+  box-shadow: var(--o-crt-ring);
+  text-shadow: var(--o-crt-glow);
+}
+
+.ops95 .ops-empty p,
+.ops95 .ops-vacant {
+  margin: 0;
+  color: var(--o-phosphor);
+}
+
+.ops95 .ops-empty .ops-empty-kicker,
+.ops95 .ops-vacant strong {
+  display: block;
+  margin-bottom: 8px;
+  letter-spacing: 0.08em;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.ops95 .ops-empty.ops-empty-presets {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: stretch;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px;
+  text-align: left;
+}
+
+.ops95 .ops-preset-object {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: min(11.5rem, 100%);
+  min-height: 4.5rem;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--r-2, 2px);
+  text-align: left;
+  cursor: pointer;
+  color: #1c1e20;
+  text-shadow: none;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.65) 0, transparent 32%),
+    linear-gradient(165deg, var(--chrome-key-sheen, #e8e8e8), var(--chrome-mill-soft, #b8b8b8));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 0 0 1px var(--chrome-ring-deep, #606060);
+}
+
+.ops95 .ops-preset-object.is-on {
+  color: var(--o-phosphor, #7dffc4);
+  text-shadow: var(--o-crt-glow);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.18), transparent 55%),
+    #070c0a;
+  box-shadow:
+    0 0 0 1px var(--chrome-pressed, #404040),
+    inset 0 6px 8px rgba(0, 0, 0, 0.35);
+}
+
+.ops95 .ops-preset-name {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ops95 .ops-preset-desc {
+  font-size: 12px;
+  line-height: 1.25;
+  opacity: 0.85;
+}
+
+/* ---- Board cards / category groups ----------------------------------- */
+
+.ops95 .ops-board {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+}
+
+.ops95 .ops-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 100px;
+  padding: 2px;
+  border: none;
+  border-radius: var(--r-3, 3px);
+  background: var(--o-mill);
+  box-shadow: var(--o-bay-ring);
+  cursor: pointer;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+}
+
+.ops95 .ops-card:hover .ops-card-head {
+  filter: brightness(1.06);
+}
+
+.ops95 .ops-card:active {
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.28),
+    0 0 0 1px var(--chrome-ring);
+}
+
+.ops95 .ops-card-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: var(--r-2, 2px) var(--r-2, 2px) var(--r-0, 0px) var(--r-0, 0px);
+  color: var(--o-nameplate);
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0 1px, transparent 1px 2px),
+    linear-gradient(180deg, var(--chrome-mist-2), var(--chrome-grade-sheen));
+  box-shadow: inset 0 -1px 0 rgba(80, 84, 88, 0.35);
+}
+
+.ops95 .ops-card-head > span:first-of-type {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-shadow: none;
+}
+
+.ops95 .ops-card-head .ops-stage {
+  flex: 0 0 auto;
+}
+
+.ops95 .ops-card-body {
+  flex: 1;
+  padding: 6px 8px;
+  background: #fff;
+  box-shadow: var(--o-field);
+  color: #222;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.ops95 .ops-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: var(--r-0, 0px) var(--r-0, 0px) var(--r-2, 2px) var(--r-2, 2px);
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0 1px, transparent 1px 2px),
+    var(--o-surface);
+  box-shadow: inset 0 1px 0 rgba(80, 84, 88, 0.3);
+}
+
+.ops95 .ops-card-meta {
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--chrome-ink-soft);
+}
+
+/* Stage = round power lamp + engraved chip */
+.ops95 .ops-stage {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px 3px 6px;
+  border-radius: var(--r-2, 2px);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.55), transparent 40%),
+    #c8cccf;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 0 0 1px var(--chrome-lip);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--o-nameplate);
+  text-shadow: none;
+}
+
+.ops95 .ops-stage::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 35% 30%, var(--chrome-lip), #2a2c2e 55%, var(--chrome-frame));
+  box-shadow:
+    0 0 0 1px #1a1c1e,
+    inset 0 1px 1px rgba(255, 255, 255, 0.25);
+}
+
+.ops95 .ops-stage-planning::before {
+  background: radial-gradient(circle at 35% 30%, var(--chrome-haze), var(--chrome-lip) 55%, #2a2c2e);
+}
+
+.ops95 .ops-stage-active::before {
+  background: radial-gradient(circle at 35% 30%, #e8fff4, var(--o-crt) 42%, #0a3a28 78%);
+  box-shadow:
+    0 0 0 1px #1a3a2a,
+    0 0 5px rgba(125, 255, 196, 0.7);
+}
+
+.ops95 .ops-stage-paused::before {
+  background: radial-gradient(circle at 35% 30%, #ffe8b0, #f59e0b 50%, #5a3a08);
+  box-shadow: 0 0 0 1px #5a3a08, 0 0 4px rgba(245, 158, 11, 0.55);
+}
+
+.ops95 .ops-stage-done::before {
+  background: radial-gradient(circle at 35% 30%, #c8e8ff, #38bdf8 50%, #0a3a5a);
+  box-shadow: 0 0 0 1px #0a3a5a, 0 0 4px rgba(56, 189, 248, 0.5);
+}
+
+.ops95 .ops-stage-abandoned::before {
+  background: radial-gradient(circle at 35% 30%, #ffc8c8, #ef4444 50%, #5a0a0a);
+  box-shadow: 0 0 0 1px #5a0a0a, 0 0 4px rgba(239, 68, 68, 0.45);
+}
+
+.ops95 .ops-split {
+  display: grid;
+  gap: 8px;
+  min-height: 0;
+  flex: 1;
+}
+
+@media (min-width: 1024px) {
+  .ops95 .ops-split:not(.ops-split-wide) {
+    grid-template-columns: 1fr 15.5rem;
+  }
+}
+
+.ops95 .ops-main,
+.ops95 .ops-rail {
+  min-width: 0;
+  min-height: 0;
+}
+
+.ops95 .ops-rail {
+  padding: 8px;
+  border-radius: var(--r-3, 3px);
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0 1px, transparent 1px 2px),
+    #b8bcc0;
+  box-shadow:
+    0 0 0 1px var(--chrome-lip),
+    inset 0 2px 3px rgba(0, 0, 0, 0.14);
+}
+
+.ops95 .ops-tab-pane {
+  padding: 6px 6px 8px;
+}
+
+/* The pane is the scrollport. Decks paint a 1px ring outside their box; with
+   no inset that ring (and anything sitting on the left edge) is clipped and
+   cannot be scrolled back into view. _Last mapped: 2026-10-27_ */
+.ops95 .ops-scroll {
+  box-sizing: border-box;
+  padding: 3px;
+}
+
+.ops95 .ops-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ops95 .ops-brief {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+@media (min-width: 720px) {
+  .ops95 .ops-brief {
+    grid-template-columns: minmax(0, 2fr) minmax(10rem, 13rem);
+  }
+}
+
+.ops95 .ops-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  width: 100%;
+}
+
+/* Mission starts one line tall and grows with the text. Beats the fixed
+   `.ops-input` height and the room-wide textarea min-height. _Last mapped: 2026-10-27_ */
+.ops95 textarea.ops-mission {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 34px;
+  max-height: none;
+  margin: 0;
+  padding: 6px 10px;
+  line-height: 1.35;
+  resize: none;
+  overflow: hidden;
+  white-space: pre-wrap;
+  field-sizing: content;
+}
+
+.ops95 .ops-deck {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px;
+  border-radius: var(--r-3, 3px);
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0 1px, transparent 1px 2px),
+    linear-gradient(180deg, var(--chrome-mill-hi), var(--o-surface) 40%, var(--chrome-stone));
+  box-shadow:
+    0 0 0 1px var(--chrome-lip),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    inset 0 2px 3px rgba(0, 0, 0, 0.08);
+}
+
+.ops95 .ops-deck-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 2px 8px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--o-nameplate);
+  text-shadow: none;
+  box-shadow: inset 0 -1px rgba(80, 84, 88, 0.35);
+}
+
+.ops95 .ops-deck-head span {
+  font-weight: normal;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--chrome-ink-soft);
+  text-shadow: none;
+}
+
+.ops95 .ops-pad {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  width: 100%;
+}
+
+.ops95 .ops-pad textarea,
+.ops95 textarea.ops-notes {
+  width: 100%;
+  min-height: 12rem;
+  margin: 0;
+  padding: 12px 14px;
+  border: none;
+  border-radius: var(--r-2, 2px);
+  box-shadow: var(--o-field);
+  background: #fff;
+  line-height: 1.5;
+}
+
+.ops95 .ops-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 10px;
+  border: none;
+  border-radius: var(--r-3, 3px);
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0 1px, transparent 1px 2px),
+    var(--o-surface);
+  box-shadow:
+    0 0 0 1px var(--chrome-lip),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    inset 0 2px 3px rgba(0, 0, 0, 0.1);
+}
+
+.ops95 .ops-group > legend {
+  display: block;
+  float: none;
+  width: auto;
+  margin: 0;
+  padding: 0 0 4px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--o-nameplate);
+  text-shadow: none;
+}
+
+.ops95 .ops-label {
+  display: block;
+  margin: 0;
+  padding: 2px 4px 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--o-nameplate);
+  text-shadow: none;
+}
+
+.ops95 .ops-progress {
+  height: 14px;
+  border-radius: var(--r-2, 2px);
+  background: #fff;
+  box-shadow: var(--o-field);
+}
+
+.ops95 .ops-progress > span {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--o-week) 0 8px,
+    color-mix(in srgb, var(--o-week) 70%, #fff) 8px 16px
+  );
+}
+
+/* CRT black-glass well for heatmap / hero readouts */
+.ops95 .ops-scope {
+  padding: 10px;
+  border-radius: var(--r-2, 2px);
+  background: var(--o-crt-glass);
+  color: var(--o-phosphor);
+  box-shadow: var(--o-crt-ring);
+}
+
+.ops95 .ops-scope-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--o-phosphor);
+  text-shadow: var(--o-crt-glow);
+}
+
+.ops95 .ops-heat {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.ops95 .ops-heat-cell {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--r-1, 1px);
+  box-shadow: inset 1px 1px rgba(255, 255, 255, 0.12), inset -1px -1px #000;
+}
+
+.ops95 .ops-heat-legend {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  font-size: 12px;
+  opacity: 0.85;
+  color: var(--o-phosphor);
+}
+
+.ops95 .ops-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: var(--r-2, 2px);
+  background: #fff;
+  box-shadow: var(--o-field);
+}
+
+/* The item name in a queue, phase, or part-task row. Flat text, not a key. */
+.ops95 .ops-item-hit {
+  min-width: 0;
+  flex: 1;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.ops95 .ops-phase {
+  border-radius: var(--r-3, 3px);
+  background: var(--o-mill);
+  box-shadow: var(--o-bay-ring);
+}
+
+.ops95 .ops-phase-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px 10px;
+  background: #efefef;
+  box-shadow: inset 0 1px rgba(80, 84, 88, 0.35);
+}
+
+.ops95 .ops-hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--chrome-ink-soft);
+}
+
+.ops95 .ops-log {
+  background: #fff;
+  box-shadow: var(--o-field);
+  border-radius: var(--r-2, 2px);
+  font-family: ui-monospace, "Cascadia Mono", "Lucida Console", monospace;
+}
+
+.ops95 .ops-log li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  font-size: 13px;
+  border-bottom: 1px solid #d0d0d0;
+}
+
+.ops95 .ops-log li:nth-child(even) {
+  background: var(--chrome-cloud);
+}
+
+.ops95 .ops-log-pens {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 0 2px 4px;
+}
+
+.ops95 .ops-log-pens-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--o-nameplate);
+}
+
+.ops95 .ops-log-pen {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 2px 8px 2px 4px;
+  border: none;
+  border-radius: var(--r-2, 2px);
+  background: #fff;
+  box-shadow: var(--o-field);
+  font: inherit;
+  font-size: 13px;
+  color: var(--o-ink);
+  cursor: pointer;
+}
+
+.ops95 .ops-log-pen[aria-pressed="true"] {
+  box-shadow: var(--o-key-ring);
+}
+
+.ops95 .ops-log-pen-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  background: #fff;
+  box-shadow: var(--o-field);
+  border-radius: var(--r-2, 2px);
+}
+
+.ops95 .ops-log-pen-search {
+  width: 100%;
+  height: 28px;
+  min-height: 28px;
+}
+
+.ops95 .ops-log-pen-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 11rem;
+  overflow: auto;
+}
+
+.ops95 .ops-log-pen-list .ops-log-pen {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.ops95 .ops-log-pen.is-active {
+  outline: 1px solid #9ad7ff;
+  outline-offset: -1px;
+}
+
+.ops95 .ops-log-pen-check {
+  margin-left: auto;
+  font-weight: 700;
+}
+
+.ops95 .ops-log-pen-empty {
+  margin: 0;
+  padding: 6px 4px;
+  font-size: 13px;
+  color: var(--chrome-ink-soft);
+}
+
+.ops95 .ops-log-swatch {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+  border: 1px solid #1c1e20;
+  box-shadow: inset 1px 1px rgba(255, 255, 255, 0.45);
+}
+
+.ops95 .ops-log-swatch.is-empty {
+  border-color: transparent;
+  box-shadow: none;
+  background: transparent;
+}
+
+/* ---- View keys (latching keycaps; active = CRT + lamp) --------------- */
+
+body.win95-app .ops95 .ops-view-keys[role="tablist"],
+.ops95 .ops-view-keys[role="tablist"],
+.ops95 [role="tablist"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 4px;
+  width: 100%;
+  height: auto;
+  padding: 4px;
+  border-radius: var(--r-3, 3px);
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0 1px, transparent 1px 2px),
+    var(--chrome-nickel);
+  box-shadow:
+    0 0 0 1px var(--chrome-ring),
+    inset 0 2px 3px rgba(0, 0, 0, 0.18);
+}
+
+.ops95 .ops-view-keys.ops-view-clusters {
+  gap: 8px;
+}
+
+.ops95 .ops-tab-cluster {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ops95 .ops-tab-cluster[data-cluster="reference"] {
+  padding-left: 6px;
+  border-left: 1px solid var(--chrome-ring);
+  opacity: 0.96;
+}
+
+.ops95 .ops-home-instrument {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ops95 .ops-home-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ops95 .ops-home-head .ops-label {
+  display: inline;
+  padding: 0;
+}
+
+.ops95 .ops-notes-log.id95 {
+  display: flex;
+  flex-direction: column;
+  height: auto;
+  min-height: 0;
+  gap: 0;
+}
+
+.ops95 .ops-heat-cell.is-cold {
+  box-shadow: inset 0 0 0 1px rgba(180, 40, 60, 0.85), 0 0 4px rgba(160, 20, 40, 0.45);
+}
+
+body.win95-app .ops95 .ops-view-keys [role="tab"],
+.ops95 .ops-view-keys [role="tab"],
+.ops95 [role="tab"] {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 4.5rem;
+  min-height: 30px;
+  padding: 3px 10px 8px 20px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.ops95 [role="tab"]::before {
+  content: "";
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 35% 30%, var(--chrome-lip), #2a2c2e 55%, var(--chrome-frame));
+  box-shadow:
+    0 0 0 1px #1a1c1e,
+    inset 0 1px 1px rgba(255, 255, 255, 0.25);
+}
+
+body.win95-app .ops95 .ops-view-keys [role="tab"][data-state="active"],
+.ops95 .ops-view-keys [role="tab"][data-state="active"],
+.ops95 [role="tab"][data-state="active"] {
+  color: var(--o-crt);
+  font-weight: 700;
+  text-shadow: var(--o-crt-glow);
+  background: var(--o-crt-glass);
+  box-shadow: var(--o-crt-ring);
+}
+
+.ops95 [role="tab"][data-state="active"]::before {
+  background:
+    radial-gradient(circle at 35% 30%, #e8fff4, var(--o-crt) 42%, #0a3a28 78%);
+  box-shadow:
+    0 0 0 1px #1a3a2a,
+    0 0 5px rgba(125, 255, 196, 0.7);
+}
+
+body.win95-app .ops95 .ops-view-keys [role="tab"]:active,
+.ops95 .ops-view-keys [role="tab"]:active {
+  transform: translateY(1px);
+  box-shadow: var(--fascia-key-pressed);
+}
+
+.ops95 .ops-field-plan {
+  min-height: 28rem;
+  padding: 8px;
+  border-radius: var(--r-2, 2px);
+  background: #fff;
+  box-shadow: var(--o-field);
+}
+
+/* ---- Home board: toolbar, category groups, chips --------------------- */
+
+.ops95 .ops-inline-label {
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--o-nameplate);
+  text-shadow: none;
+}
+
+.ops95 .ops-input-sm,
+.ops95 select.ops-input-sm,
+.ops95 .native-select.ops-input-sm {
+  height: 26px;
+  min-height: 26px;
+  padding: 2px 24px 2px 8px;
+  font-size: 13px;
+  border-radius: var(--r-2, 2px);
+}
+
+.ops95 .ops-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.ops95 .ops-check-inline {
+  align-items: center;
+  white-space: nowrap;
+}
+
+.ops95 .ops-check span {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.ops95 .ops-check em {
+  font-style: normal;
+  color: var(--chrome-ink-soft);
+  font-size: 12px;
+}
+
+.ops95 .ops-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 5px 8px;
+  border-radius: var(--r-2, 2px);
+  background: #fff;
+  box-shadow: var(--o-field);
+}
+
+.ops95 .ops-filter-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ops95 .ops-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ops95 .ops-category {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: var(--r-3, 3px);
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0 1px, transparent 1px 2px),
+    linear-gradient(180deg, var(--chrome-mill-hi), var(--o-surface) 40%, var(--chrome-stone));
+  box-shadow:
+    0 0 0 1px var(--chrome-lip),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    inset 0 2px 3px rgba(0, 0, 0, 0.08);
+}
+
+.ops95 .ops-category-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  padding: 4px 8px;
+  border-radius: var(--r-2, 2px);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--o-nameplate);
+  text-shadow: none;
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0 1px, transparent 1px 2px),
+    linear-gradient(180deg, var(--chrome-mist) 0%, var(--o-surface) 48%, var(--chrome-foot) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 0 0 1px var(--chrome-lip);
+}
+
+.ops95 .ops-category-head > span:first-child::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  vertical-align: middle;
+  background:
+    radial-gradient(circle at 35% 30%, #e8fff4, var(--o-crt) 42%, #0a3a28 78%);
+  box-shadow:
+    0 0 0 1px #1a3a2a,
+    0 0 4px rgba(125, 255, 196, 0.55);
+}
+
+.ops95 .ops-category-count {
+  padding: 1px 7px;
+  border-radius: var(--r-2, 2px);
+  color: var(--o-nameplate);
+  background: var(--o-key-face);
+  box-shadow: var(--o-key-ring);
+  text-transform: none;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.ops95 .ops-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ops95 .ops-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: var(--r-2, 2px);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #1c1e20;
+  text-shadow: none;
+  background: var(--o-key-face);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 0 0 1px var(--chrome-lip);
+}
+
+.ops95 .ops-chip-muted {
+  color: #505050;
+  font-style: italic;
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: normal;
+}
+
+.ops95 .ops-chip-add {
+  cursor: pointer;
+}
+
+.ops95 .ops-menubar-chips {
+  margin-left: auto;
+}
+
+.ops95 .ops-chip-x {
+  padding: 0 2px;
+  border: none;
+  background: transparent;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.ops95 .ops-deck-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Parts board: glance meters, kinds, and one card per part. */
+.ops95 .ops-glance {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.ops95 .ops-glance-metric {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: var(--r-2, 2px);
+  font-size: 13px;
+  color: var(--o-nameplate);
+  text-shadow: none;
+  background: var(--o-key-face);
+  box-shadow: var(--o-key-ring);
+}
+
+.ops95 .ops-glance-metric strong {
+  font-variant-numeric: tabular-nums;
+  color: var(--o-perfect);
+}
+
+.ops95 .ops-kind-list,
+.ops95 .ops-idea-list,
+.ops95 .ops-part-steps {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.ops95 .ops-kind,
+.ops95 .ops-idea,
+.ops95 .ops-part-step,
+.ops95 .ops-part-card {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.ops95 .ops-kind-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.ops95 .ops-kind-form label {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--o-nameplate);
+}
+
+.ops95 .ops-kind-form .ops-input,
+.ops95 .ops-kind-form select,
+.ops95 .ops-kind-form .native-select {
+  width: 100%;
+}
+
+.ops95 .ops-kind-form-actions {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.ops95 .ops-part-group {
+  margin-bottom: 10px;
+}
+
+.ops95 .ops-part-group h3 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--o-nameplate);
+  text-shadow: none;
+}
+
+.ops95 .ops-part-open {
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 10px;
+  border: none;
+  border-radius: var(--r-2, 2px);
+  text-align: left;
+  color: #1c1e20;
+  text-shadow: none;
+  background: var(--o-key-face);
+  box-shadow: var(--o-key-ring);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ops95 .ops-part-open:active {
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.3),
+    0 0 0 1px var(--chrome-pressed);
+}
+
+.ops95 .ops-part-open span {
+  font-size: 12px;
+  font-weight: normal;
+  color: var(--chrome-ink-soft);
+  text-shadow: none;
+}
+
+.ops95 .ops-part-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.ops95 .ops-part-step em {
+  margin-left: auto;
+}
+
+.ops95 .ops-part-report {
+  display: block;
+  width: 100%;
+  min-height: 3.2rem;
+  margin-top: 4px;
+  resize: vertical;
+}
+
+.ops95 .ops-listhost {
+  min-height: 12rem;
+  border-radius: var(--r-2, 2px);
+  background: var(--o-surface);
+  box-shadow: var(--o-sunken);
+}
+
+/* The Lists skin's root is `height: 100%`. Inside this bay that would chase
+   the workspace height. Let the task list size to its rows. */
+.ops95 .ops-listhost.fm98 {
+  height: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.ops95 .ops-listhost .fm-sunken {
+  min-height: 10rem;
+  flex: 1 1 auto;
+}
+
+/* ---- Portaled dialogs (Settings / After-action) ----------------------- */
+
+.ops95-dialog {
+  --o-surface: var(--chrome-face, #c0c0c0);
+  --o-face: var(--chrome-mid, #dfdfdf);
+  --o-highlight: var(--chrome-hi, #ffffff);
+  --o-shadow: var(--chrome-lo, #808080);
+  --o-frame: var(--chrome-frame, #0a0a0a);
+  --o-blue: #000080;
+  --o-nameplate: #2a2c2e;
+  --o-crt: var(--hab-crt-green, #7dffc4);
+  --o-crt-glow: var(--hab-crt-glow, 0 0 3px #7dffc4);
+  --o-crt-glass:
+    radial-gradient(ellipse at 18% 0%, rgba(125, 255, 196, 0.16), transparent 48%),
+    #070c0a;
+  --o-crt-ring:
+    0 0 0 1px var(--chrome-pressed),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 10px 14px rgba(0, 0, 0, 0.4);
+  --o-key-face:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0, rgba(255, 255, 255, 0.14) 14%, transparent 30%),
+    linear-gradient(165deg, var(--chrome-key-sheen) 0%, var(--chrome-key-mid) 36%, var(--o-surface) 70%, var(--chrome-key-shade) 100%);
+  --o-key-ring:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 rgba(55, 58, 62, 0.45),
+    0 0 0 1px var(--chrome-ring-deep),
+    0 1px 0 var(--chrome-lip);
+  --o-raised: inset -1px -1px var(--o-frame), inset 1px 1px var(--o-highlight),
+    inset -2px -2px var(--o-shadow), inset 2px 2px var(--o-face);
+  --o-sunken: inset -1px -1px var(--o-highlight), inset 1px 1px var(--o-frame),
+    inset -2px -2px var(--o-face), inset 2px 2px var(--o-shadow);
+  --o-field: inset -1px -1px var(--o-highlight), inset 1px 1px var(--o-shadow),
+    inset -2px -2px var(--o-face), inset 2px 2px var(--o-frame);
+
+  display: flex !important;
+  flex-direction: column;
+  padding: 3px !important;
+  gap: 0 !important;
+  max-width: 32rem !important;
+  max-height: min(90vh, 720px) !important;
+  border: none !important;
+  border-radius: var(--r-0, 0px) !important;
+  background: var(--o-surface) !important;
+  color: #000;
+  box-shadow: var(--o-raised), 4px 4px 0 rgba(0, 0, 0, 0.35) !important;
+  font-family: var(--w95-font, Tahoma, "MS Sans Serif", Geneva, sans-serif);
+  font-size: 14px;
+}
+
+.ops95-dialog > button.absolute {
+  display: none !important;
+}
+
+/* Dialog × is `.b2-close-key`. Workspace Back stays `.ops-title-btn` without that class. */
+.ops95-dialog .keycap-close {
+  margin-left: auto;
+  cursor: pointer;
+}
+
+.ops95-dialog .ops-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  flex: 1;
+  padding: 10px 12px 8px;
+  overflow: auto;
+}
+
+.ops95-dialog .ops-hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--chrome-ink-soft);
+}
+
+.ops95-dialog label {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--o-nameplate);
+  text-shadow: none;
+}
+
+.ops95-dialog input,
+.ops95-dialog textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: none;
+  border-radius: var(--r-2, 2px);
+  box-shadow: var(--o-field);
+  background: #fff;
+  line-height: 1.45;
+}
+
+.ops95-dialog .ops-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 8px 12px 10px;
+  box-shadow: inset 0 1px rgba(80, 84, 88, 0.35);
+}
+
+.ops95-dialog .ops-btn {
+  min-width: 88px;
+  min-height: 26px;
+  padding: 4px 12px;
+  border: none;
+  border-radius: var(--r-2, 2px);
+  color: #1c1e20 !important;
+  text-shadow: none;
+  background: var(--o-key-face) !important;
+  box-shadow: var(--o-key-ring);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.ops95-dialog .ops-btn-default {
+  font-weight: 700;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(55, 58, 62, 0.5),
+    0 0 0 1px var(--chrome-pressed),
+    0 0 0 2px var(--chrome-key-shade);
+}
+
+.ops95-dialog .ops-btn.ops-btn-danger {
+  color: #800000 !important;
+}
+
+.ops95-dialog .ops-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px 12px;
+  border: none;
+  border-radius: var(--r-3, 3px);
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0 1px, transparent 1px 2px),
+    var(--o-surface);
+  box-shadow:
+    0 0 0 1px var(--chrome-lip),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    inset 0 2px 3px rgba(0, 0, 0, 0.1);
+}
+
+.ops95-dialog .ops-group > legend {
+  display: block;
+  float: none;
+  width: auto;
+  margin: 0;
+  padding: 0 0 4px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--o-nameplate);
+  text-shadow: none;
+}
+
+.ops95-dialog select,
+.ops95-dialog .native-select {
+  width: 100%;
+  box-sizing: border-box;
+  height: 30px;
+  padding: 4px 24px 4px 10px;
+  border: none;
+  border-radius: var(--r-2, 2px);
+  background: #fff;
+  color: #000;
+  box-shadow: var(--o-field);
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.ops95-dialog .ops-add-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ops95-dialog .ops-add-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.ops95-dialog .ops-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.ops95-dialog .ops-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: var(--r-2, 2px);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #1c1e20;
+  background: var(--o-key-face);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 0 0 1px var(--chrome-lip);
+}
+
+.ops95-dialog .ops-chip-add {
+  cursor: pointer;
+}
+
+.ops95-dialog .ops-chip-x {
+  padding: 0 2px;
+  border: none;
+  background: transparent;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.ops95-dialog .ops-panel-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 6px 12px;
+}
+
+.ops95-dialog .ops-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  font-weight: normal;
+  letter-spacing: 0;
+  text-transform: none;
+  text-shadow: none;
+  color: #000;
+  cursor: pointer;
+}
+
+.ops95-dialog .ops-check input[type="checkbox"] {
+  width: auto;
+  margin-top: 2px;
+  padding: 0;
+  box-shadow: none;
+}
+
+.ops95-dialog .ops-check span {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.ops95-dialog .ops-check strong {
+  font-size: 13px;
+}
+
+.ops95-dialog .ops-check em {
+  font-style: normal;
+  font-size: 12px;
+  color: var(--chrome-ink-soft);
+}
+
+.ops95-dialog .ops-preset-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 6px;
+}
+
+.ops95-dialog .ops-preset {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border: none;
+  border-radius: var(--r-2, 2px);
+  text-align: left;
+  color: #1c1e20;
+  text-shadow: none;
+  background: var(--o-key-face);
+  box-shadow: var(--o-key-ring);
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.ops95-dialog .ops-preset:active {
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.3),
+    0 0 0 1px var(--chrome-pressed);
+}
+
+.ops95-dialog .ops-preset strong {
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ops95-dialog .ops-preset em {
+  font-style: normal;
+  font-size: 12px;
+  color: var(--chrome-ink-soft);
+  text-shadow: none;
+}
+
+/* ---- Working on this now --------------------------------------------- */
+
+.ops95 .ops-menubar-now {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ops95 .ops-btn-now.live,
+.ops-now-bar .ops-btn-now.live {
+  color: var(--hab-crt-green, #7dffc4) !important;
+  text-shadow: var(--hab-crt-glow, 0 0 3px #7dffc4) !important;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.18), transparent 55%),
+    #070c0a !important;
+  box-shadow:
+    0 0 0 1px var(--chrome-pressed),
+    inset 0 8px 10px rgba(0, 0, 0, 0.4);
+  font-weight: 700;
+}
+
+.ops95 .ops-now-elapsed,
+.ops-now-bar .ops-now-elapsed {
+  min-width: 3.5em;
+  padding: 3px 8px;
+  border-radius: var(--r-2, 2px);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+  font-weight: 700;
+  color: var(--hab-crt-green, #7dffc4);
+  text-shadow: var(--hab-crt-glow, 0 0 3px #7dffc4);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.14), transparent 55%),
+    #070c0a;
+  box-shadow:
+    0 0 0 1px var(--chrome-pressed),
+    inset 0 6px 8px rgba(0, 0, 0, 0.4);
+}
+
+.ops-now-bar {
+  --o-surface: var(--chrome-face, #c0c0c0);
+  --o-face: var(--chrome-mid, #dfdfdf);
+  --o-highlight: var(--chrome-hi, #ffffff);
+  --o-shadow: var(--chrome-lo, #808080);
+  --o-frame: var(--chrome-frame, #0a0a0a);
+  --o-key-face:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0, rgba(255, 255, 255, 0.14) 14%, transparent 30%),
+    linear-gradient(165deg, var(--chrome-key-sheen) 0%, var(--chrome-key-mid) 36%, var(--o-surface) 70%, var(--chrome-key-shade) 100%);
+  --o-key-ring:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 rgba(55, 58, 62, 0.45),
+    0 0 0 1px var(--chrome-ring-deep),
+    0 1px 0 var(--chrome-lip);
+  --o-raised: inset -1px -1px var(--o-frame), inset 1px 1px var(--o-highlight),
+    inset -2px -2px var(--o-shadow), inset 2px 2px var(--o-face);
+  --o-sunken: inset -1px -1px var(--o-highlight), inset 1px 1px var(--o-frame),
+    inset -2px -2px var(--o-face), inset 2px 2px var(--o-shadow);
+  --o-field: inset -1px -1px var(--o-highlight), inset 1px 1px var(--o-shadow),
+    inset -2px -2px var(--o-face), inset 2px 2px var(--o-frame);
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--r-3, 3px);
+  font-family: var(--w95-font, Tahoma, "MS Sans Serif", Geneva, sans-serif);
+  font-size: 14px;
+  color: #000;
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0 1px, transparent 1px 2px),
+    linear-gradient(165deg, var(--chrome-sheen) 0%, var(--o-surface) 48%, var(--chrome-shade) 100%);
+  box-shadow:
+    0 0 0 1px var(--chrome-ring),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    inset 0 -1px 0 rgba(40, 42, 46, 0.4),
+    inset 0 0 0 2px var(--chrome-inset);
+  -webkit-font-smoothing: none;
+}
+
+.ops-now-bar .ops-now-led {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 35% 30%, var(--chrome-lip), #2a2c2e 55%, var(--chrome-frame));
+  box-shadow:
+    0 0 0 1px #1a1c1e,
+    inset 0 1px 1px rgba(255, 255, 255, 0.25);
+}
+
+.ops-now-bar.live .ops-now-led,
+.ops95 .ops-now-led.live {
+  background:
+    radial-gradient(circle at 35% 30%, #e8fff4, var(--hab-crt-green, #7dffc4) 42%, #0a3a28 78%);
+  box-shadow:
+    0 0 0 1px #1a3a2a,
+    0 0 6px rgba(125, 255, 196, 0.65);
+  animation: ops-blink 1.8s step-end infinite;
+}
+
+.ops-now-bar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #2a2c2e;
+  text-shadow: none;
+}
+
+.ops-now-bar select,
+.ops-now-bar .native-select,
+.ops-now-bar .ops-now-field {
+  height: 26px;
+  min-width: 12rem;
+  max-width: 20rem;
+  padding: 2px 8px;
+  border: none;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #fff, #f4f6f8);
+  box-shadow:
+    var(--o-field),
+    inset 0 1px 0 #fff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: #1f2226;
+}
+
+.ops-now-bar .ops-now-field:disabled {
+  color: #1f2226;
+}
+
+.ops-now-bar .ops-now-pop {
+  flex: 1 1 100%;
+  padding: 4px;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: var(--o-field, inset 1px 1px var(--chrome-lo));
+}
+
+.ops-now-bar .ops-now-list {
+  max-height: 11rem;
+  margin: 0;
+  padding: 2px;
+  overflow: auto;
+  list-style: none;
+}
+
+.ops-now-bar .ops-now-option {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 26px;
+  padding: 3px 8px 5px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: #1f2226;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ops-now-bar .ops-now-option[data-active="true"] {
+  background: linear-gradient(180deg, #f1f3f5, #dfe2e6);
+  border-color: #6e7378;
+  box-shadow: inset 0 -3px 0 #b3b8be, inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.ops-now-bar .ops-now-option.is-create[data-active="true"] {
+  color: #1a2556;
+  border-color: #2a3570;
+}
+
+.ops-now-bar .ops-now-empty {
+  padding: 4px 6px;
+  font-size: 13px;
+  color: #3a3d40;
+}
+
+.ops-now-bar .ops-btn,
+.ops-now-bar button.ops-btn-now {
+  box-sizing: border-box;
+  min-height: 26px;
+  padding: 4px 12px;
+  border: none;
+  border-radius: var(--r-2, 2px);
+  color: #1c1e20;
+  text-shadow: none;
+  background: var(--o-key-face);
+  box-shadow: var(--o-key-ring);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.ops-now-bar .ops-btn:not(:disabled):active,
+.ops-now-bar button.ops-btn-now:not(:disabled):active {
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.35),
+    0 0 0 1px var(--chrome-pressed);
+}
+
+.ops-now-bar .ops-btn:disabled {
+  color: var(--chrome-lo);
+  cursor: default;
+}
+
+.ops-now-bar .ops-now-meta {
+  flex: 1 1 12rem;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--chrome-ink-soft);
+}
+
+.ops95-dialog .ops-tag-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  box-shadow: inset 1px 1px rgba(0, 0, 0, 0.35);
+}
+
+/* Phase 6: name a task on the ▶ clock beside Working on this now. */
+.ops95 .ops-task-pick {
+  position: relative;
+  display: inline-flex;
+  margin-left: 6px;
+}
+
+.ops95 .ops-task-pick-panel {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 4px);
+  right: 0;
+  width: 16rem;
+  max-width: min(16rem, 70vw);
+  background: var(--chrome-face, #c0c0c0);
+  box-shadow: var(--w95-raised, inset -1px -1px #404040, inset 1px 1px #fff);
+}
+
+/* Word keys that should read as physical keycaps. Same skirt as `.todo-cap`
+   (docs/DESIGN_STYLE.md#keycaps). `data-no95` opts out of the global mill lip
+   so the skirt stays the paint. Primary is the navy lamp and ring; danger
+   keeps the maroon legend and a maroon ring. _Last mapped: 2026-10-27._ */
+body.win95-app .ops95 button.ops-keycap[data-no95],
+body.win95-app .ops95-dialog button.ops-keycap[data-no95] {
+  --cap-top: #f1f3f5;
+  --cap-top2: #dfe2e6;
+  --cap-skirt: #b3b8be;
+  --cap-edge: #6e7378;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 28px;
+  height: auto;
+  padding: 3px 10px 6px;
+  border: 1px solid var(--cap-edge);
+  border-radius: 4px;
+  background: linear-gradient(180deg, var(--cap-top), var(--cap-top2)) !important;
+  background-image: linear-gradient(180deg, var(--cap-top), var(--cap-top2)) !important;
+  color: #1f2226 !important;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-shadow: none !important;
+  white-space: nowrap;
+  cursor: pointer;
+  filter: none;
+  box-shadow:
+    inset 2px 0 0 var(--cap-skirt),
+    inset -2px 0 0 var(--cap-skirt),
+    inset 0 -4px 0 var(--cap-skirt),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 1px 0 rgba(0, 0, 0, 0.35) !important;
+  transition: transform 60ms ease, box-shadow 60ms ease;
+}
+
+body.win95-app .ops95 button.ops-keycap[data-no95]:hover:not(:disabled),
+body.win95-app .ops95-dialog button.ops-keycap[data-no95]:hover:not(:disabled) {
+  filter: none;
+}
+
+body.win95-app .ops95 button.ops-keycap[data-no95]:active:not(:disabled),
+body.win95-app .ops95-dialog button.ops-keycap[data-no95]:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    inset 2px 0 0 var(--cap-skirt),
+    inset -2px 0 0 var(--cap-skirt),
+    inset 0 -2px 0 var(--cap-skirt),
+    inset 0 2px 3px rgba(0, 0, 0, 0.25) !important;
+}
+
+body.win95-app .ops95 button.ops-keycap[data-no95]:focus-visible,
+body.win95-app .ops95-dialog button.ops-keycap[data-no95]:focus-visible {
+  outline: 2px solid #9ad7ff;
+  outline-offset: 1px;
+}
+
+body.win95-app .ops95 button.ops-keycap[data-no95]:disabled,
+body.win95-app .ops95-dialog button.ops-keycap[data-no95]:disabled {
+  --cap-top: #c4c8cc;
+  --cap-top2: #b9bdc1;
+  color: #7d8185 !important;
+  cursor: default;
+  outline: none;
+  transform: none;
+  filter: none;
+}
+
+body.win95-app .ops95 button.ops-keycap.is-primary[data-no95]:not(:disabled),
+body.win95-app .ops95-dialog button.ops-keycap.is-primary[data-no95]:not(:disabled) {
+  --cap-edge: #2a3570;
+  color: #1a2556 !important;
+  outline: 2px solid #22306c;
+  outline-offset: 1px;
+}
+
+body.win95-app .ops95 button.ops-keycap.is-primary[data-no95]::before,
+body.win95-app .ops95-dialog button.ops-keycap.is-primary[data-no95]::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 1px;
+  background: #22306c;
+  box-shadow: 0 0 0 1px #0f1638, 0 0 4px rgba(154, 215, 255, 0.55);
+}
+
+body.win95-app .ops95 button.ops-keycap.is-primary[data-no95]:disabled::before,
+body.win95-app .ops95-dialog button.ops-keycap.is-primary[data-no95]:disabled::before {
+  background: #8a90a8;
+  box-shadow: none;
+}
+
+body.win95-app .ops95-dialog button.ops-keycap.is-danger[data-no95] {
+  --cap-edge: #6b2424;
+  color: #800000 !important;
+  outline: 2px solid #800000;
+  outline-offset: 1px;
+}
+
+body.win95-app .ops95 button.ops-keycap.ops-keycap-back[data-no95] {
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 0 3px;
+  font-size: 16px;
+  letter-spacing: 0;
+  text-transform: none;
+  flex-shrink: 0;
+}
+
+body.win95-app .ops95-dialog button.ops-preset.ops-keycap[data-no95] {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 3px;
+  width: 100%;
+  min-height: 0;
+  padding: 8px 12px 11px;
+  text-align: left;
+  white-space: normal;
+  text-transform: none;
+}
+
+body.win95-app .ops95-dialog button.ops-preset.ops-keycap[data-no95] strong {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: #1f2226;
+}
+
+body.win95-app .ops95-dialog button.ops-preset.ops-keycap[data-no95] em {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.35;
+  text-transform: none;
+  color: var(--chrome-ink-soft, #3a3d40);
+  text-shadow: none;
+}
+
+/* Phone. The operations fascia above stays on a wide window. */
+@media (max-width: 767px) {
+  .ops95 {
+    height: auto;
+    min-height: 0;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .ops95 .ops-window,
+  .ops95 .ops-menubar {
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .ops95 .ops-menubar input[type="text"] {
+    min-width: 0;
+    max-width: 100%;
+    flex: 1 1 100%;
+  }
+
+  body.win95-app .ops95 :is(input, textarea, select):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]),
+  body.win95-app .ops95-dialog :is(input, textarea, select):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]) {
+    font-size: 16px;
+    min-height: 44px;
+    max-width: 100%;
+  }
+
+  body.win95-app .ops95 textarea,
+  body.win95-app .ops95-dialog textarea {
+    height: auto;
+    min-height: 5.5rem;
+  }
+
+  body.win95-app .ops95-dialog {
+    box-sizing: border-box !important;
+    left: 0 !important;
+    right: 0 !important;
+    top: auto !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    height: auto !important;
+    max-height: min(92dvh, calc(100dvh - env(safe-area-inset-top, 0px) - 8px)) !important;
+    transform: none !important;
+    border-radius: 16px 16px 0 0 !important;
+    overflow-x: auto !important;
+    overflow-y: auto !important;
+    padding-bottom: max(12px, env(safe-area-inset-bottom, 0px)) !important;
+  }
+}

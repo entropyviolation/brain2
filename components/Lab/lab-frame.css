@@ -1,0 +1,395 @@
+/* components/Lab/lab-frame.css — The shared Agent lab frame: one opaque cool-paper instrument over the app
+   backdrop, same family as `SwarmVote/swarm-vote-lab.css`. Header strip, numbered setup rail, sheets, a dark
+   verdict plate, lamps. Silver chrome, seafoam and cornflower. No yellow, orange or gold, no emoji. The pixel
+   face is for plate words, step numbers and the title only; body is Karla. */
+
+.lf-page {
+  position: relative;
+  z-index: 50;
+  min-height: 100vh;
+  padding: 18px;
+  box-sizing: border-box;
+  --paper: #eef0f2;
+  --sheet: #f8f9fa;
+  --rule: #8b9096;
+  --rule-soft: #c9cdd2;
+  --ink: #1f2226;
+  --ink-2: #4a4f54;
+  --ink-3: #6b7177;
+  --sea: #3f9b8f;
+  --sea-lamp: #52c4b4;
+  --corn: #5d83d0;
+  --corn-lamp: #7c9ef0;
+  --lamp-off: #b5bbc1;
+}
+
+.lf-board {
+  max-width: 1280px;
+  margin: 0 auto;
+  color: var(--ink);
+  background: #e2e5e8;
+  border: 1px solid #5c6064;
+  border-radius: 6px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 10px 30px rgba(0, 0, 0, 0.3);
+  font: 14px/1.45 Karla, system-ui, sans-serif;
+  overflow: hidden;
+}
+.lf-board.is-narrow { max-width: 920px; }
+
+.lf-board button,
+.lf-board input,
+.lf-board select,
+.lf-board textarea { font: inherit; color: inherit; }
+
+.lf-board kbd,
+.lf-back kbd {
+  font: 600 10px/1 ui-monospace, Menlo, monospace;
+  padding: 2px 4px;
+  border: 1px solid var(--rule, #8b9096);
+  border-bottom-width: 2px;
+  border-radius: 3px;
+  background: var(--sheet, #f8f9fa);
+  color: var(--ink-2, #4a4f54);
+}
+
+.lf-k {
+  font: 700 10px/1.2 Karla, system-ui, sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  margin: 0;
+}
+.lf-dim { color: var(--ink-3); }
+.lf-small { font-size: 12px; }
+.lf-num { font-variant-numeric: tabular-nums; }
+
+/* ── Header ── */
+
+.lf-top {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px;
+  padding: 12px 16px;
+  background: linear-gradient(#f3f4f6, #dcdfe3);
+  border-bottom: 1px solid #5c6064;
+}
+
+.lf-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid #8b9096;
+  border-radius: 4px;
+  background: #f8f9fa;
+  box-shadow: inset 0 1px 0 #fff, 0 1px 0 rgba(0, 0, 0, 0.12);
+  color: #1f2226;
+  text-decoration: none;
+  font: 700 13px/1.2 Karla, system-ui, sans-serif;
+  white-space: nowrap;
+}
+.lf-back:hover { background: #fff; }
+.lf-back.is-floating {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 1000;
+  box-shadow: inset 0 1px 0 #fff, 0 4px 14px rgba(0, 0, 0, 0.3);
+}
+
+.lf-title h1 {
+  margin: 0;
+  font: 400 22px/1 var(--font-pixel, "w95fa"), ui-monospace, monospace;
+  letter-spacing: 0.02em;
+}
+.lf-title p { margin: 3px 0 0; color: var(--ink-2); font-size: 13px; }
+.lf-right { display: flex; align-items: center; gap: 8px; }
+
+.lf-tabs {
+  display: flex;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--sheet);
+}
+.lf-tabs button {
+  border: 0;
+  border-left: 1px solid var(--rule-soft);
+  background: none;
+  padding: 7px 14px;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+}
+.lf-tabs button:first-child { border-left: 0; }
+.lf-tabs button.is-on { background: #2b3036; color: #eef3f5; }
+
+/* ── Columns ── */
+
+.lf-cols {
+  display: grid;
+  grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+  min-height: calc(100vh - 110px);
+}
+
+.lf-side {
+  border-right: 1px solid var(--rule);
+  background: var(--paper);
+  padding: 6px 0;
+  overflow: auto;
+}
+.lf-side > section {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--rule-soft);
+  display: grid;
+  gap: 8px;
+}
+.lf-side > section:last-child { border-bottom: 0; }
+.lf-side h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+.lf-side h2 > span:first-child {
+  font: 400 12px/1 var(--font-pixel, "w95fa"), ui-monospace, monospace;
+  color: var(--corn);
+}
+.lf-side h2 em { font-style: normal; font-weight: 400; color: var(--ink-3); font-size: 12px; margin-left: auto; }
+.lf-side p { margin: 0; font-size: 12px; color: var(--ink-2); }
+
+.lf-main {
+  padding: 16px;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  min-width: 0;
+}
+.lf-body { padding: 16px; display: grid; gap: 14px; }
+
+/* ── Fields and keys ── */
+
+.lf-board textarea,
+.lf-board input[type="text"],
+.lf-board input:not([type]),
+.lf-board input[type="number"],
+.lf-board input[type="search"],
+.lf-board input[type="url"] {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 9px;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  background: #fff;
+  resize: vertical;
+}
+.lf-board select {
+  max-width: 100%;
+  padding: 5px 6px;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  background: #fff;
+  font-size: 13px;
+}
+.lf-board textarea:focus,
+.lf-board input:focus,
+.lf-board select:focus { outline: 2px solid var(--corn); outline-offset: 1px; }
+.lf-board input[type="checkbox"],
+.lf-board input[type="radio"],
+.lf-board input[type="range"] { accent-color: #2b3036; }
+
+.lf-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--rule);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: linear-gradient(#fbfbfc, #e9ecef);
+  box-shadow: inset 0 1px 0 #fff;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  text-decoration: none;
+  color: var(--ink);
+}
+.lf-key:hover:not(:disabled) { border-color: var(--corn); }
+.lf-key:disabled { opacity: 0.45; cursor: default; }
+.lf-key.is-go {
+  border: 1px solid #1c2024;
+  background: linear-gradient(#3a4148, #23282d);
+  color: #eef3f5;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+.lf-key.is-go:hover:not(:disabled) { border-color: #1c2024; background: linear-gradient(#434b53, #2a3036); }
+.lf-key.is-small { padding: 2px 8px; font-size: 12px; border-bottom-width: 1px; }
+
+.lf-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.lf-switch { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; cursor: pointer; }
+.lf-switch input { margin-top: 3px; }
+
+/* ── Lamps ── */
+
+.lf-lamp {
+  display: inline-block;
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--lamp-off, #b5bbc1);
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.25);
+}
+.lf-lamp.is-on { background: #52c4b4; box-shadow: 0 0 6px #52c4b4, inset 0 -1px 1px rgba(0, 0, 0, 0.2); }
+.lf-lamp.is-split { background: #7c9ef0; box-shadow: 0 0 6px #7c9ef0, inset 0 -1px 1px rgba(0, 0, 0, 0.2); }
+.lf-lamp.is-dim { background: #8f959b; }
+.lf-lamp.is-wait { background: #9db6e8; animation: lf-blink 0.9s steps(2) infinite; }
+@keyframes lf-blink { 50% { opacity: 0.25; } }
+
+/* ── Sheets ── */
+
+.lf-sheet {
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  box-shadow: inset 0 1px 0 #fff;
+  padding: 12px 14px;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.lf-sheet-head { display: flex; align-items: baseline; gap: 10px; }
+.lf-sheet-aside { margin-left: auto; font-size: 12px; color: var(--ink-3); }
+.lf-sheet p { margin: 0; }
+.lf-sheet pre {
+  margin: 0;
+  max-height: 320px;
+  overflow: auto;
+  white-space: pre-wrap;
+  font: 11px/1.45 ui-monospace, Menlo, monospace;
+  background: #fff;
+  border: 1px solid var(--rule-soft);
+  border-radius: 3px;
+  padding: 8px;
+}
+
+.lf-empty {
+  background: var(--sheet);
+  border: 1px dashed var(--rule);
+  border-radius: 4px;
+  padding: 14px;
+  color: var(--ink-2);
+}
+.lf-empty b { color: var(--ink); display: block; margin-bottom: 4px; }
+
+/* ── Plate ── */
+
+.lf-plate {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  background: #23282d;
+  color: #e8eef0;
+  border-radius: 4px;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5);
+  min-width: 0;
+}
+.lf-plate .lf-lamp { width: 14px; height: 14px; }
+.lf-plate-main { flex: 1; display: grid; gap: 4px; min-width: 0; }
+.lf-verdict {
+  font: 400 26px/1.05 var(--font-pixel, "w95fa"), ui-monospace, monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  overflow-wrap: anywhere;
+}
+.lf-plate-sub { color: #9aa5ad; font-size: 13px; }
+.lf-plate-right { display: grid; justify-items: end; gap: 4px; color: #9aa5ad; font-size: 12px; }
+.lf-plate-right b { font: 400 18px/1 var(--font-pixel, "w95fa"), ui-monospace, monospace; color: #6fd8c8; }
+.lf-plate-right b.is-split { color: #a9b7ff; }
+
+/* ── Chips, tables, lists, meters ── */
+
+.lf-chip {
+  --act: #8b9096;
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 3px;
+  font: 12px/1.5 ui-monospace, Menlo, monospace;
+  border: 1px solid color-mix(in srgb, var(--act) 60%, #fff);
+  background: color-mix(in srgb, var(--act) 14%, #fff);
+  color: #1f2226;
+  white-space: nowrap;
+}
+.lf-chip.is-sea { --act: #3f9b8f; }
+.lf-chip.is-corn { --act: #5d83d0; }
+.lf-chip.is-strong { background: var(--act); border-color: var(--act); color: #fff; font-weight: 700; }
+
+.lf-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.lf-table th {
+  text-align: left;
+  font: 700 10px/1.2 Karla, system-ui, sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--rule);
+}
+.lf-table td { padding: 4px 8px; border-bottom: 1px solid var(--rule-soft); vertical-align: top; }
+.lf-table tbody tr:nth-child(odd) td { background: #f0f2f4; }
+.lf-table small { display: block; color: var(--ink-3); }
+
+.lf-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 13px; }
+.lf-list li { padding: 4px 6px; border-radius: 3px; display: flex; gap: 8px; align-items: baseline; }
+.lf-list li:nth-child(odd) { background: #f0f2f4; }
+.lf-list .lf-lamp { align-self: center; }
+
+.lf-bar { height: 8px; background: #e4e7ea; border: 1px solid var(--rule-soft); border-radius: 2px; overflow: hidden; min-width: 40px; }
+.lf-bar span { display: block; height: 100%; background: var(--corn-lamp); transition: width 0.25s; }
+.lf-bar.is-sea span { background: var(--sea-lamp); }
+
+.lf-progress { position: relative; height: 18px; border: 1px solid var(--rule); border-radius: 3px; background: #e4e7ea; overflow: hidden; }
+.lf-progress span { position: absolute; inset: 0 auto 0 0; background: #9db6e8; transition: width 0.3s; }
+.lf-progress b { position: relative; display: block; text-align: center; font-size: 11px; line-height: 18px; }
+
+.lf-error { color: #8c3b4a; font-weight: 700; }
+
+@media (max-width: 900px) {
+  .lf-page { padding: 8px; }
+  .lf-top { grid-template-columns: 1fr; gap: 10px; }
+  .lf-cols { grid-template-columns: 1fr; }
+  .lf-side { border-right: 0; border-bottom: 1px solid var(--rule); }
+}
+
+/* A pickable row in the rail (agent, point, model). */
+.lf-pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  padding: 7px 10px;
+  border: 1px solid var(--rule-soft);
+  border-radius: 4px;
+  background: var(--sheet);
+  font-weight: 700;
+  cursor: pointer;
+}
+.lf-pick small { margin-left: auto; font-weight: 400; color: var(--ink-3); }
+.lf-pick.is-on { border-color: #2b3036; box-shadow: inset 0 0 0 1px #2b3036; background: #fff; }
+.lf-side .lf-list { gap: 4px; }
+.lf-side .lf-list li:nth-child(odd) { background: none; }
+.lf-wrap, .lf-wrap code { overflow-wrap: anywhere; }
+
+/* A shared panel hosted as is (Overcome, Plan, the geniuses tabs). Those panels carry Tailwind dark: fills made
+   for a dark page; on the light board they read as light paper instead. */
+.lf-host { display: block; }
+.lf-host > * + * { margin-top: 0; }
+.dark .lf-host [class*="dark:bg-neutral"] { background-color: #fff; }
+.dark .lf-host [class*="dark:border-neutral"] { border-color: var(--rule-soft); }
+.dark .lf-host [class*="dark:text-neutral"] { color: var(--ink); }
+.lf-host header h1 { font: 400 18px/1.1 var(--font-pixel, "w95fa"), ui-monospace, monospace; letter-spacing: 0.04em; }

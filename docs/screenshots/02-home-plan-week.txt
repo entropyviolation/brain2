@@ -1,0 +1,19 @@
+================================================================================
+SCREENSHOT: 02-home-plan-week.png
+VIEW: Home tab → Plan → Week view
+AREA: Home → Plan → Week
+SOURCE FILES:
+  - components/Home/Plan/week-view.tsx
+  - components/Home/Plan/planned-tasks-sidebar.tsx
+  - components/Home/Plan/plan-text-log.tsx
+  - components/Home/Plan/plan-chrome.css
+================================================================================
+
+GLOBAL CHROME (all screens)
+  Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. Names is the question mark in System and latches (sunk keycap, aria-pressed); tooltip Names help mode while on. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.
+  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink — Home · Lists · Docs · Scheduler · Operations · Modules · Data.
+  Shortcuts: Cmd/Ctrl+K search · capture hotkey → Quick Add.
+
+VIEW-SPECIFIC
+Home window: milled date plate (weekday CRT, calendar nameplate, Widgets key); shared overview squares (Review due, All Time / Today / Week / Month, Today's Progress; Widgets) in one equal-height CRT row. Needs Attention (Overdue / Blocked / Unclarified — click opens detail). Sub-tabs: Habits · Plan · To Do · Goals · Tracking.
+Plan Week: Win95 window (Plan — Calendar). Settings / Paste Events / Add Event / Add Plan (bounded Win95 dialogs; dirty close prompts). Toolbar Month / Week / Day + Dark latch. Sidebar Planned This Week: packed list well + 10-pip capacity, search/sort, To Do / Habits filters, incomplete weekly habit gems, add a week to-do (same records as Home → To Do); drag onto hours / drop here to unschedule / click → detail. Nested metal wells. Period toolbar + padded Today. Time × Mon–Sun slots with FR4 hairlines; today’s column can wash mint; timed events are one spanning opal block (not reprinted each hour). Planned actions ride the same grid as dashed linen chips; click one to edit it. Click slot/event to create/edit. Week Plan log (Submit plan stamps writing time; List / Bulk / Latest). Status bar: view · date · event count.

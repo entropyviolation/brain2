@@ -1,0 +1,295 @@
+/* The Report BIMBY's plan card. Uses BIM's phosphor tokens (bim-ink.css) with fallbacks. */
+
+.rc {
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+  font: 12px/1.45 var(--bim-mono, ui-monospace, monospace);
+  color: var(--bim-ink-2, #8fd3ff);
+}
+
+.rc summary {
+  cursor: pointer;
+  color: var(--bim-legend, #9aa);
+}
+
+.rc ol,
+.rc ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.rc li {
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+
+.rc-effect {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--bim-ink, #5cf2d6) 35%, transparent);
+  border-radius: 6px;
+}
+
+.rc-effect.is-applied {
+  border-color: var(--bim-ink, #5cf2d6);
+}
+
+.rc-effect.is-rejected {
+  opacity: 0.55;
+}
+
+.rc-effect.is-failed {
+  border-color: var(--bim-fault, #ff6b6b);
+}
+
+.rc-effect > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.rc-effect > header b {
+  flex: 1 1 12ch;
+  color: var(--bim-lcd, #fff);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.rc-kind,
+.rc-status {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--bim-violet, #b69cff);
+}
+
+.rc-status {
+  color: var(--bim-legend, #9aa);
+}
+
+.rc-evidence p {
+  margin: 3px 0 0;
+  opacity: 0.85;
+  overflow-wrap: anywhere;
+}
+
+.rc-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rc-field {
+  display: grid;
+  gap: 2px;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--bim-legend, #9aa);
+}
+
+.rc-field.is-prose {
+  flex: 1 1 100%;
+}
+
+.rc-field textarea {
+  resize: vertical;
+  overflow: hidden;
+  line-height: 1.4;
+  white-space: pre-wrap;
+}
+
+.rc-field input,
+.rc-field select,
+.rc-field textarea {
+  min-height: 32px;
+  padding: 2px 6px;
+  font: 12px var(--bim-mono, ui-monospace, monospace);
+  color: var(--bim-lcd, #fff);
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid color-mix(in srgb, var(--bim-ink, #5cf2d6) 40%, transparent);
+  border-radius: 4px;
+}
+
+.rc-field input:disabled,
+.rc-field select:disabled,
+.rc-field textarea:disabled {
+  opacity: 0.6;
+}
+
+.rc-result {
+  margin: 0;
+  color: var(--bim-ink, #5cf2d6);
+}
+
+.rc-result.is-bad {
+  color: var(--bim-fault, #ff6b6b);
+}
+
+.rc-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.rc-actions button {
+  min-height: 32px;
+  padding: 0 12px;
+  font: 11px var(--bim-mono, ui-monospace, monospace);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--bim-lcd, #fff);
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--bim-ink, #5cf2d6) 50%, transparent);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.rc-actions .rc-accept {
+  color: #04120f;
+  background: var(--bim-ink, #5cf2d6);
+}
+
+.rc-gone {
+  font-size: 11px;
+  opacity: 0.6;
+}
+
+/* Wire BIMBY card (wire-card.tsx) shares the plan-card look; these are its extras. */
+.rc-checks { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 2px; font-size: 11px; }
+.rc-checks li::before { content: "✓ "; color: var(--bim-ink, #5cf2d6); }
+.rc-checks li.is-bad { color: var(--bim-fault, #ff6b6b); }
+.rc-checks li.is-bad::before { content: "✕ "; }
+.rc-tweak { display: grid; gap: 6px; margin-top: 8px; }
+.rc-tweak textarea { width: 100%; min-height: 44px; resize: vertical; font: inherit; background: transparent; color: inherit; border: 1px solid currentColor; border-radius: 4px; padding: 6px; opacity: 0.9; }
+.rc-rev { font-size: 11px; opacity: 0.7; }
+
+/*
+ * The card is phosphor text, so it carries its own dark glass. In BIM chat that matches the well it
+ * sits in; in the Tracking Helper dialog (a light panel) it is what makes the text readable.
+ */
+.rc {
+  padding: 10px;
+  border-radius: 8px;
+  background: #07100f;
+  border: 1px solid #1d3a36;
+  color: #bfe9ff;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 4%);
+}
+.rc summary { color: #9fb6bb; }
+.rc-effect > header b { color: #fff; }
+.rc-trace ol, .rc-why, .rc-evidence { color: #bfe9ff; }
+.rc-field > span { color: #9fb6bb; }
+.rc-field input,
+.rc-field select,
+.rc-field textarea,
+.rc-tweak textarea { background: #0e1b1a; color: #e8fbff; border: 1px solid #2c5650; }
+.rc-tweak textarea { opacity: 1; }
+.rc-rev { opacity: 1; color: #9fb6bb; }
+.rc-gone { color: #9fb6bb; }
+
+/* Saving: an indeterminate bar while the write runs, so the card answers at once. */
+.rc-effect.is-working {
+  border-style: dashed;
+}
+
+.rc-bar {
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--bim-ink, #5cf2d6) 18%, transparent);
+}
+
+.rc-bar i {
+  display: block;
+  width: 35%;
+  height: 100%;
+  background: var(--bim-ink, #5cf2d6);
+  animation: rc-slide 1s ease-in-out infinite alternate;
+}
+
+@keyframes rc-slide {
+  from { transform: translateX(-10%); }
+  to { transform: translateX(190%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rc-bar i { animation: none; width: 100%; opacity: 0.5; }
+}
+
+/* Instagram typeahead on a person card: known handles under the box. */
+.rc-combo { position: relative; display: grid; }
+.rc-menu {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0;
+  z-index: 20;
+  min-width: 100%;
+  max-width: 320px;
+  max-height: 240px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 3px;
+  list-style: none;
+  background: #0e1b1a;
+  border: 1px solid #2c5650;
+  border-radius: 4px;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 45%);
+}
+.rc .rc-menu li {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin: 0;
+  padding: 4px 6px;
+  border-radius: 3px;
+  font-size: 12px;
+  letter-spacing: 0;
+  white-space: nowrap;
+  cursor: pointer;
+  color: #e8fbff;
+}
+.rc-menu li > b { font-weight: 500; }
+.rc-menu li > span { overflow: hidden; text-overflow: ellipsis; color: #9fb6bb; }
+.rc-menu li[data-active] { background: color-mix(in srgb, var(--bim-ink, #5cf2d6) 22%, transparent); }
+.rc .rc-menu li.rc-menu-new { cursor: default; color: #9fb6bb; font-style: italic; }
+
+/* Reply to a change: tap its header (or Reply). The change is outlined while the next chat line will answer it. */
+.rc-effect > header.rc-head { cursor: pointer; }
+.rc-effect > header.rc-head:focus-visible { outline: 1px dashed var(--bim-ink, #5cf2d6); outline-offset: 2px; }
+.rc-effect.is-reply { border-color: var(--bim-ink, #5cf2d6); box-shadow: 0 0 0 1px var(--bim-ink, #5cf2d6); }
+.rc-effect.is-rejected.is-reply { opacity: 1; }
+.rc-actions .rc-reply { margin-left: auto; }
+.rc-actions .rc-reply[aria-pressed="true"] { border-color: var(--bim-ink, #5cf2d6); color: var(--bim-ink, #5cf2d6); }
+
+/* The well's "replying to" strip and the tag on your sent line (console and phone). */
+.bim-replying { display: flex; align-items: center; gap: 8px; font: 11px var(--bim-mono, ui-monospace, monospace); color: #9fb6bb; }
+.bim-replying b { color: var(--bim-ink, #5cf2d6); font-weight: 500; overflow-wrap: anywhere; }
+.bim-replying button { margin-left: auto; padding: 0 6px; background: transparent; border: 0; color: inherit; cursor: pointer; }
+.bim-about { display: block; font: 10px var(--bim-mono, ui-monospace, monospace); color: #9fb6bb; }
+.bim-phone-compose .bim-replying { flex: 1 0 100%; margin: 0; }
+
+/* Right-click a chat line: Reply to, Copy (`line-menu.tsx`). Silver keycap face, CRT quote. */
+.bim-line-menu {
+  position: fixed; z-index: 80; min-width: 190px; max-width: 260px; padding: 6px;
+  display: flex; flex-direction: column; gap: 4px;
+  background: linear-gradient(#e9ecee, #cfd4d8); border: 1px solid #8e979d; border-radius: 6px;
+  box-shadow: 0 2px 0 #9aa3a9, 0 8px 22px rgba(0, 0, 0, 0.35);
+  font: 11px var(--bim-mono, ui-monospace, monospace); color: #1d2a33;
+}
+.bim-line-menu-quote { margin: 0 0 2px; padding: 4px 6px; background: #0b1416; color: #9fb6bb; border-radius: 3px; overflow-wrap: anywhere; }
+.bim-line-menu button {
+  text-align: left; padding: 5px 8px; border: 1px solid transparent; border-radius: 4px; background: transparent;
+  font: inherit; letter-spacing: 0.08em; text-transform: uppercase; color: inherit; cursor: pointer;
+}
+.bim-line-menu button:hover, .bim-line-menu button:focus-visible { background: #f6f8f9; border-color: #8e979d; outline: none; }
+/* On a line of yours: the line it replies to. Tap to jump there. */
+.bim-quote {
+  display: block; max-width: 100%; margin: 0 0 2px; padding: 0 0 0 8px; border: 0; border-left: 2px solid #3f6b6e;
+  background: transparent; text-align: left; cursor: pointer;
+  font: 10px var(--bim-mono, ui-monospace, monospace); color: #9fb6bb; overflow-wrap: anywhere;
+}
+.bim-msg.is-you .bim-quote { margin-left: auto; }
+.bim-quote:hover { color: var(--bim-ink, #5cf2d6); }
+[data-line-id].is-flash { animation: bim-line-flash 1.2s ease-out; }
+@keyframes bim-line-flash { from { box-shadow: 0 0 0 2px var(--bim-ink, #5cf2d6); } to { box-shadow: 0 0 0 2px transparent; } }

@@ -1,0 +1,1385 @@
+/**
+ * components/inbox.css — milled fascia for the Inbox dialog
+ *
+ * Brushed silver bay, engraved nameplates, silver keycap word keys, CRT count wells,
+ * round power lamp on the active partition. The three partition keys are
+ * latching keycaps (`.b2-keycap-tab` in `app/win95.css`): silver skirt at
+ * rest, selected key = CRT glass, lamp lights green. _Last mapped: 2026-10-27._
+ * Phosphor stays --hab-crt-green
+ * (#7dffc4). No LED #7d6bb8 / grade #508b51 / output #25366a.
+ * docs/DESIGN_STYLE.md#milled-fascia
+ */
+
+.inbox-dialog,
+body.win95-app .inbox-dialog {
+  --inbox-surface: var(--chrome-face, #c0c0c0);
+  --inbox-face: var(--chrome-mid, #dfdfdf);
+  --inbox-highlight: var(--chrome-hi, #ffffff);
+  --inbox-shadow: var(--chrome-lo, #808080);
+  --inbox-frame: var(--chrome-frame, #0a0a0a);
+  --inbox-blue: #000080;
+  --inbox-ink: #111111;
+  --inbox-nameplate: #2a2c2e;
+  --inbox-crt: var(--hab-crt-green, #7dffc4);
+  --inbox-crt-glow: var(--hab-crt-glow, 0 0 3px #7dffc4);
+  --inbox-scope: #070c0a;
+  --inbox-raised:
+    inset -1px -1px var(--inbox-frame), inset 1px 1px var(--inbox-highlight),
+    inset -2px -2px var(--inbox-shadow), inset 2px 2px var(--inbox-face);
+  --inbox-sunken:
+    inset -1px -1px var(--inbox-highlight), inset 1px 1px var(--inbox-frame),
+    inset -2px -2px var(--inbox-face), inset 2px 2px var(--inbox-shadow);
+  --inbox-field:
+    inset -1px -1px var(--inbox-highlight), inset 1px 1px var(--inbox-shadow),
+    inset -2px -2px var(--inbox-face), inset 2px 2px var(--inbox-frame);
+  --inbox-mill:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0 1px, transparent 1px 2px),
+    linear-gradient(165deg, var(--chrome-sheen) 0%, var(--inbox-surface) 48%, var(--chrome-shade) 100%);
+  --inbox-bay-ring:
+    0 0 0 1px var(--chrome-ring),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    inset 0 -1px 0 rgba(40, 42, 46, 0.4),
+    inset 0 0 0 2px var(--chrome-inset);
+  --inbox-key-face:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0, rgba(255, 255, 255, 0.14) 14%, transparent 30%),
+    linear-gradient(165deg, var(--chrome-key-sheen) 0%, var(--chrome-key-mid) 36%, var(--inbox-surface) 70%, var(--chrome-key-shade) 100%);
+  --inbox-key-ring:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 rgba(55, 58, 62, 0.45),
+    0 0 0 1px var(--chrome-ring-deep),
+    0 1px 0 var(--chrome-lip);
+  --inbox-crt-glass:
+    radial-gradient(ellipse at 18% 0%, rgba(125, 255, 196, 0.16), transparent 48%),
+    #070c0a;
+  --inbox-crt-ring:
+    0 0 0 1px var(--chrome-pressed),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 10px 14px rgba(0, 0, 0, 0.4);
+
+  /* 26px keycap centered on the ~28px nameplate (starts after the 10px pad). */
+  --b2-close-top: 11px;
+  --b2-close-right: 13px;
+  accent-color: var(--inbox-blue);
+  display: flex !important;
+  flex-direction: column !important;
+  /* Fit the window, including the mill foot. The idea list shrinks; the foot does not. */
+  max-height: calc(100dvh - 24px) !important;
+  overflow: hidden !important;
+  gap: 10px !important;
+  padding: 10px 10px 12px !important;
+  border: 0 !important;
+  border-radius: var(--r-3, 3px) !important;
+  color: var(--inbox-ink);
+  background-color: var(--inbox-surface) !important;
+  background-image:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.1) 0, transparent 22%, transparent 78%, rgba(255, 255, 255, 0.06) 100%),
+    repeating-linear-gradient(90deg, transparent 0 2px, rgba(255, 255, 255, 0.05) 2px 3px),
+    var(--inbox-mill) !important;
+  box-shadow:
+    0 0 0 1px var(--chrome-ring),
+    inset 0 1px 0 rgba(255, 255, 255, 0.78),
+    inset 0 2px 3px rgba(0, 0, 0, 0.12),
+    0 8px 0 rgba(74, 78, 82, 0.55) !important;
+  font-family: var(--w95-font, Tahoma, "MS Sans Serif", Geneva, sans-serif);
+  font-size: 12px;
+  -webkit-font-smoothing: none;
+}
+
+/* Close key is `.b2-close-key` (win95.css). Placement: --b2-close-* on `.inbox-dialog`. */
+
+/* ---- Caption / nameplate ----------------------------------------------- */
+
+.inbox-dialog [data-radix-dialog-title],
+.inbox-dialog h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  min-height: 28px;
+  padding: 6px 12px 7px;
+  padding-right: 28px;
+  border-radius: var(--r-2, 2px);
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  line-height: 1.2;
+  color: var(--inbox-nameplate) !important;
+  text-shadow: none;
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0 1px, transparent 1px 2px),
+    linear-gradient(180deg, var(--chrome-mist) 0%, var(--inbox-surface) 48%, var(--chrome-foot) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 0 0 1px var(--chrome-lip);
+}
+
+.inbox-dialog [data-radix-dialog-title] svg,
+.inbox-dialog h2 svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: var(--inbox-nameplate);
+  opacity: 0.85;
+}
+
+.inbox-dialog [data-radix-dialog-description],
+.inbox-dialog p[class*="text-muted"],
+.inbox-dialog .text-muted-foreground {
+  margin: 0;
+  color: var(--chrome-ink-soft) !important;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+/* ---- Partition bay (latching keycaps + power lamp) ------------------- */
+
+.inbox-partitions {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 4px;
+  margin: 0;
+  padding: 4px;
+  border: 0;
+  border-radius: var(--r-3, 3px);
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0 1px, transparent 1px 2px),
+    var(--chrome-nickel);
+  box-shadow:
+    0 0 0 1px var(--chrome-ring),
+    inset 0 2px 3px rgba(0, 0, 0, 0.18);
+}
+
+.inbox-partition {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 4px 10px 9px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.inbox-partition:hover {
+  filter: brightness(1.03);
+}
+
+.inbox-partition:active {
+  transform: translateY(1px);
+  box-shadow: var(--fascia-key-pressed);
+}
+
+.inbox-power-lamp {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 35% 30%, var(--chrome-lip), #2a2c2e 55%, var(--chrome-frame));
+  box-shadow:
+    0 0 0 1px #1a1c1e,
+    inset 0 1px 1px rgba(255, 255, 255, 0.25),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.5);
+}
+
+.inbox-partition[aria-selected="true"] .inbox-power-lamp {
+  background:
+    radial-gradient(circle at 35% 30%, #e8fff4, var(--inbox-crt) 42%, #0a3a28 78%);
+  box-shadow:
+    0 0 0 1px #1a3a2a,
+    0 0 6px rgba(125, 255, 196, 0.65),
+    inset 0 1px 1px rgba(255, 255, 255, 0.45);
+}
+
+.inbox-partition-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: left;
+}
+
+.inbox-partition i,
+.inbox-crt-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.75rem;
+  min-height: 1.5rem;
+  padding: 2px 8px;
+  border-radius: var(--r-2, 2px);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #d8fff0;
+  text-shadow: var(--inbox-crt-glow);
+  background: var(--inbox-crt-glass);
+  box-shadow: var(--inbox-crt-ring);
+}
+
+/* Beat `body.win95-app [role="tab"]`. That milled fallback is less specific
+   than the rest-face cap and was painting the selected pile silver. */
+body.win95-app .inbox-partitions [role="tab"][aria-selected="true"],
+.inbox-partition[aria-selected="true"] {
+  color: var(--inbox-crt);
+  text-shadow: var(--inbox-crt-glow);
+  background: var(--inbox-crt-glass);
+  box-shadow: var(--inbox-crt-ring);
+  filter: none;
+}
+
+body.win95-app .inbox-partitions [role="tab"][aria-selected="true"] .inbox-partition-label,
+.inbox-partition[aria-selected="true"] .inbox-partition-label,
+.inbox-partition-monkey[aria-selected="true"] .inbox-partition-label,
+.inbox-partition-links[aria-selected="true"] .inbox-partition-label {
+  color: var(--inbox-crt);
+  text-shadow: var(--inbox-crt-glow);
+}
+
+.inbox-partition[aria-selected="true"] i,
+.inbox-partition[aria-selected="true"] .inbox-crt-count {
+  color: var(--inbox-crt);
+  background: rgba(125, 255, 196, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(125, 255, 196, 0.35);
+}
+
+/* Monkey active uses the same CRT + lamp language (not olive fill). */
+.inbox-partition-monkey[aria-selected="true"] {
+  color: var(--inbox-crt);
+  background: var(--inbox-crt-glass);
+  box-shadow: var(--inbox-crt-ring);
+}
+
+.inbox-crt-count[data-heavy="true"] {
+  font-size: 15px;
+  min-width: 2.4rem;
+  padding: 3px 10px;
+}
+
+/* ---- Idea rows (one sunken well, hairline rows) ------------------------ */
+
+.inbox-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.inbox-day-plate {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 3px 8px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--inbox-nameplate);
+  background: var(--chrome-grade-sheen);
+  box-shadow: inset 0 -1px rgba(80, 84, 88, 0.35);
+}
+
+.inbox-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  padding: 2px 6px 2px 10px;
+  outline: none;
+  border: 0 !important;
+  border-radius: var(--r-0, 0px) !important;
+  background: transparent !important;
+  box-shadow: inset 0 -1px rgba(0, 0, 0, 0.12) !important;
+}
+
+.inbox-row[data-focused="true"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 2px;
+  bottom: 2px;
+  width: 3px;
+  background: var(--inbox-blue);
+}
+
+.inbox-row[data-selected="true"] {
+  background: #dce4f0 !important;
+}
+
+.inbox-row input[type="checkbox"] {
+  accent-color: var(--inbox-blue);
+  margin: 0;
+}
+
+.inbox-dialog button.inbox-row-title {
+  display: block;
+  min-height: 0;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: var(--r-0, 0px) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--inbox-ink) !important;
+  text-shadow: none;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  line-height: 1.3;
+}
+
+.inbox-dialog button.inbox-row-title:hover,
+.inbox-dialog button.inbox-row-title:active {
+  filter: none;
+  box-shadow: none !important;
+}
+
+.inbox-row[data-selected="true"] .inbox-row-title {
+  color: var(--inbox-ink) !important;
+}
+
+.inbox-row-aside {
+  display: block;
+  font-size: 11px;
+  color: var(--chrome-ink-soft);
+}
+
+.inbox-row-when {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--chrome-ink-soft);
+  white-space: nowrap;
+}
+
+.inbox-age {
+  font-style: normal;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: #1c1e20;
+  background: #e4c96a;
+  padding: 0 4px;
+  border-radius: var(--r-2, 2px);
+}
+
+.inbox-row-tools {
+  display: inline-flex;
+  gap: 4px;
+  min-width: 60px;
+  justify-content: flex-end;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Hover any row. The caret row stays lit so the keyboard path still has the keys. */
+.inbox-row:hover .inbox-row-tools,
+.inbox-row[data-focused="true"] .inbox-row-tools,
+.inbox-row:focus-within .inbox-row-tools {
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.inbox-row .flex.flex-wrap {
+  margin-top: 2px;
+}
+
+.inbox-keycap {
+  display: inline-block;
+  margin-right: 5px;
+  padding: 0 3px;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0;
+  border-radius: var(--r-2, 2px);
+  background: rgba(255, 255, 255, 0.45);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+}
+
+.inbox-chord-manual {
+  margin: 0 0 6px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--chrome-ink-soft);
+}
+
+/* ---- Word keys: the house keycap ---------------------------------------
+ * Every Inbox button is the pale silver ortholinear keycap (`.todo-cap` in
+ * `components/Home/ToDo/todo-chrome.css`, docs/DESIGN_STYLE.md#keycaps).
+ * The dialogs sit outside `.todo95`, so the paint lives here, with !important
+ * to beat the win95 mill rule. Left out: the partition keys (latching caps),
+ * row titles, chip ×, list picker rows, and the title-bar close cap.
+ * _Last mapped: 2026-11-06_ */
+
+.inbox-dialog {
+  --cap-top: #f1f3f5;
+  --cap-top2: #dfe2e6;
+  --cap-skirt: #b3b8be;
+  --cap-edge: #6e7378;
+  --cap-leg: #1f2226;
+  --cap-navy: #22306c;
+  --cap-foot: 4px;
+  --cap-rest:
+    inset 2px 0 0 var(--cap-skirt),
+    inset -2px 0 0 var(--cap-skirt),
+    inset 0 calc(-1 * var(--cap-foot)) 0 var(--cap-skirt),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 1px 0 rgba(0, 0, 0, 0.35);
+  --cap-down:
+    inset 2px 0 0 var(--cap-skirt),
+    inset -2px 0 0 var(--cap-skirt),
+    inset 0 -2px 0 var(--cap-skirt),
+    inset 0 2px 3px rgba(0, 0, 0, 0.25);
+}
+
+.inbox-dialog button:not(.inbox-partition):not(.absolute):not(.inbox-row-title):not([role="checkbox"]):not(.b2-close-key):not(.inbox-clarify-chip-remove):not(.list-picker-row),
+.inbox-dialog a.inbox-row-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: auto;
+  min-height: 28px;
+  padding: 3px 10px 6px !important;
+  border: 1px solid var(--cap-edge) !important;
+  border-radius: 4px !important;
+  color: var(--cap-leg) !important;
+  text-shadow: none;
+  background: linear-gradient(180deg, var(--cap-top), var(--cap-top2)) !important;
+  box-shadow: var(--cap-rest) !important;
+  font-family: var(--font-pixel, inherit);
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  text-decoration: none;
+  white-space: nowrap;
+  outline: 0;
+  cursor: pointer;
+  filter: none;
+  transition: transform 60ms ease, box-shadow 60ms ease;
+}
+
+.inbox-dialog button:not(.inbox-partition):not(.absolute):not(.inbox-row-title):not([role="checkbox"]):not(.b2-close-key):not(.inbox-clarify-chip-remove):not(.list-picker-row):hover:not(:disabled),
+.inbox-dialog a.inbox-row-tool:hover {
+  --cap-top: #f7f8f9;
+  --cap-top2: #e8eaed;
+}
+
+.inbox-dialog button:not(.inbox-partition):not(.absolute):not(.inbox-row-title):not([role="checkbox"]):not(.b2-close-key):not(.inbox-clarify-chip-remove):not(.list-picker-row):active:not(:disabled),
+.inbox-dialog a.inbox-row-tool:active {
+  transform: translateY(2px);
+  box-shadow: var(--cap-down) !important;
+}
+
+.inbox-dialog button:not(.inbox-partition):not(.absolute):not(.inbox-row-title):not([role="checkbox"]):not(.b2-close-key):not(.inbox-clarify-chip-remove):not(.list-picker-row):disabled {
+  --cap-top: #c4c8cc;
+  --cap-top2: #b9bdc1;
+  color: #7d8185 !important;
+  cursor: default;
+  opacity: 1;
+}
+
+.inbox-dialog button:not(.inbox-partition):not(.absolute):not(.inbox-row-title):not([role="checkbox"]):not(.b2-close-key):not(.inbox-clarify-chip-remove):not(.list-picker-row):focus-visible {
+  outline: 2px solid #9ad7ff;
+  outline-offset: 1px;
+}
+
+/* Primary cap: Save, Apply, Select, Delete. Navy legend, navy lamp, navy ring. */
+.inbox-dialog button.inbox-cap-primary:not(.inbox-partition):not(.absolute):not(.inbox-row-title):not([role="checkbox"]):not(.b2-close-key):not(.inbox-clarify-chip-remove):not(.list-picker-row) {
+  --cap-edge: #2a3570;
+  color: #1a2556 !important;
+  letter-spacing: 0.02em;
+  outline: 2px solid var(--cap-navy);
+  outline-offset: 1px;
+}
+
+.inbox-dialog button.inbox-cap-primary::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 1px;
+  background: var(--cap-navy);
+  box-shadow: 0 0 0 1px #0f1638, 0 0 4px rgba(154, 215, 255, 0.55);
+}
+
+/* Short cap: row tools, Links filters, BIMBY strip keys. */
+.inbox-dialog button.inbox-row-tool:not(.inbox-partition):not(.absolute):not(.inbox-row-title):not([role="checkbox"]):not(.b2-close-key):not(.inbox-clarify-chip-remove):not(.list-picker-row),
+.inbox-dialog a.inbox-row-tool,
+.inbox-dialog .inbox-links-kinds button:not(.inbox-partition):not(.absolute):not(.inbox-row-title):not([role="checkbox"]):not(.b2-close-key):not(.inbox-clarify-chip-remove):not(.list-picker-row),
+.inbox-dialog .inbox-link-guess button:not(.inbox-partition):not(.absolute):not(.inbox-row-title):not([role="checkbox"]):not(.b2-close-key):not(.inbox-clarify-chip-remove):not(.list-picker-row),
+.inbox-dialog .inbox-link-guess-bar button:not(.inbox-partition):not(.absolute):not(.inbox-row-title):not([role="checkbox"]):not(.b2-close-key):not(.inbox-clarify-chip-remove):not(.list-picker-row) {
+  --cap-foot: 3px;
+  min-height: 22px;
+  padding: 1px 7px 4px !important;
+  font-size: 11px !important;
+}
+
+.inbox-dialog button.inbox-row-tool:not(.inbox-partition):not(.absolute):not(.inbox-row-title):not([role="checkbox"]):not(.b2-close-key):not(.inbox-clarify-chip-remove):not(.list-picker-row),
+.inbox-dialog a.inbox-row-tool {
+  min-width: 28px;
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 0 3px !important;
+  letter-spacing: 0;
+}
+
+.inbox-dialog .inbox-link-guess-verdict button.inbox-link-guess-v:not(.inbox-partition):not(.absolute):not(.inbox-row-title):not([role="checkbox"]):not(.b2-close-key):not(.inbox-clarify-chip-remove):not(.list-picker-row),
+.inbox-dialog .inbox-link-guess button.inbox-link-guess-x:not(.inbox-partition):not(.absolute):not(.inbox-row-title):not([role="checkbox"]):not(.b2-close-key):not(.inbox-clarify-chip-remove):not(.list-picker-row) {
+  min-width: 22px;
+  padding: 1px 3px 4px !important;
+}
+
+/* Latched filter (Links kinds, To review): the CRT, like a selected switcher. */
+.inbox-dialog .inbox-links-kinds button[aria-pressed="true"]:not(.inbox-partition):not(.absolute):not(.inbox-row-title):not([role="checkbox"]):not(.b2-close-key):not(.inbox-clarify-chip-remove):not(.list-picker-row),
+.inbox-dialog .inbox-link-guess-bar button.inbox-link-guess-filter[aria-pressed="true"]:not(.inbox-partition):not(.absolute):not(.inbox-row-title):not([role="checkbox"]):not(.b2-close-key):not(.inbox-clarify-chip-remove):not(.list-picker-row) {
+  color: var(--inbox-crt) !important;
+  text-shadow: var(--inbox-crt-glow);
+  background: var(--inbox-crt-glass) !important;
+  border-color: #070c0a !important;
+  box-shadow: var(--cap-down) !important;
+  --cap-skirt: #1a2420;
+  transform: translateY(2px);
+}
+
+/* Verdicts that stay on keep the dropped cap, in sage or brick plastic. */
+.inbox-dialog .inbox-link-guess .inbox-link-guess-verdict button.inbox-link-guess-v[data-v="approved"][aria-pressed="true"]:not(.inbox-partition):not(.absolute):not(.inbox-row-title):not([role="checkbox"]):not(.b2-close-key):not(.inbox-clarify-chip-remove):not(.list-picker-row) {
+  --cap-top: #c8dcd6;
+  --cap-top2: #b4ccc5;
+  --cap-skirt: #86a99f;
+  --cap-edge: #4a6b62;
+  color: #102820 !important;
+  box-shadow: var(--cap-down) !important;
+  transform: translateY(2px);
+}
+
+.inbox-dialog .inbox-link-guess .inbox-link-guess-verdict button.inbox-link-guess-v[data-v="rejected"][aria-pressed="true"]:not(.inbox-partition):not(.absolute):not(.inbox-row-title):not([role="checkbox"]):not(.b2-close-key):not(.inbox-clarify-chip-remove):not(.list-picker-row) {
+  --cap-top: #7a3c31;
+  --cap-top2: #78292e;
+  --cap-skirt: #4e1a1c;
+  --cap-edge: #3a1214;
+  color: #fbe9e4 !important;
+  box-shadow: var(--cap-down) !important;
+  transform: translateY(2px);
+}
+
+.inbox-dialog > :first-child,
+.inbox-mast,
+.inbox-partitions,
+.inbox-chord-manual,
+.inbox-undo,
+.inbox-waiting,
+.inbox-foot {
+  flex-shrink: 0;
+}
+
+.inbox-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  padding-bottom: 2px;
+  border-top: 0;
+  box-shadow: inset 0 1px rgba(80, 84, 88, 0.35);
+}
+
+.inbox-foot-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 11px;
+  color: var(--chrome-ink-soft);
+}
+
+.inbox-foot-meta .inbox-crt-count {
+  color: var(--inbox-crt);
+}
+
+.inbox-foot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+/* Visible pile empty (slice / filter): keep sitting meta; hide keycap legend. */
+.inbox-foot.inbox-foot-empty {
+  justify-content: flex-start;
+}
+
+.inbox-foot.inbox-foot-empty .inbox-foot-actions {
+  display: none;
+}
+
+.inbox-undo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 9px;
+  border: 0;
+  border-radius: var(--r-2, 2px);
+  font-size: 11px;
+  color: var(--inbox-nameplate);
+  text-shadow: none;
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0 1px, transparent 1px 2px),
+    var(--chrome-pewter);
+  box-shadow: var(--inbox-bay-ring);
+}
+
+.inbox-waiting {
+  width: 100%;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  font-size: 11px;
+}
+
+.inbox-waiting:hover,
+.inbox-waiting:focus-visible {
+  filter: brightness(1.06);
+}
+
+.inbox-list-well {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0;
+  border-radius: var(--r-2, 2px);
+  background: var(--chrome-ash);
+  box-shadow: var(--inbox-sunken);
+}
+
+.inbox-search {
+  flex: 0 0 auto;
+  padding: 6px 8px;
+  background: var(--chrome-ash);
+  box-shadow: inset 0 -1px rgba(0, 0, 0, 0.18);
+}
+
+.inbox-search input {
+  display: block;
+  width: 100%;
+  height: 26px;
+  margin: 0;
+  padding: 2px 8px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--inbox-ink);
+}
+
+.inbox-rows-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* Clarify sheet shares `.inbox-dialog`. Its body is the only flex child that scrolls. */
+.inbox-dialog > .flex-1 {
+  min-height: 0;
+}
+
+.inbox-list-well .space-y-3 {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.inbox-list-well .space-y-3 > * {
+  margin: 0 !important;
+}
+
+/* ---- Walk / clarify chrome --------------------------------------------- */
+
+.inbox-walk-progress {
+  height: 8px;
+  margin-top: 8px;
+  background: var(--chrome-lo);
+  box-shadow: inset 1px 1px 0 #000, inset -1px -1px 0 #fff;
+}
+
+.inbox-walk-progress > i {
+  display: block;
+  height: 100%;
+  background: var(--inbox-blue);
+}
+
+.inbox-walk-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.inbox-walk-origin {
+  margin: 2px 0 0;
+  padding: 1px 2px 0;
+  font-size: 11px;
+  line-height: 1.35;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--inbox-ink);
+  opacity: 0.72;
+}
+
+.inbox-walk-origin-type {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.inbox-walk-origin-detail {
+  overflow-wrap: anywhere;
+}
+
+.inbox-walk-step {
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--inbox-nameplate);
+  text-shadow: none;
+}
+
+.inbox-walk-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.inbox-walk-name {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.inbox-walk-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 0;
+  box-shadow: inset 0 1px rgba(80, 84, 88, 0.35);
+}
+
+.inbox-walk-foot-end {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.inbox-dialog label,
+.inbox-dialog [class*="Label"] {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--inbox-nameplate);
+  text-shadow: none;
+}
+
+.inbox-dialog input:not([type="checkbox"]):not([type="radio"]),
+.inbox-dialog textarea,
+.inbox-dialog select,
+.inbox-dialog .native-select {
+  border: 0 !important;
+  border-radius: var(--r-2, 2px);
+  box-shadow: var(--inbox-field) !important;
+  background: #fff !important;
+}
+
+/* ---- Clarify idea ------------------------------------------------------ */
+/* One column on the same mill. Assigned lists plate by folder. The list
+   well is a sunken document, not a stack of uppercase keys. */
+
+.inbox-dialog.inbox-clarify {
+  width: min(32rem, calc(100vw - 24px)) !important;
+  max-width: min(32rem, calc(100vw - 24px)) !important;
+  gap: 8px !important;
+  /* The list preview portals into this dialog. Visible lets that window
+     paint past the sheet; the form itself scrolls in `.inbox-clarify-scroll`. */
+  overflow: visible !important;
+}
+
+.inbox-clarify-head {
+  gap: 4px;
+  padding: 0;
+  text-align: left;
+}
+
+.inbox-clarify-head > * {
+  margin-top: 0 !important;
+}
+
+.inbox-clarify-head [data-radix-dialog-description] {
+  padding: 1px 2px 0;
+}
+
+.inbox-clarify-parse {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 2px 0 0;
+}
+
+.inbox-dialog .inbox-clarify-parse-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0 !important;
+  border-radius: var(--r-2, 2px) !important;
+  padding: 1px 6px !important;
+  background: var(--chrome-ash) !important;
+  color: var(--inbox-ink) !important;
+  box-shadow: var(--inbox-sunken);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.inbox-clarify-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.inbox-clarify-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 2px 1px 4px;
+}
+
+.inbox-clarify-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.inbox-clarify-notes-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.inbox-clarify textarea {
+  min-height: 72px;
+}
+
+.inbox-clarify-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.inbox-clarify-assigned {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.inbox-clarify-folder-group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.inbox-clarify-folder-group:has(> .inbox-clarify-folder) {
+  padding: 4px 6px 6px;
+  border-radius: var(--r-2, 2px);
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0 1px, transparent 1px 2px),
+    rgba(255, 255, 255, 0.28);
+  box-shadow: var(--inbox-bay-ring);
+}
+
+.inbox-clarify-folder {
+  margin: 0;
+  padding: 0 1px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  line-height: 1.3;
+  color: var(--inbox-nameplate);
+  text-shadow: none;
+  user-select: none;
+}
+
+.inbox-clarify-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.inbox-clarify-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  min-height: 22px;
+  padding: 1px 2px 1px 5px;
+  border-radius: var(--r-2, 2px);
+  color: var(--inbox-ink);
+  background: var(--inbox-key-face);
+  box-shadow: var(--inbox-key-ring);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.2;
+  cursor: default;
+  user-select: none;
+}
+
+.inbox-clarify-chip-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inbox-dialog.inbox-clarify button.inbox-clarify-chip-remove:not(.inbox-partition):not(.absolute) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  min-height: 16px;
+  margin: 0;
+  padding: 0 !important;
+  border-radius: var(--r-2, 2px) !important;
+  color: var(--inbox-ink) !important;
+  text-shadow: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-size: 0 !important;
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+.inbox-dialog.inbox-clarify button.inbox-clarify-chip-remove:not(.inbox-partition):hover {
+  filter: none !important;
+  background: rgba(0, 0, 0, 0.1) !important;
+  box-shadow: none !important;
+}
+
+.inbox-dialog.inbox-clarify button.inbox-clarify-chip-remove svg {
+  width: 12px;
+  height: 12px;
+}
+
+.inbox-clarify-picker > .border {
+  border: 0 !important;
+  border-radius: var(--r-2, 2px) !important;
+  background: var(--chrome-ash);
+  box-shadow: var(--inbox-sunken);
+  overflow: hidden;
+}
+
+.inbox-clarify-picker .border-b,
+.inbox-clarify-picker .border-t {
+  border-color: transparent !important;
+  background: transparent !important;
+}
+
+.inbox-clarify-picker .border-b {
+  box-shadow: inset 0 -1px rgba(0, 0, 0, 0.18);
+}
+
+.inbox-clarify-picker .list-picker-body {
+  max-height: 168px;
+  margin: 4px 6px;
+  background: #fff;
+  box-shadow: var(--inbox-field);
+}
+
+.inbox-dialog.inbox-clarify .inbox-clarify-picker .list-picker-row,
+.inbox-dialog.inbox-clarify .inbox-clarify-picker button.list-picker-row:not(.inbox-partition) {
+  min-height: 24px;
+  padding: 2px 6px !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #111 !important;
+  text-shadow: none !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  filter: none;
+}
+
+.inbox-dialog.inbox-clarify .inbox-clarify-picker .list-picker-row:hover,
+.inbox-dialog.inbox-clarify .inbox-clarify-picker .list-picker-row.bg-muted,
+.inbox-dialog.inbox-clarify .inbox-clarify-picker button.list-picker-row:not(.inbox-partition):hover,
+.inbox-dialog.inbox-clarify .inbox-clarify-picker button.list-picker-row.bg-muted:not(.inbox-partition) {
+  background: var(--inbox-blue) !important;
+  color: #fff !important;
+  filter: none !important;
+  box-shadow: none !important;
+}
+
+.inbox-clarify-advanced-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 8px;
+  border-radius: var(--r-2, 2px);
+  background: var(--chrome-ash);
+  box-shadow: var(--inbox-sunken);
+}
+
+.inbox-clarify .inbox-walk-foot {
+  align-items: center;
+  padding-top: 8px;
+}
+
+.inbox-dialog.inbox-clarify .habit95-list-popup button.b2-close-key:not(.inbox-partition) {
+  width: 22px !important;
+  height: 22px !important;
+  min-width: 22px;
+  min-height: 22px;
+  max-width: 22px;
+  padding: 0 !important;
+  font-size: 0 !important;
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  color: transparent !important;
+  text-shadow: none !important;
+  background-color: var(--chrome-face, #c0c0c0) !important;
+  background-image: var(--fascia-key-face) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(55, 58, 62, 0.55) !important;
+  border-radius: var(--r-2, 2px) !important;
+}
+
+/* ---- Links tab (inbox-links.tsx) ---------------------------------------- */
+
+.inbox-dialog .inbox-list-well[hidden],
+.inbox-dialog .inbox-chord-manual[hidden] {
+  display: none !important;
+}
+
+.inbox-links-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px 6px;
+  box-shadow: inset 0 -1px rgba(0, 0, 0, 0.12);
+}
+
+.inbox-links-kinds i {
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}
+
+.inbox-link-row {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr) auto auto;
+  align-items: start;
+  gap: 8px;
+  padding: 5px 6px 5px 10px;
+  box-shadow: inset 0 -1px rgba(0, 0, 0, 0.12);
+}
+
+.inbox-link-kind {
+  justify-self: start;
+  margin-top: 1px;
+  padding: 0 5px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--inbox-nameplate);
+  background: var(--chrome-grade-sheen);
+  box-shadow: 0 0 0 1px rgba(80, 84, 88, 0.35);
+  border-radius: var(--r-2, 2px);
+}
+
+.inbox-link-body {
+  min-width: 0;
+}
+
+.inbox-link-url {
+  display: block;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--inbox-blue);
+  text-decoration: none;
+}
+
+.inbox-link-url:hover b {
+  text-decoration: underline;
+}
+
+.inbox-link-url b {
+  font-weight: 600;
+}
+
+.inbox-link-url span {
+  color: var(--chrome-ink-soft);
+}
+
+.inbox-link-note {
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  color: var(--inbox-ink);
+}
+
+.inbox-link-note-edit {
+  display: block;
+  width: 100%;
+  margin-top: 3px;
+  padding: 3px 5px;
+  font: inherit;
+  font-size: 12px;
+  resize: vertical;
+  color: var(--inbox-ink);
+  background: #ffffff;
+  box-shadow: var(--inbox-field);
+  border: 0;
+}
+
+.inbox-link-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  opacity: 0.35;
+}
+
+.inbox-link-row:hover .inbox-link-tools,
+.inbox-link-row:focus-within .inbox-link-tools {
+  opacity: 1;
+}
+
+/* Link BIMBY: the guess under a link's note (components/inbox/link-guess.tsx). */
+.inbox-link-guess {
+  margin-top: 4px;
+  padding: 4px 6px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--inbox-ink);
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(80, 84, 88, 0.22);
+  border-radius: var(--r-2, 2px);
+}
+
+.inbox-link-guess-head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.inbox-link-guess-head b,
+.inbox-link-guess-kind {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--inbox-nameplate);
+}
+
+.inbox-link-guess-head span {
+  flex: 1;
+  min-width: 0;
+}
+
+.inbox-link-guess ul {
+  margin: 3px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.inbox-link-guess li {
+  display: grid;
+  grid-template-columns: 2.4rem minmax(0, 1fr) auto auto auto;
+  align-items: baseline;
+  gap: 6px;
+  padding: 2px 0;
+  box-shadow: inset 0 1px rgba(0, 0, 0, 0.06);
+}
+
+.inbox-link-guess-text em {
+  display: block;
+  font-style: normal;
+  font-size: 11px;
+  color: var(--chrome-ink-soft);
+}
+
+.inbox-link-guess-sure {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--chrome-ink-soft);
+}
+
+.inbox-link-guess-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 4px 8px;
+  font-size: 11px;
+  color: var(--chrome-ink-soft);
+  box-shadow: inset 0 -1px rgba(0, 0, 0, 0.12);
+}
+
+.inbox-link-guess-run {
+  font-weight: 700;
+  color: var(--inbox-nameplate);
+  font-variant-numeric: tabular-nums;
+}
+
+.inbox-link-guess-tally {
+  font-variant-numeric: tabular-nums;
+}
+
+.inbox-dialog .inbox-link-guess-filter {
+  margin-left: auto;
+}
+
+.inbox-link-guess-filter i {
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+
+.inbox-link-guess-verdict {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.inbox-link-guess li[data-verdict="rejected"] .inbox-link-guess-text {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+
+.inbox-link-guess-comment {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 2px 5px;
+  font: inherit;
+  font-size: 11px;
+  resize: vertical;
+  color: var(--inbox-ink);
+  background: #ffffff;
+  box-shadow: var(--inbox-field);
+  border: 0;
+}
+
+.inbox-link-guess-none,
+.inbox-link-guess-busy {
+  margin: 3px 0 0;
+  font-size: 11px;
+  color: var(--chrome-ink-soft);
+}
+
+.inbox-link-guess-foot {
+  margin-top: 2px;
+  font-size: 10px;
+  color: var(--chrome-ink-soft);
+}
+
+.inbox-link-confirm {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--inbox-nameplate);
+}
+
+@media (max-width: 640px) {
+  .inbox-link-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .inbox-link-kind {
+    grid-column: 1 / -1;
+  }
+  .inbox-link-tools {
+    grid-column: 1 / -1;
+    opacity: 1;
+  }
+}
+
+@media (max-width: 767px) {
+  .inbox-dialog,
+  body.win95-app .inbox-dialog {
+    left: 0 !important;
+    right: 0 !important;
+    top: auto !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: min(92dvh, calc(100dvh - env(safe-area-inset-top, 0px) - 8px)) !important;
+    transform: none !important;
+    border-radius: 16px 16px 0 0 !important;
+    padding-bottom: max(12px, env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  .inbox-dialog input:not([type="checkbox"]):not([type="radio"]),
+  .inbox-dialog textarea,
+  .inbox-dialog select,
+  .inbox-dialog .native-select {
+    font-size: 16px !important;
+    min-height: 44px;
+    max-width: 100%;
+  }
+
+  .inbox-dialog textarea {
+    min-height: 5.5rem;
+  }
+
+  .inbox-dialog button {
+    min-height: 44px;
+  }
+
+  .inbox-link-tools {
+    opacity: 1;
+  }
+}
+
+/* Inbox helper BIMBY */
+.inbox-helper-bar { display: flex; align-items: center; gap: 0.75rem; }
+.inbox-helper-note { font-size: 0.78rem; opacity: 0.7; }
+.inbox-helper-rows { overflow-y: auto; display: flex; flex-direction: column; gap: 0.5rem; min-height: 6rem; }
+.inbox-helper-row { border: 1px solid currentColor; border-color: color-mix(in srgb, currentColor 22%, transparent); padding: 0.4rem 0.55rem; display: flex; flex-direction: column; gap: 0.3rem; }
+.inbox-helper-row header { display: flex; justify-content: space-between; gap: 0.5rem; align-items: baseline; }
+.inbox-helper-line { display: flex; justify-content: space-between; gap: 0.6rem; align-items: center; font-size: 0.85rem; }
+.inbox-helper-line em { opacity: 0.7; font-style: normal; }
+.inbox-helper-line i { font-style: normal; opacity: 0.6; font-size: 0.75rem; }
+.inbox-helper-x { opacity: 0.6; }
+.inbox-helper-x:hover { opacity: 1; }

@@ -1,0 +1,1246 @@
+/**
+ * components/Home/Goals/goals-chrome.css — milled fascia for Home → Goals
+ *
+ * CRT title, metal keys, period lamps, recessed list wells. Furniture drawn
+ * from designrefs: an engraved compass rose on the fascia (0058), metal
+ * typewriter period keys (0087), file-drawer index tabs (0084, 0085), ball
+ * bearings for progress (0045, 0097), a phosphor coverage dial (0041), and the
+ * 30 days as a string of pearls (0080, 0105).
+ * docs/DESIGN_STYLE.md#milled-fascia. Portaled dialogs use `.gol95-dialog`.
+ */
+
+.gol95 {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  --g-surface: var(--chrome-face, #c0c0c0);
+  --g-face: var(--chrome-mid, #dfdfdf);
+  --g-highlight: var(--chrome-hi, #ffffff);
+  --g-shadow: var(--chrome-lo, #808080);
+  --g-frame: var(--chrome-frame, #0a0a0a);
+  --g-blue: #000080;
+  --g-blue-light: #1084d0;
+  --g-ink: #111111;
+  --g-crt: var(--hab-crt-green, #7dffc4);
+  --g-raised: inset -1px -1px var(--g-frame), inset 1px 1px var(--g-highlight),
+    inset -2px -2px var(--g-shadow), inset 2px 2px var(--g-face);
+  --g-sunken: inset -1px -1px var(--g-highlight), inset 1px 1px var(--g-frame),
+    inset -2px -2px var(--g-face), inset 2px 2px var(--g-shadow);
+  --g-field: inset -1px -1px var(--g-highlight), inset 1px 1px var(--g-shadow),
+    inset -2px -2px var(--g-face), inset 2px 2px var(--g-frame);
+
+  font-family: var(--w95-font, Tahoma, "MS Sans Serif", Geneva, sans-serif);
+  font-size: 12px;
+  color: var(--g-ink);
+  -webkit-font-smoothing: none;
+  --muted-foreground: 0 0% 25%;
+  accent-color: var(--g-blue);
+}
+
+.gol95 .gol-window {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 520px;
+  height: 100%;
+  flex: 1;
+  padding: 3px;
+  background: var(--g-surface);
+  box-shadow: var(--g-raised);
+}
+
+
+.gol95 .gol-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 4px 14px 4px 8px;
+  border-radius: var(--r-2, 2px);
+  background:
+    radial-gradient(ellipse at 18% 0%, rgba(125, 255, 196, 0.16), transparent 48%),
+    #070c0a;
+  box-shadow:
+    0 0 0 1px var(--chrome-pressed),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 10px 14px rgba(0, 0, 0, 0.4);
+}
+
+.gol95 .gol-mark h2 {
+  margin: 0;
+  color: var(--g-crt) !important;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-shadow: 0 0 3px var(--g-crt);
+}
+
+.gol95 .gol-mark-note {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #2a2c2e;
+  text-shadow: none;
+}
+
+.gol95 .gol-title-orb {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
+.gol95 .gol-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+  padding: 8px;
+  flex: 1;
+}
+
+.gol95 .gol-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 4px 10px 5px;
+  border: 0;
+  border-radius: var(--r-2, 2px);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #1c1e20;
+  text-shadow: none;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0, rgba(255, 255, 255, 0.12) 16%, transparent 32%),
+    linear-gradient(165deg, var(--chrome-key-sheen) 0%, var(--chrome-key-mid) 40%, var(--g-surface) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 rgba(55, 58, 62, 0.4),
+    0 0 0 1px var(--chrome-ring-deep);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.gol95 .gol-btn:hover:not(:disabled) {
+  filter: brightness(1.04);
+}
+
+.gol95 .gol-btn:not(:disabled):active,
+.gol95 .gol-btn[aria-pressed="true"] {
+  color: #7dffc4;
+  text-shadow: 0 0 3px #7dffc4;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.18), transparent 55%),
+    #070c0a;
+  box-shadow:
+    0 0 0 1px var(--chrome-pressed),
+    inset 0 8px 10px rgba(0, 0, 0, 0.4);
+}
+
+.gol95 .gol-btn:disabled {
+  color: var(--chrome-lo);
+  cursor: default;
+}
+
+.gol95 .gol-btn.is-star {
+  min-width: 22px;
+  padding: 1px 6px;
+  color: #9a7b00;
+}
+
+
+.gol95 .gol-section {
+  position: relative;
+  margin: 0;
+  padding: 12px 10px 10px;
+  min-width: 0;
+  border: 0;
+  border-radius: var(--r-3, 3px);
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0 1px, transparent 1px 2px),
+    linear-gradient(180deg, var(--chrome-mill-hi), var(--g-surface) 40%, var(--chrome-stone));
+  box-shadow:
+    0 0 0 1px var(--chrome-lip),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    inset 0 2px 3px rgba(0, 0, 0, 0.08);
+}
+
+.gol95 .gol-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 0 0 6px;
+}
+
+.gol95 .gol-legend {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #2a2c2e;
+  text-shadow: none;
+}
+
+.gol95 .gol-section.is-objectives .gol-legend-plate {
+  display: inline-block;
+  padding: 3px 8px 4px;
+  border-radius: var(--r-2, 2px);
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, var(--chrome-face, #c0c0c0) 55%, var(--chrome-brush, #acacac) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -1px 0 rgba(60, 64, 68, 0.35),
+    0 0 0 1px var(--chrome-lip, #9a9ea2);
+}
+
+.gol95 .gol-btn.is-stepper {
+  min-width: 2.6rem;
+  min-height: 2rem;
+  padding: 0.35rem 0.7rem;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.gol95 .gol-btn.is-quiet {
+  opacity: 0.78;
+  font-weight: 600;
+}
+
+.gol95 .gol-btn.is-primary {
+  font-weight: 800;
+}
+
+.gol95 .gol-hint {
+  margin: 0;
+  font-size: 10px;
+  color: var(--chrome-ink-soft);
+}
+
+.gol95 .gol-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--r-3, 3px);
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0 1px, transparent 1px 2px),
+    var(--chrome-nickel);
+  box-shadow:
+    0 0 0 1px var(--chrome-ring),
+    inset 0 2px 3px rgba(0, 0, 0, 0.16);
+}
+
+body.win95-app .gol95 .gol-tabs[role="tablist"] {
+  height: auto;
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0 1px, transparent 1px 2px),
+    var(--chrome-nickel);
+  box-shadow:
+    0 0 0 1px var(--chrome-ring),
+    inset 0 2px 3px rgba(0, 0, 0, 0.16);
+}
+
+
+
+.gol95 .gol-cap {
+  font-size: 10px;
+  color: var(--chrome-ink-soft);
+}
+
+.gol95 .gol-list {
+  border-radius: var(--r-2, 2px);
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.06), transparent 18%),
+    #e6e8ea;
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.22),
+    0 0 0 1px var(--chrome-lip);
+  max-height: min(32rem, 55vh);
+  overflow: auto;
+}
+
+.gol95 .gol-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-bottom: 1px solid color-mix(in srgb, #3a6b4a 18%, transparent);
+}
+
+.gol95 .gol-row:hover {
+  background: #e8f3ec;
+}
+
+.gol95 .gol-row.is-prio {
+  background: linear-gradient(90deg, rgba(243, 226, 122, 0.55), transparent 70%);
+}
+
+.gol95 .gol-row.is-prio:hover {
+  background: linear-gradient(90deg, rgba(243, 226, 122, 0.75), rgba(255, 255, 255, 0.3));
+}
+
+.gol95 .gol-row-name {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  font: inherit;
+  font-weight: bold;
+  color: #111;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gol95 .gol-row-name:hover {
+  text-decoration: underline;
+}
+
+.gol95 .gol-meta {
+  font-size: 10px;
+  color: var(--chrome-ink-soft);
+  white-space: nowrap;
+}
+
+.gol95 .gol-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: flex-end;
+}
+
+.gol95 .gol-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 16px;
+  padding: 0 5px;
+  font-size: 10px;
+  font-weight: bold;
+  color: #000;
+  background: var(--g-surface);
+  box-shadow: var(--g-raised);
+}
+
+.gol95 .gol-chip.is-gold {
+  background: #f3e27a;
+}
+
+.gol95 .gol-empty {
+  padding: 16px 8px;
+  text-align: center;
+  color: var(--chrome-ink-soft);
+}
+
+.gol95 .gol-goals {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+
+.gol95 .gol-goal:hover {
+  background: #e8f3ec;
+}
+
+
+
+
+.gol95 .gol-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.gol95 .gol-ok {
+  color: #166534;
+  font-size: 11px;
+  font-weight: bold;
+}
+
+.gol95 .gol-dir-console {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+
+
+.gol95 .gol-dir-copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+
+
+
+
+
+
+.gol95 .gol-dir-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 10px;
+  color: var(--chrome-ink-soft);
+}
+
+
+
+
+.gol95 .gol-dir-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  align-items: stretch;
+  margin-top: 8px;
+}
+
+.gol95 .gol-dir-well {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.gol95 .gol-dir-well .gol-legend {
+  margin-bottom: 4px;
+}
+
+.gol95 .gol-dir-dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px;
+  border-radius: var(--r-2, 2px);
+  background: #e6e8ea;
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.2),
+    0 0 0 1px var(--chrome-lip);
+}
+
+
+.gol95 .gol-dir-list {
+  flex: 1;
+  min-height: 4rem;
+  max-height: 11rem;
+  overflow: auto;
+  border-radius: var(--r-2, 2px);
+  background: #e6e8ea;
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.2),
+    0 0 0 1px var(--chrome-lip);
+}
+
+.gol95 .gol-dir-list .gol-row {
+  padding: 4px 8px;
+}
+
+.gol95 .gol-dir-list .gol-row-name {
+  cursor: default;
+  font-weight: normal;
+}
+
+.gol95 .gol-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 28px;
+  margin-top: 8px;
+  padding: 6px 12px;
+  border-radius: var(--r-2, 2px);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #2a2c2e;
+  text-shadow: none;
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0 1px, transparent 1px 2px),
+    linear-gradient(180deg, var(--chrome-mist-2), var(--chrome-nickel));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 0 0 1px var(--chrome-lip);
+}
+
+.gol95 .gol-collapse {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #2a2c2e;
+  cursor: pointer;
+  text-align: left;
+}
+
+.gol95 input,
+.gol95 select,
+.gol95 textarea,
+.gol95 .native-select {
+  min-height: 22px;
+  padding: 2px 4px;
+  font: inherit;
+  font-size: 11px;
+  color: #000;
+  background: #fff;
+  border: 0;
+  box-shadow: var(--g-field);
+}
+
+.gol95 textarea {
+  min-height: 3.5rem;
+  resize: vertical;
+}
+
+.gol95 button:focus,
+.gol95 button:focus-visible,
+.gol95 [role="tab"]:focus-visible,
+.gol95 select:focus,
+.gol95 input:focus,
+.gol95 textarea:focus,
+.gol95 .native-select:focus {
+  outline-width: 1px;
+  outline-style: dotted;
+  outline-color: var(--g-blue);
+  outline-offset: -3px;
+}
+
+.gol95 input:focus,
+.gol95 select:focus,
+.gol95 textarea:focus,
+.gol95 .native-select:focus {
+  outline-width: 2px;
+  outline-style: solid;
+  outline-offset: -2px;
+  caret-color: var(--g-blue);
+  box-shadow: var(--g-field), inset 0 0 0 2px var(--g-blue);
+}
+
+.gol95-dialog.gol95 {
+  display: block;
+  min-height: 0;
+  height: auto;
+  flex: none;
+  max-width: 36rem;
+  max-height: 88vh;
+  overflow: auto;
+  padding: 3px;
+  gap: 0;
+  border: 0;
+  border-radius: var(--r-0, 0px);
+  background: var(--chrome-face, #c0c0c0);
+  color: #000;
+  font-family: var(--w95-font, Tahoma, "MS Sans Serif", Geneva, sans-serif);
+  box-shadow: inset -1px -1px var(--chrome-frame), inset 1px 1px #fff, inset -2px -2px var(--chrome-lo),
+    inset 2px 2px var(--chrome-mid);
+  accent-color: #000080;
+}
+
+.gol95-dialog .gol-dialog-caption {
+  display: flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 2px 4px;
+  margin: 0 0 8px;
+  color: #fff;
+  background: linear-gradient(90deg, #000080, #1084d0);
+}
+
+.gol95-dialog .gol-dialog-caption h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: bold;
+  color: #fff !important;
+}
+
+.gol95-dialog .gol-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 8px 10px 10px;
+}
+
+.gol95-dialog label {
+  display: block;
+  font-size: 11px;
+  font-weight: bold;
+  color: #000080;
+  margin-bottom: 2px;
+}
+
+.gol95-dialog p {
+  margin: 0;
+  font-size: 11px;
+  color: #202020;
+}
+
+.gol95-dialog input,
+.gol95-dialog select,
+.gol95-dialog textarea,
+.gol95-dialog .native-select {
+  width: 100%;
+  min-height: 22px;
+  padding: 2px 4px;
+  font: inherit;
+  font-size: 12px;
+  background: #fff;
+  border: 0;
+  box-shadow: inset -1px -1px #fff, inset 1px 1px var(--chrome-lo), inset -2px -2px var(--chrome-mid),
+    inset 2px 2px var(--chrome-frame);
+}
+
+.gol95-dialog textarea {
+  min-height: 3.5rem;
+}
+
+.gol95-dialog input:focus,
+.gol95-dialog select:focus,
+.gol95-dialog textarea:focus,
+.gol95-dialog .native-select:focus {
+  outline: 2px solid #000080;
+  outline-offset: -2px;
+}
+
+.gol95-dialog .gol-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.gol95-dialog .gol-btn,
+.gol95-dialog .gol-dialog-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 22px;
+  padding: 2px 12px;
+  font: inherit;
+  font-size: 11px;
+  color: #000;
+  background: var(--chrome-face, #c0c0c0);
+  border: 0;
+  box-shadow: inset -1px -1px var(--chrome-frame), inset 1px 1px #fff, inset -2px -2px var(--chrome-lo),
+    inset 2px 2px var(--chrome-mid);
+  cursor: pointer;
+}
+
+.gol95-dialog .gol-btn[aria-pressed="true"] {
+  box-shadow: inset -1px -1px #fff, inset 1px 1px var(--chrome-frame), inset -2px -2px var(--chrome-mid),
+    inset 2px 2px var(--chrome-lo);
+}
+
+.gol95-dialog .gol-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.gol95-dialog .gol-grid-3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+}
+
+.gol95-dialog .gol-obj-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-height: 10rem;
+  overflow: auto;
+  padding: 6px;
+  background: #fff;
+  box-shadow: inset -1px -1px #fff, inset 1px 1px var(--chrome-lo), inset -2px -2px var(--chrome-mid),
+    inset 2px 2px var(--chrome-frame);
+}
+
+.gol95-dialog .gol-danger {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+.gol95 .gol-fascia {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-radius: var(--r-3, 3px);
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0 1px, transparent 1px 2px),
+    linear-gradient(165deg, var(--chrome-sheen) 0%, var(--g-surface) 48%, var(--chrome-shade) 100%);
+  box-shadow:
+    0 0 0 1px var(--chrome-ring),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    inset 0 -1px 0 rgba(40, 42, 46, 0.4),
+    inset 0 0 0 2px var(--chrome-inset);
+}
+
+/* Engraved compass rose, cut into the fascia metal (0058). */
+.gol95 .gol-fascia-rose {
+  position: absolute;
+  z-index: -1;
+  right: -40px;
+  top: 50%;
+  width: 200px;
+  height: 200px;
+  margin-top: -100px;
+  color: #2a2c2e;
+  opacity: 0.14;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.8));
+  animation: gol-turn 240s linear infinite;
+}
+
+@keyframes gol-turn {
+  to { transform: rotate(360deg); }
+}
+
+.gol95 .gol-status-star {
+  width: 9px;
+  height: 9px;
+  flex-shrink: 0;
+  color: var(--chrome-ink-soft, #55595e);
+}
+
+.gol95 .gol-status {
+  justify-content: center;
+}
+
+/* Period keys: round metal typewriter keys on a dark bed (0087). */
+body.win95-app .gol95 .gol-tabs[role="tablist"] {
+  gap: 8px;
+  padding: 7px 10px 9px;
+  border-radius: 6px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.08), transparent 60%),
+    linear-gradient(180deg, #2a2d31, #15171a);
+  box-shadow:
+    0 0 0 1px var(--chrome-ring-deep, #3a3d42),
+    inset 0 2px 5px rgba(0, 0, 0, 0.6);
+}
+
+body.win95-app .gol95 .gol-tabs [role="tab"] {
+  position: relative;
+  min-height: 28px;
+  padding: 4px 12px 5px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #1c1e20;
+  text-shadow: none;
+  background:
+    radial-gradient(ellipse at 50% 30%, #ffffff 0 30%, transparent 70%),
+    linear-gradient(165deg, var(--chrome-key-sheen), var(--chrome-mill-soft));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 0 0 1.5px #0e0f11,
+    0 0 0 3px #b4b9be,
+    0 0 0 3.5px #5f646b,
+    0 2px 0 3px #2e3135;
+  transition: transform 80ms ease, box-shadow 80ms ease;
+}
+
+body.win95-app .gol95 .gol-tabs [role="tab"][data-state="active"] {
+  transform: translateY(2px);
+  padding-left: 19px;
+  color: #7dffc4;
+  font-weight: 700;
+  text-shadow: 0 0 3px #7dffc4;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.2), transparent 55%),
+    #070c0a;
+  box-shadow:
+    0 0 0 1.5px #0e0f11,
+    0 0 0 3px #b4b9be,
+    0 0 0 3.5px #5f646b,
+    0 0 0 3px #2e3135,
+    inset 0 6px 8px rgba(0, 0, 0, 0.5);
+}
+
+body.win95-app .gol95 .gol-tabs [role="tab"][data-state="active"]::before {
+  content: "";
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  margin-top: -2.5px;
+  border-radius: 50%;
+  background: #7dffc4;
+  box-shadow: 0 0 4px #7dffc4;
+}
+
+.gol95 .gol-btn.is-star.is-on {
+  color: #7a5c00;
+  background: linear-gradient(180deg, #f3e9b4, #d9c76a);
+}
+
+/* Goal filter: steel file-drawer index tabs (0084, 0085). */
+.gol95 .gol-tabs.gol-index {
+  align-items: flex-end;
+  gap: 0;
+  padding: 0 0 0 8px;
+  border-radius: 0;
+  background: none;
+  box-shadow: inset 0 -2px 0 var(--chrome-ring-deep, #3a3d42);
+}
+
+.gol95 .gol-index .gol-btn {
+  position: relative;
+  isolation: isolate;
+  z-index: 0;
+  min-height: 26px;
+  margin: 4px -4px 0 0;
+  padding: 5px 16px 4px;
+  border-radius: 0;
+  font-size: 10px;
+  background: none;
+  box-shadow: none;
+  filter: drop-shadow(0 -1px 0 var(--chrome-ring-deep, #3a3d42)) drop-shadow(1px 0 0 var(--chrome-lo, #808080))
+    drop-shadow(-1px 0 0 var(--chrome-lo, #808080));
+}
+
+.gol95 .gol-index .gol-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 100%, 0 100%);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.7) 0, transparent 30%),
+    linear-gradient(165deg, var(--chrome-key-sheen), var(--chrome-mill-soft));
+}
+
+.gol95 .gol-index .gol-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.gol95 .gol-index .gol-btn[aria-pressed="true"] {
+  z-index: 2;
+  min-height: 30px;
+  padding-left: 22px;
+  background: none;
+  box-shadow: none;
+}
+
+.gol95 .gol-index .gol-btn[aria-pressed="true"]::before {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.18), transparent 55%),
+    #070c0a;
+}
+
+.gol95 .gol-index .gol-btn[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  margin-top: -2px;
+  border-radius: 50%;
+  background: #7dffc4;
+  box-shadow: 0 0 4px #7dffc4;
+}
+
+.gol95 .gol-goals {
+  padding-top: 8px;
+}
+
+.gol95 .gol-goal {
+  display: grid;
+  grid-template-columns: 2rem minmax(8rem, 1.4fr) minmax(9rem, 1fr) auto;
+  gap: 0;
+  align-items: stretch;
+  padding: 0;
+  border-radius: var(--r-2, 2px);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.18));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 0 0 1px var(--chrome-slate);
+}
+
+.gol95 .gol-goal > * {
+  min-width: 0;
+  padding: 8px 10px;
+}
+
+.gol95 .gol-goal > * + * {
+  border-left: 1px solid color-mix(in srgb, var(--chrome-lo, #808080) 45%, transparent);
+}
+
+.gol95 .gol-goal-no {
+  display: flex;
+  justify-content: center;
+  padding: 9px 2px 0;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--chrome-ink-soft);
+}
+
+.gol95 .gol-goal-main .gol-row-name {
+  cursor: default;
+}
+
+.gol95 .gol-goal-main .gol-row-name:hover {
+  text-decoration: none;
+}
+
+.gol95 .gol-goal-gauge {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+}
+
+.gol95 .gol-goal-count {
+  font-size: 11px;
+  color: #2a2c2e;
+}
+
+.gol95 .gol-goal > .gol-actions {
+  align-content: center;
+}
+
+/* Progress: chrome ball bearings in sunken sockets (0045, 0097). */
+.gol95 .gol-pips {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: clamp(1px, 0.5vw, 3px);
+  min-width: 0;
+  margin-top: 2px;
+}
+
+.gol95 .gol-pip {
+  flex: 0 1 12px;
+  width: 12px;
+  max-width: 12px;
+  min-width: 5px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0.06) 65%);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.45),
+    0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.gol95 .gol-pip.is-on {
+  background:
+    radial-gradient(circle at 34% 28%, #ffffff 0 10%, rgba(255, 255, 255, 0) 24%),
+    radial-gradient(circle at 45% 40%, #eef1f4 0, #a9b0b8 42%, #555c64 72%, #1e2226 100%);
+  box-shadow:
+    0 1.5px 1.5px rgba(0, 0, 0, 0.45),
+    0 0 0 0.5px rgba(30, 34, 38, 0.6);
+}
+
+/* Direction: phosphor coverage dial (0041). */
+.gol95 .gol-dir-readout {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.gol95 .gol-dir-dial {
+  position: relative;
+  flex-shrink: 0;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 30%, rgba(125, 255, 196, 0.12), transparent 60%),
+    #070c0a;
+  box-shadow:
+    0 0 0 1px var(--chrome-pressed),
+    0 0 0 3px var(--chrome-mill-soft, #c8cbce),
+    0 0 0 4px var(--chrome-ring-deep, #3a3d42),
+    inset 0 6px 10px rgba(0, 0, 0, 0.5);
+}
+
+.gol95 .gol-dial-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.gol95 .gol-dial-rim {
+  fill: none;
+  stroke: none;
+}
+
+.gol95 .gol-dial-track {
+  fill: none;
+  stroke: rgba(125, 255, 196, 0.12);
+  stroke-width: 5;
+}
+
+.gol95 .gol-dial-arc {
+  fill: none;
+  stroke: #7dffc4;
+  stroke-width: 5;
+  filter: drop-shadow(0 0 2px #7dffc4);
+}
+
+.gol95 .gol-dial-tick {
+  stroke: rgba(125, 255, 196, 0.3);
+  stroke-width: 0.6;
+}
+
+.gol95 .gol-dial-tick.is-major {
+  stroke: rgba(125, 255, 196, 0.7);
+  stroke-width: 1;
+}
+
+.gol95 .gol-dial-inner {
+  fill: none;
+  stroke: rgba(125, 255, 196, 0.2);
+  stroke-width: 0.6;
+  stroke-dasharray: 1 2.5;
+}
+
+.gol95 .gol-dial-star {
+  fill: #d8fff0;
+  filter: drop-shadow(0 0 2px #7dffc4);
+}
+
+.gol95 .gol-dir-crt {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--g-crt);
+  text-shadow: 0 0 3px var(--g-crt);
+}
+
+.gol95 .gol-dir-kicker {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--chrome-ink-soft);
+}
+
+.gol95 .gol-dir-copy strong {
+  font-size: 12px;
+  color: #2a2c2e;
+}
+
+.gol95 .gol-dir-sub {
+  font-size: 10px;
+  color: var(--chrome-ink-soft);
+}
+
+/* The 30 days as a string of pearls on the CRT glass (0080, 0105). */
+.gol95 .gol-dir-tape {
+  position: relative;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+  padding: 9px 12px;
+  border-radius: var(--r-2, 2px);
+  background: #070c0a;
+  box-shadow:
+    0 0 0 1px var(--chrome-pressed),
+    inset 0 8px 12px rgba(0, 0, 0, 0.45);
+}
+
+.gol95 .gol-dir-tape::before {
+  content: "";
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 50%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(239, 230, 200, 0.4) 8%, rgba(239, 230, 200, 0.4) 92%, transparent);
+}
+
+.gol95 .gol-day {
+  position: relative;
+  flex: 0 1 15px;
+  width: 15px;
+  max-width: 15px;
+  min-width: 6px;
+  aspect-ratio: 1;
+  height: auto;
+  border-radius: 50%;
+  background: #070c0a;
+  box-shadow:
+    inset 0 0 0 1px rgba(239, 230, 200, 0.35),
+    inset 0 1px 2px rgba(0, 0, 0, 0.6);
+  transition: transform 120ms ease;
+}
+
+.gol95 .gol-day:hover {
+  transform: scale(1.35);
+  z-index: 1;
+}
+
+.gol95 .gol-day.is-served {
+  background:
+    radial-gradient(circle at 34% 28%, #ffffff 0 12%, rgba(255, 255, 255, 0) 30%),
+    radial-gradient(circle at 70% 70%, rgba(255, 182, 210, 0.75), transparent 45%),
+    radial-gradient(circle at 25% 75%, rgba(169, 220, 255, 0.7), transparent 45%),
+    radial-gradient(circle at 50% 45%, #fbf8f2, #dcd6e2 70%, #a9a3b5);
+  box-shadow:
+    0 0 6px rgba(255, 245, 235, 0.55),
+    0 1px 1px rgba(0, 0, 0, 0.5);
+}
+
+.gol95 .gol-day.is-drift {
+  background:
+    radial-gradient(circle at 34% 28%, #ffffff 0 9%, rgba(255, 255, 255, 0) 24%),
+    radial-gradient(circle at 45% 40%, #dfe3e7 0, #8c939b 45%, #3c4248 78%, #16191c 100%);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.6);
+}
+
+.gol95 .gol-dir-key i.is-served {
+  background:
+    radial-gradient(circle at 34% 28%, #fff 0 14%, transparent 32%),
+    radial-gradient(circle at 70% 70%, rgba(255, 182, 210, 0.75), transparent 45%),
+    radial-gradient(circle at 50% 45%, #fbf8f2, #a9a3b5);
+  box-shadow: 0 0 4px rgba(255, 245, 235, 0.5);
+}
+
+.gol95 .gol-dir-key i.is-drift {
+  background:
+    radial-gradient(circle at 34% 28%, #fff 0 10%, transparent 26%),
+    radial-gradient(circle at 45% 40%, #dfe3e7, #3c4248 80%);
+  box-shadow: none;
+}
+
+
+.gol95 .gol-dir-key span {
+  display: inline-flex;
+  align-items: center;
+}
+
+.gol95 .gol-dir-key i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: #070c0a;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.5);
+}
+
+/* Drift dates: steel file cards with a black tab (0085). */
+.gol95 .gol-dir-date {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 18px;
+  padding: 1px 6px 1px 12px;
+  font-size: 11px;
+  color: #111;
+  background: var(--g-surface);
+  box-shadow: var(--g-raised);
+}
+
+.gol95 .gol-dir-date::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 4px;
+  bottom: 4px;
+  width: 4px;
+  background: #15171b;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gol95 .gol-fascia-rose {
+    animation: none;
+  }
+}
+
+/* Title jewel at photograph size, on the desktop under the window. */
+.gol95 .gol-desk-plate {
+  align-self: stretch;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: calc(100vh - 4.25rem);
+  margin: 10px 0 0;
+  padding: 0;
+  pointer-events: none;
+  user-select: none;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+
+.gol95 .gol-desk-plate img {
+  display: block;
+  width: auto;
+  height: min(92vh, 1080px);
+  max-width: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+
+@media (max-width: 720px) {
+  .gol95 .gol-goal {
+    grid-template-columns: 2rem 1fr;
+  }
+
+  .gol95 .gol-goal > .gol-goal-gauge,
+  .gol95 .gol-goal > .gol-actions {
+    grid-column: 1 / -1;
+    border-left: 0;
+  }
+
+  .gol95 .gol-dir-split,
+  .gol95-dialog .gol-grid-2,
+  .gol95-dialog .gol-grid-3 {
+    grid-template-columns: 1fr;
+  }
+}

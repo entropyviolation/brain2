@@ -1,0 +1,209 @@
+/* components/Lab/Agents/agents-desk.css — The Agents desk tab, in the family of `../SwarmVote/swarm-vote-lab.css`
+   and `../lab-frame.css`: one opaque cool-paper board (the desk sits over the app backdrop), a header strip, a
+   numbered agent rail, a detail sheet. Lamps: seafoam built, cornflower planned only, grey no lab. Pixel face for
+   the title, the rail numbers and the picked agent's name only. */
+
+.ad-desk {
+  max-width: 1180px;
+  margin: 0 auto;
+  color: #1f2226;
+  background: #e2e5e8;
+  border: 1px solid #5c6064;
+  border-radius: 6px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 10px 30px rgba(0, 0, 0, 0.3);
+  font: 14px/1.45 Karla, system-ui, sans-serif;
+  overflow: hidden;
+}
+
+.ad-k {
+  font: 700 10px/1.2 Karla, system-ui, sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #4a4f54;
+}
+
+/* ── Header ── */
+
+.ad-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+  padding: 12px 16px;
+  background: linear-gradient(#f3f4f6, #dcdfe3);
+  border-bottom: 1px solid #5c6064;
+}
+.ad-title { flex: 1 1 280px; min-width: 0; }
+.ad-title h1 {
+  margin: 0;
+  font: 400 22px/1 var(--font-pixel, "w95fa"), ui-monospace, monospace;
+  letter-spacing: 0.02em;
+}
+.ad-title p { margin: 3px 0 0; color: #4a4f54; font-size: 13px; }
+.ad-top-keys { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ── Columns ── */
+
+.ad-cols {
+  display: grid;
+  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+  align-items: stretch;
+}
+
+.ad-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  background: #eef0f2;
+  border-right: 1px solid #8b9096;
+}
+.ad-list .ad-k { padding: 2px 4px 6px; }
+
+.ad-row {
+  display: grid;
+  grid-template-columns: 22px 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 10px;
+  text-align: left;
+  color: #1f2226;
+  font: 700 13px/1.2 Karla, system-ui, sans-serif;
+  background: #f8f9fa;
+  border: 1px solid #c9cdd2;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.ad-row:hover { background: #fff; border-color: #8b9096; }
+.ad-row:focus-visible { outline: 2px solid #5d83d0; outline-offset: 1px; }
+.ad-row.is-active { background: #2b3036; border-color: #2b3036; color: #eef3f5; }
+.ad-row .ag-glyph { color: inherit; }
+.ad-n {
+  font: 400 12px/1 var(--font-pixel, "w95fa"), ui-monospace, monospace;
+  color: #5d83d0;
+}
+.ad-row.is-active .ad-n { color: #a9b7ff; }
+.ad-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Lamps, as on the swarm vote board. */
+.ad-lamp {
+  display: inline-block;
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #b5bbc1;
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.25);
+}
+.ad-lamp.is-on { background: #52c4b4; box-shadow: 0 0 6px #52c4b4, inset 0 -1px 1px rgba(0, 0, 0, 0.2); }
+.ad-lamp.is-split { background: #7c9ef0; box-shadow: 0 0 6px #7c9ef0, inset 0 -1px 1px rgba(0, 0, 0, 0.2); }
+
+/* ── Detail ── */
+
+.ad-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  min-width: 0;
+}
+
+/* The picked agent's name sits on the dark plate. */
+.ad-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  background: #23282d;
+  color: #e8eef0;
+  border-radius: 4px;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+.ad-head .ad-lamp { width: 14px; height: 14px; }
+.ad-head h2 {
+  margin: 0 0 4px;
+  font: 400 24px/1.05 var(--font-pixel, "w95fa"), ui-monospace, monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.ad-head .ad-k { color: #9aa5ad; }
+
+.ad-purpose { margin: 0; max-width: 70ch; color: #2a2c2e; }
+
+.ad-pipes { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+
+.ad-pipe {
+  padding: 10px 12px;
+  background: #f8f9fa;
+  border: 1px solid #8b9096;
+  border-radius: 4px;
+  box-shadow: inset 0 1px 0 #fff;
+}
+.ad-pipe.is-planned { border-style: dashed; background: #eef0f2; }
+
+.ad-pipe-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.ad-pipe-top b { font-size: 14px; }
+
+.ad-badge {
+  padding: 2px 6px;
+  font: 700 9px/1.2 Karla, system-ui, sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #1f5c54;
+  background: color-mix(in srgb, #3f9b8f 14%, #fff);
+  border: 1px solid color-mix(in srgb, #3f9b8f 60%, #fff);
+  border-radius: 3px;
+}
+.ad-badge.is-planned {
+  color: #34497a;
+  background: color-mix(in srgb, #5d83d0 12%, #fff);
+  border-color: color-mix(in srgb, #5d83d0 55%, #fff);
+}
+
+.ad-pipe p { margin: 4px 0 0; color: #2a2c2e; }
+
+.ad-stages { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 8px; padding: 0; list-style: none; }
+.ad-stages li {
+  padding: 1px 7px;
+  font: 12px/1.5 ui-monospace, Menlo, monospace;
+  color: #1f2226;
+  background: #fff;
+  border: 1px solid #c9cdd2;
+  border-radius: 3px;
+}
+.ad-stages li + li::before { content: "→"; margin-right: 6px; margin-left: -2px; color: #6e7378; }
+
+.ad-meta { font-size: 12px; color: #4a4f54; }
+
+.ad-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 4px; }
+
+.ad-key {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 5px 12px;
+  font: 700 13px/1.1 Karla, system-ui, sans-serif;
+  color: #1f2226;
+  text-decoration: none;
+  background: linear-gradient(#fbfbfc, #e9ecef);
+  border: 1px solid #8b9096;
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  box-shadow: inset 0 1px 0 #fff;
+  cursor: pointer;
+}
+.ad-key:hover { border-color: #5d83d0; }
+.ad-key.is-primary {
+  color: #eef3f5;
+  background: linear-gradient(#3a4148, #23282d);
+  border: 1px solid #1c2024;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+.ad-key.is-primary:hover { background: linear-gradient(#434b53, #2a3036); }
+
+@media (max-width: 760px) {
+  .ad-cols { grid-template-columns: minmax(0, 1fr); }
+  .ad-list { border-right: 0; border-bottom: 1px solid #8b9096; }
+}

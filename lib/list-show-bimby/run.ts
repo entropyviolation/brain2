@@ -1,0 +1,129 @@
+/**
+ * lib/list-show-bimby/run.ts — The List Show BIMBY: find a list from BIM chat and show what is on it
+ *
+ * Lane `list-show`. Code only, works with LLM off. The reply carries `listShow`, and the chat draws the list as a
+ * card (`components/Bim/list-card.tsx`) that reads the live store. The box on the card selects an item; it does
+ * not complete it. A bare `groc` (or `store` / `grocery`) shows the live grocery list as that card.
+ */
+
+import { format } from "date-fns"
+import { formatLocalMonthKey, getWeekString, parseLocalDate, taskScheduledInMonth, taskScheduledInWeek, taskScheduledOnDay } from "@/lib/date-utils"
+import { isClearedFromWork } from "@/lib/completion-status"
+import { itemTitle } from "@/lib/item-utils"
+import { withoutSecrets } from "@/lib/secrets"
+import { secretsShown } from "@/lib/secrets-store"
+import { useTaskStore } from "@/lib/task-store"
+import { skipListIdsFor } from "@/lib/bim-flow/vault-search"
+import { groceryScore, pickGroceryList } from "@/lib/ingest/apply-grocery"
+import type { Task } from "@/lib/types"
+import { asksCookIdeas } from "@/lib/kitchen-bimby/parse"
+import { asksToSee, findList, readPeriod, type ShowPeriod } from "./find"
+
+/** Bare grocery dump (`groc`, `store`, …). `groc milk` still adds. */
+const GROC_DUMP = /^(?:groc|grocery|groceries|shop|shopping|store)$/i
+
+/**
+ * What a reply shows: lists by id (one name, kept more than once), or a scheduled window. `itemIds` keeps only
+ * those items, in that order (the Wants BIMBY's pick across several lists); `listIds[0]` is still where Open goes.
+ */
+export type ListShow = { title: string; listIds?: string[]; period?: ShowPeriod; itemIds?: string[] }
+
+/** The items a show holds, open first, then done; each group in the order the store keeps them. */
+export function showItems(show: ListShow, tasks: readonly Task[]): Task[] {
+  let rows: Task[]
+  if (show.itemIds) {
+    const byId = new Map(tasks.map((t) => [t.id, t]))
+    return show.itemIds.map((id) => byId.get(id)).filter((t): t is Task => !!t && !!itemTitle(t))
+  }
+  if (show.listIds?.length) {
+    const ids = new Set(show.listIds)
+    rows = tasks.filter((t) => (t.lists ?? []).some((l) => ids.has(l)))
+  } else if (show.period) {
+    const d = parseLocalDate(show.period.date)
+    if (!d) return []
+    const key = show.period.kind === "week" ? getWeekString(d) : show.period.kind === "month" ? formatLocalMonthKey(d) : ""
+    rows = tasks.filter((t) =>
+      show.period!.kind === "day" ? taskScheduledOnDay(t, d) : show.period!.kind === "week" ? taskScheduledInWeek(t, key) : taskScheduledInMonth(t, key),
+    )
+  } else return []
+  rows = rows.filter((t) => itemTitle(t))
+  return [...rows.filter((t) => !isClearedFromWork(t)), ...rows.filter((t) => isClearedFromWork(t))]
+}
+
+function periodTitle(p: ShowPeriod): string {
+  const d = parseLocalDate(p.date)!
+  if (p.kind === "day") return `To Do · ${format(d, "EEE MMM d")}`
+  if (p.kind === "week") return `To Do · week of ${format(d, "MMM d")}`
+  return `To Do · ${format(d, "MMMM yyyy")}`
+}
+
+/** What the store gives this BIMBY. Bound to the live stores by default; tests pass their own. */
+export interface ShowDeps {
+  lists: () => { id: string; name: string }[]
+  tasks: () => readonly Task[]
+}
+
+const storeDeps: ShowDeps = {
+  lists: () => useTaskStore.getState().lists,
+  tasks: () => visibleTasks(),
+}
+
+export function visibleTasks(): Task[] {
+  return withoutSecrets(useTaskStore.getState().tasks, secretsShown("chat"))
+}
+
+function saidFor(show: ListShow, tasks: readonly Task[]): string {
+  const items = showItems(show, tasks)
+  const open = items.filter((t) => !isClearedFromWork(t)).length
+  if (items.length === 0) return `${show.title} is empty.`
+  return `${show.title}: ${items.length} item${items.length === 1 ? "" : "s"}${items.length > open ? `, ${items.length - open} done` : ""}.`
+}
+
+function otherShoppingNote(liveId: string, deps: ShowDeps): string {
+  const others = deps
+    .lists()
+    .filter((list) => list.id !== liveId && groceryScore(list.name) > 0)
+    .map((list) => ({ name: list.name, open: deps.tasks().filter((t) => (t.lists ?? []).includes(list.id) && !isClearedFromWork(t)).length }))
+    .sort((a, b) => a.name.localeCompare(b.name))
+  if (!others.length) return ""
+  return `\n\nOther open shopping lists: ${others.map((row) => `${row.name} ${row.open}`).join(", ")}`
+}
+
+/** `groc` / `store` / `grocery` with nothing after: the live grocery list as a card, not a numbered dump. */
+function tryGrocDump(text: string, deps: ShowDeps): { text: string; route: string; show: ListShow } | null {
+  if (!GROC_DUMP.test(text.trim())) return null
+  const hit = pickGroceryList(deps.lists())
+  if (!hit) {
+    return { text: "No grocery list yet. Text groc milk to start Grocery list.", route: "LIST · grocery · code", show: { title: "Grocery list" } }
+  }
+  const show: ListShow = { title: hit.name, listIds: [hit.id] }
+  return { text: `${saidFor(show, deps.tasks())}${otherShoppingNote(hit.id, deps)}`, route: "LIST · grocery · code", show }
+}
+
+/** The lane body. Null leaves the line for the next lane. */
+export function tryListShow(text: string, now: Date, deps: ShowDeps = storeDeps): { text: string; route: string; show: ListShow } | null {
+  const groc = tryGrocDump(text, deps)
+  if (groc) return groc
+  // "what are my cooking ideas" matches a list named "cooking idea" and would hide every other cooking list.
+  // The Kitchen BIMBY shows them all.
+  if (asksCookIdeas(text)) return null
+  const period = readPeriod(text, now)
+  // "todo today: do laundry" files a to-do; only a line that is all ask ("to do list for next month") is a show.
+  const bare = /^(?:my |the )?to[\s-]?dos?(?: list)?(?: for| in)? ?(?:today|tonight|tomorrow|this week|next week|this month|next month|[a-z]+)\??$/i
+  if (period && !text.includes(":") && (asksToSee(text) || bare.test(text.trim()))) {
+    const show: ListShow = { title: periodTitle(period), period }
+    const items = showItems(show, deps.tasks())
+    const open = items.filter((t) => !isClearedFromWork(t)).length
+    const said = items.length === 0 ? `Nothing is scheduled for ${period.label}.` : `${open} to do for ${period.label}${items.length > open ? `, ${items.length - open} done` : ""}.`
+    return { text: said, route: "LIST · period · code", show }
+  }
+  if (!asksToSee(text)) return null
+  const lists = deps.lists()
+  const hit = findList(text, lists, skipListIdsFor(lists))
+  if (!hit) return null
+  const show: ListShow = { title: hit.name, listIds: hit.ids }
+  const items = showItems(show, deps.tasks())
+  const open = items.filter((t) => !isClearedFromWork(t)).length
+  const said = items.length === 0 ? `${hit.name} is empty.` : `${hit.name}: ${items.length} item${items.length === 1 ? "" : "s"}${items.length > open ? `, ${items.length - open} done` : ""}.`
+  return { text: said, route: "LIST · title · code", show }
+}

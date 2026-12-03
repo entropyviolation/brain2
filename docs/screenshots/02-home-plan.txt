@@ -1,0 +1,22 @@
+================================================================================
+SCREENSHOT: 02-home-plan.png
+VIEW: Home tab → Plan sub-tab → Month view
+AREA: Home → Plan → Month
+SOURCE FILES:
+  - components/Home/Plan/plan-panel.tsx
+  - components/Home/Plan/month-view.tsx
+  - components/Home/Plan/plan-text-log.tsx
+  - components/Home/Plan/planned-tasks-sidebar.tsx
+  - components/Home/Plan/plan-chrome.css
+  - components/Home/Plan/event-dialog.tsx
+  - lib/event-store.ts
+================================================================================
+
+GLOBAL CHROME (all screens)
+  Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. Names is the question mark in System and latches (sunk keycap, aria-pressed); tooltip Names help mode while on. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.
+  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink — Home · Lists · Docs · Scheduler · Operations · Modules · Data.
+  Shortcuts: Cmd/Ctrl+K search · capture hotkey → Quick Add.
+
+VIEW-SPECIFIC
+Home window: milled date plate (weekday CRT, calendar nameplate, Widgets key); shared overview squares (Review due, All Time / Today / Week / Month, Today's Progress; Widgets) in one equal-height CRT row. Needs Attention (Overdue / Blocked / Unclarified — click opens detail). Sub-tabs: Habits · Plan · To Do · Goals · Tracking.
+Plan: Win95 window (Plan — Calendar). Settings; Paste Events (Parse → Import); Add Event is a bounded Win95 dialog (navy caption, ~30.5rem, not a stretched sheet; dirty close prompts Save / Cancel / Exit without saving); Add Plan opens the same-sized planned-action dialog, which writes a dashed linen chip instead of an event. Toolbar tabs Month / Week / Day; optional Dark latch (Plan-only). Sidebar Planned This Month: packed list well (not raised buttons), search + sort, To Do / Habits filters, incomplete monthly habit gems, 10-pip capacity channel + sentence (drag onto days / drop here to unschedule / click → detail; add a month to-do; empty rail stays). Nested metal rail + desktop wells. Period toolbar (< / centered label / > / padded Today). Compact day squares with FR4 hairlines; today is a mint dashed cell; opalescent event chips (time range + wrap + +N more with a tiny orb; left stripe + glass wash; user color, default mint); planned actions sit beside them as dashed linen chips. Month Plan log (Submit plan stamps writing time; List / Bulk / Latest). Status bar: view · date · event count.

@@ -1,0 +1,2620 @@
+/**
+ * components/Home/ToDo/session-planner.css — The Session popup
+ *
+ * The To Do dialog frame (`.todo95-dialog`), widened. The pick list is a
+ * ledger well. The three tiers are stacked wells, each with a hairline fit
+ * gauge in the house comfort colours: green fits, violet tight, red over.
+ * Run is the instrument face: a Casio-dark clock, three tier lamps, and the
+ * current line. Tier accents: Bare minimum phosphor green, Goal ice blue,
+ * Exceptional violet.
+ */
+
+.todo95-dialog.todo-session {
+  --ses-min: #1a6b48;
+  --ses-goal: #2a5aa0;
+  --ses-exc: #5a3fb0;
+  --ses-fits: #1a6b48;
+  --ses-tight: #5a3fb0;
+  --ses-over: #a0182e;
+  width: min(1120px, calc(100vw - 24px));
+  max-width: min(1120px, calc(100vw - 24px));
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}
+
+.todo-session .todo-dialog-caption {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  justify-content: space-between;
+}
+
+.todo-session .todo-session-close {
+  min-width: 18px;
+  height: 16px;
+  padding: 0 4px;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.todo-session-body {
+  font-size: 12px;
+}
+
+/* ---- Draft ---- */
+
+.todo-session-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+
+.todo-session-title,
+.todo-session-duration {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.todo-session-title input {
+  width: 14rem;
+}
+
+.todo-session-duration input {
+  width: 4.5rem;
+}
+
+.todo-session-duration .todo-verb.is-on,
+.todo-session .todo-verb.is-on {
+  font-weight: 800;
+  box-shadow: inset 1px 1px 0 #808080, inset -1px -1px 0 #fff;
+}
+
+.todo-session-unit {
+  color: var(--chrome-ink-soft, #555);
+}
+
+.todo-session-panes {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 10px;
+  margin-top: 8px;
+}
+
+@media (max-width: 820px) {
+  .todo-session-panes {
+    grid-template-columns: 1fr;
+  }
+}
+
+.todo-session-pick,
+.todo-session-tier,
+.todo-session-breakdown,
+.todo-session-current {
+  padding: 6px 8px;
+  border-radius: var(--r-8, 8px);
+  background: #c8ccd0;
+  box-shadow: inset 1px 1px 0 #8a8e92, inset -1px -1px 0 #f2f4f5;
+}
+
+.todo-session-pick-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-bottom: 6px;
+}
+
+.todo-session-pick-bar input[type="search"] {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+.todo-session-pick-bar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.todo-session-picklist,
+.todo-session-picksteps,
+.todo-session-lines,
+.todo-session-runlist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.todo-session-picklist {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: 52vh;
+  overflow-y: auto;
+}
+
+.todo-session-pickrow {
+  border-radius: var(--r-8, 8px);
+  background: #e6e8eb;
+}
+
+.todo-session-pickline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 2px 6px;
+}
+
+.todo-session-pickline.is-step {
+  padding-left: calc(10px + var(--todo-depth, 1) * 14px);
+  border-top: 1px dotted #c3c7cb;
+}
+
+.todo-session-fold-gap {
+  display: inline-block;
+  width: 18px;
+}
+
+.todo-session-pickname,
+.todo-session-line-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #111;
+}
+
+.todo-session-pickline:not(.is-step) .todo-session-pickname {
+  font-weight: 700;
+}
+
+.todo-session-mins {
+  flex: 0 0 auto;
+  min-width: 3.2em;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: #0a3d2a;
+  font-weight: 700;
+}
+
+.todo-session-tierkeys {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 2px;
+}
+
+.todo-session-tierkey {
+  min-width: 2.6em;
+  padding: 1px 4px;
+  border: 0;
+  border-radius: var(--r-4, 4px);
+  background: #f4f5f6;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  color: #333;
+  box-shadow: inset 0 0 0 1px #9aa0a5;
+  cursor: pointer;
+}
+
+.todo-session-tierkey.is-min.is-on {
+  color: #fff;
+  background: var(--ses-min);
+  box-shadow: none;
+}
+
+.todo-session-tierkey.is-goal.is-on {
+  color: #fff;
+  background: var(--ses-goal);
+  box-shadow: none;
+}
+
+.todo-session-tierkey.is-exceptional.is-on {
+  color: #fff;
+  background: var(--ses-exc);
+  box-shadow: none;
+}
+
+.todo-session-tiers {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.todo-session-tier {
+  border-left: 4px solid var(--ses-min);
+}
+
+.todo-session-tier.is-goal {
+  border-left-color: var(--ses-goal);
+}
+
+.todo-session-tier.is-exceptional {
+  border-left-color: var(--ses-exc);
+}
+
+.todo-session-tier-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.todo-session-tier-name {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #1c1e20;
+}
+
+.todo-session-tier-sum {
+  flex: 1;
+  font-variant-numeric: tabular-nums;
+  color: #333;
+}
+
+.todo-session-band {
+  padding: 0 6px;
+  border-radius: var(--r-8, 8px);
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #fff;
+  background: var(--ses-fits);
+}
+
+.todo-session-band.is-tight {
+  background: var(--ses-tight);
+}
+
+.todo-session-band.is-over {
+  background: var(--ses-over);
+}
+
+.todo-session-gauge {
+  height: 4px;
+  margin: 4px 0;
+  border-radius: 2px;
+  background: #e6e8eb;
+  box-shadow: inset 0 0 0 1px #9aa0a5;
+  overflow: hidden;
+}
+
+.todo-session-gauge > span {
+  display: block;
+  height: 100%;
+  background: var(--ses-fits);
+}
+
+.todo-session-tier[data-band="tight"] .todo-session-gauge > span {
+  background: var(--ses-tight);
+}
+
+.todo-session-tier[data-band="over"] .todo-session-gauge > span {
+  background: var(--ses-over);
+}
+
+.todo-session-warn,
+.todo-session-reason,
+.todo-session-pace,
+.todo-session-timeup {
+  margin: 2px 0;
+  font-size: 11px;
+  color: #3a2878;
+}
+
+.todo-session-reason,
+.todo-session-timeup {
+  color: var(--ses-over, #a0182e);
+  text-align: right;
+}
+
+.todo-session-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.todo-session-line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 1px 4px;
+  border-radius: var(--r-4, 4px);
+  background: #eef0f3;
+}
+
+.todo-session-line.is-done .todo-session-line-name {
+  color: #666;
+  text-decoration: line-through;
+}
+
+.todo-session-est {
+  width: 4.2em;
+}
+
+.todo-session-mini {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 3px;
+  border: 0;
+  border-radius: var(--r-4, 4px);
+  background: transparent;
+  font: inherit;
+  font-size: 11px;
+  color: #333;
+  cursor: pointer;
+}
+
+.todo-session-mini:hover:not(:disabled) {
+  background: #d6dade;
+}
+
+.todo-session-mini:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.todo-session-empty {
+  padding: 4px;
+  color: var(--chrome-ink-soft, #555);
+  font-style: normal;
+}
+
+.todo-session-missing {
+  padding: 4px 8px;
+  border-radius: var(--r-8, 8px);
+  font-size: 11px;
+  color: #2a1c5c;
+  background: #e6e0fb;
+  box-shadow: inset 0 0 0 1px #b7a6ff;
+}
+
+.todo-session-breakdown {
+  margin-top: 8px;
+}
+
+.todo-session-breakdown-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.todo-session-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.todo-session-paint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: auto;
+}
+
+.todo-session .todo-btn.is-primary {
+  font-weight: 800;
+}
+
+/* ---- Run ---- */
+
+.todo-session-clockbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.todo-session-clock {
+  min-width: 7ch;
+  padding: 4px 12px;
+  border-radius: 3px;
+  background: #0a0c0e;
+  color: #7dffc4;
+  font-size: 32px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  text-align: right;
+  text-shadow: 0 0 8px rgba(125, 255, 196, 0.45);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.8), 0 0 0 1px #2c3236;
+}
+
+.todo-session-clock.is-paused {
+  color: #b7a6ff;
+  text-shadow: none;
+}
+
+.todo-session-clock.is-over {
+  color: #ff8a9c;
+  text-shadow: 0 0 8px rgba(255, 138, 156, 0.4);
+}
+
+.todo-session-lamps {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.todo-session-lamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #333;
+}
+
+.todo-session-lamp-glass {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #5a5e62 0 30%, #1a1c1e 100%);
+  box-shadow: 0 0 0 1px #2a2c2e;
+}
+
+.todo-session-lamp.is-lit .todo-session-lamp-glass {
+  background: radial-gradient(circle at 35% 30%, #f4fff8 0 16%, #7dffc4 42%, #0b4a32 100%);
+  box-shadow: 0 0 6px rgba(125, 255, 196, 0.8), 0 0 0 1px #0b4a32;
+}
+
+.todo-session-transport {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.todo-session-current {
+  margin-top: 8px;
+}
+
+.todo-session-current-path {
+  margin: 0;
+  font-size: 11px;
+  color: #333;
+}
+
+.todo-session-current-step {
+  margin: 4px 0 2px;
+  font-size: 18px;
+  font-weight: 800;
+  color: #111;
+}
+
+.todo-session-current-meta {
+  margin: 0 0 6px;
+  font-size: 11px;
+  color: #0a3d2a;
+}
+
+.todo-session-current-keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.todo-session-current-keys .todo-session-paint {
+  margin-left: auto;
+  margin-right: 0;
+}
+
+.todo-session-runlist {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 8px;
+}
+
+.todo-session-runline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding: 1px 6px;
+  border-radius: var(--r-4, 4px);
+  background: #e6e8eb;
+  border-left: 3px solid var(--ses-min);
+}
+
+.todo-session-runline.is-goal {
+  border-left-color: var(--ses-goal);
+}
+
+.todo-session-runline.is-exceptional {
+  border-left-color: var(--ses-exc);
+}
+
+.todo-session-runline.is-current {
+  background: rgba(63, 209, 151, 0.18);
+}
+
+.todo-session-runline.is-done .todo-session-runname {
+  color: #666;
+  text-decoration: line-through;
+}
+
+.todo-session-mark {
+  width: 1.2em;
+  text-align: center;
+  color: #0a3d2a;
+}
+
+.todo-session-tiertag {
+  min-width: 2.8em;
+  font-size: 10px;
+  font-weight: 700;
+  color: #444;
+}
+
+.todo-session-runname {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: #111;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.todo-session-runname:disabled {
+  cursor: default;
+}
+
+/* ---- Review ---- */
+
+.todo-session-reached {
+  margin: 0 0 8px;
+  padding: 6px 10px;
+  border-radius: var(--r-8, 8px);
+  font-size: 13px;
+  font-weight: 800;
+  color: #fff;
+  background: var(--ses-min);
+}
+
+.todo-session-reached.is-goal {
+  background: var(--ses-goal);
+}
+
+.todo-session-reached.is-exceptional {
+  background: var(--ses-exc);
+}
+
+.todo-session-reached.is-none {
+  color: #111;
+  background: #d6dade;
+}
+
+.todo-session-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.todo-session-table th,
+.todo-session-table td {
+  padding: 3px 6px;
+  border-bottom: 1px solid #b8bcc0;
+  text-align: left;
+}
+
+.todo-session-table th {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.todo-session-table tr.is-done td:first-child {
+  color: #555;
+}
+
+.todo-session-table td.is-over {
+  color: #a0182e;
+  font-weight: 700;
+}
+
+.todo-session-note {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 8px;
+}
+
+/* The fascia key that opens the session; running, it carries the clock. */
+.todo95 .todo-session-key.is-running {
+  font-variant-numeric: tabular-nums;
+  color: #0a3d2a;
+  font-weight: 800;
+}
+
+/* ---- Park and the Sessions shelves (slice H) ---- */
+
+.todo-session .todo-session-caption-keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Closing a running session asks first: a strip under the caption. */
+.todo-session-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-bottom: 1px solid currentColor;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.todo-session-parked-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.todo-session-runline.is-gone .todo-session-runname {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+.todo-session-shelves {
+  display: grid;
+  gap: 12px;
+}
+
+.todo-session-shelf-head {
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.todo-session-shelflist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.todo-session-shelfrow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 3px 0;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.todo-session-shelfname {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+.todo-session-shelfkeys {
+  display: inline-flex;
+  gap: 4px;
+}
+
+/* Parked count on the fascia Session key: a dim pause glyph. */
+.todo95 .todo-session-key .todo-session-parkcount {
+  opacity: 0.55;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Slice H2 ---------------------------------------------------------------- */
+
+/* Hofstadter mark: where the tier's minutes land with estimates doubled. */
+.todo-session-gauge {
+  position: relative;
+}
+
+.todo-session-hofstadter {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  margin-left: -1px;
+  background: #5a6470;
+}
+
+.todo-session-hofstadter[data-over] {
+  background: var(--ses-over);
+}
+
+.todo-session-hofstadter-note {
+  margin: 0;
+  font-size: 10px;
+  color: var(--chrome-ink-soft, #555);
+}
+
+/* The line name opens its steps here (break down in place). */
+button.todo-session-line-name {
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+button.todo-session-line-name[aria-pressed="true"] {
+  text-decoration: underline;
+}
+
+.todo-session-floor i {
+  color: #111;
+}
+
+.todo-session-futurenote {
+  margin: 0 0 6px;
+  padding: 4px 8px;
+  border-left: 3px solid #8fa7c2;
+  background: #eef0f3;
+  color: #111;
+}
+
+.todo-session-futurenote-input {
+  min-width: 14rem;
+  flex: 1 1 14rem;
+}
+
+.todo-session-shape,
+.todo-session-breaks,
+.todo-session-template,
+.todo-session-savetpl {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.todo-session-flat .todo-session-pickline .todo-verb {
+  flex: 0 0 auto;
+}
+
+.todo-session-pickname.is-card,
+body.win95-app .todo-session-pickname.is-card {
+  border: 0;
+  padding: 0;
+  min-height: 0;
+  background: none;
+  box-shadow: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline dotted rgba(42, 44, 46, 0.35);
+  text-underline-offset: 3px;
+}
+.todo-session-pickname.is-card:hover {
+  text-decoration-color: #7d6bb8;
+  text-decoration-style: solid;
+}
+.todo-session-pickname.is-card:focus-visible {
+  outline: 1px dotted #7d6bb8;
+  outline-offset: 1px;
+}
+
+/* ==== Run, redesign 2026-10-22 (after Tidy's "Working the plan") ====
+ * A calm clock on top, the line you are on, then every line in its tier
+ * with Est and Actual side by side. Word keys are the house keycap
+ * (docs/DESIGN_STYLE.md → Keycaps) with room to press; ▶ ⏸ ■ are the
+ * house transport discs (DvdTransportKey), sized up here.
+ */
+
+/* Every key in the Session popup gets more room. Beats the bare Win95 skin. */
+body.win95-app .todo-session button.todo-verb,
+body.win95-app .todo-session button.todo-btn,
+.todo-session button.todo-verb,
+.todo-session button.todo-btn {
+  min-height: 32px;
+  padding: 6px 14px;
+}
+
+.todo-session-run {
+  --ses-cap-top: #f1f3f5;
+  --ses-cap-top2: #dfe2e6;
+  --ses-cap-skirt: #b3b8be;
+  --ses-cap-edge: #6e7378;
+  --ses-navy: #22306c;
+  --ses-rose: #b0283f;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 6px 4px 10px;
+}
+
+.todo-session-run .ses-key {
+  --cap-top: var(--ses-cap-top);
+  --cap-top2: var(--ses-cap-top2);
+  --cap-skirt: var(--ses-cap-skirt);
+  --cap-edge: var(--ses-cap-edge);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 18px 12px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+  color: #1f2226;
+  background: linear-gradient(180deg, var(--cap-top), var(--cap-top2));
+  border: 1px solid var(--cap-edge);
+  border-radius: 4px;
+  box-shadow:
+    inset 2px 0 0 var(--cap-skirt),
+    inset -2px 0 0 var(--cap-skirt),
+    inset 0 -4px 0 var(--cap-skirt),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 1px 0 rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  transition: transform 60ms ease, box-shadow 60ms ease;
+}
+
+.todo-session-run .ses-key.is-mod {
+  --cap-top: #c9ccd0;
+  --cap-top2: #b9bdc1;
+  --cap-skirt: #969a9f;
+  --cap-edge: #55595d;
+}
+
+.todo-session-run .ses-key.is-primary {
+  --cap-edge: #2a3570;
+  color: #1a2556;
+  outline: 2px solid var(--ses-navy);
+  outline-offset: 1px;
+}
+
+.todo-session-run .ses-key:active:not(:disabled),
+.todo-session-run .ses-key.is-on {
+  transform: translateY(2px);
+  box-shadow:
+    inset 2px 0 0 var(--cap-skirt),
+    inset -2px 0 0 var(--cap-skirt),
+    inset 0 -2px 0 var(--cap-skirt),
+    inset 0 2px 3px rgba(0, 0, 0, 0.25);
+}
+
+.todo-session-run .ses-key:disabled {
+  color: #7d8185;
+  cursor: default;
+  outline: 0;
+}
+
+.todo-session-run .ses-key:focus-visible {
+  outline: 2px solid #9ad7ff;
+  outline-offset: 1px;
+}
+
+/* Transport discs, sized up from the house 28px. */
+body.win95-app .todo-session-run button.dvd-key.ses-dvd:not([role="tab"]):not([role="switch"]):not([data-no95]):not(.b2-close-key),
+.todo-session-run button.dvd-key.ses-dvd {
+  flex: 0 0 38px;
+  width: 38px;
+  min-width: 38px;
+  max-width: 38px;
+  height: 38px;
+  min-height: 38px;
+}
+
+body.win95-app .todo-session-run button.dvd-key.ses-dvd.is-big:not([role="tab"]):not([role="switch"]):not([data-no95]):not(.b2-close-key),
+.todo-session-run button.dvd-key.ses-dvd.is-big {
+  flex-basis: 52px;
+  width: 52px;
+  min-width: 52px;
+  max-width: 52px;
+  height: 52px;
+  min-height: 52px;
+}
+
+.todo-session-run .ses-dvd svg {
+  width: 15px;
+  height: 15px;
+}
+
+.todo-session-run .ses-dvd.is-big svg {
+  width: 20px;
+  height: 20px;
+}
+
+.todo-session-run .ses-dvd:disabled {
+  opacity: 0.4;
+}
+
+/* ---- Hero clock ---- */
+
+.ses-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 22px 16px 18px;
+  border-radius: 12px;
+  background: #c8ccd0;
+  box-shadow: inset 1px 1px 0 #8a8e92, inset -1px -1px 0 #f2f4f5;
+}
+
+.ses-clock {
+  min-width: 6ch;
+  padding: 8px 28px;
+  border-radius: 6px;
+  background: #0a0c0e;
+  color: var(--ses-clock, #8cd4a5);
+  font-size: 64px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-shadow: 0 0 12px color-mix(in srgb, var(--ses-clock, #8cd4a5) 45%, transparent);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.85), 0 0 0 1px #2c3236;
+}
+
+/* Paused: the same colour, dimmed, so the clock never changes hue under you. */
+.ses-hero.is-paused .ses-clock {
+  opacity: 0.6;
+  text-shadow: none;
+}
+
+.ses-hero.is-over .ses-clock {
+  color: #ff8a9c;
+  text-shadow: 0 0 10px rgba(255, 138, 156, 0.4);
+}
+
+.ses-clock-label {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #3a3e42;
+}
+
+.ses-transport {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.ses-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 22px;
+  margin-top: 6px;
+  font-size: 13px;
+  color: #3a3e42;
+}
+
+.ses-summary b {
+  color: #111;
+  font-variant-numeric: tabular-nums;
+}
+
+.ses-lamps {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.ses-lamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #333;
+}
+
+.ses-lamp-glass {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #5a5e62 0 30%, #1a1c1e 100%);
+  box-shadow: 0 0 0 1px #2a2c2e;
+}
+
+.ses-lamp.is-lit .ses-lamp-glass {
+  background: radial-gradient(circle at 35% 30%, #f4fff8 0 16%, #7dffc4 42%, #0b4a32 100%);
+  box-shadow: 0 0 6px rgba(125, 255, 196, 0.8), 0 0 0 1px #0b4a32;
+}
+
+/* ---- Now ---- */
+
+.ses-now {
+  padding: 16px 20px 18px;
+  border-radius: 12px;
+  background: #eef0f3;
+  border-left: 5px solid var(--ses-min);
+  box-shadow: 0 0 0 1px #b3b8be, 0 0 0 4px rgba(125, 255, 196, 0.22);
+}
+
+.ses-now.is-paused {
+  box-shadow: 0 0 0 1px #b3b8be, 0 0 0 4px rgba(183, 166, 255, 0.25);
+}
+
+.ses-now.is-idle {
+  border-left-color: #8a8e92;
+  box-shadow: 0 0 0 1px #b3b8be;
+  text-align: center;
+}
+
+.ses-now-eyebrow {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #4a4e52;
+}
+
+.ses-now-step {
+  margin: 6px 0 10px;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #111;
+}
+
+.ses-now.is-idle .ses-now-step {
+  margin-bottom: 4px;
+}
+
+.ses-now-hint {
+  margin: 0;
+  font-size: 13px;
+  color: #4a4e52;
+}
+
+.ses-now-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 24px;
+}
+
+.ses-num {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.ses-num-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #5a5e62;
+}
+
+.ses-num-val {
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #1f2226;
+}
+
+.ses-num-val.is-live {
+  color: #1a6b48;
+}
+
+.ses-num-val.is-over {
+  color: var(--ses-rose);
+}
+
+.ses-now-pen {
+  font-size: 12px;
+  color: #0a3d2a;
+}
+
+.ses-now .ses-bar {
+  margin-top: 10px;
+  height: 6px;
+}
+
+.ses-now-keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.ses-now.is-idle .ses-now-keys {
+  justify-content: center;
+}
+
+.ses-paint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font-size: 12px;
+}
+
+/* ---- Estimate vs actual ---- */
+
+.ses-bar {
+  display: block;
+  height: 4px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: #d4d7da;
+  overflow: hidden;
+}
+
+.ses-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #3fd197;
+}
+
+.ses-bar-fill.is-over {
+  background: var(--ses-rose);
+}
+
+.ses-delta {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ses-delta.is-under {
+  color: #0b4a32;
+  background: rgba(63, 209, 151, 0.22);
+}
+
+.ses-delta.is-over {
+  color: var(--ses-rose);
+  background: rgba(176, 40, 63, 0.12);
+}
+
+/* ---- Suggestions ---- */
+
+.ses-suggest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.ses-suggest-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #3a3e42;
+}
+
+.ses-suggest-card {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: #eef0f3;
+  box-shadow: 0 0 0 1px #9ad7ff, 0 0 0 4px rgba(154, 215, 255, 0.3);
+}
+
+.ses-suggest-text {
+  flex: 1 1 14rem;
+  font-size: 14px;
+  color: #1f2226;
+}
+
+/* ---- Tiers ---- */
+
+.ses-tiers {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ses-tier {
+  --tier: var(--ses-min);
+  padding: 12px 14px 14px;
+  border-radius: 12px;
+  background: #c8ccd0;
+  border-left: 5px solid var(--tier);
+  box-shadow: inset 1px 1px 0 #8a8e92, inset -1px -1px 0 #f2f4f5;
+}
+
+.ses-tier.is-goal {
+  --tier: var(--ses-goal);
+}
+
+.ses-tier.is-exceptional {
+  --tier: var(--ses-exc);
+}
+
+.ses-tier-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 18px;
+  padding: 2px 4px 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid #a9adb2;
+}
+
+.ses-tier-head h4 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  color: #111;
+}
+
+.ses-tier-figs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 13px;
+  color: #3a3e42;
+}
+
+.ses-tier-figs b {
+  color: #111;
+  font-variant-numeric: tabular-nums;
+}
+
+.ses-tier-reached {
+  margin-left: auto;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #fff;
+  background: var(--tier);
+}
+
+.ses-tier-empty {
+  margin: 0;
+  padding: 6px 4px;
+  font-size: 13px;
+  color: #4a4e52;
+}
+
+.ses-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ses-line {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #eef0f3;
+  box-shadow: 0 0 0 1px #b3b8be;
+}
+
+.ses-line.is-current {
+  background: #f4fff9;
+  box-shadow: 0 0 0 1px #1a6b48, 0 0 0 4px rgba(125, 255, 196, 0.3);
+}
+
+.ses-line.is-suggested {
+  box-shadow: 0 0 0 1px #2a5aa0, 0 0 0 4px rgba(154, 215, 255, 0.4);
+}
+
+.ses-line.is-done {
+  background: #e3e5e8;
+  opacity: 0.75;
+}
+
+.ses-line.is-done .ses-line-name {
+  color: #6a6e72;
+  text-decoration: line-through;
+}
+
+.ses-line.is-blocked {
+  opacity: 0.7;
+}
+
+.ses-line-ctl {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-width: 38px;
+}
+
+.ses-line-check {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  font-size: 18px;
+  font-weight: 800;
+  color: #0b4a32;
+  background: rgba(63, 209, 151, 0.22);
+}
+
+.ses-line-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ses-line-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: #111;
+  overflow-wrap: anywhere;
+}
+
+.ses-line-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  margin-top: 4px;
+  font-size: 13px;
+  color: #4a4e52;
+}
+
+.ses-line-meta b {
+  color: #1f2226;
+  font-variant-numeric: tabular-nums;
+}
+
+.ses-line-meta b.is-live {
+  color: #1a6b48;
+}
+
+.ses-line-wait {
+  font-style: italic;
+}
+
+.ses-line .ses-line-done {
+  flex: none;
+}
+
+@media (max-width: 560px) {
+  .ses-clock {
+    font-size: 48px;
+  }
+
+  .ses-line {
+    flex-wrap: wrap;
+  }
+
+  .ses-paint {
+    margin-left: 0;
+  }
+}
+
+/* ==== Follow-ups 2026-10-22: checkbox, name, estimates, steps ==== */
+
+/* `.todo95-dialog input` paints every input as a full-width text well; a checkbox stays a checkbox. */
+.todo95-dialog.todo-session input[type="checkbox"] {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  box-shadow: none;
+}
+
+.todo-session-run .ses-est {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 2px 8px;
+  border: 1px dashed transparent;
+  border-radius: 4px;
+  font: inherit;
+  font-weight: 700;
+  color: #1f2226;
+  background: none;
+  cursor: text;
+}
+
+.todo-session-run .ses-est:hover,
+.todo-session-run .ses-est:focus-visible {
+  border-color: #6e7378;
+  background: #fff;
+}
+
+.todo-session-run .ses-est-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.todo-session-run .ses-est-field input.ses-est-input {
+  width: 4.5rem;
+  min-height: 26px;
+}
+
+.todo-session-run .ses-twisty {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-right: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  font-size: 14px;
+  color: #3a3e42;
+  background: none;
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.todo-session-run .ses-twisty:hover {
+  background: #dfe2e6;
+}
+
+.ses-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ses-step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #e6e8eb;
+}
+
+.ses-step.is-group {
+  padding-top: 4px;
+  padding-bottom: 4px;
+  background: none;
+}
+
+.ses-step.is-group .ses-step-name {
+  font-size: 12px;
+  color: #4a4e52;
+}
+
+.ses-step.is-current {
+  background: #f4fff9;
+  box-shadow: 0 0 0 1px #1a6b48;
+}
+
+.ses-step.is-done .ses-step-name {
+  color: #6a6e72;
+  text-decoration: line-through;
+}
+
+.ses-step-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: #111;
+  overflow-wrap: anywhere;
+}
+
+.ses-step .ses-line-ctl {
+  min-width: 32px;
+}
+
+body.win95-app .todo-session-run button.dvd-key.ses-dvd.is-small:not([role="tab"]):not([role="switch"]):not([data-no95]):not(.b2-close-key),
+.todo-session-run button.dvd-key.ses-dvd.is-small {
+  flex-basis: 32px;
+  width: 32px;
+  min-width: 32px;
+  max-width: 32px;
+  height: 32px;
+  min-height: 32px;
+}
+
+.ses-line-check.is-small {
+  width: 32px;
+  height: 32px;
+  font-size: 15px;
+}
+
+.todo-session-run .ses-key.is-small {
+  min-height: 34px;
+  padding: 6px 14px 9px;
+  font-size: 12px;
+}
+
+.ses-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 22px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: #eef0f3;
+  box-shadow: 0 0 0 1px #b3b8be;
+}
+
+.ses-setting {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1f2226;
+}
+
+.todo95-dialog.todo-session .ses-setting input[type="color"] {
+  width: 44px;
+  height: 30px;
+  min-height: 0;
+  padding: 2px;
+  cursor: pointer;
+}
+
+/* ==== Draft, redesign 2026-10-22 (after the owner's "new mockup") ====
+ * Groupboxes with small pixel legends (Session, Time, Start from). The
+ * length is a Dash tube you type into. One fit glass is the whole session:
+ * B, G, E fill a single container, padded by your pace, with a wall at the
+ * length. Lines sit in their tier wells as tiles you drag. The pick list
+ * keeps its Min / Goal / Exc push keys, with more room.
+ */
+
+.todo-session-draft {
+  --ses-ink-min: #5cf2d6;
+  --ses-ink-goal: #8fd3ff;
+  --ses-ink-exc: #b39cff;
+  --ses-ink-over: #ff8a9c;
+  --ses-pixel: var(--font-silkscreen), Silkscreen, "w95fa", monospace;
+  --ses-dot: var(--font-dotgothic), "DotGothic16", "w95fa", monospace;
+  font-synthesis: none;
+  -webkit-text-stroke: 0;
+  --dash-ink: var(--ses-ink-min);
+  --dash-ghost: color-mix(in srgb, var(--dash-ink) 8%, transparent);
+  --dash-glow: drop-shadow(0 0 1.5px color-mix(in srgb, var(--dash-ink) 85%, transparent))
+    drop-shadow(0 0 5px color-mix(in srgb, var(--dash-ink) 45%, transparent));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* ---- Head: three groupboxes ---- */
+
+.ses-draft-head {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1fr) auto minmax(11rem, auto);
+  gap: 8px;
+  align-items: stretch;
+}
+
+@media (max-width: 980px) {
+  .ses-draft-head {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ses-group {
+  min-width: 0;
+  margin: 0;
+  padding: 6px 10px 9px;
+  border: 0;
+  border-radius: 10px;
+  background: #d4d7db;
+  box-shadow: inset 1px 1px 0 #8a8e92, inset -1px -1px 0 #f2f4f5, inset 0 0 0 3px #d4d7db, inset 2px 2px 0 2px #eef0f2;
+}
+
+.ses-group > legend {
+  float: left;
+  width: 100%;
+  margin: 0 0 6px;
+  padding: 0;
+  font: 400 8px/1 var(--ses-pixel);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #4a4f55;
+}
+
+.ses-group > legend + * {
+  clear: both;
+}
+
+.ses-group.is-from {
+  display: flex;
+  flex-direction: column;
+}
+
+.ses-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ses-field > span {
+  font-size: 11px;
+  color: #3a3e42;
+}
+
+.ses-field input {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 700;
+}
+
+.ses-time {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.ses-presets {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.ses-time-opts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+/* Little latching caps: a lamp at the left, lit and sunk when chosen. */
+.todo-session .ses-cap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 4px 10px 7px 8px;
+  border: 1px solid #6e7378;
+  border-radius: 6px;
+  font: 400 9px/1 var(--ses-pixel);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #1f2226;
+  background: linear-gradient(180deg, #f1f3f5, #dfe2e6);
+  box-shadow:
+    inset 2px 0 0 #b3b8be,
+    inset -2px 0 0 #b3b8be,
+    inset 0 -3px 0 #b3b8be,
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 1px 0 rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+  transition: transform 60ms ease, box-shadow 60ms ease;
+}
+
+.todo-session .ses-cap > i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #8a8e92;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+}
+
+.todo-session .ses-cap:active,
+.todo-session .ses-cap.is-on {
+  transform: translateY(2px);
+  box-shadow:
+    inset 2px 0 0 #b3b8be,
+    inset -2px 0 0 #b3b8be,
+    inset 0 -1px 0 #b3b8be,
+    inset 0 2px 3px rgba(0, 0, 0, 0.22);
+}
+
+.todo-session .ses-cap.is-on > i {
+  background: #7dffc4;
+  box-shadow: 0 0 5px rgba(125, 255, 196, 0.9), 0 0 0 1px #0b4a32;
+}
+
+.todo-session .ses-cap:focus-visible {
+  outline: 2px solid #000080;
+  outline-offset: 1px;
+}
+
+/* ---- The length tube ---- */
+
+.ses-tube {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px 5px 8px;
+  border-radius: 8px;
+  background: linear-gradient(115deg, rgba(190, 240, 255, 0.07), transparent 34%), linear-gradient(#020708, #061214);
+  box-shadow: inset 0 6px 8px -5px #000, 0 0 0 1px #2c3236, 0 1px 0 #f2f4f5;
+}
+
+.ses-tube-face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 30px;
+  min-width: 4.4rem;
+}
+
+.ses-tube-face .dash-seg {
+  height: 26px;
+}
+
+.ses-tube.is-typing .dash-seg {
+  visibility: hidden;
+}
+
+body.win95-app .todo-session .ses-tube input.ses-tube-input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+.todo-session .ses-tube input.ses-tube-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  outline: none;
+  color: transparent;
+  caret-color: var(--dash-ink);
+  text-align: right;
+  font: 400 20px/1 var(--ses-dot);
+  cursor: text;
+}
+
+body.win95-app .todo-session .ses-tube.is-typing input.ses-tube-input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+.todo-session .ses-tube.is-typing input.ses-tube-input {
+  color: var(--dash-ink);
+  text-shadow: 0 0 6px color-mix(in srgb, var(--dash-ink) 50%, transparent);
+}
+
+.ses-tube:focus-within {
+  box-shadow: inset 0 6px 8px -5px #000, 0 0 0 1px #2c3236, 0 0 0 3px rgba(92, 242, 214, 0.35);
+}
+
+.ses-tube-unit {
+  display: grid;
+  gap: 3px;
+  font: 400 8px/1 var(--ses-pixel);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--dash-ink) 72%, #9fb8bd);
+}
+
+.ses-tube-unit b {
+  font: 400 10px/1 var(--ses-dot);
+  letter-spacing: 0;
+  text-transform: none;
+  color: #cdeeff;
+  opacity: 0.65;
+}
+
+/* ---- Pick list: column head, roomier push keys, drag rows ---- */
+
+.ses-pick-cols {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 8px 4px;
+  font: 400 8px/1 var(--ses-pixel);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #4a4f55;
+}
+
+.todo-session-draft .todo-session-picklist {
+  gap: 4px;
+}
+
+.todo-session-draft .todo-session-pickline {
+  gap: 8px;
+  min-height: 36px;
+  padding: 4px 8px;
+}
+
+.todo-session-draft .todo-session-pickline[draggable="true"] {
+  cursor: grab;
+}
+
+.todo-session-draft .todo-session-tierkeys {
+  gap: 4px;
+}
+
+.todo-session-draft .todo-session-tierkey {
+  min-width: 3.4em;
+  min-height: 26px;
+  padding: 4px 8px 6px;
+  border: 1px solid #6e7378;
+  border-radius: 5px;
+  font-size: 11px;
+  background: linear-gradient(180deg, #f1f3f5, #dfe2e6);
+  box-shadow:
+    inset 2px 0 0 #b3b8be,
+    inset -2px 0 0 #b3b8be,
+    inset 0 -3px 0 #b3b8be,
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transition: transform 60ms ease;
+}
+
+.todo-session-draft .todo-session-tierkey:active,
+.todo-session-draft .todo-session-tierkey.is-on {
+  transform: translateY(1px);
+}
+
+.todo-session-draft .todo-session-tierkey.is-min.is-on,
+.todo-session-draft .todo-session-tierkey.is-goal.is-on,
+.todo-session-draft .todo-session-tierkey.is-exceptional.is-on {
+  border-color: rgba(0, 0, 0, 0.45);
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* ---- Fit glass: the whole session as one container ---- */
+
+.ses-fit {
+  display: grid;
+  gap: 7px;
+  padding: 9px 12px 10px;
+  border-radius: 10px;
+  background: linear-gradient(115deg, rgba(190, 240, 255, 0.07), transparent 34%), linear-gradient(#020708, #061214);
+  box-shadow: inset 0 7px 9px -6px #000, 0 0 0 1px #2c3236, 0 1px 0 #f2f4f5;
+}
+
+.ses-fit-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+}
+
+.ses-fit-leg {
+  font: 400 8px/1 var(--ses-pixel);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--ses-ink-min) 72%, #9fb8bd);
+}
+
+.ses-fit-leg.is-right {
+  margin-left: auto;
+  color: color-mix(in srgb, var(--ses-ink-goal) 70%, #9fb8bd);
+}
+
+.ses-fit-bar {
+  position: relative;
+  display: flex;
+  height: 20px;
+  padding: 2px;
+  border-radius: 4px;
+  background: repeating-linear-gradient(90deg, rgba(205, 238, 255, 0.05) 0 1px, transparent 1px 10%), #0b1517;
+  box-shadow: inset 0 0 0 1px rgba(92, 242, 214, 0.14);
+}
+
+.ses-fit-seg {
+  flex: none;
+  height: 100%;
+  background: var(--ses-ink-min);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--ses-ink-min) 55%, transparent);
+  transition: width 0.35s cubic-bezier(0.2, 1, 0.3, 1);
+}
+
+.ses-fit-seg:first-child {
+  border-radius: 2px 0 0 2px;
+}
+
+.ses-fit-seg + .ses-fit-seg {
+  border-left: 1px solid #061214;
+}
+
+.ses-fit-seg.is-goal {
+  background: var(--ses-ink-goal);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--ses-ink-goal) 55%, transparent);
+}
+
+.ses-fit-seg.is-exceptional {
+  background: var(--ses-ink-exc);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--ses-ink-exc) 55%, transparent);
+}
+
+/* Past the length: hatched warm red over whatever spills. */
+.ses-fit-over {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  margin-left: 2px;
+  background: repeating-linear-gradient(135deg, rgba(255, 138, 156, 0.75) 0 3px, rgba(6, 18, 20, 0.55) 3px 6px);
+}
+
+.ses-fit-wall {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: 1px;
+  background: #e4f3ff;
+  box-shadow: 0 0 6px rgba(228, 243, 255, 0.8);
+}
+
+.ses-fit-hof {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  margin-left: -1px;
+  background: #cdeeff;
+  opacity: 0.85;
+}
+
+.ses-fit-hof[data-off] {
+  background: var(--ses-ink-over);
+}
+
+.ses-fit-hof[data-off]::after {
+  content: "▸";
+  position: absolute;
+  top: 50%;
+  left: 3px;
+  transform: translateY(-50%);
+  font-size: 10px;
+  color: var(--ses-ink-over);
+}
+
+.ses-fit-read {
+  font: 400 9px/1 var(--ses-pixel);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ses-ink-min);
+  text-shadow: 0 0 6px color-mix(in srgb, currentColor 45%, transparent);
+}
+
+.ses-fit-read b {
+  font-weight: 400;
+}
+
+.ses-fit-read.is-goal {
+  color: var(--ses-ink-goal);
+}
+
+.ses-fit-read.is-exceptional {
+  color: var(--ses-ink-exc);
+}
+
+.ses-fit-read.is-left {
+  margin-left: auto;
+  color: #cdeeff;
+  opacity: 0.75;
+}
+
+.ses-fit-read.is-hof {
+  color: #e4f3ff;
+}
+
+.ses-fit-read.is-over {
+  color: var(--ses-ink-over);
+  opacity: 1;
+}
+
+.ses-fit[data-band="empty"] .ses-fit-leg,
+.ses-fit[data-band="empty"] .ses-fit-read {
+  opacity: 0.55;
+}
+
+/* ---- Tier wells and tiles ---- */
+
+.todo-session-draft .ses-well {
+  padding: 8px 10px 10px;
+  border-left: 0;
+  border-radius: 10px;
+  transition: box-shadow 0.15s;
+}
+
+.todo-session-draft .ses-well.is-drop {
+  box-shadow: inset 1px 1px 0 #8a8e92, inset -1px -1px 0 #f2f4f5, 0 0 0 2px #000080;
+}
+
+.todo-session-draft .ses-well .todo-session-tier-head {
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.ses-well-lamp {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f4fff8 0 16%, var(--ses-ink-min) 45%, #0b4a32 100%);
+  box-shadow: 0 0 5px color-mix(in srgb, var(--ses-ink-min) 70%, transparent), 0 0 0 1px #0b4a32;
+}
+
+.ses-well.is-goal .ses-well-lamp {
+  background: radial-gradient(circle at 35% 30%, #f4fbff 0 16%, var(--ses-ink-goal) 45%, #1d4a72 100%);
+  box-shadow: 0 0 5px color-mix(in srgb, var(--ses-ink-goal) 70%, transparent), 0 0 0 1px #1d4a72;
+}
+
+.ses-well.is-exceptional .ses-well-lamp {
+  background: radial-gradient(circle at 35% 30%, #faf6ff 0 16%, var(--ses-ink-exc) 45%, #3a2878 100%);
+  box-shadow: 0 0 5px color-mix(in srgb, var(--ses-ink-exc) 70%, transparent), 0 0 0 1px #3a2878;
+}
+
+.todo-session-draft .ses-well .todo-session-tier-name {
+  font: 400 9px/1 var(--ses-pixel);
+  letter-spacing: 0.2em;
+}
+
+.ses-well-band {
+  font-size: 11px;
+  color: #3a3e42;
+}
+
+.ses-well-band.is-tight {
+  color: #3a2878;
+}
+
+.ses-well-band.is-over {
+  color: var(--ses-over);
+  font-weight: 700;
+}
+
+.ses-well-mins {
+  margin-left: auto;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #111;
+}
+
+.todo-session-draft .ses-tiles {
+  gap: 4px;
+}
+
+.todo-session-draft .ses-tile {
+  position: relative;
+  gap: 6px;
+  min-height: 34px;
+  padding: 4px 10px 4px 6px;
+  border: 1px solid #a9aeb4;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #f7f8f9, #e9ecef);
+  box-shadow: inset 0 -2px 0 #c9cdd2, 0 1px 0 rgba(0, 0, 0, 0.12);
+  cursor: grab;
+  transition: opacity 0.15s, transform 0.15s;
+}
+
+.todo-session-draft .ses-tile:hover {
+  border-color: #6e7378;
+}
+
+.todo-session-draft .ses-tile:active {
+  cursor: grabbing;
+}
+
+.todo-session-draft .ses-tile.is-dragging {
+  opacity: 0.4;
+}
+
+.todo-session-draft .ses-tile.is-drop-before::before,
+.todo-session-draft .ses-tile.is-drop-after::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  height: 3px;
+  border-radius: 2px;
+  background: #000080;
+}
+
+.todo-session-draft .ses-tile.is-drop-before::before {
+  top: -4px;
+}
+
+.todo-session-draft .ses-tile.is-drop-after::after {
+  bottom: -4px;
+}
+
+.ses-tile-grip {
+  flex: none;
+  width: 10px;
+  font-size: 12px;
+  line-height: 1;
+  color: #8a8e92;
+}
+
+.ses-tile:hover .ses-tile-grip {
+  color: #3a3e42;
+}
+
+.todo-session-draft .ses-tile .todo-session-line-name {
+  font-weight: 600;
+}
+
+.ses-tile-tag {
+  flex: none;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 10px;
+  color: #4a4f55;
+  background: rgba(0, 0, 0, 0.06);
+}
+
+/* Row tools stay, quiet until the tile is hovered or focused. */
+.ses-tile-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.ses-tile:hover .ses-tile-tools,
+.ses-tile:focus-within .ses-tile-tools {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .ses-tile-tools {
+    opacity: 1;
+  }
+}
+
+.todo-session-draft .ses-tile .todo-session-mins {
+  min-width: 2.8em;
+}
+
+/* ---- Footer keys ---- */
+
+.todo-session-draft .todo-session-actions {
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+.todo-session .todo-session-draft button.ses-key {
+  --cap-top: #f1f3f5;
+  --cap-top2: #dfe2e6;
+  --cap-skirt: #b3b8be;
+  --cap-edge: #6e7378;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 7px 16px 11px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: #1f2226;
+  background: linear-gradient(180deg, var(--cap-top), var(--cap-top2));
+  border: 1px solid var(--cap-edge);
+  border-radius: 5px;
+  box-shadow:
+    inset 2px 0 0 var(--cap-skirt),
+    inset -2px 0 0 var(--cap-skirt),
+    inset 0 -4px 0 var(--cap-skirt),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 1px 0 rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  transition: transform 60ms ease, box-shadow 60ms ease;
+}
+
+.todo-session .todo-session-draft button.ses-key:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    inset 2px 0 0 var(--cap-skirt),
+    inset -2px 0 0 var(--cap-skirt),
+    inset 0 -2px 0 var(--cap-skirt),
+    inset 0 2px 3px rgba(0, 0, 0, 0.25);
+}
+
+.todo-session .todo-session-draft button.ses-key.is-primary {
+  --cap-edge: #2a3570;
+  min-width: 7.5rem;
+  color: #1a2556;
+  outline: 2px solid #22306c;
+  outline-offset: 1px;
+}
+
+.todo-session .todo-session-draft button.ses-key:disabled {
+  color: #7d8185;
+  outline-color: #9aa0a5;
+  cursor: default;
+}
+
+.todo-session .todo-session-draft button.ses-key:focus-visible {
+  outline: 2px solid #000080;
+  outline-offset: 1px;
+}
+
+/* Caption: Sessions as a little cap, parked count dim. */
+.todo-session .todo-session-caption-keys .ses-parked {
+  margin-left: 6px;
+  opacity: 0.6;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ses-fit-seg,
+  .todo-session .ses-cap,
+  .todo-session .todo-session-draft button.ses-key,
+  .todo-session-draft .ses-tile {
+    transition: none;
+  }
+}
+
+/* A missing prerequisite sits on its own line under the tile name. */
+.todo-session-draft .ses-tile {
+  flex-wrap: wrap;
+}
+
+.todo-session-draft .ses-tile .todo-session-needs {
+  order: 10;
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 2px 0 2px 16px;
+  font-size: 11px;
+}
+
+.todo-session-draft .ses-tile .todo-session-needs .todo-verb {
+  min-height: 24px;
+  padding: 2px 10px;
+}
+
+.todo-session-draft .todo-session-padded {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ---- 2026-10-22 follow-ups: nested steps, springy tier keys ---- */
+
+/* Steps keep their depth: the draft row padding above had flattened them. */
+.todo-session-draft .todo-session-pickline.is-step {
+  position: relative;
+  padding-left: calc(14px + var(--todo-depth, 1) * 18px);
+}
+
+.todo-session-draft .todo-session-pickline.is-step::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(8px + (var(--todo-depth, 1) - 1) * 18px);
+  width: 8px;
+  border-left: 1px solid #b3b8be;
+  border-bottom: 1px solid #b3b8be;
+  height: 50%;
+  border-bottom-left-radius: 4px;
+}
+
+.todo-session-draft .todo-session-pickline.is-step .todo-session-pickname {
+  font-weight: 400;
+}
+
+/* Tier keys: a notch smaller, with a real throw. Pressing drops the cap and
+ * squashes its skirt; latching lands with a small bounce and a lit lamp line;
+ * pressing a lit one again lets it spring back up (the line comes out). */
+.todo-session-draft .todo-session-tierkey {
+  --cap-skirt: #b3b8be;
+  position: relative;
+  min-width: 2.9em;
+  min-height: 22px;
+  padding: 3px 7px 6px;
+  border: 1px solid #6e7378;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #2a2d31;
+  background: linear-gradient(180deg, #f6f7f8, #dfe2e6);
+  box-shadow:
+    inset 2px 0 0 var(--cap-skirt),
+    inset -2px 0 0 var(--cap-skirt),
+    inset 0 -4px 0 var(--cap-skirt),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 1px 0 rgba(0, 0, 0, 0.3);
+  transform: translateY(0);
+  transition:
+    transform 0.22s cubic-bezier(0.3, 1.8, 0.5, 1),
+    box-shadow 0.12s ease,
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.todo-session-draft .todo-session-tierkey:hover {
+  background: linear-gradient(180deg, #ffffff, #e6e9ec);
+  transform: translateY(-1px);
+}
+
+.todo-session-draft .todo-session-tierkey:active {
+  transform: translateY(3px) scale(0.97);
+  transition-duration: 0.05s;
+  box-shadow:
+    inset 2px 0 0 var(--cap-skirt),
+    inset -2px 0 0 var(--cap-skirt),
+    inset 0 -1px 0 var(--cap-skirt),
+    inset 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+.todo-session-draft .todo-session-tierkey.is-on {
+  color: #fff;
+  transform: translateY(2px);
+  animation: ses-latch 0.32s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.todo-session-draft .todo-session-tierkey.is-min.is-on {
+  --cap-skirt: #0e4a31;
+  background: linear-gradient(180deg, #2b8a5f, var(--ses-min));
+}
+
+.todo-session-draft .todo-session-tierkey.is-goal.is-on {
+  --cap-skirt: #1a3d72;
+  background: linear-gradient(180deg, #3d73c2, var(--ses-goal));
+}
+
+.todo-session-draft .todo-session-tierkey.is-exceptional.is-on {
+  --cap-skirt: #3a2878;
+  background: linear-gradient(180deg, #7458cf, var(--ses-exc));
+}
+
+.todo-session-draft .todo-session-tierkey.is-min.is-on,
+.todo-session-draft .todo-session-tierkey.is-goal.is-on,
+.todo-session-draft .todo-session-tierkey.is-exceptional.is-on {
+  border-color: rgba(0, 0, 0, 0.5);
+  box-shadow:
+    inset 2px 0 0 var(--cap-skirt),
+    inset -2px 0 0 var(--cap-skirt),
+    inset 0 -2px 0 var(--cap-skirt),
+    inset 0 2px 3px rgba(0, 0, 0, 0.35),
+    0 0 6px color-mix(in srgb, var(--cap-skirt) 45%, transparent);
+}
+
+.todo-session-draft .todo-session-tierkey.is-on:hover {
+  transform: translateY(2px);
+  filter: brightness(1.08);
+}
+
+.todo-session-draft .todo-session-tierkey.is-on:active {
+  transform: translateY(3px) scale(0.97);
+}
+
+.todo-session-draft .todo-session-tierkey:focus-visible {
+  outline: 2px solid #000080;
+  outline-offset: 1px;
+}
+
+@keyframes ses-latch {
+  0% {
+    transform: translateY(0);
+  }
+  45% {
+    transform: translateY(4px) scale(0.96);
+  }
+  100% {
+    transform: translateY(2px);
+  }
+}
+
+/* The Add keys (floor suggestion, a missing prerequisite) are the same small cap. */
+.todo-session-draft .todo-session-tierkey.is-add {
+  min-width: 0;
+  margin-left: 4px;
+  padding: 3px 9px 6px;
+  vertical-align: middle;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .todo-session-draft .todo-session-tierkey {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* ---- Caption keys (2026-10-22) ----
+ * Sessions is a small silver modifier cap that sits in the title bar, with a
+ * lamp that lights while the shelves are open. × is the house close key
+ * (`.b2-close-key`, app/win95.css). */
+
+.todo-session .todo-session-caption-keys {
+  gap: 8px;
+  padding-right: 2px;
+}
+
+.todo-session button.ses-caption-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 2px 10px 4px 8px;
+  border: 1px solid #55595d;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  color: #1f2226;
+  background: linear-gradient(180deg, #e3e6e9, #c9ccd0);
+  box-shadow:
+    inset 2px 0 0 #a9adb2,
+    inset -2px 0 0 #a9adb2,
+    inset 0 -3px 0 #969a9f,
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 1px 0 rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  transition: transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1), box-shadow 0.1s ease;
+}
+
+.todo-session button.ses-caption-key:hover {
+  background: linear-gradient(180deg, #eef0f2, #d3d6da);
+}
+
+.todo-session button.ses-caption-key:active,
+.todo-session button.ses-caption-key.is-on {
+  transform: translateY(1px);
+  box-shadow:
+    inset 2px 0 0 #a9adb2,
+    inset -2px 0 0 #a9adb2,
+    inset 0 -1px 0 #969a9f,
+    inset 0 2px 3px rgba(0, 0, 0, 0.28);
+}
+
+.todo-session button.ses-caption-key:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 1px;
+}
+
+.ses-caption-lamp {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #7d8185;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.3);
+}
+
+.ses-caption-key.is-on .ses-caption-lamp {
+  background: #7dffc4;
+  box-shadow: 0 0 5px rgba(125, 255, 196, 0.9), 0 0 0 1px #0b4a32;
+}
+
+.todo-session .todo-session-caption-keys .ses-parked {
+  margin-left: 2px;
+  padding: 2px 5px;
+  border-radius: 8px;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: #3a2878;
+  background: rgba(90, 63, 176, 0.14);
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .todo-session button.ses-caption-key {
+    transition: none;
+  }
+}
+
+/* ---- Run follow-ups (2026-10-22) ----
+ * The name is set in Settings now, not on the clock face. On a line, ▶ ⏸ ■
+ * and Done sit on the top row, beside the task name, not halfway down a
+ * line whose steps are open. */
+
+.ses-setting.is-name {
+  flex: 1 1 100%;
+  justify-content: center;
+}
+
+.todo95-dialog.todo-session .ses-setting.is-name input {
+  width: min(22rem, 100%);
+  font-weight: 700;
+}
+
+.ses-line,
+.ses-step {
+  align-items: flex-start;
+}
+
+/* The name line is as tall as the keys, so the two read as one row. */
+.ses-line-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+}
+
+.ses-step .ses-step-name {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+}
+
+.ses-step.is-group .ses-step-name {
+  min-height: 0;
+  padding-top: 4px;
+}
+
+.ses-step .ses-key.is-small {
+  margin-top: -1px;
+}
+
+/* Phone sheet. The desktop session window above is unchanged. */
+@media (max-width: 767px) {
+  .todo95-dialog.todo-session {
+    left: 0 !important;
+    right: 0 !important;
+    top: calc(max(env(safe-area-inset-top, 0px), var(--phone-sheet-top, 0px)) + 12px) !important;
+    bottom: auto !important;
+    transform: none !important;
+    translate: none !important;
+    display: flex !important;
+    flex-direction: column;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: calc(100dvh - max(env(safe-area-inset-top, 0px), var(--phone-sheet-top, 0px)) - 12px - env(safe-area-inset-bottom, 0px)) !important;
+    margin: 0 !important;
+    box-sizing: border-box;
+    border-radius: 16px 16px 0 0;
+    overflow: hidden;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .todo95-dialog.todo-session .todo-dialog-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    min-width: 0;
+    overflow: auto;
+  }
+
+  .todo-session-panes,
+  .todo-session-head,
+  .todo-session-pick-bar {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .todo-session-title input,
+  .todo-session-futurenote-input,
+  .todo-session-pick-bar input[type="search"] {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .todo95-dialog.todo-session :is(input, select, textarea) {
+    font-size: 16px;
+  }
+
+  .todo95-dialog.todo-session input[type="checkbox"],
+  .todo95-dialog.todo-session input[type="radio"] {
+    width: 16px;
+    min-height: 16px;
+  }
+}

@@ -1,0 +1,5316 @@
+/**
+ * components/Home/ToDo/todo-chrome.css — milled fascia for Home → To Do
+ *
+ * Title, period, Day/Week/Month, and the Show / Sort / Pace bays share the
+ * header language (docs/DESIGN_STYLE.md#milled-fascia). The list well stays
+ * a sunken sheet. Portaled dialogs use `.todo95-dialog`.
+ * Period nameplate recipe: `components/period-nav-chrome.css` (buttons stay local).
+ */
+
+@import "../../period-nav-chrome.css";
+
+.todo95 {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  --td-surface: var(--chrome-face, #c0c0c0);
+  --td-face: var(--chrome-mid, #dfdfdf);
+  --td-highlight: var(--chrome-hi, #ffffff);
+  --td-shadow: var(--chrome-lo, #808080);
+  --td-frame: var(--chrome-frame, #0a0a0a);
+  --td-blue: #000080;
+  --td-blue-light: #1084d0;
+  --td-ink: #111111;
+  --td-crt: var(--hab-crt-green, #7dffc4);
+  /* In progress only. Waiting chips, the now tick, and comfort stay violet. */
+  --td-wip-ink: #f3d5d8;
+  --td-wip-glow: #b89298;
+  --td-wip-hi: #fff2f3;
+  --td-wip-mid: #d4a8ae;
+  --td-wip-lo: #5c3c42;
+  --td-raised: inset -1px -1px var(--td-frame), inset 1px 1px var(--td-highlight),
+    inset -2px -2px var(--td-shadow), inset 2px 2px var(--td-face);
+  --td-sunken: inset -1px -1px var(--td-highlight), inset 1px 1px var(--td-frame),
+    inset -2px -2px var(--td-face), inset 2px 2px var(--td-shadow);
+  --td-field: inset -1px -1px var(--td-highlight), inset 1px 1px var(--td-shadow),
+    inset -2px -2px var(--td-face), inset 2px 2px var(--td-frame);
+
+  font-family: var(--w95-font, Tahoma, "MS Sans Serif", Geneva, sans-serif);
+  font-size: 12px;
+  color: var(--td-ink);
+  -webkit-font-smoothing: none;
+  --muted-foreground: 0 0% 25%;
+  accent-color: var(--td-blue);
+}
+
+.todo95 .todo-window {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 3px;
+  background-color: var(--td-surface);
+  background-image:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.07) 0 1px, transparent 1px 8px);
+  box-shadow: var(--td-raised);
+}
+
+.todo95 .todo-fascia {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--r-3, 3px);
+  background:
+    linear-gradient(165deg, var(--chrome-mill-hi) 0%, var(--td-surface) 48%, var(--chrome-shade) 100%);
+  box-shadow:
+    0 0 0 1px var(--chrome-ring),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    inset 0 -1px 0 rgba(40, 42, 46, 0.4),
+    inset 0 0 0 2px var(--chrome-inset);
+}
+
+.todo95 .todo-fascia-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+}
+
+.todo95 .todo-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 4px 8px 4px 6px;
+  border-radius: var(--r-2, 2px);
+  background:
+    radial-gradient(ellipse at 18% 0%, rgba(125, 255, 196, 0.14), transparent 46%),
+    #070c0a;
+  box-shadow:
+    0 0 0 1px var(--chrome-pressed),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 10px 14px rgba(0, 0, 0, 0.4);
+}
+
+.todo95 .todo-mark h2 {
+  margin: 0;
+  color: var(--td-crt) !important;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-shadow: 0 0 3px var(--td-crt);
+}
+
+.todo95 .todo-mark-count {
+  min-width: 1.6em;
+  padding: 2px 6px;
+  border-radius: var(--r-2, 2px);
+  color: #d8fff0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-align: center;
+  background: rgba(125, 255, 196, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(125, 255, 196, 0.35);
+}
+
+.todo95 .todo-title-orb {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
+.todo95 .todo-time label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.todo95 .todo-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 5px 12px 6px;
+  border: 0;
+  border-radius: var(--r-2, 2px);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #1c1e20;
+  text-shadow: none;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0, rgba(255, 255, 255, 0.14) 14%, transparent 30%),
+    linear-gradient(165deg, var(--chrome-key-sheen) 0%, var(--chrome-key-mid) 36%, var(--td-surface) 70%, var(--chrome-key-shade) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 rgba(55, 58, 62, 0.45),
+    0 0 0 1px var(--chrome-ring-deep),
+    0 1px 0 var(--chrome-lip);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.todo95 .todo-btn:hover:not(:disabled) {
+  filter: brightness(1.04);
+}
+
+.todo95 .todo-btn:not(:disabled):active,
+.todo95 .todo-btn[aria-expanded="true"],
+.todo95 .todo-btn[aria-pressed="true"] {
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.35),
+    0 0 0 1px var(--chrome-pressed);
+}
+
+.todo95 .todo-btn:disabled {
+  color: var(--chrome-lo);
+  cursor: default;
+}
+
+.todo95 .todo-btn-icon {
+  min-width: auto;
+  padding: 5px 12px 6px;
+  font-weight: 700;
+}
+
+.todo95 .todo-filters {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  /* Shrink and wrap bays inside the panel instead of running past its edge. */
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 100%;
+  justify-content: flex-end;
+}
+
+.todo95 .todo-bay {
+  position: relative;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--r-3, 3px);
+  min-width: 0;
+  min-height: 32px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.35), transparent 40%),
+    var(--chrome-grade-sheen);
+  box-shadow:
+    0 0 0 1px var(--chrome-lip),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    inset 0 2px 3px rgba(0, 0, 0, 0.12);
+}
+
+.todo95 .todo-bay legend {
+  position: absolute;
+  top: 0;
+  left: 6px;
+  transform: translateY(-50%);
+  padding: 0 4px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #2a2c2e;
+  text-shadow: none;
+  background: linear-gradient(180deg, var(--chrome-mist), #c8cccf);
+}
+
+.todo95 .todo-key-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 2px 8px;
+  border-radius: var(--r-2, 2px);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.7) 0, transparent 28%),
+    linear-gradient(165deg, var(--chrome-key-sheen), var(--chrome-mill-soft));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 0 0 1px var(--chrome-ring-deep);
+  cursor: pointer;
+}
+
+.todo95 .todo-key-check:has(input:checked) {
+  color: #083024;
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.28),
+    0 0 0 1px #1a6b48;
+}
+
+.todo95 .todo-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 2px;
+  color: #2a2c2e;
+}
+
+.todo95 .todo-check-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+}
+
+.todo95 .todo-hint {
+  margin: 0;
+  font-size: 10px;
+  color: var(--chrome-ink-soft);
+  max-width: 16rem;
+}
+
+.todo95 .todo-bay select,
+.todo95 .todo-bay input[type="number"],
+.todo95 .todo-sheet select,
+:is(.todo95, .todo95-dialog) .todo-formula input[type="number"],
+.todo95 .todo-time input,
+.todo95 .todo-bay .native-select,
+.todo95 .todo-sheet .native-select {
+  min-height: 22px;
+  padding: 1px 4px;
+  font: inherit;
+  font-size: 11px;
+  color: #000;
+  background: #fff;
+  border: 0;
+  box-shadow: var(--td-field);
+}
+
+.todo95 .todo-bay select,
+.todo95 .todo-bay input[type="number"],
+.todo95 .todo-bay .native-select {
+  width: 100%;
+  border-radius: var(--r-2, 2px);
+  background:
+    linear-gradient(180deg, var(--chrome-paper), var(--chrome-pearl));
+}
+
+.todo95 .todo-filter-field {
+  min-width: 9rem;
+}
+
+.todo95 .todo-filter-row {
+  display: flex;
+  gap: 6px;
+  align-items: flex-end;
+}
+
+.todo95 .todo-wip {
+  margin: 4px 4px 0;
+  padding: 4px 8px;
+  border-radius: var(--r-2, 2px);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #243044;
+  text-shadow: none;
+  background: var(--chrome-ice);
+  box-shadow:
+    inset 0 0 0 6px var(--chrome-ice),
+    0 0 0 1px var(--chrome-pressed),
+    inset 0 0 0 7px transparent;
+  background-image:
+    radial-gradient(circle, rgba(58, 77, 115, 0.28) 1px, transparent 1.6px);
+  background-size: 9px 9px;
+  background-color: var(--chrome-ice);
+}
+
+:is(.todo95, .todo95-dialog) .todo-formula {
+  margin: 0 4px 0;
+  padding: 4px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: var(--td-face);
+  box-shadow: var(--td-sunken);
+  flex-shrink: 0;
+}
+
+:is(.todo95, .todo95-dialog) .todo-formula-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+:is(.todo95, .todo95-dialog) .todo-formula h3 {
+  margin: 0 0 2px;
+  font-size: 12px;
+  font-weight: bold;
+  color: var(--td-blue);
+}
+
+:is(.todo95, .todo95-dialog) .todo-formula-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.todo95 .todo-tabs {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.todo95 .todo-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  padding: 0 4px 4px;
+}
+
+.todo95 .todo-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  min-height: 0;
+  padding: 4px;
+}
+
+.todo95 .todo-body [data-state="active"][role="tabpanel"] {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.todo95 .todo-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  padding: 6px 8px;
+}
+
+.todo95 .todo-sheet.is-folding {
+  animation: todo-period-fold 0.18s ease-out;
+}
+
+@keyframes todo-period-fold {
+  from { opacity: 0.35; transform: scaleY(0.96); transform-origin: top; }
+  to { opacity: 1; transform: scaleY(1); }
+}
+
+.todo95 .todo-period {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  margin-right: auto;
+}
+
+/* Nameplate face from period-nav-chrome (`--period-*` ← `--td-surface`). */
+
+body.win95-app .todo95 .todo-view-keys[role="tablist"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  padding: 4px;
+  border-radius: var(--r-3, 3px);
+  background: var(--chrome-nickel);
+  box-shadow:
+    0 0 0 1px var(--chrome-ring),
+    inset 0 2px 3px rgba(0, 0, 0, 0.18);
+}
+
+body.win95-app .todo95 .todo-view-keys [role="tab"] {
+  min-height: 30px;
+  padding: 5px 14px 6px;
+  border-radius: var(--r-2, 2px);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #1c1e20;
+  text-shadow: none;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.7) 0, transparent 28%),
+    linear-gradient(165deg, var(--chrome-key-sheen), var(--chrome-mill-soft));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 0 rgba(55, 58, 62, 0.35),
+    0 0 0 1px var(--chrome-ring-deep),
+    0 1px 0 var(--chrome-lip);
+}
+
+body.win95-app .todo95 .todo-view-keys [role="tab"][data-state="active"] {
+  color: #7dffc4;
+  font-weight: 700;
+  text-shadow: 0 0 3px #7dffc4;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.2), transparent 55%),
+    #070c0a;
+  box-shadow:
+    0 0 0 1px var(--chrome-pressed),
+    inset 0 8px 10px rgba(0, 0, 0, 0.4);
+}
+
+.todo95 .todo-sheet-title {
+  margin: 0;
+  font-family: "w95fa", var(--w95-font, Tahoma, sans-serif);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #2a2c2e;
+  text-shadow: none;
+}
+
+.todo95 .todo-load {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  flex-shrink: 0;
+  align-items: stretch;
+}
+
+.todo95 .todo-load-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 10.5rem;
+  min-width: 9.75rem;
+  min-height: 4.75rem;
+  padding: 6px 8px;
+  border-radius: var(--r-8, 8px);
+  background: #d5d8dc;
+  box-shadow: var(--td-sunken);
+}
+
+.todo95 .todo-load-estimate {
+  /* equal cell — do not stretch past siblings */
+  grid-column: auto;
+}
+
+.todo95 .todo-load-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #2a2c2e;
+  text-shadow: none;
+}
+
+.todo95 .todo-casio {
+  min-height: 1.85rem;
+  padding: 4px 8px;
+  border-radius: var(--r-6, 6px);
+  color: var(--td-crt);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  text-shadow: 0 0 3px var(--td-crt);
+  background: #070c0a;
+  box-shadow:
+    0 0 0 1px var(--chrome-pressed),
+    inset 0 6px 10px rgba(0, 0, 0, 0.45);
+}
+
+.todo95 .todo-casio-sub {
+  font-size: 10px;
+  font-weight: 400;
+  color: #9fd9c0;
+  letter-spacing: 0;
+}
+
+.todo95 .todo-casio-inline {
+  flex: 1;
+  min-width: 0;
+  font-size: 11px;
+}
+
+.todo95 .todo-unest-link {
+  align-self: flex-start;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  color: #9a1c1c;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.todo95 .todo-load-channel {
+  margin-top: 2px;
+}
+
+.todo95 .todo-load-channel .hab-pled-bar {
+  width: 100%;
+}
+
+.todo95 .todo-meter {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-height: 0;
+}
+
+.todo95 .todo-meter-face {
+  width: 100%;
+  max-width: 7rem;
+  max-height: 3.4rem;
+  height: auto;
+}
+
+.todo95 .todo-meter-arc.is-manageable { stroke: #1a8a48; }
+.todo95 .todo-meter-arc.is-overfilled { stroke: #7d6bb8; }
+.todo95 .todo-meter-arc.is-behind { stroke: #4a3f6b; }
+
+.todo95 .todo-meter-needle {
+  transform-origin: 50px 48px;
+  transition: transform 0.35s ease-out;
+}
+
+.todo95 .todo-meter-needle line,
+.todo95 .todo-meter-needle circle {
+  fill: var(--td-crt);
+  stroke: var(--td-crt);
+  filter: drop-shadow(0 0 2px var(--td-crt));
+}
+
+.todo95 .todo-meter-hub {
+  margin-top: -0.4rem;
+  color: var(--td-crt);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 3px var(--td-crt);
+}
+
+.todo95 .todo-meter-band {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #2a2c2e;
+}
+
+.todo95 .todo-scope-lamps {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.todo95 .todo-scope-lamp,
+body.win95-app .todo95 button.todo-scope-lamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  max-width: 100%;
+  padding: 3px 10px 4px;
+  border: 0;
+  border-radius: var(--r-8, 8px);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.25;
+  text-transform: uppercase;
+  color: #1c1e20;
+  text-shadow: none;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0, rgba(255, 255, 255, 0.14) 14%, transparent 30%),
+    linear-gradient(165deg, var(--chrome-key-sheen) 0%, var(--chrome-key-mid) 36%, var(--td-surface) 70%, var(--chrome-key-shade) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 rgba(55, 58, 62, 0.45),
+    0 0 0 1px var(--chrome-ring-deep),
+    0 1px 0 var(--chrome-lip);
+  cursor: pointer;
+  text-align: left;
+  white-space: normal;
+}
+
+.todo95 .todo-scope-lamp.is-lit,
+.todo95 .todo-scope-lamp[aria-pressed="true"] {
+  color: #083024;
+  background: #070c0a;
+  color: var(--td-crt);
+  text-shadow: 0 0 3px var(--td-crt);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45), 0 0 0 1px #1a6b48;
+}
+
+.todo95 .todo-scope-pip {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--chrome-slate) 0 30%, #2a2c2e 100%);
+  box-shadow: inset 0 0 2px rgba(0, 0, 0, 0.5);
+}
+
+.todo95 .todo-scope-lamp.is-lit .todo-scope-pip,
+.todo95 .todo-scope-lamp[aria-pressed="true"] .todo-scope-pip {
+  background: radial-gradient(circle at 35% 30%, #f4fff8 0 16%, #7dffc4 42%, #0b4a32 100%);
+}
+
+.todo95 .todo-wip-face {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 0;
+  flex: 1;
+}
+
+.todo95 .todo-power-lamp {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--chrome-lip) 0 20%, #1a1c1e 100%);
+  box-shadow: inset 0 0 3px rgba(0, 0, 0, 0.6), 0 0 0 1px var(--chrome-pressed);
+}
+
+.todo95 .todo-power-lamp.is-warm,
+.todo95 .todo-load-wip.is-hot .todo-power-lamp {
+  background: radial-gradient(circle at 35% 30%, #ffe4ea 0 16%, #ff7a96 40%, #6a1830 100%);
+  box-shadow: 0 0 6px rgba(255, 122, 150, 0.65), inset 0 0 2px rgba(255, 255, 255, 0.4);
+}
+
+.todo95 .todo-load-sub {
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--chrome-ink-soft);
+}
+
+.todo95 .todo-load-filters {
+  display: none;
+}
+
+.todo95 .todo-comfort.is-manageable {
+  color: #0b7a32;
+}
+
+.todo95 .todo-comfort.is-overfilled {
+  color: #6a548f;
+}
+
+.todo95 .todo-comfort.is-behind {
+  color: #4a3f6b;
+}
+
+/* Notice dot (Phase 15 B): a quiet ink dot, no count, no color change. */
+.todo95 .todo-notice-dot {
+  width: 7px;
+  height: 7px;
+  margin: 0 4px;
+  padding: 0;
+  flex-shrink: 0;
+  align-self: center;
+  border: 0;
+  border-radius: 50%;
+  background: #6b7486;
+  cursor: pointer;
+}
+
+.todo95 .todo-notice-line {
+  flex: 1 1 14rem;
+  min-width: 10rem;
+  font-size: 11px;
+  color: #243044;
+  background: #f4f6f9;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #c3cad6;
+  padding: 2px 6px;
+}
+
+.todo95 .todo-ledger {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-height: 0;
+  border-radius: var(--r-10, 10px);
+  background: var(--chrome-pewter);
+  box-shadow: var(--td-sunken);
+}
+
+.todo95 .todo-band {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.todo95 .todo-band.is-required {
+  position: relative;
+  padding: 6px 8px 8px;
+  background: transparent;
+  box-shadow: inset 0 -1px 0 rgba(90, 100, 120, 0.28);
+}
+
+.todo95 .todo-band.is-required .todo-list-title,
+.todo95 .todo-band.is-required .todo-empty-inline {
+  color: #2a2c2e;
+  text-shadow: none;
+}
+
+.todo95 .todo-band.is-assigned {
+  padding: 6px 8px 8px;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+}
+
+.todo95 .todo-list-block {
+  margin-top: 0;
+}
+
+.todo95 .todo-list-title {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #2a2c2e;
+}
+
+.todo95 .todo-list-title.is-required {
+  color: #2a2c2e;
+}
+
+.todo95 .todo-list-count {
+  font-weight: 700;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.todo95 .todo-empty-inline {
+  margin: 0;
+  padding: 10px 8px;
+  font-size: 12px;
+  color: #2a2c2e;
+  background: transparent;
+  box-shadow: none;
+}
+
+.todo95 .todo-assigned-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  margin-bottom: 6px;
+}
+
+.todo95 .todo-assigned-bar .todo-list-title {
+  flex-shrink: 0;
+}
+
+/* One task list (2026-12-01): search on top over every row, Required rows lead.
+   They carry the Required gem and a hairline closes their run — no second band. */
+.todo95 .todo-band.is-all {
+  padding: 8px 8px 8px;
+  background: transparent;
+}
+
+.todo95 .todo-ledger-count {
+  flex-shrink: 0;
+  padding: 0 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: #2a2c2e;
+}
+
+.todo95 .todo-ledger-count .is-required {
+  color: #1f6b55;
+}
+
+.todo95 .todo-row-req-gem {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  margin-left: 6px;
+  margin-right: 2px;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+}
+
+.todo95 .todo-row.is-required,
+.todo95 .todo-season-row.is-required {
+  background: #eceef1;
+}
+
+/* The engraved hairline after the last Required row. */
+.todo95 .todo-req-rule {
+  height: 1px;
+  margin: 3px 10px;
+  list-style: none;
+  background: rgba(90, 100, 120, 0.32);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+.todo95 .todo-pri-tag {
+  margin-left: 6px;
+  padding: 0 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #3a4d73;
+  border: 1px solid #b7c6de;
+  background: #eef2f8;
+  vertical-align: 1px;
+}
+
+.todo95 .todo-table {
+  row-gap: 4px;
+  min-height: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.todo95 .todo-table.is-dense {
+  min-height: 0;
+}
+
+/*
+ * One column set for the head and every closed row: Task · Tier · State · Done ·
+ * Time · Steps · Actions · Pushes. Rows are subgrids of the table, so each
+ * column is as wide as its widest cell and every label sits over its column.
+ * Pushes is last, so it never moves with the length of a name.
+ */
+.todo95 .todo-table {
+  --todo-cols: minmax(0, 1fr) auto auto minmax(9rem, max-content) 3.4rem auto auto 3rem;
+  display: grid;
+  grid-template-columns: var(--todo-cols);
+  column-gap: 8px;
+}
+
+.todo95 .todo-table > * {
+  grid-column: 1 / -1;
+}
+
+.todo95 .todo-table > .todo-row {
+  display: grid;
+  grid-template-columns: subgrid;
+}
+
+.todo95 .todo-table > .todo-row > * {
+  grid-column: 1 / -1;
+}
+
+.todo95 .todo-table .todo-row-closed,
+.todo95 .todo-table .todo-table-head {
+  display: grid;
+  grid-template-columns: subgrid;
+  column-gap: 8px;
+}
+
+@supports not (grid-template-columns: subgrid) {
+  .todo95 .todo-table > .todo-row {
+    display: flex;
+  }
+
+  .todo95 .todo-table .todo-row-closed,
+  .todo95 .todo-table .todo-table-head {
+    grid-template-columns: minmax(0, 1fr) 3.4rem 1.2rem minmax(9rem, max-content) 3.4rem 3rem 15.5rem 3rem;
+  }
+}
+
+.todo95 .todo-table .todo-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.todo95 .todo-table .todo-cell-time {
+  justify-content: flex-end;
+}
+
+.todo95 .todo-cell-blank {
+  font-size: 10px;
+  color: var(--chrome-ink-soft);
+  opacity: 0.6;
+}
+
+.todo95 .todo-table-head-cell {
+  text-align: center;
+  cursor: help;
+}
+
+.todo95 .todo-table-head {
+  align-items: end;
+  padding: 4px 8px 6px 2px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #3a3e42;
+  text-shadow: none;
+}
+
+.todo95 .todo-table-head-push {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  min-width: 2.5rem;
+  cursor: help;
+}
+
+.todo95 .todo-table-head-push em {
+  font-style: normal;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  opacity: 0.75;
+  text-transform: lowercase;
+}
+
+.todo95 .todo-table-head-name {
+  padding-left: 10px;
+}
+
+.todo95 .todo-table-head-verbs {
+  text-align: right;
+}
+
+.todo95 .todo-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  border-bottom: 0;
+  border-radius: var(--r-8, 8px);
+  overflow: hidden;
+  background: #e6e8eb;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.72),
+    0 1px 0 rgba(70, 76, 86, 0.16);
+  cursor: default;
+}
+
+.todo95 .todo-row.is-selected {
+  outline: 1px dotted var(--td-blue);
+  outline-offset: -2px;
+}
+
+.todo95 .todo-row.is-open {
+  background: #eef0f3;
+}
+
+.todo95 .todo-row.is-flocking {
+  animation: todo-row-flock 0.38s ease-out forwards;
+}
+
+@keyframes todo-row-flock {
+  0% { opacity: 1; filter: none; }
+  55% { opacity: 0.55; transform: translateX(6px); }
+  100% { opacity: 0; transform: translateX(18px) scaleY(0.4); }
+}
+
+.todo95 .todo-row-closed {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  min-width: 0;
+  padding: 2px 8px 2px 2px;
+}
+
+.todo95 .todo-row-nameplate {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+}
+
+.todo95 .todo-row-fold {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 22px;
+  margin-inline-start: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #2a2c2e;
+  cursor: pointer;
+}
+
+.todo95 .todo-row-fold::before {
+  content: "▾";
+  font-size: 11px;
+  line-height: 22px;
+}
+
+body.win95-app .todo95 button.todo-row-name,
+.todo95 button.todo-row-name,
+.todo95 input.todo-row-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  border-radius: var(--r-0, 0px);
+  background: none;
+  background-image: none;
+  box-shadow: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: bold;
+  line-height: 1.35;
+  color: #111;
+  text-align: left;
+  cursor: pointer;
+}
+
+.todo95 .todo-row-name {
+  padding: 2px 6px 2px 10px;
+  font-size: 13px;
+  font-weight: bold;
+  line-height: 1.35;
+  color: #111;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.todo95 input.todo-row-name {
+  cursor: text;
+  overflow: auto;
+  text-overflow: clip;
+  background: #e8ece8;
+  box-shadow: var(--td-field);
+}
+
+.todo95 .todo-row-meta {
+  margin-top: 2px;
+  font-size: 10px;
+  color: var(--chrome-ink-soft);
+}
+
+.todo95 .todo-push-tube {
+  min-width: 1.1em;
+  padding: 0 3px;
+  border-radius: var(--r-2, 2px);
+  font-size: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #9eb6e0;
+  background: #121826;
+  box-shadow: inset 0 0 0 1px #2a3a58;
+  text-align: center;
+}
+
+.todo95 .todo-push-tube.is-zero {
+  color: #4a5670;
+  opacity: 0.55;
+}
+
+.todo95 .todo-nixie,
+.todo95 select.todo-nixie,
+.todo95 .native-select.todo-nixie {
+  appearance: none;
+  flex-shrink: 0;
+  min-width: 3.2rem;
+  min-height: 20px;
+  padding: 0 14px 0 6px;
+  border: 0;
+  border-radius: var(--r-8, 8px);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: center;
+  color: #c5d7ff;
+  text-shadow: 0 0 4px #6aa4ff;
+  background-color: #121826;
+  background-image:
+    linear-gradient(45deg, transparent 50%, #c5d7ff 50%),
+    linear-gradient(135deg, #c5d7ff 50%, transparent 50%);
+  background-position: calc(100% - 8px) 8px, calc(100% - 4px) 8px;
+  background-size: 4px 4px, 4px 4px;
+  background-repeat: no-repeat;
+  box-shadow:
+    0 0 0 1px #2a3a58,
+    inset 0 3px 5px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+}
+
+.todo95 select.todo-nixie option {
+  color: #111;
+  background: #f4f0ea;
+  text-shadow: none;
+}
+
+.todo95 .todo-status-lamp {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: linear-gradient(165deg, var(--chrome-haze), var(--chrome-slate));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 0 0 1px var(--chrome-pressed);
+  cursor: pointer;
+}
+
+.todo95 .todo-status-pip {
+  display: block;
+  width: 10px;
+  height: 10px;
+  margin: 4px auto;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #5a5e62 0 30%, #1a1c1e 100%);
+}
+
+.todo95 .todo-status-lamp.is-live .todo-status-pip {
+  background: radial-gradient(circle at 35% 30%, #f4fff8 0 16%, #7dffc4 42%, #0b4a32 100%);
+  box-shadow: 0 0 4px rgba(125, 255, 196, 0.75);
+}
+
+.todo95 .todo-status-lamp.is-power .todo-status-pip {
+  background: radial-gradient(circle at 35% 30%, var(--td-wip-hi) 0 16%, var(--td-wip-mid) 42%, var(--td-wip-lo) 100%);
+  box-shadow: 0 0 5px color-mix(in srgb, var(--td-wip-glow) 75%, transparent);
+}
+
+.todo95 .todo-status-lamp.is-cold .todo-status-pip {
+  background: radial-gradient(circle at 35% 30%, #d0f0ff 0 16%, #3a8ec8 42%, #0a2a48 100%);
+}
+
+.todo95 .todo-status-lamp.is-off .todo-status-pip {
+  background: #2a2c2e;
+  opacity: 0.4;
+}
+
+.todo95 .todo-row-mins {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  max-width: 7rem;
+}
+
+.todo95 .todo-row-mins .hab-pled-bar {
+  transform: scale(0.85);
+  transform-origin: left center;
+}
+
+.todo95 .todo-mins-read {
+  font-size: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #0a3d2a;
+}
+
+/* A default estimate, not a typed one: dim, regular weight. */
+.todo95 .todo-mins-read.is-default {
+  font-weight: 400;
+  opacity: 0.55;
+}
+
+.todo95 .todo-step-chip {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: #2a2c2e;
+  white-space: nowrap;
+}
+
+.todo95 .todo-row-verbs {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex: 0 1 auto;
+  margin-left: auto;
+}
+
+.todo95 .todo-lump {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #6a6060 0 35%, #1a1212 100%);
+  box-shadow: inset 0 0 3px rgba(0, 0, 0, 0.6);
+  opacity: 0.55;
+}
+
+/* Lid commitment jewels — glass pip + engraved word on a milled key face. */
+.todo95 .todo-jewel {
+  position: relative;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 22px;
+  padding: 2px 8px 3px 6px;
+  border: 0;
+  border-radius: var(--r-8, 8px);
+  font: inherit;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0, rgba(255, 255, 255, 0.14) 14%, transparent 30%),
+    linear-gradient(165deg, var(--chrome-key-sheen) 0%, var(--chrome-key-mid) 36%, var(--td-surface) 70%, var(--chrome-key-shade) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 rgba(55, 58, 62, 0.45),
+    0 0 0 1px var(--chrome-ring-deep),
+    0 1px 0 var(--chrome-lip);
+  cursor: pointer;
+  overflow: visible;
+}
+
+.todo95 .todo-jewel-glass {
+  position: relative;
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  border-radius: 50% / 42%;
+  background: #0a0a0c;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.6),
+    0 0 0 1px var(--chrome-lip);
+}
+
+.todo95 .todo-jewel.is-required .todo-jewel-glass {
+  background:
+    radial-gradient(circle at 40% 30%, rgba(255, 120, 120, 0.15), transparent 55%),
+    #120808;
+}
+
+.todo95 .todo-jewel.is-required[aria-pressed="true"] .todo-jewel-glass {
+  background:
+    radial-gradient(circle at 40% 30%, #ffd0d0 0 18%, #e02020 45%, #4a0808 100%);
+  box-shadow:
+    0 0 6px rgba(224, 32, 32, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 0 0 1px #6a3030;
+}
+
+.todo95 .todo-jewel.is-prioritized .todo-jewel-glass {
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 35% 25%, rgba(180, 140, 255, 0.25), transparent 50%),
+    radial-gradient(circle at 60% 70%, rgba(80, 200, 180, 0.2), transparent 45%),
+    #0c0a12;
+}
+
+.todo95 .todo-jewel.is-prioritized[aria-pressed="true"] .todo-jewel-glass {
+  background:
+    radial-gradient(circle at 30% 25%, #f0e8ff 0 12%, #c070ff 35%, #2080a0 70%, #1a0828 100%);
+  box-shadow: 0 0 5px rgba(160, 100, 255, 0.55);
+}
+
+.todo95 .todo-jewel-word {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  clip: auto;
+  white-space: nowrap;
+  border: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #1c1e20;
+  text-shadow: none;
+}
+
+.todo95 .todo-lid {
+  padding: 4px 8px 8px;
+  background: #d8dbdf;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  animation: todo-lid-open 0.2s ease-out;
+}
+
+@keyframes todo-lid-open {
+  from { opacity: 0.4; max-height: 0; }
+  to { opacity: 1; max-height: 40rem; }
+}
+
+.todo95 .todo-lid-meta {
+  font-size: 11px;
+  color: #2a2c2e;
+  margin-bottom: 6px;
+}
+
+.todo95 .todo-lid-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.12);
+}
+
+.todo95 .todo-lid-section.is-flags {
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.todo95 .todo-lid-section-label {
+  margin: 0;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #2a2c2e;
+  text-shadow: none;
+  cursor: pointer;
+}
+
+.todo95 .todo-lid-section.is-flags .todo-lid-section-label {
+  margin-right: auto;
+}
+
+.todo95 .todo-lid-section-label::before {
+  content: "▾ ";
+}
+
+.todo95 .todo-lid-section.is-collapsed .todo-lid-section-label::before {
+  content: "▸ ";
+}
+
+.todo95 .todo-flag-row {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  max-width: 100%;
+  margin-left: auto;
+}
+
+.todo95 .todo-lid-section-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.todo95 .todo-lid-section:has(.todo-time-controls) > .todo-lid-section-body {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 22px;
+}
+
+.todo95 .todo-time-controls {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: 100%;
+}
+
+.todo95 .todo-segment {
+  display: inline-flex;
+  align-self: flex-start;
+  width: max-content;
+  max-width: 100%;
+  align-items: stretch;
+  border-radius: var(--r-8, 8px);
+  overflow: hidden;
+  box-shadow: 0 0 0 1px var(--chrome-ring-deep);
+}
+
+.todo95 .todo-segment .todo-chiclet {
+  border-radius: var(--r-0, 0px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset -1px 0 0 rgba(55, 58, 62, 0.35);
+}
+
+.todo95 .todo-segment .todo-chiclet:last-child {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+.todo95 .todo-lid-readouts {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: 100%;
+  min-height: 26px;
+  margin-left: 18px;
+  padding: 4px 8px;
+  border-radius: var(--r-2, 2px);
+  background: #070c0a;
+  box-shadow:
+    0 0 0 1px #1a3d30,
+    inset 0 6px 8px rgba(0, 0, 0, 0.4);
+}
+
+.todo95 .todo-verb,
+body.win95-app .todo95 .todo-verb,
+body.win95-app .todo95 button.todo-verb {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 22px;
+  padding: 2px 8px 3px;
+  border: 0;
+  border-radius: var(--r-8, 8px);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #1c1e20;
+  text-shadow: none;
+  background-color: var(--td-surface, var(--chrome-face, #c0c0c0));
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0, rgba(255, 255, 255, 0.14) 14%, transparent 30%),
+    linear-gradient(165deg, var(--chrome-key-sheen) 0%, var(--chrome-key-mid) 36%, var(--td-surface, var(--chrome-face, #c0c0c0)) 70%, var(--chrome-key-shade) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 rgba(55, 58, 62, 0.45),
+    0 0 0 1px var(--chrome-ring-deep),
+    0 1px 0 var(--chrome-lip);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.todo95 .todo-verb:hover:not(:disabled),
+body.win95-app .todo95 .todo-verb:hover:not(:disabled) {
+  filter: brightness(1.04);
+}
+
+.todo95 .todo-verb:active:not(:disabled),
+body.win95-app .todo95 .todo-verb:active:not(:disabled) {
+  filter: none;
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.35),
+    0 0 0 1px var(--chrome-pressed);
+}
+
+.todo95 .todo-verb.is-primary {
+  font-weight: 800;
+  min-width: 3.4rem;
+}
+
+.todo95 .todo-verb.is-quiet {
+  opacity: 0.78;
+  font-weight: 600;
+}
+
+.todo95 .todo-row:not(:hover):not(:focus-within) .todo-verb-delete-slot {
+  opacity: 0.28;
+}
+
+.todo95 .todo-row:hover .todo-verb-delete-slot,
+.todo95 .todo-row:focus-within .todo-verb-delete-slot,
+.todo95 .todo-verb-delete-slot:focus-within {
+  opacity: 1;
+}
+
+.todo95 .todo-verb.is-complete {
+  color: #083024;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 rgba(55, 58, 62, 0.45),
+    0 0 0 1px #1a6b48,
+    0 0 0 3px rgba(125, 255, 196, 0.22),
+    0 1px 0 var(--chrome-lip);
+}
+
+.todo95 .todo-verb.is-complete::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: radial-gradient(circle at 35% 30%, #f4fff8 0 16%, #7dffc4 42%, #0b4a32 100%);
+  box-shadow: 0 0 3px rgba(125, 255, 196, 0.55);
+}
+
+.todo95 .todo-verb.is-missed {
+  color: #2c3442;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 rgba(55, 58, 62, 0.45),
+    0 0 0 1px #6b7486,
+    0 1px 0 var(--chrome-lip);
+}
+
+.todo95 .todo-verb.is-missed::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: radial-gradient(circle at 35% 30%, #e4e8ee 0 16%, #8a93a4 42%, #2c3442 100%);
+}
+
+.todo95 .todo-verb.is-push {
+  letter-spacing: 0.12em;
+}
+
+.todo95 .todo-verb.is-delete {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: auto;
+  padding: 5px 12px 6px;
+}
+
+.todo95 .todo-verb-word {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.todo95 .todo-stylus input,
+.todo95 .todo-stylus-name {
+  flex: 1;
+  min-width: 6rem;
+  min-height: 22px;
+  padding: 2px 6px 2px 10px;
+  font: inherit;
+  font-size: 12px;
+  color: #111;
+  background: #e8ece8;
+  border: 0;
+  box-shadow: var(--td-field);
+}
+
+.todo95 .todo-stylus {
+  display: flex;
+  margin-bottom: 4px;
+}
+
+.todo95 .todo-composer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 8px;
+  background: #989ca0;
+  box-shadow: var(--td-sunken);
+}
+
+.todo95 .todo-composer-name {
+  flex: 1;
+  min-width: 0;
+  min-height: 30px;
+  padding: 5px 10px;
+  font: inherit;
+  font-size: 12px;
+  background: #070c0a;
+  color: var(--td-crt);
+  text-shadow: 0 0 2px var(--td-crt);
+  border: 0;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+
+.todo95 .todo-composer-add {
+  flex-shrink: 0;
+}
+
+.todo95 .todo-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.todo95 .todo-center {
+  text-align: center;
+}
+
+.todo95 .todo-pushed.is-hot {
+  color: #3a4d73;
+  font-weight: bold;
+}
+
+.todo95 .todo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.todo95 .todo-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  font-size: 11px;
+}
+
+.todo95 .todo-search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 30px;
+  font: inherit;
+  font-size: 12px;
+  padding: 5px 10px;
+  color: var(--td-crt);
+  background: #070c0a;
+  border: 0;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.45);
+}
+
+.todo95 .todo-breakdown {
+  margin-top: 2px;
+  padding: 2px 0 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.todo95 .todo-jog-bay {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.todo95 .todo-chiclet,
+body.win95-app .todo95 button.todo-chiclet {
+  min-height: 22px;
+  min-width: 2rem;
+  padding: 2px 8px 3px;
+  border: 0;
+  border-radius: var(--r-8, 8px);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #1c1e20;
+  text-shadow: none;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0, rgba(255, 255, 255, 0.14) 14%, transparent 30%),
+    linear-gradient(165deg, var(--chrome-key-sheen) 0%, var(--chrome-key-mid) 36%, var(--td-surface) 70%, var(--chrome-key-shade) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 rgba(55, 58, 62, 0.45),
+    0 0 0 1px var(--chrome-ring-deep),
+    0 1px 0 var(--chrome-lip);
+  cursor: pointer;
+}
+
+body.win95-app .todo95 .todo-segment button.todo-chiclet {
+  border-radius: var(--r-0, 0px);
+  min-height: 22px;
+  padding: 2px 8px 3px;
+}
+
+.todo95 .todo-chiclet.is-usual {
+  color: #3a4d73;
+  border: 1px dashed #8eafd4;
+}
+
+.todo95 .todo-step-row,
+.todo95 .todo-step-add,
+.todo95 .todo-stylus-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.todo95 .todo-stylus-line {
+  position: relative;
+  margin: 0 8px 6px;
+  padding-left: 0;
+}
+
+.todo95 .todo-min,
+.todo95 .todo-step-add input {
+  width: 4.2rem;
+  font: inherit;
+  font-size: 11px;
+  padding: 1px 4px;
+  background: #070c0a;
+  color: var(--td-crt);
+  border: 0;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+.todo95 .todo-step-add input[name="title"],
+.todo95 .todo-step-name {
+  width: auto;
+  min-width: 6rem;
+  flex: 1;
+}
+
+.todo95 .todo-step-name {
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 2px 6px 2px 10px;
+  font: inherit;
+  cursor: text;
+}
+
+.todo95 .todo-step-name.is-done {
+  text-decoration: line-through;
+  color: #606060;
+}
+
+.todo95 .todo-est-used,
+.todo95 .todo-step-progress {
+  font-size: 10px;
+  color: var(--td-crt);
+  text-shadow: 0 0 2px var(--td-crt);
+  font-variant-numeric: tabular-nums;
+  background: #070c0a;
+  padding: 0 4px;
+  border-radius: var(--r-2, 2px);
+}
+
+/* Phase 6: est · parts · spent, and the pace ghost. */
+.todo95 .todo-time-trio,
+.todo95 .todo-step-spent {
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: #3a4a44;
+  padding: 0 4px;
+  white-space: nowrap;
+}
+
+.todo95 .todo-step-spent.is-open {
+  opacity: 0.75;
+}
+
+.todo95 .todo-time-trio.is-over,
+.todo95 .todo-step-spent.is-over {
+  color: #8a3b12;
+}
+
+.todo95 .todo-time-pen-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin: 0 3px 0 1px;
+  border-radius: 50%;
+  background: #7a8a84;
+  vertical-align: 0;
+}
+
+.todo95 .todo-pace-ghost {
+  font-size: 10px;
+  font-style: italic;
+  color: #7a8a84;
+  opacity: 0.8;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.todo95 .todo-mins-read.is-over .todo-mins-spent {
+  color: #8a3b12;
+  opacity: 0.9;
+}
+
+.todo95 .todo-mins-read .todo-mins-spent {
+  font-weight: 400;
+  opacity: 0.65;
+}
+
+.todo95 .todo-steps {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.todo95 .todo-step .todo-steps {
+  margin: 0;
+  padding: 0 8px 6px;
+}
+
+.todo95 .todo-step {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  border-radius: var(--r-8, 8px);
+  background: var(--chrome-paper);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.85),
+    0 1px 2px rgba(50, 58, 72, 0.12);
+}
+
+.todo95 .todo-step-row {
+  padding: 3px 6px;
+}
+
+.todo95 .todo-step-fold {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 18px;
+  padding: 0 5px;
+  border: 0;
+  border-radius: var(--r-6, 6px);
+  background: transparent;
+  color: #3a4d73;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.todo95 .todo-step-fold-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.todo95 .todo-via {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--chrome-pewter) 0 40%, var(--chrome-ring-deep) 100%);
+  box-shadow: 0 0 0 1px #2a2c2e;
+}
+
+.todo95 .todo-via.is-parent {
+  width: 11px;
+  height: 11px;
+  background:
+    radial-gradient(circle at 50% 50%, var(--chrome-mill-hi) 0 22%, transparent 24%),
+    conic-gradient(from 0deg, #6a9080, #3a5048, #6a9080, #3a5048, #6a9080);
+  clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+  border-radius: var(--r-0, 0px);
+}
+
+.todo95 .todo-via.is-leaf {
+  width: 8px;
+  height: 8px;
+}
+
+.todo95 .todo-via.is-checked {
+  filter: invert(1) hue-rotate(180deg);
+  box-shadow: 0 0 0 1px #7dffc4;
+}
+
+.todo95 .todo-trace-bare {
+  padding: 4px 0;
+}
+
+.todo95 .todo-glass-q,
+.todo95 .todo-glass-well {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0;
+  padding: 4px 6px;
+  background: var(--chrome-lip);
+  box-shadow: var(--td-sunken);
+  border: 0;
+  font: inherit;
+  color: #e8eef6;
+  cursor: pointer;
+}
+
+.todo95 .todo-glass-well {
+  flex-direction: column;
+  align-items: stretch;
+  cursor: default;
+}
+
+.todo95 .todo-glass-prompt {
+  margin: 0;
+  font-size: 11px;
+  color: #e8eef6;
+}
+
+/* The well's light ink is for its prompt only. The field is a light field, so it takes dark ink. */
+.todo95 .todo-glass-well input {
+  font: inherit;
+  padding: 2px 6px;
+  color: #111;
+  caret-color: #111;
+  background: #fff;
+}
+
+.todo95 .todo-glass-well input::placeholder {
+  color: var(--chrome-ink-soft);
+}
+
+.todo95 .todo-step.is-flock-out {
+  animation: todo-flock-out 0.28s ease-in forwards;
+}
+
+@keyframes todo-flock-out {
+  to { opacity: 0; transform: translateX(-8px); }
+}
+
+.todo95 .todo-empty {
+  padding: 8px 6px;
+  text-align: center;
+  color: var(--chrome-ink-soft);
+}
+
+.todo95 .todo-more {
+  width: 100%;
+  min-height: 24px;
+  border: 0;
+  font: inherit;
+  font-size: 11px;
+  font-weight: bold;
+  color: #000;
+  background: var(--td-face);
+  box-shadow: inset 0 1px var(--td-highlight), inset 0 -1px var(--td-shadow);
+  cursor: pointer;
+}
+
+.todo95 .todo-aftermath {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+  flex-shrink: 0;
+}
+
+.todo95 .todo-aftermath.is-columns {
+  display: grid;
+  grid-template-columns: repeat(var(--todo-aftermath-cols, 2), minmax(0, 1fr));
+  gap: 6px;
+  align-items: start;
+}
+
+.todo95 .todo-aftermath.is-columns .todo-section {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  align-self: start;
+  box-sizing: border-box;
+  /* Closed wells match; opening one grows on its own (no stretch). */
+  min-height: 44px;
+}
+
+.todo95 .todo-aftermath.is-columns .todo-section-head {
+  box-sizing: border-box;
+  min-height: 48px;
+  margin-bottom: 0;
+}
+
+.todo95 .todo-section {
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  border: 0;
+  background: var(--td-face);
+  box-shadow: var(--td-sunken);
+  overflow: hidden;
+}
+
+.todo95 .todo-section.is-done {
+  background: #0a1a10;
+  color: #d8fff0;
+}
+
+.todo95 .todo-section.is-done .todo-legend {
+  color: var(--td-crt);
+  text-shadow: 0 0 3px var(--td-crt);
+}
+
+/* Missed well: neutral ink, not an alarm (Phase 15 B). */
+.todo95 .todo-section.is-missed {
+  background: #12161c;
+}
+
+.todo95 .todo-section.is-missed .todo-legend {
+  color: #b4bccb;
+}
+
+/* Undone well: the brushed-silver plate the phone already uses, not dotted lace.
+   Rows, keys and the head are at "Undone well 2026-12-01" near the end of this file. */
+.todo95 .todo-section.is-undone.is-lace {
+  background-color: #c9cdd2;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.14) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #d8dce0, #c6cacf 55%, #b9bdc2);
+  background-size: auto;
+  color: #1f2226;
+}
+
+.todo95 .todo-section.is-undone .todo-legend {
+  color: #243044;
+}
+
+.todo95 .todo-section-head {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+  margin: 0;
+  padding: 8px 10px;
+  box-sizing: border-box;
+}
+
+.todo95 .todo-section.is-done > [data-state],
+.todo95 .todo-section.is-missed > [data-state],
+.todo95 .todo-section.is-undone > [data-state] {
+  padding: 0 10px 8px;
+}
+
+/* Attention given (Phase 15 B): a quieter second line, about time, not output. */
+.todo95 .todo-attention-line {
+  padding: 2px 10px 6px;
+  font-size: 10px;
+  color: rgba(190, 230, 210, 0.62);
+}
+
+.todo95 .todo-section.is-done .todo-section-head {
+  background:
+    linear-gradient(180deg, rgba(125, 255, 196, 0.08), transparent 55%),
+    #0a1a10;
+  box-shadow: inset 0 -1px 0 rgba(125, 255, 196, 0.18);
+}
+
+.todo95 .todo-section.is-missed .todo-section-head {
+  background:
+    linear-gradient(180deg, rgba(180, 188, 203, 0.08), transparent 55%),
+    #12161c;
+  box-shadow: inset 0 -1px 0 rgba(180, 188, 203, 0.18);
+}
+
+.todo95 .todo-section.is-undone .todo-section-head {
+  min-height: 48px;
+  padding: 8px 10px;
+}
+
+.todo95 .todo-push-plasma {
+  display: block;
+  height: 6px;
+  width: calc(var(--todo-push, 1) * 12px);
+  max-width: 100%;
+  margin-top: 4px;
+  border-radius: var(--r-2, 2px);
+  background: linear-gradient(90deg, #7dffc4, #2080ff);
+  box-shadow: 0 0 4px rgba(125, 255, 196, 0.5);
+}
+
+.todo95 .todo-morning-priorities {
+  margin: 0 0 4px;
+  padding: 4px 6px;
+  background: var(--td-face);
+  box-shadow: var(--td-sunken);
+}
+
+.todo95 .todo-morning-label {
+  margin: 0 0 2px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #2a2c2e;
+}
+
+.todo95 .todo-morning-list {
+  margin: 0;
+  padding-left: 1.2rem;
+  font-size: 11px;
+}
+
+.todo95 .todo-morning-list li.is-done .todo-btn {
+  opacity: 0.6;
+  text-decoration: line-through;
+}
+
+.todo95 .todo-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--td-blue);
+  cursor: pointer;
+}
+
+.todo95 .todo-count {
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: inherit;
+  opacity: 0.75;
+}
+
+.todo95 .todo-est {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 22px;
+  padding: 2px 8px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #e8eef8;
+  background: rgba(18, 24, 38, 0.55);
+  border: 0;
+  border-radius: var(--r-8, 8px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 0 0 1px rgba(142, 175, 212, 0.55);
+  cursor: pointer;
+}
+
+.todo95 .todo-est[disabled] {
+  cursor: default;
+}
+
+/* Log done is `.todo-cap`; keep it from shrinking in the Done header. */
+.todo95 .todo-section.is-done .todo-log-done,
+body.win95-app .todo95 .todo-section.is-done button.todo-log-done {
+  flex-shrink: 0;
+}
+
+.todo95 .todo-done-row,
+.todo95 .todo-missed-row,
+.todo95 .todo-undone-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 4px;
+  cursor: pointer;
+  background: #fff;
+  box-shadow: inset 0 -1px color-mix(in srgb, #3a6b4a 16%, transparent);
+}
+
+.todo95 .todo-done-row:hover,
+.todo95 .todo-missed-row:hover,
+.todo95 .todo-undone-row:hover {
+  background: #e8f3ec;
+}
+
+.todo95 .todo-undone-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.todo95 .todo-lamp {
+  width: 10px;
+  height: 10px;
+  margin-top: 4px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  box-shadow: var(--td-sunken), inset 0 0 4px rgba(0, 0, 0, 0.35);
+}
+
+.todo95 .todo-lamp.is-done {
+  background: #3d9a5c;
+}
+
+.todo95 .todo-lamp.is-missed {
+  background: #8a93a4;
+}
+
+.todo95 .todo-lamp.is-undone {
+  background: #7a8eb8;
+}
+
+.todo95 .todo-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 24px;
+  padding: 4px 10px;
+  background: var(--td-surface);
+  box-shadow: var(--td-sunken);
+  font-size: 11px;
+}
+
+.todo95 .todo-status-count {
+  font-variant-numeric: tabular-nums;
+  color: #0a3d2a;
+  text-shadow: 0 0 3px var(--td-crt);
+}
+
+.todo95 select[data-todo-status="done"],
+.todo95 .native-select[data-todo-status="done"] {
+  color: #166534;
+}
+.todo95 select[data-todo-status="partial"],
+.todo95 .native-select[data-todo-status="partial"] {
+  color: #1d4ed8;
+}
+.todo95 select[data-todo-status="deferred"],
+.todo95 .native-select[data-todo-status="deferred"] {
+  color: #5b4b9a;
+}
+.todo95 select[data-todo-status="missed"],
+.todo95 .native-select[data-todo-status="missed"] {
+  color: #9a3048;
+}
+.todo95 select[data-todo-status="cancelled"],
+.todo95 .native-select[data-todo-status="cancelled"] {
+  color: #6b7280;
+  text-decoration: line-through;
+}
+
+.todo95 .todo-time {
+  margin-top: 2px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  color: var(--chrome-ink-soft);
+}
+
+.todo95 button:focus,
+.todo95 button:focus-visible,
+.todo95 [role="tab"]:focus-visible,
+.todo95 select:focus,
+.todo95 select:focus-visible,
+.todo95 input:focus,
+.todo95 input:focus-visible,
+.todo95 .native-select:focus,
+.todo95 .native-select:focus-visible {
+  outline-width: 1px;
+  outline-style: dotted;
+  outline-color: var(--td-blue);
+  outline-offset: -3px;
+}
+
+.todo95 input:not([type="checkbox"]):not([type="radio"]):focus,
+.todo95 input:not([type="checkbox"]):not([type="radio"]):focus-visible,
+.todo95 select:focus,
+.todo95 select:focus-visible,
+.todo95 .native-select:focus,
+.todo95 .native-select:focus-visible {
+  outline-width: 2px;
+  outline-style: solid;
+  outline-offset: -2px;
+  caret-color: var(--td-blue);
+  box-shadow: var(--td-field), inset 0 0 0 2px var(--td-blue);
+}
+
+.todo95-dialog {
+  max-width: 26rem;
+  padding: 3px;
+  gap: 0;
+  border: 0;
+  border-radius: var(--r-0, 0px);
+  background: var(--chrome-face, #c0c0c0);
+  color: #000;
+  font-family: var(--w95-font, Tahoma, "MS Sans Serif", Geneva, sans-serif);
+  box-shadow: inset -1px -1px var(--chrome-frame), inset 1px 1px #fff, inset -2px -2px var(--chrome-lo),
+    inset 2px 2px var(--chrome-mid);
+  accent-color: #000080;
+}
+
+.todo95-dialog .todo-dialog-caption {
+  display: flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 2px 4px;
+  margin: 0 0 8px;
+  color: #fff;
+  background: linear-gradient(90deg, #000080, #1084d0);
+}
+
+.todo95-dialog .todo-dialog-caption h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: bold;
+  color: #fff !important;
+}
+
+.todo95-dialog .todo-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px 10px;
+}
+
+.todo95-dialog label {
+  font-size: 11px;
+  font-weight: bold;
+  color: #000080;
+}
+
+.todo95-dialog p {
+  margin: 0;
+  font-size: 11px;
+  color: #202020;
+}
+
+.todo95-dialog input,
+.todo95-dialog select,
+.todo95-dialog .native-select {
+  width: 100%;
+  min-height: 22px;
+  padding: 2px 4px;
+  font: inherit;
+  font-size: 12px;
+  background: #fff;
+  border: 0;
+  box-shadow: inset -1px -1px #fff, inset 1px 1px var(--chrome-lo), inset -2px -2px var(--chrome-mid),
+    inset 2px 2px var(--chrome-frame);
+}
+
+.todo95-dialog input:focus,
+.todo95-dialog select:focus,
+.todo95-dialog .native-select:focus {
+  outline: 2px solid #000080;
+  outline-offset: -2px;
+}
+
+.todo95-dialog .todo-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.todo95-dialog .todo-dialog-actions button,
+.todo95-dialog button.todo-btn {
+  min-height: 22px;
+  padding: 2px 12px;
+  font: inherit;
+  font-size: 11px;
+  color: #000;
+  background: var(--chrome-face, #c0c0c0);
+  border: 0;
+  box-shadow: inset -1px -1px var(--chrome-frame), inset 1px 1px #fff, inset -2px -2px var(--chrome-lo),
+    inset 2px 2px var(--chrome-mid);
+}
+
+/* Desk plate — title jewel at photograph size under the window on the page scroll. */
+.todo95 .todo-desk-plate {
+  align-self: stretch;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 16px 0 0;
+  padding: 0;
+  pointer-events: none;
+  user-select: none;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+
+.todo95 .todo-desk-plate img {
+  display: block;
+  width: 100%;
+  max-width: min(100%, 40rem);
+  height: auto;
+  /* Portrait dove, capped at 40rem wide so it sits under the list without
+   * taking over the page; still contain, still on the page scroll. */
+  object-fit: contain;
+  object-position: center bottom;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+
+@media (max-width: 720px) {
+  .todo95 .todo-load-cell {
+    flex-basis: calc(50% - 6px);
+    min-width: 0;
+  }
+
+  .todo95 .todo-formula-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .todo95 .todo-aftermath.is-columns {
+    grid-template-columns: 1fr;
+  }
+
+  .todo95 .todo-row-closed {
+    flex-wrap: wrap;
+    min-height: 0;
+    padding: 8px 10px;
+  }
+
+  /* Narrow: Done, Time, and Steps fold away (the lid still has them); Pushes stays last. */
+  .todo95 .todo-table {
+    --todo-cols: minmax(0, 1fr) auto auto auto 2.6rem;
+  }
+
+  .todo95 .todo-table .todo-cell-done,
+  .todo95 .todo-table .todo-cell-time,
+  .todo95 .todo-table .todo-cell-steps,
+  .todo95 .todo-table-head .todo-table-head-cell:nth-child(n + 4):nth-child(-n + 6) {
+    display: none;
+  }
+
+  .todo95 .todo-table .todo-row-closed {
+    padding: 6px 8px 6px 2px;
+  }
+
+  .todo95 .todo-table .todo-row-verbs {
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .todo95 .todo-lid,
+  .todo95 .todo-sheet.is-folding,
+  .todo95 .todo-row.is-flocking,
+  .todo95 .todo-step.is-flock-out,
+  .todo95 .todo-meter-needle {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.todo95 .todo-season-list {
+  list-style: none;
+  margin: 4px 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.todo95 .todo-season-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  border-bottom: 0;
+  border-radius: var(--r-8, 8px);
+  overflow: hidden;
+  background: #e6e8eb;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.72),
+    0 1px 0 rgba(70, 76, 86, 0.16);
+}
+
+.todo95 .todo-season-row.is-open {
+  background: #eef0f3;
+}
+
+.todo95 .todo-season-list .todo-breakdown {
+  flex-basis: 100%;
+}
+
+.todo95[data-season="fall"] .todo-period-nav span { color: #8e3d5c; }
+.todo95[data-season="spring"] .todo-period-nav span { color: #1d6b3a; }
+.todo95[data-season="summer"] .todo-period-nav span { color: #3d6a78; }
+.todo95[data-season="winter"] .todo-period-nav span { color: #1c4e74; }
+
+/* Beat the global Win95 button skin (radius 2px, fine grain) on the task instruments. */
+body.win95-app .todo95 button.todo-verb[type="button"]:not([hidden]),
+body.win95-app .todo95 button.todo-jewel[type="button"]:not([hidden]),
+body.win95-app .todo95 button.todo-scope-lamp[type="button"]:not([hidden]),
+body.win95-app .todo95 button.todo-chiclet.is-usual[type="button"]:not([hidden]) {
+  border-radius: var(--r-8, 8px);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0, rgba(255, 255, 255, 0.1) 14%, transparent 32%);
+}
+
+body.win95-app .todo95 button.todo-verb.is-missed[type="button"]:not([hidden]) {
+  color: #2c3442;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 rgba(55, 58, 62, 0.45),
+    0 0 0 1px #6b7486,
+    0 1px 0 var(--chrome-lip);
+}
+
+body.win95-app .todo95 .todo-segment[role="group"] button.todo-chiclet[type="button"]:not([hidden]) {
+  border-radius: var(--r-0, 0px);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0, rgba(255, 255, 255, 0.1) 14%, transparent 32%);
+}
+
+/* ---- Pen clock (Phase 2): ▶ on rows and steps, and the row that is on the clock ---- */
+
+.todo95 .todo-row-clock {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+}
+
+.todo95 .todo-step-clock {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+}
+
+.todo95 .subclock-elapsed {
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  color: #2a4036;
+}
+
+/* On the clock: a phosphor rule down the left edge, same green as the active lamp. */
+.todo95 .todo-row.is-on-clock {
+  box-shadow:
+    inset 3px 0 0 #3fd197,
+    0 0 0 1px rgba(255, 255, 255, 0.72),
+    0 1px 0 rgba(70, 76, 86, 0.16);
+}
+
+.todo95 .todo-step.is-live > .todo-step-row {
+  background: rgba(63, 209, 151, 0.14);
+  box-shadow: inset 2px 0 0 #3fd197;
+}
+
+/* ---- Prerequisites (Phase 3): Needs… keys, lock chips, link mode ---- */
+
+.todo95 .todo-step-link {
+  flex: 0 0 auto;
+  max-width: 14rem;
+  min-height: 18px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--r-8, 8px);
+  background: transparent;
+  font: inherit;
+  font-size: 10px;
+  color: var(--chrome-ink-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.todo95 .todo-step-row:not(:hover):not(:focus-within) .todo-step-link:not(.is-blocked):not(.is-pick):not(.is-from) {
+  opacity: 0;
+}
+
+/* Waiting on something: a violet lock chip. In progress is metal rose; this chip stays violet. */
+.todo95 .todo-step-link.is-blocked {
+  color: #3a2878;
+  background: #e6e0fb;
+  box-shadow: inset 0 0 0 1px #b7a6ff;
+}
+
+.todo95 .todo-step-link.is-blocked::before,
+.todo95 .todo-row-lock::before {
+  content: "⊘ ";
+}
+
+.todo95 .todo-step-link.is-pick {
+  color: #1a3a6b;
+  background: #eef2f8;
+  box-shadow: inset 0 0 0 1px #b7c6de;
+}
+
+.todo95 .todo-step-link.is-pick.is-on {
+  color: #fff;
+  background: #3a2878;
+  box-shadow: inset 0 0 0 1px #2a1c5c;
+}
+
+.todo95 .todo-step-link.is-pick:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.todo95 .todo-step-link.is-from {
+  color: #3a2878;
+  font-weight: 700;
+  cursor: default;
+}
+
+.todo95 .todo-step.is-linking > .todo-step-row {
+  box-shadow: inset 2px 0 0 #b7a6ff;
+  background: rgba(183, 166, 255, 0.16);
+}
+
+.todo95 .todo-link-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 2px 0 6px;
+  padding: 4px 8px;
+  border-radius: var(--r-8, 8px);
+  font-size: 11px;
+  color: #2a1c5c;
+  background: #e6e0fb;
+  box-shadow: inset 0 0 0 1px #b7a6ff;
+}
+
+.todo95 .todo-row-lock {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 16rem;
+  padding: 0 6px;
+  border-radius: var(--r-8, 8px);
+  font-size: 10px;
+  color: #3a2878;
+  background: #e6e0fb;
+  box-shadow: inset 0 0 0 1px #b7a6ff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* What waits on this row (Phase 14): plain ink, no padlock. Inherited due is neutral too. */
+.todo95 .todo-row-unlocks,
+.todo95 .todo-row-inherited-due {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 14rem;
+  padding: 0 6px;
+  font-size: 10px;
+  color: #3b4250;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.todo95 .todo-row-unlocks {
+  border-radius: var(--r-8, 8px);
+  box-shadow: inset 0 0 0 1px #c9cfd9;
+}
+
+/* A step still waiting on another reads as not-yet: dimmed name, chip says why. */
+.todo95 .todo-step.is-blocked > .todo-step-row .todo-step-name {
+  color: var(--chrome-ink-soft);
+}
+
+.todo95-dialog .todo-prereq-loop {
+  margin: 0;
+  padding: 4px 6px;
+  font-size: 11px;
+  color: #6b1020;
+  background: #fbe6ea;
+  box-shadow: inset 0 0 0 1px #e4a3b0;
+}
+
+.todo95-dialog .todo-prereq-note {
+  margin: 0;
+  font-size: 11px;
+  color: var(--chrome-ink-soft);
+}
+
+/* Phase 6: your pace in the Pace bay. */
+.todo95 .todo-pace-settings {
+  display: contents;
+}
+
+.todo95 .todo-pace-row input {
+  width: 4em;
+}
+
+.todo95 .todo-pace-note {
+  font-size: 10px;
+  color: #5a6a64;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Phase 10: a branch's level gauge shows on hover in the lid. */
+.todo-step-gauge { display: none; }
+.step-tree-row:hover .todo-step-gauge,
+.step-tree-row:focus-within .todo-step-gauge { display: inline-flex; }
+
+/* Phase 10: the Tier filter in the Show bay. */
+.todo95 .todo-tier-keys { align-items: center; }
+.todo95 .todo-tier-keys .todo-label { margin-right: 4px; }
+.todo95 .todo-tier-keys .todo-chiclet[aria-checked="true"] {
+  background: rgba(125, 107, 184, 0.18);
+  color: #4f4186;
+  box-shadow: inset 0 1px 2px rgba(40, 48, 60, 0.25);
+}
+
+/* Phase 15 B: Done row level facts. Lit pips in a small sunken bay; unreached reads "—". */
+.todo95 .todo-done-levels {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 8px;
+  padding: 1px 3px;
+  vertical-align: 1px;
+  border-radius: 3px;
+  background: #d4d8dd;
+  box-shadow: var(--td-sunken);
+  font: 700 9px/1 ui-monospace, "SFMono-Regular", Menlo, monospace;
+  letter-spacing: 0.04em;
+}
+.todo95 .todo-done-levels i {
+  min-width: 11px;
+  padding: 2px 1px;
+  border-radius: 2px;
+  font-style: normal;
+  text-align: center;
+  color: #9aa1aa;
+}
+.todo95 .todo-done-levels i.is-lit {
+  color: #0f3550;
+  background: radial-gradient(ellipse at 50% 35%, #d8f0ff 0%, #9ad7ff 70%, #79bfe9 100%);
+  box-shadow: 0 0 4px rgba(154, 215, 255, 0.75), inset 0 -1px 0 rgba(0, 0, 0, 0.18);
+}
+
+/* Header redesign (2026-10-20): row 1 = the To do list title + gear, a row to itself.
+   Row 2 = nameplate (or range picker) · view keys · actions. Row 3 = the filter strip. */
+.todo95 .todo-fascia { gap: 6px; padding: 6px 8px; }
+.todo95 .todo-fascia-row { flex-wrap: wrap; gap: 6px; min-height: 0; }
+.todo95 .todo-fascia-row.is-strip:empty { display: none; }
+.todo95 .todo-period { margin-right: 0; min-height: 0; }
+.todo95 .todo-period h3 { margin: 0 2px; min-width: 15ch; text-align: center; }
+body.win95-app .todo95 .todo-view-keys[role="tablist"] { margin-left: 0; padding: 3px; }
+body.win95-app .todo95 .todo-view-keys [role="tab"] { min-height: 26px; padding: 4px 12px; }
+.todo95 .todo-actions { display: inline-flex; gap: 4px; margin-left: auto; flex-wrap: wrap; }
+
+.todo95 .todo-fascia-row.is-strip {
+  padding: 4px 6px;
+  border-radius: var(--r-2, 2px);
+  background: rgba(0, 0, 0, 0.05);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.16), 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+.todo95 .todo-filters { display: flex; flex: 1 1 auto; justify-content: flex-start; margin-left: 0; gap: 6px; align-items: center; flex-wrap: wrap; }
+.todo95 .todo-strip-group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.todo95 .todo-strip-rule { width: 1px; align-self: stretch; margin: 2px 2px; background: var(--chrome-ring-deep); box-shadow: 1px 0 0 rgba(255,255,255,.6); }
+
+/* LED chip: native checkbox becomes a lamp. */
+:is(.todo95, .todo95-dialog) .todo-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 24px; padding: 0 8px;
+  border-radius: 12px;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  color: #3a3d40;
+  background: linear-gradient(180deg, var(--chrome-key-sheen), var(--chrome-mill-soft));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.85), 0 0 0 1px var(--chrome-ring-deep);
+  cursor: pointer; user-select: none; white-space: nowrap;
+}
+:is(.todo95, .todo95-dialog) .todo-chip input {
+  appearance: none; -webkit-appearance: none; margin: 0;
+  width: 7px; height: 7px; border-radius: 50%;
+  background: #8d9296; box-shadow: inset 0 1px 1px rgba(0,0,0,.4);
+}
+:is(.todo95, .todo95-dialog) .todo-chip:has(input:checked) { color: #7dffc4; text-shadow: 0 0 3px rgba(125,255,196,.6); background: #0b120f; box-shadow: 0 0 0 1px var(--chrome-pressed), inset 0 4px 6px rgba(0,0,0,.4); }
+:is(.todo95, .todo95-dialog) .todo-chip input:checked { background: #7dffc4; box-shadow: 0 0 5px #7dffc4; }
+:is(.todo95, .todo95-dialog) .todo-chip:has(input:focus-visible) { outline: 2px solid #1a6b48; outline-offset: 1px; }
+
+.todo95 .todo-tier-keys { height: 24px; }
+.todo95 .todo-tier-keys .todo-label { margin: 0 4px 0 2px; }
+
+:is(.todo95, .todo95-dialog) .todo-inline-field { display: inline-flex; align-items: center; gap: 5px; }
+:is(.todo95, .todo95-dialog) .todo-inline-field .todo-label { margin: 0; }
+:is(.todo95, .todo95-dialog) .todo-inline-field .native-select,
+:is(.todo95, .todo95-dialog) .todo-inline-field select { min-width: 8rem; }
+:is(.todo95, .todo95-dialog) .todo-inline-field select,
+:is(.todo95, .todo95-dialog) .todo-inline-field input[type="number"],
+:is(.todo95, .todo95-dialog) .todo-inline-field .native-select {
+  min-height: 22px; padding: 1px 4px; font: inherit; font-size: 11px; color: #000; border: 0;
+  border-radius: var(--r-2, 2px); background: linear-gradient(180deg, var(--chrome-paper), var(--chrome-pearl)); box-shadow: var(--td-field);
+}
+:is(.todo95, .todo95-dialog) .todo-inline-field input[type="number"] { width: 4.5em; }
+
+
+/* Title row: the To do list title owns the line. */
+.todo95 .todo-fascia-row.is-title { flex-wrap: nowrap; gap: 8px; }
+.todo95 .todo-fascia-row.is-title .todo-mark { flex: 1 1 auto; min-width: 0; min-height: 56px; padding: 6px 14px 6px 10px; gap: 12px; }
+.todo95 .todo-fascia-row.is-title .todo-mark h2 {
+  flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: clamp(20px, 2.6vw, 30px); letter-spacing: 0.12em;
+}
+.todo95 .todo-fascia-row.is-title .todo-title-orb { width: 32px; height: 32px; }
+.todo95 .todo-fascia-row.is-title .todo-mark-count { font-size: 15px; padding: 3px 9px; }
+.todo95 .todo-gear {
+  flex: 0 0 auto; width: 56px; min-height: 56px; border: 0; border-radius: var(--r-2, 2px);
+  font-size: 26px; line-height: 1; color: #1c1e20; cursor: pointer;
+  background: linear-gradient(180deg, rgba(255,255,255,.7) 0, transparent 28%), linear-gradient(165deg, var(--chrome-key-sheen), var(--chrome-mill-soft));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.9), inset 0 -1px 0 rgba(55,58,62,.35), 0 0 0 1px var(--chrome-ring-deep);
+  transition: transform .2s ease;
+}
+.todo95 .todo-gear:hover { transform: rotate(30deg); }
+.todo95 .todo-gear:focus-visible { outline: 2px solid #1a6b48; outline-offset: 2px; }
+.todo95 .todo-fascia-row.is-nav { align-items: center; }
+
+/* Other: range picker on the nav row. */
+.todo95 .todo-range-nav, .todo95 .todo-range-new, .todo95 .todo-range-edit { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.todo95 .todo-range-nav .native-select { min-width: 12rem; }
+.todo95 .todo-range-edit { flex-basis: 100%; padding: 6px 8px; border-radius: var(--r-2, 2px); background: rgba(0,0,0,.05); box-shadow: inset 0 1px 2px rgba(0,0,0,.16); }
+.todo95 .todo-range-nav input, .todo95 .todo-range-new input {
+  min-height: 24px; padding: 1px 6px; font: inherit; font-size: 12px; color: #000; border: 0;
+  border-radius: var(--r-2, 2px); background: linear-gradient(180deg, var(--chrome-paper), var(--chrome-pearl)); box-shadow: var(--td-field);
+}
+.todo95 .todo-range-name-input { width: 18rem; max-width: 60vw; }
+.todo95 .todo-range-left { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; font-variant-numeric: tabular-nums; color: #2a2c2e; }
+.todo95 .todo-range-left.is-near { color: #8a4a12; }
+.todo95 .todo-range-left.is-past { color: #8e2b2b; }
+
+/* Other: the range sheet. */
+.todo95 .todo-range-sheet { display: flex; flex-direction: column; gap: 8px; }
+.todo95 .todo-range-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.todo95 .todo-range-row { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: var(--r-2, 2px); background: rgba(255,255,255,.55); }
+.todo95 .todo-range-row.is-done { opacity: .6; }
+.todo95 .todo-range-row.is-done .todo-range-row-name { text-decoration: line-through; }
+.todo95 .todo-range-row-name { flex: 1 1 auto; text-align: left; border: 0; background: none; font: inherit; font-size: 12px; cursor: pointer; padding: 0; }
+.todo95 .todo-range-row-due { font-size: 10px; color: #5a6a64; font-variant-numeric: tabular-nums; }
+.todo95 .todo-band > summary { cursor: pointer; }
+
+/* Gear dialog: milled two-pane instrument. House on the left, formula + math on the right. */
+.todo95-dialog.todo-settings {
+  width: min(1120px, calc(100vw - 24px));
+  max-width: min(1120px, calc(100vw - 24px));
+  height: min(88vh, 860px);
+  max-height: min(88vh, 860px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 4px;
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0 1px, transparent 1px 2px),
+    linear-gradient(165deg, var(--chrome-sheen, #eceef0) 0%, var(--chrome-face, #c0c0c0) 48%, var(--chrome-shade, #a8acb0) 100%);
+}
+.todo95-dialog.todo-settings .todo-dialog-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  min-height: 0;
+  margin: 0 0 4px;
+  padding: 8px 12px;
+  color: inherit;
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0 1px, transparent 1px 2px),
+    linear-gradient(165deg, var(--chrome-sheen, #eceef0), var(--chrome-face, #c0c0c0));
+  box-shadow:
+    0 0 0 1px var(--chrome-ring, #8a8f94),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    inset 0 -1px 0 rgba(40, 42, 46, 0.4);
+}
+.todo95-dialog.todo-settings .todo-settings-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  min-width: 0;
+  padding: 4px 14px 4px 8px;
+  border-radius: var(--r-2, 2px);
+  background:
+    radial-gradient(ellipse at 18% 0%, rgba(125, 255, 196, 0.16), transparent 48%),
+    #070c0a;
+  box-shadow:
+    0 0 0 1px var(--chrome-pressed, #222),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 10px 14px rgba(0, 0, 0, 0.4);
+}
+.todo95-dialog.todo-settings .todo-settings-orb {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 4px rgba(125, 255, 196, 0.35));
+}
+.todo95-dialog.todo-settings .todo-dialog-caption h2 {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #7dffc4 !important;
+  text-shadow: 0 0 3px #7dffc4;
+}
+.todo95-dialog.todo-settings .todo-settings-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px 8px 8px;
+}
+.todo95-dialog.todo-settings .todo-settings-deck {
+  display: grid;
+  grid-template-columns: minmax(17.5rem, 22rem) minmax(0, 1fr);
+  gap: 10px;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.todo95-dialog.todo-settings .todo-settings-house,
+.todo95-dialog.todo-settings .todo-settings-formula {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 8px;
+  border-radius: var(--r-3, 3px);
+  background: rgba(0, 0, 0, 0.045);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.18),
+    0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+.todo95-dialog.todo-settings .todo-settings-group {
+  margin: 0;
+  padding: 8px 10px 10px;
+  border: 0;
+  border-radius: var(--r-2, 2px);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.18));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    0 0 0 1px rgba(0, 0, 0, 0.14);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+.todo95-dialog.todo-settings legend {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 0 4px;
+  color: #2a2c2e;
+}
+.todo95-dialog.todo-settings .todo-settings-row {
+  display: grid;
+  grid-template-columns: 5rem 1fr;
+  align-items: center;
+  gap: 6px;
+}
+.todo95-dialog.todo-settings .todo-settings-titles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 8px;
+}
+.todo95-dialog.todo-settings .todo-settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #2a2c2e;
+}
+.todo95-dialog.todo-settings .todo-settings-field.is-wide {
+  grid-column: 1 / -1;
+}
+.todo95-dialog.todo-settings .todo-settings-switch {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.todo95-dialog.todo-settings .todo-settings-switch .todo-hint,
+.todo95-dialog.todo-settings .todo-settings-group .todo-hint {
+  max-width: none;
+  line-height: 1.4;
+  color: #3a3d40;
+}
+.todo95-dialog.todo-settings .todo-chip {
+  width: max-content;
+  max-width: 100%;
+  white-space: nowrap;
+}
+.todo95-dialog.todo-settings .todo-settings-pace-nums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.todo95-dialog.todo-settings .todo-pace-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.todo95-dialog.todo-settings .todo-pace-row {
+  display: grid;
+  grid-template-columns: minmax(5.5rem, 1fr) 4.5em auto;
+  align-items: center;
+  gap: 6px;
+}
+.todo95-dialog.todo-settings .todo-pace-row .todo-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.todo95-dialog.todo-settings .todo-pace-note {
+  font-size: 10px;
+  color: #5a6a64;
+  font-variant-numeric: tabular-nums;
+}
+.todo95-dialog.todo-settings .todo-settings-formula-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.todo95-dialog.todo-settings .todo-settings-formula .todo-formula {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 10px 12px 12px;
+  gap: 8px;
+  overflow: auto;
+  border: 1px solid #5c6064;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #bfc3c7, #cfd3d7 16px, #d4d8dc);
+  box-shadow:
+    inset 0 6px 6px -6px rgba(0, 0, 0, 0.45),
+    0 1px 0 rgba(255, 255, 255, 0.6);
+}
+.todo95-dialog.todo-settings .todo-formula-head {
+  align-items: center;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: -10px -12px 0;
+  padding: 10px 12px 8px;
+  background: linear-gradient(180deg, #bfc3c7, #cfd3d7);
+}
+.todo95-dialog.todo-settings .todo-formula-head > div:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.todo95-dialog.todo-settings .todo-formula h3 {
+  color: #1f2d44;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-shadow: none;
+}
+.todo95-dialog.todo-settings .todo-formula .todo-hint {
+  max-width: none;
+  font-size: 11px;
+  line-height: 1.35;
+  color: #3a3d40;
+}
+.todo95-dialog.todo-settings .todo-formula-head-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: none;
+}
+.todo95-dialog.todo-settings .todo-formula-presets {
+  margin: 0;
+  padding: 6px 8px;
+  gap: 6px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.32);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.22),
+    0 1px 0 rgba(255, 255, 255, 0.6);
+}
+.todo95-dialog.todo-settings .todo-formula-grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.todo95-dialog.todo-settings .todo-formula-grid > label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding: 8px 10px 9px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #e9ecef, #d8dce0);
+  box-shadow:
+    inset 0 3px 0 var(--term),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.12),
+    0 0 0 1px #8a8f94,
+    0 1px 0 rgba(255, 255, 255, 0.6);
+}
+.todo95-dialog.todo-settings .todo-formula-grid .todo-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 2px 0 0;
+  color: #1c1e20;
+  font-size: 11px;
+}
+.todo95-dialog.todo-settings .todo-formula-share {
+  float: none;
+}
+.todo95-dialog.todo-settings .todo-formula-dial {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 3.6em;
+  gap: 8px;
+}
+.todo95-dialog.todo-settings .todo-formula-dial input[type="range"] {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+.todo95-dialog.todo-settings .todo-formula-dial input[type="number"] {
+  box-sizing: border-box;
+  width: 100%;
+  text-align: right;
+}
+.todo95-dialog.todo-settings .todo-math {
+  flex: 1 1 auto;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.todo95-dialog.todo-settings .todo-math-card.is-wide .todo-math-svg {
+  max-width: none;
+}
+.todo95-dialog.todo-settings .todo-dialog-actions {
+  flex: none;
+  margin-top: 0;
+  padding: 2px 2px 0;
+}
+.todo95-dialog.todo-settings .todo-dialog-actions .todo-cap,
+body.win95-app .todo95-dialog.todo-settings button.todo-cap[type="button"]:not([hidden]) {
+  --cap-top: #f1f3f5;
+  --cap-top2: #dfe2e6;
+  --cap-skirt: #b3b8be;
+  --cap-edge: #2a3570;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 3px 12px 6px;
+  font-family: var(--font-pixel, inherit);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #1a2556;
+  letter-spacing: 0.02em;
+  background: linear-gradient(180deg, var(--cap-top), var(--cap-top2));
+  border: 1px solid var(--cap-edge);
+  border-radius: 4px;
+  box-shadow:
+    inset 2px 0 0 var(--cap-skirt),
+    inset -2px 0 0 var(--cap-skirt),
+    inset 0 -4px 0 var(--cap-skirt),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 1px 0 rgba(0, 0, 0, 0.35);
+  outline: 2px solid #22306c;
+  outline-offset: 1px;
+}
+.todo95-dialog.todo-settings .todo-dialog-actions .todo-cap::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 1px;
+  background: #22306c;
+  box-shadow: 0 0 0 1px #0f1638, 0 0 4px rgba(154, 215, 255, 0.55);
+}
+.todo95-dialog.todo-settings .todo-dialog-actions .todo-cap:active {
+  transform: translateY(2px);
+  box-shadow:
+    inset 2px 0 0 var(--cap-skirt),
+    inset -2px 0 0 var(--cap-skirt),
+    inset 0 -2px 0 var(--cap-skirt),
+    inset 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+/* Priority formula: saved formulas, dials, and the math (portaled dialog too). */
+:is(.todo95, .todo95-dialog) .todo-formula-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 6px 0 8px; }
+:is(.todo95, .todo95-dialog) .todo-formula-preset { display: inline-flex; align-items: center; }
+:is(.todo95, .todo95-dialog) .todo-formula-preset-x { border: 0; background: none; cursor: pointer; font-size: 12px; color: #5a5f64; padding: 0 4px; }
+:is(.todo95, .todo95-dialog) .todo-formula-presets .todo-chiclet.is-on { background: #0b120f; color: #7dffc4; text-shadow: 0 0 3px rgba(125,255,196,.6); }
+:is(.todo95, .todo95-dialog) .todo-formula-presets input { min-height: 22px; padding: 1px 6px; font: inherit; font-size: 11px; border: 0; border-radius: var(--r-2, 2px); background: #fff; box-shadow: var(--td-field); width: 10rem; }
+:is(.todo95, .todo95-dialog) .todo-formula-share { float: right; font-variant-numeric: tabular-nums; color: var(--term, #2a2c2e); }
+:is(.todo95, .todo95-dialog) .todo-formula-dial { display: flex; align-items: center; gap: 6px; }
+:is(.todo95, .todo95-dialog) .todo-formula-dial input[type="range"] { flex: 1 1 auto; accent-color: var(--term, #1a6b48); }
+:is(.todo95, .todo95-dialog) .todo-formula-dial input[type="number"] { width: 4.5em; }
+
+:is(.todo95, .todo95-dialog) .todo-math {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-top: 10px;
+  padding: 10px; border-radius: var(--r-3, 3px);
+  /* Graph-paper ground: the quiet rule of a notebook, not a costume. */
+  background:
+    linear-gradient(rgba(47,95,168,.07) 1px, transparent 1px) 0 0 / 12px 12px,
+    linear-gradient(90deg, rgba(47,95,168,.07) 1px, transparent 1px) 0 0 / 12px 12px,
+    #f7f8f6;
+  box-shadow: inset 0 0 0 1px rgba(47,95,168,.18);
+}
+:is(.todo95, .todo95-dialog) .todo-math-card { padding: 8px 10px; border-radius: var(--r-2, 2px); background: rgba(255,255,255,.82); box-shadow: 0 0 0 1px rgba(0,0,0,.08); min-width: 0; }
+:is(.todo95, .todo95-dialog) .todo-math-card.is-wide { grid-column: 1 / -1; }
+:is(.todo95, .todo95-dialog) .todo-math-card h4 { margin: 0 0 6px; font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #2a2c2e; }
+:is(.todo95, .todo95-dialog) .todo-math-eq { margin: 2px 0; font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", Georgia, serif; font-size: 16px; font-style: italic; color: #1c1e20; }
+:is(.todo95, .todo95-dialog) .todo-math-eq.is-live { font-size: 14px; font-style: normal; font-variant-numeric: tabular-nums; }
+:is(.todo95, .todo95-dialog) .todo-math-big { font-size: 1.5em; font-style: normal; vertical-align: -0.12em; }
+:is(.todo95, .todo95-dialog) .todo-math-defs { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 6px 0; padding: 0; list-style: none; font-family: "STIX Two Math", "Cambria Math", Georgia, serif; font-style: italic; font-size: 13px; }
+:is(.todo95, .todo95-dialog) .todo-math-svg { display: block; width: 100%; height: auto; overflow: visible; }
+:is(.todo95, .todo95-dialog) .todo-math-svg-label { font-size: 9px; fill: #fff; font-family: Georgia, serif; font-style: italic; }
+:is(.todo95, .todo95-dialog) .todo-math-svg-name { font-size: 9px; fill: #2a2c2e; }
+:is(.todo95, .todo95-dialog) .todo-math-svg-num { font-size: 8px; fill: #5a6a64; font-variant-numeric: tabular-nums; }
+:is(.todo95, .todo95-dialog) .todo-math-axis { stroke: rgba(28,30,32,.35); stroke-width: 1; }
+:is(.todo95, .todo95-dialog) .todo-math-axis.is-dashed { stroke-dasharray: 3 3; }
+
+:is(.todo95, .todo95-dialog) .todo-formula-presets .todo-chiclet { min-height: 22px; padding: 2px 10px; border: 0; border-radius: 11px; font: inherit; font-size: 10px; font-weight: 700; letter-spacing: .06em; cursor: pointer; background: linear-gradient(180deg, var(--chrome-key-sheen, #f2f3f4), var(--chrome-mill-soft, #d4d7da)); box-shadow: inset 0 1px 0 rgba(255,255,255,.85), 0 0 0 1px var(--chrome-ring-deep, #8a8f94); }
+:is(.todo95, .todo95-dialog) .todo-math-card.is-wide .todo-math-svg { max-width: 640px; }
+.todo95-dialog.todo-settings .todo-math-card.is-wide .todo-math-svg { max-width: none; }
+:is(.todo95, .todo95-dialog) .todo-formula-head-keys { display: flex; flex-wrap: wrap; gap: 6px; flex: none; }
+
+@media (max-width: 900px) {
+  .todo95-dialog.todo-settings {
+    height: min(92vh, 920px);
+  }
+  .todo95-dialog.todo-settings .todo-settings-deck {
+    grid-template-columns: 1fr;
+  }
+  .todo95-dialog.todo-settings .todo-settings-house {
+    max-height: 38vh;
+  }
+  .todo95-dialog.todo-settings .todo-formula-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .todo95-dialog.todo-settings .todo-settings-titles {
+    grid-template-columns: 1fr;
+  }
+  .todo95-dialog.todo-settings .todo-formula-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==== Keycaps (house word key, docs/DESIGN_STYLE.md → Keycaps). Silver is the face.
+   .is-seafoam and .is-cornflower reuse --cap-* and add no tokens. 2026-10-24. ==== */
+
+.todo95 {
+  --todo-cap-top: #f1f3f5;
+  --todo-cap-top2: #dfe2e6;
+  --todo-cap-skirt: #b3b8be;
+  --todo-cap-edge: #6e7378;
+  --todo-cap-leg: #1f2226;
+  --todo-cap-mod-top: #c9ccd0;
+  --todo-cap-mod-top2: #b9bdc1;
+  --todo-cap-mod-skirt: #969a9f;
+  --todo-cap-mod-edge: #55595d;
+  --todo-cap-navy: #22306c;
+}
+
+/* One skin for every word key the redesign touches. The body.win95-app twin beats the global Win95 button skin. */
+.todo95 .todo-cap,
+body.win95-app .todo95 button.todo-cap[type="button"]:not([hidden]),
+.todo95 .todo-lid-actions .todo-verb,
+body.win95-app .todo95 .todo-lid-actions button.todo-verb[type="button"]:not([hidden]),
+.todo95 .todo-row-closed .todo-verb,
+body.win95-app .todo95 .todo-row-closed button.todo-verb[type="button"]:not([hidden]) {
+  --cap-top: var(--todo-cap-top);
+  --cap-top2: var(--todo-cap-top2);
+  --cap-skirt: var(--todo-cap-skirt);
+  --cap-edge: var(--todo-cap-edge);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 3px 10px 6px;
+  font-family: var(--font-pixel, inherit);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+  color: var(--todo-cap-leg);
+  background: linear-gradient(180deg, var(--cap-top), var(--cap-top2)) padding-box;
+  background-image: linear-gradient(180deg, var(--cap-top), var(--cap-top2));
+  border: 1px solid var(--cap-edge);
+  border-radius: 4px;
+  box-shadow:
+    inset 2px 0 0 var(--cap-skirt),
+    inset -2px 0 0 var(--cap-skirt),
+    inset 0 -4px 0 var(--cap-skirt),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 1px 0 rgba(0, 0, 0, 0.35);
+  outline: 0;
+  cursor: pointer;
+  transition: transform 60ms ease, box-shadow 60ms ease;
+}
+
+.todo95 .todo-cap.is-mod,
+.todo95 .todo-cap.is-quiet,
+body.win95-app .todo95 button.todo-cap.is-mod[type="button"]:not([hidden]),
+.todo95 .todo-lid-actions .todo-verb.is-quiet,
+body.win95-app .todo95 .todo-lid-actions button.todo-verb.is-quiet[type="button"]:not([hidden]) {
+  --cap-top: var(--todo-cap-mod-top);
+  --cap-top2: var(--todo-cap-mod-top2);
+  --cap-skirt: var(--todo-cap-mod-skirt);
+  --cap-edge: var(--todo-cap-mod-edge);
+  color: #25282b;
+}
+
+.todo95 .todo-cap.is-primary,
+body.win95-app .todo95 button.todo-cap.is-primary[type="button"]:not([hidden]),
+.todo95 .todo-lid-actions .todo-verb.is-primary,
+body.win95-app .todo95 .todo-lid-actions button.todo-verb.is-primary[type="button"]:not([hidden]) {
+  --cap-edge: #2a3570;
+  color: #1a2556;
+  letter-spacing: 0.02em;
+  outline: 2px solid var(--todo-cap-navy);
+  outline-offset: 1px;
+}
+
+.todo95 .todo-cap.is-primary::before,
+.todo95 .todo-lid-actions .todo-verb.is-primary::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 1px;
+  background: var(--todo-cap-navy);
+  box-shadow: 0 0 0 1px #0f1638, 0 0 4px rgba(154, 215, 255, 0.55);
+}
+
+/* Spare plastics. Same four locals as the silver cap — no extra tokens.
+   Silver stays the face to reach for. Do not stack these on .is-mod or .is-primary. */
+.todo95 .todo-cap.is-seafoam:not(:disabled),
+body.win95-app .todo95 button.todo-cap.is-seafoam[type="button"]:not([hidden]):not(:disabled) {
+  --cap-top: #d4f3e8;
+  --cap-top2: #b7e6d4;
+  --cap-skirt: #7ebfa8;
+  --cap-edge: #3f7564;
+  color: #102820;
+}
+
+.todo95 .todo-cap.is-cornflower:not(:disabled),
+body.win95-app .todo95 button.todo-cap.is-cornflower[type="button"]:not([hidden]):not(:disabled) {
+  --cap-top: #dce6fb;
+  --cap-top2: #c0d0f6;
+  --cap-skirt: #8aa6e0;
+  --cap-edge: #4a6298;
+  color: #17243f;
+}
+
+.todo95 .todo-cap:active:not(:disabled),
+.todo95 .todo-cap[aria-pressed="true"],
+.todo95 .todo-cap.is-on,
+.todo95 .todo-lid-actions .todo-verb:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    inset 2px 0 0 var(--cap-skirt),
+    inset -2px 0 0 var(--cap-skirt),
+    inset 0 -2px 0 var(--cap-skirt),
+    inset 0 2px 3px rgba(0, 0, 0, 0.25);
+}
+
+.todo95 .todo-cap:disabled {
+  color: #7d8185;
+  cursor: default;
+  --cap-top: #c4c8cc;
+  --cap-top2: #b9bdc1;
+}
+
+.todo95 .todo-cap:focus-visible,
+.todo95 .todo-lid-actions .todo-verb:focus-visible {
+  outline: 2px solid #9ad7ff;
+  outline-offset: 1px;
+}
+
+/* ==== Redesign 2026-10-21: rows keep Card and ▶; everything else is in the drawer ==== */
+
+.todo95 .todo-table {
+  --todo-cols: minmax(0, 1fr) 3.6rem auto minmax(9rem, max-content) 3.4rem auto auto 2rem;
+}
+
+/* The glass tube fills the Done track. The old 7rem cap stays off the table. */
+.todo95 .todo-table .todo-cell-done.todo-row-mins {
+  max-width: none;
+  min-width: 0;
+  justify-content: flex-start;
+}
+
+.todo95 .todo-table .todo-row-verbs {
+  margin-left: 0;
+}
+
+.todo95 .todo-table .todo-cell-tier {
+  justify-content: stretch;
+  padding: 0 2px;
+}
+
+.todo95 .todo-table .todo-cell-tier .todo-nixie,
+.todo95 .todo-table .todo-cell-tier select {
+  width: 100%;
+  text-align: center;
+  text-align-last: center;
+}
+
+.todo95 .todo-row-verbs {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.todo95 .todo-card-key,
+body.win95-app .todo95 button.todo-card-key[type="button"] {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 26px;
+  padding: 0 0 3px;
+  color: #25282b;
+  background: linear-gradient(180deg, var(--todo-cap-mod-top), var(--todo-cap-mod-top2));
+  border: 1px solid var(--todo-cap-mod-edge);
+  border-radius: 4px;
+  box-shadow:
+    inset 2px 0 0 var(--todo-cap-mod-skirt),
+    inset -2px 0 0 var(--todo-cap-mod-skirt),
+    inset 0 -3px 0 var(--todo-cap-mod-skirt),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 1px 0 rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+
+.todo95 .todo-card-key:active {
+  transform: translateY(1px);
+}
+
+.todo95 .todo-card-key:focus-visible {
+  outline: 2px solid #9ad7ff;
+  outline-offset: 1px;
+}
+
+/* The drawer's Actions line: one row of keycaps, the quiet ones to the right. */
+.todo95 .todo-lid-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0 4px;
+}
+
+.todo95 .todo-lid-actions-rest {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.todo95 .todo-lid-actions .todo-verb.is-delete .todo-verb-word {
+  display: inline;
+}
+
+/* Flags: willpower gems (public/gems-removebackground/), the same family as Habits. */
+.todo95 .todo-jewel.todo-gem,
+body.win95-app .todo95 button.todo-jewel.todo-gem[type="button"]:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 6px;
+  background: none;
+  background-image: none;
+  border: 0;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.todo95 .todo-gem-stone {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  filter: grayscale(0.85) brightness(0.9) opacity(0.55) drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+  transition: filter 120ms ease;
+}
+
+.todo95 .todo-gem[aria-pressed="true"] .todo-gem-stone {
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45)) drop-shadow(0 0 4px rgba(125, 255, 196, 0.45));
+}
+
+.todo95 .todo-gem.is-prioritized[aria-pressed="true"] .todo-gem-stone {
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45)) drop-shadow(0 0 4px rgba(163, 92, 255, 0.5));
+}
+
+.todo95 .todo-gem:hover .todo-gem-stone {
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45));
+}
+
+/* ==== Redesign 2026-10-21: empty bands are not drawn; Log done also sits on the composer ==== */
+
+.todo95 .todo-composer .todo-log-done,
+body.win95-app .todo95 .todo-composer button.todo-log-done[type="button"]:not([hidden]) {
+  flex-shrink: 0;
+}
+
+/* ==== Redesign 2026-10-21: header as a held machine (screen above, key field below) ==== */
+
+.todo95 .todo-fascia {
+  gap: 7px;
+  padding: 8px;
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.16) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #d4d8dc, #c0c0c0 55%, #b4b8bc);
+  border-radius: 6px;
+}
+
+/* Row 1: the screen. One dark glass with a faint green dot-matrix and a green hairline edge. */
+.todo95 .todo-fascia-row.is-screen {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.todo95 .todo-screen {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 52px;
+  padding: 6px 12px;
+  overflow: hidden;
+  border: 2px solid #1d2022;
+  border-radius: 5px;
+  color: #7dffc4;
+  background:
+    radial-gradient(circle, rgba(125, 255, 196, 0.1) 0 0.9px, transparent 1.3px) 0 0 / 5px 5px,
+    radial-gradient(ellipse at 30% 30%, #0c1a14, #050b09 70%);
+  box-shadow:
+    inset 0 0 0 1px #000,
+    inset 0 2px 10px rgba(0, 0, 0, 0.9),
+    0 0 0 1px rgba(61, 255, 138, 0.55),
+    0 1px 0 2px rgba(255, 255, 255, 0.5);
+}
+
+.todo95 .todo-screen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 0 62%, rgba(255, 255, 255, 0.05) 62% 63%, transparent 63%);
+}
+
+.todo95 .todo-screen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.28) 0 1px, transparent 1px 3px);
+}
+
+.todo95 .todo-screen .todo-mark {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  gap: 10px;
+  background: none;
+  box-shadow: none;
+}
+
+.todo95 .todo-screen .todo-mark h2 {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: clamp(20px, 2.4vw, 28px);
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-shadow: 0 0 3px #7dffc4, 0 0 9px rgba(125, 255, 196, 0.35);
+}
+
+.todo95 .todo-screen .todo-title-orb {
+  width: 26px;
+  height: 26px;
+}
+
+/* The open count as an LED matrix digit. */
+.todo95 .todo-screen .todo-mark-count {
+  position: relative;
+  min-width: 1.4em;
+  padding: 0 5px;
+  font-family: "VT323", var(--font-pixel, monospace);
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1.1;
+  color: #7dffc4;
+  background: none;
+  box-shadow: inset 0 0 0 1px #3f9c74;
+  text-shadow: 0 0 3px #7dffc4;
+}
+
+.todo95 .todo-screen .todo-mark-count::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 2px, rgba(5, 11, 9, 0.6) 2px 3px),
+    repeating-linear-gradient(0deg, transparent 0 2px, rgba(5, 11, 9, 0.6) 2px 3px);
+}
+
+/* The one-line load readout and its ▾, inside the same glass. */
+.todo95 .todo-load-readout {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 2px 4px;
+  border: 0;
+  background: none;
+  color: #7dffc4;
+  font-family: "VT323", var(--font-pixel, monospace);
+  font-size: 17px;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow: 0 0 3px #7dffc4;
+  cursor: pointer;
+}
+
+.todo95 .todo-load-readout:focus-visible {
+  outline: 1px dashed #7dffc4;
+  outline-offset: 2px;
+}
+
+.todo95 .todo-load-readout-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.todo95 .todo-load-needle {
+  flex: none;
+  width: 26px;
+  height: 14px;
+}
+
+/* Over the in-progress cap: a metal-rose lamp on the line (never orange). */
+.todo95 .todo-load-readout-wip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--td-wip-ink);
+  text-shadow: 0 0 4px var(--td-wip-glow);
+}
+
+.todo95 .todo-load-readout-wip::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--td-wip-glow);
+  box-shadow: 0 0 5px var(--td-wip-glow);
+}
+
+.todo95 .todo-load-caret {
+  padding: 0 4px;
+  border: 1px solid #3f9c74;
+  font-size: 14px;
+  line-height: 1.1;
+}
+
+/* Settings: the globe photo itself, large, no key face, outline or bevel. */
+.todo95 .todo-gear,
+body.win95-app .todo95 button.todo-gear[type="button"] {
+  flex: 0 0 auto;
+  width: 76px;
+  min-height: 0;
+  height: 54px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  outline: 0;
+  cursor: pointer;
+  transition: filter 120ms ease;
+}
+
+.todo95 .todo-gear:hover {
+  transform: none;
+}
+
+.todo95 .todo-gear-globe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35));
+}
+
+.todo95 .todo-gear:hover .todo-gear-globe {
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35)) brightness(1.08);
+}
+
+.todo95 .todo-gear:focus-visible {
+  outline: 2px solid #9ad7ff;
+  outline-offset: 2px;
+}
+
+/* Row 2: the key field, one baseline. */
+.todo95 .todo-fascia-row.is-keys {
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.todo95 .todo-keys-grow {
+  flex: 1 1 auto;
+}
+
+/* Nameplate: dark plate with ‹ date › and a sunken Today. */
+.todo95 .todo-fascia-row.is-keys .todo-period,
+.todo95 .todo-fascia-row.is-keys .todo-period-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+}
+
+.todo95 .todo-fascia-row.is-keys .todo-period h3 {
+  min-width: 14ch;
+  margin: 0;
+  padding: 5px 9px;
+  border: 1px solid #4a4e52;
+  border-radius: 4px;
+  color: #e9ecef;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-align: center;
+  background: linear-gradient(180deg, #2b2e31, #1a1c1e);
+  box-shadow: inset 0 1px 0 #4a4e52;
+}
+
+/* Span keys: Tek time-base keys under an engraved SPAN legend. */
+.todo95 .todo-span {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.todo95 .todo-span-legend {
+  padding-left: 4px;
+  color: #55595d;
+  font-size: 8px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+body.win95-app .todo95 .todo-view-keys[role="tablist"] {
+  display: inline-grid;
+  grid-auto-flow: column;
+  gap: 3px;
+  margin: 0;
+  padding: 3px;
+  border-radius: 5px;
+  background: #9da1a5;
+  box-shadow: inset 1px 1px 0 #7d8185, inset -1px -1px 0 #e3e6e9;
+}
+
+body.win95-app .todo95 .todo-view-keys [role="tab"].todo-span-key {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: 34px;
+  padding: 2px 10px 6px 18px;
+  border: 1px solid var(--todo-cap-edge);
+  border-radius: 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.05;
+  text-transform: none;
+  text-shadow: none;
+  color: var(--todo-cap-leg);
+  background: linear-gradient(180deg, var(--todo-cap-top), var(--todo-cap-top2));
+  box-shadow:
+    inset 2px 0 0 var(--todo-cap-skirt),
+    inset -2px 0 0 var(--todo-cap-skirt),
+    inset 0 -4px 0 var(--todo-cap-skirt),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 1px 0 rgba(0, 0, 0, 0.35);
+}
+
+body.win95-app .todo95 .todo-view-keys [role="tab"].todo-span-key[data-state="active"] {
+  color: var(--todo-cap-leg);
+  text-shadow: none;
+  padding-bottom: 3px;
+  background: linear-gradient(180deg, #e0e4e8, #d0d5da);
+  box-shadow:
+    inset 0 2px 3px rgba(0, 0, 0, 0.3),
+    inset 0 -2px 0 var(--todo-cap-skirt);
+  transform: translateY(1px);
+}
+
+.todo95 .todo-span-lamp {
+  position: absolute;
+  left: 6px;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: #7f8589;
+  box-shadow: inset 0 1px 1px #000;
+}
+
+.todo95 [data-state="active"] > .todo-span-lamp {
+  background: #3dff8a;
+  box-shadow: 0 0 5px #3dff8a, 0 0 1px #000;
+}
+
+.todo95 .todo-span-sub {
+  color: #5d6267;
+  font-size: 9px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+/* Actions: + Add task (the one primary key), then Session · Sessions as a quieter pair. */
+.todo95 .todo-fascia-row.is-keys .todo-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 0;
+}
+
+.todo95 .todo-actions-pair {
+  display: inline-flex;
+}
+
+.todo95 .todo-actions-pair .todo-btn,
+body.win95-app .todo95 .todo-actions-pair button.todo-btn[type="button"]:not([hidden]) {
+  --cap-top: var(--todo-cap-mod-top);
+  --cap-top2: var(--todo-cap-mod-top2);
+  --cap-skirt: var(--todo-cap-mod-skirt);
+  --cap-edge: var(--todo-cap-mod-edge);
+  min-height: 28px;
+  margin: 0 0 0 -1px;
+  padding: 3px 10px 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #25282b;
+  background-image: linear-gradient(180deg, var(--cap-top), var(--cap-top2));
+  border: 1px solid var(--cap-edge);
+  border-radius: 0;
+  box-shadow:
+    inset 2px 0 0 var(--cap-skirt),
+    inset -2px 0 0 var(--cap-skirt),
+    inset 0 -4px 0 var(--cap-skirt),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 1px 0 rgba(0, 0, 0, 0.35);
+}
+
+.todo95 .todo-actions-pair .todo-btn:first-child {
+  margin-left: 0;
+  border-radius: 4px 0 0 4px;
+}
+
+.todo95 .todo-actions-pair .todo-btn:last-child {
+  border-radius: 0 4px 4px 0;
+}
+
+/* Show (lamp + count) and the compact sort key. */
+.todo95 .todo-show-keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.todo95 .todo-show-lamp {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.45);
+  background: #8d9195;
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.4);
+}
+
+.todo95 .todo-show-key.is-lit .todo-show-lamp {
+  background: #3dff8a;
+  box-shadow: 0 0 5px #3dff8a;
+}
+
+.todo95 .todo-sort-keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.todo95 .todo-sort-keys .todo-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+:is(.todo95) .todo-sort-keys .todo-inline-field select,
+:is(.todo95) .todo-sort-keys .todo-inline-field .native-select {
+  min-width: 6.5rem;
+  min-height: 28px;
+  font-weight: 700;
+  font-size: 12px;
+  background: linear-gradient(180deg, var(--todo-cap-mod-top), var(--todo-cap-mod-top2));
+  box-shadow:
+    inset 0 -3px 0 var(--todo-cap-mod-skirt),
+    0 0 0 1px var(--todo-cap-mod-edge),
+    0 1px 0 rgba(0, 0, 0, 0.35);
+}
+
+/* The Show tray: slides out under the key field. */
+.todo95 .todo-fascia-tray {
+  margin: -2px 10px 0;
+  padding: 9px 10px 8px;
+  border: 1px solid #5c6064;
+  border-top: 0;
+  border-radius: 0 0 6px 6px;
+  background: linear-gradient(180deg, #b7bbbf, #caced2 14px, #d1d5d9);
+  box-shadow: inset 0 6px 6px -6px rgba(0, 0, 0, 0.5);
+}
+
+.todo95 .todo-fascia-tray[hidden] {
+  display: none;
+}
+
+.todo95 .todo-fascia-tray .todo-open-list {
+  margin-left: auto;
+}
+
+/* Add task → From lists. */
+.todo95-dialog .todo-from-lists {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(0, 0, 0, 0.18);
+}
+
+.todo95-dialog .todo-from-lists-hits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 14rem;
+  overflow: auto;
+}
+
+.todo95-dialog .todo-from-lists-hit {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+}
+
+.todo95-dialog .todo-from-lists-hint {
+  color: #55595d;
+  font-size: 11px;
+}
+
+.todo95-dialog .todo-dialog-aside {
+  margin-right: auto;
+}
+
+/* ==== Redesign 2026-10-21: the ▾ load instrument (three wells) ==== */
+
+.todo95 .todo-load.todo-ldi {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr 1.1fr;
+  gap: 6px;
+  align-items: stretch;
+  margin: 8px 0;
+  padding: 6px;
+  border: 1px solid #4a4e52;
+  border-radius: 6px;
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.16) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #d4d8dc, #c0c0c0 55%, #b4b8bc);
+  box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 #969a9e, 0 2px 0 rgba(0, 0, 0, 0.25);
+}
+
+.todo95 .todo-ldi-well {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
+  min-height: 150px;
+  padding: 5px 7px;
+  border: 1px solid #5c6064;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #a9adb1, #c3c7cb 30%, #cfd3d7);
+  box-shadow: inset 1px 1px 0 #7d8185, inset -1px -1px 0 #e6e9ec, inset 0 2px 6px rgba(0, 0, 0, 0.18);
+}
+
+.todo95 .todo-ldi-lab {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  color: #55595d;
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.todo95 .todo-ldi-scale {
+  display: block;
+  width: 100%;
+  height: 44px;
+  border: 1px solid #8e9296;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #e9ebed, #d6d9dc);
+  box-shadow: inset 0 1px 0 #fff;
+}
+
+.todo95 .todo-ldi-lcd {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px 6px;
+  padding: 4px 6px;
+  border: 2px solid #1d2022;
+  border-radius: 4px;
+  color: #7dffc4;
+  font-family: "VT323", var(--font-pixel, monospace);
+  font-size: 17px;
+  line-height: 0.95;
+  text-shadow: 0 0 3px #7dffc4;
+  background: radial-gradient(ellipse at 30% 30%, #0c1a14, #050b09 70%);
+  box-shadow: inset 0 0 0 1px #000, inset 0 2px 8px rgba(0, 0, 0, 0.9);
+}
+
+.todo95 .todo-ldi-figure small {
+  display: block;
+  color: #3f9c74;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  text-shadow: none;
+}
+
+.todo95 .todo-ldi-ghost {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  padding-top: 2px;
+  border-top: 1px dotted #1f4a38;
+  color: #3f9c74;
+  font-size: 13px;
+  text-shadow: none;
+}
+
+.todo95 .todo-ldi-ghost .todo-load-label,
+.todo95 .todo-ldi-ghost .todo-casio {
+  all: unset;
+  font: inherit;
+  font-synthesis: none;
+  -webkit-text-stroke: 0;
+  color: inherit;
+}
+
+.todo95 .todo-ldi-legend {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #55595d;
+  font-size: 10px;
+}
+
+.todo95 .todo-ldi-grow {
+  flex: 1 1 auto;
+}
+
+.todo95 .todo-ldi-lamp {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.45);
+}
+
+.todo95 .todo-ldi-lamp.is-green { background: #3dff8a; box-shadow: 0 0 5px #3dff8a; }
+.todo95 .todo-ldi-lamp.is-blue { background: #9ad7ff; box-shadow: 0 0 5px #9ad7ff; }
+.todo95 .todo-ldi-lamp.is-violet { background: #a35cff; box-shadow: 0 0 5px #a35cff; }
+
+.todo95 .todo-ldi-legend .todo-unest-link {
+  padding: 1px 7px;
+  border: 1px solid #5c6064;
+  border-radius: 9px;
+  color: #2a2c2e;
+  font-size: 11px;
+  text-decoration: underline;
+  background: #f3f5f6;
+  box-shadow: inset 0 1px 0 #fff, 0 1px 0 rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+}
+
+/* Comfort: black CRT dial in a chrome bezel, with a silver terminal shoulder. */
+.todo95 .todo-ldi-crt {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-height: 0;
+}
+
+.todo95 .todo-ldi-dial {
+  flex: none;
+  width: 100px;
+  height: 100px;
+  overflow: visible;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px #e3e6e9, 0 0 0 5px #8b9095, 0 3px 5px 5px rgba(0, 0, 0, 0.22);
+}
+
+.todo95 .todo-ldi-dial .is-lit {
+  filter: drop-shadow(0 0 1.4px currentColor);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .todo95 .todo-dial-halo { animation: todo-dial-breathe 4.5s ease-in-out infinite; }
+  .todo95 .todo-dial-sweep { transform-box: view-box; transform-origin: 60px 60px; animation: todo-dial-spin 90s linear infinite; }
+}
+
+@keyframes todo-dial-breathe { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+@keyframes todo-dial-spin { to { transform: rotate(360deg); } }
+
+.todo95 .todo-ldi-crt-side {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.todo95 .todo-ldi-crt-lcd {
+  display: block;
+  overflow: hidden;
+  padding: 3px 4px;
+  border: 1px solid #2a2c2e;
+  border-radius: 3px;
+  color: #9dffc2;
+  font-family: "VT323", monospace;
+  font-size: 13px;
+  line-height: 1;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-shadow: 0 0 3px #3dff8a, 0 0 8px rgba(61, 255, 138, 0.35);
+  background: #030806;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.8), 0 1px 0 #e6e9ec;
+}
+
+.todo95 .todo-ldi-crt-legend {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 4px 5px;
+  list-style: none;
+  border: 1px solid #2a2c2e;
+  border-radius: 3px;
+  background: #0b0d0f;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+
+.todo95 .todo-ldi-crt-legend li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #5f666d;
+  font-family: "VT323", monospace;
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.todo95 .todo-ldi-crt-legend i {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  background: var(--c);
+  opacity: 0.3;
+}
+
+.todo95 .todo-ldi-crt-legend li.is-on {
+  color: #d9f2ff;
+  text-shadow: 0 0 4px rgba(154, 215, 255, 0.6);
+}
+
+.todo95 .todo-ldi-crt-legend li.is-on i {
+  opacity: 1;
+  box-shadow: 0 0 4px var(--c), 0 0 9px var(--c);
+}
+
+/* Scope: pearl toggles, pixel pips, two small LCDs. */
+.todo95 .todo-ldi-pearls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+  text-align: center;
+}
+
+.todo95 .todo-ldi-pearl,
+body.win95-app .todo95 button.todo-ldi-pearl[type="button"] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.todo95 .todo-ldi-pearl-bead {
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff 0 16%, #eef0f2 30%, #c6cacf 65%, #8e9296 100%);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35), inset 0 -2px 3px rgba(0, 0, 0, 0.15);
+}
+
+.todo95 .todo-ldi-pearl.is-lit .todo-ldi-pearl-bead {
+  background: radial-gradient(circle at 35% 30%, #fff 0 14%, #d9ffe8 30%, #7cf2ad 65%, #2c9e5a 100%);
+  box-shadow: 0 0 6px rgba(61, 255, 138, 0.75), 0 0 12px rgba(61, 255, 138, 0.35), 0 1px 0 rgba(0, 0, 0, 0.35);
+}
+
+.todo95 .todo-ldi-pearl span {
+  color: #55595d;
+  font-family: "VT323", monospace;
+  font-size: 13px;
+  line-height: 0.9;
+}
+
+.todo95 .todo-ldi-pearl.is-lit span {
+  color: #2a2c2e;
+}
+
+.todo95 .todo-ldi-pearl:focus-visible {
+  outline: 2px solid #9ad7ff;
+  outline-offset: 1px;
+}
+
+.todo95 .todo-ldi-pips {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+}
+
+.todo95 .todo-ldi-pips-lab {
+  margin-right: 2px;
+  color: #55595d;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.todo95 .todo-ldi-pip {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 1px;
+  background: #1a1f1d;
+  box-shadow: inset 0 0 0 1px #000, 0 1px 0 #e6e9ec;
+}
+
+.todo95 .todo-ldi-pip.is-on {
+  background: #3dff8a;
+  box-shadow: 0 0 4px #3dff8a, inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+
+.todo95 .todo-ldi-pip.is-over {
+  background: var(--td-wip-glow);
+  box-shadow: 0 0 4px var(--td-wip-glow), inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+
+.todo95 .todo-ldi-pips-num {
+  margin-left: auto;
+  font-family: "VT323", monospace;
+  font-size: 14px;
+}
+
+.todo95 .todo-ldi-lcds {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  padding-top: 3px;
+  border-top: 1px solid #9fa3a7;
+}
+
+.todo95 .todo-ldi-lcds small {
+  display: block;
+  color: #55595d;
+  font-size: 8px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.todo95 .todo-ldi-mini-lcd {
+  display: block;
+  padding: 1px 5px;
+  border: 1px solid #5c6064;
+  border-radius: 3px;
+  color: #7dffc4;
+  font-family: "VT323", monospace;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1;
+  text-align: right;
+  text-shadow: 0 0 3px #7dffc4;
+  background: #050b09;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+/* Redesign 2026-10-21 fixes: no global tab lamp on span keys; mixed-case legends on caps. */
+body.win95-app .todo95 .todo-view-keys [role="tab"].todo-span-key::before,
+body.win95-app .todo95 .todo-view-keys [role="tab"].todo-span-key::after {
+  content: none;
+  display: none;
+}
+
+.todo95 .todo-cap,
+.todo95 .todo-lid-actions .todo-verb,
+.todo95 .todo-actions-pair .todo-btn,
+body.win95-app .todo95 button.todo-cap[type="button"],
+body.win95-app .todo95 .todo-lid-actions button.todo-verb[type="button"],
+body.win95-app .todo95 .todo-actions-pair button.todo-btn[type="button"] {
+  text-transform: none;
+  letter-spacing: 0.01em;
+}
+
+.todo95 .todo-fascia-row.is-keys .todo-period h3 {
+  color: #e9ecef !important;
+  text-shadow: none;
+}
+
+.todo95 .todo-ldi-figure small {
+  font-size: 10px;
+  line-height: 1.05;
+}
+
+/* ==== Redesign 2026-10-21: phone layout (docs/DESIGN_STYLE.md → Phone layout) ====
+ * Under 720px the tab gets its own layout. Keys are at least 44px tall, peers
+ * share one row and one width, rows take two lines, wells stack, and the Show
+ * tray opens as a bottom sheet. */
+@media (max-width: 720px) {
+  /* Header: screen (title, count, globe), then the load line, nameplate, span keys, actions. */
+  .todo95 .todo-fascia-row.is-screen { align-items: stretch; }
+  .todo95 .todo-screen { flex-wrap: wrap; gap: 4px 10px; padding: 6px 10px; }
+  .todo95 .todo-screen .todo-mark { flex: 1 1 100%; }
+  .todo95 .todo-screen .todo-mark h2 { font-size: 24px; }
+  .todo95 .todo-screen .todo-title-orb { display: none; }
+  .todo95 .todo-load-readout { flex: 1 1 100%; min-height: 32px; padding: 0; font-size: 16px; }
+  .todo95 .todo-gear,
+  body.win95-app .todo95 button.todo-gear[type="button"] { width: 76px; height: 54px; align-self: center; }
+
+  .todo95 .todo-fascia-row.is-keys { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  .todo95 .todo-keys-grow { display: none; }
+
+  .todo95 .todo-fascia-row.is-keys .todo-period,
+  .todo95 .todo-fascia-row.is-keys .todo-period-nav { display: grid; grid-template-columns: 44px 1fr 44px auto; gap: 4px; width: 100%; }
+  .todo95 .todo-fascia-row.is-keys .todo-period .todo-btn,
+  .todo95 .todo-fascia-row.is-keys .todo-period-nav .todo-btn { min-height: 44px; }
+  .todo95 .todo-fascia-row.is-keys .todo-period h3 { display: grid; place-items: center; min-width: 0; min-height: 44px; font-size: 13px; }
+
+  .todo95 .todo-span { width: 100%; }
+  body.win95-app .todo95 .todo-view-keys[role="tablist"] { display: grid; grid-auto-flow: row; grid-template-columns: repeat(5, minmax(0, 1fr)); width: 100%; gap: 4px; }
+  body.win95-app .todo95 .todo-view-keys [role="tab"].todo-span-key { min-height: 44px; padding: 2px 4px 6px 15px; font-size: 12.5px; }
+  .todo95 .todo-span-sub { display: none; }
+
+  .todo95 .todo-fascia-row.is-keys .todo-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 100%; }
+  .todo95 .todo-actions-pair { display: contents; }
+  .todo95 .todo-fascia-row.is-keys .todo-actions .todo-btn,
+  body.win95-app .todo95 .todo-fascia-row.is-keys .todo-actions button.todo-btn[type="button"] { width: 100%; min-height: 44px; margin: 0; border-radius: 4px; justify-content: center; }
+  .todo95 .todo-show-keys { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; width: 100%; }
+  .todo95 .todo-show-keys .todo-cap { min-height: 44px; }
+  .todo95 .todo-sort-keys { display: contents; }
+  .todo95 .todo-sort-keys .todo-inline-field select,
+  .todo95 .todo-sort-keys .todo-inline-field .native-select { width: 100%; min-height: 44px; }
+  .todo95 .todo-sort-keys .todo-btn { min-width: 44px; min-height: 44px; }
+
+  /* Show tray: a bottom sheet. */
+  .todo95 .todo-fascia-tray:not([hidden]) {
+    position: fixed;
+    z-index: 60;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    max-height: 70vh;
+    margin: 0;
+    padding: 14px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+    overflow: auto;
+    border: 1px solid #4a4e52;
+    border-radius: 12px 12px 0 0;
+    box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.35);
+  }
+  .todo95 .todo-fascia-tray .todo-chip { height: 36px; }
+
+  /* Load instrument: wells stack one per row. */
+  .todo95 .todo-load.todo-ldi { grid-template-columns: 1fr; }
+  .todo95 .todo-ldi-well { min-height: 0; }
+  .todo95 .todo-ldi-pearl,
+  body.win95-app .todo95 button.todo-ldi-pearl[type="button"] { min-height: 44px; }
+
+  /* Rows in two lines: name (up to two lines) with Card and ▶ at the right, then a small meta line. */
+  .todo95 .todo-table { display: flex; flex-direction: column; }
+  .todo95 .todo-table > .todo-row { display: block; }
+  .todo95 .todo-table .todo-table-head { display: none; }
+  .todo95 .todo-table .todo-row-closed,
+  .todo95 .todo-row-closed {
+    display: grid;
+    grid-template-columns: auto auto auto auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "name name name name name name keys"
+      "tier state time steps push . keys";
+    align-items: center;
+    gap: 4px 8px;
+    padding: 7px 8px;
+  }
+  .todo95 .todo-row-closed .todo-row-nameplate { grid-area: name; min-width: 0; }
+  .todo95 .todo-row-closed .todo-row-name {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    white-space: normal;
+    line-height: 1.3;
+    text-align: left;
+  }
+  .todo95 .todo-row.is-open .todo-row-closed .todo-row-name { display: block; }
+  .todo95 .todo-row-closed .todo-cell-tier { grid-area: tier; }
+  .todo95 .todo-row-closed .todo-cell-state { grid-area: state; }
+  .todo95 .todo-table .todo-row-closed .todo-cell-time { grid-area: time; display: inline-flex; font-size: 11px; }
+  .todo95 .todo-table .todo-row-closed .todo-cell-steps { grid-area: steps; display: inline-flex; font-size: 11px; }
+  .todo95 .todo-table .todo-row-closed .todo-cell-done { display: none; }
+  .todo95 .todo-row-closed .todo-cell-push { grid-area: push; }
+  .todo95 .todo-row-closed .todo-row-verbs { grid-area: keys; gap: 6px; flex-wrap: nowrap; }
+  .todo95 .todo-table .todo-cell-tier .todo-nixie,
+  .todo95 .todo-table .todo-cell-tier select { width: auto; min-width: 3rem; }
+  .todo95 .todo-card-key,
+  body.win95-app .todo95 button.todo-card-key[type="button"] { width: 44px; height: 44px; }
+  .todo95 .todo-row-verbs .todo-row-clock { flex: 0 0 44px; width: 44px; height: 44px; }
+  .todo95 .todo-row.is-ritual .todo-row-closed { grid-template-areas: "name name name name name name keys"; }
+  .todo95 .todo-row.is-ritual .todo-row-verbs .todo-cap { min-height: 44px; }
+
+  /* Drawer: full width; action keys in an even grid of three. */
+  .todo95 .todo-lid-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .todo95 .todo-lid-actions-rest { display: contents; }
+  .todo95 .todo-lid-actions .todo-verb,
+  body.win95-app .todo95 .todo-lid-actions button.todo-verb[type="button"]:not([hidden]) { width: 100%; min-height: 44px; }
+  .todo95 .todo-gem-stone { width: 26px; height: 26px; }
+  .todo95 .todo-gem,
+  body.win95-app .todo95 button.todo-jewel.todo-gem[type="button"]:not([hidden]) { min-height: 44px; }
+
+  /* Steps wrap instead of squeezing the name to one letter a line. */
+  .todo95 .step-tree-row { flex-wrap: wrap; }
+  .todo95 .step-tree-row .step-tree-name { flex: 1 1 60%; min-width: 9rem; }
+
+  /* Composer: the field takes its own line, keys share the next. */
+  .todo95 .todo-composer { display: grid; grid-template-columns: auto 1fr 1fr; gap: 6px; }
+  .todo95 .todo-composer .todo-composer-name { grid-column: 1 / -1; min-height: 44px; }
+  .todo95 .todo-composer .todo-btn,
+  .todo95 .todo-composer .todo-cap,
+  .todo95 .todo-composer .todo-nixie { min-height: 44px; }
+
+  /* Wells stack one per row (empty ones are not drawn). */
+  .todo95 .todo-aftermath.is-columns { grid-template-columns: 1fr; }
+}
+
+.todo95 .todo-lid-actions .todo-verb-word { text-transform: none; letter-spacing: inherit; }
+.todo95 .todo-gem-stone { flex: none; display: block; max-width: none; }
+
+@media (max-width: 720px) {
+  .todo95 .todo-screen .todo-mark h2 { font-size: 21px; letter-spacing: 0.10em; }
+  .todo95 .todo-load-readout { font-size: 14px; gap: 4px; }
+  .todo95 .todo-load-needle { width: 20px; }
+}
+
+/* Comfort well: the wider pixel face (w95fa) instead of the narrow VT323 (the owner, 2026-10-21). */
+.todo95 .todo-ldi-crt-lcd,
+.todo95 .todo-ldi-crt-legend li {
+  font-family: "w95fa", monospace;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+/* Phone: keep the Done cell (the glass tube) on its own line. */
+@media (max-width: 720px) {
+  .todo95 .todo-table .todo-row-closed,
+  .todo95 .todo-row-closed {
+    grid-template-columns: auto auto auto auto auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "name name name name name name name keys"
+      "tier state time steps push . . keys"
+      "done done done done done done done keys";
+  }
+  .todo95 .todo-row.is-ritual .todo-row-closed { grid-template-areas: "name name name name name name name keys"; }
+  .todo95 .todo-table .todo-row-closed .todo-cell-done { grid-area: done; display: flex; justify-content: flex-start; min-width: 0; }
+  .todo95 .todo-row.is-ritual .todo-row-closed .todo-cell-done { display: none; }
+}
+
+/* B/G/E tier mode (2026-10-22): three tier bands inside Assigned, and the score strip. */
+.todo95 .todo-bge-band { margin-top: 10px; }
+.todo95 .todo-bge-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 4px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--todo-cap-legend, #2b3a55);
+}
+.todo95 .todo-bge-band.is-min .todo-bge-title { border-left: 3px solid #2b3a55; padding-left: 6px; }
+.todo95 .todo-bge-band.is-goal .todo-bge-title { border-left: 3px solid #7d8794; padding-left: 6px; }
+.todo95 .todo-bge-band.is-exceptional .todo-bge-title { border-left: 3px solid #c3c9d1; padding-left: 6px; }
+.todo95 .todo-bge-score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  margin: 0 0 8px;
+  padding: 6px 10px;
+  border: 1px solid #aeb4bc;
+  background: #d5d9de;
+}
+.todo95 .todo-bge-score-num { font: 600 26px/1 ui-monospace, monospace; color: #1f2d44; }
+.todo95 .todo-bge-score-num small { font-size: 13px; margin-left: 1px; }
+.todo95 .todo-bge-score-label { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+.todo95 .todo-bge-score-parts, .todo95 .todo-bge-score-plain { font: 12px ui-monospace, monospace; color: #4a5260; }
+.todo95 .todo-bge-keys { margin-left: 8px; }
+
+/* ==== Polish 2026-10-22: screen type, period row, sort arrow, Show tray, formula bay, Done keys ==== */
+
+/* Screen title, open count, and load readout share Silkscreen (loaded with Home, `lib/fonts/home-pixel-faces.ts`). */
+.todo95 .todo-screen .todo-mark-count,
+.todo95 .todo-load-readout {
+  font-family: var(--font-silkscreen), Silkscreen, monospace;
+  font-weight: 400;
+  letter-spacing: 0.11em;
+}
+
+.todo95 .todo-screen .todo-mark h2 {
+  font-family: var(--font-silkscreen), Silkscreen, monospace;
+  font-weight: 400;
+  letter-spacing: 0.11em;
+  text-shadow: 0 0 2px rgba(125, 255, 196, 0.85), 0 0 8px rgba(125, 255, 196, 0.25);
+}
+
+@media (max-width: 720px) {
+  .todo95 .todo-screen .todo-mark h2,
+  .todo95 .todo-screen .todo-mark-count,
+  .todo95 .todo-load-readout { letter-spacing: 0.10em; }
+}
+
+.todo95 .todo-load-readout {
+  font-size: 16px;
+}
+
+.todo95 .todo-screen .todo-mark-count {
+  font-size: 18px;
+}
+
+/* The dot grid over the count splits Silkscreen's blocks; a lighter grid keeps the digit legible. */
+.todo95 .todo-screen .todo-mark-count::after {
+  opacity: 0.35;
+}
+
+.todo95 .todo-screen {
+  background:
+    radial-gradient(circle, rgba(125, 255, 196, 0.055) 0 0.8px, transparent 1.2px) 0 0 / 4px 4px,
+    linear-gradient(180deg, #0a1511, #07100c);
+}
+
+.todo95 .todo-screen::before {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 45%);
+}
+
+.todo95 .todo-screen::after {
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.12) 0 1px, transparent 1px 3px);
+}
+
+/* Done, Missed, Undone legends: room around the arrow, the words, and the count. */
+.todo95 .todo-section .todo-legend,
+body.win95-app .todo95 .todo-section button.todo-legend[type="button"]:not([hidden]) {
+  gap: 10px;
+  min-height: 30px;
+  padding: 5px 16px 6px 12px;
+}
+
+/* Shared modifier keycap for the period row, the sort arrow, and the tray and formula keys. */
+body.win95-app .todo95 .todo-fascia-row.is-keys .todo-period button.todo-btn[type="button"]:not([hidden]),
+body.win95-app .todo95 .todo-sort-keys button.todo-btn-icon[type="button"]:not([hidden]),
+body.win95-app .todo95 .todo-filters button.todo-btn[type="button"]:not([hidden]),
+body.win95-app .todo95 .todo-formula button.todo-btn[type="button"]:not([hidden]) {
+  --cap-top: var(--todo-cap-mod-top);
+  --cap-top2: var(--todo-cap-mod-top2);
+  --cap-skirt: var(--todo-cap-mod-skirt);
+  --cap-edge: var(--todo-cap-mod-edge);
+  box-sizing: border-box;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: #25282b;
+  text-shadow: none;
+  background-image: linear-gradient(180deg, var(--cap-top), var(--cap-top2));
+  border: 1px solid var(--cap-edge);
+  border-radius: 4px;
+  box-shadow:
+    inset 2px 0 0 var(--cap-skirt),
+    inset -2px 0 0 var(--cap-skirt),
+    inset 0 -4px 0 var(--cap-skirt),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 1px 0 rgba(0, 0, 0, 0.35);
+}
+
+body.win95-app .todo95 .todo-fascia-row.is-keys .todo-period button.todo-btn[type="button"]:not([hidden]):disabled,
+body.win95-app .todo95 .todo-filters button.todo-btn[type="button"]:not([hidden]):disabled,
+body.win95-app .todo95 .todo-formula button.todo-btn[type="button"]:not([hidden]):disabled {
+  color: #6c7176;
+  cursor: default;
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.22),
+    0 0 0 0 transparent;
+}
+
+body.win95-app .todo95 .todo-fascia-row.is-keys .todo-period button.todo-btn[type="button"]:not([hidden]):active:not(:disabled),
+body.win95-app .todo95 .todo-sort-keys button.todo-btn-icon[type="button"]:not([hidden]):active,
+body.win95-app .todo95 .todo-filters button.todo-btn[type="button"]:not([hidden]):active:not(:disabled),
+body.win95-app .todo95 .todo-formula button.todo-btn[type="button"]:not([hidden]):active:not(:disabled),
+body.win95-app .todo95 .todo-formula button.todo-btn[type="button"][aria-pressed="true"] {
+  transform: translateY(2px);
+  box-shadow:
+    inset 2px 0 0 var(--cap-skirt),
+    inset -2px 0 0 var(--cap-skirt),
+    inset 0 -2px 0 var(--cap-skirt),
+    inset 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+.todo95 .todo-sort-arrow {
+  display: block;
+  width: 11px;
+  height: 13px;
+}
+
+/* Show tray: two rows at every width. Row 1 is what shows; row 2 is tier, status, formula, list. */
+.todo95 .todo-fascia-tray .todo-filters {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.todo95 .todo-filters .todo-filters-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+@media (min-width: 721px) {
+  /* Period row: ‹, the plate, ›, Today share one 30px height and one text line. */
+  .todo95 .todo-fascia-row.is-keys .todo-period {
+    align-items: stretch;
+    gap: 4px;
+  }
+
+  body.win95-app .todo95 .todo-fascia-row.is-keys .todo-period button.todo-btn[type="button"]:not([hidden]) {
+    height: 30px;
+    min-height: 30px;
+    padding: 0 12px 3px;
+  }
+
+  body.win95-app .todo95 .todo-fascia-row.is-keys .todo-period button.todo-btn-icon[type="button"]:not([hidden]) {
+    width: 30px;
+    min-width: 30px;
+    padding: 0 0 3px;
+    font-size: 16px;
+  }
+
+  .todo95 .todo-fascia-row.is-keys .todo-period > h3 {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 30px;
+    padding: 0 12px 3px;
+    font-size: 12px;
+    line-height: 1;
+  }
+
+  /* Sort arrow: a small keycap as tall as the sort select. */
+  body.win95-app .todo95 .todo-sort-keys button.todo-btn-icon[type="button"]:not([hidden]) {
+    width: 28px;
+    min-width: 28px;
+    height: 28px;
+    min-height: 28px;
+    padding: 0 0 3px;
+  }
+
+  /* Show tray: every key and chip is 26px with the same type. */
+  .todo95 .todo-filters .todo-filters-row > .todo-label,
+  .todo95 .todo-filters .todo-tier-keys .todo-label,
+  .todo95 .todo-filters .todo-inline-field .todo-label {
+    width: auto;
+    margin: 0 4px 0 0;
+    color: #3a3d40;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    text-shadow: none;
+  }
+
+  .todo95 .todo-filters .todo-filters-row > .todo-label {
+    min-width: 3.4rem;
+  }
+
+  .todo95 .todo-filters .todo-chip {
+    box-sizing: border-box;
+    height: 26px;
+    padding: 0 11px 0 9px;
+    gap: 6px;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    border-radius: 13px;
+  }
+
+  .todo95 .todo-filters .todo-tier-keys {
+    height: 26px;
+    align-items: center;
+    overflow: visible;
+    box-shadow: none;
+  }
+
+  body.win95-app .todo95 .todo-filters .todo-segment button.todo-chiclet[type="button"]:not([hidden]) {
+    box-sizing: border-box;
+    height: 26px;
+    min-height: 26px;
+    min-width: 30px;
+    padding: 0 9px;
+    font-size: 11px;
+    border-radius: 0;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.92),
+      inset -1px 0 0 rgba(55, 58, 62, 0.35),
+      0 0 0 1px var(--chrome-ring-deep);
+  }
+
+  body.win95-app .todo95 .todo-filters .todo-segment button.todo-chiclet[type="button"]:not([hidden]):nth-child(2) {
+    border-radius: 13px 0 0 13px;
+  }
+
+  body.win95-app .todo95 .todo-filters .todo-segment button.todo-chiclet[type="button"]:not([hidden]):last-child {
+    border-radius: 0 13px 13px 0;
+  }
+
+  body.win95-app .todo95 .todo-filters .todo-segment button.todo-chiclet[type="button"][aria-checked="true"]:not([hidden]) {
+    color: #3d3170;
+    background: rgba(125, 107, 184, 0.2);
+    box-shadow:
+      inset 0 1px 2px rgba(40, 48, 60, 0.3),
+      0 0 0 1px var(--chrome-ring-deep);
+  }
+
+  body.win95-app .todo95 .todo-filters .todo-inline-field button.native-select:not([hidden]),
+  .todo95 .todo-filters .todo-inline-field select {
+    box-sizing: border-box;
+    height: 26px;
+    min-height: 26px;
+    min-width: 8.5rem;
+    padding: 0 6px;
+    font-size: 11px;
+    border-radius: 4px;
+  }
+
+  body.win95-app .todo95 .todo-filters button.todo-btn[type="button"]:not([hidden]) {
+    height: 26px;
+    min-height: 26px;
+    padding: 0 12px 3px;
+    font-size: 11px;
+  }
+
+  .todo95 .todo-filters .todo-strip-rule {
+    height: 18px;
+    align-self: center;
+    margin: 0 4px;
+  }
+
+  .todo95 .todo-fascia-tray .todo-filters .todo-open-list {
+    margin-left: auto;
+  }
+}
+
+/* Priority formula: a milled bay under the fascia, each weight in its own well. */
+.todo95 .todo-formula {
+  margin: 6px 10px 4px;
+  padding: 10px 12px 12px;
+  gap: 8px;
+  border: 1px solid #5c6064;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #bfc3c7, #cfd3d7 16px, #d4d8dc);
+  box-shadow:
+    inset 0 6px 6px -6px rgba(0, 0, 0, 0.45),
+    0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.todo95 .todo-formula-head {
+  align-items: center;
+  gap: 6px;
+}
+
+.todo95 .todo-formula-head > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.todo95 .todo-formula h3 {
+  margin: 0 0 3px;
+  color: #1f2d44;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-shadow: none;
+}
+
+.todo95 .todo-formula .todo-hint {
+  max-width: none;
+  font-size: 11px;
+  line-height: 1.35;
+  color: #3a3d40;
+}
+
+body.win95-app .todo95 .todo-formula button.todo-btn[type="button"]:not([hidden]) {
+  flex: none;
+  min-height: 28px;
+  padding: 3px 12px 6px;
+}
+
+.todo95 .todo-formula-presets {
+  margin: 0;
+  padding: 6px 8px;
+  gap: 6px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.32);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.22),
+    0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.todo95 .todo-formula-presets input {
+  box-sizing: border-box;
+  height: 26px;
+  border-radius: 4px;
+}
+
+.todo95 .todo-formula-presets .todo-chiclet,
+body.win95-app .todo95 .todo-formula-presets button.todo-chiclet[type="button"]:not([hidden]) {
+  box-sizing: border-box;
+  height: 26px;
+  min-height: 26px;
+  padding: 0 12px;
+  border-radius: 13px;
+}
+
+.todo95 .todo-formula-grid {
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+}
+
+.todo95 .todo-formula-grid > label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding: 8px 10px 9px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #e9ecef, #d8dce0);
+  box-shadow:
+    inset 0 3px 0 var(--term),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.12),
+    0 0 0 1px #8a8f94,
+    0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.todo95 .todo-formula-grid .todo-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 2px 0 0;
+  color: #1c1e20;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.todo95 .todo-formula-share {
+  float: none;
+  font-size: 12px;
+  letter-spacing: 0;
+}
+
+.todo95 .todo-formula-dial {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 3.6em;
+  gap: 8px;
+}
+
+.todo95 .todo-formula-dial input[type="range"] {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+
+.todo95 .todo-formula-dial input[type="number"] {
+  box-sizing: border-box;
+  width: 100%;
+  height: 22px;
+  text-align: right;
+  border-radius: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+.todo95 .todo-formula-grid .todo-hint {
+  font-size: 10px;
+  color: #4a4e52;
+}
+
+/* ==== Undone well 2026-12-01 ====
+   Desk only: `.todo-ios-wells` keeps its phone skin in todo-mobile.css.
+   Head: engraved title on the plate, not a boxed key.
+   Rows: sunken paper cards. A cornflower lamp, the name, a small "lives on"
+   plate and the push meter. Keys: three equal silver caps, verb over where.
+   Push is the cornflower cap (the well's one accent). Discard is the quiet cap. */
+
+.todo95 .todo-section.is-undone:not(.todo-ios-wells *) .todo-section-head {
+  min-height: 44px;
+  padding: 6px 12px;
+  border-bottom: 1px solid rgba(60, 64, 68, 0.32);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.todo95 .todo-section.is-undone:not(.todo-ios-wells *) .todo-legend,
+body.win95-app .todo95 .todo-section.is-undone:not(.todo-ios-wells *) button.todo-legend[type="button"]:not([hidden]) {
+  gap: 10px;
+  min-height: 30px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  background-image: none;
+  box-shadow: none;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #1f2226;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.todo95 .todo-section.is-undone:not(.todo-ios-wells *) .todo-legend::before {
+  content: none;
+}
+
+.todo95 .todo-section.is-undone:not(.todo-ios-wells *) .todo-legend-caret {
+  width: 10px;
+  font-size: 10px;
+  color: #4a4f55;
+}
+
+.todo95 .todo-section.is-undone:not(.todo-ios-wells *) .todo-count {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  color: #4a5a7e;
+  opacity: 1;
+}
+
+.todo95 .todo-section.is-undone:not(.todo-ios-wells *) > [data-state] {
+  padding: 0 10px 10px;
+}
+
+.todo95 .todo-section.is-undone:not(.todo-ios-wells *) .todo-hint {
+  max-width: none;
+  margin: 8px 2px 6px;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  color: #3f454c;
+}
+
+.todo95 .todo-section.is-undone:not(.todo-ios-wells *) .todo-empty {
+  padding: 10px 4px;
+  font-size: 12px;
+  color: #3f454c;
+}
+
+.todo95 .todo-undone-list:not(.todo-ios-wells *) {
+  display: grid;
+  gap: 6px;
+}
+
+.todo95 .todo-undone-row:not(.todo-ios-wells *) {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 12px;
+  padding: 9px 10px 9px 12px;
+  border-radius: 6px;
+  background: #f7f8f9;
+  box-shadow:
+    inset 0 0 0 1px rgba(60, 64, 68, 0.34),
+    inset 0 2px 3px rgba(0, 0, 0, 0.07),
+    0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.todo95 .todo-undone-row:not(.todo-ios-wells *):hover {
+  background: #eef2fb;
+}
+
+.todo95 .todo-undone-row.is-finished:not(.todo-ios-wells *) {
+  background: #eef0f2;
+}
+
+.todo95 .todo-undone-row.is-finished:not(.todo-ios-wells *) .todo-row-name {
+  color: #5a6067;
+}
+
+.todo95 .todo-undone-row:not(.todo-ios-wells *) .todo-lamp {
+  align-self: start;
+  margin-top: 5px;
+}
+
+.todo95 .todo-undone-row:not(.todo-ios-wells *) .todo-lamp.is-undone {
+  background: radial-gradient(circle at 35% 30%, #dce6fb 0 18%, #7f9be0 45%, #3f5a9a 100%);
+  box-shadow: 0 0 0 1px #2a3a66, 0 0 5px rgba(138, 166, 224, 0.55);
+}
+
+.todo95 .todo-undone-row:not(.todo-ios-wells *) .todo-lamp.is-done {
+  background: radial-gradient(circle at 35% 30%, #d4f3e8 0 18%, #6fc0a2 45%, #2f6e58 100%);
+  box-shadow: 0 0 0 1px #24513f, 0 0 5px rgba(126, 191, 168, 0.55);
+}
+
+.todo95 .todo-undone-row:not(.todo-ios-wells *) .todo-row-name {
+  padding: 0;
+  font-size: 13px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.todo95 .todo-undone-meta:not(.todo-ios-wells *) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 4px;
+}
+
+/* The "lives on" plate: where the task sits now. */
+.todo95 .todo-undone-where {
+  display: inline-flex;
+  align-items: center;
+  min-height: 16px;
+  padding: 0 6px;
+  border-radius: 3px;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: #2c3a5c;
+  background: #e3e9f6;
+  box-shadow: inset 0 0 0 1px rgba(74, 98, 152, 0.35);
+}
+
+.todo95 .todo-undone-where.is-finished {
+  color: #1d4a3a;
+  background: #dcf1e8;
+  box-shadow: inset 0 0 0 1px rgba(63, 117, 100, 0.4);
+}
+
+.todo95 .todo-undone-pushes {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.todo95 .todo-undone-pushes .todo-push-plasma {
+  width: calc(var(--todo-push, 1) * 8px);
+  height: 5px;
+  margin: 0;
+  background: linear-gradient(90deg, #b7e6d4, #8aa6e0);
+  box-shadow: inset 0 0 0 1px rgba(74, 98, 152, 0.45);
+}
+
+.todo95 .todo-undone-push-n {
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: #4a5a7e;
+}
+
+/* Three equal keys in an even grid, verb over destination. */
+.todo95 .todo-undone-actions:not(.todo-ios-wells *) {
+  display: grid;
+  grid-template-columns: repeat(3, 92px);
+  gap: 6px;
+}
+
+.todo95 .todo-undone-key:not(.todo-ios-wells *),
+body.win95-app .todo95 button.todo-undone-key[type="button"]:not([hidden]):not(.todo-ios-wells *) {
+  --cap-top: var(--todo-cap-top);
+  --cap-top2: var(--todo-cap-top2);
+  --cap-skirt: var(--todo-cap-skirt);
+  --cap-edge: var(--todo-cap-edge);
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-width: 0;
+  min-height: 38px;
+  padding: 3px 6px 7px;
+  font-family: var(--font-pixel, inherit);
+  line-height: 1.1;
+  white-space: nowrap;
+  text-transform: none;
+  color: var(--todo-cap-leg);
+  background: linear-gradient(180deg, var(--cap-top), var(--cap-top2));
+  border: 1px solid var(--cap-edge);
+  border-radius: 4px;
+  box-shadow:
+    inset 2px 0 0 var(--cap-skirt),
+    inset -2px 0 0 var(--cap-skirt),
+    inset 0 -4px 0 var(--cap-skirt),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 1px 0 rgba(0, 0, 0, 0.35);
+  outline: 0;
+  cursor: pointer;
+  transition: transform 60ms ease, box-shadow 60ms ease;
+}
+
+.todo95 .todo-undone-key.is-push:not(.todo-ios-wells *),
+body.win95-app .todo95 button.todo-undone-key.is-push[type="button"]:not([hidden]):not(.todo-ios-wells *) {
+  --cap-top: #dce6fb;
+  --cap-top2: #c0d0f6;
+  --cap-skirt: #8aa6e0;
+  --cap-edge: #4a6298;
+  color: #17243f;
+}
+
+.todo95 .todo-undone-key.is-discard:not(.todo-ios-wells *),
+body.win95-app .todo95 button.todo-undone-key.is-discard[type="button"]:not([hidden]):not(.todo-ios-wells *) {
+  --cap-top: var(--todo-cap-mod-top);
+  --cap-top2: var(--todo-cap-mod-top2);
+  --cap-skirt: var(--todo-cap-mod-skirt);
+  --cap-edge: var(--todo-cap-mod-edge);
+  color: #25282b;
+}
+
+.todo95 .todo-undone-key:not(.todo-ios-wells *):active,
+body.win95-app .todo95 button.todo-undone-key[type="button"]:not(.todo-ios-wells *):active {
+  transform: translateY(2px);
+  box-shadow:
+    inset 2px 0 0 var(--cap-skirt),
+    inset -2px 0 0 var(--cap-skirt),
+    inset 0 -2px 0 var(--cap-skirt),
+    inset 0 2px 3px rgba(0, 0, 0, 0.25);
+}
+
+.todo95 .todo-undone-key:not(.todo-ios-wells *):focus-visible {
+  outline: 2px solid #9ad7ff;
+  outline-offset: 1px;
+}
+
+.todo95 .todo-undone-key-verb {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.todo95 .todo-undone-key-where {
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  opacity: 0.72;
+}
+
+/* The phone keeps its one-line keys. */
+.todo-ios-wells .todo-undone-key-where {
+  display: none;
+}
+
+/* Narrow desk panes: keys drop under the name, still an even three. */
+@media (max-width: 760px) {
+  .todo95 .todo-undone-row:not(.todo-ios-wells *) {
+    grid-template-columns: 10px minmax(0, 1fr);
+  }
+  .todo95 .todo-undone-actions:not(.todo-ios-wells *) {
+    grid-column: 2 / -1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 8px;
+  }
+}

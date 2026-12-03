@@ -1,0 +1,63 @@
+import { act, fireEvent, render, screen } from "@testing-library/react"
+import { describe, expect, it, vi } from "vitest"
+import type { List, Task } from "@/lib/types"
+import { ListContentDefault } from "./ListContentDefault"
+import { DefaultWithFeatures } from "./ViewFeatureBars"
+
+vi.mock("@/lib/item-type-store", () => ({
+  useItemTypeStore: (sel: (s: { types: unknown[] }) => unknown) => sel({ types: [] }),
+}))
+// The model is off here, so ranking falls back to words.
+vi.mock("@/lib/bim-flow/ollama", () => ({ embedScores: async () => null }))
+
+const own: List = {
+  id: "own",
+  name: "Books I Own",
+  color: "#111",
+  createdAt: new Date("2026-01-01"),
+  itemAttributes: [
+    { id: "subj", name: "Dewey subjects", type: "multistring" },
+    { id: "author", name: "Author", type: "string" },
+  ],
+  defaultView: { features: [{ id: "semantic-subject-search", kind: "semantic-search", label: "Semantic Subject Search", attributeId: "subj" }] },
+}
+
+const book = (id: string, subj: string[] = []): Task =>
+  ({ id, description: id, title: id, lists: ["own"], stage: "list", completed: false, createdAt: new Date("2026-01-01"), attributes: { subj, author: "Someone" } }) as Task
+
+function show(tasks: Task[]) {
+  return render(
+    <DefaultWithFeatures
+      openCategory={own}
+      tasks={tasks}
+      render={(shown, lead) => (
+        <ListContentDefault tasks={shown} lead={lead} openCategory={own} categories={[own]} onTaskSelect={vi.fn()} onCompleteTask={vi.fn()} onTaskDragStart={vi.fn()} onDragEnd={vi.fn()} />
+      )}
+    />,
+  )
+}
+
+describe("view feature bars on Default", () => {
+  it("draws the labelled bar; typing ranks rows, leads with the attribute, and lights each hit", async () => {
+    vi.useFakeTimers()
+    const { container } = show([book("Cookbook", ["Cooking"]), book("Apology", ["Mathematics"]), book("Tables", ["Mathematics", "Math tables"])])
+    expect(screen.getByText("Semantic Subject Search")).toBeTruthy()
+    expect(container.querySelector(".fm-read-lead")).toBeNull()
+    fireEvent.change(screen.getByLabelText("Semantic Subject Search"), { target: { value: "math" } })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(400)
+    })
+    vi.useRealTimers()
+    const names = [...container.querySelectorAll(".fm-read-name")].map((n) => n.textContent)
+    expect(names).toEqual(["Tables", "Apology", "Cookbook"])
+    const first = container.querySelector(".fm-read-row")!
+    // The lead sits right after the name.
+    expect(first.querySelector(".fm-read-name + .fm-read-lead")).toBeTruthy()
+    expect(first.querySelectorAll(".fm-lead-term.hit")).toHaveLength(2)
+    expect(container.querySelectorAll(".fm-read-row.no-hit")).toHaveLength(1)
+    expect(screen.getByText("by words")).toBeTruthy()
+    // Clearing the bar puts the rows back.
+    fireEvent.change(screen.getByLabelText("Semantic Subject Search"), { target: { value: "" } })
+    expect([...container.querySelectorAll(".fm-read-name")].map((n) => n.textContent)).toEqual(["Cookbook", "Apology", "Tables"])
+  })
+})

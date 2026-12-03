@@ -1,0 +1,1265 @@
+/**
+ * components/Scheduler/scheduler-chrome.css — milled fascia for Scheduler
+ *
+ * Title, Funnel/Gantt/Dependencies keys, Address nameplate, and toolbar
+ * metal keys share the house milled fascia
+ * (docs/DESIGN_STYLE.md#milled-fascia). Always→Day period keys are latching
+ * keycaps (`.b2-keycap-tab`). Period legends use the same face as the toolbar keys.
+ * Toolbar, card, and title keys are the silver keycap, with no white
+ * text halo. _Last mapped: 2026-10-27._ Kin: Plan `plan-chrome.css`.
+ * Funnel buckets, Gantt/graph documents, and meaning colors stay untouched.
+ * Scoped under `.sch95`.
+ */
+
+.sch95 {
+  --s-surface: var(--chrome-face, #c0c0c0);
+  --s-face: var(--chrome-mid, #dfdfdf);
+  --s-highlight: var(--chrome-hi, #ffffff);
+  --s-shadow: var(--chrome-lo, #808080);
+  --s-frame: var(--chrome-frame, #0a0a0a);
+  --s-blue: #000080;
+  --s-blue-light: #1084d0;
+  --s-ink: #111111;
+  --s-nameplate: #2a2c2e;
+  --s-crt: var(--hab-crt-green, #7dffc4);
+  --s-crt-glow: var(--hab-crt-glow, 0 0 3px #7dffc4);
+  --s-raised: inset -1px -1px var(--s-frame), inset 1px 1px var(--s-highlight),
+    inset -2px -2px var(--s-shadow), inset 2px 2px var(--s-face);
+  --s-sunken: inset -1px -1px var(--s-highlight), inset 1px 1px var(--s-frame),
+    inset -2px -2px var(--s-face), inset 2px 2px var(--s-shadow);
+  --s-field: inset -1px -1px var(--s-highlight), inset 1px 1px var(--s-shadow),
+    inset -2px -2px var(--s-face), inset 2px 2px var(--s-frame);
+
+  font-family: var(--w95-font, Tahoma, "MS Sans Serif", Geneva, sans-serif);
+  font-size: 12px;
+  color: var(--s-ink);
+  -webkit-font-smoothing: none;
+  height: min(78vh, 820px);
+  min-height: 520px;
+  accent-color: var(--s-blue);
+}
+
+.sch95 .sch-window {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 3px;
+  gap: 6px;
+  background: var(--s-surface);
+  box-shadow: var(--s-raised);
+}
+
+/* ===== Title bay + CRT caption ===== */
+.sch95 .sch-title-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 6px 8px;
+  border-radius: var(--r-3, 3px);
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0 1px, transparent 1px 2px),
+    linear-gradient(165deg, var(--chrome-sheen) 0%, var(--s-surface) 48%, var(--chrome-shade) 100%);
+  box-shadow:
+    0 0 0 1px var(--chrome-ring),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    inset 0 -1px 0 rgba(40, 42, 46, 0.4),
+    inset 0 0 0 2px var(--chrome-inset);
+  user-select: none;
+}
+
+.sch95 .sch-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
+  padding: 4px 12px 4px 8px;
+  border-radius: var(--r-2, 2px);
+  background:
+    radial-gradient(ellipse at 18% 0%, rgba(125, 255, 196, 0.14), transparent 46%),
+    #070c0a;
+  box-shadow:
+    0 0 0 1px var(--chrome-pressed),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 10px 14px rgba(0, 0, 0, 0.4);
+}
+
+.sch95 .sch-mark h2 {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--s-crt) !important;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-shadow: var(--s-crt-glow);
+}
+
+.sch95 .sch-title-orb {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  object-fit: contain;
+  filter: drop-shadow(0 0 2px var(--s-crt));
+}
+
+.sch95 .sch-title-bar-controls {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.sch95 .sch-title-btn {
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  padding: 0 0 3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  border: 1px solid var(--cap-edge, #6e7378);
+  border-radius: 4px;
+  color: #1f2226;
+  text-shadow: none;
+  background-color: var(--cap-top2, #dfe2e6);
+  background-image: linear-gradient(180deg, var(--cap-top, #f1f3f5), var(--cap-top2, #dfe2e6));
+  box-shadow:
+    inset 2px 0 0 var(--cap-skirt, #b3b8be),
+    inset -2px 0 0 var(--cap-skirt, #b3b8be),
+    inset 0 -3px 0 var(--cap-skirt, #b3b8be),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 1px 0 rgba(0, 0, 0, 0.35);
+  cursor: default;
+}
+
+/* ===== Toolbar bay + raised metal keys ===== */
+.sch95 .sch-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 8px 10px;
+  border-radius: var(--r-3, 3px);
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.06), transparent 28%),
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0 1px, transparent 1px 2px),
+    var(--chrome-grade-sheen);
+  box-shadow:
+    0 0 0 1px var(--chrome-lip),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    inset 0 2px 3px rgba(0, 0, 0, 0.12);
+}
+
+.sch95 .sch-toolbar-split {
+  width: 2px;
+  align-self: stretch;
+  min-height: 20px;
+  margin: 2px 4px;
+  border-left: 1px solid rgba(60, 64, 68, 0.45);
+  border-right: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow: none;
+  flex-shrink: 0;
+}
+
+.sch95 .sch-label {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  padding: 4px 9px;
+  border-radius: var(--r-2, 2px);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--s-nameplate);
+  text-shadow: none;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0, transparent 40%),
+    var(--chrome-pewter);
+  box-shadow:
+    0 0 0 1px var(--chrome-ring),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    inset 0 -1px 0 rgba(40, 42, 46, 0.28);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.sch95 .sch-period-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.sch95 .sch-period-nav-label {
+  min-width: 7.5rem;
+  min-height: 28px;
+  padding: 5px 12px 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border-radius: var(--r-2, 2px);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--s-nameplate);
+  text-shadow: none;
+  background-image:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0 1px, transparent 1px 2px),
+    linear-gradient(180deg, var(--chrome-mist) 0%, var(--s-surface) 48%, var(--chrome-foot) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 0 0 1px var(--chrome-lip);
+}
+
+/* Word keys are the silver keycap. No white text-shadow — that halo sat on the letters. */
+.sch95 .sch-btn,
+body.win95-app .sch95 button.sch-btn[type="button"]:not([hidden]):not([role="tab"]):not([role="switch"]):not([data-no95]) {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 3px 10px 7px;
+  border: 1px solid var(--cap-edge, #6e7378);
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.1;
+  text-transform: uppercase;
+  color: #1f2226;
+  text-shadow: none;
+  background-color: var(--cap-top2, #dfe2e6);
+  background-image: linear-gradient(180deg, var(--cap-top, #f1f3f5), var(--cap-top2, #dfe2e6));
+  box-shadow:
+    inset 2px 0 0 var(--cap-skirt, #b3b8be),
+    inset -2px 0 0 var(--cap-skirt, #b3b8be),
+    inset 0 -4px 0 var(--cap-skirt, #b3b8be),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 1px 0 rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  white-space: nowrap;
+  filter: none;
+}
+
+.sch95 .sch-btn:hover:not(:disabled),
+body.win95-app .sch95 button.sch-btn[type="button"]:not([hidden]):not([role="tab"]):hover:not(:disabled) {
+  filter: none;
+}
+
+.sch95 .sch-btn:not(:disabled):active,
+body.win95-app .sch95 button.sch-btn[type="button"]:not([hidden]):not([role="tab"]):not(:disabled):active {
+  transform: translateY(1px);
+  box-shadow:
+    inset 2px 0 0 var(--cap-skirt, #b3b8be),
+    inset -2px 0 0 var(--cap-skirt, #b3b8be),
+    inset 0 -2px 0 var(--cap-skirt, #b3b8be),
+    inset 0 2px 3px rgba(0, 0, 0, 0.25);
+  filter: none;
+}
+
+.sch95 .sch-btn:disabled {
+  color: #7d8185;
+  text-shadow: none;
+  cursor: default;
+  filter: none;
+}
+
+/* Quiet destructive — distinct from Remove, not a scream. */
+.sch95 .sch-btn-delete {
+  color: #5a3030;
+}
+
+.sch95 .sch-btn-delete:hover:not(:disabled) {
+  color: #7a2020;
+}
+
+.sch95 .sch-btn-icon,
+body.win95-app .sch95 button.sch-btn.sch-btn-icon[type="button"]:not([hidden]):not([role="tab"]):not([role="switch"]) {
+  width: 28px;
+  min-width: 28px;
+  padding: 0 0 4px;
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 12px;
+  line-height: 1;
+}
+
+/* Sibling view keys share one bay; active = CRT + round power lamp */
+.sch95 .sch-view-keys {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 4px;
+  flex: 1 1 12rem;
+  min-width: 12rem;
+  max-width: 26rem;
+  padding: 4px;
+  border-radius: var(--r-3, 3px);
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0 1px, transparent 1px 2px),
+    var(--chrome-nickel);
+  box-shadow:
+    0 0 0 1px var(--chrome-ring),
+    inset 0 2px 3px rgba(0, 0, 0, 0.18);
+}
+
+.sch95 .sch-view-keys .sch-btn,
+body.win95-app .sch95 .sch-view-keys button.sch-btn[type="button"]:not([hidden]):not([role="tab"]):not([role="switch"]) {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 28px;
+  padding: 3px 8px 7px;
+  gap: 6px;
+  letter-spacing: 0.04em;
+}
+
+body.win95-app .sch95 .sch-view-keys button.sch-btn[type="button"][aria-pressed="true"]:not([hidden]):not([role="tab"]),
+.sch95 .sch-view-keys .sch-btn[aria-pressed="true"] {
+  color: var(--s-crt);
+  text-shadow: var(--s-crt-glow);
+  border-color: #141816;
+  background-color: #070c0a;
+  background-image:
+    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.2), transparent 55%),
+    linear-gradient(#070c0a, #070c0a);
+  box-shadow:
+    0 0 0 1px var(--chrome-pressed),
+    inset 0 8px 10px rgba(0, 0, 0, 0.4);
+  filter: none;
+  transform: none;
+}
+
+.sch95 .sch-view-keys .sch-btn[aria-pressed="true"]::before {
+  content: "";
+  display: block;
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f4fff8 0 16%, #7dffc4 42%, #0b4a32 100%);
+  box-shadow:
+    0 0 0 1px #141816,
+    0 0 0 2px #9aa09c,
+    inset 0 1px 1px rgba(255, 255, 255, 0.55),
+    0 0 4px #7dffc4;
+}
+
+.sch95 .sch-address {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 6px 10px;
+  border-radius: var(--r-3, 3px);
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0 1px, transparent 1px 2px),
+    linear-gradient(180deg, var(--chrome-mill-hi), var(--s-surface) 48%, var(--chrome-inset));
+  box-shadow:
+    0 0 0 1px var(--chrome-lip),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    inset 0 2px 3px rgba(0, 0, 0, 0.08);
+}
+
+.sch95 .sch-address-field {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 10px;
+  border-radius: var(--r-2, 2px);
+  background: #fff;
+  box-shadow: var(--s-field);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #111;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Period keys: latching keycaps. Face is `.b2-keycap-tab`. Active = CRT + lamp. */
+body.win95-app .sch95 .sch-period-tabs[role="tablist"],
+.sch95 .sch-period-tabs {
+  display: flex !important;
+  align-items: stretch;
+  justify-content: stretch;
+  gap: 4px;
+  width: 100%;
+  height: auto;
+  flex-shrink: 0;
+  margin: 0;
+  padding: 4px;
+  border-radius: var(--r-3, 3px);
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0 1px, transparent 1px 2px),
+    var(--chrome-nickel);
+  box-shadow:
+    0 0 0 1px var(--chrome-ring),
+    inset 0 2px 3px rgba(0, 0, 0, 0.18) !important;
+}
+
+body.win95-app .sch95 .sch-period-tabs [role="tab"],
+.sch95 .sch-period-tabs [role="tab"] {
+  position: relative;
+  top: 0;
+  display: inline-flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 34px;
+  margin: 0;
+  padding: 4px 8px 8px;
+  font-family: var(--w95-font, Tahoma, "MS Sans Serif", Geneva, sans-serif);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+  text-transform: uppercase;
+  text-shadow: none;
+  z-index: auto;
+}
+
+body.win95-app .sch95 .sch-period-tabs [role="tab"][data-state="active"],
+.sch95 .sch-period-tabs [role="tab"][data-state="active"] {
+  top: 0;
+  padding-bottom: 6px;
+  color: var(--s-crt);
+  font-weight: 700;
+  text-shadow: var(--s-crt-glow);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.2), transparent 55%),
+    #070c0a;
+  box-shadow:
+    0 0 0 1px var(--chrome-pressed),
+    inset 0 8px 10px rgba(0, 0, 0, 0.4);
+  z-index: 1;
+}
+
+body.win95-app .sch95 .sch-period-tabs [role="tab"][data-state="active"]::before,
+.sch95 .sch-period-tabs [role="tab"][data-state="active"]::before {
+  content: "";
+  display: block;
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f4fff8 0 16%, #7dffc4 42%, #0b4a32 100%);
+  box-shadow:
+    0 0 0 1px #141816,
+    0 0 0 2px #9aa09c,
+    inset 0 1px 1px rgba(255, 255, 255, 0.55),
+    0 0 4px #7dffc4;
+}
+
+body.win95-app .sch95 .sch-period-tabs [role="tab"]:active,
+.sch95 .sch-period-tabs [role="tab"]:active {
+  top: 0;
+  transform: translateY(1px);
+  box-shadow: var(--fascia-key-pressed);
+}
+
+.sch95 .sch-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  overflow: hidden;
+  border-radius: var(--r-2, 2px);
+  background: var(--s-face);
+  box-shadow: var(--s-sunken);
+}
+
+.sch95 .sch-window > .sch-funnel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sch95 .sch-body > [role="tabpanel"] {
+  display: none;
+  margin: 0 !important;
+}
+
+.sch95 .sch-body > [role="tabpanel"][data-state="active"] {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.sch95 .sch-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
+  min-height: 24px;
+  padding: 4px 10px;
+  border-radius: var(--r-2, 2px);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--s-nameplate);
+  text-shadow: none;
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0 1px, transparent 1px 2px),
+    var(--s-surface);
+  box-shadow: var(--s-sunken);
+}
+
+.sch95 .sch-split {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  display: grid;
+  grid-template-columns: 15.5rem minmax(0, 1fr);
+  gap: 6px;
+}
+
+.sch95 .sch-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--s-surface);
+  box-shadow: var(--s-raised);
+}
+
+.sch95 .sch-pane-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 3px 6px;
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 0.3px;
+  color: #fff;
+  background: linear-gradient(90deg, var(--s-blue), var(--s-blue-light));
+}
+
+.sch95 .sch-pane-head span {
+  font-weight: normal;
+  letter-spacing: 0;
+}
+
+.sch95 .sch-pane-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  background: var(--s-face);
+  box-shadow: inset 0 -1px var(--s-shadow);
+}
+
+.sch95 .sch-selection-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sch95 .sch-pane-body {
+  flex: 1;
+  min-height: 10rem;
+  overflow: auto;
+  padding: 4px;
+  background: #fff;
+  box-shadow: var(--s-field);
+}
+
+.sch95 .sch-hint {
+  margin: 0 0 4px;
+  padding: 2px 4px;
+  font-size: 10px;
+  color: var(--chrome-ink-soft);
+}
+
+.sch95 .sch-bucket-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  overflow: auto;
+}
+
+.sch95 .sch-bucket-grid {
+  display: grid;
+  gap: 2px;
+  min-height: 0;
+  overflow: auto;
+  align-content: start;
+}
+
+.sch95 .sch-bucket-grid.cols-2 {
+  grid-template-columns: 1fr 1fr;
+}
+
+.sch95 .sch-always-board {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 2px 2px 6px;
+}
+
+.sch95 .sch-always-cards {
+  gap: 8px;
+  overflow: visible;
+  align-content: start;
+}
+
+.sch95 .sch-bucket-grid.cols-3 {
+  grid-template-columns: 1fr 1fr 1fr;
+}
+
+.sch95 .sch-bucket {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--s-surface);
+  box-shadow: var(--s-sunken);
+  cursor: pointer;
+}
+
+.sch95 .sch-bucket.is-current .sch-bucket-line {
+  font-weight: bold;
+}
+
+.sch95 .sch-bucket.is-past {
+  color: #6a6a6a;
+  background: #d8d8d8;
+}
+
+.sch95 .sch-bucket.is-past .sch-bucket-sub,
+.sch95 .sch-bucket.is-past .sch-bucket-count,
+.sch95 .sch-bucket.is-past .sch-hint {
+  color: #5a5a5a;
+}
+
+.sch95 .sch-bucket.is-past .sch-bucket-body {
+  background: #cecece;
+  color: #555;
+}
+
+.sch95 .sch-bucket.is-past .sch-task {
+  color: #555;
+}
+
+.sch95 .sch-bucket-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 20px;
+  padding: 2px 6px;
+  font-size: 11px;
+}
+
+.sch95 .sch-bucket-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sch95 .sch-bucket-card {
+  min-height: 6.75rem;
+  background: #fff;
+  box-shadow: var(--s-raised);
+}
+
+.sch95 .sch-bucket-card .sch-bucket-line {
+  align-items: flex-start;
+  min-height: 36px;
+  padding: 8px 8px 2px;
+}
+
+.sch95 .sch-bucket-card .sch-bucket-title {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  white-space: normal;
+  font-size: 12px;
+}
+
+.sch95 .sch-bucket-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sch95 button.sch-bucket-name,
+body.win95-app .sch95 button.sch-bucket-name[type="button"] {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  background-image: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  font-weight: inherit;
+  text-align: left;
+  text-shadow: none;
+  cursor: pointer;
+}
+
+.sch95 button.sch-bucket-name:hover,
+.sch95 button.sch-bucket-name:focus,
+.sch95 button.sch-bucket-name:focus-visible {
+  text-decoration: underline;
+  outline: none;
+  box-shadow: none;
+}
+
+.sch95 .sch-card-detail {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--s-face);
+  box-shadow: var(--s-raised);
+}
+
+.sch95 .sch-card-detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  background: var(--s-surface);
+  box-shadow: inset 0 -1px var(--s-shadow);
+}
+
+.sch95 .sch-card-detail-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.sch95 .sch-card-detail-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.sch95 .sch-card-detail-body {
+  overflow: auto;
+  padding: 6px 8px 10px;
+}
+
+.sch95 .sch-card-section {
+  margin-top: 8px;
+}
+
+.sch95 .sch-card-section-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  font-size: 12px;
+}
+
+.sch95 .sch-card-section-title span {
+  font-weight: normal;
+  color: var(--chrome-ink-soft);
+}
+
+.sch95 .sch-card-detail-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sch95 .sch-card-detail-row .sch-task {
+  flex: 1;
+  min-width: 0;
+}
+
+.sch95 .sch-est {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--chrome-ink-soft);
+}
+
+.sch95 .sch-est input {
+  width: 3.25rem;
+  height: 22px;
+  margin: 0;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 0;
+  background: #fff;
+  box-shadow: var(--s-field);
+  font: inherit;
+  font-size: 11px;
+  text-align: right;
+  color: #111;
+}
+
+.sch95 .sch-undone-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 4px 0 8px;
+}
+
+.sch95 .sch-undone-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--chrome-ink-soft);
+}
+
+.sch95 .sch-undone-tag {
+  flex-shrink: 0;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--chrome-ink-soft);
+}
+
+.sch95 .sch-card-actions {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  max-width: 16rem;
+}
+
+.sch95 .sch-bucket-sub {
+  font-size: 10px;
+  font-weight: normal;
+  color: var(--chrome-ink-soft);
+}
+
+.sch95 .sch-bucket-card .sch-bucket-count {
+  min-width: 1.25rem;
+  border-radius: 999px;
+  text-align: center;
+}
+
+.sch95 .sch-bucket-empty {
+  margin: 0;
+  padding: 2px 10px 8px;
+  font-size: 12px;
+  font-style: italic;
+  color: #666;
+}
+
+.sch95 .sch-bucket-count,
+.sch95 .sch-bucket-badge {
+  flex-shrink: 0;
+  padding: 0 5px;
+  background: var(--s-face);
+  box-shadow: var(--s-raised);
+  font-size: 10px;
+}
+
+.sch95 .sch-bucket-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px 4px 4px;
+  background: #efefef;
+  box-shadow: inset 0 1px var(--s-shadow);
+}
+
+.sch95 .sch-task {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 3px 6px 3px 4px;
+  background: var(--s-surface);
+  box-shadow: var(--s-raised);
+  cursor: grab;
+}
+
+/* Unschedule × stays in the row, and shows only while the pointer or keyboard is on that task. */
+.sch95 .sch-task > .sch-task-x {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sch95 .sch-task:hover > .sch-task-x,
+.sch95 .sch-task:focus-within > .sch-task-x {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.sch95 .sch-task.is-selected {
+  outline: 1px dotted #000;
+  outline-offset: -3px;
+  background: var(--s-face);
+}
+
+.sch95 .sch-task-orb {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
+.sch95 .sch-task-main {
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.sch95 .sch-task-title {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+}
+
+.sch95 .sch-task-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 10px;
+  color: var(--chrome-ink-soft);
+}
+
+/* Task and card × — small keycap. The path is centered; hover is the brick close. */
+.sch95 button.sch-task-x {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  max-width: 22px;
+  min-height: 22px;
+  max-height: 22px;
+  margin: 0;
+  padding: 0 0 3px;
+  border: 1px solid #55595d;
+  border-radius: 4px;
+  background-color: #b9bdc1;
+  background-image: linear-gradient(180deg, #c9ccd0, #b9bdc1);
+  box-shadow:
+    inset 2px 0 0 #969a9f,
+    inset -2px 0 0 #969a9f,
+    inset 0 -3px 0 #969a9f,
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 1px 0 rgba(0, 0, 0, 0.35);
+  color: #25282b;
+  line-height: 0;
+  cursor: pointer;
+  appearance: none;
+}
+
+.sch95 button.sch-task-x svg {
+  display: block;
+}
+
+.sch95 button.sch-task-x path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: butt;
+}
+
+.sch95 button.sch-task-x:hover,
+.sch95 button.sch-task-x:focus-visible {
+  background-color: #78292e;
+  background-image: linear-gradient(180deg, #7a3c31, #78292e);
+  border-color: #351316;
+  color: #f6ebe4;
+  box-shadow:
+    inset 2px 0 0 #4e1a1e,
+    inset -2px 0 0 #4e1a1e,
+    inset 0 -3px 0 #4e1a1e,
+    inset 0 1px 0 rgba(255, 214, 200, 0.55),
+    0 1px 0 rgba(0, 0, 0, 0.35);
+  filter: none;
+}
+
+.sch95 button.sch-task-x:focus-visible {
+  outline: 1px dotted #1c1e20;
+  outline-offset: 2px;
+}
+
+.sch95 button.sch-task-x:active {
+  transform: translateY(1px);
+}
+
+/* Selection box: white face, ink border. No navy ring. */
+.sch95 button.sch-task-check {
+  width: 16px;
+  height: 16px;
+  background-color: #fff !important;
+  background-image: none !important;
+  border: 1px solid #1a1a1a !important;
+  border-radius: 2px;
+  box-shadow: inset 1px 1px #808080 !important;
+  outline: none !important;
+  color: #111 !important;
+  --tw-ring-shadow: 0 0 #0000 !important;
+  --tw-ring-offset-shadow: 0 0 #0000 !important;
+}
+
+.sch95 button.sch-task-check:focus,
+.sch95 button.sch-task-check:focus-visible {
+  outline: none !important;
+  box-shadow: inset 1px 1px #808080 !important;
+}
+
+.sch95 button.sch-task-check[data-state="checked"] {
+  background-color: #fff !important;
+  color: #111 !important;
+}
+
+.sch95 .sch-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sch95 .sch-filters-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px;
+  background: var(--s-face);
+  box-shadow: var(--s-sunken);
+}
+
+.sch95 .sch-check-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+}
+
+.sch95 .sch-swatch {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  box-shadow: inset 1px 1px #fff, inset -1px -1px var(--chrome-ink-soft);
+}
+
+.sch95 .sch-doc {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  background: #fff;
+  box-shadow: var(--s-field);
+}
+
+.sch95 .sch-doc-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px;
+  font-size: 11px;
+  color: var(--chrome-ink-soft);
+  background: var(--s-face);
+  box-shadow: inset 0 -1px var(--s-shadow);
+}
+
+.sch95 .sch-swatch-crit {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  background: linear-gradient(180deg, #ff6a6a 0%, #b00000 55%, #5a0000 100%);
+  box-shadow: inset 1px 1px #fff, inset -1px -1px #000, 0 0 0 1px #3a0000;
+}
+
+.sch95 .sch-swatch-slack {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  background: #000080;
+  box-shadow: inset 1px 1px #fff, inset -1px -1px #000;
+}
+
+.sch95 .sch-doc-empty {
+  margin: 0;
+  padding: 16px 14px;
+  font-size: 12px;
+  color: var(--chrome-ink-soft);
+}
+
+/* Gantt/Dependencies share Funnel address chrome: milled frame, not a browser sheet. */
+.sch95 .sch-doc.sch-doc-frame {
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0 1px, transparent 1px 2px),
+    linear-gradient(180deg, var(--chrome-mill-hi, #d8d8d8), var(--s-surface, #c0c0c0) 48%, var(--chrome-inset, #a8a8a8));
+  box-shadow:
+    0 0 0 1px var(--chrome-lip, #808080),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    inset 0 2px 3px rgba(0, 0, 0, 0.08);
+}
+
+.sch95 .sch-doc.sch-doc-frame > .flex {
+  margin: 0 6px 6px;
+  background: #fff;
+  box-shadow: var(--s-field);
+}
+
+.sch95 .sch-path-empty {
+  margin: 10px 12px;
+  padding: 10px 12px;
+  max-width: 22rem;
+  font-size: 12px;
+  font-weight: 600;
+  color: #1c1e20;
+  background: var(--s-face, var(--chrome-face));
+  box-shadow: var(--s-sunken);
+}
+
+.sch95 .sch-path-empty-sparse {
+  margin-bottom: 4px;
+}
+
+.sch95 .sch-gantt-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  box-shadow: inset 0 -1px #d0d0d0;
+}
+
+.sch95 .sch-gantt-row:hover {
+  background: #efefef;
+}
+
+.sch95 .sch-gantt-orb {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
+.sch95 .sch-agenda {
+  display: flex;
+  flex-direction: column;
+}
+
+.sch95 .sch-hour {
+  display: flex;
+  min-height: 22px;
+  box-shadow: inset 0 -1px #d0d0d0;
+}
+
+.sch95 .sch-hour-label {
+  width: 3.25rem;
+  flex-shrink: 0;
+  padding: 3px 6px;
+  font-size: 10px;
+  color: var(--chrome-ink-soft);
+  background: var(--s-face);
+  box-shadow: inset -1px 0 var(--s-shadow);
+}
+
+.sch95 .sch-hour-slot {
+  flex: 1;
+  min-width: 0;
+  min-height: 22px;
+  padding: 1px 4px;
+}
+
+.sch95 .sch-hour-task {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 20px;
+  padding: 1px 4px;
+  background: var(--s-surface);
+  box-shadow: var(--s-raised);
+  cursor: pointer;
+}
+
+.sch95 .sch-vacant {
+  margin: 0;
+  padding: 8px 6px;
+  font-size: 11px;
+  color: var(--chrome-ink-soft);
+}
+
+/* Phone. The milled calendar above stays on a wide window. */
+@media (max-width: 767px) {
+  .sch95 {
+    height: auto;
+    min-height: 0;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .sch95 .sch-window,
+  .sch95 .sch-split,
+  .sch95 .sch-pane {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .sch95 .sch-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sch95 .sch-bucket-grid.cols-2,
+  .sch95 .sch-bucket-grid.cols-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sch95 .sch-title-bar,
+  .sch95 .sch-pane-head {
+    flex-wrap: wrap;
+  }
+
+  .sch95 button,
+  .sch95 [role="tab"] {
+    min-height: 44px;
+  }
+
+  body.win95-app .sch95 :is(input, textarea, select):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]) {
+    font-size: 16px;
+    min-height: 44px;
+    max-width: 100%;
+  }
+}

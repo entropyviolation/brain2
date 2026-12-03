@@ -1,0 +1,18 @@
+================================================================================
+SCREENSHOT: 20-dialog-morning-review.png
+VIEW: Header → Morning dialog
+AREA: Morning review dialog
+SOURCE FILES:
+  - components/Reviews/MorningReview.tsx
+  - components/Reviews/AffirmationsDialog.tsx
+  - lib/sleep-store.ts
+  - lib/sleep-inference.ts
+================================================================================
+
+GLOBAL CHROME (all screens)
+  Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. Names is the question mark in System and latches (sunk keycap, aria-pressed); tooltip Names help mode while on. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.
+  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink — Home · Lists · Docs · Scheduler · Operations · Modules · Data.
+  Shortcuts: Cmd/Ctrl+K search · capture hotkey → Quick Add.
+
+VIEW-SPECIFIC
+Morning Review. Fell asleep / Wake time — a view onto the sleep log rather than a second copy, so saving paints the night on the Sleep pen, logs it in Done and feeds sleep habits; a blank field opens pre-filled from sleep painted on the grid. A line below reports the night's length. Dream journal. Intentions (+ Add). Affirmations (+ Add) + Affirmations spoken dialog (Start / meters / Next / Finish). Consciously postpone checkboxes. Cancel / Save Morning Review.

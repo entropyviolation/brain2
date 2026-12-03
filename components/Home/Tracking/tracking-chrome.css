@@ -1,0 +1,6760 @@
+/**
+ * components/Home/Tracking/tracking-chrome.css — milled fascia for Tracking
+ *
+ * Title stays milled. Time Grid / Activity Log / Day Log / Tracking log keys
+ * are latching keycaps (`.b2-keycap-tab` / `.hab-view-changer`): silver skirt
+ * at rest, selected key a CRT with the green on-light. _Last mapped: 2026-10-27._
+ * Period nameplate, now-strip,
+ * and dialog chrome share the house milled fascia (docs/DESIGN_STYLE.md#milled-fascia).
+ * The well is a photographed plate; beads sit on it. Search, new-pen, selected
+ * name, and detail copy sit on small steel plates so type never washes out.
+ * Collapsed beads are one row (`.trk-pen-well-collapsed`); Expand (right of Tree)
+ * unwraps them into a short scrolling field (about three rows) and reads
+ * Conceal while open. **New pen** (same SORT cluster)
+ * reveals `.trk-new-pen`; that row stays hidden until the key is pressed.
+ * Scoped under `.trk95`. Portaled dialogs keep `.trk-dialog` (they leave the window).
+ *
+ * Sibling view keys live in `.trk-fascia` / `.hab-view-changer` (one row of
+ * four when the bay has room, otherwise two and two; active = CRT black
+ * glass + round power lamp — same language as Habits / Plan). A beveled gear
+ * (`.trk-settings-gear`) sits at the end of that row, outside the key grid.
+ * Way I hybrid: Show/Sort/Expand/New pen are labeled wells on the palette
+ * rail; Hide / View / Tags sit beside them in `.trk-latches-well` (Look);
+ * views sit in `.trk-mode-bar` under the pen tray; Time Grid adds
+ * `.trk-super-bar` under that bar and above the plot;
+ * Draw–Erase–Scissors sit in `.trk-tools-rail` pinned to the far right of
+ * `.trk-pen-tools-row` (grid `1fr auto` + spacer when the tray hides) as
+ * milled jewel keys in `.trk-tools-tray` (pressed = inset + lamp, never a
+ * growing banner, never Lucide) with compact `.trk-tool-detail` jewel +
+ * how-to under the paint throws; Log activity is a gray latch on
+ * `.trk-grid-rail`. Now lives inside the shared clock popup, not beside the
+ * field. `.trk-now-module` sits under the fascia as a
+ * milled status bay. Time Grid, Activity Log, and Day Log share the Operations
+ * clock and `.trk-pen-now` on one row when the desk is wide (they stack on a
+ * narrow one). Tracking log keeps the Operations clock and hides `.trk-pen-now`
+ * with the rest of the pen desk. Each hint stays one line and ellipsizes.
+ * Cell size is one milled rotary knob (`.trk-cell-knob`); the indicator
+ * turns with the step, and the minutes sit beside it. Fill (`.trk-plot-fill` / `.trk-fill-range`) defaults
+ * to the longest empty gap; double-click a clock. The plot is white with gray **hairline** ticks
+ * (1px / lighter stroke on `.trk-cell` and hour rules on `.trk-plot`;
+ * painted cells keep a fainter left-only tick, never a 4-side inset);
+ * chrome stays gunmetal. `.trk-chrome-stack` packs pens → `.trk-grid-rail` (modes +
+ * Log activity) → `.trk-plot-bezel` (milled CRT lip: one `.trk-plot-strip` of
+ * TIME/DIV + Cell + Fill + occupancy + phosphor probe, then a growing sunken
+ * `.trk-plot-region` of white paper).
+ * Day / week / Activity Log / Day Log date rows share `.trk-period` (period
+ * nameplate date + metal prev/next/today keys). Leftover width/height goes to white paper, not a gray slab beside
+ * `width: fit-content` wells. Plot stays white; hour bezels are milled steel.
+ * Notes, Activity Log CRT rows, untracked gaps stay white/gray — no cream or yellow fills.
+ * Day Log paint/sheet/caption type is black on gunmetal; agenda picture white.
+ * Day notes (`.trk-notes`) are a metal well in the same mill as the fascia
+ * (no cream lace). White composer. List / Bulk / Latest are `.hab-view-changer`
+ * keys. The toolbar and Submit sit in padding so overflow cannot shave their
+ * bevels. Collapsed is only the legend and Expand.
+ * Expand (`.trk-notes-open`) opens a tall composer and a tall history pane.
+ * `.trk-dialog` opens without a zoom/slide twitch.
+ * View settings (`.trk-view-settings`) caps height at the viewport; `.trk-dialog-body`
+ * scrolls; title and OK / Cancel / Apply stay put.
+ * Period fascia / nameplate / metal keys: `components/period-nav-chrome.css`
+ * (parameterized by `--period-*` from `--t-*`).
+ */
+
+@import "../../period-nav-chrome.css";
+
+.trk95 {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  --t-surface: var(--chrome-face, #c0c0c0);
+  --t-face: var(--chrome-mid, #dfdfdf);
+  --t-highlight: var(--chrome-hi, #ffffff);
+  --t-shadow: var(--chrome-lo, #808080);
+  --t-frame: var(--chrome-frame, #0a0a0a);
+  --t-blue: #000080;
+  --t-blue-light: #1084d0;
+  --t-ink: #111111;
+  --t-nameplate: #2a2c2e;
+  --t-raised: inset -1px -1px var(--t-frame), inset 1px 1px var(--t-highlight),
+    inset -2px -2px var(--t-shadow), inset 2px 2px var(--t-face);
+  --t-sunken: inset -1px -1px var(--t-highlight), inset 1px 1px var(--t-frame),
+    inset -2px -2px var(--t-face), inset 2px 2px var(--t-shadow);
+  --t-field: inset -1px -1px var(--t-highlight), inset 1px 1px var(--t-shadow),
+    inset -2px -2px var(--t-face), inset 2px 2px var(--t-frame);
+  --t-pour: #ffffff;
+  --t-copper: var(--chrome-lo);
+  --t-phosphor: var(--hab-crt-green, #7dffc4);
+  --t-crt: var(--hab-crt-green, #7dffc4);
+  --t-crt-glow: var(--hab-crt-glow, 0 0 3px #7dffc4);
+  --t-amber: #666666;
+  --trk-gap: 3px;
+  --trk-well-pad: 3px;
+  --trk-key-h: 22px;
+  --trk-cluster-min: 28px;
+
+  font-family: var(--w95-font, Tahoma, "MS Sans Serif", Geneva, sans-serif);
+  font-size: 12px;
+  color: var(--t-ink);
+  -webkit-font-smoothing: none;
+  --muted-foreground: 0 0% 25%;
+  accent-color: var(--t-blue);
+}
+
+.trk95 .trk-window {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  padding: 3px;
+  background: var(--t-surface);
+  box-shadow: var(--t-raised);
+}
+
+.trk95 .trk-window > *:last-child {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+}
+
+.trk95 .trk-fascia {
+  /* Pinned beneath the sticky app header + Home tab strip. */
+  position: sticky;
+  top: calc(var(--home-tabs-top, 0px) + var(--home-tabs-height, 0px));
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  /* Same edges as the app and Home tab bays above: Tracking itself bleeds wider
+     than the page column, so inset the bar back to the Home tab strip's width. */
+  width: var(--home-tabs-width, auto);
+  box-sizing: border-box;
+  margin: 0 auto 6px;
+  padding: 6px;
+  border-radius: var(--r-3, 3px);
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0 1px, transparent 1px 2px),
+    linear-gradient(165deg, var(--chrome-sheen) 0%, var(--t-surface) 48%, var(--chrome-shade) 100%);
+  box-shadow:
+    0 0 0 1px var(--chrome-ring),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    inset 0 -1px 0 rgba(40, 42, 46, 0.4),
+    inset 0 0 0 2px var(--chrome-inset);
+}
+
+.trk95 .trk-fascia-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.trk95 .trk-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 2px 12px 2px 8px;
+  border-radius: var(--r-2, 2px);
+  background:
+    radial-gradient(ellipse at 18% 0%, rgba(125, 255, 196, 0.14), transparent 46%),
+    #070c0a;
+  box-shadow:
+    0 0 0 1px var(--chrome-pressed),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 10px 14px rgba(0, 0, 0, 0.4);
+}
+
+.trk95 .trk-mark h2 {
+  margin: 0;
+  color: var(--t-crt) !important;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-shadow: var(--t-crt-glow);
+}
+
+.trk95 .trk-title-orb {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  object-fit: contain;
+  image-rendering: auto;
+}
+
+/* Four peer keys in one bay, aligned to the fascia beside the title.
+   Wide bay: one row of four equal columns. Narrow bay: two and two.
+   Never three-plus-one. The gear sits outside that grid, at the end of
+   the same row, one key tall. The habit changer is three columns; these
+   selectors outrank `body.win95-app .trk95 .hab-view-changer` so the fourth
+   key is not orphaned. Labels stay the milled 11px key (nowrap). Four-up
+   starts at 40rem of the key bay — about 155px a key, past the widest label
+   ("TRACKING LOG" plus its power lamp, ~134px) — so the type is not scrunched. */
+.trk95 .trk-fascia .hab-view-changer.trk-view-keys,
+.trk95 .trk-fascia .trk-view-keys {
+  flex: 1 1 auto;
+  align-self: center;
+  min-width: min(100%, 22rem);
+  max-width: none;
+  margin: 0;
+  container-type: inline-size;
+  container-name: trk-view-keys;
+}
+
+/* Four keys stay one unbroken row — never two-and-two, never an orphan wrap. */
+.trk95 .trk-fascia .hab-view-changer.trk-view-keys [role="tablist"],
+.trk95 .trk-fascia .trk-view-keys [role="tablist"],
+body.win95-app .trk95 .trk-fascia .hab-view-changer.trk-view-keys [role="tablist"],
+body.win95-app .trk95 .trk-fascia .trk-view-keys [role="tablist"] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: stretch;
+}
+
+.trk95 .trk-fascia .trk-view-keys [role="tab"],
+body.win95-app .trk95 .trk-fascia .trk-view-keys [role="tab"] {
+  min-width: 0;
+  padding-inline: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Gear is a sibling of the key bay, not a fifth grid cell. */
+.trk95 .trk-fascia .trk-view-bay {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  min-width: min(100%, 22rem);
+  align-self: center;
+}
+
+.trk95 .trk-fascia .trk-view-bay > .trk-view-keys {
+  flex: 1 1 auto;
+  min-width: 0;
+  align-self: center;
+}
+
+.trk95 .trk-settings-gear,
+body.win95-app .trk95 .trk-settings-gear {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-2, 2px);
+  color: #1c1e20;
+  cursor: pointer;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.7) 0, transparent 28%),
+    linear-gradient(165deg, var(--chrome-key-sheen), var(--chrome-mill-soft));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 0 0 1px var(--chrome-ring-deep);
+}
+
+.trk95 .trk-settings-gear:active,
+body.win95-app .trk95 .trk-settings-gear:active {
+  box-shadow:
+    inset 0 2px 3px rgba(0, 0, 0, 0.28),
+    0 0 0 1px var(--chrome-ring-deep);
+}
+
+.trk95 .trk-settings-gear-icon {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+
+.trk95 .trk-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Outer Tracking stack: pens, then grid rail (modes + Log activity), then TIME/DIV + plot. */
+.trk95 .trk-chrome-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  padding: 6px;
+}
+
+.trk95 .trk-chrome-stack > *:not(.trk-desktop) {
+  flex: 0 0 auto;
+}
+
+/* Scope tabs are a quieter second bay — silk + dashed keys, not a second mill.
+   The pen well above stays the instrument. */
+.trk95 .trk-mode-bar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  flex-shrink: 0;
+  gap: 4px;
+  min-height: 0;
+  padding: 2px 2px 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.trk95 .trk-mode-bar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-height: 20px;
+  padding: 1px 8px;
+  border: 1px dashed var(--chrome-ring);
+  border-radius: var(--r-2, 2px);
+  color: var(--chrome-ink-soft, #3a3c3e);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-shadow: none;
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--chrome-face, #c0c0c0) 72%, #fff);
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.trk95 .trk-mode-bar button svg {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+}
+
+.trk95 .trk-mode-bar button:focus-visible {
+  outline: 0;
+  box-shadow: var(--t-raised), inset 1px 1px 0 #000, inset -1px -1px 0 #000;
+}
+
+.trk95 .trk-mode-bar button:disabled {
+  color: var(--t-shadow);
+  text-shadow: none;
+  cursor: default;
+}
+
+.trk95 .trk-mode-bar button[aria-pressed="true"] {
+  color: #1c1e20;
+  text-shadow: none;
+  border-style: solid;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0, transparent 40%),
+    var(--chrome-mill-soft, #b8b8b8);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    0 0 0 1px var(--chrome-ring-deep);
+}
+
+/* Mode bar + Log activity, immediately above TIME/DIV. */
+.trk95 .trk-grid-rail {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: var(--trk-gap);
+  min-width: 0;
+}
+
+.trk95 .trk-grid-rail .trk-mode-bar {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.trk95 .trk-grid-rail .trk-latch-log {
+  margin-left: 0;
+  align-self: stretch;
+}
+
+/* Ghost row. Secondary to the mode bar: silk + dashed keys, not a second mill. */
+.trk95 .trk-super-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 4px;
+  min-height: 0;
+  padding: 0 2px;
+  overflow: visible;
+  background: transparent;
+  box-shadow: none;
+}
+
+.trk95 .trk-super-bar .trk-silk {
+  flex: 0 0 auto;
+}
+
+.trk95 .trk-super-keys {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+}
+
+.trk95 .trk-super-bar button,
+body.win95-app .trk95 .trk-super-bar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 18px;
+  min-height: 18px;
+  padding: 0 7px;
+  border: 1px dashed var(--chrome-ring);
+  border-radius: var(--r-2, 2px);
+  color: #333;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  text-shadow: none;
+  white-space: nowrap;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.trk95 .trk-super-bar button:focus-visible {
+  outline: 1px solid #1c1e20;
+  outline-offset: 1px;
+}
+
+.trk95 .trk-super-bar button[aria-pressed="true"],
+body.win95-app .trk95 .trk-super-bar button[aria-pressed="true"] {
+  color: #111;
+  text-shadow: none;
+  background: var(--chrome-pearl);
+  border-style: solid;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.28);
+}
+
+.trk95 .trk-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.trk95 .trk-toolbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--trk-gap);
+  min-height: var(--trk-key-h);
+  overflow: visible;
+}
+
+.trk95 .trk-toolbar .trk-module {
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  padding: 0 2px;
+  background: transparent;
+  box-shadow: none;
+}
+
+.trk95 .trk-toolbar button:not([role="tab"]),
+.trk95 .trk-depth button,
+.trk-depth button,
+.trk95 .trk-latch,
+.trk95 .trk-day-nav button,
+.trk95 .trk-fill-row button,
+.trk95 .trk-plot-fill button,
+.trk95 .trk-tools button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-height: 22px;
+  padding: 1px 8px;
+  background: var(--t-surface);
+  border: 0;
+  border-radius: var(--r-0, 0px);
+  color: #000;
+  font: inherit;
+  font-size: 11px;
+  white-space: nowrap;
+  box-shadow: var(--t-raised);
+  cursor: pointer;
+}
+
+.trk95 .trk-toolbar button:not([role="tab"]) svg,
+.trk95 .trk-latch svg,
+.trk95 .trk-tools button svg,
+.trk95 .trk-day-nav button svg {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+}
+
+.trk95 .trk-toolbar button:not([role="tab"]):focus-visible,
+.trk95 .trk-depth button:focus-visible,
+.trk95 .trk-latch:focus-visible,
+.trk95 .trk-day-nav button:focus-visible,
+.trk95 .trk-tools button:focus-visible,
+.trk95 .trk-span-switch > button:focus-visible {
+  outline: 0;
+  box-shadow: var(--t-raised), inset 1px 1px 0 #000, inset -1px -1px 0 #000;
+}
+
+.trk95 .trk-toolbar button:disabled,
+.trk95 .trk-latch:disabled,
+.trk95 .trk-day-nav button:disabled,
+.trk95 .trk-fill-row button:disabled,
+.trk95 .trk-plot-fill button:disabled {
+  color: var(--t-shadow);
+  text-shadow: none;
+  cursor: default;
+}
+
+.trk-depth button[aria-pressed="true"],
+.trk95 .trk-toolbar button[aria-pressed="true"]:not([role="tab"]),
+.trk95 .trk-depth button[aria-pressed="true"],
+.trk95 .trk-tools button[aria-pressed="true"],
+.trk95 .trk-fill-row button[aria-pressed="true"] {
+  box-shadow: var(--t-sunken);
+}
+
+.trk95 .trk-module {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  flex-shrink: 0;
+  padding: 5px 6px 4px;
+  border-radius: var(--r-2, 2px);
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.06), transparent 28%),
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0 1px, transparent 1px 2px),
+    var(--chrome-grade-sheen);
+  box-shadow:
+    0 0 0 1px var(--chrome-lip),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    inset 0 2px 3px rgba(0, 0, 0, 0.1);
+}
+
+.trk95 .trk-module-keys,
+.trk95 .trk-depth,
+.trk-depth {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--trk-gap);
+}
+
+.trk95 .trk-module-keys > button,
+.trk95.trk-dialog .trk-module-keys > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--trk-key-h);
+  padding: 2px 9px;
+  border: 0;
+  border-radius: var(--r-2, 2px);
+  color: #1c1e20;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-shadow: none;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0, rgba(255, 255, 255, 0.14) 14%, transparent 30%),
+    linear-gradient(165deg, var(--chrome-key-sheen) 0%, var(--chrome-key-mid) 36%, var(--t-surface) 70%, var(--chrome-key-shade) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 rgba(55, 58, 62, 0.45),
+    0 0 0 1px var(--chrome-ring-deep),
+    0 1px 0 var(--chrome-lip);
+  cursor: pointer;
+}
+
+.trk95 .trk-module-keys > button[aria-pressed="true"],
+.trk95.trk-dialog .trk-module-keys > button[aria-pressed="true"] {
+  box-shadow: var(--t-sunken);
+}
+
+.trk95 .trk-silk,
+.trk95 .trk-module .trk-label,
+.trk-depth .trk-silk {
+  margin: 0 2px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--t-nameplate);
+  text-shadow: none;
+  line-height: 1;
+}
+
+.trk95 .trk-module-views {
+  flex-direction: row;
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+}
+
+.trk95 .trk-module-views > button {
+  min-width: 64px;
+  padding: 1px 10px;
+}
+
+.trk95 .trk-module-views > button[aria-pressed="true"] {
+  color: #fff;
+  background: var(--t-blue);
+  box-shadow: var(--t-sunken);
+}
+
+.trk95 .trk-module-sort {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.trk95 .trk-sort-readout,
+body.win95-app .trk95 .trk-sort-readout {
+  min-width: 4.5rem;
+}
+
+.trk95 .trk-sort-menu {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 28px;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  min-width: 7rem;
+  padding: 3px;
+  background: var(--t-surface);
+  box-shadow: var(--t-raised);
+}
+
+.trk95 .trk-sort-menu button[aria-selected="true"] {
+  box-shadow: var(--t-sunken);
+}
+
+.trk95 .trk-depth button {
+  min-width: 56px;
+}
+
+.trk95 .trk-micro {
+  width: 22px;
+  min-width: 22px;
+  padding: 0;
+  gap: 0;
+}
+
+.trk95 .trk-micro-danger {
+  background: linear-gradient(#8b1a1a 0 4px, var(--t-surface) 4px 100%);
+}
+
+.trk95 .trk-micro-danger svg {
+  color: #5a1010;
+}
+
+.trk95 .trk-led {
+  width: 6px;
+  height: 6px;
+  margin-right: 3px;
+  flex-shrink: 0;
+  background: var(--chrome-ink-deep);
+  box-shadow: inset 1px 1px #000;
+}
+
+.trk95 button[aria-pressed="true"] > .trk-led,
+.trk95 .trk-latch-log .trk-led {
+  background: var(--t-phosphor);
+  box-shadow: inset 0 0 0 1px #1a3a2a;
+}
+
+.trk95 .trk-tools {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: var(--trk-gap);
+  flex-shrink: 0;
+}
+
+.trk95 .trk-tools > button {
+  min-width: 72px;
+}
+
+/* Two-column pen + tools. `.trk-pen-tray` is the stable wrapper so a sibling
+   can restyle the velvet independently. Do not paint the well here.
+   Column 1 grows (tray or empty spacer); column 2 is the right-pinned rail. */
+.trk95 .trk-pen-tools-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--trk-gap);
+  min-width: 0;
+}
+
+.trk95 .trk-pen-tray {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.trk95 .trk-pen-tools-spacer {
+  min-width: 0;
+}
+
+.trk95 .trk-tools-rail,
+.trk95 .trk-tools-rail-silk {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  flex: 0 0 auto;
+  justify-self: end;
+  margin-left: auto;
+}
+
+.trk95 .trk-tools-tray {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  align-self: stretch;
+  gap: var(--trk-gap);
+  padding: 5px;
+  border-radius: var(--r-3, 3px);
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0 1px, transparent 1px 2px),
+    linear-gradient(165deg, var(--chrome-sheen) 0%, var(--t-surface) 48%, var(--chrome-key-shade) 100%);
+  box-shadow:
+    0 0 0 1px var(--chrome-ring),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    inset 0 0 0 2px var(--chrome-inset);
+}
+
+.trk95 .trk-tools-tray .trk-tools {
+  flex-direction: column;
+  align-items: stretch;
+  flex: 0 0 auto;
+}
+
+.trk95 .trk-latches-well {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--trk-gap);
+  flex: 0 0 auto;
+  min-width: max-content;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.trk95 .trk-latches-well .trk-tools-latches {
+  flex-direction: row;
+  align-items: stretch;
+}
+
+/* Compact silkscreen under the paint throws — not a 176px Selected slab. */
+.trk95 .trk-tool-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-sizing: border-box;
+  width: 96px;
+  min-width: 96px;
+  max-width: 96px;
+  padding: 1px 2px 2px;
+  background: transparent;
+  box-shadow: none;
+}
+
+.trk95 .trk-tool-detail-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.trk95 .trk-tool-detail .trk-silk {
+  margin: 0;
+}
+
+.trk95 .trk-tool-howto {
+  margin: 0;
+  color: #222;
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.25;
+  text-transform: none;
+  white-space: normal;
+}
+
+/* Milled throws: jewel + caption. Pressed = inset + lamp, never grow. */
+.trk95 .trk-tool-key,
+.trk95 .trk-tools-tray .trk-tools > .trk-tool-key,
+.trk95 .trk-latches-well .trk-tool-key,
+body.win95-app .trk95 .trk-tool-key {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: 0 0 auto;
+  height: 22px;
+  min-height: 22px;
+  max-height: 22px;
+  padding: 1px 5px;
+  justify-content: flex-start;
+  gap: 5px;
+  overflow: hidden;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  background-color: var(--t-surface);
+  background-image: repeating-linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.28) 0 1px,
+    transparent 1px 2px
+  );
+  box-shadow: var(--t-raised);
+}
+
+.trk95 .trk-tools-tray .trk-tools > .trk-tool-key,
+body.win95-app .trk95 .trk-tools-tray .trk-tools > .trk-tool-key {
+  width: 96px;
+  min-width: 96px;
+  max-width: 96px;
+}
+
+.trk95 .trk-latches-well .trk-tool-key,
+body.win95-app .trk95 .trk-latches-well .trk-tool-key {
+  width: auto;
+  min-width: 72px;
+  max-width: 96px;
+}
+
+.trk95 .trk-tool-key[aria-pressed="true"],
+body.win95-app .trk95 .trk-tool-key[aria-pressed="true"] {
+  background-image: repeating-linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.08) 0 1px,
+    transparent 1px 2px
+  );
+  box-shadow: var(--t-sunken);
+}
+
+.trk95 .trk-jewel {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #d8d8d8, #8a8a8a);
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.7),
+    inset -1px -1px 0 rgba(40, 40, 40, 0.45);
+}
+
+.trk95 .trk-jewel-glass {
+  position: relative;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: radial-gradient(circle at 32% 28%, #6a3030, #220808 70%);
+  box-shadow: inset 0 0 0 1px #140404;
+}
+
+.trk95 .trk-jewel-die {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 38%;
+  height: 38%;
+  border-radius: 0.5px;
+  transform: translate(-50%, -50%);
+  background: #2a1010;
+}
+
+.trk95 .trk-jewel-spec {
+  position: absolute;
+  top: 12%;
+  left: 18%;
+  width: 42%;
+  height: 28%;
+  border-radius: var(--r-1, 1px);
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.trk95 .trk-tool-key[aria-pressed="true"] .trk-jewel-glass,
+.trk95 .trk-jewel-on .trk-jewel-glass {
+  background: radial-gradient(circle at 32% 28%, #e8fff4, #3db87a 55%, #145c38);
+  box-shadow:
+    inset 0 0 0 1px #0d3a24,
+    0 0 4px rgba(80, 200, 140, 0.7);
+}
+
+.trk95 .trk-tool-key[aria-pressed="true"] .trk-jewel-die,
+.trk95 .trk-jewel-on .trk-jewel-die {
+  background: #c8ffe4;
+}
+
+.trk95 .trk-tool-caption {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.trk95 .trk-latch {
+  flex-shrink: 0;
+}
+
+.trk95 .trk-latch-log {
+  min-width: 112px;
+  margin-left: auto;
+  padding: 1px 12px;
+  font-weight: bold;
+}
+
+.trk95 .trk-add-view {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.trk95 .trk-add-view input {
+  height: 22px;
+  width: 8rem;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--r-0, 0px);
+  font: inherit;
+  font-size: 11px;
+  background: #fff;
+  box-shadow: var(--t-field);
+}
+
+.trk95 .trk-now-module {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 2px;
+  margin: 0 0 2px;
+  padding: 3px 4px;
+  border-radius: var(--r-3, 3px);
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0 1px, transparent 1px 2px),
+    linear-gradient(180deg, var(--chrome-mill-hi), var(--t-face) 48%, var(--chrome-inset));
+  box-shadow:
+    0 0 0 1px var(--chrome-lip),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    inset 0 2px 3px rgba(0, 0, 0, 0.08);
+}
+
+.trk95 .trk-pen-now-field {
+  height: 24px;
+  min-width: 12rem;
+  max-width: 18rem;
+  padding: 2px 6px;
+  border: 0;
+  background: #fff;
+  box-shadow: var(--o-field, inset 1px 1px var(--chrome-lo));
+  font: inherit;
+  font-size: 12px;
+  color: #000;
+}
+
+.trk95 .trk-pen-now-field:disabled {
+  color: #000;
+}
+
+.trk95 .trk-pen-now-bead {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  box-shadow: inset 1px 1px rgba(0, 0, 0, 0.35);
+}
+
+.trk95 .trk-pen-now-pop {
+  flex: 1 1 100%;
+  background: #fff;
+  box-shadow: var(--o-field, inset 1px 1px var(--chrome-lo));
+}
+
+.trk95 .trk-pen-now-list {
+  max-height: 9.5rem;
+  margin: 0;
+  padding: 2px;
+  overflow: auto;
+  list-style: none;
+  background: #fff;
+}
+
+.trk95 .trk-pen-now-create {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  border-top: 1px solid var(--chrome-face);
+  background: var(--t-face);
+}
+
+.trk95 .trk-pen-now-create select,
+.trk95 .trk-pen-now-create .native-select {
+  height: 22px;
+  min-width: 7rem;
+  max-width: 10rem;
+  padding: 1px 4px;
+  border: 0;
+  background: #fff;
+  box-shadow: var(--o-field, inset 1px 1px var(--chrome-lo));
+  font: inherit;
+  font-size: 11px;
+}
+
+.trk95 .trk-pen-now-option {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 22px;
+  padding: 1px 4px;
+  border: 0;
+  background: transparent;
+  color: #000;
+  font: inherit;
+  font-size: 11px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.trk95 .trk-pen-now-option[data-active="true"] {
+  background: #000080;
+  color: #fff;
+}
+
+.trk95 .trk-pen-now-empty {
+  padding: 2px 4px;
+  font-size: 11px;
+  color: var(--chrome-ink-soft);
+}
+
+.trk95 .trk-now-module .ops-now-bar {
+  margin: 0;
+  padding: 2px 4px;
+  flex-wrap: wrap;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.trk95 .trk-now-module .ops-now-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trk95 .trk-now-module .ops-now-bar select,
+.trk95 .trk-now-module .ops-now-bar .native-select,
+.trk95 .trk-now-module .ops-now-bar .ops-now-field {
+  min-width: 0;
+  max-width: 11rem;
+}
+
+.trk95 .trk-now-module .trk-pen-now-field {
+  flex: 1 1 13rem;
+  min-width: min(100%, 13rem);
+  max-width: none;
+}
+
+.trk95 .trk-toolbar-split {
+  width: 2px;
+  align-self: stretch;
+  margin: 2px var(--trk-gap);
+  background: transparent;
+  box-shadow: inset 1px 0 var(--t-shadow), inset -1px 0 var(--t-highlight);
+}
+
+.trk-span-switch,
+.trk95 .trk-span-switch {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 4px;
+  width: fit-content;
+  padding: 4px;
+  border-radius: var(--r-3, 3px);
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0 1px, transparent 1px 2px),
+    var(--chrome-nickel);
+  box-shadow:
+    0 0 0 1px var(--chrome-ring),
+    inset 0 2px 3px rgba(0, 0, 0, 0.18);
+}
+
+.trk-span-switch > button,
+.trk95 .trk-span-switch > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 4px 12px 5px;
+  border: 0;
+  border-radius: var(--r-2, 2px);
+  color: #1c1e20;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-shadow: none;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.7) 0, transparent 28%),
+    linear-gradient(165deg, var(--chrome-key-sheen), var(--chrome-mill-soft));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 0 0 1px var(--chrome-ring-deep);
+  cursor: pointer;
+}
+
+.trk-span-switch > button[aria-pressed="true"],
+.trk95 .trk-span-switch > button[aria-pressed="true"] {
+  color: var(--t-crt, var(--hab-crt-green, #7dffc4));
+  text-shadow: var(--t-crt-glow, var(--hab-crt-glow, 0 0 3px #7dffc4));
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(125, 255, 196, 0.2), transparent 55%),
+    #070c0a;
+  box-shadow:
+    0 0 0 1px var(--chrome-pressed),
+    inset 0 8px 10px rgba(0, 0, 0, 0.4);
+}
+
+.trk-span-switch > .trk-toolbar-split {
+  width: 2px;
+  align-self: stretch;
+  margin: 2px 6px;
+  background: transparent;
+  box-shadow: inset 1px 0 var(--chrome-lo), inset -1px 0 #fff;
+}
+
+.trk95 .trk-label,
+.trk-depth .trk-label {
+  margin: 0 2px 0 4px;
+  font-size: 11px;
+  color: #222;
+}
+
+.trk95 .trk-day-nav,
+.trk95 .trk-fill-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--trk-gap);
+  min-height: var(--trk-cluster-min);
+}
+
+.trk95 .trk-day-nav:has(.trk-date-cluster) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  flex-wrap: nowrap;
+  min-height: 44px;
+  padding: var(--trk-well-pad) 4px;
+}
+
+.trk95 .trk-date-cluster {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.trk95 .trk-date-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.trk95 .trk-date-name {
+  font-size: 16px;
+  font-weight: bold;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+  color: #111;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.trk95 .trk-day-nav .trk-date-today {
+  min-height: 18px;
+  padding: 0 8px;
+  font-size: 10px;
+}
+
+.trk95 .trk-day-nav .trk-date-arrow {
+  min-height: 36px;
+  min-width: 24px;
+  align-self: center;
+}
+
+.trk95 .trk-day-nav .trk-date-arrow svg {
+  width: 16px;
+  height: 16px;
+}
+
+.trk95 .trk-day-nav:has(.trk-date-cluster) > .trk-micro-danger {
+  grid-column: 3;
+  justify-self: end;
+}
+
+.trk95 .trk-day-nav-meta {
+  font-size: 11px;
+  color: #333;
+}
+
+.trk95 .trk-day-nav-title {
+  font-size: 12px;
+  font-weight: bold;
+  color: #111;
+}
+
+/* Period layout (grid + meta/trailing). Fascia / nameplate / metal keys in period-nav-chrome. */
+.trk95 .trk-period {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: 8px;
+  margin: 0 0 6px;
+}
+
+.trk95 .trk-period[data-trailing="true"] {
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+}
+
+.trk95 .trk-period-title {
+  min-width: 0;
+}
+
+.trk95 .trk-period-title h3 {
+  width: 100%;
+}
+
+.trk95 .trk-period-meta {
+  margin: 2px 0 0;
+  text-align: center;
+  font-size: 11px;
+  line-height: 1.3;
+  color: #333;
+}
+
+.trk95 .trk-period-trailing {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+  overflow: visible;
+}
+
+.trk95 .trk-period-trailing .trk-micro-danger {
+  background: linear-gradient(#8b1a1a 0 4px, var(--t-surface) 4px 100%);
+}
+
+.trk95 .trk-period-trailing .trk-latch-log {
+  margin-left: 0;
+}
+
+.trk95 .trk-fill-row .clock-picker {
+  height: 22px;
+  width: 7.5rem;
+  font-size: 11px;
+}
+
+.trk95 .trk-fill-row .clock-picker-field {
+  border: 0;
+  border-radius: var(--r-0, 0px);
+  font: inherit;
+  font-size: 11px;
+  background: #fff;
+  box-shadow: var(--t-field);
+}
+
+.trk95 .trk-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 2px 4px 3px;
+}
+
+.trk95 .trk-swatches {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.trk95 .trk-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 20px;
+  padding: 1px 6px;
+  background: var(--t-surface);
+  box-shadow: var(--t-sunken);
+  font-size: 11px;
+}
+
+.trk95 .trk-search {
+  width: 100%;
+  height: 22px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--r-0, 0px);
+  font: inherit;
+  font-size: 11px;
+  color: #000;
+  background: #fff;
+  box-shadow: var(--t-field);
+}
+
+.trk95 .trk-pen-well {
+  min-height: 0;
+  /* About three bead rows. The rest of the palette stays in view; scroll for the rest. */
+  max-height: 86px;
+  overflow-y: auto;
+  padding: 4px;
+  border-radius: var(--r-2, 2px);
+  background: #fff;
+  box-shadow:
+    var(--t-sunken),
+    0 0 0 1px var(--chrome-ring-deep, rgba(0, 0, 0, 0.35));
+}
+
+.trk95 .trk-pen-well-collapsed {
+  max-height: none;
+  overflow: hidden;
+}
+
+.trk95 .trk-pen-well-collapsed .trk-pen-row {
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
+.trk95 .trk-pen-well-collapsed .trk-pen-slot {
+  flex-shrink: 0;
+}
+
+.trk95 .trk-pen-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+.trk95 .trk-pen-slot {
+  display: inline-flex;
+  align-items: center;
+}
+
+.trk95 .trk-pen {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  max-width: 160px;
+  min-width: 0;
+  padding: 0 7px;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--r-2, 2px);
+  font-size: 11px;
+  line-height: 22px;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.trk95 .trk-pen[data-dark="true"] {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.75);
+}
+
+.trk95 .trk-pen[data-selected="true"] {
+  box-shadow:
+    0 0 0 1px #fff,
+    0 0 0 3px #1c1e20;
+}
+
+.trk95 .trk-pen[data-dark="true"][data-selected="true"] {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.75),
+    0 0 0 1px #fff,
+    0 0 0 3px #1c1e20;
+}
+
+.trk95 .trk-pen-bead {
+  width: 11px;
+  height: 11px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+}
+
+.trk95 .trk-pen-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trk95 .trk-pen-meta {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  line-height: 14px;
+  opacity: 0.85;
+}
+
+.trk95 .trk-pen-count {
+  flex: 0 0 auto;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: var(--r-2, 2px);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+}
+
+.trk95 .trk-pen[data-ink="light"] .trk-pen-count {
+  background: #fff;
+  color: #111;
+}
+
+.trk95 .trk-pen[data-ink="dark"] .trk-pen-count {
+  background: #111;
+  color: #fff;
+}
+
+.trk95 .trk-pen-tags {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 2px;
+}
+
+.trk95 .trk-pen-tags > span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.trk95 .trk-new-pen {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px;
+  background: var(--t-surface);
+  box-shadow: var(--t-raised);
+}
+
+.trk95 .trk-new-pen input {
+  height: 22px;
+  min-width: 0;
+  flex: 1;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--r-0, 0px);
+  font: inherit;
+  font-size: 11px;
+  color: #000;
+  background: #fff;
+  box-shadow: var(--t-field);
+}
+
+.trk95 .trk-new-pen .cogs-color-swatch {
+  box-shadow: none;
+  border: 1px solid #2b2f33;
+}
+
+.trk95 .trk-new-pen .trk-micro {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 22px;
+  background: var(--t-surface);
+  border: 0;
+  color: #000;
+  font: inherit;
+  box-shadow: var(--t-raised);
+  cursor: pointer;
+}
+
+.trk95 .trk-new-pen .trk-micro:disabled {
+  color: var(--t-shadow);
+  text-shadow: none;
+  cursor: default;
+}
+
+.trk95 .trk-new-pen .trk-micro svg {
+  width: 12px;
+  height: 12px;
+}
+
+.trk95 .trk-new-pen-add {
+  flex: 0 0 auto;
+  height: 22px;
+  padding: 0 8px;
+  border: 0;
+  background: var(--t-surface);
+  color: #111;
+  font: inherit;
+  font-size: 11px;
+  white-space: nowrap;
+  box-shadow: var(--t-raised);
+  cursor: pointer;
+}
+
+.trk95 .trk-new-pen-add:disabled {
+  color: var(--t-shadow);
+  text-shadow: none;
+  cursor: default;
+}
+
+/* Block editor / pen settings: milled fascia furniture inside a shadcn dialog. */
+.trk95.trk-dialog {
+  --muted-foreground: 0 0% 25%;
+  gap: 10px;
+  padding: 10px;
+  border: 0;
+  border-radius: var(--r-3, 3px);
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0 1px, transparent 1px 2px),
+    linear-gradient(165deg, var(--chrome-sheen) 0%, var(--t-surface) 48%, var(--chrome-shade) 100%);
+  box-shadow:
+    0 0 0 1px var(--chrome-ring),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    inset 0 -1px 0 rgba(40, 42, 46, 0.4),
+    inset 0 0 0 2px var(--chrome-inset),
+    var(--t-raised);
+  font-family: var(--w95-font, Tahoma, "MS Sans Serif", Geneva, sans-serif);
+  color: var(--t-ink);
+  /* Open on the click — no zoom/slide twitch on the block editor. */
+  animation: none !important;
+  /* No translate: `app/win95.css` centers dialogs with inset 0 + margin auto.
+     A -50% shift on top of that pushed tall dialogs (pen settings) off the
+     top-left. The block editor (`.trk-entry`) sets its own top/left + translate. */
+  transform: none !important;
+  transition: none !important;
+}
+
+/* View settings: title + OK stay put; the well scrolls if the tray picker overflows. */
+.trk95.trk-dialog.trk-view-settings {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: min(calc(100vw - 24px), 36rem);
+  max-height: min(90vh, 720px);
+  overflow: hidden;
+}
+
+.trk95.trk-dialog.trk-view-settings .trk-dialog-head {
+  flex: 0 0 auto;
+}
+
+.trk95.trk-dialog .trk-dialog-head h2,
+.trk95.trk-dialog .trk-dialog-head [data-slot="dialog-title"] {
+  margin: 0;
+  min-height: 28px;
+  padding: 4px 10px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--r-2, 2px);
+  color: var(--t-crt) !important;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-shadow: var(--t-crt-glow);
+  background:
+    radial-gradient(ellipse at 18% 0%, rgba(125, 255, 196, 0.14), transparent 46%),
+    #070c0a;
+  box-shadow:
+    0 0 0 1px var(--chrome-pressed),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 8px 12px rgba(0, 0, 0, 0.4);
+}
+
+.trk95.trk-dialog > h2,
+.trk95.trk-dialog [data-slot="dialog-header"] h2,
+.trk95.trk-dialog [data-slot="dialog-title"] {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.trk95.trk-dialog .trk-dialog-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 2px;
+}
+
+.trk95.trk-dialog.trk-view-settings .trk-dialog-actions {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  padding-top: 8px;
+  box-shadow: inset 0 1px 0 var(--t-highlight);
+}
+
+.trk95 .trk-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 10px 8px;
+  border-radius: var(--r-3, 3px);
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.06), transparent 28%),
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0 1px, transparent 1px 2px),
+    var(--chrome-grade-sheen);
+  box-shadow:
+    0 0 0 1px var(--chrome-lip),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    inset 0 2px 3px rgba(0, 0, 0, 0.1);
+}
+
+.trk95 .trk-section-title {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--t-nameplate);
+  text-shadow: none;
+}
+
+.trk95 .trk-help {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.35;
+  color: #222;
+}
+
+.trk95 .trk-command-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.trk95 .trk-command-notes p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #111;
+}
+
+.trk95 .trk-command-notes code {
+  font-size: 11px;
+}
+
+.trk95 .trk-chain,
+.tcs-pens .trk-chain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  background: #fff;
+  box-shadow: var(--t-field);
+}
+
+.trk95 .trk-chain-node,
+.tcs-pens .trk-chain-node {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 2px 6px 2px 3px;
+  color: #000;
+  background: var(--t-face);
+  box-shadow: var(--t-raised);
+  font-size: 11px;
+}
+
+.trk95 .trk-chain-node[data-current="true"],
+.tcs-pens .trk-chain-node[data-current="true"] {
+  outline: 1px dotted #000;
+  outline-offset: 1px;
+}
+
+.trk95 .trk-chain-bead,
+.tcs-pens .trk-chain-bead {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  border: 1px solid #000;
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.45), inset -1px -1px 0 rgba(0, 0, 0, 0.35);
+}
+
+.trk95 .trk-chain-arrow,
+.tcs-pens .trk-chain-arrow {
+  color: #000;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.tcs-pens .trk-chain-rows {
+  display: grid;
+  gap: 4px;
+}
+
+.tcs-pens {
+  --t-face: var(--chrome-mid, #dfdfdf);
+  --t-highlight: var(--chrome-hi, #ffffff);
+  --t-shadow: var(--chrome-lo, #808080);
+  --t-frame: var(--chrome-frame, #0a0a0a);
+  --t-raised: inset -1px -1px var(--t-frame), inset 1px 1px var(--t-highlight), inset -2px -2px var(--t-shadow), inset 2px 2px var(--t-face);
+  --t-field: inset -1px -1px var(--t-highlight), inset 1px 1px var(--t-shadow), inset -2px -2px var(--t-face), inset 2px 2px var(--t-frame);
+}
+
+.tcs-pens .trk-chain-open,
+body.win95-app .tcs-pens button.trk-chain-open,
+body.win95-app .task-card .tcs-pens .trk-chain-node .ipt-clock,
+body.win95-app .task-card .tcs-pens .trk-chain-node .ipt-x {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.trk95 .trk-chain-branch {
+  margin: 2px 0 2px 14px;
+  padding-left: 8px;
+  border-left: 1px dotted var(--chrome-lo);
+}
+
+.trk95 .trk-parent-menu {
+  position: relative;
+}
+
+.trk95 .trk-parent-trigger {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 24px;
+  padding: 2px 6px;
+  text-align: left;
+  font: inherit;
+  font-size: 12px;
+  color: #000;
+  background: #fff;
+  border: 0;
+  box-shadow: var(--t-field);
+  cursor: pointer;
+}
+
+.trk95 .trk-parent-list {
+  position: absolute;
+  z-index: 40;
+  top: 100%;
+  left: 0;
+  right: 0;
+  max-height: 220px;
+  overflow: auto;
+  margin-top: 2px;
+  padding: 2px;
+  background: #fff;
+  box-shadow: var(--t-raised);
+}
+
+.trk95 .trk-parent-option {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 3px 6px;
+  text-align: left;
+  font: inherit;
+  font-size: 12px;
+  color: #000;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.trk95 .trk-parent-option:hover {
+  color: #fff;
+  background: var(--t-blue);
+}
+
+.trk95 .trk-parent-option[data-active="true"] {
+  color: #fff;
+  background: var(--t-blue);
+}
+
+.trk95 .trk-parent-path {
+  display: block;
+  font-size: 10px;
+  line-height: 1.2;
+  opacity: 0.75;
+}
+
+/* Create-parent row. Do not reuse `.trk-parent-option` on the button — that
+   class is width:100% and crushes the name field to a blank square. The name
+   matches the pen Name well: dark plate, light type, navy selection. */
+.trk95 .trk-parent-create {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  padding-top: 4px;
+  border-top: 1px solid var(--chrome-lo);
+}
+
+.trk95 .trk-parent-create input:not([type="color"]) {
+  display: block;
+  height: 22px;
+  min-width: 8rem;
+  flex: 1 1 auto;
+  width: auto;
+  margin: 0;
+  padding: 2px 6px;
+  border: 1px solid var(--chrome-pressed);
+  border-radius: var(--r-0, 0px);
+  font: inherit;
+  font-size: 12px;
+  line-height: 16px;
+  color: #f4f7f5;
+  caret-color: #f4f7f5;
+  -webkit-text-fill-color: #f4f7f5;
+  background: #121816;
+  color-scheme: dark;
+  box-shadow: var(--t-field);
+}
+
+.trk95 .trk-parent-create input:not([type="color"])::placeholder {
+  color: #8aa094;
+  -webkit-text-fill-color: #8aa094;
+  opacity: 1;
+}
+
+.trk95 .trk-parent-create input:not([type="color"])::selection {
+  background: #000080;
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+}
+
+.trk95 .trk-parent-create-add {
+  flex: 0 0 auto;
+  width: auto;
+  height: 22px;
+  padding: 0 8px;
+  border: 0;
+  background: var(--t-surface);
+  color: #111;
+  font: inherit;
+  font-size: 11px;
+  white-space: nowrap;
+  box-shadow: var(--t-raised);
+  cursor: pointer;
+}
+
+.trk95 .trk-parent-create-add:disabled {
+  color: var(--t-shadow);
+  text-shadow: none;
+  cursor: default;
+}
+
+.trk95 .trk-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  font: inherit;
+  font-size: 11px;
+  color: #000;
+  background: var(--t-surface);
+  border: 0;
+  box-shadow: var(--t-raised);
+  cursor: pointer;
+}
+
+.trk95 .trk-tag[aria-pressed="true"] {
+  color: #fff;
+  box-shadow: var(--t-sunken);
+}
+
+.trk95 .trk-tag:disabled {
+  cursor: default;
+  opacity: 0.85;
+}
+
+/* Catalog tag = bead + name. Works inside and outside `.trk95` (working-now, day log). */
+.trk-tag-bead,
+.trk95 .trk-tag .trk-tag-bead,
+.trk-catalog-chip .trk-tag-bead {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  box-shadow: inset -1px -1px 2px rgba(0, 0, 0, 0.45), inset 1px 1px 1px rgba(255, 255, 255, 0.55);
+}
+
+.trk-catalog-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-right: 4px;
+  cursor: default;
+}
+
+.trk-catalog-chip .trk-tag-name {
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+}
+
+.trk95 .trk-tag .trk-tag-name {
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.trk-log-tags,
+.ops-now-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 4px;
+}
+
+.agenda-block-tags,
+.daylog-week-block-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+  margin-top: 1px;
+}
+
+.agenda-block-tags .trk-tag-name,
+.daylog-week-block-tags .trk-tag-name {
+  font-size: 9px;
+  font-weight: 600;
+  color: inherit;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+}
+
+.trk95.trk-dialog input,
+.trk95.trk-dialog textarea {
+  border-radius: var(--r-0, 0px);
+}
+
+.trk95.trk-dialog button[class*="rounded"] {
+  border-radius: var(--r-0, 0px);
+}
+
+.trk95 .trk-secondary-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.trk95 .trk-sleep-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px 16px;
+}
+
+.trk95 .trk-fill-clocks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.trk95 .trk-fill-clock-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 8px;
+  background: var(--t-face);
+  box-shadow: var(--t-sunken);
+}
+
+.trk95 .trk-fill-clock-group .trk-section-title {
+  font-size: 11px;
+}
+
+@media (max-width: 420px) {
+  .trk95 .trk-fill-clocks {
+    grid-template-columns: 1fr;
+  }
+}
+
+.trk95 .trk-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.trk95 .trk-field > label,
+.trk95 .trk-field-label {
+  margin: 0;
+  font-size: 11px;
+  color: #222;
+}
+
+.trk95 .trk-find {
+  position: relative;
+  min-width: 11rem;
+}
+
+.trk95 .trk-find input {
+  height: 22px;
+  width: 11rem;
+  border-radius: var(--r-0, 0px);
+  font-size: 12px;
+}
+
+.trk95 .trk-find-list {
+  position: absolute;
+  z-index: 8;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 2px;
+  list-style: none;
+  background: var(--chrome-face);
+  border: 2px solid;
+  border-color: #fff var(--chrome-ink-soft) var(--chrome-ink-soft) #fff;
+  max-height: 220px;
+  overflow: auto;
+}
+
+.trk95 .trk-find-hit,
+.trk95 .trk-find-empty {
+  display: flex;
+  width: 100%;
+  gap: 8px;
+  align-items: baseline;
+  text-align: left;
+  font-size: 12px;
+  padding: 2px 4px;
+  background: #fff;
+  border: 0;
+}
+
+.trk95 .trk-find-hit:hover {
+  background: #000080;
+  color: #fff;
+}
+
+.trk95 .trk-instant.trk-instant-week {
+  top: auto;
+  bottom: auto;
+  left: 2px;
+  right: 2px;
+  width: auto;
+  height: 8px;
+  margin: -4px 0 0;
+}
+
+.trk95 .trk-field-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.trk95 .trk-field-controls .clock-picker {
+  height: 28px;
+  width: 7.5rem;
+}
+
+.trk95 .trk-tilde {
+  font-size: 13px;
+  font-weight: bold;
+  color: #1e3a5c;
+}
+
+.trk95 .trk-field-value {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+  margin: 0;
+  padding: 0 6px;
+  font-size: 12px;
+  font-weight: bold;
+  background: #fff;
+  box-shadow: var(--t-sunken);
+}
+
+.trk95 .trk-field-value-bad {
+  color: #8b0000;
+  font-weight: normal;
+  font-size: 11px;
+  max-width: 16rem;
+}
+
+.trk95 .trk-field-hint {
+  margin: 0;
+  font-size: 11px;
+  color: #444;
+}
+
+.trk95 .trk-precision {
+  display: flex;
+  overflow: hidden;
+  box-shadow: var(--t-raised);
+}
+
+.trk95 .trk-precision > button {
+  height: 28px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: var(--r-0, 0px);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  background: var(--t-face);
+  color: #222;
+}
+
+.trk95 .trk-precision > button + button {
+  box-shadow: inset 1px 0 var(--t-shadow);
+}
+
+.trk95 .trk-precision > button[aria-pressed="true"] {
+  background: #e8e8e8;
+  box-shadow: var(--t-sunken);
+}
+
+.trk95 .trk-est {
+  border: 1px dashed rgb(61 92 138 / 0.7) !important;
+  color: #1e3a5c !important;
+}
+
+.trk95 .trk-est[aria-pressed="true"] {
+  background: #d5deea !important;
+}
+
+.trk-est {
+  border: 1px dashed rgb(61 92 138 / 0.7);
+  color: #1e3a5c;
+}
+
+.trk95 .trk-desktop {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  padding: 2px;
+  color: #111;
+  background: var(--t-face);
+  box-shadow: var(--t-field);
+  --muted-foreground: 215.4 16.3% 46.9%;
+}
+
+.trk95 .trk-canvas {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  gap: 3px;
+}
+
+.trk95 .trk-plot-bezel {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: min(70dvh, calc(100dvh - 22rem));
+  width: 100%;
+  padding: 5px;
+  border-radius: var(--r-3, 3px);
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0 1px, transparent 1px 2px),
+    linear-gradient(165deg, var(--chrome-haze) 0%, var(--chrome-ash) 48%, #8e9296 100%);
+  box-shadow:
+    0 0 0 1px var(--chrome-ring),
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    inset 0 -1px 0 rgba(40, 42, 46, 0.35),
+    inset 0 0 0 2px var(--chrome-stone),
+    var(--t-raised);
+}
+
+/* CRT lip: white paper sits one mill deeper than the steel bezel face. */
+.trk95 .trk-plot-bezel > .trk-plot-region {
+  background: var(--t-pour);
+  border-radius: var(--r-2, 2px);
+  box-shadow:
+    0 0 0 1px var(--chrome-pressed),
+    var(--t-sunken);
+}
+
+.trk95 .trk-canvas-compact .trk-plot-bezel {
+  min-height: 0;
+}
+
+@media (max-width: 1100px) {
+  .trk95 .trk-chrome-stack {
+    gap: 4px;
+    padding: 4px;
+  }
+
+  .trk95 .trk-plot-bezel {
+    min-height: min(68dvh, calc(100dvh - 14rem));
+    padding: 4px;
+  }
+}
+
+.trk95 .trk-plot-strip {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: var(--trk-gap);
+  width: 100%;
+  min-height: 44px;
+  flex: 0 0 auto;
+  margin-bottom: 4px;
+  padding: 5px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border-radius: var(--r-2, 2px);
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0 1px, transparent 1px 2px),
+    linear-gradient(180deg, var(--chrome-mill-hi), var(--chrome-grade-sheen) 48%, var(--chrome-stone));
+  box-shadow:
+    0 0 0 1px var(--chrome-lip),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    inset 0 2px 2px rgba(0, 0, 0, 0.08);
+}
+
+.trk95 .trk-plot-strip > * {
+  flex: 0 0 auto;
+  align-self: center;
+  min-width: max-content;
+  white-space: nowrap;
+}
+
+.trk95 .trk-plot-strip > .trk-module {
+  width: auto !important;
+  margin: 0 !important;
+  flex: 0 0 auto;
+  min-width: max-content;
+  align-self: center;
+}
+
+.trk95 .trk-plot-fill {
+  flex: 0 0 auto;
+  min-width: max-content;
+}
+
+.trk95 .trk-plot-fill button {
+  align-self: flex-start;
+}
+
+.trk95 .trk-fill-range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.trk95 .trk-fill-dash {
+  color: var(--t-shadow);
+  font-size: 11px;
+}
+
+.trk95 .trk-fill-clock,
+.trk95 .trk-fill-gap-btn {
+  min-width: 22px;
+  padding: 1px 6px;
+}
+
+.trk95 .trk-fill-clock-input {
+  height: 22px;
+  width: 7.5rem;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--r-0, 0px);
+  background: #fff;
+  box-shadow: var(--t-sunken);
+  font: inherit;
+  font-size: 11px;
+  color: #000;
+}
+
+.trk95 .trk-plot-fill svg {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+}
+
+.trk95 .trk-occ-well {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  flex: 0 0 auto;
+  min-width: max-content;
+  padding: var(--trk-well-pad) 6px;
+  background: var(--t-surface);
+  box-shadow: var(--t-sunken);
+}
+
+.trk95 .trk-occ-of {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #333;
+}
+
+.trk95 .trk-occ-readout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.trk95 .trk-occ-pct {
+  font-size: 16px;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: var(--hab-crt-green, var(--t-phosphor));
+  text-shadow: 0 0 4px color-mix(in srgb, var(--hab-crt-green, var(--t-phosphor)) 50%, transparent);
+  background: #121812;
+  padding: 1px 7px 2px;
+  box-shadow: var(--t-sunken);
+}
+
+.trk95 .trk-occ-tracked {
+  font-size: 11px;
+  color: #222;
+}
+
+.trk95 .trk-plot-region {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+}
+
+.trk95 .trk-plot-region > .trk-canvas {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+}
+
+.trk95 .trk-plot-paper {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.trk95 .trk-grid {
+  position: relative;
+  overflow: auto;
+  overflow-anchor: none;
+  background: var(--t-pour);
+  box-shadow: var(--t-sunken);
+}
+
+.trk95 .trk-grid:focus {
+  outline: none;
+}
+
+/* Ghost wash: the other view's own color, faint, never the click target. */
+.trk95 .trk-super {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.32;
+  background-image: none;
+}
+
+.trk95 .trk-instant.trk-super-instant {
+  pointer-events: none;
+  opacity: 0.4;
+  z-index: 2;
+  cursor: default;
+}
+
+.trk95 .trk-plot-region .trk-grid {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 16rem;
+  width: 100%;
+}
+
+.trk95 .trk-grid-full-day,
+.trk95 .trk-infinite,
+.trk95 .trk-week-plot {
+  border-radius: var(--r-0, 0px);
+  border: 0;
+}
+
+.trk95 .trk-hour-bezel,
+.trk95 .trk-grid .trk-hour-bezel {
+  flex-shrink: 0;
+  width: 64px;
+  padding-right: 6px;
+  color: var(--t-nameplate);
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0 1px, transparent 1px 2px),
+    linear-gradient(180deg, var(--chrome-pearl) 0%, var(--chrome-tin) 45%, var(--chrome-inset) 100%);
+  border-right: 1px solid #6e6e6e;
+  box-shadow: inset 1px 0 0 #fff, inset -1px 0 0 #8a8a8a;
+  font-size: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  text-align: right;
+  text-shadow: none;
+}
+
+.trk95 .trk-time-axis .trk-hour-bezel {
+  font-size: 9px;
+  font-weight: bold;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #333;
+}
+
+.trk95 .trk-cell {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+  touch-action: none;
+  box-shadow: inset 1px 0 0 rgb(176 176 176 / 0.2);
+}
+
+.trk95 .trk-cell-tick {
+  box-shadow: inset 1px 0 0 rgb(168 168 168 / 0.22);
+}
+
+.trk95 .trk-cell-quarter {
+  box-shadow: inset 1px 0 0 rgb(148 148 148 / 0.28);
+}
+
+/* Paint reads as a slab: left hairline only, lower contrast than empty ticks.
+   A 4-side inset (spread 1px) doubled at every seam into a window grid. */
+.trk95 .trk-cell-painted {
+  box-shadow: inset 1px 0 0 rgb(176 176 176 / 0.1);
+}
+
+.trk95 .trk-cell-painted.trk-cell-tick {
+  box-shadow: inset 1px 0 0 rgb(168 168 168 / 0.12);
+}
+
+.trk95 .trk-cell-painted.trk-cell-quarter {
+  box-shadow: inset 1px 0 0 rgb(148 148 148 / 0.14);
+}
+
+/* Today, after the red now line: hairlines drop to about half. Fill stays white.
+   Week columns can add `.trk-future` on cells past now. */
+.trk95 .trk-cell.trk-future {
+  box-shadow: inset 1px 0 0 rgb(176 176 176 / 0.1);
+}
+
+.trk95 .trk-cell.trk-future.trk-cell-tick {
+  box-shadow: inset 1px 0 0 rgb(168 168 168 / 0.11);
+}
+
+.trk95 .trk-cell.trk-future.trk-cell-quarter {
+  box-shadow: inset 1px 0 0 rgb(148 148 148 / 0.14);
+}
+
+.trk95 .trk-cell.trk-future.trk-cell-painted {
+  box-shadow: inset 1px 0 0 rgb(176 176 176 / 0.05);
+}
+
+.trk95 .trk-hour-row.trk-future .trk-plot {
+  box-shadow: inset 0 -1px 0 rgb(176 176 176 / 0.11);
+}
+
+.trk95 .trk-cell-spark {
+  animation: trk-spark 110ms linear;
+}
+
+@keyframes trk-spark {
+  from {
+    box-shadow: inset 1px 0 0 rgb(0 0 0 / 0.35);
+  }
+  to {
+    box-shadow: inset 1px 0 0 rgb(176 176 176 / 0.1);
+  }
+}
+
+.trk95 .trk-hour-row:nth-child(odd) .trk-plot {
+  background: #f3f3f3;
+}
+
+.trk95 .trk-plot {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  background: #fff;
+  box-shadow: inset 0 -1px 0 rgb(176 176 176 / 0.22);
+}
+
+.trk95 .trk-marker {
+  position: absolute;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.trk95 .trk-marker-x {
+  width: 2px;
+}
+
+.trk95 .trk-marker-y {
+  height: 2px;
+}
+
+.trk95 .trk-marker-now {
+  background: #c00;
+}
+
+.trk95 .trk-marker-sunrise,
+.trk95 .trk-marker-sunset {
+  background: #555;
+}
+
+.trk95 .trk-marker-label {
+  position: absolute;
+  padding: 0 3px;
+  font-size: 9px;
+  font-weight: bold;
+  line-height: 12px;
+  white-space: nowrap;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--chrome-lo);
+  color: #222;
+}
+
+.trk95 .trk-marker-x .trk-marker-label {
+  left: 3px;
+  top: 1px;
+}
+
+.trk95 .trk-marker-y .trk-marker-label {
+  left: 8px;
+  right: auto;
+  top: -5px;
+}
+
+.trk95 .trk-marker-now .trk-marker-label {
+  color: #c00;
+}
+
+.trk95 .trk-block-run {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  pointer-events: none;
+  container-type: inline-size;
+}
+
+.trk95 .trk-block-label {
+  display: block;
+  min-width: 0;
+  padding: 0 4px;
+  overflow: hidden;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+@container (max-width: 47px) {
+  .trk-block-label {
+    display: none;
+  }
+}
+
+.trk95 .trk-silkscreen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #666;
+}
+
+.trk95 .trk-probe {
+  position: absolute;
+  left: 68px;
+  bottom: 4px;
+  z-index: 8;
+  max-width: calc(100% - 76px);
+  padding: 3px 8px;
+  color: #7dffc4;
+  background: #101c16;
+  box-shadow: var(--t-sunken);
+  font-family: ui-monospace, "Cascadia Mono", "MS Sans Serif", monospace;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.trk95 .trk-plot-strip > .trk-probe {
+  position: relative;
+  left: auto;
+  bottom: auto;
+  z-index: 1;
+  flex: 0 1 auto;
+  min-width: max-content;
+  max-width: 28rem;
+  margin-left: 0;
+  align-self: center;
+  display: flex;
+  align-items: center;
+}
+
+.trk95 .trk-plot-strip > .trk-probe[data-empty="true"] {
+  flex: 0 0 0;
+  width: 0;
+  min-width: 0;
+  max-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: transparent;
+  box-shadow: none;
+}
+
+.trk95 .trk-probe[data-empty="true"] {
+  color: color-mix(in srgb, #7dffc4 35%, #1a2a22);
+}
+
+.trk95 .trk-ribbon {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 0 0 auto;
+  min-width: 0;
+  max-width: 100%;
+  margin-top: 6px;
+  padding: 4px 6px;
+  background: var(--t-surface);
+  box-shadow: var(--t-sunken);
+}
+
+.trk95 .trk-cell-dial {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  min-width: max-content;
+}
+
+/* Amp dial: 270° travel, two quiet end ticks, one pointer. */
+.trk95 .trk-cell-knob {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  background:
+    conic-gradient(from -135deg, #1c1e20 0 2.5deg, transparent 2.5deg 267.5deg, #1c1e20 267.5deg 270deg, transparent 270deg),
+    radial-gradient(circle, transparent 58%, var(--chrome-nickel) 60%, #6e7276 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 0 0 1px var(--chrome-ring-deep);
+}
+
+.trk95 .trk-cell-knob:active {
+  cursor: grabbing;
+}
+
+.trk95 .trk-cell-knob:focus-visible {
+  outline: 1px solid #000080;
+  outline-offset: 2px;
+}
+
+.trk95 .trk-cell-knob-face {
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 50%, #1c1e20 0 1.5px, transparent 2px),
+    radial-gradient(circle at 38% 32%, var(--chrome-fog) 0%, var(--chrome-pewter) 34%, var(--chrome-slate) 72%, var(--chrome-ring) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.38),
+    0 0 0 1px var(--chrome-ring-deep);
+}
+
+.trk95 .trk-cell-knob-mark {
+  position: absolute;
+  left: 50%;
+  top: 3px;
+  width: 2px;
+  height: 8px;
+  transform: translateX(-50%);
+  border-radius: var(--r-1, 1px);
+  background: #1c1e20;
+  box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.45);
+}
+
+.trk95 .trk-cell-knob-readout {
+  min-width: 1.8em;
+  color: #1c1e20;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.trk95 .trk-ribbon-bar {
+  display: flex;
+  height: 14px;
+  overflow: hidden;
+  background: var(--t-pour);
+  box-shadow: var(--t-sunken);
+}
+
+.trk95 .trk-ribbon-bar > span {
+  min-width: 0;
+  height: 100%;
+}
+
+.trk95 .trk-ribbon-void {
+  background: repeating-linear-gradient(
+    -45deg,
+    #f3f3f3 0 3px,
+    #dedede 3px 5px
+  );
+}
+
+.trk95 .trk-ribbon-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 12px;
+  color: #222;
+}
+
+.trk95 .trk-ribbon-legend > span {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.trk95 .trk-tag-strip {
+  max-width: 100%;
+}
+
+.trk95 .trk-tag-strip-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #222;
+}
+
+.trk95 .trk-ribbon-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 4px;
+  vertical-align: -1px;
+  box-shadow: inset 0 0 0 1px var(--t-copper);
+}
+
+.trk95 .trk-ribbon .trk-occ-readout {
+  margin-bottom: 1px;
+}
+
+.trk95 .trk-crt-preview {
+  padding: 8px;
+  background: var(--t-face);
+  box-shadow: var(--t-sunken);
+}
+
+.trk95 .trk-crt-preview-screen {
+  display: flex;
+  flex-direction: column;
+  height: 88px;
+  background: #fff;
+  box-shadow: var(--t-sunken);
+}
+
+.trk95 .trk-crt-preview-row {
+  display: flex;
+  flex: 1;
+  border-bottom: 1px solid rgb(128 128 128 / 0.2);
+}
+
+.trk95 .trk-crt-preview-cell {
+  flex: 1;
+  box-shadow: inset 1px 0 0 rgb(128 128 128 / 0.25);
+}
+
+.trk95 .trk-crt-preview-caption {
+  margin: 4px 0 0;
+  color: #333;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
+
+.trk95 .trk-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.trk95 .trk-dialog-actions button {
+  min-width: 72px;
+  min-height: 30px;
+  padding: 5px 12px 6px;
+  border: 0;
+  border-radius: var(--r-2, 2px);
+  color: #1c1e20;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-shadow: none;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0, rgba(255, 255, 255, 0.14) 14%, transparent 30%),
+    linear-gradient(165deg, var(--chrome-key-sheen) 0%, var(--chrome-key-mid) 36%, var(--t-surface) 70%, var(--chrome-key-shade) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 rgba(55, 58, 62, 0.45),
+    0 0 0 1px var(--chrome-ring-deep),
+    0 1px 0 var(--chrome-lip);
+  cursor: pointer;
+}
+
+.trk95 .trk-dialog-actions button:hover:not(:disabled) {
+  filter: brightness(1.04);
+}
+
+.trk95 .trk-dialog-actions button:not(:disabled):active {
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.35),
+    0 0 0 1px var(--chrome-pressed);
+  filter: none;
+}
+
+.trk95 .trk-log {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  background: #fff;
+  box-shadow: var(--t-sunken);
+}
+
+.trk95 .trk-log-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 22px;
+  padding: 2px 6px;
+  text-align: left;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color: #111;
+  background: #fff;
+  border: 0;
+  border-bottom: 1px solid #d8d8d8;
+  cursor: pointer;
+}
+
+.trk95 .trk-log-gap {
+  display: grid;
+  grid-template-columns: 9.75rem 10px max-content minmax(0, 1fr) max-content 22px;
+  align-items: center;
+  column-gap: 8px;
+  min-height: 24px;
+  color: var(--chrome-ink-soft);
+  background: #fff;
+  box-shadow: inset 0 -1px 0 #e8e8e8;
+  border-bottom: 0;
+  cursor: default;
+}
+
+.trk95 .trk-log-when {
+  width: 9.75rem;
+  flex-shrink: 0;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.trk95 .trk-log-pad {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.45), inset -1px -1px 0 rgba(0, 0, 0, 0.45);
+}
+
+.trk95 .trk-log-gap .trk-log-pad {
+  background: #e8e8e8;
+  box-shadow: var(--t-sunken);
+}
+
+.trk95 .trk-log-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.trk95 .trk-gap-label {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-style: italic;
+  white-space: nowrap;
+}
+
+.trk95 .trk-log-mins {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.trk95 .trk-log-row button {
+  min-height: 22px;
+  padding: 1px 8px;
+  border: 0;
+  background: var(--t-surface);
+  font: inherit;
+  font-size: 11px;
+  box-shadow: var(--t-raised);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.trk95 .trk-gap-fill {
+  grid-column: 5;
+  flex-shrink: 0;
+  justify-self: end;
+}
+
+.trk95 .trk-log-gap .trk-gap-note {
+  grid-column: 4;
+  min-width: 0;
+  width: 100%;
+}
+
+.trk95 .trk-log-row > .trk-gap-add {
+  grid-column: 6;
+  box-sizing: border-box;
+  width: 22px;
+  min-width: 22px;
+  max-width: 22px;
+  height: 22px;
+  min-height: 22px;
+  padding: 0;
+  flex: 0 0 22px;
+  justify-self: end;
+  overflow: hidden;
+}
+
+.trk95 .trk-log-row > .trk-gap-add svg {
+  width: 12px;
+  height: 12px;
+  display: block;
+  flex-shrink: 0;
+}
+
+.trk95 .trk-chrome-stack > .trk-desktop {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.trk95 .trk-notes {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 0;
+  min-width: 0;
+  padding: 10px 12px;
+  overflow: hidden;
+  border-radius: var(--r-3, 3px);
+  color: #111;
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0 1px, transparent 1px 2px),
+    linear-gradient(165deg, var(--chrome-sheen) 0%, var(--t-surface) 48%, var(--chrome-shade) 100%);
+  box-shadow:
+    0 0 0 1px var(--chrome-ring),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    inset 0 -1px 0 rgba(40, 42, 46, 0.4),
+    inset 0 0 0 2px var(--chrome-inset);
+}
+
+.trk95 .trk-notes:not(.trk-notes-open) {
+  gap: 0;
+  padding-top: 5px;
+  padding-bottom: 5px;
+}
+
+.trk95 .trk-notes.trk-notes-open {
+  flex: 0 0 auto;
+  max-height: none;
+}
+
+.trk95 .trk-notes-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.trk95 .trk-notes-legend {
+  margin: 0 2px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--t-nameplate);
+  text-shadow: none;
+}
+
+.trk95 .trk-notes-fold {
+  margin-left: auto;
+  min-height: 28px;
+  padding: 4px 12px 5px;
+  border: 0;
+  border-radius: var(--r-2, 2px);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #1c1e20;
+  text-shadow: none;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0, rgba(255, 255, 255, 0.14) 14%, transparent 30%),
+    linear-gradient(165deg, var(--chrome-key-sheen) 0%, var(--chrome-key-mid) 36%, var(--t-surface) 70%, var(--chrome-key-shade) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 rgba(55, 58, 62, 0.45),
+    0 0 0 1px var(--chrome-ring-deep),
+    0 1px 0 var(--chrome-lip);
+  cursor: pointer;
+}
+
+.trk95 .trk-notes-fold[aria-expanded="true"] {
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.35),
+    0 0 0 1px var(--chrome-pressed);
+}
+
+.trk95 .trk-notes-fold:active {
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.35),
+    0 0 0 1px var(--chrome-pressed);
+}
+
+.trk95 .trk-notes-file {
+  margin: 0 2px 1px;
+  font-size: 11px;
+  color: #222;
+  flex-shrink: 0;
+}
+
+/* Submitted, stamped, and still not on disk. Never let that pass quietly. */
+.trk95 .trk-notes-unsaved {
+  margin: 0 2px 2px;
+  padding: 2px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #7a0000;
+  background: #ffe9e9;
+  box-shadow: var(--t-sunken);
+  flex-shrink: 0;
+}
+
+.trk95 .trk-summary-periods {
+  margin: 2px 0 6px;
+}
+
+.trk95 .trk-summary-nest {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.trk95 .trk-summary-stack,
+.trk95 .trk-summary-branch {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.trk95 .trk-summary-children {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  min-width: 0;
+}
+
+.trk95 .trk-summary-children[data-gutter="time"] {
+  grid-template-columns: 48px repeat(7, minmax(0, 1fr));
+}
+
+.trk95 .trk-summary-children[data-gutter="daylog"] {
+  grid-template-columns: 2.75rem repeat(7, minmax(4.5rem, 1fr));
+  min-width: min-content;
+}
+
+.trk95 .trk-summary-kicker,
+.trk95 .trk-summary-preview-kicker {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #222;
+}
+
+.trk95 .trk-summary-parent {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.trk95 .trk-summary-field {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 4.5rem;
+  margin: 0;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--r-2, 2px);
+  resize: vertical;
+  background: #fff;
+  color: #111;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.35;
+  box-shadow: var(--t-sunken, inset 1px 1px var(--chrome-lo), inset -1px -1px #fff);
+}
+
+.trk95 .trk-summary-field::placeholder {
+  color: #5c6166;
+}
+
+.trk95 .trk-summary-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  min-width: 0;
+  min-height: 3.2rem;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--r-2, 2px);
+  background: #fff;
+  color: #111;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--t-sunken, inset 1px 1px var(--chrome-lo), inset -1px -1px #fff);
+}
+
+.trk95 .trk-summary-preview[aria-pressed="true"] {
+  box-shadow: var(--t-sunken, inset 1px 1px var(--chrome-lo), inset -1px -1px #fff), inset 0 0 0 1px #000080;
+}
+
+.trk95 .trk-summary-preview-text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 13px;
+  line-height: 1.35;
+  color: #222;
+}
+
+.trk95 .trk-summary-all {
+  align-self: flex-start;
+  min-height: 22px;
+  padding: 2px 10px;
+  border: 0;
+  background: var(--t-surface, #d4d0c8);
+  color: #111;
+  font: inherit;
+  font-size: 13px;
+  box-shadow: var(--t-raised, inset -1px -1px #000, inset 1px 1px #fff);
+  cursor: pointer;
+}
+
+.trk95 .trk-summary-all[aria-pressed="true"] {
+  box-shadow: var(--t-sunken, inset 1px 1px #000, inset -1px -1px #fff);
+}
+
+.trk95 .trk-summary-all-days {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+}
+
+.trk95 .trk-now-module .trk-pen-now.live {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.trk95 .trk-pen-now-live {
+  display: flex;
+  flex: 1 1 16rem;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* The task › step riding this pen clock, ahead of the pen name. */
+.trk95 .trk-pen-now-live-task {
+  font-weight: 700;
+}
+
+.trk95 button.trk-pen-now-live-task {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font: inherit;
+  font-weight: 700;
+  color: inherit;
+  cursor: pointer;
+}
+
+.trk95 .trk-pen-now-live-name {
+  flex: 1 1 auto;
+  min-width: 4rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 700;
+  color: #111;
+}
+
+/* Face travels with DvdTransportKey (dvd-transport-keys.css). This only reserves the disc. */
+.trk95 .trk-pen-now-icon {
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+}
+
+.trk95 .trk-now-module .trk-pen-now.live .ops-now-meta {
+  flex: 1 1 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trk95 .trk-notes #trk-day-notes-log {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+.trk95 .trk-notes .append-log {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  min-width: 0;
+  flex: 1 1 auto;
+  /* History scrolls itself. Hidden here shaved List / Copy / Submit bevels. */
+  overflow: visible;
+}
+
+.trk95 .trk-notes .append-log-toolbar,
+.trk95 .trk-notes .append-log-compose {
+  flex-shrink: 0;
+  min-width: 0;
+  overflow: visible;
+  /* Key rings sit outside the button. This inset keeps them inside the well. */
+  padding: 4px;
+}
+
+.trk95 .trk-notes .append-log-toolbar {
+  gap: 6px;
+}
+
+.trk95 .trk-notes .hab-view-changer {
+  min-width: 0;
+  overflow: visible;
+  padding: 4px;
+}
+
+.trk95 .trk-notes .hab-view-changer .append-log-views {
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+}
+
+.trk95 .trk-notes .append-log-copy,
+.trk95 .trk-notes .append-log-submit {
+  flex-shrink: 0;
+  min-height: 24px;
+  padding: 3px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  background: var(--t-surface);
+  box-shadow: var(--t-raised);
+}
+
+.trk95 .trk-notes .append-log-submit[data-default="true"] {
+  box-shadow: inset 0 0 0 1px #000, var(--t-raised);
+}
+
+.trk95 .trk-notes .append-log-copy:not(:disabled):active,
+.trk95 .trk-notes .append-log-submit:not(:disabled):active {
+  box-shadow: var(--t-sunken);
+}
+
+.trk95 .trk-notes .append-log-hint {
+  margin: 2px 2px 0;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--chrome-ink-soft);
+}
+
+.trk95 .trk-notes .append-log-compose {
+  gap: 6px 10px;
+}
+
+.trk95 .trk-notes .append-log-compose .append-log-hint strong,
+.trk95 .trk-notes .append-log-stamp {
+  font-size: 11px;
+  color: var(--t-blue);
+}
+
+.trk95 .trk-notes .append-log-history {
+  flex: 1 1 auto;
+  min-height: 5.25rem;
+  max-height: 5.5rem;
+  overflow: auto;
+}
+
+.trk95 .trk-notes.trk-notes-open .append-log-history {
+  min-height: 16rem;
+  max-height: none;
+}
+
+.trk95 .trk-notes .append-log-list,
+.trk95 .trk-notes .append-log-bulk {
+  max-height: none;
+  overflow: visible;
+}
+
+.trk95 .trk-notes .append-log-list {
+  gap: 4px;
+}
+
+.trk95 .trk-notes .append-log-entry {
+  flex-shrink: 0;
+  padding: 4px 6px 5px;
+  background: #fff;
+  box-shadow: var(--t-field);
+}
+
+.trk95 .trk-notes .append-log-body {
+  overflow: visible;
+  white-space: pre-wrap;
+}
+
+.trk95 .trk-notes .append-log-bulk {
+  display: block;
+  width: 100%;
+  min-height: 5.25rem;
+  height: auto;
+  resize: none;
+  color: #111;
+  background: #fff;
+  box-shadow: var(--t-field);
+}
+
+.trk95 .trk-notes.trk-notes-open .append-log-bulk {
+  min-height: 16rem;
+}
+
+.trk95 .trk-notes.trk-notes-open textarea:not(.append-log-bulk),
+.trk95 .trk-notes.trk-notes-open textarea:not(.append-log-bulk):focus,
+.trk95 .trk-notes.trk-notes-open textarea:not(.append-log-bulk):-webkit-autofill,
+.trk95 .trk-notes.trk-notes-open textarea:not(.append-log-bulk):-webkit-autofill:hover,
+.trk95 .trk-notes.trk-notes-open textarea:not(.append-log-bulk):-webkit-autofill:focus {
+  flex-shrink: 0;
+  min-height: 10rem;
+  max-height: none;
+  padding: 4px 8px 8px;
+  border-radius: var(--r-0, 0px);
+  color: #111;
+  -webkit-text-fill-color: #111;
+  caret-color: #111;
+  background: #fff !important;
+  box-shadow: var(--t-field), 0 0 0 1000px #fff inset;
+  transition: background-color 0s;
+}
+
+.trk95 .trk-miss {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 6px;
+  color: #000;
+  font-size: 11px;
+  background: var(--t-surface);
+  box-shadow: var(--t-raised);
+}
+
+.trk95 .trk-selected {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.trk95 .trk-selected-plate,
+.trk95 .trk-detail-plate,
+.trk95 .trk-hide-plate {
+  display: flex;
+  min-width: 0;
+  border-radius: var(--r-2, 2px);
+  color: #000;
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0 1px, transparent 1px 2px),
+    linear-gradient(165deg, var(--chrome-key-sheen) 0%, var(--t-surface) 55%, var(--chrome-stone) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 0 0 1px var(--chrome-ring),
+    inset 0 -1px 0 rgba(55, 58, 62, 0.35);
+}
+
+.trk95 .trk-selected-plate {
+  flex: 1 1 auto;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 8px;
+  padding: 1px 7px;
+}
+
+.trk95 .trk-detail-plate,
+.trk95 .trk-hide-plate {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  padding: 2px 6px;
+}
+
+.trk95 .trk-detail-plate .trk-silk {
+  margin: 0 2px 0 0;
+  color: #000;
+}
+
+.trk95 .trk-detail-hint,
+.trk95 .trk-detail-plate .text-muted-foreground {
+  color: #222;
+  font-size: 11px;
+}
+
+.trk95 .trk-detail-plate button,
+.trk95 .trk-hide-plate button {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 18px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--r-0, 0px);
+  color: #000;
+  background: var(--t-surface);
+  font: inherit;
+  font-size: 11px;
+  box-shadow: var(--t-raised);
+  cursor: pointer;
+}
+
+.trk95 .trk-detail-plate button[aria-pressed="true"],
+.trk95 .trk-hide-plate button[aria-pressed="true"] {
+  color: #fff;
+  box-shadow: var(--t-sunken);
+}
+
+.trk95 .trk-detail-plate input {
+  height: 20px;
+  width: 8rem;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--r-0, 0px);
+  font: inherit;
+  font-size: 11px;
+  color: #000;
+  background: #fff;
+  box-shadow: var(--t-field);
+}
+
+.trk95 .trk-selected-swatch {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.45), inset -1px -1px 0 rgba(0, 0, 0, 0.5),
+    1px 1px 0 #000;
+  background-size: cover;
+  background-position: center;
+}
+
+.trk95 .trk-selected-name {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: bold;
+  color: #000;
+  text-shadow: none;
+}
+
+.trk95 .trk-selected-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  color: #222;
+  text-shadow: none;
+}
+
+.trk95 .trk-module-sort .trk-toolbar-split {
+  margin: 2px 2px;
+}
+
+.trk95 .trk-instant {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  width: 8px;
+  margin-left: -4px;
+  border-radius: var(--r-0, 0px);
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.45), inset -1px -1px 0 rgba(0, 0, 0, 0.55),
+    0 0 0 1px #1a1a1a;
+  z-index: 4;
+  cursor: pointer;
+}
+
+.trk95 .trk-instant::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 3px;
+  height: 3px;
+  margin: -1.5px 0 0 -1.5px;
+  background: #1a1a1a;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+
+.trk95 .trk-time-axis {
+  position: sticky;
+  top: 0;
+  /* Above the sunrise / now markers (6) that scroll under it. */
+  z-index: 7;
+  display: flex;
+  background: var(--t-face);
+  border-bottom: 1px solid var(--chrome-lo);
+  font-size: 9px;
+  color: #222;
+}
+
+.trk95 .trk-day-strip {
+  display: flex;
+  align-items: stretch;
+  min-height: 36px;
+  background: var(--t-pour);
+  border-bottom: 1px solid var(--chrome-lo);
+}
+
+.trk95 .trk-day-strip[data-today="true"] {
+  background: #e8e8e8;
+}
+
+.trk95 .trk-day-strip[data-center="true"] .trk-day-gutter {
+  font-weight: 700;
+  color: #000080;
+}
+
+.trk95 .trk-infinite-sentinel {
+  height: 1px;
+}
+
+.trk95 .trk-day-gutter {
+  width: 72px;
+  flex-shrink: 0;
+  padding: 2px 6px 2px 4px;
+  border-right: 1px solid var(--chrome-lo);
+  font-size: 10px;
+  line-height: 1.2;
+  color: #222;
+  background: var(--t-face);
+}
+
+.trk95 .trk-day-cells {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+.trk95 .trk-week-band {
+  margin-top: 4px;
+  padding-top: 2px;
+  border-top: 2px solid #000080;
+}
+
+.trk95 .trk-week-band-label {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 2px 6px;
+  border: 0;
+  font: inherit;
+  font-size: 10px;
+  font-weight: bold;
+  text-align: left;
+  color: #000080;
+  background: var(--t-face);
+  cursor: pointer;
+}
+
+.trk95 .trk-gap-note,
+.trk95 .trk-gap-note:focus,
+.trk95 .trk-gap-note:-webkit-autofill {
+  width: 100%;
+  min-width: 8rem;
+  min-height: 22px;
+  margin: 0;
+  padding: 2px 6px;
+  font: inherit;
+  font-size: 11px;
+  font-style: normal;
+  color: #111;
+  -webkit-text-fill-color: #111;
+  background: #fff !important;
+  border: 0;
+  box-shadow: var(--t-field);
+}
+
+.trk95 .trk-clock-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.trk95 .trk-clock-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.trk95 .trk-clock-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.trk95 .trk-clock-head-trail {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.trk95 .trk-clock-est-wrap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.trk95 .trk-clock-tilde {
+  flex: 0 0 auto;
+  font-size: 14px;
+  font-weight: 700;
+  color: rgb(61 92 138);
+  line-height: 1;
+}
+
+.trk95 .trk-date-toggle {
+  min-height: 18px;
+  padding: 0 5px;
+  border: 0;
+  background: var(--t-surface);
+  font: inherit;
+  font-size: 10px;
+  box-shadow: var(--t-raised);
+  cursor: pointer;
+}
+
+.trk95 .trk-date-toggle[aria-pressed="true"] {
+  box-shadow: var(--t-sunken);
+}
+
+.trk95 .trk-clock-date {
+  height: 22px;
+  width: 100%;
+}
+
+.trk95 .trk-clock-time {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.trk95 .trk-clock-time .clock-picker {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+  height: 22px;
+}
+
+/* Day Log sheet + Activity Log aside wells — steel/sunken, black type on gunmetal. */
+.trk95 .trk-desktop > .trk-canvas {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.trk95 .trk-daylog {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 4px;
+}
+
+.trk95 .trk-daylog-paint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  flex: 0 0 auto;
+  min-height: 28px;
+  padding: 5px 9px;
+  border-radius: var(--r-2, 2px);
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0 1px, transparent 1px 2px),
+    linear-gradient(180deg, var(--chrome-mill-hi), var(--t-face) 48%, var(--chrome-inset));
+  box-shadow:
+    0 0 0 1px var(--chrome-lip),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    inset 0 2px 3px rgba(0, 0, 0, 0.08);
+  color: #111;
+  font-size: 12px;
+}
+
+.trk95 .trk-daylog-paint strong {
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--t-nameplate);
+  text-shadow: none;
+}
+
+.trk95 .trk-daylog-pen {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #111;
+  white-space: nowrap;
+}
+
+.trk95 .trk-daylog-sheet {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  gap: 4px;
+  min-width: 0;
+  min-height: 0;
+  padding: 7px 9px 9px;
+  border-radius: var(--r-3, 3px);
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0 1px, transparent 1px 2px),
+    linear-gradient(165deg, var(--chrome-sheen) 0%, var(--t-surface) 48%, var(--chrome-shade) 100%);
+  box-shadow:
+    0 0 0 1px var(--chrome-ring),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    inset 0 0 0 2px var(--chrome-inset);
+  color: #111;
+}
+
+.trk95 .trk-daylog-sheet > .trk-silk {
+  color: #222;
+}
+
+.trk95 .trk-daylog-caption {
+  margin: 0 0 4px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: #111;
+}
+
+/* Agenda picture inside Day Log only — Plan’s own agenda stays untouched. */
+.trk95 .trk-daylog .agenda95 {
+  flex: 1 1 auto;
+  min-height: 16rem;
+  color: #111;
+  background: #fff;
+  box-shadow: var(--t-sunken);
+}
+
+.trk95 .trk-daylog .agenda95 .agenda-gutter {
+  color: #2a2a2a;
+  background: var(--t-face);
+}
+
+.trk95 .trk-daylog .agenda95 .agenda-block[data-kind="tracked"],
+.trk95 .trk-daylog .agenda95 .agenda-span {
+  color: #fff;
+  z-index: 12;
+}
+
+/* Continuous slabs are absolute on .agenda-hours. .agenda-block's later
+   left: 8px paints them over the gutter; keep them beside the labels. */
+.trk95 .trk-daylog .agenda95 .agenda-span {
+  left: calc(4.25rem + 8px);
+}
+
+.trk95 .trk-daylog .agenda95 .agenda-block-planned,
+.trk95 .trk-daylog .agenda95 .agenda-block[data-kind="planned"] {
+  color: #1a1a28;
+}
+
+.trk95 .trk-daylog .agenda95 .agenda-block[data-kind="log"] {
+  color: #5c3b00;
+  background-color: #f5e6b8;
+}
+
+.trk95 .trk-daylog-untimed {
+  flex: 0 0 auto;
+  margin-top: 0;
+}
+
+.trk95 .trk-daylog-untimed-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 22px;
+}
+
+.trk95 .trk-daylog-untimed-row > span {
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #111;
+}
+
+.trk95 .trk-daylog-tasklogs {
+  flex: 0 0 auto;
+  margin-top: 0;
+}
+
+.trk95 .trk-daylog-tasklog {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-height: 22px;
+  font-size: 12px;
+  color: #111;
+}
+
+.trk95 .trk-daylog-tasklog .trk-log-pad {
+  background: #d4a017;
+}
+
+.trk95 .trk-daylog-tasklog-meta {
+  font-size: 11px;
+  color: var(--chrome-ink-soft);
+}
+
+.trk95 .trk-aside-well {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 0 0 auto;
+  margin-top: 4px;
+  padding: 8px 10px;
+  border-radius: var(--r-3, 3px);
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0 1px, transparent 1px 2px),
+    linear-gradient(165deg, var(--chrome-sheen) 0%, var(--t-surface) 48%, var(--chrome-shade) 100%);
+  box-shadow:
+    0 0 0 1px var(--chrome-ring),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    inset 0 0 0 2px var(--chrome-inset);
+  color: #111;
+}
+
+.trk95 .trk-aside-well p,
+.trk95 .trk-aside-well li,
+.trk95 .trk-aside-well span {
+  color: #111;
+}
+
+.trk95 .trk-aside-well .text-muted-foreground {
+  color: var(--chrome-ink-soft);
+}
+
+.trk95 .trk-aside-empty {
+  margin: 4px 0 0;
+  padding: 8px 10px;
+  border-radius: var(--r-3, 3px);
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0 1px, transparent 1px 2px),
+    linear-gradient(165deg, var(--chrome-sheen) 0%, var(--t-surface) 48%, var(--chrome-shade) 100%);
+  box-shadow:
+    0 0 0 1px var(--chrome-ring),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    inset 0 0 0 2px var(--chrome-inset);
+  color: #111;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+/* Pen settings: the color sits in a black-mirror well, name beside it. */
+.trk95.trk-pen-settings {
+  width: min(calc(100vw - 24px), 32rem);
+}
+
+.trk95 .trk-pen-mast {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: end;
+  padding: 12px;
+  border-radius: var(--r-3, 3px);
+  background:
+    radial-gradient(ellipse at 18% 0%, rgba(125, 255, 196, 0.16), transparent 52%),
+    #070c0a;
+  box-shadow:
+    0 0 0 1px var(--chrome-pressed),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 10px 16px rgba(0, 0, 0, 0.45);
+}
+
+.trk95 .trk-pen-mast label {
+  color: #c5d5cc;
+}
+
+.trk95 .trk-pen-mast input {
+  background: #121816;
+  color: #f4f7f5;
+  border-color: var(--chrome-pressed);
+}
+
+.trk95 .trk-detail-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px;
+  border-radius: var(--r-2, 2px);
+  background: rgba(255, 255, 255, 0.28);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.trk95 .trk-detail-bead {
+  display: inline-flex;
+  cursor: pointer;
+}
+
+/* Tracking log: one mode row, then the fields for that mode. Same wells and CRT rows. */
+.trk95 .trk-logbook {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.trk95 .trk-logbook-compose {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+.trk95 .trk-logbook-modes {
+  flex-wrap: nowrap;
+  gap: 2px;
+  width: max-content;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-x: auto;
+}
+
+.trk95 .trk-logbook-modes > button {
+  flex: 0 0 auto;
+  max-width: none;
+  padding-left: 8px;
+  padding-right: 8px;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.trk95 .trk-logbook-fields {
+  width: 100%;
+}
+
+.trk95 .trk-logbook-fields > input:not([type="checkbox"]),
+.trk95 .trk-logbook-fields > textarea {
+  flex: 1 1 8rem;
+  min-width: 8rem;
+}
+
+.trk95 .trk-logbook-fields > textarea {
+  min-height: 4.75rem;
+  padding: 6px 8px 6px 12px;
+  line-height: 1.35;
+  resize: vertical;
+}
+
+.trk95 .trk-logbook-fields:has(textarea) {
+  align-items: flex-start;
+}
+
+.trk95 .trk-logbook-fields > .trk-logbook-location {
+  flex: 1 1 14rem;
+  min-width: 10rem;
+  max-width: 22rem;
+}
+
+.trk95 .trk-logbook-location {
+  position: relative;
+}
+
+.trk95 .trk-logbook-location > input {
+  width: 100%;
+  min-height: 22px;
+  padding: 1px 8px 1px 12px;
+  border: 0;
+  border-radius: var(--r-0, 0px);
+  background: #fff;
+  color: #111;
+  box-shadow: var(--t-sunken);
+  font: inherit;
+  font-size: 12px;
+}
+
+.trk95 .trk-logbook-location-menu {
+  position: absolute;
+  z-index: 6;
+  top: calc(100% + 1px);
+  left: 0;
+  min-width: 100%;
+  width: max-content;
+  max-width: 22rem;
+  max-height: 11rem;
+  margin: 0;
+  padding: 2px;
+  overflow: auto;
+  list-style: none;
+  background: #fff;
+  box-shadow: var(--t-raised);
+}
+
+.trk95 .trk-logbook-location-menu button {
+  display: block;
+  width: 100%;
+  min-height: 22px;
+  padding: 1px 6px;
+  border: 0;
+  background: transparent;
+  color: #111;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.trk95 .trk-logbook-location-menu button[data-active="true"] {
+  background: #000080;
+  color: #fff;
+}
+
+.trk95 .trk-logbook-fields > .clock-picker {
+  flex: 0 0 auto;
+  width: 7.5rem;
+  min-width: 7.5rem;
+  font-size: 12px;
+}
+
+.trk95 .trk-logbook-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  margin-left: 10px;
+  padding-left: 8px;
+  box-shadow: inset 2px 0 #6e7276;
+}
+
+.trk95 .trk-logbook-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 22px;
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #111;
+  cursor: pointer;
+  user-select: none;
+}
+
+.trk95 .trk-logbook-check input {
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  accent-color: #14532d;
+  box-shadow: none;
+  background: #fff;
+}
+
+.trk95 .trk-logbook-heading {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #111;
+}
+
+.trk95 .trk-aside-well .trk-logbook-note {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--chrome-ink-soft);
+}
+
+.trk95 .trk-logbook-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.trk95 .trk-logbook-add input:not([type="checkbox"]),
+.trk95 .trk-logbook-add textarea {
+  min-height: 22px;
+  padding: 4px 8px 4px 12px;
+  border: 0;
+  border-radius: var(--r-0, 0px);
+  background: #fff;
+  color: #111;
+  box-shadow: var(--t-sunken);
+  font: inherit;
+  font-size: 12px;
+}
+
+.trk95 .trk-logbook-add.trk-logbook-fields > textarea {
+  min-height: 4.75rem;
+  padding: 6px 8px 6px 12px;
+  line-height: 1.35;
+  resize: vertical;
+}
+
+.trk95 .trk-logbook-add > button {
+  min-height: 22px;
+  padding: 1px 8px;
+  border: 0;
+  background: var(--t-surface);
+  color: #111;
+  font: inherit;
+  font-size: 11px;
+  box-shadow: var(--t-raised);
+  cursor: pointer;
+}
+
+.trk95 .trk-logbook-add > button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* Log keywords, in Tracking view settings: one nowrap row so a control is not left alone. */
+.trk95 .trk-log-keywords {
+  width: 100%;
+}
+
+.trk95 .trk-log-keywords-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.trk95 .trk-log-keywords-row > .trk-logbook-heading {
+  flex: 0 0 auto;
+}
+
+.trk95 .trk-log-keywords-row > input {
+  flex: 1 1 8rem;
+  min-width: 8rem;
+  min-height: 22px;
+  padding: 1px 6px;
+  border: 0;
+  border-radius: var(--r-0, 0px);
+  background: #fff;
+  color: #111;
+  box-shadow: var(--t-sunken);
+  font: inherit;
+  font-size: 12px;
+}
+
+.trk95 .trk-log-keywords-row > button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  min-height: 22px;
+  padding: 1px 8px;
+  border: 0;
+  background: var(--t-surface);
+  color: #111;
+  font: inherit;
+  font-size: 11px;
+  box-shadow: var(--t-raised);
+  cursor: pointer;
+}
+
+.trk95 .trk-log-keywords-row > button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* Counts: one column of rows under the composer. Not the fascia four-up. */
+.trk95 .trk-count-statuses .trk-count-create select,
+.trk95 .trk-count-statuses .trk-count-create .native-select {
+  min-height: 22px;
+  padding: 1px 4px;
+  border: 0;
+  background: #fff;
+  color: #111;
+  box-shadow: var(--t-sunken);
+  font: inherit;
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.trk95 .trk-count-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trk95 .trk-count-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.trk95 .trk-count-name {
+  flex: 1 1 8rem;
+  min-width: 6rem;
+  max-width: 16rem;
+  min-height: 22px;
+  padding: 1px 6px;
+  border: 0;
+  border-radius: var(--r-0, 0px);
+  background: #fff;
+  color: #111;
+  box-shadow: var(--t-sunken);
+  font: inherit;
+  font-size: 12px;
+}
+
+.trk95 .trk-count-total {
+  min-width: 1.25rem;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.trk95 .trk-count-times {
+  display: flex;
+  flex: 1 1 8rem;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  font-size: 13px;
+}
+
+.trk95 .trk-count-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.trk95 .trk-count-row > button {
+  flex: 0 0 auto;
+  min-height: 22px;
+  padding: 1px 8px;
+  border: 0;
+  background: var(--t-surface);
+  color: #111;
+  font: inherit;
+  font-size: 11px;
+  box-shadow: var(--t-raised);
+  cursor: pointer;
+}
+
+.trk95 .trk-logbook .trk-log {
+  max-height: 16rem;
+}
+
+.trk95 .trk-logbook .trk-log-row {
+  align-items: flex-start;
+}
+
+.trk95 .trk-logbook .trk-log-copy {
+  white-space: pre-wrap;
+}
+
+.trk95 .trk-logbook .trk-log-body {
+  display: block;
+  margin-top: 1px;
+  white-space: pre-wrap;
+}
+
+.trk95 .trk-log-scope {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.trk95 .trk-logbook-view {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 22px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #111;
+}
+
+.trk95 .trk-logbook-view select,
+.trk95 .trk-logbook-view .native-select {
+  min-height: 22px;
+  padding: 1px 4px;
+  border: 0;
+  background: #fff;
+  color: #111;
+  box-shadow: var(--t-sunken);
+  font: inherit;
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.trk95 .trk-logbook .trk-log-row.is-unknown {
+  cursor: default;
+}
+
+.trk95 .trk-logbook-badge {
+  flex-shrink: 0;
+  padding: 0 4px;
+  background: #fff;
+  box-shadow: var(--t-sunken);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #111;
+}
+
+.trk95 .trk-logbook-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.trk95 .trk-logbook-count {
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--chrome-ink-soft);
+}
+
+.trk95 .trk-logbook-compose > .trk-logbook-heading {
+  letter-spacing: 0.08em;
+}
+
+.trk95 .trk-logbook-money {
+  flex: 1 1 100%;
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 8px;
+  width: 100%;
+}
+
+.trk95 .trk-logbook-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.trk95 .trk-logbook-field > span {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #111;
+}
+
+.trk95 .trk-logbook-field > input {
+  width: 100%;
+  min-width: 0;
+}
+
+.trk95 .trk-logbook-amount {
+  display: flex;
+  align-items: center;
+  min-height: 22px;
+  background: #fff;
+  box-shadow: var(--t-sunken);
+}
+
+.trk95 .trk-logbook-amount > span {
+  padding-left: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #14532d;
+}
+
+.trk95 .trk-logbook-amount > input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.trk95 .trk-logbook-hint {
+  flex: 1 1 100%;
+}
+
+.trk95 .trk-logbook-ledger {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  background: #fff;
+  box-shadow: var(--t-sunken);
+}
+
+.trk95 .trk-logbook-ledger p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.trk95 .trk-logbook-spent-total {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #14532d;
+}
+
+.trk95 .trk-log-amount {
+  flex: 0 0 auto;
+  min-width: 4.75rem;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #14532d;
+}
+
+.trk95 .trk-logbook .trk-log-row {
+  min-height: 28px;
+  padding: 4px 8px;
+  gap: 10px;
+}
+
+.trk95 .trk-logbook .trk-log-row:hover {
+  background: #f3f6f3;
+}
+
+.trk95 .trk-aside-well[data-empty="true"] {
+  gap: 3px;
+}
+
+.trk95 .trk-spend-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+@media (max-width: 640px) {
+  .trk95 .trk-logbook-money {
+    grid-template-columns: 1fr;
+  }
+}
+
+.trk95 .trk-cycle-enable {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #111;
+}
+
+.trk95 .trk-cycle-open,
+.trk95 .trk-cycle-privacy {
+  align-self: flex-start;
+  min-height: 22px;
+  margin-top: 6px;
+  padding: 1px 8px;
+  border: 0;
+  background: var(--t-surface);
+  color: #111;
+  font: inherit;
+  font-size: 11px;
+  box-shadow: var(--t-raised);
+  cursor: pointer;
+}
+
+.trk95 .trk-cycle-privacy {
+  margin-top: 0;
+}
+
+.trk95.trk-dialog.trk-cycle-detail {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  box-sizing: border-box;
+  width: min(calc(100vw - 24px), 52rem);
+  min-width: 0;
+  max-height: min(92vh, 880px);
+  overflow-wrap: anywhere;
+  /* The body scrolls. Hidden overflow here was shaving the first letters. */
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.trk95.trk-dialog.trk-cycle-detail .trk-dialog-body {
+  box-sizing: border-box;
+  min-width: 0;
+  padding-left: 12px;
+  padding-right: 12px;
+  overflow-wrap: anywhere;
+  overflow-x: auto;
+  overflow-y: auto;
+}
+
+.trk95.trk-dialog.trk-cycle-detail .trk-dialog-head {
+  flex: 0 0 auto;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-right: 28px;
+}
+
+.trk95.trk-dialog.trk-cycle-detail .trk-dialog-head > * + * {
+  margin-top: 0;
+}
+
+.trk95.trk-dialog.trk-cycle-detail .trk-dialog-head .trk-cycle-privacy {
+  align-self: center;
+}
+
+.trk95.trk-dialog.trk-cycle-detail .trk-cycle-head-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.trk95.trk-dialog.trk-cycle-detail .trk-cycle-head-actions .trk-cycle-privacy {
+  margin-top: 0;
+}
+
+.trk95 .trk-cycle-find-toggle[aria-pressed="true"] {
+  color: var(--t-crt);
+  text-shadow: var(--t-crt-glow);
+  background: #070c0a;
+  box-shadow: var(--t-sunken);
+}
+
+.trk95.trk-dialog.trk-cycle-detail .trk-cycle-find {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 0;
+  padding: 4px 6px;
+  background: var(--t-surface);
+  box-shadow: var(--t-sunken);
+}
+
+.trk95 .trk-cycle-find-label {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  font-size: 11px;
+  color: #222;
+}
+
+.trk95 .trk-cycle-find input {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  height: 22px;
+  margin: 0;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--r-0, 0px);
+  background: #fff;
+  color: #111;
+  font: inherit;
+  font-size: 12px;
+  box-shadow: var(--t-field);
+}
+
+.trk95 .trk-cycle-find input:focus {
+  outline: 1px solid #000080;
+  outline-offset: 0;
+}
+
+.trk95 .trk-cycle-find-count {
+  flex: 0 0 auto;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: #222;
+}
+
+.trk95 .trk-cycle-find-step {
+  flex: 0 0 auto;
+  min-height: 22px;
+  padding: 1px 8px;
+  border: 0;
+  background: var(--t-surface);
+  color: #111;
+  font: inherit;
+  font-size: 11px;
+  box-shadow: var(--t-raised);
+  cursor: pointer;
+}
+
+.trk95 .trk-cycle-find-mark,
+.cycle-encyclopedia .trk-cycle-find-mark {
+  background: #f3e08a;
+  color: #1c1916;
+  padding: 0;
+  border-radius: var(--r-1, 1px);
+  scroll-margin: 8px;
+}
+
+.trk95 .trk-cycle-find-mark[data-current="true"],
+.cycle-encyclopedia .trk-cycle-find-mark[data-current="true"] {
+  background: #e08a2a;
+  color: #1a1008;
+  box-shadow: 0 0 0 1px #8a5210;
+}
+
+.trk95 .trk-cycle-lenses {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+.trk95 .trk-cycle-lenses > button {
+  flex: 1 1 0;
+  min-height: 22px;
+  padding: 2px 6px;
+  border: 0;
+  background: var(--t-surface);
+  color: #111;
+  font: inherit;
+  font-size: 11px;
+  box-shadow: var(--t-raised);
+  cursor: pointer;
+}
+
+.trk95 .trk-cycle-lenses > button[aria-pressed="true"] {
+  color: var(--t-crt);
+  text-shadow: var(--t-crt-glow);
+  background: #070c0a;
+  box-shadow: var(--t-sunken);
+}
+
+.trk95 .trk-cycle-lens-line {
+  margin: 0;
+  padding: 8px 10px;
+  background: #fff;
+  box-shadow: var(--t-sunken);
+  font-size: 13px;
+  line-height: 1.45;
+  color: #111;
+}
+
+.trk95 .trk-cycle-months {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 14px;
+}
+
+.trk95 .trk-cycle-month {
+  min-width: 0;
+}
+
+.trk95 .trk-cycle-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.trk95 .trk-cycle-weekday,
+.trk95 .trk-cycle-empty {
+  min-height: 1.1rem;
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  text-align: center;
+  color: var(--chrome-ink-soft);
+}
+
+.trk95 .trk-cycle-day {
+  position: relative;
+  min-height: 1.55rem;
+  padding: 2px 0 4px;
+  border: 0;
+  background-color: #e4e4e4;
+  color: #111;
+  font: inherit;
+  font-size: 10px;
+  line-height: 1;
+  box-shadow: var(--t-sunken);
+  cursor: pointer;
+}
+
+.trk95 .trk-cycle-day[data-phase="menstrual"] { background-color: #e4ada4; }
+.trk95 .trk-cycle-day[data-phase="follicular"] { background-color: #bdd8b6; }
+.trk95 .trk-cycle-day[data-phase="ovulatory"] { background-color: #e8cf88; }
+.trk95 .trk-cycle-day[data-phase="luteal"] { background-color: #c8badd; }
+.trk95 .trk-cycle-day[data-phase="unknown"] { background-color: #e6e6e6; }
+
+/* Hatch sits on the phase color. Marked days stay a solid wash.
+   The global metal key image is more specific than this class pair, so the
+   day button repeats the hatch where that image would otherwise win. */
+.trk95 .trk-cycle-day[data-basis="estimated"],
+body.win95-app .trk95.trk-dialog button.trk-cycle-day[data-basis="estimated"] {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.2) 0 3px,
+    rgba(255, 255, 255, 0.62) 3px 4px
+  );
+}
+
+.trk95 .trk-cycle-day[data-today="true"]::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #111;
+  box-shadow: 0 0 0 1px #fff;
+  pointer-events: none;
+}
+
+.trk95 .trk-cycle-day[data-bleeding="true"]::after {
+  content: "";
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  left: 2px;
+  height: 3px;
+  background: #7a2420;
+}
+
+.trk95 .trk-cycle-day[aria-pressed="true"] {
+  outline: 1px solid #111;
+  outline-offset: -1px;
+  box-shadow: inset 0 0 0 1px #fff, var(--t-field);
+}
+
+.trk95 .trk-cycle-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin: 0;
+  font-size: 11px;
+  color: #111;
+}
+
+.trk95 .trk-cycle-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.trk95 .trk-cycle-legend span::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  box-shadow: var(--t-sunken);
+  background-color: #e6e6e6;
+}
+
+.trk95 .trk-cycle-legend span[data-phase="menstrual"]::before { background-color: #e4ada4; }
+.trk95 .trk-cycle-legend span[data-phase="follicular"]::before { background-color: #bdd8b6; }
+.trk95 .trk-cycle-legend span[data-phase="ovulatory"]::before { background-color: #e8cf88; }
+.trk95 .trk-cycle-legend span[data-phase="luteal"]::before { background-color: #c8badd; }
+.trk95 .trk-cycle-legend span[data-phase="unknown"]::before { background-color: #e6e6e6; }
+.trk95 .trk-cycle-legend span[data-bleeding="true"]::before {
+  background-color: #e6e6e6;
+  box-shadow: inset 0 -3px #7a2420, var(--t-sunken);
+}
+
+.trk95 .trk-cycle-legend span[data-basis="estimated"]::before {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.2) 0 3px,
+    rgba(255, 255, 255, 0.62) 3px 4px
+  );
+}
+
+.trk95 .trk-cycle-dayhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.trk95 .trk-cycle-date {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  color: #111;
+}
+
+.trk95 .trk-cycle-phase {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  padding: 1px 8px 2px;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #111;
+  background-color: #e6e6e6;
+  box-shadow: var(--t-sunken);
+}
+
+.trk95 .trk-cycle-phase[data-phase="menstrual"] { background-color: #e4ada4; }
+.trk95 .trk-cycle-phase[data-phase="follicular"] { background-color: #bdd8b6; }
+.trk95 .trk-cycle-phase[data-phase="ovulatory"] { background-color: #e8cf88; }
+.trk95 .trk-cycle-phase[data-phase="luteal"] { background-color: #c8badd; }
+.trk95 .trk-cycle-phase[data-phase="unknown"] { background-color: #e6e6e6; }
+
+.trk95 .trk-cycle-reading {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-sizing: border-box;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.trk95 .trk-cycle-reading p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #161616;
+}
+
+.trk95 .trk-cycle-reading .trk-logbook-note {
+  font-size: 12px;
+  line-height: 1.45;
+  color: #222;
+}
+
+.trk95 .trk-cycle-reading [data-testid="cycle-lens-body"],
+.trk95 .trk-cycle-overview {
+  display: flex;
+  flex-direction: column;
+  gap: 1.05em;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(68ch + 32px);
+  min-width: 0;
+  margin: 0;
+  padding-inline: 16px;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-indent: 0;
+  transform: none;
+  text-align: start;
+  font-family: "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.55;
+  color: #1a1e24;
+}
+
+.trk95 .trk-cycle-overview p {
+  margin: 0;
+  min-width: 0;
+  overflow: visible;
+  text-indent: 0;
+  transform: none;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.55;
+  color: #1a1e24;
+}
+
+.trk95 .trk-cycle-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  overflow: visible;
+}
+
+.trk95 .trk-cycle-section-title {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #111;
+}
+
+.trk95 .trk-cycle-overview .trk-cycle-section,
+.trk95 .trk-cycle-overview .trk-cycle-section-title {
+  min-width: 0;
+  margin-inline: 0;
+  overflow: visible;
+  text-indent: 0;
+  transform: none;
+}
+
+.trk95 .trk-cycle-overview .trk-cycle-section-title {
+  padding: 0;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant: normal;
+  letter-spacing: 0.01em;
+  line-height: 1.35;
+  text-align: start;
+  text-transform: none;
+  color: #12161c;
+}
+
+.trk95 .trk-cycle-extra {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.trk95 .trk-cycle-extra-toggle {
+  align-self: flex-start;
+  min-height: 22px;
+  padding: 1px 8px;
+  border: 0;
+  background: var(--t-surface);
+  color: #111;
+  font: inherit;
+  font-size: 11px;
+  box-shadow: var(--t-raised);
+  cursor: pointer;
+}
+
+.trk95 .trk-cycle-quiet {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--chrome-ink-deep);
+}
+
+.trk95 .trk-cycle-estimate {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #222;
+}
+
+@media (max-width: 720px) {
+  .trk95 .trk-cycle-months {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Objectives for right now — floating popup checklist on live timers / blocks */
+.trk-now-obj-trigger-wrap {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+}
+
+.trk-now-obj-trigger,
+.ops-now-bar .trk-now-obj-trigger,
+body.win95-app .b2-shell-now .trk-now-obj-trigger {
+  flex: 0 0 auto;
+  min-width: max-content;
+  max-width: 7.5rem;
+  padding: 0 6px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.trk-now-obj-trigger.has-active {
+  color: #0b3d0b;
+}
+
+.trk-now-obj-pop {
+  position: fixed;
+  z-index: 12000;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid #404040;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #d4d0c8 0%, #c0c0c0 100%);
+  box-shadow:
+    inset 1px 1px 0 #fff,
+    inset -1px -1px 0 #808080,
+    2px 3px 10px rgba(0, 0, 0, 0.35);
+}
+
+.trk-now-obj-pop-head,
+.trk-now-obj-legend {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #222;
+}
+
+.trk-clock-task-pop {
+  max-height: min(440px, calc(100vh - 16px));
+  overflow: auto;
+}
+
+.trk-clock-task-current,
+.trk-clock-task-steps,
+.trk-clock-task-find {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.trk-clock-task-on {
+  margin: 0;
+  font-size: 12px;
+  color: #222;
+}
+
+.trk-clock-task-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+.trk-clock-task-choices,
+.trk-clock-task-steps ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 140px;
+  overflow: auto;
+}
+
+.trk-clock-task-choice {
+  width: 100%;
+  text-align: left;
+}
+
+.trk-clock-task-choice.is-current {
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px #0b3d0b;
+}
+
+.trk-now-obj-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.trk-now-obj-list {
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  max-height: min(22rem, 55vh);
+  overflow: auto;
+  border: 1px solid #808080;
+  background: #fff;
+  box-shadow: inset 1px 1px 0 #404040;
+}
+
+.trk-now-obj-empty {
+  padding: 6px 4px;
+  font-size: 11px;
+  color: #666;
+}
+
+.trk-now-obj-row {
+  display: flex;
+  align-items: flex-start;
+  border-bottom: 1px dotted #b0b0b0;
+  gap: 6px;
+  min-width: 0;
+  padding: 2px 0;
+}
+
+/* Which step this objective is, while a task is on the clock. */
+.trk-now-obj-step {
+  flex: 0 1 7.5rem;
+  min-width: 0;
+  max-width: 9rem;
+  font: inherit;
+  font-size: 10px;
+  color: #1e2a24;
+}
+
+.trk-now-obj-row.done .trk-now-obj-text {
+  color: #777;
+  text-decoration: line-through;
+}
+
+.trk-now-obj-check {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1px solid #404040;
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #808080;
+  cursor: pointer;
+}
+
+.trk-now-obj-check[aria-pressed="true"] {
+  background:
+    linear-gradient(135deg, transparent 45%, #111 45%, #111 55%, transparent 55%),
+    linear-gradient(45deg, transparent 45%, #111 45%, #111 55%, transparent 55%),
+    #cfc;
+}
+
+.trk-now-obj-text,
+.trk-now-obj-add-field {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 22px;
+  padding: 0 4px;
+  border: 1px solid #808080;
+  border-radius: 0;
+  background: #fff;
+  box-shadow: inset 1px 1px 0 #404040;
+  font-size: 14px;
+  line-height: 1.3;
+  color: #111;
+}
+
+textarea.trk-now-obj-text {
+  height: auto;
+  min-height: 24px;
+  padding: 2px 4px;
+  resize: none;
+  overflow: hidden;
+  font-family: inherit;
+  white-space: pre-wrap;
+}
+
+.trk-now-obj-add {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  min-width: 0;
+}
+
+.trk-now-obj-add-actions {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+}
+
+.trk-now-obj-add-btn {
+  flex: 1 1 0;
+}
+
+.trk-now-obj-hide-row {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.trk-now-obj-hide {
+  padding: 0 6px;
+  border: 1px solid #808080;
+  border-radius: 2px;
+  background: #e8e6e0;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #1e2a24;
+  cursor: pointer;
+}
+
+.trk-now-obj-hide[aria-pressed="true"] {
+  background: #cfc;
+}
+
+.trk-now-obj-row.is-open {
+  background: #f4f4f0;
+}
+
+.trk-now-obj-detail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.trk-now-obj-stop-back {
+  position: fixed;
+  inset: 0;
+  z-index: 13000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.trk-now-obj-stop {
+  width: min(22rem, calc(100vw - 24px));
+  padding: 12px;
+  border: 1px solid #404040;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #d4d0c8 0%, #c0c0c0 100%);
+  box-shadow:
+    inset 1px 1px 0 #fff,
+    inset -1px -1px 0 #808080,
+    2px 3px 10px rgba(0, 0, 0, 0.35);
+}
+
+.trk-now-obj-stop p {
+  margin: 0 0 10px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: #111;
+}
+
+.trk-pause-reason {
+  display: block;
+  width: 100%;
+  margin: 0 0 10px;
+  padding: 4px 6px;
+  box-sizing: border-box;
+  border: 2px solid;
+  border-color: #808080 #fff #fff #808080;
+  background: #fff;
+  color: #111;
+  font: inherit;
+  font-size: 13px;
+}
+
+.trk-now-obj-stop-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.trk-now-obj-inline {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.trk95 .trk-now-module .trk-now-obj-trigger-wrap {
+  order: 3;
+}
+
+/* Ghost row, right side: HIDE silk + Log flags / sun keys, then multi + advanced. */
+.trk95 .trk-super-hide {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 3px;
+  margin-left: auto;
+}
+
+.trk95 .trk-super-hide-silk {
+  margin-right: 1px;
+  color: #777;
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+
+.trk95 .trk-super-bar .trk-super-sun {
+  padding: 0 5px;
+}
+
+.trk95 .trk-super-glyph {
+  display: block;
+}
+
+.trk95 .trk-super-check {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 3px;
+  color: #444;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.trk95 .trk-super-check input {
+  width: 11px;
+  height: 11px;
+  margin: 0;
+}
+
+.trk95 .trk-super-opacity {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 2px 12px;
+}
+
+.trk95 .trk-super-opacity-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #444;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.trk95 .trk-super-opacity-row input[type="range"] {
+  width: 84px;
+  height: 12px;
+  margin: 0;
+}
+
+.trk95 .trk-super-opacity-value {
+  min-width: 3ch;
+  color: #666;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* Pen settings: recent blocks with this pen. Short sunken well, scrolls. */
+.trk95 .trk-pen-recent {
+  max-height: 148px;
+  margin: 0;
+  padding: 2px;
+  overflow-y: auto;
+  list-style: none;
+  background: #fff;
+  box-shadow: var(--t-sunken);
+}
+
+.trk95 .trk-pen-recent-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 6px;
+  min-height: 20px;
+  padding: 1px 4px;
+  border: 0;
+  color: #222;
+  font-size: 11px;
+  text-align: left;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.trk95 .trk-pen-recent-row:hover,
+.trk95 .trk-pen-recent-row:focus-visible {
+  background: rgba(0, 0, 0, 0.06);
+  outline: none;
+}
+
+.trk95 .trk-pen-recent-bead {
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+}
+
+.trk95 .trk-pen-recent-date {
+  flex: 0 0 auto;
+  min-width: 9ch;
+  font-weight: 600;
+}
+
+.trk95 .trk-pen-recent-clock {
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.trk95 .trk-pen-recent-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: #555;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trk95 .trk-pen-recent-dur {
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: #666;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Block editor Pen section: chips (★ primary, × remove) + one search-to-add field. */
+.trk95 .trk-blockpen-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-height: 26px;
+}
+
+.trk95 .trk-blockpen-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  min-height: 24px;
+  padding: 0 4px 0 2px;
+  border-radius: var(--r-2, 2px);
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+  cursor: default;
+  user-select: none;
+}
+
+.trk95 .trk-blockpen-chip[data-block-pen="primary"] {
+  box-shadow: inset 0 0 0 2px #111, 0 0 0 1px rgba(255, 255, 255, 0.6);
+}
+
+.trk95 .trk-blockpen-chip > button,
+body.win95-app .trk95 .trk-blockpen-chip > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  font-size: 13px;
+  line-height: 1;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+  opacity: 0.85;
+}
+
+.trk95 .trk-blockpen-chip > button:hover,
+.trk95 .trk-blockpen-chip > button:focus-visible {
+  opacity: 1;
+  background: rgba(0, 0, 0, 0.14);
+  outline: none;
+}
+
+.trk95 .trk-blockpen-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trk95 .trk-blockpen-tag {
+  padding: 0 4px;
+  border-radius: 2px;
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.trk95 .trk-blockpen-picker {
+  position: relative;
+}
+
+.trk95 .trk-blockpen-results {
+  max-height: 196px;
+  margin: 2px 0 0;
+  padding: 2px;
+  overflow-y: auto;
+  list-style: none;
+  background: #fff;
+  box-shadow: var(--t-sunken);
+}
+
+.trk95 .trk-blockpen-result {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 1px 2px;
+}
+
+.trk95 .trk-blockpen-result:hover {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+.trk95 .trk-blockpen-result-main,
+body.win95-app .trk95 .trk-blockpen-result-main {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 4px;
+  border: 0;
+  color: #111;
+  font-size: 12px;
+  text-align: left;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.trk95 .trk-blockpen-result-main:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.trk95 .trk-blockpen-path {
+  color: #777;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.trk95 .trk-blockpen-result-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+.trk95 .trk-blockpen-state {
+  color: #666;
+  font-size: 10px;
+  font-style: italic;
+}
+
+.trk95 .trk-blockpen-act {
+  flex: 0 0 auto;
+  height: 20px;
+  min-height: 0;
+  padding: 0 6px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.trk95 .trk-blockpen-create {
+  border-top: 1px dotted #aaa;
+  padding-top: 3px;
+}
+
+.trk95 .trk-blockpen-group-open {
+  align-self: flex-start;
+  height: 22px;
+  padding: 0 8px;
+  font-size: 11px;
+}
+
+.trk95 .trk-blockpen-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+/* A detail that is a pen in another view carries that view's name. */
+.trk-variant-view {
+  margin-left: 3px;
+  padding: 0 3px;
+  border-radius: 2px;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.7;
+  background: rgba(0, 0, 0, 0.1);
+}
+
+.trk95 .trk-detail-bead-fixed {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  border: 1px solid rgba(0, 0, 0, 0.45);
+}
+
+.trk95 .trk-detail-xname {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 13px;
+}
+
+/* Pen settings: add a detail from another view. */
+.trk95 .trk-xview {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border-radius: var(--r-2, 2px);
+  background: rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.trk95 .trk-xview-title {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.trk95 .trk-xview-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.trk95 .trk-xview-views button {
+  height: 20px;
+  min-height: 0;
+  padding: 0 6px;
+  font-size: 10px;
+}
+
+.trk95 .trk-xview-results {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-height: 110px;
+  overflow-y: auto;
+}
+
+/* Bottom ribbon: % of tracked vs % of the day / week (per span, persisted). */
+.trk95 .trk-ribbon-basis {
+  display: inline-flex;
+  align-self: flex-end;
+  align-items: center;
+  gap: 3px;
+}
+
+.trk95 .trk-ribbon-basis button,
+body.win95-app .trk95 .trk-ribbon-basis button {
+  height: 18px;
+  min-height: 18px;
+  padding: 0 7px;
+  border: 1px dashed var(--chrome-ring);
+  border-radius: var(--r-2, 2px);
+  color: #333;
+  font-size: 10px;
+  font-weight: 600;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.trk95 .trk-ribbon-basis button[aria-pressed="true"],
+body.win95-app .trk95 .trk-ribbon-basis button[aria-pressed="true"] {
+  color: #111;
+  background: var(--chrome-pearl);
+  border-style: solid;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.28);
+}
+
+/* ---------- plot motions (trk-motion.ts): strike, decay, cut, sweep ---------- */
+.trk95 .trk-motion {
+  position: absolute;
+  z-index: 7;
+  pointer-events: none;
+}
+
+.trk95 .trk-motion-paint {
+  background: rgba(234, 255, 246, 0.85);
+  box-shadow: 0 0 8px rgba(125, 255, 196, 0.8);
+  mix-blend-mode: screen;
+  animation: trk-motion-strike 300ms steps(8, end) forwards;
+}
+
+@keyframes trk-motion-strike {
+  0% { opacity: 0.9; }
+  18% { opacity: 0; }
+  30% { opacity: 0.7; }
+  46% { opacity: 0.1; }
+  62% { opacity: 0.45; }
+  100% { opacity: 0; }
+}
+
+.trk95 .trk-motion-erase {
+  background: radial-gradient(120% 120% at 50% 50%, rgba(234, 255, 246, 0.75), rgba(125, 255, 196, 0.35) 60%, transparent);
+  animation: trk-motion-decay 480ms ease-out forwards;
+}
+
+@keyframes trk-motion-decay {
+  0% { opacity: 1; filter: saturate(0.4) brightness(1.25); }
+  100% { opacity: 0; filter: saturate(0); }
+}
+
+.trk95 .trk-motion-cut {
+  background: #eafff6;
+  box-shadow: 0 0 6px #7dffc4, 0 0 14px #7dffc4;
+  transform-origin: left top;
+  animation: trk-motion-cut 280ms linear forwards;
+}
+
+.trk95 .trk-motion-cut[data-axis="x"] {
+  transform-origin: left top;
+  animation-name: trk-motion-cut-y;
+}
+
+@keyframes trk-motion-cut {
+  0% { transform: scaleX(0); opacity: 1; }
+  70% { transform: scaleX(1); opacity: 1; }
+  100% { transform: scaleX(1); opacity: 0; }
+}
+
+@keyframes trk-motion-cut-y {
+  0% { transform: scaleY(0); opacity: 1; }
+  70% { transform: scaleY(1); opacity: 1; }
+  100% { transform: scaleY(1); opacity: 0; }
+}
+
+.trk95 .trk-motion-fill {
+  overflow: hidden;
+}
+
+.trk95 .trk-motion-fill::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: #eafff6;
+  box-shadow: 0 0 8px #7dffc4, 0 0 18px #7dffc4;
+  animation: trk-motion-sweep-y 560ms linear forwards;
+}
+
+.trk95 .trk-motion-fill[data-axis="x"]::after {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: auto;
+  width: 2px;
+  height: auto;
+  animation-name: trk-motion-sweep-x;
+}
+
+@keyframes trk-motion-sweep-y {
+  from { top: 0; opacity: 1; }
+  to { top: 100%; opacity: 0.4; }
+}
+
+@keyframes trk-motion-sweep-x {
+  from { left: 0; opacity: 1; }
+  to { left: 100%; opacity: 0.4; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trk95 .trk-motion {
+    display: none;
+  }
+}
+
+/* Counts: start-a-tally chips and the per-tick time editor. */
+.trk95 .trk-count-suggest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin: 0;
+  font-size: 11px;
+}
+
+.trk95 .trk-count-suggest button,
+.trk95 .trk-count-ticks button {
+  min-height: 22px;
+  padding: 1px 8px;
+  border: 0;
+  background: var(--t-surface);
+  color: #111;
+  font: inherit;
+  font-size: 11px;
+  box-shadow: var(--t-raised);
+  cursor: pointer;
+}
+
+.trk95 .trk-count-ticks {
+  flex: 1 1 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: 11rem;
+  margin: 0;
+  padding: 4px 6px;
+  overflow-y: auto;
+  list-style: none;
+  background: rgba(255, 255, 255, 0.35);
+  box-shadow: var(--t-sunken);
+}
+
+.trk95 .trk-count-ticks li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.trk95 .trk-count-ticks input {
+  min-height: 22px;
+  padding: 1px 4px;
+  border: 0;
+  background: #fff;
+  color: #111;
+  box-shadow: var(--t-sunken);
+  font: inherit;
+  font-size: 11px;
+}
+
+/* Day summary reference: toggle shelves of what the day held. */
+.trk95 .trk-sumref {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 6px;
+}
+
+.trk95 .trk-sumref-keys {
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.trk95 .trk-sumref-lead {
+  padding: 0 8px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.trk95 .trk-sumref-shelves {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 6px;
+}
+
+.trk95 .trk-sumref-shelf {
+  max-height: 11rem;
+  padding: 6px 8px;
+  overflow-y: auto;
+  background: #fff;
+  color: #111;
+  box-shadow: var(--t-sunken);
+  font-size: 12px;
+}
+
+.trk95 .trk-sumref-shelf h4 {
+  margin: 0 0 4px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.trk95 .trk-sumref-shelf ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trk95 .trk-sumref-shelf li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+
+.trk95 .trk-sumref-when {
+  min-width: 6.5rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}
+
+.trk95 .trk-sumref-note,
+.trk95 .trk-sumref-empty {
+  opacity: 0.6;
+  font-size: 11px;
+}
+
+.trk95 .trk-sumref-empty {
+  margin: 0;
+}
+
+.trk95 .trk-cycle-quiet-note {
+  min-height: 22px;
+  padding: 1px 6px;
+  border: 0;
+  background: #fff;
+  color: #111;
+  box-shadow: var(--t-sunken);
+  font: inherit;
+  font-size: 11px;
+}
+
+/* Telegram feed shelf (Tracking log, Day): read-only rows, long texts wrap. */
+.trk95 .trk-log-row.is-telegram {
+  cursor: default;
+  align-items: flex-start;
+}
+
+.trk95 .trk-log-row.is-telegram .trk-log-copy {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Telegram shelf rows: clock on the left, text beside it, outcome under the text. */
+.trk95 .trk-log-row.is-telegram {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  column-gap: 12px;
+  row-gap: 2px;
+  padding: 6px 8px;
+}
+
+.trk95 .trk-log-row.is-telegram .trk-log-when {
+  width: auto;
+  grid-column: 1;
+  grid-row: 1 / span 2;
+}
+
+.trk95 .trk-log-row.is-telegram .trk-log-copy {
+  grid-column: 2;
+  grid-row: 1;
+  line-height: 1.35;
+}
+
+.trk95 .trk-log-row.is-telegram .trk-log-scope {
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: start;
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+.trk95 .trk-feed-file {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.trk95 .trk-feed-file select,
+.trk95 .trk-feed-file .native-select {
+  min-height: 26px;
+  font-size: 14px;
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: 400;
+}
+
+.trk95 .trk-shelf-dialog .trk-shelf-body {
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.trk95 .trk-shelf-dialog .trk-log {
+  max-height: none;
+}
+
+.trk95 .trk-shelf-empty {
+  margin: 0;
+  font-size: 15px;
+}
+
+.trk95 .trk-shelf-range {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+
+.trk95 .trk-shelf-custom {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.trk95 .trk-shelf-custom label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+/* Tracking view keys match the Home tab keys: same height, one bay, gear flush at the end. */
+.trk95 .trk-fascia .trk-view-keys [role="tab"],
+body.win95-app .trk95 .trk-fascia .trk-view-keys [role="tab"] {
+  min-height: 36px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.trk95 .trk-fascia .trk-view-bay {
+  align-self: stretch;
+}
+.trk95 .trk-fascia .trk-settings-gear,
+body.win95-app .trk95 .trk-fascia .trk-settings-gear {
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+}
+@media (max-width: 640px) {
+  .trk95 .trk-fascia .trk-mark h2 {
+    display: none;
+  }
+}
+
+/* Spent shelf heading opens the Spending dialog. */
+.trk95 .trk-logbook-heading-open,
+body.win95-app .trk95 button.trk-logbook-heading-open[data-no95] {
+  padding: 0 2px 0 12px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  background-image: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.trk95 .trk-logbook-heading-open:hover,
+.trk95 .trk-logbook-heading-open:focus-visible {
+  text-decoration: underline;
+}
+
+/* Spending dialog: day summary, then statement import with a previewed line list. */
+.trk-spending h3 {
+  margin: 14px 0 6px;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.trk-spending-import-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.trk-spending-import-bar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.trk-spending-import-bar label input {
+  width: 8rem;
+  padding: 3px 6px;
+}
+.trk-spending-note {
+  margin: 6px 0;
+  font-size: 12px;
+  opacity: 0.75;
+}
+.trk-spending-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 6px 0;
+  padding: 0;
+  list-style: none;
+  max-height: 40vh;
+  overflow-y: auto;
+}
+.trk-spending-rows li {
+  display: grid;
+  grid-template-columns: auto 5.5rem minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 6px;
+  font-size: 12px;
+  background: rgba(0, 0, 0, 0.05);
+}
+.trk-spending-rows li[data-keep="false"] {
+  opacity: 0.5;
+}
+.trk-spending-rows li:not(:has(input[type="checkbox"])) {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+.trk-spending-name {
+  min-width: 0;
+}
+.trk-spending-rows input.trk-spending-name {
+  padding: 2px 4px;
+}
+.trk-spending-amount {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.trk-spending-rows em {
+  font-size: 11px;
+  opacity: 0.7;
+}
+.trk-spending-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+}
+.trk-spending-foot button {
+  padding: 4px 14px;
+  font-weight: 700;
+}
+
+/* Spending dialog tabs and the Budget view: mint for money in, rose for money out. */
+.trk-money-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0;
+  overflow-x: auto;
+}
+body.win95-app .trk95 .trk-money-tabs > button.trk-keycap[data-no95][aria-selected="true"] {
+  color: #7dffc4;
+  text-shadow: 0 0 3px #7dffc4;
+  background: #070c0a;
+  background-image: none;
+  transform: translateY(1px);
+  box-shadow:
+    inset 2px 0 0 #0b4a32,
+    inset -2px 0 0 #0b4a32,
+    inset 0 -2px 0 #0b4a32,
+    0 0 0 1px #141816;
+}
+.trk-money-line,
+.trk-money-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.trk-money-line label,
+.trk-money-form {
+  font-size: 12px;
+}
+.trk-money-line input,
+.trk-money-form input,
+.trk-money-form select {
+  min-width: 7rem;
+  flex: 1;
+  padding: 3px 6px;
+}
+.trk-money .trk-spending-rows li {
+  display: flex;
+  flex-wrap: wrap;
+}
+.trk-spending-tabs,
+.trk-budget-sorts,
+.trk-budget-chips,
+.trk-budget-add,
+.trk-budget-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0;
+  font-size: 12px;
+}
+.trk-spending-tabs button,
+.trk-budget-sorts button,
+.trk-budget-chips button,
+.trk-budget-nav button,
+.trk-budget-add button,
+.trk-budget-rows button,
+.trk-spending-kind {
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  background: #eef1ef;
+  cursor: pointer;
+}
+.trk-spending-tabs button[aria-selected="true"],
+.trk-budget-sorts button[aria-pressed="true"],
+.trk-budget-chips button[aria-pressed="true"] {
+  background: #bfe8d0;
+  border-color: #3d7a5c;
+  font-weight: 700;
+}
+.trk-budget-chips button[aria-pressed="false"] {
+  opacity: 0.5;
+}
+.trk-budget-chips small {
+  margin-left: 6px;
+  opacity: 0.75;
+}
+.trk-budget-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+.trk-budget-hero {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: #e6f4ec;
+}
+.trk-budget-hero p {
+  margin: 0;
+  font-size: 12px;
+}
+.trk-budget-face {
+  font-size: 38px;
+  line-height: 1;
+}
+.trk-budget-net {
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #1f6b46;
+}
+.trk-budget-net[data-neg="true"] {
+  color: #a8344a;
+}
+.trk-budget-bar {
+  height: 10px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: #f3c4cc;
+  overflow: hidden;
+}
+.trk-budget-bar i {
+  display: block;
+  height: 100%;
+  background: #7fd0a4;
+  transition: width 0.3s;
+}
+.trk-budget-legend {
+  justify-content: space-between;
+}
+.trk-budget-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 6px 0;
+  padding: 0;
+  list-style: none;
+  max-height: 34vh;
+  overflow-y: auto;
+}
+.trk-budget-rows li {
+  display: grid;
+  grid-template-columns: auto 3rem minmax(0, 1fr) 6rem 5rem auto auto;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: 10px;
+  font-size: 12px;
+  background: #f6e3e6;
+}
+.trk-budget-rows li[data-kind="earning"] {
+  background: #e3f3ea;
+}
+.trk-budget-rows li.trk-budget-empty {
+  display: block;
+  background: none;
+  opacity: 0.7;
+}
+.trk-budget-rows input,
+.trk-budget-add input {
+  min-width: 0;
+  padding: 2px 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.7);
+}
+.trk-budget-rows input:focus,
+.trk-budget-add input:focus {
+  border-color: #3d7a5c;
+}
+.trk-budget-amt {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.trk-budget-add input:nth-of-type(1) {
+  flex: 1 1 8rem;
+}
+.trk-budget-add .trk-budget-src {
+  width: 6rem;
+}
+.trk-budget-add .trk-budget-amt {
+  width: 5rem;
+}
+
+.trk-budget-rows li { grid-template-columns: auto 3rem minmax(0, 1fr) 6rem 5rem auto auto auto auto; }
+.trk-budget-rows li[data-expected="true"] { background: transparent; border: 1px dashed #7a8f84; }
+.trk-budget-more { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.trk-budget-more input { flex: 1 1 9rem; }
+.trk-budget-ahead { margin: 4px 0; font-size: 12px; }
+.trk-budget-add button[aria-pressed="true"] { background: #d7e4ff; border-color: #5a74b8; }
+.trk-budget-months { display: flex; gap: 6px; margin: 8px 0; }
+.trk-budget-months button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 2px; border-radius: 10px; border: 1px solid rgba(0,0,0,.2); background: #eef1ef; font-size: 11px; cursor: pointer; }
+.trk-budget-months button[aria-pressed="true"] { background: #bfe8d0; border-color: #3d7a5c; font-weight: 700; }
+.trk-budget-mbars { display: flex; align-items: flex-end; gap: 3px; height: 34px; }
+.trk-budget-mbars i { width: 8px; border-radius: 3px 3px 0 0; min-height: 2px; }
+.trk-budget-mbars i[data-k="in"] { background: #5fbf8a; }
+.trk-budget-mbars i[data-k="out"] { background: #e58b9b; }
+.trk-budget-breaks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 6px 0; }
+.trk-budget-breaks h4 { margin: 0 0 4px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
+.trk-budget-brk { position: relative; display: flex; justify-content: space-between; gap: 6px; padding: 2px 6px; font-size: 12px; border-radius: 6px; overflow: hidden; }
+.trk-budget-brk i { position: absolute; inset: 0 auto 0 0; background: #cfe9da; z-index: 0; }
+.trk-budget-brk > span, .trk-budget-brk > b { position: relative; z-index: 1; }
+.trk-budget-warn { margin: 4px 0; font-size: 12px; color: #a8344a; }
+
+/* Entry dialog: block ends (certainty, linked event, next block, transit) */
+.trk95 .trk-edge-row { margin-top: -4px; }
+.trk95 .trk-edge-certainty { display: flex; gap: 0; }
+.trk95 .trk-edge-certainty button {
+  flex: 1; padding: 2px 4px; font-size: 11px; cursor: pointer;
+  background: #d4d6da; border: 1px solid #111; border-left-width: 0;
+}
+.trk95 .trk-edge-certainty button:first-child { border-left-width: 1px; }
+.trk95 .trk-edge-certainty button[aria-checked="true"] { background: #1f3a37; color: #8ff0d8; }
+.trk95 .trk-edge-certainty button[data-level="estimated"][aria-checked="true"],
+.trk95 .trk-edge-certainty button[data-level="unknown"][aria-checked="true"] {
+  background: repeating-linear-gradient(135deg, #1f3a37 0 4px, #2c5650 4px 8px);
+}
+.trk95 .trk-edge-chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px;
+  background: #0a1a1b; color: #8ff0d8; border: 1px solid #111; font-size: 12px;
+}
+.trk95 .trk-edge-chip button { background: none; border: 0; color: inherit; cursor: pointer; display: inline-flex; }
+.trk95 .trk-edge-options { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.trk95 .trk-edge-option { padding: 3px 8px; font-size: 12px; cursor: pointer; background: #d4d6da; border: 1px solid #111; }
+.trk95 .trk-edge-option:hover { background: #e6e8ec; }
+.trk95 .trk-edge-also { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 11px; }
+.trk95 .trk-edge-next-row {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%;
+  padding: 6px 8px; text-align: left; cursor: pointer; background: #0a1a1b; color: #8ff0d8; border: 1px solid #111;
+}
+.trk95 .trk-edge-next-row span { font-size: 11px; opacity: 0.8; }
+.trk95 .trk-edge-conflict { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.trk95 .trk-edge-conflict .trk-edge-option { padding: 1px 8px; }
+
+.trk-now-obj-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.trk-now-obj-meta {
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: #555;
+}
+
+.trk-now-obj-tie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.trk-now-obj-link,
+.trk-now-obj-mode {
+  max-width: 100%;
+  padding: 1px 5px;
+  border: 1px solid #808080;
+  border-radius: 2px;
+  background: #e8e6e0;
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.3;
+  text-align: left;
+  color: #1e2a24;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.trk-now-obj-mode[aria-pressed="true"] {
+  background: #cfc;
+  font-weight: 700;
+}
+
+.trk-now-obj-heading,
+.trk-now-obj-add-label {
+  margin: 6px 2px 2px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #333;
+}
+
+.trk-now-obj-add-label {
+  margin: 0;
+}
+
+.trk-now-obj-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.trk-now-obj-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.trk-now-obj-lane {
+  flex: 0 0 auto;
+}
+
+.trk-now-obj-mode-pair {
+  display: inline-flex;
+  gap: 3px;
+}
+
+/* The house keycap rule is long (`button.todo-cap[type="button"]:not(...)`),
+   and a pressed key sinks. Repeat that chain so these two win: the selected
+   key stays raised, the other is grey and sunken. */
+body.win95-app .b2-now .trk-now-obj-mode-pair button.todo-cap.trk-now-obj-mode.is-raised[type="button"]:not([role="tab"]):not([role="switch"]):not([data-no95]):not(.b2-close-key),
+.b2-now .trk-now-obj-mode-pair button.todo-cap.trk-now-obj-mode.is-raised {
+  transform: none;
+  background: linear-gradient(180deg, var(--todo-cap-top, #f1f3f5), var(--todo-cap-top2, #dfe2e6));
+  color: var(--todo-cap-leg, #1f2226);
+  font-weight: 700;
+  box-shadow:
+    inset 2px 0 0 var(--todo-cap-skirt, #b3b8be),
+    inset -2px 0 0 var(--todo-cap-skirt, #b3b8be),
+    inset 0 -4px 0 var(--todo-cap-skirt, #b3b8be),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 1px 0 rgba(0, 0, 0, 0.35);
+}
+
+body.win95-app .b2-now .trk-now-obj-mode-pair button.todo-cap.trk-now-obj-mode.is-sunken[type="button"]:not([role="tab"]):not([role="switch"]):not([data-no95]):not(.b2-close-key),
+.b2-now .trk-now-obj-mode-pair button.todo-cap.trk-now-obj-mode.is-sunken {
+  transform: translateY(2px);
+  background: #b4b4b4;
+  color: #666;
+  font-weight: 400;
+  box-shadow:
+    inset 2px 0 0 #8a8a8a,
+    inset -2px 0 0 #8a8a8a,
+    inset 0 2px 3px rgba(0, 0, 0, 0.28),
+    inset 0 -1px 0 #fff;
+}
+
+.trk-now-obj-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+}
+
+.trk-now-obj-picker-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 10rem;
+  overflow: auto;
+  border: 1px solid #808080;
+  background: #fff;
+}
+
+.trk-now-obj-picker-list button {
+  display: block;
+  width: 100%;
+  padding: 3px 6px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  color: #111;
+  cursor: pointer;
+}
+
+.trk-now-obj-picker-list button:hover,
+.trk-now-obj-picker-list button[aria-selected="true"] {
+  background: #000080;
+  color: #fff;
+}
+
+/* Short silver keycaps for period step keys and Day | Week. The shared period
+   file still paints Plan's metal keys; Tracking opts out with data-no95. */
+body.win95-app .trk95 button.trk-keycap[data-no95] {
+  --cap-top: #f1f3f5;
+  --cap-top2: #dfe2e6;
+  --cap-skirt: #b3b8be;
+  --cap-edge: #6e7378;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  box-sizing: border-box;
+  height: 26px;
+  min-height: 26px;
+  padding: 0 10px 3px;
+  border: 1px solid var(--cap-edge);
+  border-radius: 4px;
+  background: linear-gradient(180deg, var(--cap-top), var(--cap-top2));
+  background-image: linear-gradient(180deg, var(--cap-top), var(--cap-top2));
+  color: #1f2226;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  text-transform: uppercase;
+  text-shadow: none;
+  box-shadow:
+    inset 2px 0 0 var(--cap-skirt),
+    inset -2px 0 0 var(--cap-skirt),
+    inset 0 -3px 0 var(--cap-skirt),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 1px 0 rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+
+body.win95-app .trk95 button.trk-keycap.trk-period-chev[data-no95] {
+  width: 28px;
+  min-width: 28px;
+  padding: 0 0 3px;
+  font-size: 16px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+body.win95-app .trk95 button.trk-keycap[data-no95]:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow:
+    inset 2px 0 0 var(--cap-skirt),
+    inset -2px 0 0 var(--cap-skirt),
+    inset 0 -1px 0 var(--cap-skirt),
+    inset 0 2px 3px rgba(0, 0, 0, 0.28);
+}
+
+body.win95-app .trk95 .daylog-week-switch > button.trk-keycap[data-no95][aria-pressed="true"] {
+  color: #7dffc4;
+  text-shadow: 0 0 3px #7dffc4;
+  background: #070c0a;
+  background-image: none;
+  transform: translateY(1px);
+  box-shadow:
+    inset 2px 0 0 #0b4a32,
+    inset -2px 0 0 #0b4a32,
+    inset 0 -2px 0 #0b4a32,
+    0 0 0 1px #141816;
+}
+
+.trk95 .trk-pgroup .trk-scope-crt,
+.trk95 .trk-period-title {
+  position: relative;
+}
+
+.trk95 .trk-scope-crt[data-pick="true"],
+.trk95 .trk-period-title[data-pick="true"] {
+  cursor: pointer;
+  user-select: none;
+}
+
+.trk95 .trk-period-pick {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.trk95 .trk-logbook-compose .trk-logbook-heading-open span[data-open="true"] {
+  display: inline-block;
+  transform: rotate(90deg);
+}
+
+/* Budget glyphs: vector icons in place of emoji (docs/DESIGN_STYLE.md#no-emojis). */
+.trk-budget-face {
+  position: relative;
+  display: inline-flex;
+  align-items: flex-end;
+}
+.trk-budget-face[data-mood="empty"] { opacity: 0.55; }
+.trk-budget-trend { margin-left: -0.1em; }
+.trk-budget-face[data-mood="happy"] .trk-budget-trend { color: #3f9a62; }
+.trk-budget-face[data-mood="nervous"] .trk-budget-trend { color: #7d6bb8; }
+.trk-budget-glyph { display: inline-block; vertical-align: -0.125em; }

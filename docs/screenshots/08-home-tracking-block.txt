@@ -1,0 +1,21 @@
+================================================================================
+SCREENSHOT: 08-home-tracking-block.png
+VIEW: Home tab → Tracking → Activity Log → click a block
+AREA: Home → Tracking → block editor
+SOURCE FILES:
+  - components/Home/Tracking/entry-dialog.tsx
+  - components/Home/Tracking/pen-swatches.tsx
+  - components/Home/Tracking/companion-section.tsx
+  - components/Home/Tracking/variant-chips.tsx
+  - lib/entry-links.ts
+  - lib/time-entries.ts
+================================================================================
+
+GLOBAL CHROME (all screens)
+  Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. Names is the question mark in System and latches (sunk keycap, aria-pressed); tooltip Names help mode while on. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.
+  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink — Home · Lists · Docs · Scheduler · Operations · Modules · Data.
+  Shortcuts: Cmd/Ctrl+K search · capture hotkey → Quick Add.
+
+VIEW-SPECIFIC
+Home window: milled date plate (weekday CRT, calendar nameplate, Widgets key); Review due banner (Start review / Dismiss); All Time / Today / Week / Month points; Today's Progress (To Do + Habits remaining/done); Needs Attention (Overdue / Blocked / Unclarified — click opens detail). Sub-tabs: Habits · Plan · To Do · Goals · Tracking.
+Entry dialog — one block, opened from the grid or an Activity Log row. Header: display name · clock span, duration + scope. Start / End (Sleep: **Fell asleep** / **Woke up**; discrete events: a single **When**); **Split at** a chosen minute; **Assumed / reconstructed** (default certain). Display name (defaults to the pen). Searchable pen picker with New pen (name + beveled color swatch, or Create from a search miss); secondary pens; Detail (variant chips); Also counts as (block tags). Also happening. Split (scissors seam so halves do not merge back), Delete, Save. Sleep invites dream notes.

@@ -1,0 +1,199 @@
+/**
+ * lib/ingest/bim-lanes.ts — BIM chat's lanes, as a list
+ *
+ * A line typed in BIM chat is offered to each lane in this order. The first lane that answers takes it; the
+ * last lane (`ladder`) always does. The order and the guards are data here, so a new BIMBY in chat is one row
+ * plus its body in `bim-chat.ts`, and the same table is what the Agents desk and a Trace show.
+ *
+ * Pure: no stores, no models. `bim-chat.ts` binds a body to every id (the compiler refuses a missing one) and
+ * says what each guard means right now. Each lane tried is one event on the turn's Trace (`lib/agents/trace.ts`).
+ */
+
+import type { TraceRecorder } from "@/lib/agents/trace"
+
+/**
+ * Why a lane is kept out of a turn. Read at the moment the lane comes up, not at the start of the turn: an
+ * earlier lane may have closed the question it guards on.
+ * - `tell-open`: BIM asked about a told fact and waits for the answer.
+ * - `question-open`: the executor holds a ritual or a clarify question for this chat. A photo waiting on journal / outfit / log / inbox only counts when the line is that answer.
+ * - `verb`: the line starts with one of BIM's own commands (`log:`, `groc`), which the executor owns.
+ */
+export type LaneGuard = "tell-open" | "question-open" | "verb"
+
+export interface LaneDef<Id extends string = string> {
+  id: Id
+  /** The Blueprint that does the work, when one is registered (`lib/agents/registry.ts`). */
+  agent?: string
+  /** What the lane does, in one sentence. */
+  does: string
+  /** Whether the lane may ask a model. `code` lanes work with LLM off. */
+  cost: "code" | "local-model"
+  skipWhen?: readonly LaneGuard[]
+}
+
+const OPEN = ["tell-open", "question-open"] as const
+const OWNED = ["question-open", "verb"] as const
+const PLAIN = ["tell-open", "question-open", "verb"] as const
+
+/** The lanes, in the order a line meets them. The reason for each place is beside it. */
+export const CHAT_LANES = [
+  // First: "hi" alone is an empty hello, said often. It was the habit board's alias, then a logged line; now it is neither.
+  { id: "hello", cost: "code", skipWhen: ["question-open"], does: "A line that is only a hello (“hi”, “hey bim”) gets a hello back, and nothing is filed." },
+  // Right after: "rename this conversation "grocery and cooking"" was logged as a line.
+  { id: "rename", cost: "code", does: "“Rename this conversation “grocery and cooking”” names the chat it was said in, as if you had renamed it in the list." },
+  { id: "handoff", cost: "code", does: "“Send this to tracking bimby: …” hands the words, unread, to that BIMBY's own chat." },
+  // Right after: the GRAPH tab's "Tell BIM about Lynn: …" names its item, so no shape lane may read the words as a dump, a plan or a fact.
+  { id: "graph-tell", cost: "local-model", does: "“Tell BIM about Lynn Margulis: …” (the GRAPH tab's Tell key, one node or several) becomes a card of changes to that item: the words as a note, facts, an address as a Location, relations to other people, days you saw them, To Dos or project parts, considerations, and a group list." },
+  // Second: the line under "Paste the command" is kept word for word, so no lane may read it as a log line or a question.
+  { id: "commands", agent: "commands-bimby", cost: "code", does: "“Remember this command to …” keeps a shell command (pasted with it, or as the next line); “what's the command to …?” says it back." },
+  // Right after: only the line after a bare Spotify link ("favorite of the week"), which every later lane would read as a log line or a question.
+  // Before recap-reply, list-about, list-show, kitchen and list-add: on 2026-12-01 "remove the owned button" was read as
+  // a recap correction, and "add an add to christmas list button to …" names two lists and says add. Only lines that
+  // say "button" and are about a list come here; "need a new button for my coat" goes on.
+  { id: "list-actions", cost: "code", does: "“Add a mark owned button to books i want to own”, “give this list an add to Christmas list button until Christmas”, “rename the owned button to Got it”, “remove the christmas button”, “what buttons does this list have?” keep buttons on a list for its selected items; the list card shows them under the rows (Done is always there), and a seasonal one hides after its last day." },
+  { id: "song", cost: "code", does: "The line after a Spotify link (“been listening to this a lot this week”, “favorite of the month”) puts that song on the week's or month's Songs." },
+  // Right after song (a Spotify link stays a song) and before every shape lane: a link sent after a Stream card is about
+  // that card ("<target link> this is the product"), not a new row on Links.
+  { id: "link-back", cost: "code", skipWhen: OPEN, does: "A link sent after a Stream card (“<shop link> this is the product”) goes onto that card: each waiting filing that shares its words gets the page title and the link, so the note filed says what the thing is." },
+  // Before ask-back and every shape lane: while the Social BIMBY asks for a number or goes over texts with you, "go", "skip" and a note are its.
+  { id: "social-follow", agent: "social-bimby", cost: "code", does: "After a Social card: answers to the numbered asks (“1 951… @handle 2 a and b”), then going over each person's texts and DMs with you, your notes kept on a card." },
+  // Before ask-back and the day plan's answers: the line under "Where do you live?" is home, not an answer to them.
+  { id: "web-home", cost: "code", does: "The line under BIM's “where do you live?”, or “I live in …”, is kept as home, and the held web question is run." },
+  { id: "ask-back", cost: "code", does: "The line answers a question BIM asked (a check-in, or a fact it could not find) and is filed as that." },
+  // After ask-back (a check-in BIM asked is more specific); ahead of every shape lane, so the answer to a Today question ("1 and 3", "until 11pm") is not read as a log line, and ahead of `tell`, which read "what is overall the plan for today" as an event.
+  { id: "today", cost: "code", skipWhen: OPEN, does: "“What is the plan for today?” is answered from To Do, the plan card, the calendar, what you said matters, the date and the moon; then a few questions about the day, one at a time, in any words; “make the plan” lays the answers out as a day plan card." },
+  // Before every shape lane: while a recap is open, "E12 was 3 to 5" or "I didn't do skincare" corrects that day,
+  // and the dump, grammar and habit lanes would file it as a new line about today. No guard: it owns its own thread.
+  { id: "recap-reply", cost: "local-model", does: "While a recap is open (3 hours from the last exchange), a correction to it (“E12 was 3 to 5”, “remove E4”, “I didn't do skincare”, “T2 was done at 4”, “I also went to the gym 6 to 7”) becomes a card of checked changes to those rows, habits and To Dos; what code cannot place is asked back with tap answers, and the rest is kept on that day's Day Log. A told day (“then… after the meeting… in the morning…”) is taken even with no recap open (yesterday, unless a day is named) and split in code: the meeting when a pen exists, food and a dose as Intake (Ibuprofen with no number is proposed as 2 and asked), a prescription pickup as Inventory +30 (asked when the count was not said), a present want on today, and each other beat on that day's Day Log. A beat with no clock is looked up in that day's tracking and asked. It is not logged as a thought, and it is not asked as a plan." },
+  // Before recap: "use all available info including location data, logs, chat logs to fill in tracking timeblocks for yesterday" was a rundown ask or a log line.
+  { id: "fill-day", agent: "tracking-helper", cost: "code", skipWhen: OWNED, does: "“Use all available info including location data, logs, chat logs to fill in tracking timeblocks for yesterday” proposes Activity blocks for that day's untracked stretches from Screen Time, iPhone location, files, calls, and the person's own timed words, each with notes that cite the sources. Nothing is saved until Accept." },
+  // Before self, list-show, texts, web and the Ask: "give me a rundown of ALL the tracking data from yesterday" was logged as a line.
+  { id: "recap", cost: "code", does: "“Give me a rundown of all the tracking data from yesterday”, “recap my day”, “what did I do monday?” says the whole day back in sections (outline, sleep, Apple Health, location, activity, company, mood, food, habits, To Dos, plans, calendar, Screen Time, calls and texts, what you said, docs), every row with a ref to correct it by." },
+  // Before follow-through and the router: "u can use screentime to determine exactly when i stopped" was routed
+  // correct+build and logged whole. Reads only, so no guard.
+  { id: "screen-time", cost: "code", does: "A line that names Screen Time and an app (“i was on photoshop, use screentime to see when i stopped”), or “when did I stop using Photoshop?”, is answered from the Mac Screen Time blocks: each sitting since yesterday noon and when it last ended." },
+  // Before every lane that would log the question or search the web for the store: the visit is already in the coordinates.
+  { id: "place-visit", cost: "code", does: "“When did I last go to Sprouts?” or “when was the last time I went to the beach?” is answered from iPhone location coordinates: the place is looked up near home and matched to visit spots, and a pen named the place matches too. The reply includes the coordinates. Being home in a beach neighborhood is not a trip to the beach. “When was I last at Target?” counts too, and right after such an answer, “which Target was it? what neighborhood?” is the stop looked up on the map." },
+  { id: "follow-through", cost: "code", does: "A one-tap follow-through answer, or “day's end”, “findings”, “mine follow-through”." },
+  // Before the shape lanes: "start a timer now and let's see how long it takes me" was logged whole; only lines that say timer, stopwatch or "time me" come here.
+  { id: "timer", cost: "code", skipWhen: OPEN, does: "“Start a timer now and let's see how long it takes me”, “set a timer for 20 minutes”, “how long has the timer been going?”, “stop the timer” run a timer with a live face in chat; a pen you have goes on the Tracking clock, a countdown texts you when it is up, and Stop logs how long it took." },
+  // Before every shape lane and the Ask: "what books do I own?" was answered from log rows and never read the list itself.
+  // No guard: it only reads, and an old open question let "what books do I own?" fall through to the Ask.
+  // Right before list-show, which would read "what kinds of books do I own?" as a plain show. Reads only, so no guard.
+  { id: "list-about", cost: "local-model", does: "“What are they about mostly?” right after a list was shown, or “what are the books I own about?”, counts the list's genres, subjects, tags, authors and years (the Lists BIMBY's read) and says in a few plain sentences what it is mostly about, the counts folded under. “Summarize my cooking ideas list” or “summarize this list” sums up any list from its titles: how many, what comes up most, the newest." },
+  // Before list-show and kitchen: on 2026-12-01 "what are big expensive things i want?" got 54 cooking ideas (Kitchen recall), and "what do i want on amazon?" would show only the Amazon list. Reads only, so no guard.
+  { id: "wants", cost: "local-model", does: "“What are big expensive things I want?”, “what do I want to buy?”, “what cheap stuff do I need?” pool the open items of every wanted, needed, wishlist, shopping and order list (not grocery or cooking), one row per thing, newest first. “What should I look for on Amazon?” or “at Target” narrows to that store (kept for it, then could get there); “for the bathroom” to that room. “Big” or “expensive” is $100 and up, “cheap” under $25: the item’s own price, else the model’s guess (LLM on), else read from the name. Shown as one card." },
+  { id: "list-show", cost: "code", does: "“What books do I own?”, “what's on my shopping list”, “to do list for next month”, and a bare “groc” find that list (the live grocery list for groc) and show its items as a scrollable card you can select and open. The box selects; it does not complete. “What are my cooking ideas” and “things i want to cook list” are left for the kitchen lane, so one list named Cooking idea does not hide the rest." },
+  // After list-show ("pull up my shopping list" is a list). Before self, which used to answer "can you pull up the item card for Brain2?" as a capability question.
+  { id: "item-show", cost: "code", does: "“Pull up the item card for Brain2”, “the concept of Brain2”, “Brain2 a computer project” finds that item and opens its card." },
+  // Before list-add, food, stream and the ladder: "add to grocery list: miso, eggs" was four copies of the whole line on
+  // a Stream card, "stuff to get at japanese grocery store: …" one item holding six, and "cooking - …" a food plan.
+  { id: "kitchen", cost: "code", skipWhen: OPEN, does: "“Add to grocery list: miso, eggs, garlic (bulbs)”, “stuff to get at the japanese grocery store: …”, “get from amazon: …” and “order online: …” file one item per thing on that list, asides kept as notes; a BIM command (“habits”) is never an item; “cooking: confit egg yolks” keeps the idea on your cooking list with your words and any pasted text as its note (on To Do when you say when); “fish order at it's raw: … go tomorrow” makes a To Do to go; “what was I thinking of cooking?”, “cooking ideas”, “what are my cooking ideas”, “things i want to cook list”, “what did I want from the japanese store?” and “if I went to the store now, what should I get?” show those lists, every cooking list together and every open idea named. In a run of kitchen lines, “carrots over whipped feta” is an idea and “with hot honey and cashews” adds to it; “i want to cook scallops soon”, “cook fries in beef tallow”, “use those beans in the fridge” and “get soda water to make sparkling lemonade” need no header. “What was the corn chowder recipe?” finds where you wrote it down (a soup logged with corn). “How did I make that muffin tin monkey bread a while ago? check my google search history” answers from the Google searches saved under Sources → Browser, and the page opened after, then from recipe cards, lists and logs. The question itself, logged earlier, is not the recipe. A pasted recipe (ingredients and steps) is kept as a recipe card for the dish just asked. “I made it about a week ago” narrows a written recipe." },
+  // Before room, before, dump, keep and grammar, which read "I need to … add this to to do today list as well as
+  // the Carl asked list" as several plans, one To Do, or a new list made from a misremembered name.
+  { id: "list-add", cost: "code", skipWhen: OPEN, does: "“… add this to to do today list as well as “Carl asked that i do it” list or whatever it's called” files the thing once: on To Do today (ASAP made required), on the list you have whose name is closest (never a new one), with counted steps (“3 documents”) and your words as a note." },
+  // Before the fact and tell shapes, which would read a booking's clocks as facts.
+  { id: "flight-file", cost: "code", skipWhen: OPEN, does: "A pasted booking confirmation becomes Flight items and calendar events." },
+  // Before before, dump and keep, which read "to do to clean kitchen: …" as one To Do or a brain dump with no plans;
+  // and before grammar, which would read "cleared the wooden table" as a log line.
+  { id: "room", cost: "code", skipWhen: OPEN, does: "“To do to clean the kitchen: put dishes away, clean oven, …” files each chore in that Tidy room (Lists → Whole house), keeps ideas on Tidy's stuck list, and puts one “Clean the kitchen” on To Do today; “what's left in the kitchen”, “cleaning lists” and “which rooms need sweeping” read the rooms; “kitchen done 1, 3” or “cleared the wooden table” checks chores off." },
+  // Before the dump, which would read "what I need to do before Carl gets back: …" as one plan; and before every
+  // lane that would log "what do i have to do before carl gets home" when it has no "?".
+  { id: "before", cost: "code", skipWhen: OPEN, does: "“What I need to do before Carl gets back: clean the house, shower (45 minutes)” puts each thing on To Do today, required, due by that time when one was said; “what do I have to do before Carl gets home?” and “how many minutes until Carl gets back?” answer with the time left and everything you said today you had to do before it." },
+  // Right after `before`, which answers the same question with its to-do list when the clock was said in chat today;
+  // before every other lane that reads a question and the Ask: "how many minutes until Marilyn gets
+  // back?" was sent 8 times and timed out at 45 s each time; "how many minutes until 3:27?" got a secrets refusal (F6, F7).
+  { id: "clock", cost: "code", does: "“How many minutes until 3:27?”, “how long until Marilyn gets back?”, “how many days ago did Marilyn leave for tour?” are counted in code from the clock, a kept moment or a kept date (`lib/clock-math/`); no model." },
+  { id: "dump", cost: "code", skipWhen: OPEN, does: "A brain dump (one long message with several plans and no clocks) becomes a card: new plans as To Dos or Inbox items, plans already on your list as amendments to them, a dose, things on the way, notes to BIM, and the thought patterns it shows; “what are my thought patterns?” counts them." },
+  { id: "owed", cost: "code", skipWhen: OPEN, does: "“Who do I need to text back?” lists who is waiting on a text (their last text, how long, their number) and your “text X back” to-dos; “already texted Richard at 3pm” checks those to-dos off with that time." },
+  { id: "flight-ask", cost: "code", skipWhen: ["tell-open"], does: "“When am I flying to New York?” is answered from the Flight items." },
+  // Before self, which would answer "can you log what I ate: …" as a question about BIM, and before money, day and
+  // stream, which would read a list of meals as a spend, a plan or a stream of thought.
+  { id: "food", agent: "food-bimby", cost: "local-model", skipWhen: OPEN, does: "A line about food eaten (“had a whole container of ravioli and 2 Red Bulls yesterday”, “log all this food”) is read into meals, each part looked up for nutrition (saved foods, USDA, Open Food Facts, then an estimate), and filed on the Food book with a plate; a homemade dish is saved as a recipe card." },
+  // Before self, which would read "can you make my day log?" as a question about BIM, and before day and stream, which
+  // would read "day log monday: I was at the gym 9–10" as a plan or a stream of thought.
+  { id: "day-log", cost: "local-model", skipWhen: OPEN, does: "“Day log”, “make yesterday's masterlog” builds that day's Day Log doc from every source (Docs → LOG DOCS → DAY LOGS); “day log monday: the call with mom was at 3” keeps the correction word for word and rebuilds. “Week log”, “last week's week log” builds the Week Log from the seven Day Logs (Docs → LOG DOCS → WEEK LOGS); “week log: Tuesday I was sick all day” keeps it word for word and rebuilds the week." },
+  // Before keep, web and the router: "can you answer questions that need a web search?" is about BIM, not a search or an Ask.
+  { id: "self", cost: "code", skipWhen: OPEN, does: "“Can you …?”, “are you able to …?” or “what can you do?” about BIM itself is answered from a fixed sheet of what each lane does." },
+  // Before keep, which leaves a timed "remind me to …" alone, and before the fact lane, which would keep "remember that I …" as a plain fact.
+  { id: "remind", agent: "coach-bimby", cost: "code", skipWhen: OPEN, does: "“Remind me at 5pm to call mom”, “… tomorrow at 9”, “… in 20 minutes”, “… every day at 8am” makes a Reminder that texts you on Telegram when it is due." },
+  { id: "coach", agent: "coach-bimby", cost: "local-model", skipWhen: OPEN, does: "Memory of you (“about me: …”, “my goals are …”, “what do you know about me?”, “forget …”), the Telegram brief and check-in switches, and coaching (“what should I do now?”, “coach me”, “morning brief”)." },
+  // Before every lane that would read the same words as a plan, a fact or a log line: these two take only their own exact shapes.
+  { id: "keep", cost: "local-model", skipWhen: OPEN, does: "“Don't forget to cancel Instacart” becomes a To Do, and “to do later X to do later Y” one To Do each (spelling mended by a model when LLM is on); “<fact>, remind me if <situation>” is kept and said back only in that situation." },
+  // Before money and the router: "mark that I regretted …" is a log line, not a regret over a purchase or a correction.
+  { id: "mark", cost: "code", skipWhen: PLAIN, does: "“Mark that …” / “note that …” logs what follows, without the laugh or the lead, and “that text” names whose text it was." },
+  { id: "money", agent: "finance-bimby", cost: "local-model", skipWhen: PLAIN, does: "A line about money (spent, owes, paid back, a discount, regret over a purchase, who owes me) goes to the Financial BIMBY, which files it and says what your history shows." },
+  { id: "day", agent: "plan-bimby", cost: "local-model", skipWhen: OPEN, does: "A list of the rest of the day becomes an editable plan card; while it is live, a line that changes it is taken here." },
+  // After the flight lanes, so a pasted booking is still filed as a flight.
+  { id: "stream", cost: "local-model", skipWhen: OPEN, does: "A stream of thought (timed lines, “add to inbox:”, a pasted link) becomes a card of filings." },
+  // Before social, texts, fact, tell and the ladder: "Carl Jung, my boyfriend who I met on June 6th 2021 …"
+  // was logged whole and read as "dating ever, 1 h". Only a known person and a page-worthy read take it.
+  { id: "person-tell", cost: "local-model", skipWhen: OPEN, does: "A plain statement about someone you know (“Carl, my boyfriend who I met on June 6th 2021 … he is the lead singer of Foxtide”, “there is only one Carl”) becomes the GRAPH tab's card for that person: relation, date met, facts, address, contact, and a merge of their twin items." },
+  // Before texts, fact and tell, which would read "dmd her yesterday" or "on Friday" as a question or a fact.
+  { id: "social", agent: "social-bimby", cost: "code", skipWhen: OPEN, does: "A line about a person (a new friend, a DM, a hang-out you want, a birthday) becomes a plan card: the person, their Instagram, a note, a reminder and a plan-log entry." },
+  { id: "texts", cost: "local-model", skipWhen: OPEN, does: "A question about someone's texts is read from the texts themselves." },
+  // Before fact and tell, which would answer “what time does X close?” from your own data or a kept fact.
+  { id: "web", cost: "local-model", skipWhen: OPEN, does: "A question about the outside world (opening hours, “find out”, “near my house”) is searched on the web through the Mac hub and answered from the pages, with the sources in the fold." },
+  // Before the tell shapes, which would answer “when does X?” from events.
+  { id: "fact", cost: "code", skipWhen: ["tell-open"], does: "A fact told in passing is kept; a question about a kept fact is answered from it." },
+  { id: "tell", cost: "code", does: "Facts, questions and widget commands in plain words, and the answer to an open tell question." },
+  { id: "wire", cost: "code", skipWhen: OWNED, does: "A request to wire a module to a habit becomes a checked plan card." },
+  // After every lane with a shape of its own, before the report: a list of habits done is not a status report.
+  { id: "habit-auto", agent: "habit-helper", cost: "local-model", skipWhen: OPEN, does: "A plain line that reads as daily habits done (“did skincare, stretched, drank water”) is handed to the Habits BIMBY, which proposes the cells." },
+  { id: "report", cost: "code", skipWhen: OWNED, does: "A status report becomes a plan card, one block per change." },
+  { id: "resistance-outcome", agent: "overcome-bimby", cost: "local-model", does: "The answer to an Overcome push: did it start, and why not." },
+  { id: "resistance", agent: "overcome-bimby", cost: "local-model", skipWhen: ["question-open"], does: "“I can't start X” is logged as resistance and gets one push." },
+  // Just before the router, after every lane with a shape of its own: the day-stream shapes are read in code, at no model's cost.
+  { id: "grammar", cost: "code", skipWhen: PLAIN, does: "Day-stream shapes in plain words (“need to …”, “took another advil”, “starting dishes”, “done with shower”, “iso …”) become To Dos, intakes, activity starts and stops, and wants; a part that reads as none is logged." },
+  // Last: it always answers. With LLM on the router goes first (ask, chat); everything else is the executor's ladder.
+  { id: "ladder", cost: "local-model", does: "The router (LLM on) and then the Telegram bot's executor: commands run, lines are filed." },
+] as const satisfies readonly LaneDef[]
+
+export type ChatLaneId = (typeof CHAT_LANES)[number]["id"]
+
+/** A lane's body: the reply when the lane takes the line, null to leave it for the next lane. */
+export type LaneBody<Ctx, Line> = (ctx: Ctx) => Promise<Line | null> | Line | null
+
+export interface LaneHit<Id extends string, Line> {
+  lane: Id
+  line: Line
+}
+
+/**
+ * Offers `ctx` to each lane in order and returns the first reply. A lane whose guard holds is skipped. Each
+ * lane leaves one `decision` event on `rec`: `skip` with the guard, `pass`, or `ok` with `note(line)`. A lane
+ * that throws leaves an `error` event and the throw goes on to the caller, as before the list existed.
+ */
+export async function runLanes<Id extends string, Ctx, Line>(
+  lanes: readonly LaneDef<Id>[],
+  bodies: Record<Id, LaneBody<Ctx, Line>>,
+  ctx: Ctx,
+  opts: { is: (guard: LaneGuard) => boolean; rec?: TraceRecorder; note?: (line: Line) => string | undefined; onLane?: (lane: Id) => void },
+): Promise<LaneHit<Id, Line> | null> {
+  const { rec } = opts
+  for (const lane of lanes) {
+    const agent = lane.agent ? { agent: lane.agent } : {}
+    const guard = lane.skipWhen?.find(opts.is)
+    if (guard) {
+      rec?.add({ kind: "decision", actor: lane.id, status: "skip", note: guard, ...agent })
+      continue
+    }
+    const t0 = rec?.clock()
+    opts.onLane?.(lane.id)
+    let line: Line | null
+    try {
+      line = await bodies[lane.id](ctx)
+    } catch (error) {
+      rec?.add({ kind: "error", actor: lane.id, status: "error", t0, note: error instanceof Error ? error.message : String(error), ...agent })
+      throw error
+    }
+    if (line === null) {
+      rec?.add({ kind: "decision", actor: lane.id, status: "pass", t0, ...agent })
+      continue
+    }
+    const note = opts.note?.(line)
+    rec?.add({ kind: "decision", actor: lane.id, status: "ok", t0, ...(note ? { note } : {}), ...agent })
+    return { lane: lane.id, line }
+  }
+  return null
+}

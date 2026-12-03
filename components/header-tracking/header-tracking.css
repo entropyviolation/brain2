@@ -1,0 +1,885 @@
+/**
+ * Header Tracking popup layout. The Home Tracking desk is not restyled from here.
+ * The Tracking pane mounts the desk's three bays (pen rack, screen, time
+ * recorder), so the frame is wide enough for them side by side. Below the
+ * desk's 980px container break they stack, as on Home.
+ */
+
+.hpp95-dialog.htk-popup {
+  width: min(96vw, 84rem);
+  max-width: min(96vw, 84rem);
+  overflow: auto;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.htk-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+  overflow: visible;
+}
+
+.htk-scroll {
+  min-height: 16rem;
+  flex: none;
+  overflow: visible;
+  isolation: isolate;
+  position: relative;
+  z-index: 0;
+}
+
+.htk-panes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px;
+  border-radius: var(--r-3, 3px);
+  background: var(--chrome-mill-soft, #c0c4c8);
+  box-shadow:
+    inset -1px -1px #fff,
+    inset 1px 1px var(--chrome-frame),
+    inset -2px -2px var(--chrome-mid),
+    inset 2px 2px var(--chrome-lo);
+}
+
+.htk-panes button {
+  min-height: 30px;
+  min-width: 7.5rem;
+  padding: 4px 18px;
+  border: 0;
+  border-radius: var(--r-2, 2px);
+  color: #111;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.7) 0, transparent 32%),
+    linear-gradient(165deg, var(--chrome-key-sheen), var(--chrome-mill-soft));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 0 0 1px var(--chrome-ring-deep);
+}
+
+.htk-panes button[aria-selected="true"] {
+  color: #7dffc4;
+  background:
+    radial-gradient(ellipse at 18% 0%, rgba(125, 255, 196, 0.16), transparent 46%),
+    #070c0a;
+  box-shadow:
+    0 0 6px rgba(125, 255, 196, 0.35),
+    inset 0 0 0 1px #1c3d32;
+}
+
+.htk-moment {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: none;
+  min-height: min-content;
+  padding: 10px 12px 12px;
+  border-radius: var(--r-3, 3px);
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0 1px, transparent 1px 2px),
+    linear-gradient(165deg, var(--chrome-sheen) 0%, var(--chrome-face) 48%, var(--chrome-shade) 100%);
+  box-shadow:
+    0 0 0 1px var(--chrome-ring),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    inset 0 0 0 2px var(--chrome-inset);
+}
+
+.htk-moment-title {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #2a2c2e;
+  text-shadow: none;
+}
+
+/* Lanes + Metrics, then Update state or the hint. One block, always up. */
+.htk-state {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.htk-state-panel {
+  margin-top: -1px;
+  padding: 10px 12px 12px;
+  border-radius: 0 0 var(--r-3, 3px) var(--r-3, 3px);
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0 1px, transparent 1px 2px),
+    linear-gradient(180deg, var(--chrome-mill-hi, #d8dce0), var(--chrome-sheen, #e4e6e8));
+  box-shadow:
+    inset -1px -1px #fff,
+    inset 1px 0 var(--chrome-frame),
+    inset -2px -2px var(--chrome-mid),
+    inset 2px 0 var(--chrome-lo);
+}
+
+.htk-state-hint {
+  margin: 4px 2px 0;
+}
+
+.htk-moment-band {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  min-width: 0;
+}
+
+.htk-moment-lanes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  flex: 1 1 auto;
+  gap: 6px;
+  min-width: 0;
+  min-height: min-content;
+  padding: 6px;
+  background: var(--chrome-mill-soft, #c0c4c8);
+  box-shadow:
+    inset -1px -1px #fff,
+    inset 1px 1px var(--chrome-frame),
+    inset -2px -2px var(--chrome-mid),
+    inset 2px 2px var(--chrome-lo);
+}
+
+.htk-lane {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  min-height: min-content;
+  padding: 8px 12px 7px;
+  border: 0;
+  border-radius: var(--r-2, 2px);
+  color: #111;
+  text-align: left;
+  cursor: default;
+  background: var(--chrome-mill-hi);
+  box-shadow:
+    inset -1px -1px #fff,
+    inset 1px 1px var(--chrome-frame),
+    inset -2px -2px var(--chrome-mid),
+    inset 2px 2px var(--chrome-lo);
+}
+
+button.htk-lane {
+  cursor: pointer;
+}
+
+button.htk-lane:hover {
+  background: var(--chrome-sheen, #e4e6e8);
+}
+
+.htk-lane[aria-pressed="true"] {
+  background: #fff;
+  box-shadow:
+    inset 1px 1px var(--chrome-frame),
+    inset 2px 2px var(--chrome-lo),
+    inset 0 -3px 0 #000080;
+}
+
+.htk-lane[data-kind="empty"] .htk-lane-name {
+  color: #5c6166;
+  font-weight: 500;
+}
+
+.htk-lane-scope,
+.htk-lane-kind,
+.htk-hint,
+.htk-kicker {
+  font-size: 11px;
+  line-height: 1.3;
+  color: #2a2c2e;
+}
+
+.htk-lane-scope {
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.htk-lane-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.25;
+  color: #111;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Metrics sits beside the four lanes. Same logger, milled like the other popup keys. */
+.htk-moment button.htk-metrics {
+  flex: 0 0 auto;
+  align-self: stretch;
+  height: auto;
+  min-width: 6.5rem;
+  min-height: 4.25rem;
+  margin: 0;
+  padding: 8px 12px;
+  text-transform: uppercase;
+  cursor: pointer;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0, transparent 34%),
+    linear-gradient(165deg, var(--chrome-key-sheen, #eceef0), var(--chrome-mill-soft, #c0c4c8));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 0 0 1px var(--chrome-ring-deep, #4a4e52);
+}
+
+.htk-moment button.htk-metrics svg {
+  margin: 0;
+}
+
+.htk-tools,
+.htk-plan-form,
+.htk-compare {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.htk-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.htk-tools input:not([type="checkbox"]):not([type="radio"]),
+.htk-plan-form input:not([type="checkbox"]):not([type="radio"]),
+.htk-compare input:not([type="checkbox"]):not([type="radio"]),
+.htk-search input,
+.htk-log-add input,
+.htk-log-add textarea,
+.htk-menu-pop input {
+  min-height: 26px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--r-2, 2px);
+  color: #111;
+  background: #fff;
+  box-shadow:
+    inset -1px -1px #fff,
+    inset 1px 1px var(--chrome-lo),
+    inset 2px 2px var(--chrome-frame);
+}
+
+.htk-search {
+  position: relative;
+  min-width: min(100%, 10rem);
+}
+
+.htk-value {
+  min-width: 8.5rem;
+  text-align: left;
+}
+
+.htk-keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.hpp95-dialog .hpp-body .htk-keys > button,
+.hpp95-dialog .hpp-body .htk-value,
+.htk-keys > button,
+.htk-value {
+  min-height: 32px;
+  padding: 6px 16px;
+  line-height: 1.2;
+}
+
+.htk-update-now,
+.htk-sequence-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.htk-update {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.htk-update-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.htk-update-head .htk-moment-title {
+  flex: 1 1 auto;
+}
+
+.htk-update-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 4px;
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #f7f8f9, #e6e8eb);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    inset 0 0 0 1px rgba(80, 84, 88, 0.35),
+    0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+.htk-update-pick {
+  display: grid;
+  grid-template-columns: 5.75rem minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.htk-update-actions {
+  justify-content: flex-end;
+}
+
+.htk-update-value {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.htk-pen-dot {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.35),
+    0 0 0 1px #fff;
+  cursor: pointer;
+}
+
+.htk-pen-dot.is-empty {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.28);
+  cursor: default;
+}
+
+.htk-details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.htk-note {
+  display: grid;
+  grid-template-columns: 5.75rem minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.htk-note input {
+  width: 100%;
+  min-width: 0;
+  min-height: 28px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow:
+    inset 1px 1px rgba(0, 0, 0, 0.22),
+    inset -1px -1px #fff;
+}
+
+.htk-update .trk-log-row {
+  cursor: pointer;
+}
+
+.htk-update.b2-now button.htk-value.todo-cap,
+body.win95-app .htk-update.b2-now button.htk-value.todo-cap[type="button"] {
+  justify-content: flex-start;
+  min-width: 10rem;
+  text-transform: none;
+  letter-spacing: 0.01em;
+}
+
+.hpp95-dialog .hpp-body label.htk-exact,
+.htk-exact {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  align-self: center;
+  justify-content: flex-start;
+  gap: 6px;
+  width: max-content;
+  max-width: 100%;
+  height: auto;
+  min-height: 28px;
+  margin: 0;
+  padding: 4px 10px;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  overflow: visible;
+  box-sizing: border-box;
+  border-radius: var(--r-2, 2px);
+  text-transform: uppercase;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.7) 0, transparent 32%),
+    linear-gradient(165deg, var(--chrome-key-sheen, #eceef0), var(--chrome-mill-soft, #c0c4c8));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 0 0 1px var(--chrome-ring-deep, #4a4e52);
+}
+
+.htk-exact-word {
+  display: inline-block;
+  overflow: visible;
+  line-height: 1.2;
+}
+
+.htk-exact input[type="checkbox"] {
+  width: 14px;
+  height: 14px;
+  min-width: 14px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  flex: 0 0 14px;
+  appearance: auto;
+  background: #fff;
+  box-shadow: inset 1px 1px var(--chrome-lo, #808080), inset -1px -1px #fff;
+}
+
+.htk-menu-pop {
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-sizing: border-box;
+  padding: 6px;
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0 1px, transparent 1px 2px),
+    linear-gradient(165deg, var(--chrome-sheen, #e4e6e8), var(--chrome-face, #c8ccd0));
+  box-shadow:
+    0 0 0 1px var(--chrome-ring-deep, #4a4e52),
+    inset 0 1px 0 #fff;
+}
+
+.htk-menu-pop input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.htk-menu {
+  position: static;
+  z-index: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  margin: 0;
+  padding: 2px;
+  overflow: auto;
+  list-style: none;
+  background: #fff;
+  box-shadow:
+    inset 1px 1px var(--chrome-lo, #808080),
+    inset -1px -1px #fff;
+}
+
+.htk-menu button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 28px;
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+  color: #111;
+  font: inherit;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-align: left;
+  text-transform: none;
+  text-shadow: none;
+  cursor: pointer;
+  box-shadow: none;
+}
+
+.htk-menu button:hover,
+.htk-menu button[aria-selected="true"] {
+  background: var(--chrome-mill-hi, #d8dce0);
+}
+
+.htk-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 8px;
+  flex: 0 0 12px;
+  border-radius: var(--r-1, 1px);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+
+.htk-est {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 4px;
+  border-radius: var(--r-2, 2px);
+}
+
+/* The desk inside the popup. `.trk95` grows to fill on Home; here it is one block. */
+.htk-desk.trk95 {
+  flex: none;
+  gap: 10px;
+}
+
+.htk-desk .trk-lace {
+  margin-top: 0;
+}
+
+.htk-agenda {
+  min-height: 220px;
+  max-height: 360px;
+  overflow: auto;
+}
+
+.htk-plan-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.htk-plan-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.htk-logs,
+.htk-plan-log {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.htk-moment .htk-logs.trk95 {
+  flex: none;
+}
+
+/* Events, Notes, and Thought process. Three across when the dialog is wide. */
+.htk-log-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 8px;
+  align-items: stretch;
+}
+
+.htk-log-pair > .trk-aside-well,
+.htk-logs > .htk-intake {
+  margin-top: 0;
+  min-width: 0;
+}
+
+.htk-log-pair .trk-logbook-heading {
+  min-height: 1.2em;
+}
+
+.htk-log-pair > .trk-aside-well > .trk-logbook-note:first-of-type {
+  min-height: 2.7em;
+}
+
+/* Intake: class keys beside the heading, then quick chips, then the field. */
+.htk-intake-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.htk-intake-head .trk-logbook-heading {
+  margin: 0;
+}
+
+.htk-intake-classes {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.htk-intake-classes > button,
+.htk-chip {
+  min-height: 24px;
+  padding: 2px 10px;
+  border: 0;
+  border-radius: var(--r-2, 2px);
+  color: #111;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.7) 0, transparent 32%),
+    linear-gradient(165deg, var(--chrome-key-sheen), var(--chrome-mill-soft));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 0 0 1px var(--chrome-ring-deep);
+}
+
+.htk-intake-classes > button {
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.htk-intake-classes > button[aria-pressed="true"] {
+  color: #fff;
+  background: linear-gradient(180deg, #1a2a8a, #000080);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.45),
+    0 0 0 1px var(--chrome-frame);
+}
+
+.htk-intake-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.htk-intake-loose ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.htk-intake-loose li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.htk-intake-loose-name {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+
+.htk-intake-sort {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.htk-intake-sort > button {
+  min-height: 24px;
+  padding: 2px 10px;
+  border: 0;
+  border-radius: var(--r-2, 2px);
+  color: #111;
+  font: inherit;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.7) 0, transparent 32%),
+    linear-gradient(165deg, var(--chrome-key-sheen), var(--chrome-mill-soft));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 0 0 1px var(--chrome-ring-deep);
+}
+
+.htk-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 14rem;
+  background: #fff;
+  box-shadow:
+    inset 0 -1px 0 rgba(0, 0, 0, 0.12),
+    0 0 0 1px var(--chrome-ring-deep);
+}
+
+.htk-chip:hover {
+  background: var(--chrome-mill-hi, #d8dce0);
+}
+
+.htk-chip-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trk95 .htk-chip .htk-chip-count {
+  color: #5c6166;
+  font-variant-numeric: tabular-nums;
+}
+
+.trk95 .htk-intake-saved {
+  color: #1d4d1d;
+}
+
+.htk-moment .trk95.trk-logbook .trk-log {
+  display: flex;
+  flex-direction: column;
+  max-height: 14rem;
+  overflow: auto;
+}
+
+/* A long strand grows the row. The well scrolls once the pile is taller. */
+.htk-moment .trk95.trk-logbook .trk-log-row {
+  flex: 0 0 auto;
+  align-items: flex-start;
+  height: auto;
+  min-height: 28px;
+  white-space: normal;
+}
+
+.htk-moment .trk95.trk-logbook .trk-log-when {
+  width: auto;
+  min-width: 4.6rem;
+  padding-top: 2px;
+}
+
+.htk-moment .trk95.trk-logbook .trk-log-copy,
+.htk-moment .trk95.trk-logbook .trk-log-body {
+  min-width: 0;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: pre-wrap;
+}
+
+.htk-moment .trk95.trk-logbook .trk-log-body {
+  display: block;
+  margin-top: 2px;
+  color: #2a2c2e;
+}
+
+.htk-moment .trk95.trk-logbook .trk-logbook-badge {
+  margin-top: 2px;
+}
+
+.htk-moment .ops-now-bar {
+  margin: 0;
+}
+
+/* Operation clock and activity-pen clock, one tray, fields on the same line. */
+.htk-working {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 6px;
+  border-radius: var(--r-2, 2px);
+  background: var(--chrome-mill-soft, #c0c4c8);
+  box-shadow:
+    inset -1px -1px #fff,
+    inset 1px 1px var(--chrome-frame),
+    inset -2px -2px var(--chrome-mid),
+    inset 2px 2px var(--chrome-lo);
+}
+
+.htk-working .ops-now-bar {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.htk-working .ops-now-bar > label {
+  flex: 1 1 26rem;
+  min-width: 0;
+}
+
+.htk-working .ops-now-kicker {
+  flex: 0 0 9.25rem;
+  width: 9.25rem;
+  min-width: 9.25rem;
+  white-space: nowrap;
+}
+
+.htk-working .ops-now-meta {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.htk-working.trk95 .ops-now-bar > label .native-select,
+.htk-working.trk95 .ops-now-bar > label .ops-now-field,
+.htk-working.trk95 .trk-pen-now-field {
+  flex: 1 1 16rem;
+  width: auto;
+  min-width: 16rem;
+  max-width: none;
+  height: 26px;
+}
+
+.htk-working .trk-pen-now-pop {
+  flex: 1 1 100%;
+}
+
+.htk-working .trk-pen-now-option span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.htk-log-pair > .trk-aside-well {
+  height: 100%;
+}
+
+.htk-log-add {
+  align-items: flex-end;
+  margin-top: auto;
+}
+
+.htk-log-add input,
+.htk-log-add textarea {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.htk-log-add textarea {
+  display: block;
+  width: auto;
+  max-height: 9rem;
+  margin: 0;
+  overflow: hidden;
+  line-height: 1.35;
+  resize: none;
+  field-sizing: content;
+}
+
+.htk-log-empty {
+  margin: 0;
+  color: #5c6166;
+}
+
+.htk-log-add > button {
+  min-height: 28px;
+  padding: 4px 14px;
+  border: 0;
+  border-radius: var(--r-2, 2px);
+  color: #111;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.7) 0, transparent 32%),
+    linear-gradient(165deg, var(--chrome-key-sheen), var(--chrome-mill-soft));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 0 0 1px var(--chrome-ring-deep);
+}

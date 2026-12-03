@@ -1,0 +1,16 @@
+---
+description: Writing any example person — tests, fixtures, docs, comments, mockups, UI placeholders, seed or screenshot data, BIM replies
+alwaysApply: true
+---
+
+# Example people
+
+The repo is public. Every example person comes from this list, never a real friend or family member:
+
+Ada Lovelace, Erwin Schrödinger, David Bohm, Max Tegmark, Carl Jung, Douglas Hofstadter, Marilyn Monroe, Nikola Tesla, Lex Fridman, Fritjof Capra, Alfred Korzybski, Hugh Everett, Stanley Kubrick, Richard Feynman, David Lynch, Joseph Campbell, Alan Watts, Marshall McLuhan, Alan Turing, Carl Sagan, Lynn Margulis, James Clerk Maxwell, Ludwig Boltzmann, Thomas Kuhn, Kurt Gödel, John von Neumann, Norbert Wiener, Evelyne Andreewsky, Pille Bunnell, Margaret Mead, Eva Jablonka, Barbara Ann Brennan, Jean Piaget, William James, Hypatia of Alexandria, Bernie Sanders, Leonhard Euler, Björk, Brian Eno, Alejandro Jodorowsky, Carl Gauss, Benoit Mandelbrot, Alexander Shulgin, Edward Snowden, Julian Assange, Hedy Lamarr, Buckminster Fuller.
+
+- First names alone are fine ("called carl", "Ada's birthday").
+- Two people with one first name: Carl Jung / Carl Sagan / Carl Gauss, Alan Watts / Alan Turing, David Bohm / David Lynch.
+- Stand-ins already in use: Carl Jung is the partner (nickname CJ), Lynn Margulis is his mother, Ada Lovelace is the new friend.
+- Code that must know a real close person's name reads it from `.env.local` through `lib/close-names.ts`. Never write the name in source.
+- A public figure cited as themselves (an author, a band, a book like *Emma*) is not an example person.

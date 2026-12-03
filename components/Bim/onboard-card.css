@@ -1,0 +1,149 @@
+/*
+ * The Setup BIMBY's card (onboard-card.tsx) and the page keys under any BIM line (go-keys.tsx).
+ * On the plan-card glass from report-card.css. BIM's inks only: no yellow, no orange, no emoji.
+ */
+
+.ob-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ob-head b {
+  color: var(--bim-lcd, #fff);
+  letter-spacing: 0.08em;
+  font-size: 11px;
+}
+
+.ob-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.ob-rows.is-focus {
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+}
+
+.ob-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 4px;
+  border-radius: 4px;
+  opacity: 0.55;
+}
+
+.ob-row.is-on {
+  opacity: 1;
+}
+
+.ob-row input[type="checkbox"] {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--bim-ink, #5cf2d6);
+  flex: none;
+}
+
+.ob-pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  color: #e8fbff;
+}
+
+/* `!important`: the app's Win95 field skin (`app/win95.css`, body-level :not() chains) outranks two classes. */
+.ob-text,
+.ob-list,
+.ob-row select {
+  font: 12px var(--bim-mono, ui-monospace, monospace) !important;
+  background: #0e1b1a !important;
+  color: #e8fbff !important;
+  border: 1px solid #2c5650 !important;
+  border-radius: 4px !important;
+  box-shadow: none !important;
+  padding: 3px 6px;
+  min-height: 24px;
+}
+
+.ob-text:focus,
+.ob-list:focus,
+.ob-row select:focus {
+  outline: 1px solid var(--bim-ink, #5cf2d6) !important;
+  outline-offset: 1px;
+}
+
+.ob-text {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.ob-list {
+  flex: 0 1 140px;
+  min-width: 0;
+  color: #bfe9ff;
+}
+
+.ob-text:disabled,
+.ob-list:disabled,
+.ob-row select:disabled {
+  opacity: 0.7;
+}
+
+.ob-note {
+  flex-basis: 100%;
+  padding-left: 20px;
+  font-size: 10px;
+  color: #9fb6bb;
+}
+
+.ob-card.is-skipped .ob-rows {
+  opacity: 0.5;
+}
+
+.rc-actions button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* Page keys: small silver keycaps on the glass, like the chat's chips. */
+.ob-go {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.ob-go-key {
+  min-height: 26px;
+  padding: 0 10px;
+  font: 500 11px var(--bim-key, var(--bim-mono, ui-monospace, monospace));
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #1d2328;
+  background: linear-gradient(#f4f6f7, #cfd5d9);
+  border: 1px solid #8a959c;
+  border-bottom-width: 3px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.ob-go-key:hover {
+  background: linear-gradient(#ffffff, #d9dfe3);
+}
+
+.ob-go-key:active {
+  transform: translateY(2px);
+  border-bottom-width: 1px;
+}
+
+.ob-go-key:focus-visible {
+  outline: 2px solid var(--bim-ink, #5cf2d6);
+  outline-offset: 2px;
+}

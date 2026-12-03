@@ -1,0 +1,12 @@
+.threejs-container {
+  width: 100vw;
+  height: 100vh;
+  position: relative;
+  overflow: hidden;
+}
+
+.threejs-container canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}

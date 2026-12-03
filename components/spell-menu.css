@@ -1,0 +1,28 @@
+/* App-wide field right-click (`spell-menu.tsx`). Silver keycap face of `.bim-line-menu`, CRT strip for the word.
+ * Specific enough to beat the win95 `[role="menu"]` mill. Guesses keep their own case; commands are caps. */
+body.win95-app .spell-menu[role="menu"] {
+  position: fixed; z-index: 2147483000; min-width: 210px; max-width: 280px; padding: 6px;
+  display: flex; flex-direction: column; gap: 1px;
+  background: linear-gradient(#e9ecee, #cfd4d8); border: 1px solid #8e979d; border-radius: 6px;
+  box-shadow: 0 2px 0 #9aa3a9, 0 8px 22px rgba(0, 0, 0, 0.35);
+  font: 11px var(--bim-mono, ui-monospace, monospace); color: #1d2a33;
+  user-select: none;
+}
+.spell-menu-word {
+  margin: 0 0 4px; padding: 4px 6px; border-radius: 3px; background: #0b1416; color: #e9eef0;
+  overflow-wrap: anywhere;
+}
+.spell-menu-word span { color: #9fb6bb; letter-spacing: 0.08em; margin-right: 4px; }
+.spell-menu-word b { font-weight: 500; text-decoration: underline wavy #d9534f 1px; text-underline-offset: 3px; }
+.spell-menu-note { margin: 0; padding: 5px 8px; color: #5d6a72; letter-spacing: 0.08em; text-transform: uppercase; }
+.spell-menu-rule { margin: 3px 2px; border: 0; border-top: 1px solid #a7b0b6; border-bottom: 1px solid #f4f6f7; }
+body.win95-app .spell-menu button[role="menuitem"] {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  min-height: 24px; padding: 4px 8px; border: 1px solid transparent; border-radius: 4px; background: transparent;
+  text-align: left; font: inherit; letter-spacing: 0.08em; text-transform: uppercase; color: inherit; cursor: pointer;
+}
+body.win95-app .spell-menu button.is-guess { font-size: 13px; letter-spacing: 0.02em; text-transform: none; font-weight: 600; }
+body.win95-app .spell-menu button.is-hot:not(:disabled) { background: #f6f8f9; border-color: #8e979d; }
+body.win95-app .spell-menu button:disabled { color: #8e979d; cursor: default; }
+.spell-menu kbd { font: inherit; letter-spacing: 0.04em; color: #5d6a72; }
+.spell-menu button:disabled kbd { color: #a7b0b6; }

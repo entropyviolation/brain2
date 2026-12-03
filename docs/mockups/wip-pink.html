@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>In progress — pink</title>
+<!-- Color lab for the violet in-progress lamp. Not app code. Keys 1–8 switch. -->
+<style>
+@font-face { font-family: "w95fa"; src: url("../../public/fonts/w95fa.woff") format("woff"); }
+:root {
+  --ink: #d6c2ff;
+  --glow: #a35cff;
+  --hi: #f4eeff;
+  --mid: #b7a6ff;
+  --lo: #3a2878;
+  --face: #c0c0c0;
+  --sheen: #d8dce0;
+  --mill: #c6cacf;
+  --skirt: #969a9e;
+  --crt: #7dffc4;
+  --crt-bg: #07100c;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  min-height: 100vh;
+  padding: 28px 20px 48px;
+  background: #6e7378;
+  color: #1f2226;
+  font-family: "w95fa", ui-monospace, monospace;
+  font-size: 13px;
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+h1 { margin: 0 0 4px; font-size: 15px; letter-spacing: 0.12em; text-transform: uppercase; color: #f4f6f8; font-weight: 400; }
+.lead { margin: 0 0 18px; max-width: 46rem; color: #e4e7ea; line-height: 1.45; }
+
+.switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+  max-width: 920px;
+}
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 10px 6px 6px;
+  border: 1px solid #3a3e42;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #f2f4f6, #d4d6d8 46%, #b9bdc1);
+  box-shadow: inset 0 1px 0 #fff, inset 0 -2px 0 #9a9ea2;
+  text-align: left;
+}
+.chip.is-on {
+  outline: 2px solid #f4f6f8;
+  outline-offset: 2px;
+}
+.swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  flex: none;
+  background: radial-gradient(circle at 35% 30%, var(--hi) 0 16%, var(--mid) 42%, var(--lo) 100%);
+  box-shadow: 0 0 6px var(--glow);
+}
+.chip b { display: block; font-weight: 400; letter-spacing: 0.06em; text-transform: uppercase; font-size: 11px; }
+.chip span { display: block; font-size: 10px; color: #3a3e42; letter-spacing: 0.02em; }
+.keynum { color: #5c6064; margin-right: 4px; }
+
+.stage { display: grid; gap: 14px; max-width: 920px; }
+
+.fascia {
+  padding: 8px;
+  border-radius: 3px;
+  background:
+    repeating-linear-gradient(0deg, rgba(255,255,255,.16) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, var(--sheen), var(--face) 55%, #b4b8bc);
+  box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 var(--skirt);
+}
+.crt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 2px;
+  background:
+    radial-gradient(circle, rgba(125,255,196,.06) 0 0.8px, transparent 1.2px) 0 0 / 4px 4px,
+    repeating-linear-gradient(0deg, rgba(0,0,0,.14) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #0a1511, var(--crt-bg));
+  color: var(--crt);
+  letter-spacing: 0.11em;
+  text-shadow: 0 0 3px var(--crt);
+  font-size: 16px;
+}
+.wip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+  text-shadow: 0 0 4px var(--glow);
+}
+.wip i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--glow);
+  box-shadow: 0 0 5px var(--glow);
+}
+
+.well {
+  background: #eef0f3;
+  border: 1px solid #9a9ea2;
+  box-shadow: inset 1px 1px 0 #fff;
+}
+.head, .row {
+  display: grid;
+  grid-template-columns: 1fr 72px 120px;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+}
+.head {
+  background: #dfe2e6;
+  color: #3a3e42;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.row + .row { border-top: 1px solid #d5d8dc; }
+.lamps { display: flex; justify-content: center; gap: 10px; }
+.pip {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #5a5e62 0 30%, #1a1c1e 100%);
+}
+.pip.is-live {
+  background: radial-gradient(circle at 35% 30%, #f4fff8 0 16%, #7dffc4 42%, #0b4a32 100%);
+  box-shadow: 0 0 4px rgba(125,255,196,.75);
+}
+.pip.is-power {
+  background: radial-gradient(circle at 35% 30%, var(--hi) 0 16%, var(--mid) 46%, var(--lo) 100%);
+  box-shadow: 0 0 5px var(--glow);
+}
+.bar {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #d5d8dc, #eef0f3);
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.18);
+}
+.bar b {
+  display: block;
+  height: 100%;
+  width: 40%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #9fd9c0, #7dffc4);
+}
+
+.note {
+  margin: 14px 0 0;
+  max-width: 46rem;
+  color: #f4f6f8;
+  line-height: 1.5;
+}
+.note strong { font-weight: 400; letter-spacing: 0.06em; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<h1>In progress color</h1>
+<p class="lead">The violet on the readout and the two state dots are the same lamp. Press 1–8, or click a key. The live app stays violet until one of these is chosen.</p>
+
+<div class="switch" id="switch" role="radiogroup" aria-label="In progress color"></div>
+
+<div class="stage">
+  <div class="fascia">
+    <div class="crt">
+      <span>6H LEFT · 12H 55M EST · OVERFILLED</span>
+      <span class="wip"><i></i>5 IN PROGRESS</span>
+    </div>
+  </div>
+  <div class="well">
+    <div class="head"><span>Task</span><span>State</span><span>Done</span></div>
+    <div class="row"><span>Pack the lighter things</span><span class="lamps"><i class="pip is-power"></i></span><span class="bar"><b></b></span></div>
+    <div class="row"><span>Leave the hat</span><span class="lamps"><i class="pip is-power"></i></span><span class="bar"><b style="width:8%"></b></span></div>
+    <div class="row"><span>Done row, for scale</span><span class="lamps"><i class="pip is-live"></i></span><span class="bar"><b style="width:100%"></b></span></div>
+  </div>
+</div>
+<p class="note" id="note"></p>
+
+<script>
+const options = [
+  {
+    id: "now", key: "1", name: "Violet now",
+    note: "What is on screen. Text #d6c2ff, lamp #a35cff.",
+    ink: "#d6c2ff", glow: "#a35cff", hi: "#f4eeff", mid: "#b7a6ff", lo: "#3a2878",
+  },
+  {
+    id: "998", key: "2", name: "#998D91",
+    note: "Your dusty mauve, used as written. It sits near the key skirt. On the black-green line it reads flat, not as a lamp.",
+    ink: "#998D91", glow: "#998D91", hi: "#e8e0e2", mid: "#998D91", lo: "#4a4244",
+  },
+  {
+    id: "8e8", key: "3", name: "#8E898E",
+    note: "Your cooler gray. Closest of the three to the silver itself, and the least pink.",
+    ink: "#8E898E", glow: "#8E898E", hi: "#e4e2e4", mid: "#8E898E", lo: "#3e3c3e",
+  },
+  {
+    id: "9a8", key: "4", name: "#9A8E92",
+    note: "Your rose gray, a hair lighter than #998D91. Same story: quiet on the row, dim on the readout.",
+    ink: "#9A8E92", glow: "#9A8E92", hi: "#ebe4e6", mid: "#9A8E92", lo: "#4c4446",
+  },
+  {
+    id: "lift", key: "5", name: "Lifted mauve",
+    note: "Same hue as #998D91, raised so the line glows beside the mint. This is the one that matches the metal and still reads.",
+    ink: "#f0d4d8", glow: "#c48996", hi: "#fff0f2", mid: "#e0a8b0", lo: "#6a3844",
+  },
+  {
+    id: "metal", key: "6", name: "Metal rose",
+    note: "A step pinker than #9A8E92, still in the skirt family. The dot looks like a rose bead on the silver row.",
+    ink: "#f3d5d8", glow: "#b89298", hi: "#fff2f3", mid: "#d4a8ae", lo: "#5c3c42",
+  },
+  {
+    id: "machine", key: "7", name: "Machine pink",
+    note: "The hot power lamp already in the fascia: #ff7a96. Loud on the readout. It would match that lamp exactly.",
+    ink: "#ffd0dc", glow: "#ff7a96", hi: "#ffe4ea", mid: "#ff7a96", lo: "#6a1830",
+  },
+  {
+    id: "blush", key: "8", name: "Phosphor blush",
+    note: "A bright pink that holds next to the mint without borrowing the hot-lamp red.",
+    ink: "#ffc8d6", glow: "#ff8aa8", hi: "#ffe8ee", mid: "#ff9bb4", lo: "#6a2840",
+  },
+]
+
+const root = document.documentElement
+const switcher = document.getElementById("switch")
+const note = document.getElementById("note")
+
+function apply(opt) {
+  root.style.setProperty("--ink", opt.ink)
+  root.style.setProperty("--glow", opt.glow)
+  root.style.setProperty("--hi", opt.hi)
+  root.style.setProperty("--mid", opt.mid)
+  root.style.setProperty("--lo", opt.lo)
+  for (const btn of switcher.querySelectorAll(".chip")) {
+    const on = btn.dataset.id === opt.id
+    btn.classList.toggle("is-on", on)
+    btn.setAttribute("aria-checked", on ? "true" : "false")
+  }
+  note.innerHTML = "<strong>" + opt.name + ".</strong> " + opt.note
+  history.replaceState(null, "", "#" + opt.id)
+}
+
+for (const opt of options) {
+  const btn = document.createElement("button")
+  btn.type = "button"
+  btn.className = "chip"
+  btn.dataset.id = opt.id
+  btn.setAttribute("role", "radio")
+  btn.setAttribute("aria-checked", "false")
+  btn.innerHTML =
+    '<i class="swatch" style="--hi:' + opt.hi + ';--mid:' + opt.mid + ';--lo:' + opt.lo + ';--glow:' + opt.glow + '"></i>' +
+    "<span><b><span class=\"keynum\">" + opt.key + "</span>" + opt.name + "</b>" + opt.note.split(".")[0] + "</span>"
+  btn.addEventListener("click", () => apply(opt))
+  switcher.appendChild(btn)
+}
+
+addEventListener("keydown", (e) => {
+  const opt = options.find((o) => o.key === e.key)
+  if (opt) apply(opt)
+})
+
+const fromHash = options.find((o) => o.id === location.hash.slice(1))
+apply(fromHash || options[4])
+</script>
+</body>
+</html>
