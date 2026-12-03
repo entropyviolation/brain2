@@ -2,9 +2,9 @@
 
 This file loads on every Claude Code session. While it exists, Claude Code does not load `AGENTS.md`. Do not `@import` `AGENTS.md`, a README, or a doc from here. An import is copied into every session.
 
-Room folders and `lib/` each have a `README.md`. Read that before mapping the code yourself.
+Room folders and `lib/` each have a `README.md`. Read that before mapping the code yourself. A big README is a short index: its sections live in `readme/*.md` beside it. Open only the part you need, or grep `readme/` for a file name. Never read every part.
 
-After a code change, update that folder's README once: current behavior, and why it left a plan if it did. Fix its file list when files were added, renamed, or removed. Edit `docs/SPEC_MAPPING.md` or `docs/DESIGN_STYLE.md` only when that claim changed. Edit a parent README only when an overview sentence is now false. Leave `docs/tree.md`, `docs/tree.txt`, screenshots, and unrelated docs alone unless asked.
+After a code change, update the README part that covers the code once: current behavior, and why it left a plan if it did. Fix its file list when files were added, renamed, or removed. Keep an index under about 10 KB; when a part passes about 35 KB, split it and list the new part in the index's Sections. Edit `docs/SPEC_MAPPING.md` or `docs/DESIGN_STYLE.md` only when that claim changed. Edit a parent README only when an overview sentence is now false. Leave `docs/tree.md`, `docs/tree.txt`, screenshots, and unrelated docs alone unless asked.
 
 When you map a module in depth, write the findings back. Label unbuilt intent **Planned**. Date a section you change with `_Last mapped: YYYY-MM-DD_`. Short plain sentences. Paths in backticks.
 

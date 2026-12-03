@@ -9,7 +9,7 @@ Once, when the task is done, update the docs this change made stale. Not after e
 
 ## Write
 
-- The colocated `README.md` next to the code: what the behavior is now, and why it left an existing plan if it did. If files were added, renamed, or removed in that folder, update that README's file list. Edit the stale sentences. Do not rewrite a whole section for a one-line change.
+- The colocated `README.md` next to the code (or, when that README is an index, the `readme/*.md` part that covers the code): what the behavior is now, and why it left an existing plan if it did. If files were added, renamed, or removed in that folder, update that README's file list. Edit the stale sentences. Do not rewrite a whole section for a one-line change.
 - `docs/SPEC_MAPPING.md` only when a spec item moved between missing / partial / implemented.
 - `docs/DESIGN_STYLE.md` only when the visual standard itself changed.
 - A parent README (`components/README.md`, `app/README.md`) or the root `README.md` only when a user-facing overview sentence is now false.

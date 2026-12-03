@@ -8,6 +8,9 @@
  * that directory's list already covers most of its children — a sample tree
  * is reported, not failed. Exit 1 on drift.
  *
+ * A big README is an index with its sections in `readme/*.md` beside it.
+ * Those parts are checked too, with paths read from the README's folder.
+ *
  * Usage: node scripts/docs-check.mjs
  */
 import { readdirSync, readFileSync, statSync } from "node:fs"
@@ -38,7 +41,12 @@ function walkReadmes(dir, out) {
       if (entry.name === "screenshots" && path.basename(dir) === "docs") continue
       walkReadmes(full, out)
     } else if (entry.name === "README.md") {
-      out.push(full)
+      out.push({ file: full, owner: dir })
+      let parts = []
+      try {
+        parts = readdirSync(path.join(dir, "readme")).filter((n) => n.endsWith(".md"))
+      } catch {}
+      for (const name of parts) out.push({ file: path.join(dir, "readme", name), owner: dir })
     }
   }
 }
@@ -232,12 +240,12 @@ function childrenOf(relDir) {
   }
 }
 
-function checkTree(readmeRel, body) {
+function checkTree(readmeRel, body, ownerRel) {
   const entries = parseTree(body)
   const files = entries.filter((e) => !e.dir && isSourceFile(path.posix.basename(e.path)))
   if (files.length < 2) return
   const rootEntry = entries[0]
-  const base = rootEntry && exists(rootEntry.path) ? "" : path.posix.dirname(readmeRel)
+  const base = rootEntry && exists(rootEntry.path) ? "" : ownerRel
   const listed = new Set()
   for (const entry of entries) {
     const rel = path.posix.normalize(base ? path.posix.join(base, entry.path) : entry.path)
@@ -271,8 +279,7 @@ function checkTree(readmeRel, body) {
   }
 }
 
-function checkTable(readmeRel, table) {
-  const readmeDir = path.posix.dirname(readmeRel)
+function checkTable(readmeRel, table, readmeDir) {
   for (const row of table.rows) {
     const resolved = resolveFrom(readmeDir, row, table.base)
     if (!resolved || resolved.where !== "missing") continue
@@ -283,15 +290,16 @@ function checkTable(readmeRel, table) {
 const readmes = []
 walkReadmes(root, readmes)
 
-for (const abs of readmes) {
-  const rel = path.relative(root, abs).split(path.sep).join("/")
-  const md = readFileSync(abs, "utf8")
+for (const { file, owner } of readmes) {
+  const rel = path.relative(root, file).split(path.sep).join("/")
+  const ownerRel = path.relative(root, owner).split(path.sep).join("/") || "."
+  const md = readFileSync(file, "utf8")
   for (const block of fenceBlocks(md)) {
     if (SKIP_LANG.has(block.lang)) continue
     if (!looksLikeTree(block.body)) continue
-    checkTree(rel, block.body)
+    checkTree(rel, block.body, ownerRel)
   }
-  for (const rows of fileTables(md)) checkTable(rel, rows)
+  for (const rows of fileTables(md)) checkTable(rel, rows, ownerRel)
 }
 
 if (notes.length) {
@@ -303,4 +311,4 @@ if (problems.length) {
   for (const problem of problems) console.error(`  ${problem}`)
   process.exit(1)
 }
-console.log(`docs:check ok (${readmes.length} READMEs).`)
+console.log(`docs:check ok (${readmes.length} READMEs and parts).`)

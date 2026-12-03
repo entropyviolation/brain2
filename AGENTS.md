@@ -4,7 +4,7 @@ For coding agents other than Claude Code. Cursor, Codex, and the rest read this 
 
 ## Keep the room docs current
 
-Every room folder has a `README.md`, and `lib/README.md` covers `lib/`. Read those before mapping code yourself.
+Every room folder has a `README.md`, and `lib/README.md` covers `lib/`. Read those before mapping code yourself. A big README is a short index with its sections in `readme/*.md` beside it: open only the part you need.
 
 When you change code, follow `.cursor/rules/update-docs-after-each-step.mdc`: once, at the end of the task, the colocated README (and a spec, style, or overview sentence only when that claim is now false). The tree, the gallery, and a repo-wide sync are `.cursor/rules/doc-sync.mdc`, and only when asked.
 
