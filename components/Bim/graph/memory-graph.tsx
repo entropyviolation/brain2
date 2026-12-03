@@ -10,6 +10,9 @@
  * and TELL BIM ABOUT THESE tells about them as a group. Waiting changes are drawn as dashed nodes with
  * ACCEPT / REJECT. OPEN opens the item, CENTER walks the graph to it (double-click does too), THOUGHT opens a turn's Thought.
  * Search centers on any item in Brain2. `openBimGraph(id)` (`lib/memory-graph/open.ts`) opens here from outside.
+ * An item that names the center but has no link to it ("mentions it") gets LINK IT in the inspector, which writes
+ * a recorded `mentioned` link (`lib/memory-graph/link-it.ts`). GROUPS colors nodes by a query, first match wins,
+ * as Obsidian's graph groups do; the list is shared with the Atlas (`lib/graph/graph-groups-store.ts`).
  */
 "use client"
 
@@ -26,9 +29,15 @@ import { acceptEffect, rejectEffect } from "@/lib/report-bimby/decide"
 import { withProposals } from "@/lib/graph-bimby/ghosts"
 import { tellLead } from "@/lib/graph-bimby/parse"
 import { useGraphTellTarget } from "@/lib/graph-bimby/target"
+import { groupInkFor, itemSubject } from "@/lib/graph/color-groups"
+import { useGraphGroupsStore } from "@/lib/graph/graph-groups-store"
+import { linkMention } from "@/lib/memory-graph/link-it"
 import "./memory-graph.css"
 
 type Body = { x: number; y: number; vx: number; vy: number; ring: number; pinned?: boolean }
+
+/** Group ink slots on CRT glass: the house lamps (phosphor, blue, violet, white). */
+const GROUP_LAMPS = ["#5cf2d6", "#8fd3ff", "#b39cff", "#e4f3ff"] as const
 
 const RADIUS: Partial<Record<GraphNodeKind, number>> = { place: 8, proposal: 6, hub: 15, project: 10, person: 9, item: 8, lane: 8, list: 7, date: 7, turn: 6, step: 5, note: 6, resource: 6, evidence: 4 }
 
@@ -191,6 +200,22 @@ export function MemoryGraphPane({ onAsk, onThought }: { onAsk: (text: string) =>
   const proposedCount = graph.nodes.filter((n) => n.kind === "proposal").length
   const byId = useMemo(() => new Map(graph.nodes.map((n) => [n.id, n])), [graph])
   const found = useMemo(() => searchItems(query, tasks), [query, tasks])
+  const groups = useGraphGroupsStore((s) => s.groups)
+  const groupActs = useGraphGroupsStore()
+  const [groupsOpen, setGroupsOpen] = useState(false)
+  const inkOf = useMemo(() => {
+    const out = new Map<string, number>()
+    if (!groups.some((g) => g.query.trim())) return out
+    const taskById = new Map(tasks.map((t) => [t.id, t]))
+    for (const n of graph.nodes) {
+      if (n.kind === "proposal") continue
+      const item = n.itemId ? taskById.get(n.itemId) : undefined
+      const subject = item ? itemSubject(item, n.kind) : { title: n.label, text: n.facts.join(" "), tags: [], kind: n.kind }
+      const ink = groupInkFor(subject, groups)
+      if (ink !== undefined) out.set(n.id, ink)
+    }
+    return out
+  }, [graph, tasks, groups])
 
   const wrap = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 640, h: 420 })
@@ -269,6 +294,12 @@ export function MemoryGraphPane({ onAsk, onThought }: { onAsk: (text: string) =>
   const center = byId.get(graph.centerId)
   const thoughtLine = sel?.traceId ? lines.find((l) => l.traceId === sel.traceId) : undefined
   const selEffect = sel?.proposal ? plans[sel.proposal.planId]?.effects.find((e) => e.id === sel.proposal!.effectId) : undefined
+  const selUnlinked = !!sel?.itemId && graph.edges.some((e) => e.unlinked && e.a === graph.centerId && e.b === sel.id)
+  const linkIt = () => {
+    const from = sel?.itemId ? tasks.find((t) => t.id === sel.itemId) : undefined
+    const to = tasks.find((t) => t.id === graph.centerId)
+    if (from && to) linkMention(from, to)
+  }
   const pickedItems = picked.map((id) => tasks.find((t) => t.id === id)).filter((t): t is NonNullable<typeof t> => !!t)
 
   /** "Tell BIM about …: " in the compose well, with the exact ids kept so a shared name is never mixed up. */
@@ -295,6 +326,16 @@ export function MemoryGraphPane({ onAsk, onThought }: { onAsk: (text: string) =>
           </button>
           <button data-no95 type="button" className={`bim-graph-key${centerId ? "" : " is-on"}`} onClick={() => go(null)} title="BIM's memory: lanes, turns and what they named">
             bim memory
+          </button>
+          <button
+            data-no95
+            type="button"
+            className={`bim-graph-key${groupsOpen ? " is-on" : ""}`}
+            aria-pressed={groupsOpen}
+            onClick={() => setGroupsOpen((v) => !v)}
+            title="Color nodes by a query. The first group that matches wins. Shared with the Atlas."
+          >
+            groups{groups.length ? ` ${groups.length}` : ""}
           </button>
           <div className="bim-graph-find">
             <input type="search" aria-label="Find any item to graph" placeholder="Graph any item…" value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -367,6 +408,9 @@ export function MemoryGraphPane({ onAsk, onThought }: { onAsk: (text: string) =>
                   >
                     <title>{`${KIND_SAYS[n.kind]}: ${n.label}`}</title>
                     {n.id === graph.centerId ? <circle className="bim-graph-halo" r={r * 2.6} fill="url(#bim-graph-core)" /> : null}
+                    {inkOf.has(n.id) ? (
+                      <circle className="bim-graph-ink" r={r + 4} style={{ ["--group-ink" as string]: GROUP_LAMPS[inkOf.get(n.id)!] }} />
+                    ) : null}
                     {n.kind === "lane" ? <rect className="bim-graph-dot" x={-r} y={-r} width={r * 2} height={r * 2} transform="rotate(45)" /> : <circle className="bim-graph-dot" r={r} />}
                     <circle className="bim-graph-pip" r={Math.max(1.6, r * 0.32)} />
                     {quiet ? null : (
@@ -405,6 +449,17 @@ export function MemoryGraphPane({ onAsk, onThought }: { onAsk: (text: string) =>
                     </button>
                   </>
                 ) : null}
+                {selUnlinked ? (
+                  <button
+                    data-no95
+                    type="button"
+                    className="bim-graph-ask"
+                    title={`This item names ${center?.label ?? "the center"} but has no link to it. Write a "mentioned" link. Undo takes it back.`}
+                    onClick={linkIt}
+                  >
+                    Link it ✓
+                  </button>
+                ) : null}
                 {sel.ask ? (
                   <button data-no95 type="button" className="bim-graph-ask" title="Put a question about this in the chat. Nothing is sent until you send." onClick={() => onAsk(sel.ask!)}>
                     Ask BIM about this ↵
@@ -437,6 +492,40 @@ export function MemoryGraphPane({ onAsk, onThought }: { onAsk: (text: string) =>
                 ) : null}
               </div>
             </aside>
+          ) : null}
+          {groupsOpen ? (
+            <div className="bim-graph-groups" role="group" aria-label="Color groups" onPointerDown={(e) => e.stopPropagation()}>
+              <p className="bim-graph-inspect-head">
+                <span>GROUPS · first match wins</span>
+                <span>#tag is:person</span>
+              </p>
+              {groups.map((g, i) => (
+                <div key={i} className="bim-graph-group-row">
+                  <button
+                    data-no95
+                    type="button"
+                    className="bim-graph-swatch"
+                    style={{ ["--group-ink" as string]: GROUP_LAMPS[g.ink % GROUP_LAMPS.length] }}
+                    aria-label="Next ink"
+                    title="Next ink"
+                    onClick={() => groupActs.nextInk(i)}
+                  />
+                  <input
+                    type="text"
+                    aria-label={`Group ${i + 1} query`}
+                    placeholder="is:person, #tag, a word…"
+                    value={g.query}
+                    onChange={(e) => groupActs.setQuery(i, e.target.value)}
+                  />
+                  <button data-no95 type="button" className="bim-graph-key" aria-label="Remove group" title="Remove group" onClick={() => groupActs.remove(i)}>
+                    ×
+                  </button>
+                </div>
+              ))}
+              <button data-no95 type="button" className="bim-graph-key" onClick={() => groupActs.add()} disabled={groups.length >= 8}>
+                + group
+              </button>
+            </div>
           ) : null}
           {pickedItems.length ? (
             <div className="bim-graph-group bim-graph-acts" onPointerDown={(e) => e.stopPropagation()}>

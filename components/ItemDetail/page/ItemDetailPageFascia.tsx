@@ -6,6 +6,7 @@ import { FasciaOrb } from "@/components/ItemDetail/chrome/FasciaOrb"
 import { InboxClarifyKey } from "@/components/ItemDetail/chrome/InboxClarifyKey"
 import { ItemDoneBanner } from "@/components/ItemDetail/chrome/ItemDoneBanner"
 import { ItemSaveFlag } from "@/components/ItemDetail/chrome/ItemSaveFlag"
+import { ItemExpertKey } from "@/components/ItemDetail/chrome/ItemExpertKey"
 import { ItemSettingsKey } from "@/components/ItemDetail/chrome/ItemSettingsKey"
 import { ItemTypeViewCards } from "@/components/ItemDetail/type-views/ItemTypeViewCards"
 import { WorkingNowBanner } from "@/components/ItemDetail/chrome/WorkingNowBanner"
@@ -219,6 +220,7 @@ export function ItemDetailPageFascia({
           {task.completed ? "Completed" : task.stage}
         </Badge>
         <InboxClarifyKey task={task} getDraft={getDraft} commitDraft={commitDraft} />
+        <ItemExpertKey task={task} />
         <ItemSettingsKey onClick={() => setItemSettingsOpen(true)} />
         <ItemKeeperChip task={task} />
         {task.actualDuration && (

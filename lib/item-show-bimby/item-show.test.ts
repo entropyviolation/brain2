@@ -53,6 +53,12 @@ describe("tryItemShow", () => {
     expect(r.openItemId).toBe("demo-1")
     expect(r.route).toBe("ITEM · open · code")
   })
+  it("says no kind for a plain item and 'an' before a vowel (2026-12-02: 'a item')", () => {
+    const plain = task("p1", "Cybernetics (attribute demo)")
+    expect(tryItemShow("pull up the cybernetics demo item", { tasks: () => [plain], types: () => [] })!.text).toBe("Opening Cybernetics (attribute demo).")
+    const op = task("o1", "Kiln run", { type: "operation" })
+    expect(tryItemShow("pull up the kiln run item", { tasks: () => [op], types: () => [] })!.text).toBe("Opening Kiln run, an operation.")
+  })
   it("does not take a loose open that names no item", () => {
     expect(tryItemShow("open the fridge", deps)).toBeNull()
   })

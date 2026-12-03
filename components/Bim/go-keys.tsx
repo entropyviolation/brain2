@@ -32,7 +32,7 @@ export function GoKeys({ go }: { go: BimGo[] }) {
 }
 
 /** Opens the item popup once for this line, when the line is new, and draws a key to open it again. */
-export function OpenItemNow({ lineId, itemId, at }: { lineId: string; itemId: string; at: string }) {
+export function OpenItemNow({ lineId, itemId, at, keyed = true }: { lineId: string; itemId: string; at: string; keyed?: boolean }) {
   useEffect(() => {
     if (wentNow.has(lineId) || Date.now() - new Date(at).getTime() > FRESH_MS) return
     const id = window.setTimeout(() => {
@@ -43,6 +43,8 @@ export function OpenItemNow({ lineId, itemId, at }: { lineId: string; itemId: st
     }, 350)
     return () => window.clearTimeout(id)
   }, [lineId, itemId, at])
+  // An item card under the line draws its own "Open item" key; two read as a bug (2026-12-02).
+  if (!keyed) return null
   return (
     <div className="ob-go" role="group" aria-label="Open the item">
       <button type="button" data-no95 className="ob-go-key" title="Open the item" onClick={() => { openItemDetailPopup(itemId); foldBim() }}>

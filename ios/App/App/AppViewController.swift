@@ -10,6 +10,9 @@
 //  for a home swipe. Home then takes a second swipe, the same as a game.
 //  JS side: lib/mobile/keyboard-bridge.ts.
 //
+//  BrainStatusInk sets the status bar's ink (dark while BIM chat's silver
+//  runs up under it). JS side: lib/mobile/status-ink.ts.
+//
 //  For the deck's crash log (components/Mobile/keyboard/deck-log.ts) the app
 //  notes an uncaught native exception and iOS memory warnings in UserDefaults.
 //  The next start reads them with `BrainKeyboard.lastExit`, which clears them.
@@ -98,6 +101,27 @@ class AppViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(KeyboardPlugin())
         bridge?.registerPluginInstance(TextPlugin())
         bridge?.registerPluginInstance(NotesPlugin())
+        bridge?.registerPluginInstance(StatusInkPlugin())
+    }
+}
+
+/// The ink of the clock, signal and battery. BIM chat paints its silver up under the status bar, so while it is
+/// open the page asks for dark ink; closing it gives the bar back to iOS (`.default`, light ink in dark mode).
+/// JS side: lib/mobile/status-ink.ts.
+@objc(StatusInkPlugin)
+public class StatusInkPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "StatusInkPlugin"
+    public let jsName = "BrainStatusInk"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "set", returnType: CAPPluginReturnPromise),
+    ]
+
+    @objc func set(_ call: CAPPluginCall) {
+        let dark = call.getBool("dark") ?? false
+        DispatchQueue.main.async {
+            (self.bridge?.viewController as? CAPBridgeViewController)?.setStatusBarStyle(dark ? .darkContent : .default)
+            call.resolve()
+        }
     }
 }
 

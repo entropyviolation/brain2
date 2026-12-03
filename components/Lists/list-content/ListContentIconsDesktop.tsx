@@ -94,6 +94,12 @@ import {
   type IconPos,
 } from "@/components/Lists/lib/velvet-icon-grid"
 import { itemTitle } from "@/lib/item-utils"
+import { parseJsonCanvas, stringifyJsonCanvas } from "@/lib/json-canvas"
+import {
+  canvasFileName,
+  canvasToDesktopPositions,
+  desktopToCanvas,
+} from "@/components/Lists/lib/list-desktop-canvas"
 import { useListsUiStore } from "@/lib/lists-ui-store"
 import type { Task } from "@/lib/types"
 import { ItemSelectCheckbox, activateListItem } from "./item-select"
@@ -138,19 +144,99 @@ function pileCentroidY(bodies: Array<{ y: number }>): number {
 }
 
 /** Small habit-bar rocker. Shown on the list inspector while Display is Icons. */
-export function ListIconsDesktopSwitch({ targetKey, show }: { targetKey: string; show: boolean }) {
+/**
+ * What a mounted Desktop lends the inspector for JSON Canvas export / import.
+ * Keyed by open target, so the inspector needs no new props threaded down.
+ */
+type DesktopCanvasBridge = {
+  snapshot: () => { tasks: Task[]; positions: Record<string, IconPos> }
+  /** Returns an error line, or null when the spots were saved. */
+  place: (positions: Record<string, IconPos>) => string | null
+}
+const desktopCanvasBridges = new Map<string, DesktopCanvasBridge>()
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`
+
+function downloadText(fileName: string, text: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: "application/json" }))
+  const a = document.createElement("a")
+  a.href = url
+  a.download = fileName
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 0)
+}
+
+/** Export / import a list's Desktop as an Obsidian `.canvas` (JSON Canvas 1.0). */
+function DesktopCanvasKeys({ targetKey, name }: { targetKey: string; name?: string }) {
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [note, setNote] = useState<string | null>(null)
+  const missing = "Open the Desktop to use canvas files."
+
+  const onExport = () => {
+    const bridge = desktopCanvasBridges.get(targetKey)
+    if (!bridge) return setNote(missing)
+    const { tasks, positions } = bridge.snapshot()
+    const canvas = desktopToCanvas(tasks, positions)
+    downloadText(canvasFileName(name), stringifyJsonCanvas(canvas))
+    setNote(`Saved ${plural(canvas.nodes?.length ?? 0, "item")}, ${plural(canvas.edges?.length ?? 0, "link")}.`)
+  }
+
+  const onFile = async (file: File | undefined) => {
+    if (!file) return
+    const bridge = desktopCanvasBridges.get(targetKey)
+    if (!bridge) return setNote(missing)
+    try {
+      const { canvas, dropped } = parseJsonCanvas(await file.text())
+      const placed = canvasToDesktopPositions(canvas, bridge.snapshot().tasks)
+      if (placed.matched === 0) return setNote("No node in that canvas names an item here.")
+      const error = bridge.place(placed.positions)
+      if (error) return setNote(error)
+      const skipped = placed.unmatchedNodes + dropped
+      setNote(`Placed ${plural(placed.matched, "item")}.${skipped ? ` Skipped ${plural(skipped, "node")}.` : ""}`)
+    } catch {
+      setNote("That file is not a JSON Canvas.")
+    }
+  }
+
+  return (
+    <div className="fm-inspector-canvas" data-ui-name="Desktop canvas file">
+      <button type="button" className="fm-btn fm-btn-sm" onClick={onExport} title="Save this Desktop as an Obsidian .canvas file (JSON Canvas 1.0)">
+        Export Canvas
+      </button>
+      <button type="button" className="fm-btn fm-btn-sm" onClick={() => fileRef.current?.click()} title="Lay out this Desktop from a .canvas file. Nodes match items by id, then by title">
+        Import Canvas
+      </button>
+      <input
+        ref={fileRef}
+        type="file"
+        accept=".canvas,application/json"
+        hidden
+        onChange={(event) => {
+          void onFile(event.currentTarget.files?.[0])
+          event.currentTarget.value = ""
+        }}
+      />
+      {note && <p className="fm-inspector-canvas-note" role="status">{note}</p>}
+    </div>
+  )
+}
+
+export function ListIconsDesktopSwitch({ targetKey, show, name }: { targetKey: string; show: boolean; name?: string }) {
   const checked = useListsUiStore((s) => !!s.listIconsDesktop?.[targetKey])
   const setListIconsDesktop = useListsUiStore((s) => s.setListIconsDesktop)
   if (!show || !targetKey) return null
   return (
-    <div className="fm-inspector-desktop">
-      <HabitBarRocker
-        id={`list-icons-desktop-${targetKey}`}
-        checked={checked}
-        onCheckedChange={(on) => setListIconsDesktop(targetKey, on)}
-        label="Desktop"
-      />
-    </div>
+    <>
+      <div className="fm-inspector-desktop">
+        <HabitBarRocker
+          id={`list-icons-desktop-${targetKey}`}
+          checked={checked}
+          onCheckedChange={(on) => setListIconsDesktop(targetKey, on)}
+          label="Desktop"
+        />
+      </div>
+      {checked && <DesktopCanvasKeys targetKey={targetKey} name={name} />}
+    </>
   )
 }
 
@@ -281,6 +367,25 @@ export function ListContentIconsDesktop({
   const shown = motionPos ?? positions
   const shownRef = useRef(shown)
   shownRef.current = shown
+
+  // Lend the inspector this Desktop for `.canvas` export / import.
+  const gravityOnRef = useRef(gravityOn)
+  gravityOnRef.current = gravityOn
+  useEffect(() => {
+    desktopCanvasBridges.set(openTargetKey, {
+      snapshot: () => ({ tasks: tasksRef.current, positions: shownRef.current }),
+      place: (placed) => {
+        if (pilingRef.current || gravityingRef.current || gravityOnRef.current) {
+          return "Turn Gravity off first, then import."
+        }
+        commitIconLayout(locationRef.current, { ...shownRef.current, ...placed }, "freeform")
+        return null
+      },
+    })
+    return () => {
+      desktopCanvasBridges.delete(openTargetKey)
+    }
+  }, [commitIconLayout, openTargetKey])
 
   const applyCamera = useCallback((cam: PileCamera) => {
     cameraRef.current = cam

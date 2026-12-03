@@ -63,6 +63,8 @@ export interface GraphEdge {
   label?: string
   /** To a proposal node: drawn dashed. */
   proposed?: boolean
+  /** The other item names the center in its words but has no link to it yet. BIM GRAPH offers Link it. */
+  unlinked?: boolean
 }
 
 export interface MemoryGraph {
@@ -174,12 +176,12 @@ export function itemGraph(
     const label = itemTitle(item) || "Untitled"
     return { id: item.id, kind, label, itemId: item.id, facts: itemFacts(item, all, now), dim: item.completed, ask: askFor(kind, label) }
   }
-  const add = (node: GraphNode, label?: string) => {
+  const add = (node: GraphNode, label?: string, extra?: Pick<GraphEdge, "unlinked">) => {
     if (!nodes.has(node.id)) nodes.set(node.id, node)
     const key = `${centerId}>${node.id}`
     if (node.id === centerId || seen.has(key)) return
     seen.add(key)
-    edges.push({ a: centerId, b: node.id, label })
+    edges.push({ a: centerId, b: node.id, label, ...extra })
   }
 
   nodes.set(center.id, itemNode(center))
@@ -244,7 +246,7 @@ export function itemGraph(
       if (t.id === center.id || nodes.has(t.id)) continue
       const text = [itemTitle(t), t.notes ?? "", t.taskDescription ?? ""].join("\n")
       if (!namedIn(text, self, 1).length) continue
-      add(itemNode(t), "mentions it")
+      add(itemNode(t), "mentions it", { unlinked: true })
       n++
     }
     // Chat turns of yours that named it, newest first.

@@ -11,6 +11,8 @@
  * - Pan by drag, zoom by wheel or the + / − keys. Both move the viewBox.
  * - `insights` (id → score) sizes nodes. `communities` (id → key) groups and
  *   tints them with the room's ink tokens.
+ * - `groupInks` (id → slot 0–3) rings a node in a color group's ink (TN-O3,
+ *   `lib/graph/color-groups.ts`). The fill stays the community tone.
  * Read-only. Nothing here writes a store.
  */
 "use client"
@@ -27,6 +29,8 @@ export const EDGE_ORDERS: EdgeOrder[] = ["observed", "recorded", "derived", "inf
 const CAPS = [150, ATLAS_DEFAULT_CAP, 1000] as const
 /** Ink tones for communities. More communities than tones repeat in order. */
 export const COMMUNITY_TONES = 6
+/** Color group inks on Atlas paper: the house plastics and neutral ink (cornflower, seafoam, dusty violet, slate). */
+export const ATLAS_GROUP_INKS = ["#4a6298", "#4a6b62", "#6b5b95", "#55595d"] as const
 const LABEL_TOP = 14
 const READOUT_ROWS = 30
 const MATCH_ROWS = 8
@@ -51,6 +55,7 @@ export function GraphAtlas({
   insights,
   communities,
   typeLabel,
+  groupInks,
   onOpen,
   initialCap = ATLAS_DEFAULT_CAP,
 }: {
@@ -60,6 +65,8 @@ export function GraphAtlas({
   /** Node id → community key. */
   communities?: ReadonlyMap<string, string | number>
   typeLabel?: (typeId: string) => string
+  /** Node id → color group ink slot (0–3). Drawn as a ring. */
+  groupInks?: ReadonlyMap<string, number>
   /** Opens a node outside the atlas (an item in Lists). */
   onOpen?: (node: KgNode) => void
   initialCap?: number
@@ -347,6 +354,14 @@ export function GraphAtlas({
                         }
                       }}
                     >
+                      {groupInks?.has(p.id) ? (
+                        <circle
+                          className="atlas-group-ring"
+                          r={radius(p.id, p.degree) + 3}
+                          style={{ stroke: ATLAS_GROUP_INKS[groupInks.get(p.id)! % ATLAS_GROUP_INKS.length] }}
+                          data-testid={`atlas-group-${p.id}`}
+                        />
+                      ) : null}
                       <circle r={radius(p.id, p.degree)} />
                       {showLabel && (
                         <text x={radius(p.id, p.degree) + 3} y={3}>

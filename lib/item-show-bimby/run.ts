@@ -134,8 +134,10 @@ export function tryItemShow(text: string, deps: ItemShowDeps = storeDeps): ItemS
   const title = itemTitle(item)
   const typed = item.type ? typeLabel(item.type, types) : "item"
   const show: ListShow = { title, itemIds: [item.id] }
+  // "a item" read wrong (2026-12-02). A plain item says no kind; a typed one takes "a" or "an".
+  const said = typed.toLowerCase() === "item" ? "" : `, ${/^[aeiou]/i.test(typed) ? "an" : "a"} ${typed}`
   return {
-    text: `Opening ${title}, a ${typed}.`,
+    text: `Opening ${title}${said}.`,
     route: "ITEM · open · code",
     show,
     openItemId: item.id,

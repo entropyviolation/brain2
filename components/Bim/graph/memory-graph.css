@@ -473,3 +473,66 @@
     display: none;
   }
 }
+
+/* Color groups (TN-O3): a lamp ring around a node, and the GROUPS glass. */
+.bim-graph-ink {
+  fill: none;
+  stroke: var(--group-ink);
+  stroke-width: 1.4;
+  stroke-dasharray: 2 2;
+  filter: drop-shadow(0 0 3px var(--group-ink));
+  pointer-events: none;
+}
+
+.bim-graph-groups {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(300px, calc(100% - 24px));
+  box-sizing: border-box;
+  padding: 10px 12px 12px;
+  border: 1px solid color-mix(in srgb, var(--bim-ink) 45%, transparent);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--bim-glass) 94%, transparent);
+  box-shadow: 0 0 22px rgba(0, 0, 0, 0.85), inset 0 0 14px color-mix(in srgb, var(--bim-ink) 8%, transparent);
+  cursor: default;
+}
+
+.bim-graph-group-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bim-graph-group-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--bim-line);
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.4);
+  color: var(--bim-lcd);
+  font: 12px/1.2 var(--bim-mono);
+  text-shadow: var(--bim-glow-lcd);
+  outline: none;
+}
+
+.bim-graph-group-row input:focus {
+  border-color: var(--bim-ink);
+}
+
+.ui-dialog-content.bim-crt .bim-graph button.bim-graph-swatch {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1px solid var(--group-ink);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--group-ink) 55%, transparent);
+  box-shadow: 0 0 6px var(--group-ink);
+  cursor: pointer;
+}

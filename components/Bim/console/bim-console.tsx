@@ -48,6 +48,7 @@ import { dmMonoFace } from "@/lib/fonts/dm-mono"
 import { addToBimChat } from "@/lib/doc-selection/doc-selection-bus"
 import { FOLEY_LEVELS, FOLEY_VOICES, keyDown, keyUp, setFoley, setFoleyLevel, setFoleyVoice, switchClack, unlockFoley, useFoley, useFoleySettings } from "@/lib/key-foley"
 import { useFitTextarea } from "@/lib/fit-textarea"
+import { setStatusInkDark } from "@/lib/mobile/status-ink"
 import { getTrace } from "@/lib/agents/trace-store"
 import { useTaskStore } from "@/lib/task-store"
 import { itemTitle } from "@/lib/item-utils"
@@ -207,7 +208,7 @@ const ChatLog = memo(function ChatLog({ lines, onTry, onThought, onRetry, onRepl
             ) : null}
             {line.go?.length ? <GoKeys go={line.go} /> : null}
             {line.goNow && !line.waiting ? <GoNow lineId={line.id} page={line.goNow} at={line.at} /> : null}
-            {line.openItemId && !line.waiting ? <OpenItemNow lineId={line.id} itemId={line.openItemId} at={line.at} /> : null}
+            {line.openItemId && !line.waiting ? <OpenItemNow lineId={line.id} itemId={line.openItemId} at={line.at} keyed={line.listShow?.itemIds?.length !== 1} /> : null}
             {line.evidence?.length ? <EvidenceFold line={line} onThought={onThought} /> : null}
           </div>
         ))
@@ -362,11 +363,13 @@ function ChatPane({ onThought }: { onThought: (line: BimLine) => void }) {
         <ModeSwitch llm={llm} setLlm={setLlm} />
         <ConvoKeys showing={showPast} setShowing={setShowPast} />
       </div>
-      <div className="bim-glass bim-scroll" ref={logRef} role="log" aria-live="polite" onClick={keepTyping}>
-        {showPast ? <ConvoList onDone={() => setShowPast(false)} /> : null}
-        {/* The log stays mounted under the list: closing "chats" mid-turn no longer rebuilds every line and card at once. */}
-        <div className="bim-log-keep" style={{ display: showPast ? "none" : "contents" }}>
-          <ChatLog lines={lines} onTry={startWith} onThought={onThought} onRetry={submit} onReply={onReplyLine} onAnswer={(text) => submit(text)} />
+      <div className="bim-bezel">
+        <div className="bim-glass bim-scroll" ref={logRef} role="log" aria-live="polite" onClick={keepTyping}>
+          {showPast ? <ConvoList onDone={() => setShowPast(false)} /> : null}
+          {/* The log stays mounted under the list: closing "chats" mid-turn no longer rebuilds every line and card at once. */}
+          <div className="bim-log-keep" style={{ display: showPast ? "none" : "contents" }}>
+            <ChatLog lines={lines} onTry={startWith} onThought={onThought} onRetry={submit} onReply={onReplyLine} onAnswer={(text) => submit(text)} />
+          </div>
         </div>
       </div>
       <div className="bim-compose">
@@ -544,17 +547,19 @@ function LogPane() {
           errors only
         </button>
       </div>
-      <div className="bim-glass bim-scroll">
-        {mine.length === 0 ? <p className="bim-dim">{faultsOnly ? "No errors. Good." : "Nothing from BIM chat has been written to the ingest log yet."}</p> : null}
-        {mine.map((e) => (
-          <p key={e.id} className={`bim-event${e.status === "error" ? " is-error" : ""}`}>
-            <small>
-              {clock(e.at)} · {e.kind} · {e.status}
-            </small>
-            {e.summary}
-            <span>&gt; {e.raw}</span>
-          </p>
-        ))}
+      <div className="bim-bezel">
+        <div className="bim-glass bim-scroll">
+          {mine.length === 0 ? <p className="bim-dim">{faultsOnly ? "No errors. Good." : "Nothing from BIM chat has been written to the ingest log yet."}</p> : null}
+          {mine.map((e) => (
+            <p key={e.id} className={`bim-event${e.status === "error" ? " is-error" : ""}`}>
+              <small>
+                {clock(e.at)} · {e.kind} · {e.status}
+              </small>
+              {e.summary}
+              <span>&gt; {e.raw}</span>
+            </p>
+          ))}
+        </div>
       </div>
     </div>
   )
@@ -571,8 +576,10 @@ function CommandsPane() {
       <div className="bim-tools bim-tray">
         <input type="search" aria-label="Filter commands" placeholder="Filter commands…" value={query} onChange={(event) => setQuery(event.target.value)} />
       </div>
-      <div className="bim-glass bim-scroll">
-        <pre className="bim-commands">{shown || "No command matches."}</pre>
+      <div className="bim-bezel">
+        <div className="bim-glass bim-scroll">
+          <pre className="bim-commands">{shown || "No command matches."}</pre>
+        </div>
       </div>
     </div>
   )
@@ -666,42 +673,44 @@ function SettingsPane() {
   const { on, voice, level } = useFoleySettings()
   return (
     <div className="bim-crt-pane">
-      <div className="bim-glass bim-scroll bim-settings">
-        <p className="bim-legend">Key sound</p>
-        <div className="bim-settings-row bim-tray">
-          <button data-no95 type="button" className={`bim-voice-key${on ? " is-on" : ""}`} aria-pressed={on} title={on ? "Key sound is on. Tap to mute." : "Key sound is off. Tap to hear the keys."} onClick={() => setFoley(!on)}>
-            {on ? <Volume2 className="bim-key-icon" aria-hidden="true" /> : <VolumeX className="bim-key-icon" aria-hidden="true" />}
-            {on ? "on" : "off"}
-          </button>
-        </div>
-        <p className="bim-legend">Switch</p>
-        <div className="bim-settings-voices" role="radiogroup" aria-label="Key sound voice">
-          {FOLEY_VOICES.map((v) => (
-            <button
-              data-no95
-              key={v.id}
-              type="button"
-              role="radio"
-              aria-checked={voice === v.id}
-              className={`bim-voice-key${voice === v.id ? " is-on" : ""}`}
-              disabled={!on}
-              title={v.says}
-              onClick={() => setFoleyVoice(v.id)}
-            >
-              <span className="bim-voice-name">{v.name}</span>
-              <span className="bim-voice-says">{v.says}</span>
+      <div className="bim-bezel">
+        <div className="bim-glass bim-scroll bim-settings">
+          <p className="bim-legend">Key sound</p>
+          <div className="bim-settings-row bim-tray">
+            <button data-no95 type="button" className={`bim-voice-key${on ? " is-on" : ""}`} aria-pressed={on} title={on ? "Key sound is on. Tap to mute." : "Key sound is off. Tap to hear the keys."} onClick={() => setFoley(!on)}>
+              {on ? <Volume2 className="bim-key-icon" aria-hidden="true" /> : <VolumeX className="bim-key-icon" aria-hidden="true" />}
+              {on ? "on" : "off"}
             </button>
-          ))}
+          </div>
+          <p className="bim-legend">Switch</p>
+          <div className="bim-settings-voices" role="radiogroup" aria-label="Key sound voice">
+            {FOLEY_VOICES.map((v) => (
+              <button
+                data-no95
+                key={v.id}
+                type="button"
+                role="radio"
+                aria-checked={voice === v.id}
+                className={`bim-voice-key${voice === v.id ? " is-on" : ""}`}
+                disabled={!on}
+                title={v.says}
+                onClick={() => setFoleyVoice(v.id)}
+              >
+                <span className="bim-voice-name">{v.name}</span>
+                <span className="bim-voice-says">{v.says}</span>
+              </button>
+            ))}
+          </div>
+          <p className="bim-legend">Level</p>
+          <div className="bim-settings-row bim-tray" role="radiogroup" aria-label="Key sound level">
+            {FOLEY_LEVELS.map((l) => (
+              <button data-no95 key={l.id} type="button" role="radio" aria-checked={level === l.id} className={`bim-voice-key${level === l.id ? " is-on" : ""}`} disabled={!on} onClick={() => setFoleyLevel(l.id)}>
+                {l.name}
+              </button>
+            ))}
+          </div>
+          <p className="bim-dim">Kept on this device. The console's keys and, on the iPhone, the keycap deck use it while BIM is open. The ringer switch still mutes it.</p>
         </div>
-        <p className="bim-legend">Level</p>
-        <div className="bim-settings-row bim-tray" role="radiogroup" aria-label="Key sound level">
-          {FOLEY_LEVELS.map((l) => (
-            <button data-no95 key={l.id} type="button" role="radio" aria-checked={level === l.id} className={`bim-voice-key${level === l.id ? " is-on" : ""}`} disabled={!on} onClick={() => setFoleyLevel(l.id)}>
-              {l.name}
-            </button>
-          ))}
-        </div>
-        <p className="bim-dim">Kept on this device. The console's keys and, on the iPhone, the keycap deck use it while BIM is open. The ringer switch still mutes it.</p>
       </div>
     </div>
   )
@@ -725,6 +734,13 @@ export function BimConsole({ open, onOpenChange, onMinimize }: { open: boolean; 
   const busy = useBimChatStore((s) => s.busy)
   const suggesting = useSuggestionRun()
   const sugLive = suggesting.phase === "loading" || suggesting.phase === "running"
+
+  // On the iPhone the silver runs up under the status bar, so its clock and battery go dark while BIM is open.
+  useEffect(() => {
+    if (!open) return
+    setStatusInkDark(true)
+    return () => setStatusInkDark(false)
+  }, [open])
 
   // "graph in BIM" and the graph keys in chat ask for GRAPH (`lib/memory-graph/open.ts`).
   const asked = useBimGraphFocus((s) => s.asked)
@@ -808,19 +824,23 @@ export function BimConsole({ open, onOpenChange, onMinimize }: { open: boolean; 
             {tab === "commands" ? <CommandsPane /> : null}
             {tab === "graph" ? <MemoryGraphPane onAsk={ask} onThought={setThought} /> : null}
             {tab === "llm" ? (
-              <div className="bim-glass bim-scroll">
-                <LlmSuggestions />
-                <p className="bim-legend">Flow bench</p>
-                <p>Local model gates over BIM text. Writes nothing.</p>
-                <button data-no95 type="button" title="Open the flow bench, where these passes can be reviewed and annotated" onClick={() => (window.location.href = "/lab/bim-flow/")}>
-                  Open flow bench
-                </button>
+              <div className="bim-bezel">
+                <div className="bim-glass bim-scroll">
+                  <LlmSuggestions />
+                  <p className="bim-legend">Flow bench</p>
+                  <p>Local model gates over BIM text. Writes nothing.</p>
+                  <button data-no95 type="button" title="Open the flow bench, where these passes can be reviewed and annotated" onClick={() => (window.location.href = "/lab/bim-flow/")}>
+                    Open flow bench
+                  </button>
+                </div>
               </div>
             ) : null}
             {planned ? (
-              <div className="bim-glass bim-scroll">
-                <p className="bim-legend">PLANNED — NOT CONNECTED YET.</p>
-                <p className="bim-dim">{planned}</p>
+              <div className="bim-bezel">
+                <div className="bim-glass bim-scroll">
+                  <p className="bim-legend">PLANNED — NOT CONNECTED YET.</p>
+                  <p className="bim-dim">{planned}</p>
+                </div>
               </div>
             ) : null}
             </div>

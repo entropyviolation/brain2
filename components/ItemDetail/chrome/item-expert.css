@@ -1,0 +1,384 @@
+/*
+ * components/ItemDetail/chrome/item-expert.css — The Item Expert key and its chat panel
+ *
+ * The key is a pale silver word key with a CRT lamp, the height of the window
+ * keys. The panel is a milled bay on the right of the item window with a black
+ * CRT screen: the expert's lines in the title's green, yours in pale silver.
+ * Tokens come from item-detail-chrome.css (`--id-*`).
+ */
+
+.id-expert-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 9px 0 7px;
+  border: 0;
+  border-radius: var(--r-2, 2px);
+  background: var(--id-key-face, linear-gradient(180deg, #f4f5f6, #c9ccd0));
+  box-shadow: var(--id-key-ring, 0 0 0 1px #6b6f74);
+  color: #1d2024;
+  font: 600 10px/1 var(--w95-font, Tahoma, sans-serif);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  flex: none;
+}
+
+body.win95-app button.id-expert-key {
+  min-width: 0;
+}
+
+.id-expert-key:hover {
+  filter: brightness(1.04);
+}
+
+.id-expert-key:active,
+.id-expert-key.is-on {
+  transform: translateY(1px);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.35),
+    0 0 0 1px var(--chrome-ring-deep, #55595e);
+}
+
+.id-expert-key:focus-visible {
+  outline: 1px dotted var(--id-crt, #74c695);
+  outline-offset: 2px;
+}
+
+.id-expert-lamp {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #4a524e, #1d2220 75%);
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.7);
+}
+
+.id-expert-key.is-on .id-expert-lamp {
+  background: radial-gradient(circle at 35% 30%, #e8fff4, var(--id-crt, #74c695) 42%, #0a3a28 78%);
+  box-shadow: 0 0 4px var(--id-crt, #74c695);
+}
+
+/* ---------------------------------------------------------------- panel */
+
+.id-expert-panel {
+  position: absolute;
+  z-index: 40;
+  top: 64px;
+  right: 14px;
+  bottom: 14px;
+  width: min(400px, calc(100% - 28px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: var(--r-3, 3px);
+  background: var(--id-mill, #d4d6d9);
+  box-shadow:
+    var(--id-bay-ring, 0 0 0 1px #6b6f74),
+    0 10px 28px rgba(0, 0, 0, 0.42);
+  font-family: var(--w95-font, Tahoma, sans-serif);
+}
+
+.id-expert-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.id-expert-plate {
+  padding: 4px 8px;
+  border-radius: var(--r-2, 2px);
+  background: var(--id-nameplate, #2a2c2e);
+  color: #d9dcdf;
+  font: 600 10px/1 var(--w95-font, Tahoma, sans-serif);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.id-expert-count {
+  color: #3c4146;
+  font: 10px/1 var(--font-dmmono, ui-monospace, monospace);
+  letter-spacing: 0.06em;
+}
+
+.id-expert-spacer {
+  flex: 1;
+}
+
+.id-expert-small-key,
+.id-expert-send,
+.id-expert-starter {
+  border: 0;
+  border-radius: var(--r-2, 2px);
+  background: var(--id-key-face, linear-gradient(180deg, #f4f5f6, #c9ccd0));
+  box-shadow: var(--id-key-ring, 0 0 0 1px #6b6f74);
+  color: #1d2024;
+  cursor: pointer;
+}
+
+body.win95-app button.id-expert-small-key,
+body.win95-app button.id-expert-send,
+body.win95-app button.id-expert-starter {
+  min-width: 0;
+}
+
+.id-expert-small-key {
+  height: 22px;
+  padding: 0 8px;
+  font: 600 10px/1 var(--w95-font, Tahoma, sans-serif);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.id-expert-small-key:active,
+.id-expert-send:active:not(:disabled),
+.id-expert-starter:active {
+  transform: translateY(1px);
+}
+
+.id-expert-small-key:focus-visible,
+.id-expert-send:focus-visible,
+.id-expert-starter:focus-visible,
+.id-expert-trace-key:focus-visible {
+  outline: 1px dotted var(--id-crt, #74c695);
+  outline-offset: 2px;
+}
+
+.id-expert-screen {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px 12px;
+  border-radius: var(--r-2, 2px);
+  background: var(--id-crt-glass, #070c0a);
+  box-shadow: var(--id-crt-ring, inset 0 0 0 1px #000);
+  color: #c7cdd1;
+  font: 12px/1.5 var(--font-dmmono, ui-monospace, monospace);
+  -webkit-font-smoothing: antialiased;
+}
+
+.id-expert-hello p {
+  margin: 0 0 10px;
+  color: var(--id-crt, #74c695);
+  text-shadow: var(--id-crt-glow, none);
+}
+
+.id-expert-starters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.id-expert-starter {
+  padding: 5px 8px;
+  font: 11px/1.2 var(--w95-font, Tahoma, sans-serif);
+  text-align: left;
+}
+
+.id-expert-line {
+  margin: 0 0 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.id-expert-who {
+  display: block;
+  margin-bottom: 2px;
+  color: #7d868c;
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.id-expert-line.is-you {
+  color: #dde1e4;
+}
+
+.id-expert-line.is-expert .id-expert-text {
+  margin: 0;
+  color: var(--id-crt, #74c695);
+  text-shadow: var(--id-crt-glow, none);
+}
+
+.id-expert-line.is-wait {
+  color: #7d868c;
+  animation: id-expert-blink 1.1s steps(2, start) infinite;
+}
+
+@keyframes id-expert-blink {
+  to {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .id-expert-line.is-wait {
+    animation: none;
+  }
+}
+
+.id-expert-cites {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.id-expert-cite {
+  padding: 1px 6px;
+  border: 1px solid rgba(116, 198, 149, 0.35);
+  border-radius: 2px;
+  color: #aeb8b2;
+  font-size: 10px;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.id-expert-cite b {
+  color: var(--id-crt, #74c695);
+  font-weight: 600;
+}
+
+.id-expert-trace-key {
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #6f787e;
+  font: 10px/1.2 var(--font-dmmono, ui-monospace, monospace);
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+body.win95-app button.id-expert-trace-key {
+  min-width: 0;
+  box-shadow: none;
+  background: none;
+}
+
+.id-expert-trace-key:hover {
+  color: #aeb8b2;
+}
+
+.id-expert-trace {
+  margin-top: 4px;
+  padding: 6px 8px;
+  border-left: 1px solid rgba(116, 198, 149, 0.3);
+  color: #98a2a8;
+  font-size: 11px;
+}
+
+.id-expert-trace p {
+  margin: 0 0 4px;
+}
+
+.id-expert-trace-fact {
+  color: #7d868c;
+}
+
+.id-expert-ask {
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+}
+
+.id-expert-input {
+  flex: 1;
+  min-width: 0;
+  resize: none;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--r-2, 2px);
+  background: #fff;
+  box-shadow: var(--id-field, inset 0 0 0 1px #6b6f74);
+  color: var(--id-ink, #111);
+  font: 12px/1.4 var(--w95-font, Tahoma, sans-serif);
+}
+
+.id-expert-input:focus {
+  outline: 1px solid var(--id-blue, #121266);
+  outline-offset: 0;
+}
+
+.id-expert-send {
+  padding: 0 14px;
+  font: 600 11px/1 var(--w95-font, Tahoma, sans-serif);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.id-expert-send:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* Phone: the panel fills the sheet below the fascia, and fields are 16px. */
+@media (max-width: 767px) {
+  .id-expert-panel {
+    top: 56px;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    width: auto;
+  }
+
+  .id-expert-input {
+    font-size: 16px;
+  }
+}
+
+/* On the full page (not the popup) the panel docks to the window's right edge. */
+.id95:not(.id95-dialog) > .id-expert-panel {
+  position: fixed;
+  top: 72px;
+  right: 20px;
+  bottom: 20px;
+}
+
+/* ---------------------------------------------------------------- keycaps
+ * Clear, Close and Ask wear the keycap face from keycap-close.css:
+ * grey modifier cap, the skirt as an inset shadow, a 2px press.
+ */
+body.win95-app button.id-expert-small-key,
+body.win95-app button.id-expert-send {
+  box-sizing: border-box;
+  padding-bottom: 3px;
+  border: 1px solid #55595d;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #c9ccd0, #b9bdc1);
+  box-shadow:
+    inset 2px 0 0 #969a9f,
+    inset -2px 0 0 #969a9f,
+    inset 0 -4px 0 #969a9f,
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 1px 0 rgba(0, 0, 0, 0.35);
+  color: #25282b;
+  transition: transform 60ms ease, box-shadow 60ms ease;
+}
+
+body.win95-app button.id-expert-small-key {
+  height: 26px;
+}
+
+body.win95-app button.id-expert-small-key:hover,
+body.win95-app button.id-expert-send:hover:not(:disabled) {
+  background: linear-gradient(180deg, #d3d6d9, #c2c6ca);
+}
+
+body.win95-app button.id-expert-small-key:active,
+body.win95-app button.id-expert-send:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    inset 2px 0 0 #969a9f,
+    inset -2px 0 0 #969a9f,
+    inset 0 -2px 0 #969a9f,
+    inset 0 2px 3px rgba(0, 0, 0, 0.28);
+}
+
+body.win95-app button.id-expert-send:disabled {
+  color: #7d8186;
+  cursor: default;
+}

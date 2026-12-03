@@ -4,14 +4,20 @@
  * The InfraNodus scan: a 4-word window slides over each paragraph. Two
  * concepts side by side add 3 to their edge, one word apart add 2, two words
  * apart add 1. The scan stops at a paragraph end, so two paragraphs only meet
- * through a word they share. A `[[link]]` or `@mention` also joins every
- * concept in its paragraph. The graph is undirected.
+ * through a word they share. An `@mention` also joins every concept in its
+ * paragraph with weight 3 (`narrativeScanWeight` in InfraNodus
+ * `lib/db/neo4j.js`); a `[[link]]` does the same with weight 1. The graph is
+ * undirected.
  */
 import { tokenize, vocabularyOf, type Token } from "@/lib/text-network/tokens"
 
 export const WINDOW = 4
 /** Weight by gap: index 1 is next-door, 3 is two words between. */
 const GAP_WEIGHT = [0, 3, 2, 1] as const
+/** An `@mention` to each concept in its paragraph (InfraNodus `narrativeScanWeight`). */
+const MENTION_WEIGHT = 3
+/** A `[[link]]` to each concept in its paragraph. */
+const LINK_WEIGHT = 1
 
 export interface TextSource {
   /** Where the text came from: a doc id, a chat line id. Kept on statements. */
@@ -110,15 +116,17 @@ export function buildTextNetwork(sources: readonly TextSource[], opts: BuildOpti
   for (const row of tokenRows) {
     const ids = row.map((t) => t.id).filter((id) => kept.has(id))
     // A `[[link]]` or `@mention` is about the whole paragraph: it joins every
-    // other concept there, weight 1, on top of the window (the InfraNodus
-    // mention hyperedge; the Obsidian plugin does the same for links).
+    // other concept there, on top of the window. An `@mention` adds 3, as the
+    // open InfraNodus mention hyperedge does; a `[[link]]` adds 1, since the
+    // Obsidian plugin's link weight is not in readable code.
     const unique = [...new Set(ids)]
     for (const h of unique) {
       if (!h.startsWith("[[") && !h.startsWith("@")) continue
       for (const c of unique) {
         if (c === h || ((c.startsWith("[[") || c.startsWith("@")) && c < h)) continue
         const key = edgeKey(h, c)
-        weights.set(key, (weights.get(key) ?? 0) + 1)
+        const hyper = h.startsWith("@") || c.startsWith("@") ? MENTION_WEIGHT : LINK_WEIGHT
+        weights.set(key, (weights.get(key) ?? 0) + hyper)
       }
     }
     for (let i = 0; i < ids.length; i++) {

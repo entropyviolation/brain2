@@ -83,7 +83,7 @@ const PhoneLog = memo(function PhoneLog({ lines, onRetry, onReply, onAnswer }: {
             ) : null}
             {line.go?.length ? <GoKeys go={line.go} /> : null}
             {line.goNow && !line.waiting ? <GoNow lineId={line.id} page={line.goNow} at={line.at} /> : null}
-            {line.openItemId && !line.waiting ? <OpenItemNow lineId={line.id} itemId={line.openItemId} at={line.at} /> : null}
+            {line.openItemId && !line.waiting ? <OpenItemNow lineId={line.id} itemId={line.openItemId} at={line.at} keyed={line.listShow?.itemIds?.length !== 1} /> : null}
             {line.evidence?.length ? (
               <details className="bim-phone-ev">
                 <summary>evidence ({line.evidence.length})</summary>

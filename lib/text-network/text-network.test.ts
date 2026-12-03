@@ -72,10 +72,10 @@ describe("buildTextNetwork", () => {
   it("joins a [[link]] or @mention to every word in its paragraph", () => {
     const net = buildTextNetwork([{ sourceId: "a", paragraphs: ["@ada wrote alpha beta gamma delta epsilon [[Engine]]"] }])
     const w = (a: string, b: string) => net.edges.find((e) => (e.a === a && e.b === b) || (e.a === b && e.b === a))?.weight ?? 0
-    expect(w("@ada", "epsilon")).toBe(1)
+    expect(w("@ada", "epsilon")).toBe(3)
     expect(w("[[engine]]", "alpha")).toBe(1)
     expect(w("[[engine]]", "epsilon")).toBe(4)
-    expect(w("@ada", "[[engine]]")).toBe(1)
+    expect(w("@ada", "[[engine]]")).toBe(3)
     expect(net.nodes.find((n) => n.id === "@ada")?.label).toBe("@ada")
   })
 

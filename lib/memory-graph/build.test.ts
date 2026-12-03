@@ -39,7 +39,7 @@ describe("itemGraph", () => {
     const mail = item("mail", "Mail the Foxtide CDs")
     const lines: BimLine[] = [{ id: "y9", at: now.toISOString(), who: "you", text: "foxtide cds are extremely overdue" }]
     const g = itemGraph("fox", [...all, mail], [], now, lines)
-    expect(g.edges).toEqual(expect.arrayContaining([{ a: "fox", b: "mail", label: "mentions it" }, { a: "fox", b: "turn:y9", label: "said in chat" }]))
+    expect(g.edges).toEqual(expect.arrayContaining([{ a: "fox", b: "mail", label: "mentions it", unlinked: true }, { a: "fox", b: "turn:y9", label: "said in chat" }]))
   })
 
   it("an unknown center is an empty graph", () => {

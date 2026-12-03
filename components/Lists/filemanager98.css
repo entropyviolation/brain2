@@ -3334,3 +3334,17 @@ body.win95-app .fm98:not(.fm-phone) :is(.fm-toolbar, .fm-sidebar) button.fm-btn.
 .fm98:not(.fm-phone) .fm-toolbar .fm-view-keys {
   gap: 5px;
 }
+
+/* Desktop ↔ JSON Canvas keys (Export / Import Canvas), under the Desktop rocker. */
+.fm98 .fm-inspector-canvas {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fm98 .fm-inspector-canvas-note {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--fm-button-shadow);
+}

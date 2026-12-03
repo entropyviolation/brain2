@@ -25,6 +25,11 @@ import type { IncomingAttachment } from "@/lib/ingest/types"
  * card ref and choice, and a line that was all secret (yours, or BIM's answer from your secrets) is not drawn at all. Unlocked with the chat switch
  * on, the lines come back as written. The store keeps them as written either way.
  */
+/** The graph's Ask prefix (`lib/memory-graph/build.ts` `bimGraph`) with no question after it. */
+export function isBareAsk(text: string): boolean {
+  return /^\s*About what I said earlier \("[\s\S]*"\):\s*$/.test(text)
+}
+
 export function useShownLines(lines: BimLine[]): BimLine[] {
   const shown = useSecretsShown("chat")
   return useMemo(() => {
@@ -142,6 +147,8 @@ export function useBimChat() {
     const attached = own ? photos : []
     // Never waits on a running turn: the line queues and gets its own reply slot (`useBimChatStore.send`).
     if (!text.trim() && !attached.length) return
+    // The graph's Ask key only starts a line. Sent with nothing after it, it was filed as a log line (2026-12-02).
+    if (!attached.length && isBareAsk(text)) return
     // Your own send always follows: a card key (Add, Continue) sends too. A send adds your line and BIM's reply
     // slot at once, so the last line is never yours by the time the pin effect runs.
     pinned.current = true

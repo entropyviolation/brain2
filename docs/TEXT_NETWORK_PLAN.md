@@ -193,7 +193,7 @@ propagation communities). It runs over items, not words.
 | 4-word scan, 3/2/1 | **Landed**, `lib/text-network/build.ts` (`WINDOW = 4`). A statement is a Docs paragraph | Scan per sentence if paragraphs prove too long (TN-W1) |
 | Stopwords, lemmas | **Landed**, `lib/text-network/tokens.ts`. Lemmas prefer a base form the text uses. `-word` in the hide list keeps a stopword (TN-W2 **Landed**) | — |
 | `#tags`, `[[links]]` as whole concepts | **Landed**. `#MultiWord` folds to `#multi_word` | Item titles and people's names as whole concepts too (TN-W3) |
-| `@mention` hyperedge | **Landed** for `@mention` and `[[link]]`: each joins every concept in its paragraph, weight 1 | A person or item named in plain words does the same (TN-W4, rest) |
+| `@mention` hyperedge | **Landed** for `@mention` and `[[link]]`: each joins every concept in its paragraph, weight 3 for `@mention` (InfraNodus `narrativeScanWeight`), 1 for `[[link]]` | A person or item named in plain words does the same (TN-W4, rest) |
 | Statement nodes, contexts | **Landed** in part: statements keep source doc id, title, and paragraph index; the view lists and opens them | Each concept keeps its statements and the item, doc, day or chat line they came from (TN-W5) |
 | Betweenness, Louvain, modularity | **Landed**, `lib/text-network/metrics.ts`. Its own copy, because words need weighted Louvain and `insights.ts` uses label propagation over a `KnowledgeGraph` | Fold into one copy when items get weighted edges (TN-W6) |
 | Diversity state | **Landed** with the open code's rule in §2.3, including the top-betweenness-zero case (TN-W7) | — |
@@ -203,11 +203,11 @@ propagation communities). It runs over items, not words.
 | `resolvedLinks` with counts | **Landed** in Docs (TN-O4): `TopicLink.count` counts every `[[link]]`; a page grows with the links pointing at it, a repeated link draws thicker | `ItemLink.weight` for items |
 | Unresolved links | **Landed** in Docs (hollow ring) | — |
 | Block anchors `^id` | Docs has `[[Title#Heading]]` only | Planned later; not needed for clouds |
-| Graph filters and groups | **Landed** in Docs (TN-O3): search (`#tag`, `title:`), tags as nodes, names with no page, orphans, near lines; groups of a query and an ink, first match wins | The same on Atlas and BIM GRAPH |
+| Graph filters and groups | **Landed** in Docs (TN-O3): search (`#tag`, `title:`), tags as nodes, names with no page, orphans, near lines; groups of a query and an ink, first match wins. Groups **Landed** on BIM GRAPH and the Atlas too, one shared list (`lib/graph/graph-groups-store.ts`, `is:person` and friends) | Filters on BIM GRAPH |
 | Four force sliders | List Gravity has G and per-source gains | Add repel and link distance to Gravity settings (TN-G2) |
 | Time-lapse | **Landed** in Docs (TN-O5): **Animate** shows pages by creation time, each name or tag after the first page that reaches it | Atlas |
 | Local graph depth | **Landed** in Docs (TN-O6): **Local** and depth 1–3 on the page graph. Links plate ring 2, BIM walk | A depth key on BIM GRAPH |
-| Unlinked mentions + **Link** | **Landed** in Docs: Unlinked row with a **Link** key per page that links the plain words there. `itemGraph` lists item mentions; no button | TN-O1 Link it for items |
+| Unlinked mentions + **Link** | **Landed** in Docs (a **Link** key per page) and for items (TN-O1): BIM GRAPH draws "mentions it" and **Link it ✓** writes a `mentioned` link, one undo step | — |
 | Backlink context | **Landed** in Docs (TN-O7): **Context** on From and Unlinked shows each paragraph and how many places | Filter by search |
 | Bases | Smart lists, list rules, Spreadsheet view | Already the house form. No new format |
 | JSON Canvas | **Landed** 2026-12-02: Export / Import Canvas on a list's Desktop (`lib/json-canvas.ts`, `components/Lists/lib/list-desktop-canvas.ts`) | Import matches Obsidian file and text nodes by title, so a vault canvas lays out items (TN-O8) |
@@ -308,10 +308,10 @@ each with a gain (`GravitySettingsDialog`).
    part, W7).
 2. IDEAS lens on BIM GRAPH.
 3. Cloud BIMBY: prompt shape, modes, plan card.
-4. Words to links; `co-idea`; TN-O1 Link it for items. (TN-O7 and the Docs Link key **Landed** 2026-12-02.)
+4. Words to links; `co-idea`. (TN-O1 for items, TN-O7, and the Docs Link key **Landed** 2026-12-02.)
 5. TN-G1, TN-G2.
-6. TN-O8 canvas. (TN-O3, O4, O5, O6 **Landed** in Docs 2026-12-02; Atlas and
-   BIM GRAPH still to do.)
+6. TN-O8 canvas. (TN-O3, O4, O5, O6 **Landed** in Docs 2026-12-02; TN-O3 groups
+   also on Atlas and BIM GRAPH. Time-lapse and depth there still to do.)
 
 ## 10. Refused
 

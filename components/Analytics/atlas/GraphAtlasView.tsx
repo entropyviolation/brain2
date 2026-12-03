@@ -18,6 +18,9 @@ import { useTaskStore } from "@/lib/task-store"
 import { openItemsInLists } from "../studio/open-in-lists"
 import { CanvasTitle } from "../studio/studio-kit"
 import { GraphAtlas } from "./GraphAtlas"
+import { GraphGroupsRow } from "./GraphGroupsRow"
+import { groupInkFor, itemSubject } from "@/lib/graph/color-groups"
+import { useGraphGroupsStore } from "@/lib/graph/graph-groups-store"
 import { SchemaCategoryDiagram } from "./SchemaCategoryDiagram"
 
 export function GraphAtlasView() {
@@ -46,6 +49,20 @@ export function GraphAtlasView() {
       rulesAsEquations(rules).map((eq) => ({ eq, rows: checkEquation(graph, eq, { limit: 5 }) })).filter((b) => b.rows.length > 0),
     [graph, rules],
   )
+  const colorGroups = useGraphGroupsStore((s) => s.groups)
+  const groupInks = useMemo(() => {
+    const out = new Map<string, number>()
+    if (!colorGroups.some((g) => g.query.trim())) return out
+    const byId = new Map(items.map((t) => [t.id, t]))
+    for (const node of graph.nodes.values()) {
+      const item = node.id.startsWith("item:") ? byId.get(node.id.slice(5)) : undefined
+      const kinds = [node.kind, node.typeId, item?.personProfile ? "person" : undefined]
+      const subject = item ? itemSubject(item, kinds) : { title: node.label, text: "", tags: [], kind: kinds }
+      const ink = groupInkFor(subject, colorGroups)
+      if (ink !== undefined) out.set(node.id, ink)
+    }
+    return out
+  }, [graph, items, colorGroups])
   const label = (id: string) => graph.nodes.get(id)?.label ?? id
   const category = useMemo(() => schemaCategory(defs, [...typeName.keys()], typeLabel), [defs, typeName]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -64,9 +81,11 @@ export function GraphAtlasView() {
       </header>
       <section className="an-plate" aria-label="Vault graph">
         <p className="an-canvas-title">Vault graph</p>
+        <GraphGroupsRow />
         <GraphAtlas
           graph={graph}
           typeLabel={typeLabel}
+          groupInks={groupInks}
           insights={rank}
           communities={groups}
           onOpen={(node) => openItemsInLists({ taskIds: [node.id.replace(/^item:/, "")] })}

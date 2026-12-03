@@ -14,6 +14,7 @@ import { CrtTypedTitle } from "@/components/ItemDetail/chrome/CrtTypedTitle"
 import { FasciaOrb } from "@/components/ItemDetail/chrome/FasciaOrb"
 import { InboxClarifyKey } from "@/components/ItemDetail/chrome/InboxClarifyKey"
 import { ItemSaveFlag } from "@/components/ItemDetail/chrome/ItemSaveFlag"
+import { ItemExpertKey } from "@/components/ItemDetail/chrome/ItemExpertKey"
 import { ItemSettingsKey } from "@/components/ItemDetail/chrome/ItemSettingsKey"
 import { ItemTypeViewCards } from "@/components/ItemDetail/type-views/ItemTypeViewCards"
 import { WorkingNowBanner } from "@/components/ItemDetail/chrome/WorkingNowBanner"
@@ -100,6 +101,7 @@ export function PopupFascia({
                 </CrtTypedTitle>
               </div>
               <div className="id-window-keys">
+                <ItemExpertKey task={task} />
                 <ItemSettingsKey
                   onClick={() => {
                     settingsLock.current = true

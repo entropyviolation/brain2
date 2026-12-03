@@ -23,6 +23,8 @@ components/Lists/
 ├── open-target.ts                 # openTargetReducer + openTargetKey helpers
 ├── lib/icon-utils.tsx             # orbFor, iconFor, folderFor, FolderGlyph, entryIconSrc
 ├── lib/velvet-icon-grid.ts        # Pack-to-width grid, freeze-on-drag, auto vs freeform, listDisplayCaption
+├── lib/list-desktop-canvas.ts     # Desktop ↔ JSON Canvas (.canvas): export icons + ItemLinks, import by id then title
+├── lib/list-desktop-canvas.test.ts # Round trip by id; Obsidian file/text nodes by title; groups skipped; shift to pad
 ├── lib/list-icon-pile.ts          # List Icons PILE UP: fixed-dt rect physics, grab/throw, freeze-on-resize
 ├── lib/list-icon-pile-camera.ts   # Flight camera + pointer→world; overview → follow → settle
 ├── lib/list-icon-pile.test.ts     # Feel pack, grab/throw, freeze reshape, motionPos clear
@@ -100,7 +102,7 @@ components/Lists/
 │   ├── ViewFeatureBars.tsx        # View features on top of Default (List.defaultView.features): semantic search bar, ranking, lead cell with hit terms
 │   ├── ListContentChecklist.tsx   # Checklist with complete checkbox
 │   ├── ListContentIcons.tsx       # Per-item icon grid (✎ change icon). Desktop off: CSS flex wrap + HTML5 filing drag
-│   ├── ListContentIconsDesktop.tsx # Desktop on: velvet free-drag, Auto-organize, Gravity (+ Reset / Skip to stable / settings knobs), PILE UP. Inspector Desktop rocker
+│   ├── ListContentIconsDesktop.tsx # Desktop on: velvet free-drag, Auto-organize, Gravity (+ Reset / Skip to stable / settings knobs), PILE UP. Inspector Desktop rocker + Export / Import Canvas
 │   ├── ListContentDetails.tsx     # Table/details mode; columns from List.detailsColumns
 │   ├── InstagramProfileKey.tsx    # Visit profile key on Instagram Account rows (Default row end, Details Actions)
 │   ├── ListContentSpreadsheet.tsx # Spreadsheet grid (wraps SheetGrid + in-app fullscreen)

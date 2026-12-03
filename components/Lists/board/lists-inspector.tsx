@@ -142,7 +142,7 @@ export function ListsInspector({
           />
           <div className="fm-inspector-sep" />
           <div className="fm-inspector-actions">
-            <ListIconsDesktopSwitch targetKey={openCategory.id} show={currentDisplay === "icons"} />
+            <ListIconsDesktopSwitch targetKey={openCategory.id} show={currentDisplay === "icons"} name={openCategory.name} />
             <button className="fm-btn fm-btn-sm" onClick={() => setEditingCategory(openCategory)}>List Settings</button>
             <button className="fm-btn fm-btn-sm" onClick={() => setIconPickerFor({ kind: "category", id: openCategory.id })}>Change Icon</button>
             <button className="fm-btn fm-btn-sm" onClick={() => toggleHomePin(openCategory.id)}>{homePinned.includes(openCategory.id) ? "Unpin Home" : "Pin to Home"}</button>

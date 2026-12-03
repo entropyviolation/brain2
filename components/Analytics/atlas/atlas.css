@@ -98,3 +98,10 @@
 .atlas-insights li[data-order="inferred"] {
   font-style: italic;
 }
+
+/* Color groups (TN-O3): a ring in the group's ink; the fill stays the community tone. */
+.atlas-group-ring { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; pointer-events: none; }
+.atlas-groups { margin-bottom: 6px; }
+.atlas-group { display: inline-flex; align-items: center; gap: 4px; }
+.atlas-group input { font: inherit; font-size: 12px; width: 150px; padding: 2px 6px; border: 1px solid var(--atlas-rule); background: var(--atlas-paper); color: var(--atlas-ink); }
+.atlas-swatch { width: 14px; height: 14px; padding: 0; border: 1px solid var(--atlas-ink); border-radius: 50%; cursor: pointer; }
