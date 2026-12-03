@@ -1,12 +1,17 @@
 /**
  * components/Docs/TopicRail.tsx — Links, backlinks, and near pages for the open document
+ *
+ * From and Unlinked follow Obsidian's backlinks pane: a page chip per source,
+ * and with **Context** on, the paragraphs that hold the mention. An unlinked
+ * row has a **Link** key that turns the plain words in that page into a link
+ * to this one (`onLinkMentionIn`).
  */
 "use client"
 
-import type { ReactNode } from "react"
-import type { DocText, TopicGraph } from "@/lib/doc-topics"
-import { linksOut } from "@/lib/doc-topics"
-import { headingsInHtml, plainTitleMentions, tagsInHtml, unlinkedMentions } from "@/lib/doc-wiki"
+import { useMemo, useState, type ReactNode } from "react"
+import type { DocText, MentionContext, TopicGraph } from "@/lib/doc-topics"
+import { backlinkContexts, linksOut, unlinkedContexts } from "@/lib/doc-topics"
+import { headingsInHtml, plainTitleMentions, tagsInHtml } from "@/lib/doc-wiki"
 
 export function TopicRail({
   docs,
@@ -16,6 +21,7 @@ export function TopicRail({
   onCreate,
   onHeading,
   onLinkMentions,
+  onLinkMentionIn,
   onTag,
 }: {
   docs: readonly DocText[]
@@ -25,14 +31,18 @@ export function TopicRail({
   onCreate: (title: string) => void
   onHeading?: (heading: string) => void
   onLinkMentions?: () => void
+  /** Link the plain mentions of this page inside page `id`. */
+  onLinkMentionIn?: (id: string) => void
   onTag?: (tag: string) => void
 }) {
+  const [context, setContext] = useState(false)
   const self = docs.find((doc) => doc.id === docId)
   const headings = self ? headingsInHtml(self.html) : []
   const mentions = self
     ? plainTitleMentions(self.html, docs.map((doc) => doc.title), self.title)
     : []
-  const unlinked = unlinkedMentions(docs, docId)
+  const unlinked = useMemo(() => unlinkedContexts(docs, docId), [docs, docId])
+  const backCtx = useMemo(() => (context ? backlinkContexts(docs, docId) : []), [context, docs, docId])
   const tags = self ? tagsInHtml(self.html) : []
   const out = linksOut(docs, docId)
   const back = graph.links
@@ -60,11 +70,16 @@ export function TopicRail({
         ))}
       </Rail>
       <Rail label="From" empty={back.length === 0}>
-        {back.map((item) => (
-          <button key={item.id} type="button" className="docs-rail-chip" data-no95 onClick={() => onOpen(item.id)}>
-            {item.title}
-          </button>
-        ))}
+        {context ? (
+          <ContextList items={backCtx} onOpen={onOpen} />
+        ) : (
+          back.map((item) => (
+            <button key={item.id} type="button" className="docs-rail-chip" data-no95 onClick={() => onOpen(item.id)}>
+              {item.title}
+            </button>
+          ))
+        )}
+        <ContextKey on={context} onToggle={() => setContext((on) => !on)} />
       </Rail>
       <Rail label="Near" empty={near.length === 0}>
         {near.map((item) => (
@@ -100,11 +115,29 @@ export function TopicRail({
         ) : null}
       </Rail>
       <Rail label="Unlinked" empty={unlinked.length === 0}>
-        {unlinked.map((item) => (
-          <button key={item.id} type="button" className="docs-rail-chip is-name" data-no95 onClick={() => onOpen(item.id)}>
-            {item.title}
-          </button>
-        ))}
+        {context ? (
+          <ContextList items={unlinked} onOpen={onOpen} onLink={onLinkMentionIn} />
+        ) : (
+          unlinked.map((item) => (
+            <span key={item.id} className="docs-rail-pair">
+              <button type="button" className="docs-rail-chip is-name" data-no95 onClick={() => onOpen(item.id)}>
+                {item.title}
+              </button>
+              {onLinkMentionIn ? (
+                <button
+                  type="button"
+                  className="docs-rail-chip docs-rail-link"
+                  data-no95
+                  title={`Link the plain mentions in “${item.title}”`}
+                  onClick={() => onLinkMentionIn(item.id)}
+                >
+                  Link
+                </button>
+              ) : null}
+            </span>
+          ))
+        )}
+        {back.length === 0 ? <ContextKey on={context} onToggle={() => setContext((on) => !on)} /> : null}
       </Rail>
       <Rail label="Tags" empty={tags.length === 0}>
         {tags.map((tag) => (
@@ -124,5 +157,55 @@ function Rail({ label, empty, children }: { label: string; empty: boolean; child
       <span className="docs-rail-label">{label}</span>
       <div className="docs-rail-chips">{children}</div>
     </div>
+  )
+}
+
+function ContextKey({ on, onToggle }: { on: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      className="docs-rail-chip docs-rail-toggle"
+      data-no95
+      aria-pressed={on}
+      title={on ? "Show page names only" : "Show the paragraphs that hold each mention"}
+      onClick={onToggle}
+    >
+      Context
+    </button>
+  )
+}
+
+function ContextList({
+  items,
+  onOpen,
+  onLink,
+}: {
+  items: readonly MentionContext[]
+  onOpen: (id: string) => void
+  onLink?: (id: string) => void
+}) {
+  return (
+    <ul className="docs-rail-context">
+      {items.map((item) => (
+        <li key={item.id}>
+          <div className="docs-rail-context-head">
+            <button type="button" className="docs-rail-chip" data-no95 onClick={() => onOpen(item.id)}>
+              {item.title}
+            </button>
+            <span className="docs-rail-count">{item.count === 1 ? "1 place" : `${item.count} places`}</span>
+            {onLink ? (
+              <button type="button" className="docs-rail-chip docs-rail-link" data-no95 onClick={() => onLink(item.id)}>
+                Link
+              </button>
+            ) : null}
+          </div>
+          {item.snippets.map((text, i) => (
+            <p key={i} className="docs-rail-snippet">
+              {text}
+            </p>
+          ))}
+        </li>
+      ))}
+    </ul>
   )
 }

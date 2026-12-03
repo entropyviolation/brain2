@@ -1,0 +1,399 @@
+/* components/Docs/text-network.css — Text network view (TextNetwork.tsx). Silver keys, house-lamp inks, no orange. */
+
+.docs95 .docs-main:has(.tn) {
+  display: flex;
+  min-height: 0;
+}
+
+.docs95 .tn {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.docs95 .tn-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 2px 4px;
+}
+
+.docs95 .tn-keys {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.docs95 .tn-legend {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #3a3e42;
+  margin-right: 2px;
+}
+
+.docs95 .tn-key,
+.docs95 .tn-chip,
+.docs95 .tn-mini {
+  border: 1px solid #8a8f94;
+  border-radius: 4px;
+  padding: 3px 9px 5px;
+  background: linear-gradient(180deg, #f7f8f9, #e6e8eb);
+  box-shadow: inset 0 -2px 0 #c5c9ce, 0 1px 0 rgba(0, 0, 0, 0.2);
+  color: #1f2226;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.1;
+  cursor: pointer;
+}
+
+.docs95 .tn-key:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.docs95 .tn-key[aria-checked="true"],
+.docs95 .tn-chip.is-on {
+  background: linear-gradient(180deg, #d9dde2, #eef0f2);
+  box-shadow: inset 0 2px 0 #b9bec4;
+  border-color: #22306c;
+  color: #22306c;
+}
+
+.docs95 .tn-key:focus-visible,
+.docs95 .tn-chip:focus-visible,
+.docs95 .tn-row:focus-visible,
+.docs95 .tn-statement:focus-visible {
+  outline: 2px solid #9ad7ff;
+  outline-offset: 1px;
+}
+
+.docs95 .tn-count {
+  min-width: 20px;
+  text-align: center;
+  font-family: "Silkscreen", ui-monospace, monospace;
+  font-size: 11px;
+  padding: 3px 4px;
+  background: #0e1a12;
+  color: #7dff9c;
+  border-radius: 3px;
+}
+
+.docs95 .tn-hidden {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.docs95 .tn-chip.is-off {
+  background: #fff;
+  border-style: dashed;
+  box-shadow: none;
+}
+
+.docs95 .tn-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 4px;
+}
+
+.docs95 .tn-graph {
+  position: relative;
+  min-height: 0;
+  background: #fff;
+  box-shadow: var(--d-field);
+  overflow: hidden;
+}
+
+.docs95 .tn-svg {
+  position: absolute;
+  inset: 0 0 22px;
+  width: 100%;
+  height: calc(100% - 22px);
+}
+
+.docs95 .tn-edge {
+  stroke: #8a9099;
+  stroke-opacity: 0.45;
+  vector-effect: none;
+}
+
+.docs95 .tn-edge.is-dim {
+  stroke-opacity: 0.06;
+}
+
+.docs95 .tn-node {
+  cursor: pointer;
+  outline: none;
+}
+
+.docs95 .tn-node circle {
+  stroke: #fff;
+  stroke-width: 0.25;
+  transition: opacity 120ms;
+}
+
+.docs95 .tn-node text {
+  fill: #1f2226;
+  font-family: inherit;
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 0.5;
+  pointer-events: none;
+}
+
+.docs95 .tn-node.is-dim {
+  opacity: 0.18;
+}
+
+.docs95 .tn-node.is-picked circle,
+.docs95 .tn-node:focus-visible circle {
+  stroke: #22306c;
+  stroke-width: 0.6;
+}
+
+.docs95 .tn-caption {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 4px;
+  margin: 0;
+  font-size: 11px;
+  color: #3a3e42;
+}
+
+.docs95 .tn-empty {
+  margin: 24px;
+  color: #3a3e42;
+}
+
+.docs95 .tn-side {
+  min-height: 0;
+  overflow-y: auto;
+  background: #fff;
+  box-shadow: var(--d-field);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.docs95 .tn-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.docs95 .tn-h {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #3a3e42;
+}
+
+.docs95 .tn-p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #1f2226;
+}
+
+.docs95 .tn-quiet {
+  color: #555b61;
+}
+
+/* The state reads like a lamp legend: one ink per state. */
+.docs95 .tn-state {
+  margin: 0;
+  align-self: flex-start;
+  font-family: "Silkscreen", ui-monospace, monospace;
+  font-size: 12px;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 3px;
+  background: #0e1a12;
+  color: #7dff9c;
+}
+
+.docs95 .tn-state-cap {
+  margin-left: 8px;
+  font-family: inherit;
+  font-size: 10px;
+  text-transform: lowercase;
+  opacity: 0.7;
+}
+
+.docs95 .tn-state.is-biased {
+  color: #ff9ad0;
+}
+
+.docs95 .tn-state.is-focused {
+  color: #9ad7ff;
+}
+
+.docs95 .tn-state.is-dispersed {
+  color: #c9b3ff;
+}
+
+.docs95 .tn-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.docs95 .tn-chip {
+  border-left-width: 3px;
+}
+
+.docs95 .tn-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.docs95 .tn-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  padding: 4px 4px;
+  font: inherit;
+  font-size: 12px;
+  color: #1f2226;
+  text-align: left;
+  cursor: pointer;
+}
+
+.docs95 .tn-row:hover,
+.docs95 .tn-row[aria-pressed="true"] {
+  background: #eef1f4;
+}
+
+.docs95 .tn-row-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.docs95 .tn-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
+}
+
+.docs95 .tn-num {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  color: #555b61;
+}
+
+.docs95 .tn-gap-mid {
+  flex: none;
+  color: #555b61;
+}
+
+.docs95 .tn-gap-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 4px 4px 6px 19px;
+}
+
+.docs95 .tn-q {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.docs95 .tn-mini {
+  margin-left: 6px;
+  padding: 1px 6px 2px;
+  font-size: 10px;
+}
+
+.docs95 .tn-statements {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.docs95 .tn-statement {
+  width: 100%;
+  border: 0;
+  border-left: 2px solid #c5c9ce;
+  background: transparent;
+  padding: 2px 0 2px 8px;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #1f2226;
+  text-align: left;
+  cursor: pointer;
+}
+
+.docs95 .tn-statement:hover {
+  border-left-color: #22306c;
+}
+
+.docs95 .tn-src {
+  display: block;
+  font-size: 10px;
+  color: #555b61;
+}
+
+.docs95 .tn-mark {
+  background: #cfeede;
+  color: inherit;
+  padding: 0 1px;
+}
+
+.docs95 .tn-select {
+  font: inherit;
+  font-size: 12px;
+  max-width: 100%;
+}
+
+.docs95 .tn-compare {
+  margin: 0;
+  font-size: 12px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 8px;
+}
+
+.docs95 .tn-compare dt {
+  color: #555b61;
+}
+
+.docs95 .tn-compare dd {
+  margin: 0;
+}
+
+@media (max-width: 767px) {
+  .docs95 .tn-body {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(280px, 1fr) auto;
+  }
+}

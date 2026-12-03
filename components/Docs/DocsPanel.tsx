@@ -9,7 +9,7 @@
 
 import { SecretMark } from "@/components/Secrets/SecretMark"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { Archive, ArrowLeft, Download, FileDown, FileText, FileUp, Folder, Info, Link2, Plus, Save, Trash2, Waypoints } from "lucide-react"
+import { Archive, ArrowLeft, Download, FileDown, FileText, FileUp, Folder, Info, Link2, Network, Plus, Save, Trash2, Waypoints } from "lucide-react"
 import { orbFor } from "@/components/Icons"
 import { useTaskStore } from "@/lib/task-store"
 import { APP_NAV_KEYS, writeStoredTab, writeStoredId, readStoredId, DOCS_SIDEBAR_SCROLL_SLOT } from "@/lib/app-navigation"
@@ -18,7 +18,7 @@ import { usePersistedScroll } from "@/lib/use-persisted-scroll"
 import { exportDocumentAsPdf, exportDocumentsAsPdf } from "@/lib/doc-export"
 import { documentToMarkdown, documentsToMarkdown, downloadTextFile, markdownFileName } from "@/lib/doc-markdown"
 import { htmlToPlainText } from "@/lib/doc-html"
-import { renameTopicInHtml } from "@/lib/doc-wiki"
+import { linkTitlesInHtml, renameTopicInHtml } from "@/lib/doc-wiki"
 import { listPersistedDocs } from "@/lib/doc-persist"
 import { DocumentEditor } from "@/components/Docs/DocumentEditor"
 import { DocsHome, docMatchesQuery } from "@/components/Docs/DocsHome"
@@ -31,6 +31,7 @@ import { buildTopicGraph, type DocText } from "@/lib/doc-topics"
 import { DocGraph } from "@/components/Docs/DocGraph"
 import { DocSwitcher } from "@/components/Docs/DocSwitcher"
 import { TopicRail } from "@/components/Docs/TopicRail"
+import { TextNetwork } from "@/components/Docs/TextNetwork"
 import {
   createDocument,
   createDocumentFromPdf,
@@ -89,6 +90,8 @@ export function DocsPanel() {
   const [saveState, setSaveState] = useState<"saved" | "saving" | "error">("saved")
   const [query, setQuery] = useState("")
   const [graphOn, setGraphOn] = useState(false)
+  /** The Graph pane has two faces: pages and their links, or the words inside them (text network). */
+  const [graphFace, setGraphFace] = useState<"pages" | "words">("pages")
   const [homeBodies, setHomeBodies] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState<string | null>(null)
   const [hydrated, setHydrated] = useState(false)
@@ -366,6 +369,18 @@ export function DocsPanel() {
     }
   }, [])
 
+  /** Obsidian's unlinked-mention Link: the plain words in page `id` become `[[title]]` links. */
+  const linkMentionIn = useCallback(
+    async (id: string, title: string) => {
+      const doc = docs.find((d) => d.id === id)
+      const html = homeBodies[id] || doc?.body || (await loadDocumentBody(id)) || ""
+      const next = linkTitlesInHtml(html, [title])
+      if (next === html) return
+      if (await setDocumentBody(id, next)) setHomeBodies((prev) => ({ ...prev, [id]: next }))
+    },
+    [docs, homeBodies],
+  )
+
   const topicDocs = useMemo<DocText[]>(
     () =>
       docs
@@ -374,6 +389,7 @@ export function DocsPanel() {
           id: d.id,
           title: itemTitle(d),
           html: homeBodies[d.id] || d.body || "",
+          created: d.createdAt ? new Date(d.createdAt).getTime() : undefined,
         })),
     [docs, homeBodies],
   )
@@ -621,14 +637,30 @@ export function DocsPanel() {
             type="button"
             className="docs-btn docs-cap"
             data-no95
-            aria-pressed={graphOn}
+            aria-pressed={graphOn && graphFace === "pages"}
             onClick={() => {
               void flushBody()
-              setGraphOn((on) => !on)
+              setGraphOn((on) => !(on && graphFace === "pages"))
+              setGraphFace("pages")
             }}
           >
             <Waypoints className="h-3.5 w-3.5" />
             Graph
+          </button>
+          <button
+            type="button"
+            className="docs-btn docs-cap"
+            data-no95
+            aria-pressed={graphOn && graphFace === "words"}
+            title="Text network: topics, gaps, and main concepts in the words"
+            onClick={() => {
+              void flushBody()
+              setGraphOn((on) => !(on && graphFace === "words"))
+              setGraphFace("words")
+            }}
+          >
+            <Network className="h-3.5 w-3.5" />
+            Network
           </button>
         </div>
 
@@ -692,7 +724,20 @@ export function DocsPanel() {
           </aside>
 
           <section className="docs-main" aria-label={graphOn ? "Graph" : selected ? "Editor" : "Documents"}>
-            {graphOn ? (
+            {graphOn && graphFace === "words" ? (
+              <TextNetwork
+                docs={liveDocs}
+                shownIds={searchedDocs.map((d) => d.id)}
+                selectedId={selectedId}
+                onOpen={(id) => {
+                  void flushBody()
+                  setGraphOn(false)
+                  setSelectedId(id)
+                }}
+                onMakePage={openTopic}
+              />
+            ) : null}
+            {graphOn && graphFace === "pages" ? (
               <DocGraph
                 graph={topicGraph}
                 focusId={selectedId}
@@ -812,6 +857,7 @@ export function DocsPanel() {
                   onCreate={openTopic}
                   onHeading={(heading) => askJump(selected.id, heading)}
                   onLinkMentions={() => setLinkTick((n) => n + 1)}
+                  onLinkMentionIn={(id) => void linkMentionIn(id, titleDraft || itemTitle(selected))}
                   onTag={(tag) => {
                     void flushBody()
                     setGraphOn(false)
