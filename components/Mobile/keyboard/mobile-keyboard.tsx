@@ -2,8 +2,9 @@
  * components/Mobile/keyboard/mobile-keyboard.tsx — Keycap keyboard for the phone shell.
  *
  * Focus on a text field hides the system keyboard (`inputmode=none`) and
- * shows this deck. Letters are silver caps. Shift, delete, 123, space,
- * return, and hide are the darker modifier caps. A latched shift is the CRT.
+ * shows this deck. Legends are Chakra Petch. Letters are silver caps. Shift, delete, 123, space,
+ * return, and hide are the darker modifier caps. Shift is the iOS arrow: outline
+ * at rest, filled when on, a bar under it for caps lock.
  * The mic cap dictates (`lib/mobile/speech-bridge.ts`); while it listens it
  * stays pushed in with a red LED, and the words land at the caret as they are heard.
  *
@@ -11,6 +12,8 @@
  * key. Each finger down is counted, so the field keeps focus through quick
  * two-thumb typing. A blur nobody asked for leaves the deck up a moment; a key
  * tap then brings the field back instead of landing on the page behind.
+ *
+ * Cut, Copy, Paste and spelling come from the deck's own menu (`text-menu.tsx`), not the stock bubble.
  *
  * In the iPhone app every field is armed (`inputmode=none`) as it lands in the
  * page, and stays armed. A field that focuses itself on open (Quick Add) then
@@ -29,14 +32,22 @@ import {
   backspace,
   boardForKind,
   cycleShift,
+  fieldName,
+  findFieldNamed,
+  tapKeepsField,
+  typingSlip,
+  type FieldName,
   dictationAnchor,
   insertText,
   keyboardKind,
   letterGlyph,
   nearestKey,
+  readCaret,
+  restoreCaret,
   returnKey,
   revealField,
   runReturn,
+  type CaretRange,
   spliceText,
   typingField,
   typingFieldsIn,
@@ -44,8 +55,11 @@ import {
   type ShiftMode,
   onDeckCompanion as onCompanion,
 } from "@/components/Mobile/keyboard/keyboard-logic"
+import { TextMenu } from "@/components/Mobile/keyboard/text-menu"
 import { setDeckOpen } from "@/lib/mobile/keyboard-bridge"
+import { foleyHere, keyDown, keyUp, unlockFoley } from "@/lib/key-foley"
 import { isDictationAvailable, startDictation, type Dictation } from "@/lib/mobile/speech-bridge"
+import { chakraPetchFace } from "@/lib/fonts/deck-face"
 import "@/components/Mobile/keyboard/mobile-keyboard.css"
 
 const LETTERS = [
@@ -70,6 +84,41 @@ const OUTSIDE_MS = 900
 const CLOSING_MS = 500
 const REPEAT_WAIT_MS = 380
 const REPEAT_MS = 45
+/** How long a re-render gets to draw a removed field again before the deck gives up on it. */
+const REDRAW_MS = 400
+/** After a close nobody asked for, taps where the deck was are caught this long (not passed to a dialog's scrim). */
+const SHIELD_MS = 700
+/** The last closes nobody asked for, newest last, for reading on the phone (`localStorage`, off the vault). */
+export const DECK_CLOSE_LOG_KEY = "m-kb-close-log"
+
+type CloseNote = { board?: string; sinceOutsideMs?: number; outside?: string; active?: string }
+
+function describe(target: EventTarget | null | undefined): string {
+  if (!(target instanceof Element)) return ""
+  const label = target.getAttribute("aria-label") || target.getAttribute("title") || (target.textContent || "").trim().slice(0, 24)
+  const cls = typeof target.className === "string" ? target.className.split(/\s+/).slice(0, 2).join(".") : ""
+  return `${target.tagName.toLowerCase()}${cls ? "." + cls : ""}${label ? ` "${label}"` : ""}${target.isConnected ? "" : " (gone)"}`
+}
+
+function noteClose(reason: string, name: FieldName | null, extra: CloseNote = {}): void {
+  const entry = { at: new Date().toISOString(), reason, field: name?.label || name?.id || name?.name || name?.tag || "", ...extra }
+  try {
+    const log = JSON.parse(localStorage.getItem(DECK_CLOSE_LOG_KEY) || "[]") as unknown[]
+    log.push(entry)
+    localStorage.setItem(DECK_CLOSE_LOG_KEY, JSON.stringify(log.slice(-30)))
+  } catch {
+    /* the log is a convenience */
+  }
+  // In the iPhone app each one also goes to the Mac (`data/phone-kb-close-log.jsonl`), where it can be read.
+  if (!iosWebKit()) return
+  void import("@/lib/phone-window")
+    .then(async ({ phoneHubRoute }) => {
+      const { url, headers } = await phoneHubRoute()
+      if (!url) return
+      await fetch(`${url}/api/phone-kb-log`, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(entry) })
+    })
+    .catch(() => undefined)
+}
 
 /** Each rendered cap's action. The deck looks it up by the cap it resolves a touch to. */
 const keyPresses = new WeakMap<Element, { press: () => void; repeat: boolean }>()
@@ -79,6 +128,8 @@ type Touch = { key: HTMLElement | null; timers: number[] }
 export function MobileKeyboard() {
   const [field, setField] = useState<HTMLElement | null>(null)
   const [board, setBoard] = useState<Board>("letters")
+  const boardRef = useRef<Board>("letters")
+  boardRef.current = board
   const [shift, setShift] = useState<ShiftMode>("off")
   const fieldRef = useRef<HTMLElement | null>(null)
   const shiftRef = useRef<ShiftMode>("off")
@@ -87,12 +138,86 @@ export function MobileKeyboard() {
   const closing = useRef(false)
   const closingTimer = useRef(0)
   const lastOutside = useRef(0)
+  // When the last deck key went down. A tap off the deck soon after is a missed key, not leaving (`typingSlip`).
+  const lastKey = useRef(0)
+  const lastSlip = useRef(0)
   const refocusing = useRef(false)
   const lastShift = useRef(0)
   const deckRef = useRef<HTMLDivElement>(null)
   const [canDictate, setCanDictate] = useState(false)
   const [listening, setListening] = useState(false)
   const dictation = useRef<Dictation | null>(null)
+  // What the field is called, so a copy drawn in its place is found again; what the last outside tap hit.
+  const named = useRef<FieldName | null>(null)
+  const outsideTarget = useRef<EventTarget | null>(null)
+  const caretMem = useRef<CaretRange | null>(null)
+  const [shield, setShield] = useState<{ top: number; left: number; width: number; height: number } | null>(null)
+  const shieldTimer = useRef(0)
+
+  const rememberCaret = () => {
+    const el = fieldRef.current
+    if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
+      const read = readCaret(el)
+      if (read) caretMem.current = read
+    }
+  }
+
+  /**
+   * Put the deck away when nobody asked (the field went and did not come back, or a stray blur ran out its
+   * grace). Taps where it stood are caught for a moment, so a finger already on its way to a key does not land
+   * on the dialog's scrim and close the whole window. Each one is noted (`DECK_CLOSE_LOG_KEY`).
+   */
+  const closeUnasked = (reason: string) => {
+    const deck = deckRef.current
+    const rect = deck?.getBoundingClientRect()
+    rememberCaret()
+    noteClose(reason, named.current, closeContext())
+    setField(null)
+    if (!rect || rect.height === 0) return
+    window.clearTimeout(shieldTimer.current)
+    setShield({ top: rect.top, left: rect.left, width: rect.width, height: rect.height })
+    shieldTimer.current = window.setTimeout(() => setShield(null), SHIELD_MS)
+  }
+
+  /** What was going on at a close, for the log. */
+  const closeContext = (): CloseNote => ({
+    board: boardRef.current,
+    sinceOutsideMs: lastOutside.current ? Date.now() - lastOutside.current : -1,
+    outside: describe(outsideTarget.current),
+    active: describe(document.activeElement),
+  })
+
+  /** The field, or the copy a re-render drew in its place (focused and armed). Null when it is really gone. */
+  const recover = (): HTMLElement | null => {
+    const keep = fieldRef.current
+    if (keep?.isConnected) return keep
+    const again = named.current ? findFieldNamed(named.current) : null
+    if (!again) return null
+    refocusing.current = true
+    arm(again)
+    again.focus({ preventScroll: true })
+    if (again instanceof HTMLInputElement || again instanceof HTMLTextAreaElement) {
+      restoreCaret(again, caretMem.current)
+    }
+    refocusing.current = false
+    fieldRef.current = again
+    setField(again)
+    return again
+  }
+
+  /** The field was removed. Give the page a moment to draw it again, then type into that copy or close. */
+  const awaitRedraw = () => {
+    const started = Date.now()
+    const look = () => {
+      if (!fieldRef.current || fieldRef.current.isConnected) return
+      if (recover()) return
+      if (Date.now() - started < REDRAW_MS) window.setTimeout(look, 50)
+      else closeUnasked("field removed")
+    }
+    look()
+  }
+  const awaitRedrawRef = useRef(awaitRedraw)
+  awaitRedrawRef.current = awaitRedraw
 
   const holding = () => touches.current.size > 0
   const releaseAll = () => {
@@ -124,6 +249,11 @@ export function MobileKeyboard() {
 
   useEffect(() => {
     fieldRef.current = field
+    if (field) {
+      named.current = fieldName(field)
+      window.clearTimeout(shieldTimer.current)
+      setShield(null)
+    }
   }, [field])
   useEffect(() => {
     shiftRef.current = shift
@@ -141,15 +271,37 @@ export function MobileKeyboard() {
       if (el) arm(el)
       const deck = deckRef.current
       const onDeck = (deck && event.target instanceof Node && deck.contains(event.target)) || onCompanion(event.target)
-      if (!el && !onDeck) lastOutside.current = Date.now()
+      if (!el && !onDeck) {
+        // A thumb going for the top row that lands just above the deck, or any slip mid-typing, is not leaving.
+        const point = event instanceof TouchEvent ? event.touches[0] : event instanceof PointerEvent ? event : null
+        const since = lastKey.current ? Date.now() - lastKey.current : -1
+        const rect = deck?.getBoundingClientRect()
+        const top = rect && rect.height > 0 ? rect.top : null
+        if (fieldRef.current && typingSlip(event.target, since, point ? point.clientY : null, top)) {
+          lastSlip.current = Date.now()
+          return
+        }
+        lastOutside.current = Date.now()
+        outsideTarget.current = event.target
+      }
     }
     // The page's own blur (a re-render, a dialog moving focus) leaves the deck
     // up. A tap on the page after that, with no field focused, puts it away.
     const onClick = (event: MouseEvent) => {
       if (!fieldRef.current || holding()) return
       if (event.target instanceof Node && deckRef.current?.contains(event.target)) return
+      // A cap a board swap took away (123, ABC) is no longer in the deck, but the click is still the deck's.
+      if (event.target instanceof Node && !event.target.isConnected) return
       if (onCompanion(event.target)) return
       if (typingField(event.target) || typingField(document.activeElement)) return
+      // Only a click that a touch outside the deck began puts it away. iOS can send a click no touch on the
+      // page began (a touch the deck could not cancel mid-scroll); that one is not the person leaving.
+      if (Date.now() - lastOutside.current > OUTSIDE_MS) return
+      if (outsideTarget.current instanceof Node && event.target instanceof Node && !outsideTarget.current.contains(event.target) && !event.target.contains(outsideTarget.current)) return
+      // A key or text beside the field in the same pop-up: the blur handler gives the field its focus back.
+      if (tapKeepsField(event.target, fieldRef.current)) return
+      rememberCaret()
+      noteClose("tapped the page", named.current, closeContext())
       setField(null)
     }
     const onFocusIn = (event: FocusEvent) => {
@@ -159,6 +311,10 @@ export function MobileKeyboard() {
       const ready = el.dataset.mKbArmed === "1" && el.getAttribute("inputmode") === "none"
       arm(el)
       setField(el)
+      if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
+        const read = readCaret(el)
+        if (read) caretMem.current = read
+      }
       // A tap arms inputmode before focus, so iOS never opens its keyboard.
       // A script focus can still summon it. Blur and focus once, after this
       // event, so the mode sticks. Desktop has no system keyboard to drop.
@@ -192,16 +348,45 @@ export function MobileKeyboard() {
         if (previous && document.activeElement !== previous && !iosWebKit()) disarm(previous)
         if (holding() || refocusing.current) return
         if (typingField(document.activeElement)) return
-        if (asked || !fieldRef.current?.isConnected) {
+        if (asked) {
           setField(null)
+          return
+        }
+        // A re-render took the field away: type on in the copy it draws, or close once it does not.
+        if (!fieldRef.current?.isConnected) {
+          awaitRedrawRef.current()
+          return
+        }
+        // A slip mid-typing took the focus: the deck stays and the field gets it back at once.
+        if (Date.now() - lastSlip.current < OUTSIDE_MS && Date.now() - lastSlip.current <= Date.now() - lastOutside.current) {
+          const keep = fieldRef.current
+          window.setTimeout(() => {
+            if (!keep.isConnected || typingField(document.activeElement) || fieldRef.current !== keep) return
+            refocusing.current = true
+            arm(keep)
+            keep.focus({ preventScroll: true })
+            refocusing.current = false
+          }, 0)
           return
         }
         // Not the user's doing: keep the deck. The next key brings the field back.
         if (Date.now() - lastOutside.current > OUTSIDE_MS) return
+        // Send, a quick command, an answer chip beside the field: the deck stays and the field gets focus back.
+        if (tapKeepsField(outsideTarget.current, fieldRef.current)) {
+          const keep = fieldRef.current
+          window.setTimeout(() => {
+            if (!keep.isConnected || typingField(document.activeElement) || fieldRef.current !== keep) return
+            refocusing.current = true
+            arm(keep)
+            keep.focus({ preventScroll: true })
+            refocusing.current = false
+          }, 0)
+          return
+        }
         clearGrace()
         grace.current = window.setTimeout(() => {
           grace.current = 0
-          if (!typingField(document.activeElement)) setField(null)
+          if (!typingField(document.activeElement)) closeUnasked("left the field")
         }, GRACE_MS)
       }, 0)
     }
@@ -215,6 +400,8 @@ export function MobileKeyboard() {
             if (node instanceof Element) for (const el of typingFieldsIn(node)) arm(el)
           }
         }
+        // A focused field removed by a re-render fires no blur in WebKit or Chromium. Find its new copy.
+        if (fieldRef.current && !fieldRef.current.isConnected) awaitRedrawRef.current()
       })
       watcher.observe(document.body, { childList: true, subtree: true })
     }
@@ -247,6 +434,15 @@ export function MobileKeyboard() {
     }
   }, [field, board])
 
+  useEffect(() => {
+    if (!field) return
+    const onSelect = () => {
+      if (document.activeElement === field) rememberCaret()
+    }
+    document.addEventListener("selectionchange", onSelect)
+    return () => document.removeEventListener("selectionchange", onSelect)
+  }, [field])
+
   // iOS ignores preventDefault on pointerdown: the tap still moves focus (the
   // field blurs, the deck collapses) and a click lands on whatever is behind
   // the deck, especially after hide or a board swap. Cancelling touchstart and
@@ -261,17 +457,46 @@ export function MobileKeyboard() {
       event.preventDefault()
       event.stopPropagation()
     }
+    // iOS starts Web Audio only in `touchend`; the first deck tap in BIM chat wakes the key sound.
+    const wake = () => {
+      if (foleyHere()) unlockFoley()
+    }
     deck.addEventListener("touchstart", stop, { passive: false })
+    deck.addEventListener("touchend", wake)
     deck.addEventListener("mousedown", stop)
     deck.addEventListener("click", swallow)
     return () => {
+      deck.removeEventListener("touchend", wake)
       deck.removeEventListener("touchstart", stop)
       deck.removeEventListener("mousedown", stop)
       deck.removeEventListener("click", swallow)
     }
   }, [field])
 
-  if (!field || typeof document === "undefined") return null
+  if (typeof document === "undefined") return null
+  if (!field) {
+    if (!shield) return null
+    // A tap meant for a key: caught here, and it brings the field (or the copy drawn in its place) back.
+    const back = (event: ReactPointerEvent<HTMLDivElement>) => {
+      event.preventDefault()
+      event.stopPropagation()
+      recover()
+    }
+    return createPortal(
+      <DismissableLayerBranch
+        className="m-keyboard-shield"
+        aria-hidden="true"
+        style={{ position: "fixed", top: shield.top, left: shield.left, width: shield.width, height: shield.height, pointerEvents: "auto" }}
+        onPointerDown={back}
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={(event) => {
+          event.preventDefault()
+          event.stopPropagation()
+        }}
+      />,
+      document.body,
+    )
+  }
 
   const kind = keyboardKind(field, field.dataset.mKbSavedMode || "")
   const ret = returnKey(field)
@@ -280,12 +505,14 @@ export function MobileKeyboard() {
     const el = fieldRef.current
     if (!el) return
     insertText(el, glyph)
+    rememberCaret()
   }
   const typeLetter = (letter: string) => {
     const el = fieldRef.current
     if (!el) return
     insertText(el, letterGlyph(letter, shiftRef.current, autoCap(el)))
     setShift((mode) => afterLetter(mode))
+    rememberCaret()
   }
   const onShift = () => {
     const now = Date.now()
@@ -296,6 +523,10 @@ export function MobileKeyboard() {
   /** A key tap brings a blurred field back before it types. */
   const revive = () => {
     clearGrace()
+    if (fieldRef.current && !fieldRef.current.isConnected) {
+      if (!recover()) awaitRedrawRef.current()
+      return
+    }
     const keep = fieldRef.current
     if (!keep?.isConnected || document.activeElement === keep) return
     refocusing.current = true
@@ -316,11 +547,14 @@ export function MobileKeyboard() {
     if (event.isPrimary) releaseAll()
     const touch: Touch = { key: keyAt(deckEl, event.target, event.clientX, event.clientY), timers: [] }
     touches.current.set(event.pointerId, touch)
+    lastKey.current = Date.now()
     revive()
     const key = touch.key
     const handle = key ? keyPresses.get(key) : undefined
     if (!key || !handle) return
     key.classList.add("is-down")
+    // In BIM chat the deck's keys click like the console's (`lib/key-foley.ts`); everywhere else it stays quiet.
+    if (foleyHere()) keyDown(key.classList.contains("is-return") ? 1.25 : 1)
     handle.press()
     if (!handle.repeat) return
     touch.timers.push(
@@ -335,6 +569,7 @@ export function MobileKeyboard() {
     if (!touch) return
     stopRepeat(touch)
     touch.key?.classList.remove("is-down")
+    if (touch.key && foleyHere()) keyUp()
     window.setTimeout(() => {
       if (touches.current.get(id) === touch) touches.current.delete(id)
     }, LIFT_MS)
@@ -411,7 +646,7 @@ export function MobileKeyboard() {
   const deck = (
     <DismissableLayerBranch
       ref={deckRef}
-      className="m-keyboard"
+      className={`m-keyboard ${chakraPetchFace}`}
       role="group"
       aria-label="Keyboard"
       style={{ pointerEvents: "auto" }}
@@ -460,7 +695,13 @@ export function MobileKeyboard() {
     </DismissableLayerBranch>
   )
 
-  return createPortal(deck, document.body)
+  return createPortal(
+    <>
+      {deck}
+      <TextMenu field={field} />
+    </>,
+    document.body,
+  )
 }
 
 function iosWebKit(): boolean {
@@ -532,6 +773,22 @@ function Key({
   )
 }
 
+/** The iOS shift glyph: an outline arrow at rest, filled once shift is on, and a bar under it for caps lock. */
+function ShiftArrow({ mode }: { mode: ShiftMode }) {
+  return (
+    <svg className="m-kb-shift" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+      <path
+        d="M12 3.5 3.5 12.5H8v5h8v-5h4.5z"
+        fill={mode === "off" ? "none" : "currentColor"}
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      {mode === "lock" ? <rect x="8" y="19.6" width="8" height="2.2" rx="0.6" fill="currentColor" /> : null}
+    </svg>
+  )
+}
+
 function LetterBoard({
   cap,
   shift,
@@ -572,9 +829,9 @@ function LetterBoard({
       ))}
       <div className="m-kb-row">
         <Key
-          label={shift === "lock" ? "caps" : "shift"}
+          label={<ShiftArrow mode={shift} />}
           name={shift === "lock" ? "caps" : "shift"}
-          className={shift === "off" ? "is-mod" : "is-mod is-latched"}
+          className={shift === "off" ? "is-mod is-shift" : shift === "lock" ? "is-mod is-shift is-on is-lock" : "is-mod is-shift is-on"}
           pressed={shift !== "off"}
           onPress={onShift}
         />

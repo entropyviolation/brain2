@@ -3,6 +3,7 @@
  */
 import { describe, expect, it, vi } from "vitest"
 import {
+  tapKeepsField,
   afterLetter,
   autoCap,
   backspace,
@@ -13,9 +14,15 @@ import {
   nearestKey,
   typingFieldsIn,
   letterGlyph,
+  readCaret,
+  restoreCaret,
+  revealScrollAmount,
+  caretRevealBottom,
   returnKey,
   runReturn,
   typingField,
+  typingSlip,
+  leaveKey,
 } from "./keyboard-logic"
 
 describe("keyboard kind", () => {
@@ -234,5 +241,90 @@ describe("typingFieldsIn", () => {
     const root = document.createElement("div")
     root.innerHTML = '<input /><input type="checkbox" /><textarea readonly></textarea><textarea></textarea>'
     expect(typingFieldsIn(root).map((el) => el.tagName)).toEqual(["INPUT", "TEXTAREA"])
+  })
+})
+
+describe("reveal and caret", () => {
+  it("measures scroll need from the caret line, not the field top", () => {
+    expect(revealScrollAmount(400, 280, 800)).toBe(0)
+    expect(revealScrollAmount(600, 280, 800)).toBe(96)
+    expect(revealScrollAmount(600, 280, 800, 24)).toBe(104)
+  })
+
+  it("follows the caret down a textarea", () => {
+    const note = document.createElement("textarea")
+    note.value = "line one\nline two\nline three"
+    note.style.width = "200px"
+    note.style.height = "120px"
+    note.style.lineHeight = "20px"
+    note.style.paddingTop = "10px"
+    document.body.append(note)
+    note.selectionStart = note.selectionEnd = note.value.length
+    const atEnd = caretRevealBottom(note)
+    note.selectionStart = note.selectionEnd = "line one\n".length
+    const mid = caretRevealBottom(note)
+    expect(atEnd).toBeGreaterThan(mid)
+    note.remove()
+  })
+
+  it("restores a saved range and jumps to end only without one", () => {
+    const input = document.createElement("input")
+    input.value = "abcdef"
+    restoreCaret(input, { start: 2, end: 4 })
+    expect(input.selectionStart).toBe(2)
+    expect(input.selectionEnd).toBe(4)
+    restoreCaret(input, null)
+    expect(input.selectionStart).toBe(6)
+    expect(input.selectionEnd).toBe(6)
+    expect(readCaret(input)).toEqual({ start: 6, end: 6 })
+  })
+})
+
+describe("typingSlip", () => {
+  const panel = () => {
+    const root = document.createElement("div")
+    root.innerHTML = '<div class="well"></div><button aria-label="Close">✕</button><a href="/x">link</a><textarea></textarea>'
+    document.body.append(root)
+    return root
+  }
+
+  it("keeps the deck for a tap just above it, and for any tap soon after a key", () => {
+    const root = panel()
+    const well = root.querySelector(".well")
+    expect(typingSlip(well, -1, 590, 600)).toBe(true)
+    expect(typingSlip(well, 300, 100, 600)).toBe(true)
+    expect(typingSlip(well, 5000, 100, 600)).toBe(false)
+    root.remove()
+  })
+
+  it("lets a close key, a link, or another field leave", () => {
+    const root = panel()
+    expect(leaveKey(root.querySelector("button"))).toBe(true)
+    expect(typingSlip(root.querySelector("button"), 100, 595, 600)).toBe(false)
+    expect(typingSlip(root.querySelector("a"), 100, 595, 600)).toBe(false)
+    expect(typingSlip(root.querySelector("textarea"), 100, 595, 600)).toBe(false)
+    root.remove()
+  })
+})
+
+describe("tapKeepsField", () => {
+  const popup = () => {
+    document.body.innerHTML = `<div role="dialog" aria-label="BIM Chat">
+      <p class="msg">hello</p><button class="gear">Settings</button><button>Close</button>
+      <a href="/x">link</a><textarea aria-label="Message BIM"></textarea></div>
+      <p class="page">page text</p><button class="pagekey">Go</button>`
+    return document.querySelector("textarea") as HTMLElement
+  }
+  it("keeps the deck for keys and text in the field's pop-up", () => {
+    const field = popup()
+    expect(tapKeepsField(document.querySelector(".gear"), field)).toBe(true)
+    expect(tapKeepsField(document.querySelector(".msg"), field)).toBe(true)
+  })
+  it("leaves for close keys, links and anything outside the pop-up", () => {
+    const field = popup()
+    expect(tapKeepsField(document.querySelector("button:not(.gear)"), field)).toBe(false)
+    expect(tapKeepsField(document.querySelector("a"), field)).toBe(false)
+    expect(tapKeepsField(document.querySelector(".page"), field)).toBe(false)
+    expect(tapKeepsField(document.querySelector(".pagekey"), field)).toBe(false)
   })
 })
