@@ -2,9 +2,12 @@
  * lib/overcome-bimby/detect.ts — Is this chat line someone who cannot start? (pure, no model)
  *
  * Strong phrases ("can't make myself", "so much resistance") are a hit alone. A weaker avoidance word needs a task shape
- * too ("I have to … but"). Questions and commands are never hits. The chat lane in `lib/ingest/bim-resistance.ts` calls this
- * first, so ordinary lines cost nothing.
+ * too ("I have to … but"). Questions and commands are never hits. Showers and app-bug complaints are never hits
+ * (`mundaneLine` in `lib/follow-through/ask.ts`). The chat lane in `lib/ingest/bim-resistance.ts` calls this first, so
+ * ordinary lines cost nothing.
  */
+
+import { mundaneLine } from "@/lib/follow-through/ask"
 
 export interface Detection {
   hit: boolean
@@ -33,7 +36,7 @@ const WEAK: [string, RegExp][] = [
 
 export function detectResistance(text: string): Detection {
   const t = text.trim()
-  if (!t || t.length > 400 || t.includes("\n")) return { hit: false, score: 0, signs: [] }
+  if (!t || t.length > 400 || t.includes("\n") || mundaneLine(t)) return { hit: false, score: 0, signs: [] }
   // A question or a command is not someone avoiding a task.
   if (/\?\s*$/.test(t) || /^(log|intake|dh|ask|tell|remind|add|make|create)\b[: ]/i.test(t)) return { hit: false, score: 0, signs: [] }
   const strong = STRONG.filter(([, re]) => re.test(t)).map(([k]) => k)

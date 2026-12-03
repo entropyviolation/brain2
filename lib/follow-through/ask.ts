@@ -116,6 +116,33 @@ export function urgentLine(text: string): boolean {
   return /\b(?:emergency|urgent|asap|storm(?:ing|s)?|hurricane|flood(?:ing)?|fire|hospital|911|ambulance|bleeding|need to go|gotta go|have to go|got to go|gtg|brb)\b/i.test(text)
 }
 
+const SHOWER_LINE =
+  /\b(?:just|about to|gonna|going to|took|take|taking|had|have|having|finished|done with|after|before)\s+(?:a\s+)?(?:shower|showered)\b|\b(?:shower|showered)\s+(?:now|rn|done|time)\b|\bjust\s+showered\b/i
+const APP_CONTEXT = /\b(?:brain2|bim\s*chat|the app|this app|ios app|iphone app|mobile app|keyboard|keypad|capacitor)\b/i
+const BUG_WORDS =
+  /\b(?:bug|broken|crash(?:es|ed|ing)?|collaps(?:e|es|ed|ing)|glitch(?:y|es)?|keeps?\s+(?:closing|dismissing|hiding|collapsing)|won'?t\s+(?:stay|open|type)|can'?t\s+type|keyboard\s+(?:keeps|won)|dismiss(?:es|ed|ing)?(?:\s+(?:the\s+)?keyboard)?|every time i try)\b/i
+
+/**
+ * A plain life line or an app complaint, not someone naming a chore they are avoiding. Gap and pull/push
+ * questions do not ride on these.
+ */
+export function mundaneLine(text: string): boolean {
+  const t = text.trim()
+  if (!t) return false
+  if (SHOWER_LINE.test(t)) return true
+  if (APP_CONTEXT.test(t) && BUG_WORDS.test(t)) return true
+  // "resistance to shower" is hygiene dread, not executive dysfunction on a task.
+  if (/\b(?:resist\w*|dread\w*)\b[\s\S]{0,40}\b(?:shower|showered|bath)\b/i.test(t)) return true
+  return false
+}
+
+/** Whether a pull, push, away, blocker or after question may ride on this line. */
+export function mayAskReflective(said: string, question: Question | null): boolean {
+  if (!question) return false
+  if (mundaneLine(said) || urgentLine(said)) return false
+  return true
+}
+
 /** Replies that filed nothing of their own: a plain log, a note, an Inbox capture. A gap question may ride on these. */
 export const PLAIN_REPLIES: ReadonlySet<string> = new Set(["event-log", "note", "capture", "now-capture"])
 /** "What pulled you away?" is asked at most once in this many minutes, whatever step it is about. */
@@ -130,7 +157,14 @@ const AWAY_ASKED = /What pulled you away from "/
  * ended in the same "What pulled you away from …?" (`docs/AGENT_LAB_TEST_PROPOSAL.md` F3, Patch 2). The turn's one
  * question is still granted by the switchboard's budget (`lib/ingest/ask-budget.ts`).
  */
-export function mayAskGap(reply: { kind?: string }, question: string, recentBim: readonly { text: string; at: string }[], now: Date): boolean {
+export function mayAskGap(
+  reply: { kind?: string },
+  question: string,
+  recentBim: readonly { text: string; at: string }[],
+  now: Date,
+  said?: string,
+): boolean {
+  if (said && mundaneLine(said)) return false
   if (!reply.kind || !PLAIN_REPLIES.has(reply.kind)) return false
   const since = now.getTime() - GAP_REPEAT_MIN * 60_000
   const away = AWAY_ASKED.test(question)
