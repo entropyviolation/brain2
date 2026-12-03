@@ -144,8 +144,8 @@ function applyYieldBody(y: YieldRead, now: Date, keep: (draft: Omit<Fact, "id" |
       lines.push(...amended.lines.filter((l) => !/^Noted on/.test(l)))
     } else {
       const filed = later ? applyTodoLater(y.todo, now) : applyTodoToday(y.todo, now)
-      lines.push(filed.reply)
-      const id = filed.itemIds?.[0]
+      if (filed.reply) lines.push(filed.reply)
+      const id = filed.status === "ok" ? filed.itemIds?.[0] : undefined
       const made = id ? useTaskStore.getState().tasks.find((t) => t.id === id) : undefined
       if (made && (extra.price || extra.listSaid)) {
         const patched = applyTodoAmend(made, extra, y.quote, now)
@@ -288,7 +288,7 @@ function applyYieldBody(y: YieldRead, now: Date, keep: (draft: Omit<Fact, "id" |
   }
   if (y.intake) {
     const filed = applyIntake(intakePayload(y, now), now, y.intake.cls, "bim")
-    lines.push(filed.reply.replace(/^Intake: /, "Logged: "))
+    if (filed.reply) lines.push(filed.reply.replace(/^Intake: /, "Logged: "))
     if (y.intake.exclusive) lines.push("Nothing else eaten or drunk today before this message. That is on the intake note.")
     if (y.intake.madeBy) lines.push(`Made by ${y.intake.madeBy}.`)
   }
