@@ -1,11 +1,22 @@
 import { useReportStore } from "@/lib/report-bimby/store"
+import { useSecretsStore } from "@/lib/secrets-store"
+import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { resetAllStores } from "@/tests/test-utils"
 import type { Crew } from "@/lib/bim-flow/crew"
 import type { FlowRun } from "@/lib/bim-flow/types"
 
 const crew: Crew = { route: ["small"], gate: ["small"], pick: ["big"], extract: ["big"], prose: ["big"], check: ["big"], critic: ["big"], main: "big" }
-const state = vi.hoisted(() => ({ crew: null as unknown, route: null as unknown, run: null as unknown, chat: null as unknown, chatInputs: [] as unknown[], web: null as unknown, webAsked: [] as string[] }))
+const state = vi.hoisted(() => ({
+  crew: null as unknown,
+  route: null as unknown,
+  run: null as unknown,
+  chat: null as unknown,
+  chatInputs: [] as unknown[],
+  web: null as unknown,
+  webAsked: [] as string[],
+  askRuns: 0,
+}))
 
 // The lane's own steps are tested in `lib/bim-flow/chat-lane.test.ts`; here only its reply (or its failure) is scripted.
 vi.mock("@/lib/bim-flow/chat-lane", async (original) => ({
@@ -29,7 +40,12 @@ vi.mock("@/lib/bim-flow/web-ask", async (original) => ({
 vi.mock("@/lib/bim-flow/chat-models", () => ({ chatCrew: async () => state.crew }))
 vi.mock("@/lib/bim-flow/chat-router", () => ({ routeChat: async () => state.route }))
 // `state.run` may be a function, so one test can fail the first run and answer the second.
-vi.mock("@/lib/bim-flow/run-flow", () => ({ runFlow: async () => (typeof state.run === "function" ? (state.run as () => unknown)() : state.run) }))
+vi.mock("@/lib/bim-flow/run-flow", () => ({
+  runFlow: async () => {
+    state.askRuns++
+    return typeof state.run === "function" ? (state.run as () => unknown)() : state.run
+  },
+}))
 
 import { foundAnswer, retryable, routable } from "./bim-switchboard"
 import { checkInLine, openAskBack, sendToBim } from "./bim-chat"
@@ -59,6 +75,7 @@ describe("BIM chat LLM mode", () => {
     state.chatInputs = []
     state.web = null
     state.webAsked = []
+    state.askRuns = 0
   })
 
   it("on: a chat line gets a reply, is not filed, and offers no key", async () => {
@@ -270,6 +287,49 @@ describe("BIM chat LLM mode", () => {
     const line = await sendToBim("when did I last shower?", new Date(), { llm: true })
     expect(line.text).toBe("Oct 30, 2 days ago.")
     expect(openAskBack()).toBeNull()
+  })
+
+  it("on: empty vault, a general question with no secret topic skips Ask and says I don't know", async () => {
+    state.run = () => {
+      throw new Error("Ask must not run")
+    }
+    const line = await sendToBim("what was that chowder?", new Date(), { llm: true })
+    expect(state.askRuns).toBe(0)
+    expect(line.text).toBe("I don't know.")
+    expect(line.text).not.toMatch(/Secrets are off/)
+    expect(line.route).toMatch(/code look/)
+    expect(line.choices).toBeUndefined()
+    expect(useIngestStore.getState().events).toHaveLength(0)
+  })
+
+  it("on: empty vault, a question a hidden note may answer still says secrets are off and skips Ask", async () => {
+    state.run = () => {
+      throw new Error("Ask must not run")
+    }
+    useSecretsStore.setState({
+      record: { salt: "a", hash: "b", iterations: 1 },
+      unlocked: false,
+      include: { search: false, chat: false },
+    })
+    useTimeTrackingStore.setState({
+      scopes: [{ id: "home", name: "Home", pens: [{ id: "desk", name: "Desk" }] }] as never,
+      entries: [
+        {
+          id: "e1",
+          date: "2026-12-02",
+          scopeId: "home",
+          penId: "desk",
+          startMin: 12 * 60,
+          endMin: 13 * 60,
+          notes: String.raw`\secret talked about the move in therapy \secret`,
+        },
+      ] as never,
+    })
+    const line = await sendToBim("what did I talk about in therapy?", new Date(), { llm: true })
+    expect(state.askRuns).toBe(0)
+    expect(line.text).toMatch(/Secrets are off/)
+    expect(line.route).toMatch(/code look/)
+    expect(line.choices).toBeUndefined()
   })
 })
 
