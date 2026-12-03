@@ -306,6 +306,63 @@ export function runReturn(el: HTMLElement, action: ReturnAction): void {
   el.blur()
 }
 
+export type CaretRange = { start: number; end: number }
+
+/** The caret range now, or null when the field type has no caret. */
+export function readCaret(el: HTMLInputElement | HTMLTextAreaElement): CaretRange | null {
+  return caretOf(el)
+}
+
+/**
+ * After a fresh focus on a re-rendered copy, put the caret back.
+ * Jump to the end only when there is no saved range.
+ */
+export function restoreCaret(el: HTMLInputElement | HTMLTextAreaElement, saved: CaretRange | null | undefined): void {
+  const len = el.value.length
+  if (saved == null) {
+    try {
+      el.setSelectionRange(len, len)
+    } catch {
+      /* types without a caret */
+    }
+    return
+  }
+  try {
+    el.setSelectionRange(Math.min(saved.start, len), Math.min(saved.end, len))
+  } catch {
+    /* types without a caret */
+  }
+}
+
+/** How far the nearest scroll parent must move so `fieldBottom` clears the deck. */
+export function revealScrollAmount(fieldBottom: number, keyboardHeight: number, viewportHeight: number, margin = 16): number {
+  return Math.max(0, fieldBottom - (viewportHeight - keyboardHeight - margin))
+}
+
+/** Viewport Y of the caret line (or the field bottom for a one-line input). */
+export function caretRevealBottom(el: HTMLElement): number {
+  const rect = el.getBoundingClientRect()
+  if (el instanceof HTMLTextAreaElement) {
+    const caret = caretOf(el)
+    if (!caret) return rect.bottom
+    const style = getComputedStyle(el)
+    const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.35
+    const padTop = parseFloat(style.paddingTop) || 0
+    const borderTop = parseFloat(style.borderTopWidth) || 0
+    const lines = el.value.slice(0, caret.end).split("\n").length
+    return rect.top + padTop + borderTop + lines * lineHeight - el.scrollTop
+  }
+  if (el instanceof HTMLInputElement) return rect.bottom
+  if (el.isContentEditable) {
+    const sel = document.getSelection()
+    if (sel?.rangeCount) {
+      const caretRect = sel.getRangeAt(0).getBoundingClientRect()
+      if (caretRect.height > 0) return caretRect.bottom
+    }
+  }
+  return rect.bottom
+}
+
 /**
  * Lift the field above the deck, and only as far as needed. Only its nearest
  * scrolling box moves; the page itself moves only when the field is not inside a
@@ -313,10 +370,8 @@ export function runReturn(el: HTMLElement, action: ReturnAction): void {
  * that jerked the whole screen down under the status bar.
  */
 export function revealField(el: HTMLElement, keyboardHeight: number): void {
-  const rect = el.getBoundingClientRect()
-  // A tall box only needs its first lines in view, where the caret starts.
-  const bottom = Math.min(rect.bottom, rect.top + 64)
-  const over = bottom - (window.innerHeight - keyboardHeight - 16)
+  const bottom = caretRevealBottom(el)
+  const over = revealScrollAmount(bottom, keyboardHeight, window.innerHeight)
   if (over <= 0) return
   const box = scrollParent(el)
   if (box) box.scrollBy({ top: over, behavior: "smooth" })

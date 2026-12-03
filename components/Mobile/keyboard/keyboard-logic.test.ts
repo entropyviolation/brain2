@@ -14,6 +14,10 @@ import {
   nearestKey,
   typingFieldsIn,
   letterGlyph,
+  readCaret,
+  restoreCaret,
+  revealScrollAmount,
+  caretRevealBottom,
   returnKey,
   runReturn,
   typingField,
@@ -237,6 +241,42 @@ describe("typingFieldsIn", () => {
     const root = document.createElement("div")
     root.innerHTML = '<input /><input type="checkbox" /><textarea readonly></textarea><textarea></textarea>'
     expect(typingFieldsIn(root).map((el) => el.tagName)).toEqual(["INPUT", "TEXTAREA"])
+  })
+})
+
+describe("reveal and caret", () => {
+  it("measures scroll need from the caret line, not the field top", () => {
+    expect(revealScrollAmount(400, 280, 800)).toBe(0)
+    expect(revealScrollAmount(600, 280, 800)).toBe(96)
+    expect(revealScrollAmount(600, 280, 800, 24)).toBe(104)
+  })
+
+  it("follows the caret down a textarea", () => {
+    const note = document.createElement("textarea")
+    note.value = "line one\nline two\nline three"
+    note.style.width = "200px"
+    note.style.height = "120px"
+    note.style.lineHeight = "20px"
+    note.style.paddingTop = "10px"
+    document.body.append(note)
+    note.selectionStart = note.selectionEnd = note.value.length
+    const atEnd = caretRevealBottom(note)
+    note.selectionStart = note.selectionEnd = "line one\n".length
+    const mid = caretRevealBottom(note)
+    expect(atEnd).toBeGreaterThan(mid)
+    note.remove()
+  })
+
+  it("restores a saved range and jumps to end only without one", () => {
+    const input = document.createElement("input")
+    input.value = "abcdef"
+    restoreCaret(input, { start: 2, end: 4 })
+    expect(input.selectionStart).toBe(2)
+    expect(input.selectionEnd).toBe(4)
+    restoreCaret(input, null)
+    expect(input.selectionStart).toBe(6)
+    expect(input.selectionEnd).toBe(6)
+    expect(readCaret(input)).toEqual({ start: 6, end: 6 })
   })
 })
 

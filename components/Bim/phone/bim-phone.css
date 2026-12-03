@@ -239,3 +239,18 @@
   display: inline-flex;
   gap: 6px;
 }
+
+/* Deck up: the transcript well gives up height; quick keys hide (same idea as `bim-console.css` ~1270). */
+html.m-keyboard-open .cogs-mobile-body .bim-phone {
+  max-height: calc(100dvh - var(--m-keyboard-h, 280px) - env(safe-area-inset-top, 0px) - 160px);
+}
+
+html.m-keyboard-open .bim-phone .bim-phone-screen {
+  min-height: 0;
+  flex: 1 1 auto;
+  max-height: none;
+}
+
+html.m-keyboard-open .bim-phone .bim-phone-quick {
+  display: none;
+}

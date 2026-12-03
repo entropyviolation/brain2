@@ -42,9 +42,12 @@ import {
   keyboardKind,
   letterGlyph,
   nearestKey,
+  readCaret,
+  restoreCaret,
   returnKey,
   revealField,
   runReturn,
+  type CaretRange,
   spliceText,
   typingField,
   typingFieldsIn,
@@ -147,8 +150,17 @@ export function MobileKeyboard() {
   // What the field is called, so a copy drawn in its place is found again; what the last outside tap hit.
   const named = useRef<FieldName | null>(null)
   const outsideTarget = useRef<EventTarget | null>(null)
+  const caretMem = useRef<CaretRange | null>(null)
   const [shield, setShield] = useState<{ top: number; left: number; width: number; height: number } | null>(null)
   const shieldTimer = useRef(0)
+
+  const rememberCaret = () => {
+    const el = fieldRef.current
+    if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
+      const read = readCaret(el)
+      if (read) caretMem.current = read
+    }
+  }
 
   /**
    * Put the deck away when nobody asked (the field went and did not come back, or a stray blur ran out its
@@ -158,6 +170,7 @@ export function MobileKeyboard() {
   const closeUnasked = (reason: string) => {
     const deck = deckRef.current
     const rect = deck?.getBoundingClientRect()
+    rememberCaret()
     noteClose(reason, named.current, closeContext())
     setField(null)
     if (!rect || rect.height === 0) return
@@ -180,17 +193,13 @@ export function MobileKeyboard() {
     if (keep?.isConnected) return keep
     const again = named.current ? findFieldNamed(named.current) : null
     if (!again) return null
+    // Read the saved caret before focus: focusing the copy records its fresh caret (0) over it.
+    const saved = caretMem.current
     refocusing.current = true
     arm(again)
     again.focus({ preventScroll: true })
-    // The copy is new to the browser: its caret starts at 0. Typing goes on at the end, as it was.
     if (again instanceof HTMLInputElement || again instanceof HTMLTextAreaElement) {
-      const end = again.value.length
-      try {
-        again.setSelectionRange(end, end)
-      } catch {
-        /* types without a caret (email, number) */
-      }
+      restoreCaret(again, saved)
     }
     refocusing.current = false
     fieldRef.current = again
@@ -293,6 +302,7 @@ export function MobileKeyboard() {
       if (outsideTarget.current instanceof Node && event.target instanceof Node && !outsideTarget.current.contains(event.target) && !event.target.contains(outsideTarget.current)) return
       // A key or text beside the field in the same pop-up: the blur handler gives the field its focus back.
       if (tapKeepsField(event.target, fieldRef.current)) return
+      rememberCaret()
       noteClose("tapped the page", named.current, closeContext())
       setField(null)
     }
@@ -303,6 +313,10 @@ export function MobileKeyboard() {
       const ready = el.dataset.mKbArmed === "1" && el.getAttribute("inputmode") === "none"
       arm(el)
       setField(el)
+      if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
+        const read = readCaret(el)
+        if (read) caretMem.current = read
+      }
       // A tap arms inputmode before focus, so iOS never opens its keyboard.
       // A script focus can still summon it. Blur and focus once, after this
       // event, so the mode sticks. Desktop has no system keyboard to drop.
@@ -422,6 +436,15 @@ export function MobileKeyboard() {
     }
   }, [field, board])
 
+  useEffect(() => {
+    if (!field) return
+    const onSelect = () => {
+      if (document.activeElement === field) rememberCaret()
+    }
+    document.addEventListener("selectionchange", onSelect)
+    return () => document.removeEventListener("selectionchange", onSelect)
+  }, [field])
+
   // iOS ignores preventDefault on pointerdown: the tap still moves focus (the
   // field blurs, the deck collapses) and a click lands on whatever is behind
   // the deck, especially after hide or a board swap. Cancelling touchstart and
@@ -459,17 +482,7 @@ export function MobileKeyboard() {
     const back = (event: ReactPointerEvent<HTMLDivElement>) => {
       event.preventDefault()
       event.stopPropagation()
-      const again = named.current ? findFieldNamed(named.current) : null
-      if (!again) return
-      again.focus({ preventScroll: true })
-      // Typing goes on at the end, as it was (a fresh focus can put the caret at 0, and the deck in capitals).
-      if (again instanceof HTMLInputElement || again instanceof HTMLTextAreaElement) {
-        try {
-          again.setSelectionRange(again.value.length, again.value.length)
-        } catch {
-          /* types without a caret */
-        }
-      }
+      recover()
     }
     return createPortal(
       <DismissableLayerBranch
@@ -494,12 +507,14 @@ export function MobileKeyboard() {
     const el = fieldRef.current
     if (!el) return
     insertText(el, glyph)
+    rememberCaret()
   }
   const typeLetter = (letter: string) => {
     const el = fieldRef.current
     if (!el) return
     insertText(el, letterGlyph(letter, shiftRef.current, autoCap(el)))
     setShift((mode) => afterLetter(mode))
+    rememberCaret()
   }
   const onShift = () => {
     const now = Date.now()
