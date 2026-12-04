@@ -5,7 +5,6 @@
  * is a sibling of the shell, not this step.
  */
 import { ListChecks, Mic, Shuffle } from "lucide-react"
-import { Button } from "@/components/ui/button"
 import { affirmationKey } from "@/lib/affirmation-lenses"
 import { AFFIRMATIONS_LIST_NAME } from "@/lib/affirmations"
 
@@ -56,18 +55,18 @@ export function AffirmationsStep({
         })}
       </ol>
       <div className="mr-affirm-tools">
-        <Button type="button" className="hpp-key-go gap-1.5 h-8" size="sm" onClick={onSpeak}>
-          <Mic className="h-3.5 w-3.5" />
+        <button type="button" className="rk-cap rst-own" data-plastic="ink" onClick={onSpeak}>
+          <Mic aria-hidden />
           Speak them
-        </Button>
-        <Button type="button" variant="outline" size="sm" className="gap-1.5 h-8" onClick={onShuffle}>
-          <Shuffle className="h-3.5 w-3.5" />
+        </button>
+        <button type="button" className="rk-cap rst-own" onClick={onShuffle}>
+          <Shuffle aria-hidden />
           Shuffle
-        </Button>
-        <Button type="button" variant="outline" size="sm" className="gap-1.5 h-8" onClick={onEditList}>
-          <ListChecks className="h-3.5 w-3.5" />
+        </button>
+        <button type="button" className="rk-cap rst-own" data-plastic="mod" onClick={onEditList}>
+          <ListChecks aria-hidden />
           Edit the list
-        </Button>
+        </button>
       </div>
     </>
   )

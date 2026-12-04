@@ -15,7 +15,7 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
-import { Button } from "@/components/ui/button"
+import "./ritual-steps.css"
 import { Progress } from "@/components/ui/progress"
 import {
   Dialog,
@@ -230,10 +230,10 @@ export function AffirmationsDialog({
               you say each one. You can move to the next only once it&apos;s said with full
               confidence.
             </p>
-            <Button size="lg" className="gap-2 hpp-key-go" onClick={handleStart}>
-              <Mic className="h-4 w-4" />
+            <button type="button" className="rk-cap rst-own" data-plastic="ink" onClick={handleStart}>
+              <Mic aria-hidden />
               Start affirmations
-            </Button>
+            </button>
             <p className="text-[11px] text-muted-foreground">Your audio never leaves this device.</p>
           </div>
         )}
@@ -268,18 +268,18 @@ export function AffirmationsDialog({
             </div>
 
             {micUnavailable ? (
-              <div className="rounded-lg border border-amber-500/40 bg-amber-500/5 p-4 text-center space-y-3">
-                <AlertCircle className="h-6 w-6 text-amber-500 mx-auto" />
+              <div className="rounded-lg border border-slate-400/50 bg-slate-500/5 p-4 text-center space-y-3">
+                <AlertCircle className="h-6 w-6 text-slate-500 mx-auto" />
                 <p className="text-sm text-muted-foreground">
                   {error ?? "Microphone unavailable."}
                 </p>
                 <div className="flex justify-center gap-2">
-                  <Button size="sm" variant="outline" onClick={() => start(requiredVoicedSecondsFor(currentText))}>
+                  <button type="button" className="rk-cap rst-own" onClick={() => start(requiredVoicedSecondsFor(currentText))}>
                     Try mic again
-                  </Button>
-                  <Button size="sm" variant="ghost" onClick={handleNext}>
+                  </button>
+                  <button type="button" className="rk-cap rst-own" data-plastic="mod" onClick={handleNext}>
                     {index >= session.length - 1 ? "Finish" : "Read & continue"}
-                  </Button>
+                  </button>
                 </div>
               </div>
             ) : (
@@ -328,13 +328,13 @@ export function AffirmationsDialog({
 
             {!micUnavailable && (
               <div className="flex justify-end gap-2 pt-1">
-                <Button variant="outline" onClick={handleClose}>
+                <button type="button" className="rk-cap rst-own" data-plastic="mod" onClick={handleClose}>
                   Stop
-                </Button>
-                <Button onClick={handleNext} disabled={!unlocked} className="gap-1.5 hpp-key-go">
+                </button>
+                <button type="button" className="rk-cap rst-own" data-plastic="ink" onClick={handleNext} disabled={!unlocked}>
                   {index >= session.length - 1 ? "Finish" : "Next"}
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
+                  <ArrowRight aria-hidden />
+                </button>
               </div>
             )}
           </div>
@@ -350,7 +350,9 @@ export function AffirmationsDialog({
               <p className="text-lg font-semibold">All {session.length} affirmed.</p>
               <p className="text-sm text-muted-foreground">You said every one with conviction. Go own the day.</p>
             </div>
-            <Button className="hpp-key-go" onClick={handleClose}>Done</Button>
+            <button type="button" className="rk-cap rst-own" data-plastic="ink" onClick={handleClose}>
+              Done
+            </button>
           </div>
         )}
         </div>

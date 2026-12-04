@@ -33,7 +33,7 @@ describe("Star Lord Report dialog", () => {
     expect(screen.getByLabelText(/old patterns that clutter my spirit/i)).toBeInTheDocument()
 
     await user.type(screen.getByLabelText(/old patterns/i), "a crowded desk")
-    await user.click(screen.getByRole("button", { name: "Save Star Lord Report" }))
+    await user.click(screen.getByRole("button", { name: "Submit" }))
 
     expect(onClose).toHaveBeenCalled()
     const saved = useStarLordStore.getState().reports.find((row) => row.id === "new:1977-02-18")

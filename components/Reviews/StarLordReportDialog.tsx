@@ -100,6 +100,12 @@ export function StarLordReportDialog({
     onClose()
   }
 
+  /** Save progress: write a draft and stay open. */
+  const handleSaveProgress = () => {
+    if (!submittedRef.current) persist(!!existing?.completed)
+    baselineRef.current = snapshot()
+  }
+
   const handleSave = () => {
     submittedRef.current = true
     persist(true)
@@ -223,13 +229,16 @@ export function StarLordReportDialog({
           </RitualStepper>
         </div>
 
-        <div className="hpp-actions">
-          <Button variant="outline" onClick={dismiss}>
+        <div className="rst-actions">
+          <button type="button" className="rk-cap rst-own" onClick={dismiss}>
             Close
-          </Button>
-          <Button className="hpp-key-go" onClick={handleSave}>
-            Save Star Lord Report
-          </Button>
+          </button>
+          <button type="button" className="rk-cap rst-own" data-plastic="mod" onClick={handleSaveProgress}>
+            Save progress
+          </button>
+          <button type="button" className="rk-cap rst-own" data-plastic="ink" onClick={handleSave}>
+            Submit
+          </button>
         </div>
       </DialogContent>
     </Dialog>

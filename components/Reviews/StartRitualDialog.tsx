@@ -25,6 +25,7 @@ import { startRitualPhase } from "@/lib/rituals"
 import { previousKeyFor, tasksScheduledInPeriod } from "@/lib/ingest/apply-ritual"
 import { pushFieldsForReviewPeriod } from "@/lib/services/review-service"
 import { unfinishedTasksForRitual } from "@/lib/ritual-unfinished"
+import { isDone } from "@/lib/completion-status"
 import { itemTitle } from "@/lib/item-utils"
 import { isClearedFromWork } from "@/lib/completion-status"
 import { taskIsPrioritized, taskIsRequired, tasksWithCommitment } from "@/lib/todo-commitment"
@@ -183,7 +184,7 @@ export function StartRitualDialog({
     {
       id: "undone",
       label: `Undone from last ${unitName}`,
-      answered: undone.length === 0 || undone.every((t) => pulled.includes(t.id)) || !!undoneNotes.trim(),
+      answered: undone.length === 0 || undone.every((t) => pulled.includes(t.id) || isDone(t)) || !!undoneNotes.trim(),
       body: (
         <section className="space-y-3">
           <p className="mr-lede">
@@ -197,11 +198,13 @@ export function StartRitualDialog({
             <ol className="rv-undone">
               {undone.map((task, i) => {
                 const isIn = pulled.includes(task.id)
+                const done = isDone(task)
                 return (
                   <li
                     key={task.id}
                     className="rv-undone-row"
                     data-pulled={isIn ? "true" : undefined}
+                    data-done={done ? "true" : undefined}
                     onClick={() => openItemDetailPopup(task.id)}
                   >
                     <span className="rv-undone-num" aria-hidden>
@@ -210,7 +213,12 @@ export function StartRitualDialog({
                     <button type="button" className="rv-undone-title rst-own" title={`Open ${itemTitle(task)}`}>
                       {itemTitle(task)}
                     </button>
-                    {isIn ? (
+                    {done ? (
+                      <span className="rv-undone-in">
+                        <Check aria-hidden />
+                        Done
+                      </span>
+                    ) : isIn ? (
                       <span className="rv-undone-in">
                         <Check aria-hidden />
                         In

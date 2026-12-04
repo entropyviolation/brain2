@@ -90,7 +90,7 @@ describe("MorningReviewDialog", () => {
 
     fireEvent.change(bedtimeField(), { target: { value: "23:30" } })
     fireEvent.change(wakeField(), { target: { value: "07:00" } })
-    fireEvent.click(screen.getByRole("button", { name: /Save Morning Review/ }))
+    fireEvent.click(screen.getByRole("button", { name: /^Submit$/ }))
 
     expect(useSleepStore.getState().nights[MORNING]).toMatchObject({ sleptMin: -30, wokeMin: 420 })
   })
@@ -103,7 +103,7 @@ describe("MorningReviewDialog", () => {
 
     fireEvent.change(bedtimeField(), { target: { value: "00:30" } })
     fireEvent.change(wakeField(), { target: { value: "07:00" } })
-    fireEvent.click(screen.getByRole("button", { name: /Save Morning Review/ }))
+    fireEvent.click(screen.getByRole("button", { name: /^Submit$/ }))
 
     expect(useSleepStore.getState().nights[MORNING]?.sleptMin).toBe(30)
   })
@@ -216,5 +216,36 @@ describe("MorningReviewDialog look ahead", () => {
     expect(screen.getByText("3d late")).toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: "Missed" }))
     expect(useTaskStore.getState().tasks.find((t) => t.id === "o1")?.status).toBe("missed")
+  })
+})
+
+describe("MorningReviewDialog undone from yesterday", () => {
+  const add = (extra: Record<string, unknown>) =>
+    useTaskStore.getState().addTask({
+      description: "x",
+      stage: "scheduled",
+      createdAt: TODAY,
+      completed: false,
+      lists: [],
+      ...extra,
+    } as never)
+
+  it("lists yesterday's open work and brings one onto today", () => {
+    add({ id: "y1", description: "Call the plumber", scheduledDate: new Date(2026, 8, 16) })
+    add({ id: "y2", description: "Answer Ada", scheduledDate: new Date(2026, 8, 16) })
+    render(<MorningReviewDialog open onClose={() => {}} date={TODAY} />)
+    fireEvent.click(screen.getByRole("button", { name: /^Go to Undone from yesterday/ }))
+    expect(screen.getByText("2 left from yesterday. Bring each onto today, or call it missed.")).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "Bring Call the plumber onto today" }))
+    const moved = useTaskStore.getState().tasks.find((t) => t.id === "y1")!
+    expect(new Date(moved.scheduledDate!).getDate()).toBe(17)
+    expect(screen.getByText("Call the plumber")).toBeInTheDocument()
+    expect(screen.getByText("1 left from yesterday. Bring each onto today, or call it missed.")).toBeInTheDocument()
+  })
+
+  it("says so when yesterday is clear", () => {
+    render(<MorningReviewDialog open onClose={() => {}} date={TODAY} />)
+    fireEvent.click(screen.getByRole("button", { name: /^Go to Undone from yesterday/ }))
+    expect(screen.getByText("Nothing left undone from yesterday.")).toBeInTheDocument()
   })
 })

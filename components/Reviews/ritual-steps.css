@@ -567,6 +567,11 @@
   animation: rst-enter 180ms ease-out both;
 }
 .la-row[data-pulled="true"] { box-shadow: inset 3px 0 0 #1f9d6a, inset 0 0 0 1px rgba(31, 157, 106, 0.22); }
+/* The whole row opens item detail over the ritual; its keys stop the tap. */
+.la-row { cursor: pointer; }
+.la-row:hover { box-shadow: 0 0 0 1px var(--rst-accent), 0 2px 4px -2px rgba(18, 25, 28, 0.18); }
+button.la-title { padding: 0; border: 0; background: none; text-align: left; font-family: inherit; color: inherit; cursor: pointer; }
+button.la-title:focus-visible { outline: 2px solid var(--rst-accent); outline-offset: 2px; border-radius: 3px; }
 .la-title { flex: 1 1 12em; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .la-imp {
   min-width: 20px;
@@ -833,7 +838,7 @@
     0 0 0 3px #9ea3a2,
     0 1px 0 4px rgba(255, 255, 255, 0.5);
 }
-.rst-lamp { border-radius: 1px; height: 7px; }
+/* The lamps themselves are the pixel loading bar at the end of this file. */
 
 /* Step plate: the counter is a small LCD, the title engraved beside it. */
 .rst-plate { padding: 6px 6px 0; gap: 10px; }
@@ -854,8 +859,7 @@
   color: #2b302f;
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
 }
-.rst-plate .rk-cap.rst-nav-key { width: 44px; min-height: 38px; padding: 2px 0 10px; }
-.rst-plate .rk-cap.rst-nav-key[aria-pressed="true"] { --rk-legend: var(--rst-accent); padding-bottom: 7px; }
+/* The index key is cut like the dialog × (end of this file). */
 
 /* The question card: graph paper set into the plate like a chart window. */
 .rst-card {
@@ -1064,3 +1068,416 @@
   font-family: var(--w95-font);
 }
 .hpp95-dialog:has(.rst) .rk-cap { font-family: var(--font-dmmono), "DM Mono", ui-monospace, monospace; }
+
+/* Look-ahead rows (2026-12-03): the title takes its own line and wraps, chips and keys sit under it,
+   so a row never runs wider than the card on a phone. */
+.la-list > li { min-width: 0; }
+.la-row { border-radius: 3px; padding: 9px 10px 10px; row-gap: 8px; }
+.la-title {
+  flex: 1 1 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+.la-keys { flex-wrap: wrap; margin-left: auto; }
+.la-keys .rk-cap { min-height: 40px; font-size: 11px; padding-left: 10px; padding-right: 10px; }
+.la-keys .rk-cap svg { width: 14px; height: 14px; }
+.la-count, .la-imp { border-radius: 2px; }
+
+/* Start ritual → Required: each task's name on its own line (it wraps), two latch keys under it
+   with a lamp for a checkbox. Native checkboxes stay for the keyboard and tests. */
+.cm-both { display: grid; gap: 6px; }
+.cm-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px 10px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: inset 0 0 0 1px rgba(46, 92, 110, 0.16);
+}
+.cm-title {
+  flex: 1 1 100%;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.cm-marks { display: flex; gap: 8px; margin-left: auto; }
+.cm-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 10px 3px;
+  border: 1px solid #3e403f;
+  border-radius: 3px;
+  cursor: pointer;
+  font: 600 10px/1 var(--font-dmmono), "DM Mono", ui-monospace, monospace !important;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #222524;
+  background: linear-gradient(180deg, #dcdcd8, #cfcfcb);
+  box-shadow: inset 0 -4px 0 #9d9d98, 0 1px 0 #1c1e1d, 0 2px 3px rgba(0, 0, 0, 0.2);
+  -webkit-tap-highlight-color: transparent;
+}
+.cm-mark:has(input:checked) {
+  transform: translateY(2px);
+  box-shadow: inset 0 -2px 0 #9d9d98, 0 1px 0 #1c1e1d;
+}
+.cm-mark input {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 9px;
+  height: 9px;
+  margin: 0;
+  border-radius: 50%;
+  background: #23352c;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.6);
+  cursor: pointer;
+}
+.cm-mark input:checked {
+  background: radial-gradient(circle at 35% 30%, #e8fff4, var(--hpp-crt, #74c695) 55%, #1e5a3f);
+  box-shadow: 0 0 5px var(--hpp-crt, #74c695);
+}
+.cm-mark input:focus-visible { outline: 2px solid var(--rst-accent, #2e6f86); outline-offset: 2px; }
+
+/* Small square key (remove a line). */
+.rk-cap.is-square { width: 44px; flex: none; padding-left: 0; padding-right: 0; }
+.mr-line-field:focus { outline: 2px solid var(--rst-accent, #2e6f86) !important; outline-offset: 0 !important; box-shadow: var(--hpp-field) !important; }
+
+/* ── Pixel loading bar (2026-12-03) ────────────────────────────
+   The step strip reads like an old console's loading screen, not glass tubes:
+   a hard 2px frame, square cells with a 1px gap, flat CRT green fill, no glow,
+   no rounding. Each step is one cell of chunky blocks. The current cell blinks
+   in two hard steps like a cursor. Partial = the left half filled. The lamps
+   carry `data-no95` so the app's glass button skin stays off them. */
+.rst .rst-strip {
+  gap: 3px;
+  padding: 4px;
+  border-radius: 0;
+  background: #050807;
+  box-shadow:
+    0 0 0 2px #050807,
+    0 0 0 4px #c7cccb,
+    0 0 0 6px #2a2e2d;
+  margin: 8px 10px 4px;
+}
+.rst .rst-lamp {
+  flex: 1;
+  height: 16px;
+  min-width: 8px;
+  border: 0;
+  border-radius: 0;
+  /* an empty cell is an unlit slot; filled cells are cut into 4px blocks */
+  background: #0f1f18;
+  box-shadow: none;
+  transition: none;
+  animation: none;
+}
+.rst .rst-lamp[data-answered="true"] {
+  background-color: var(--hpp-crt, #74c695);
+  background-image:
+    linear-gradient(90deg, #050807 1px, transparent 1px);
+  background-size: 5px 100%;
+  box-shadow: none;
+}
+.rst .rst-lamp[data-answered="partial"] {
+  background-color: #0f1f18;
+  background-image:
+    linear-gradient(90deg, #050807 1px, transparent 1px),
+    linear-gradient(90deg, var(--hpp-crt, #74c695) 50%, transparent 50%);
+  background-size: 5px 100%, 100% 100%;
+  box-shadow: none;
+}
+.rst .rst-lamp[data-current="true"] {
+  box-shadow: inset 0 0 0 2px #e8fff4;
+  animation: rst-pixel-blink 1s steps(1, end) infinite;
+}
+.rst .rst-lamp:focus-visible { outline: 2px solid #e8fff4; outline-offset: 1px; }
+@keyframes rst-pixel-blink {
+  50% { box-shadow: inset 0 0 0 2px var(--hpp-crt, #74c695); }
+}
+.rst .rst-tally {
+  margin-left: 6px;
+  min-width: 3.2em;
+  text-align: right;
+  font: 400 13px/1 var(--face-dotgothic, "DotGothic16", ui-monospace, monospace);
+  letter-spacing: 0.04em;
+  color: var(--hpp-crt, #74c695);
+  text-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rst .rst-lamp[data-current="true"] { animation: none; }
+}
+
+/* ── Step index key: cut like the dialog × (`keycap-close.css`) ──
+   Same grey modifier plastic, edge and skirt, 4px corners, so the two keys in
+   the ritual's top corner read as a pair. Pressed (index open) it sits down
+   with the rite's accent on the legend. No brick hover: that colour means close. */
+body.win95-app .rst-plate button.rst-nav-key,
+.rst-plate button.rst-nav-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  margin-left: auto;
+  padding: 0 0 3px;
+  border: 1px solid #55595d;
+  border-radius: 4px;
+  background-color: #b9bdc1;
+  background-image: linear-gradient(180deg, #c9ccd0, #b9bdc1);
+  box-shadow:
+    inset 2px 0 0 #969a9f,
+    inset -2px 0 0 #969a9f,
+    inset 0 -4px 0 #969a9f,
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 1px 0 rgba(0, 0, 0, 0.35);
+  color: #25282b;
+  cursor: pointer;
+  appearance: none;
+  line-height: 0;
+  transition: transform 60ms ease, box-shadow 60ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.rst-plate button.rst-nav-key svg { width: 14px; height: 14px; stroke-width: 2.2; }
+.rst-plate button.rst-nav-key[aria-pressed="true"],
+.rst-plate button.rst-nav-key:active {
+  transform: translateY(2px);
+  color: var(--rst-accent);
+  box-shadow:
+    inset 2px 0 0 #969a9f,
+    inset -2px 0 0 #969a9f,
+    inset 0 -2px 0 #969a9f,
+    inset 0 2px 3px rgba(0, 0, 0, 0.28);
+}
+.rst-plate button.rst-nav-key:focus-visible { outline: 1px dotted #1c1e20; outline-offset: 2px; }
+
+/* ── Phone: the ritual fills the sheet, the question gets room ──
+   The sheet takes its full height so the paper card grows to fill it. A step
+   whose body is one writing field (Priorities, Best day…) lets that field take
+   the rest of the card instead of sitting as a three-line box. Type is a size up. */
+@media (max-width: 767px) {
+  body.win95-app .hpp95-dialog:has(.rst) {
+    height: min(92dvh, calc(100dvh - env(safe-area-inset-top, 0px) - 8px)) !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+  .hpp95-dialog:has(.rst) .hpp-body:has(> .rst) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .rst-room { flex: 1 1 auto; min-height: 0; display: flex; }
+  .rst-card { flex: 1 1 auto; min-height: 14rem; padding: 16px 14px 18px; }
+  .rst-card > section:only-child:has(> textarea:only-of-type) {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .rst-card > section:only-child:has(> textarea:only-of-type) > * + * { margin-top: 0 !important; }
+  .rst-card:not(:has(section, input, select)) > textarea:only-of-type,
+  .rst-card > section:only-child > textarea:only-of-type {
+    flex: 1 1 auto;
+    min-height: 12rem;
+    resize: none;
+  }
+  .rst-card textarea { min-height: 6.5rem; font-size: 17px; line-height: 1.45; padding: 12px 14px; }
+  .rst-card .mr-lede { font-size: 14px; letter-spacing: 0.04em; }
+  .rst-title { font-size: 14px; }
+  .rst-count { font-size: 18px; }
+  .rst .rst-lamp { height: 18px; }
+  .rst-plate button.rst-nav-key { width: 32px; height: 32px; }
+}
+
+/* ── Fit the window, keycap every step button (2026-12-03, fourth pass) ──
+   Electron windows can be shorter than the rite: the dialog caps at the window
+   and scrolls as a whole once the question card hits its floor. */
+@media (min-width: 768px) {
+  body.win95-app .hpp95-dialog:has(.rst) {
+    max-height: calc(100dvh - 24px) !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+  }
+  .hpp95-dialog:has(.rst) .rst-card { min-height: 14rem; }
+}
+
+/* Any plain button a step body draws (Add, ×, Do today, Save correction…)
+   takes the dialog × keycap face (`components/keycap-close.css`), sized to its
+   legend. Our own `.rk-cap` / `.rst-own` keys and checkboxes keep their look. */
+body.win95-app .hpp95-dialog:has(.rst) .rst-card button:not(.rst-own):not(.rk-cap):not(.keycap-close):not([role="checkbox"]):not([role="switch"]):not([role="combobox"]):not([role="tab"]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 12px 3px;
+  border: 1px solid #55595d !important;
+  border-radius: 4px !important;
+  background: linear-gradient(180deg, #c9ccd0, #b9bdc1) !important;
+  box-shadow:
+    inset 2px 0 0 #969a9f,
+    inset -2px 0 0 #969a9f,
+    inset 0 -4px 0 #969a9f,
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 1px 0 rgba(0, 0, 0, 0.35) !important;
+  color: #25282b !important;
+  font-family: var(--font-dmmono), "DM Mono", ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform 60ms ease, box-shadow 60ms ease;
+}
+body.win95-app .hpp95-dialog:has(.rst) .rst-card button:not(.rst-own):not(.rk-cap):not(.keycap-close):not([role="checkbox"]):not([role="switch"]):not([role="combobox"]):not([role="tab"]):active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    inset 2px 0 0 #969a9f,
+    inset -2px 0 0 #969a9f,
+    inset 0 -2px 0 #969a9f,
+    inset 0 1px 0 rgba(255, 255, 255, 0.6) !important;
+}
+body.win95-app .hpp95-dialog:has(.rst) .rst-card button:not(.rst-own):not(.rk-cap):disabled { opacity: 0.5; cursor: default; }
+body.win95-app .hpp95-dialog:has(.rst) .rst-card button:not(.rst-own):not(.rk-cap) svg { width: 14px; height: 14px; }
+
+/* An undone item that is already done: stamped, no Bring. */
+.rv-undone-row[data-done="true"] .rv-undone-title { text-decoration: line-through; opacity: 0.6; }
+
+/* ── Phone typing in numbered lines (2026-12-03) ──────────────
+   While the keyboard is up in a gratitude / to-do list (`.mr-lines[data-typing]`,
+   set by `StringListEditor`), the rite folds its step strip, plate, index,
+   transport and footer so the lines get the room above the keyboard. The card
+   never pans sideways, and the remove key is slimmer so the line gets the width. */
+@media (max-width: 767px) {
+  .rst-card { overflow-x: hidden; }
+  .mr-line .mr-line-remove { width: 38px; min-height: 40px; padding-bottom: 10px; }
+  .mr-line .mr-line-remove svg { width: 14px; height: 14px; }
+  .rst-card textarea.mr-line-field { min-height: 42px; padding: 9px 11px; font-size: 16px; line-height: 1.35; }
+  .mr-line-num { padding-top: 13px; }
+  .hpp95-dialog:has(.mr-lines[data-typing]) .rst-strip,
+  .hpp95-dialog:has(.mr-lines[data-typing]) .rst-plate,
+  .hpp95-dialog:has(.mr-lines[data-typing]) .rst-index,
+  .hpp95-dialog:has(.mr-lines[data-typing]) .rst-walk,
+  .hpp95-dialog:has(.mr-lines[data-typing]) .rst-actions,
+  .rst-card:has(.mr-lines[data-typing]) .mr-lede { display: none !important; }
+  .rst-card:has(.mr-lines[data-typing]) { min-height: 0; padding-top: 10px; }
+}
+
+/* ── iPhone app: lines fit, the sheet sits above the keycap deck (2026-12-03) ──
+   The iPhone app types on its own keycap deck (`components/Mobile/keyboard/`),
+   drawn in the page, so the screen never shrinks. While the deck is up
+   (`html.m-keyboard-open`, `--m-keyboard-h`), the ritual sheet stands on top
+   of it instead of running underneath. A line field takes no intrinsic width
+   (`width: 0`), so iPhone WebKit cannot push the remove key past the card. */
+.mr-lines { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.mr-line { min-width: 0; }
+.mr-line-field { width: 0; }
+@media (max-width: 767px) {
+  html.m-keyboard-open body.win95-app .hpp95-dialog:has(.rst) {
+    bottom: var(--m-keyboard-h, 280px) !important;
+    top: auto !important;
+    height: calc(100dvh - var(--m-keyboard-h, 280px) - env(safe-area-inset-top, 0px) - 8px) !important;
+    max-height: none !important;
+  }
+}
+
+/* ── Morning review: one header row, matched arrows, keycaps (2026-12-03) ──
+   All nighter is one checkbox and one word. The day arrows are the same `<` `>`
+   keycaps as the transport below. On a phone the caption is one row (lamp,
+   "Morning", `‹ Tue 1 Dec ›`, then the dialog ×), the lamp shows the save
+   state, and the step index opens as a list over the card instead of a strip. */
+.mr-allnight {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 15px;
+  color: var(--rst-ink);
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: inset 0 0 0 1px rgba(46, 92, 110, 0.18);
+}
+.mr-allnight input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: #1f7a54;
+  cursor: pointer;
+}
+.mr-day-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.mr-day-label { flex: 1; min-width: 0; text-align: center; }
+.mr-day-short { display: none; }
+.mr-day-key.rk-cap.is-arrow { flex: none; }
+
+@media (max-width: 767px) {
+  .hpp95-dialog.mr-dialog .hpp-caption.mr-caption {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 2.75rem 8px 8px;
+  }
+  .mr-caption .hpp-caption-mark { flex: 0 1 auto; min-height: 44px; padding: 4px 10px 4px 8px; }
+  .hpp95-dialog .mr-caption [data-slot="dialog-title"] { font-size: 13px !important; letter-spacing: 0.1em; }
+  .hpp95-dialog .mr-caption [data-slot="dialog-title"] svg { display: none; }
+  .mr-title-tail {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .mr-caption .mr-day-row { flex: 1 1 auto; gap: 6px; }
+  .mr-day-long { display: none; }
+  .mr-day-short { display: inline; }
+  .hpp95-dialog .mr-caption .mr-day-label {
+    padding: 6px 4px;
+    font-size: 12px !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* Top and bottom arrows are one size. */
+  .mr-dialog .mr-day-key.rk-cap.is-arrow,
+  .mr-dialog .rst-walk .rk-cap.is-arrow { width: 46px; }
+
+  /* Save state on the power lamp: unlit = not started, half = in progress, lit = saved. */
+  .mr-caption .hpp-power-lamp[data-phase="none"] {
+    background: #1a2a22;
+    box-shadow: 0 0 0 1px #1a3a2a, inset 0 1px 2px rgba(0, 0, 0, 0.6);
+  }
+  .mr-caption .hpp-power-lamp[data-phase="partial"] {
+    background: linear-gradient(90deg, var(--hpp-crt, #74c695) 50%, #1a2a22 50%);
+    box-shadow: 0 0 0 1px #1a3a2a, 0 0 3px rgba(116, 198, 149, 0.45);
+  }
+
+  /* Step index: a list over the card, opened by its key, 44pt rows. */
+  .rst .rst-room { position: relative; }
+  .rst .rst-index {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    flex-direction: column;
+    width: auto;
+    max-height: none;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 6px;
+    border-radius: 3px;
+    background: var(--rst-paper);
+    box-shadow: 0 0 0 1px #8a8f8e, 0 8px 20px rgba(0, 0, 0, 0.25);
+  }
+  .rst .rst-index-row { flex-shrink: 0; min-height: 44px; padding: 0 10px; gap: 10px; font-size: 15px; }
+  .rst .rst-index-num { font-size: 12px; }
+  .rst .rst-index-label { max-width: none; }
+  .rst-plate button.rst-nav-key { width: 44px; height: 44px; }
+  .rst-plate button.rst-nav-key svg { width: 18px; height: 18px; }
+}

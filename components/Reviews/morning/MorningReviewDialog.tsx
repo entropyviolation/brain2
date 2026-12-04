@@ -11,11 +11,10 @@ import { useEffect, useMemo, useState } from "react"
 import "../ritual-steps.css"
 import { AffirmationsDialog } from "@/components/Reviews/AffirmationsDialog"
 import { RitualStepper, useRitualStep, type RitualStep } from "@/components/Reviews/RitualSteps"
-import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { ChevronLeft, ChevronRight, Sun } from "lucide-react"
 import { applyRitualPriority } from "@/lib/habit-priority"
-import { describeAllNighterLifts, isHabitPeriodExempt } from "@/lib/habit-exemption"
+import { isHabitPeriodExempt } from "@/lib/habit-exemption"
 import { useHabitsStore } from "@/lib/habits-store"
 import { useGoalsStore } from "@/lib/goals-store"
 import { taskServesFocusGoals } from "@/lib/goal-focus"
@@ -52,6 +51,7 @@ import { MORNING_STEPS, RESUME_TO_STEP } from "./steps"
 import { TodosStep } from "./TodosStep"
 import { useMorningForm } from "./use-morning-form"
 import { WalkStep } from "./WalkStep"
+import { useYesterdayUndone, YesterdayStep } from "./YesterdayStep"
 
 export function MorningReviewDialog({
   open,
@@ -206,7 +206,6 @@ export function MorningReviewDialog({
     mornings.add(dayKey)
     return { allNighterMornings: mornings }
   }, [allNighter, storedExemption, dayKey])
-  const allNighterLifts = useMemo(() => describeAllNighterLifts(habitTasks), [habitTasks])
 
   const dailyHabits = useMemo(
     () =>
@@ -316,6 +315,7 @@ export function MorningReviewDialog({
     })
   }
 
+  const yesterday = useYesterdayUndone(tasks, dayKey)
   const [affirmSeen, setAffirmSeen] = useState(false)
   const [step, setStep] = useRitualStep(`brain2-morning-step:${dayKey}`, MORNING_STEPS.length, () => {
     if (!existing || existing.completed) return 0
@@ -327,7 +327,7 @@ export function MorningReviewDialog({
   // Look-ahead steps are read-and-act; seeing them is the answer.
   const [visitedAhead, setVisitedAhead] = useState<string[]>([])
   useEffect(() => {
-    if (open && (stepId === "ahead" || stepId === "due" || stepId === "overdue"))
+    if (open && (stepId === "yesterday" || stepId === "ahead" || stepId === "due" || stepId === "overdue"))
       setVisitedAhead((v) => (v.includes(stepId) ? v : [...v, stepId]))
   }, [open, stepId])
   useEffect(() => {
@@ -341,6 +341,7 @@ export function MorningReviewDialog({
   const answered: Record<(typeof MORNING_STEPS)[number]["id"], boolean> = {
     night: allNighter || !!(bedTime.trim() && wakeTime.trim()) || !!dream.trim(),
     affirmations: affirmSeen,
+    yesterday: yesterday.openCount === 0 || visitedAhead.includes("yesterday"),
     todos: priorityIds.length > 0 || requiredIds.length > 0 || newTodoLines.some((l) => l.trim()),
     ahead: visitedAhead.includes("ahead"),
     due: visitedAhead.includes("due"),
@@ -378,6 +379,7 @@ export function MorningReviewDialog({
 
   const shownAffirmations = affirmations.length ? affirmations : sessionAffirmations
 
+  const morningPhase = morningReviewPhase(existing)
   const lookAheadNow = activeDate.getTime() > Date.now() ? activeDate : new Date()
   const stepBody = (() => {
     switch (stepId) {
@@ -388,7 +390,6 @@ export function MorningReviewDialog({
             goals={goals}
             allNighter={allNighter}
             setAllNighterLocal={setAllNighterLocal}
-            allNighterLifts={allNighterLifts}
             bedTime={bedTime}
             bedEstSource={bedEstSource}
             setBedTime={setBedTime}
@@ -415,6 +416,8 @@ export function MorningReviewDialog({
             onEditList={openAffirmationsList}
           />
         )
+      case "yesterday":
+        return <YesterdayStep rows={yesterday.rows} yesterdayKey={yesterday.yesterdayKey} updateTask={updateTask} />
       case "ahead":
       case "due":
       case "overdue":
@@ -480,48 +483,45 @@ export function MorningReviewDialog({
       }}
     >
       <DialogContent
-        className="hpp95 hpp95-dialog sm:max-w-2xl h-[min(88vh,780px)] overflow-hidden flex flex-col"
+        className="hpp95 hpp95-dialog mr-dialog sm:max-w-2xl h-[min(88vh,780px)] overflow-hidden flex flex-col"
         data-ui-name="Morning review"
         data-ui-docs="components/Reviews/README.md"
       >
-        <DialogHeader className="hpp-caption">
+        <DialogHeader className="hpp-caption mr-caption">
           <div className="hpp-caption-mark">
-            <span className="hpp-power-lamp" aria-hidden />
+            <span className="hpp-power-lamp" data-phase={morningPhase} aria-hidden />
             <DialogTitle className="flex items-center gap-2">
               <Sun className="h-5 w-5" />
-              Morning Review
+              Morning<span className="mr-title-tail"> Review</span>
             </DialogTitle>
           </div>
-          <div className="flex items-center gap-1">
-            <Button
+          <div className="mr-day-row">
+            <button
               type="button"
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 shrink-0"
+              className="rk-cap is-arrow rst-own mr-day-key"
               aria-label="Previous day"
               onClick={() => shiftDay(-1)}
             >
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <DialogDescription className="hpp-caption-lead flex-1 text-center" data-morning-day={dayKey}>
-              {periodLabel("day", dayKey)}
-              {morningReviewPhase(existing) === "partial"
-                ? " · in progress"
-                : morningReviewPhase(existing) === "done"
-                  ? " · saved"
-                  : ""}
+              <ChevronLeft aria-hidden />
+            </button>
+            <DialogDescription className="hpp-caption-lead mr-day-label" data-morning-day={dayKey}>
+              <span className="mr-day-long">
+                {periodLabel("day", dayKey)}
+                {morningPhase === "partial" ? " · in progress" : morningPhase === "done" ? " · saved" : ""}
+              </span>
+              <span className="mr-day-short" aria-hidden>
+                {activeDate.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}
+              </span>
             </DialogDescription>
-            <Button
+            <button
               type="button"
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 shrink-0"
+              className="rk-cap is-arrow rst-own mr-day-key"
               aria-label="Next day"
               disabled={dayKey >= localDayKey(new Date())}
               onClick={() => shiftDay(1)}
             >
-              <ChevronRight className="h-4 w-4" />
-            </Button>
+              <ChevronRight aria-hidden />
+            </button>
           </div>
         </DialogHeader>
 
@@ -532,23 +532,24 @@ export function MorningReviewDialog({
             index={step}
             onStep={goStep}
             finishLabel="Finish"
+            finishLabelCompact="Save review"
             onFinish={() => commitMorning(true)}
           >
             {stepBody}
           </RitualStepper>
         </div>
 
-        <div className="hpp-actions flex-wrap">
-          {savedNote ? <p className="w-full text-xs text-muted-foreground">{savedNote}</p> : null}
-          <Button variant="outline" onClick={dismiss}>
+        {savedNote ? <p className="px-2 text-xs text-muted-foreground">{savedNote}</p> : null}
+        <div className="rst-actions">
+          <button type="button" className="rk-cap rst-own" onClick={dismiss}>
             Close
-          </Button>
-          <Button variant="outline" onClick={() => commitMorning(false)}>
+          </button>
+          <button type="button" className="rk-cap rst-own" data-plastic="mod" onClick={() => commitMorning(false)}>
             Save progress
-          </Button>
-          <Button className="hpp-key-go" onClick={() => commitMorning(true)}>
-            Save Morning Review
-          </Button>
+          </button>
+          <button type="button" className="rk-cap rst-own" data-plastic="ink" onClick={() => commitMorning(true)}>
+            Submit
+          </button>
         </div>
       </DialogContent>
 

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { resetAllStores } from "@/tests/test-utils"
 import { usePointsStore } from "@/lib/points-store"
 import { useReviewsStore } from "@/lib/reviews-store"
+import { useLifeDesignStore } from "@/lib/life-design/store"
 import { getWeekString } from "@/lib/date-utils"
 import { useTaskStore } from "@/lib/task-store"
 import type { Task } from "@/lib/types"
@@ -44,7 +45,7 @@ describe("ReviewDialog drafts and date scope", () => {
     const view = render(<ReviewDialog open period="day" periodKey="2026-10-04" onClose={onClose} />)
     goTo("Day summary")
     fireEvent.change(screen.getByRole("textbox", { name: /^Day summary/ }), { target: { value: "kept the draft" } })
-    fireEvent.click(within(document.querySelector(".hpp-actions")!).getByRole("button", { name: "Close" }))
+    fireEvent.click(within(document.querySelector(".rst-actions")!).getByRole("button", { name: "Close" }))
     const saved = useReviewsStore.getState().getReview("day", "2026-10-04")
     expect(saved?.summary).toBe("kept the draft")
     expect(saved?.endCompleted).toBe(false)
@@ -60,7 +61,7 @@ describe("ReviewDialog drafts and date scope", () => {
     render(<ReviewDialog open period="day" periodKey="2026-10-04" onClose={() => {}} />)
     goTo("Day summary")
     fireEvent.change(screen.getByRole("textbox", { name: /^Day summary/ }), { target: { value: "done for the night" } })
-    fireEvent.click(screen.getByRole("button", { name: /^Save$/i }))
+    fireEvent.click(screen.getByRole("button", { name: /^Submit$/i }))
     const saved = useReviewsStore.getState().getReview("day", "2026-10-04")
     expect(saved?.endCompleted).toBe(true)
     const row = usePointsStore.getState().pointsHistory.find((entry) => entry.taskId === "ritual:day:2026-10-04")
@@ -125,7 +126,7 @@ describe("ReviewDialog drafts and date scope", () => {
     expect(screen.queryByText("sort my clothes")).not.toBeInTheDocument()
     const moved = useTaskStore.getState().tasks.find((row) => row.id === "clothes")
     expect(moved?.scheduledWeek).toBe(getWeekString(new Date(2026, 9, 5)))
-    fireEvent.click(within(document.querySelector(".hpp-actions")!).getByRole("button", { name: "Close" }))
+    fireEvent.click(within(document.querySelector(".rst-actions")!).getByRole("button", { name: "Close" }))
     const saved = useReviewsStore.getState().getReview("week", week)
     expect(saved?.blockedReasons?.clothes).toEqual({ reason: "other", note: "the rain" })
     expect(saved?.pushedTaskIds).toContain("clothes")
@@ -141,13 +142,13 @@ describe("ReviewDialog drafts and date scope", () => {
     fireEvent.change(screen.getByLabelText(/best thing that happened this past week/i), {
       target: { value: "the letter" },
     })
-    fireEvent.click(within(document.querySelector(".hpp-actions")!).getByRole("button", { name: "Close" }))
+    fireEvent.click(within(document.querySelector(".rst-actions")!).getByRole("button", { name: "Close" }))
     expect(useReviewsStore.getState().getReview("week", week)?.arc?.wins).toBe("the letter")
     expect(usePointsStore.getState().pointsHistory).toEqual([])
     view.unmount()
     render(<ReviewDialog open period="week" periodKey={week} onClose={() => {}} />)
     expect(screen.getByLabelText(/best thing that happened this past week/i)).toHaveValue("the letter")
-    fireEvent.click(screen.getByRole("button", { name: /^Save$/i }))
+    fireEvent.click(screen.getByRole("button", { name: /^Submit$/i }))
     const awarded = usePointsStore.getState().pointsHistory
     expect(awarded).toHaveLength(1)
     expect(awarded[0]?.points).toBeGreaterThanOrEqual(40)
@@ -178,7 +179,8 @@ describe("ReviewDialog steps", () => {
     expect(saved?.summary).toBe("a quiet day")
     expect(saved?.endCompleted).toBe(false)
     expect(usePointsStore.getState().pointsHistory).toEqual([])
-    expect(localStorage.getItem("brain2-ritual-step:end:day:2026-10-04")).toBe(String(5))
+    // Gratitude is step 6 since the Good time step (2026-12-03).
+    expect(localStorage.getItem("brain2-ritual-step:end:day:2026-10-04")).toBe(String(6))
   })
 
   it("Finish on the last step submits the night", () => {
@@ -238,7 +240,7 @@ describe("ReviewDialog unfinished rows", () => {
     expect(new Date(row.completedDate!).getDate()).toBe(4)
     expect(row.completedCertainty).toBe("estimated")
     expect(row.estimates?.some((e) => e.field === "completedDate" && !e.confirmedAt)).toBe(true)
-    fireEvent.click(within(document.querySelector(".hpp-actions")!).getByRole("button", { name: "Close" }))
+    fireEvent.click(within(document.querySelector(".rst-actions")!).getByRole("button", { name: "Close" }))
     const saved = useReviewsStore.getState().getReview("day", "2026-10-04")
     expect(saved?.blockedReasons?.letter).toEqual({ reason: "other", note: "late start" })
     expect(saved?.resolvedTaskIds).toContain("letter")
@@ -250,7 +252,7 @@ describe("ReviewDialog unfinished rows", () => {
     fireEvent.click(screen.getByRole("button", { name: "Missed" }))
     expect(screen.queryByText("Call the bank")).not.toBeInTheDocument()
     expect(useTaskStore.getState().tasks.find((t) => t.id === "call")?.status).toBe("missed")
-    fireEvent.click(within(document.querySelector(".hpp-actions")!).getByRole("button", { name: "Close" }))
+    fireEvent.click(within(document.querySelector(".rst-actions")!).getByRole("button", { name: "Close" }))
     expect(useReviewsStore.getState().getReview("day", "2026-10-04")?.missedTaskIds).toEqual(["call"])
   })
 
@@ -262,7 +264,7 @@ describe("ReviewDialog unfinished rows", () => {
     fireEvent.click(within(prompt).getByRole("button", { name: "A bit" }))
     fireEvent.click(within(prompt).getByRole("button", { name: "Skip" }))
     expect(screen.queryByText("Read chapter 3")).not.toBeInTheDocument()
-    fireEvent.click(within(document.querySelector(".hpp-actions")!).getByRole("button", { name: "Close" }))
+    fireEvent.click(within(document.querySelector(".rst-actions")!).getByRole("button", { name: "Close" }))
     const saved = useReviewsStore.getState().getReview("day", "2026-10-04")
     expect(saved?.pushedTaskIds).toContain("read")
     expect(saved?.workedToday).toEqual({ read: "some" })
@@ -337,11 +339,53 @@ describe("Look back", () => {
     expect(screen.getByText("Rent first, then the garden")).toBeInTheDocument()
     expect(screen.getByText("Pay rent")).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText("Looking back"), { target: { value: "the garden waited" } })
-    fireEvent.click(within(document.querySelector(".hpp-actions")!).getByRole("button", { name: "Close" }))
+    fireEvent.click(within(document.querySelector(".rst-actions")!).getByRole("button", { name: "Close" }))
     expect(useReviewsStore.getState().getReview("day", "2026-10-04")?.lookBack).toBe("the garden waited")
     expect(useReviewsStore.getState().getReview("day", "2026-10-04")?.morning?.dayPlanText).toBe(
       "Rent first, then the garden",
     )
     view.unmount()
+  })
+})
+
+describe("ReviewDialog Life Design steps", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(new Date(2026, 9, 5, 20, 0, 0))
+    resetAllStores()
+    localStorage.clear()
+    useLifeDesignStore.setState({ goodTime: [], dashboards: [] })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it("logs a Good time entry on the night, pinned to that day", () => {
+    render(<ReviewDialog open period="day" periodKey="2026-10-04" onClose={() => {}} />)
+    goTo("Good time")
+    fireEvent.change(screen.getByRole("textbox", { name: "Activity" }), {
+      target: { value: "explained the graph to Carl Sagan" },
+    })
+    fireEvent.click(within(screen.getByRole("group", { name: "Engaged" })).getByRole("button", { name: "4" }))
+    fireEvent.click(within(screen.getByRole("group", { name: "Energy" })).getByRole("button", { name: "+2" }))
+    fireEvent.click(screen.getByRole("button", { name: /^Add$/ }))
+    const [row] = useLifeDesignStore.getState().goodTime
+    expect(row).toMatchObject({ activity: "explained the graph to Carl Sagan", engagement: 4, energy: 2, source: "ritual" })
+    expect(new Date(row!.at).getDate()).toBe(4)
+    expect(screen.getByText("explained the graph to Carl Sagan")).toBeInTheDocument()
+  })
+
+  it("sets a week gauge and asks design or gravity on a red light", () => {
+    const week = getWeekString(new Date(2026, 9, 1))
+    render(<ReviewDialog open period="week" periodKey={week} onClose={() => {}} />)
+    goTo("How's it going")
+    fireEvent.change(screen.getByRole("slider", { name: /^Play gauge/ }), { target: { value: "0.75" } })
+    const saved = useLifeDesignStore.getState().dashboards[0]
+    expect(saved).toMatchObject({ id: `week:${week}`, gauges: { play: 0.75 } })
+    const ask = screen.getByRole("group", { name: "Play: design or gravity" })
+    fireEvent.click(within(ask).getByRole("button", { name: "Gravity" }))
+    expect(useLifeDesignStore.getState().dashboards[0]?.causes).toEqual({ play: "gravity" })
+    expect(screen.getByText(/Accept it and aim around it/)).toBeInTheDocument()
   })
 })

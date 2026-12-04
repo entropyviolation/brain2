@@ -2,9 +2,9 @@
  * components/Reviews/RitualSteps.tsx — one-question-at-a-time walk for rituals.
  *
  * A ritual hands in its steps (id, label, answered) and the current step's
- * body. This draws the lamp strip, the step plate (`03 / 09`), a side index
- * that folds away (open by default on wide screens, the choice is
- * remembered), and Back / Next as < and > keycaps (`.rk-cap`). Arrow keys with Alt move between steps.
+ * body. This draws the pixel loading bar (one block cell per step), the step plate (`03 / 09`), a side index
+ * that folds away behind a grey key cut like the dialog's × (open by default
+ * on wide screens, the choice is remembered), and Back / Next as < and > keycaps (`.rk-cap`). Arrow keys with Alt move between steps.
  * Every rite uses it: Morning, Night / end, Start, and Star Lord.
  * The ritual owns saving; `onStep` fires before the index changes so it can
  * write progress. `useRitualStep` remembers the step per ritual and day.
@@ -20,6 +20,8 @@ export type RitualStep = { id: string; label: string; answered: boolean | "parti
 
 const NAV_PREF_KEY = "brain2-ritual-nav-open"
 const NAV_WIDE_QUERY = "(min-width: 720px)"
+/** Phone: the index is a sheet over the card, opened by its key, never remembered open. */
+const NAV_PHONE_QUERY = "(max-width: 767px)"
 
 function readPref(key: string): string | null {
   try {
@@ -62,6 +64,7 @@ export function RitualStepper({
   onStep,
   children,
   finishLabel,
+  finishLabelCompact,
   onFinish,
   tone,
 }: {
@@ -70,20 +73,27 @@ export function RitualStepper({
   onStep: (next: number) => void
   children: ReactNode
   finishLabel: string
+  /** Shorter Finish legend for the phone transport, e.g. "Save review". */
+  finishLabelCompact?: string
   onFinish: () => void
   /** Color of the rite: dawn (morning, start), dusk (night, end), north (Star Lord). */
   tone?: "dawn" | "dusk" | "north"
 }) {
   const [navOpen, setNavOpen] = useState(false)
+  const [phone, setPhone] = useState(false)
   // A saved choice wins. With none, the index opens where there is room for it.
+  // On a phone the index covers the card, so it always starts shut.
   useEffect(() => {
+    const isPhone = typeof window !== "undefined" && window.matchMedia?.(NAV_PHONE_QUERY).matches === true
+    setPhone(isPhone)
+    if (isPhone) return
     const pref = readPref(NAV_PREF_KEY)
     if (pref === "1" || pref === "0") setNavOpen(pref === "1")
     else setNavOpen(typeof window !== "undefined" && window.matchMedia?.(NAV_WIDE_QUERY).matches === true)
   }, [])
   const toggleNav = () =>
     setNavOpen((open) => {
-      writePref(NAV_PREF_KEY, open ? "0" : "1")
+      if (!phone) writePref(NAV_PREF_KEY, open ? "0" : "1")
       return !open
     })
 
@@ -117,6 +127,7 @@ export function RitualStepper({
             aria-label={`Go to ${s.label}${s.answered === true ? " (answered)" : s.answered ? " (started)" : ""}`}
             title={s.label}
             className="rst-lamp rst-own"
+            data-no95=""
             data-answered={s.answered === true ? "true" : s.answered ? "partial" : undefined}
             data-current={i === index ? "true" : undefined}
             onClick={() => onStep(i)}
@@ -136,13 +147,14 @@ export function RitualStepper({
         <h3 className="rst-title">{step.label}</h3>
         <button
           type="button"
-          className="rst-nav-key rk-cap rst-own"
+          className="rst-nav-key rst-own"
+          data-no95=""
           aria-pressed={navOpen}
           aria-label={navOpen ? "Hide step index" : "Show step index"}
           title={navOpen ? "Hide step index" : "Show step index"}
           onClick={toggleNav}
         >
-          <ListTree className="h-3.5 w-3.5" />
+          <ListTree aria-hidden />
         </button>
       </div>
 
@@ -157,7 +169,10 @@ export function RitualStepper({
                 data-answered={s.answered === true ? "true" : s.answered ? "partial" : undefined}
                 data-current={i === index ? "true" : undefined}
                 aria-current={i === index ? "step" : undefined}
-                onClick={() => onStep(i)}
+                onClick={() => {
+                  if (phone) setNavOpen(false)
+                  onStep(i)
+                }}
               >
                 <span className="rst-index-lamp" aria-hidden />
                 <span className="rst-index-num" aria-hidden>
@@ -193,16 +208,16 @@ export function RitualStepper({
         <div className="rst-walk-lcd" aria-hidden>
           <span className="rst-engrave">{last ? "Last step" : "Next up"}</span>
           <span className="rst-walk-window">
-            <b>{steps[index + 1] ? steps[index + 1].label : finishLabel}</b>
+            <b>{steps[index + 1] ? steps[index + 1].label : `${answered} of ${steps.length} answered`}</b>
           </span>
         </div>
         <div className="rst-walk-slot">
           <span className="rst-engrave" aria-hidden>
-            {last ? finishLabel : "Next"}
+            {last ? "Done" : "Next"}
           </span>
           {last ? (
             <button type="button" className="rst-walk-key rk-cap is-go rst-own" data-plastic="ink" onClick={onFinish}>
-              {finishLabel}
+              {phone && finishLabelCompact ? finishLabelCompact : finishLabel}
             </button>
           ) : (
             <button

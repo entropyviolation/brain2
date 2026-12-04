@@ -30,26 +30,28 @@ export function CommitmentMarkList({
 }) {
   if (marks === "both") {
     return (
-      <div className="space-y-1">
+      <div className="cm-both">
         {tasks.map((task) => (
-          <div key={task.id} className="flex items-center gap-3 border rounded-md p-2 text-sm">
-            <span className="truncate flex-1">{itemTitle(task)}</span>
-            <label className="flex items-center gap-1 shrink-0">
-              <input
-                type="checkbox"
-                checked={requiredIds.includes(task.id)}
-                onChange={() => onToggle("required", task.id)}
-              />
-              Required
-            </label>
-            <label className="flex items-center gap-1 shrink-0">
-              <input
-                type="checkbox"
-                checked={prioritizedIds.includes(task.id)}
-                onChange={() => onToggle("prioritized", task.id)}
-              />
-              Prioritized
-            </label>
+          <div key={task.id} className="cm-row">
+            <span className="cm-title">{itemTitle(task)}</span>
+            <span className="cm-marks">
+              <label className="cm-mark">
+                <input
+                  type="checkbox"
+                  checked={requiredIds.includes(task.id)}
+                  onChange={() => onToggle("required", task.id)}
+                />
+                Required
+              </label>
+              <label className="cm-mark">
+                <input
+                  type="checkbox"
+                  checked={prioritizedIds.includes(task.id)}
+                  onChange={() => onToggle("prioritized", task.id)}
+                />
+                Prioritized
+              </label>
+            </span>
           </div>
         ))}
       </div>

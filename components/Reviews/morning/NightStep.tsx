@@ -1,7 +1,7 @@
 /**
  * components/Reviews/morning/NightStep.tsx — Last night.
  *
- * Carry from the night ritual, the all-nighter checkbox, fell-asleep and wake
+ * Carry from the night ritual, the All nighter checkbox (one word, no notes), fell-asleep and wake
  * clocks (`morning-bedtime`, `morning-waketime`), and the dream journal.
  */
 import { Moon } from "lucide-react"
@@ -17,7 +17,6 @@ export function NightStep({
   goals,
   allNighter,
   setAllNighterLocal,
-  allNighterLifts,
   bedTime,
   bedEstSource,
   setBedTime,
@@ -34,7 +33,6 @@ export function NightStep({
   goals: Goal[]
   allNighter: boolean
   setAllNighterLocal: (next: boolean) => void
-  allNighterLifts: { name: string; day: string }[]
   bedTime: string
   bedEstSource: SleepClockSource | null
   setBedTime: (value: string) => void
@@ -74,32 +72,9 @@ export function NightStep({
           ) : null}
         </section>
       )}
-      <label className="flex items-start gap-2 rounded-md border bg-white/70 p-3 text-sm cursor-pointer">
-        <input
-          type="checkbox"
-          className="mt-0.5 h-4 w-4"
-          checked={allNighter}
-          onChange={(e) => setAllNighterLocal(e.target.checked)}
-        />
-        <span>
-          <span className="font-semibold">All nighter</span>
-          <span className="block text-xs text-muted-foreground mt-0.5">
-            I did not sleep. Habits with an all-nighter block are exempt: the evening before for the night you stayed up, and this morning for the ones set to the morning of. Edit each block on the habit.
-          </span>
-          {allNighterLifts.length === 0 ? (
-            <span className="block text-xs text-muted-foreground mt-1">
-              No habit has an all-nighter block yet. Add one in that habit’s settings.
-            </span>
-          ) : (
-            <ul className="mt-1 space-y-0.5 text-xs text-muted-foreground">
-              {allNighterLifts.map((row) => (
-                <li key={`${row.name}-${row.day}`}>
-                  {row.name} — {row.day === "evening-before" ? "the evening before this night" : "this morning"}
-                </li>
-              ))}
-            </ul>
-          )}
-        </span>
+      <label className="mr-allnight">
+        <input type="checkbox" checked={allNighter} onChange={(e) => setAllNighterLocal(e.target.checked)} />
+        <span>All nighter</span>
       </label>
 
       {!allNighter && (
@@ -155,7 +130,6 @@ export function NightStep({
           </section>
         </>
       )}
-      {allNighter && <p className="text-xs text-muted-foreground">{nightSummary}</p>}
     </>
   )
 }

@@ -17,6 +17,7 @@ data opens unchanged. User-facing copy is Rituals.
 
 ## Sections
 
+- [`readme/morning-review.md`](readme/morning-review.md): Morning ritual (day), step by step.
 - [`readme/start-ritual.md`](readme/start-ritual.md): Start ritual (week–year).
 
 ## Public door
@@ -43,8 +44,8 @@ _Last mapped: 2026-10-27._
 | `RitualWalkDialog.tsx` | Opens the same morning, start, end, or Star Lord dialog from a Home → To Do row |
 | `StarLordReportDialog.tsx` | Star Lord Report (`data-ui-name="Star Lord Report"`). Preparation, three ledger questions, three inner-alchemy questions, closing. New moon is at home, facing north. Close saves a draft. Save awards section points plus the whole-ritual bonus |
 | `StartRitualDialog.tsx` | Start / planning ritual for week–year (`data-ui-name="Start ritual"`): undone from last period, priorities, must-dos, **mark assigned tasks** required / prioritized, intentions, plan, gratitude. Open tasks in the period and the previous period key are `tasksScheduledInPeriod` / `previousKeyFor` in `lib/ingest/apply-ritual.ts` |
-| `MorningReview.tsx` | _Last mapped: 2026-10-27._ Public door for the day morning ritual (HM2). Re-exports `MorningReview` and `MorningReviewDialog`. Import `@/components/Reviews/MorningReview`. The twelve step bodies, the session draft, and `commitMorning` live in `morning/` |
-| `RitualSteps.tsx` | `RitualStepper` + `useRitualStep`: one question at a time. Lamp strip, `03 / 09` plate, optional step index (remembered per viewer), Back / Next as `<` `>` keycaps (2026-12-03), Alt+←/→. Styles in `ritual-steps.css`. Its own buttons carry `.rst-own` so the house key chrome skips them. _Last mapped: 2026-10-16_ Every rite uses it: Morning, Night / end, Start, Star Lord. The side index opens by default at 720px and wider; a toggle is remembered (`brain2-ritual-nav-open`). Under 640px the index is a strip above the card. Each rite hands in `{ id, label, answered, body }` steps and owns saving: moving to another step writes a draft. Step keys: `brain2-morning-step:{day}`, `brain2-ritual-step:end:{period}:{key}`, `brain2-ritual-step:start:{period}:{key}`, `brain2-ritual-step:star-lord:{kind}:{date}`. The last step's key is **Finish** (same as the primary save). A step's `answered` may be `"partial"`: a half-lit lamp, `(started)` in its label, not counted in the tally (night: Unfinished items, Reflection). `tone` colors the rite (`data-tone` in `ritual-steps.css`): `dawn` cool green for Morning and Start (was amber; yellow paper and orange numbers removed 2026-11-02), `dusk` ink blue for Night and End, `north` silver for Star Lord |
+| `MorningReview.tsx` | _Last mapped: 2026-10-27._ Public door for the day morning ritual (HM2). Re-exports `MorningReview` and `MorningReviewDialog`. Import `@/components/Reviews/MorningReview`. The thirteen step bodies, the session draft, and `commitMorning` live in `morning/` |
+| `RitualSteps.tsx` | `RitualStepper` + `useRitualStep`: one question at a time. Pixel loading bar (one block cell per step, 2026-12-03), `03 / 09` plate, optional step index (remembered per viewer), a transport tray (engraved BACK / NEXT over `<` `>` keycaps and a readout of the next step, 2026-12-03), Alt+←/→. Styles in `ritual-steps.css`. Its own buttons carry `.rst-own` so the house key chrome skips them. _Last mapped: 2026-10-16_ Every rite uses it: Morning, Night / end, Start, Star Lord. The side index opens by default at 720px and wider; a toggle is remembered (`brain2-ritual-nav-open`). Under 640px the index is a strip above the card. _Last mapped: 2026-12-03_ On a phone (767px and under) the index is instead a list over the card: its key opens it, a row jumps and shuts it, and it is never remembered open. `finishLabelCompact` gives the phone transport a shorter Finish legend (Morning: **Save review**). Each rite hands in `{ id, label, answered, body }` steps and owns saving: moving to another step writes a draft. Step keys: `brain2-morning-step:{day}`, `brain2-ritual-step:end:{period}:{key}`, `brain2-ritual-step:start:{period}:{key}`, `brain2-ritual-step:star-lord:{kind}:{date}`. The last step's key is **Finish** (same as the primary save). A step's `answered` may be `"partial"`: a half-lit lamp, `(started)` in its label, not counted in the tally (night: Unfinished items, Reflection). `tone` colors the rite (`data-tone` in `ritual-steps.css`): `dawn` cool green for Morning and Start (was amber; yellow paper and orange numbers removed 2026-11-02), `dusk` ink blue for Night and End, `north` silver for Star Lord |
 | `CommitmentMarkList.tsx` | Shared required / prioritized task checkboxes (`marks`: `required` \| `prioritized` \| `both`) for morning sections and start-ritual rows |
 | `AffirmationsDialog.tsx` | Spoken-affirmations ritual from the morning dialog |
 | `end/DayReviewTomorrowSection.tsx` | Night / day end: "make a plan for tomorrow" (plan log + schedule/create tomorrow to-dos) |
@@ -55,10 +56,12 @@ _Last mapped: 2026-10-27._
 | `graph/GraphReviewSection.tsx` | _Last mapped: 2026-10-28._ Weekly graph review ([`LINKS_REDESIGN.md`](../../docs/LINKS_REDESIGN.md) L9.1–L9.2): link edits per week, linkability, mean C, five vault-wide suggestions, newest checks, open inbox count, and a quality strip (`lib/graph/graph-quality.ts`: five counts, each a list). Read-only. Renders `DaySpineReadout`. |
 | `graph/DaySpineReadout.tsx` | _Last mapped: 2026-10-27._ This week on the day spine: up to five triples with their order, a one-person-place sentence and an unlinked-capture sentence when those triples exist, beliefs whose observation address is missing, up to five same-as candidates with **Offer** (the graph inbox; Accept writes), and four "where from" lines. Habit cells and the GPS name file are named as not on the spine. |
 | `PostMortemDialog.tsx` | Later per-task note from **Reflect** on a period ritual, or from Analytics. Satisfaction, resistance, focus, distraction (optional 1–10; clearing a score removes it, and a score this dialog does not show is left as saved) and its own note (`completionReview.reflectNotes`). It does not select goals, award the quick review, or edit length, start, or the quick-review `notes` — those stay on the completion popup (`components/Completion/`). It does not create, revise, or delete the `review:${taskId}` points row. A note saved before this split, and never awarded, still opens here; saving it stores `reflectNotes` and leaves `notes` alone. Close saves a changed note. |
-| `LookAheadSection.tsx` | _Last mapped: 2026-10-17_ Look-ahead steps for morning and start rituals. Modes: `lists` (bigger to-do lists by importance, each task once, **Do today** / **Do this week** moves it onto the rite's period via `scheduleFieldsForPeriod`), `due` (open tasks due within N days, soonest first, CRT countdown `1d 4h`), `overdue` (past deadline, **Do …** and **Missed**). Rows stay in place after an action. Helpers `lib/ritual-due.ts`. Morning steps **Week and month · Due within a week · Overdue** sit after To do for today. Start rituals add **This month** (week start only) · **Due this {period}** (7 / 31 / 92 / 366 days) · **Overdue** after Undone; a season start puts work on the season's first month. Visiting the step lights its lamp |
+| `LookAheadSection.tsx` | _Last mapped: 2026-12-03_ Look-ahead steps for morning and start rituals. Modes: `lists` (bigger to-do lists by importance, each task once, **Do today** / **Do this week** moves it onto the rite's period via `scheduleFieldsForPeriod`), `due` (open tasks due within N days, soonest first, CRT countdown `1d 4h`), `overdue` (past deadline, **Do …** and **Missed**). Rows stay in place after an action. Tapping a row anywhere but its keys opens item detail on top of the ritual (`openItemDetailPopup`, like Undone rows); the ritual stays open under it. Helpers `lib/ritual-due.ts`. Morning steps **Week and month · Due within a week · Overdue** sit after To do for today. Start rituals add **This month** (week start only) · **Due this {period}** (7 / 31 / 92 / 366 days) · **Overdue** after Undone; a season start puts work on the season's first month. Visiting the step lights its lamp |
 | `end/LookBackSection.tsx` | _Last mapped: 2026-10-17_ End ritual **Look back** step (after Assumed times). Read-only plan beside the period: night shows that morning's day plan, must-do, intentions, best day, and Required / Priority tasks with ✓ when done; week to year show that Start ritual's priorities, must-do, intentions, and plan. A CRT tally counts done / pushed / missed / still open from this ritual. One note, `PeriodReview.lookBack`. Not scored |
 | `end/RitualSummaryStep.tsx` | _Last mapped: 2026-11-02._ End ritual **Day / Week / Month / Season / Year summary** step. It is the Tracking summary, not a copy: `SummaryEditor` and the nests from `components/Home/Tracking/day-summary/tracking-summaries.tsx`, stored in `lib/day-notes-persist.ts`. Night edits that day. Week shows every day's summary (open one) and the week. Month shows weeks; a week opens to its days. Season shows months; a month opens to its weeks. Year shows seasons. Fields save as you type, so the ritual can be left and resumed. `PeriodReview.summary` mirrors the shared text on save; an older review-only note shows as **Earlier note** with **Use it as the summary**. Wrapped in `.trk95` to borrow Tracking's `trk-summary-*` CSS. Week and longer also show the period summary plates and fields from `components/PeriodSummary/` under the text: playlist (pasted link and songs, a note on each), palette, symbols, cover. Data → Summary reads the same record |
 | `PlanLogGlimpse.tsx` | _Last mapped: 2026-11-02._ Read-only fold of a period's Plan-tab entries (`getPlanEntries`), with ritual labels. Shown under the morning Day plan and every Start-ritual plan field |
+| `end/GoodTimeStep.tsx` | _Last mapped: 2026-12-03._ **Good time** step ([`docs/LIFE_DESIGN_PLAN.md`](../../docs/LIFE_DESIGN_PLAN.md) §1). Night (after How the day was spent): that day's Good Time entries, a one-line add with Engaged 1–5, Energy −2..+2, and Flow keys (a past night's entry sits at noon of that day), and one AEIOU question under a vague row whose answer saves onto it. Week and month (after This week / month): the reflection read (most engaging, most draining, flow, activities that both gave and drained, a CRT tally) and two questions kept in `PeriodReview.reflections.goodTimeMore` / `goodTimeChange`. Lit on the night when the day has an entry. Never a score. Styles `end/life-design.css` |
+| `end/LifeDashboardStep.tsx` | _Last mapped: 2026-12-03._ **How's it going?** step on week, month, season, and year end rites, after Good time (or after This season / year). Health / Work / Play / Love, each a 0–4 slider in quarter steps with a CRT readout, the last eight values as a small bar row, and one sentence. A gauge at 1 or lower, or one that fell by 1 since the last dashboard, is a red light and asks **Design** or **Gravity**, then shows that follow-up line. Saves as you edit to `lib/life-design/store.ts` (id `${period}:${periodKey}`), not to the review. Lamp is lit when all four are set, half-lit when some are |
 | `end/AssumedTimesSection.tsx` | _Last mapped: 2026-10-17_ Confirm assumed completion times in the end ritual. Fields are **Start · Took (min) · Finished**, linked by `lib/assumed-time-math.ts` (`linkTimes`): start or duration moves the finish; a finish edit keeps the start and changes the duration; past midnight wraps. **Save correction** confirms all three. **Negligible** confirms duration 0 and sets `Task.timeNegligible` (no time on purpose, not missing). Optional **Est.** marks duration or start as a rough estimate (`Task.timeRough`) |
 
 _Last mapped: 2026-10-27._ `morning/` is the desktop ritual. `MorningReview.tsx` stays the import path.
@@ -69,15 +72,17 @@ morning/
   MorningReviewButton.tsx   entry button and its error boundary
   use-morning-form.ts       field state, reseed, session draft
   commit-morning.ts         store write (to-dos, walk, plan, sleep, slice, marks)
-  steps.ts                  twelve step ids and resumeStep map
+  steps.ts                  thirteen step ids and resumeStep map
   types.ts                  MorningDraft / MorningSlice
   draft.ts                  sessionStorage key brain2-morning-draft:{day}
   painted-night.ts          sleep painted on the time grid
   affirmation-pool.ts       Affirmations list, create if missing, open in Lists
   StringListEditor.tsx      numbered lines (new to-dos, gratitude)
+  StringListEditor.test.tsx line breaks, paste, Backspace
   WalkSlot.tsx              one walk field, stored vs today vs new
   NightStep.tsx             Last night
   AffirmationsStep.tsx      Affirmations
+  YesterdayStep.tsx         Undone from yesterday
   TodosStep.tsx             To do for today
   LookAheadStep.tsx         Week and month, Due within a week, Overdue
   HabitsStep.tsx            Daily habit priorities
@@ -94,6 +99,9 @@ _Last mapped: 2026-10-27._ `end/` is the end ritual's sections. `graph/` is the 
 end/
   AssumedTimesSection.tsx
   LookBackSection.tsx
+  GoodTimeStep.tsx          Life Design: Good Time Journal (night log, week / month read)
+  LifeDashboardStep.tsx     Life Design: Health / Work / Play / Love gauges
+  life-design.css
   NightTimeGlance.tsx
   DayReviewTomorrowSection.tsx
   PeriodReviewStudio.tsx
@@ -140,7 +148,7 @@ Start of month is the 1st. Season start is the first day of the quarter
 30 Sep, 31 Dec). Year start is 1 January. Year end is 31 December. Morning
 and Night are every day.
 
-**Built 2026-10-16:** on today's day lens, the Night row hides until sunset and the Morning row hides from sunset while not done. Started and done rites always show, and the Rituals menu never hides anything. See [`docs/TODO_REDESIGN.md`](../../docs/TODO_REDESIGN.md) Phase 8. **Put the day down** and the weekly self-care check-in were declined when that plan was resolved (2026-10-27).
+**Built 2026-10-16:** on today's day lens, the Night row hides until sunset and the Morning row hides from sunset while not done. Started and done rites always show, and the Rituals menu never hides anything. See [`docs/archive/TODO_REDESIGN.md`](../../docs/archive/TODO_REDESIGN.md) Phase 8. **Put the day down** and the weekly self-care check-in were declined when that plan was resolved (2026-10-27).
 
 **Star Lord ritual** is the named rite. It lands on the local day of the new
 moon, the local day of the full moon, and the birthday. The full moon is the
@@ -156,8 +164,7 @@ dialog (`RitualWalkDialog`). The row is not a stored task.
 
 ## Morning ritual (HM2)
 
-Same flow as before — see historical morning steps in this README's morning
-section below. Desktop and text `gm` share `replaceMorningReview`.
+In [`readme/morning-review.md`](readme/morning-review.md): the thirteen steps, including **Undone from yesterday**, and what each saves. Desktop and text `gm` share `replaceMorningReview`.
 
 ## Start ritual (week–year)
 
@@ -231,41 +238,6 @@ _Last mapped: 2026-10-16_ Stepped: Before you begin · The ledger · Inner alche
 | `STOP` | Leave morning (all caps) |
 
 Backward compatible: `reviews` / `review` still work; preferred user language is Rituals.
-
-## Morning review ritual (HM2) — detail
-
-_Last mapped: 2026-10-27_
-
-The desktop dialog walks one question at a time (`RitualStepper`). The step bodies live in `components/Reviews/morning/`: Last night, Affirmations, To do for today, Week and month, Due within a week, Overdue, Daily habit priorities, Go through to do list, Day plan, Circumstances, Best day ever, Gratitude. Moving to another step writes progress the same way **Save progress** does, so new to-do lines join the list before the walk. The step is kept per day in `localStorage` (`brain2-morning-step:{day}`). With nothing kept, a partial review opens at its `resumeStep`. **Finish** on the last step is **Save Morning Review**. Callers still import `@/components/Reviews/MorningReview`.
-
-- **Affirmations:** **Shuffle** draws five new lines from the list (not the five on screen when the list is big enough). **Edit the list** saves the draft, closes, and opens Lists on the Affirmations list. **Speak them** is built in `morning/AffirmationsStep.tsx` and opens `AffirmationsDialog` from `morning/MorningReviewDialog.tsx` (the dialog stays outside the step). _Last mapped: 2026-10-16_ Each plaque has a **✓** key that logs a recitation for the ritual's day (`lib/affirmation-log-store.ts`, source `ritual`); it shows the count once said, and Alt-click undoes one. **Speak them** (`AffirmationsDialog`, `dayKey` prop) logs each line as `speak` when you move past it. The Home **Affirmation** widget reads the same log.
-- **Go through to do list:** a blank field shows the stored value greyed as its placeholder; typing replaces it. Grey italic is stored earlier, blue is logged today (that day's `dayRatings`, or a resistance reading from today), green is changing now, with **keep {value}** to drop the change. Importance and excitement fall back to the latest earlier day. A save clears the applied walk fields so a second save cannot log the same resistance reading twice; Skip stays.
-- **Gratitude** and new to-do lines: Enter moves to the next line (adding one, up to 10 for gratitude) and leaves the text where it was.
-
-`MorningReviewDialog` captures:
-
-1. **All nighter** checkbox (skip sleep clocks) or fell-asleep / wake / dream
-2. **Five affirmations** from Lists → `affirmations`
-3. **To do for today** — add lines and/or `rm 1 3`, then `CommitmentMarkList` for **Required — must be done today** and **3–5 highest priorities** (those ids become `todoMarks` on save)
-4. **Daily habit priorities** — 1–3
-5. **Go through to do list** — six-slot walk
-6. **Plaintext day plan**
-7. **Circumstances** — must-not / events / excitement (required tasks are asked with the to-do list)
-8. **Best day ever**
-9. **10 gratitude**
-
-`completed: false` = in progress; `true` = full submit. Older saves without the
-flag still count as done when populated. Closing the dialog saves the draft the
-same way **Save progress** does, and does not mark the morning done. The top of
-the dialog shows the previous night's wake-up reminder, then what matters most,
-when those were written. Over Telegram, Live Location updates
-are ignored until the ritual ends; the same share resumes on the next edit.
-The text walk keeps every step above and adds the previous night's carry on
-the opening prompt. Required items are a line of only comma-separated numbers
-(`1,8` or `1, 8`); a line with any other text is a new to-do, not a split.
-On the six-slot walk, importance, resistance, and excitement are 0–10 and may
-be decimals (`- 90 200 6.5 3.5 9`). A line that fails stays on that same item.
-`SKIP` leaves one item. `SKIP ALL` leaves the rest and continues at the day plan.
 
 ## Why-blocked reasons (HM3)
 

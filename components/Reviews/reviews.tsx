@@ -42,6 +42,9 @@ import { StartRitualDialog } from "@/components/Reviews/StartRitualDialog"
 import { ritualPushPatch } from "@/lib/ritual-push"
 import { blockedReasonToken } from "@/lib/blocked-reason"
 import { cleanArc } from "@/lib/period-arc"
+import { GoodTimeStep, useGoodTimeInPeriod } from "@/components/Reviews/end/GoodTimeStep"
+import { LifeDashboardStep, useLifeDashboard } from "@/components/Reviews/end/LifeDashboardStep"
+import { isComplete as isLifeDashboardComplete } from "@/lib/life-design/dashboard"
 import {
   useReviewsStore,
   REVIEW_PERIODS,
@@ -129,6 +132,8 @@ function ReviewDialog({
   const [lookBack, setLookBack] = useState(existing?.lookBack || "")
   const [pushError, setPushError] = useState<string | null>(null)
   const [reflectTask, setReflectTask] = useState<Task | null>(null)
+  const goodTimeEntries = useGoodTimeInPeriod(period, periodKey)
+  const lifeDashboard = useLifeDashboard(period, periodKey)
   const accrueRegret = useRegretStore((s) => s.addRegret)
   const upsertPoints = usePointsStore((s) => s.upsertPoints)
   const goals = useGoalsStore((s) => s.goals)
@@ -325,6 +330,12 @@ function ReviewDialog({
     }
   }
 
+  /** Save progress: write a draft and stay open. */
+  const handleSaveProgress = () => {
+    if (!submittedRef.current) persist(false)
+    baselineRef.current = snapshot()
+  }
+
   const handleSave = () => {
     submittedRef.current = true
     persist(true)
@@ -488,6 +499,38 @@ function ReviewDialog({
           answered: Object.keys(cleanArc(arc) ?? {}).length > 0,
           body: <PeriodReviewStudio period={period} periodKey={periodKey} arc={arc} onArc={setArc} />,
         },
+    ...(period === "day" || period === "week" || period === "month"
+      ? [
+          {
+            id: "goodtime",
+            label: "Good time",
+            answered:
+              period === "day"
+                ? goodTimeEntries.length > 0
+                : !!reflections.goodTimeMore?.trim() || !!reflections.goodTimeChange?.trim(),
+            body: (
+              <GoodTimeStep
+                period={period}
+                periodKey={periodKey}
+                more={reflections.goodTimeMore ?? ""}
+                change={reflections.goodTimeChange ?? ""}
+                onMore={(value) => setReflections((prev) => ({ ...prev, goodTimeMore: value }))}
+                onChange={(value) => setReflections((prev) => ({ ...prev, goodTimeChange: value }))}
+              />
+            ),
+          },
+        ]
+      : []),
+    ...(period !== "day"
+      ? [
+          {
+            id: "lifegauges",
+            label: "How's it going?",
+            answered: isLifeDashboardComplete(lifeDashboard) ? true : lifeDashboard ? ("partial" as const) : false,
+            body: <LifeDashboardStep period={period} periodKey={periodKey} />,
+          },
+        ]
+      : []),
     {
       id: "summary",
       label: period === "day" ? "Day summary" : `${period === "quarter" ? "Season" : period[0].toUpperCase() + period.slice(1)} summary`,
@@ -711,12 +754,15 @@ function ReviewDialog({
           </RitualStepper>
         </div>
 
-        <div className="hpp-actions">
-          <Button className="hpp-key-go" onClick={handleSave}>
-            Save
-          </Button>
-          <button type="button" className="hpp-link-close" onClick={dismiss}>
+        <div className="rst-actions">
+          <button type="button" className="rk-cap rst-own" onClick={dismiss}>
             Close
+          </button>
+          <button type="button" className="rk-cap rst-own" data-plastic="mod" onClick={handleSaveProgress}>
+            Save progress
+          </button>
+          <button type="button" className="rk-cap rst-own" data-plastic="ink" onClick={handleSave}>
+            Submit
           </button>
         </div>
       </DialogContent>

@@ -114,7 +114,14 @@ describe("StartRitualDialog look ahead", () => {
       expect(screen.getAllByText("File taxes")).toHaveLength(1)
       expect(screen.getByText("This week (1)")).toBeInTheDocument()
       expect(screen.getByText("This month (0)")).toBeInTheDocument()
+      // A row tap opens item detail over the ritual; its Do today key does not.
+      const opened: string[] = []
+      const onOpen = (e: Event) => opened.push((e as CustomEvent<{ id: string }>).detail.id)
+      window.addEventListener(OPEN_ITEM_POPUP_EVENT, onOpen)
+      fireEvent.click(screen.getByText("File taxes").closest("li")!)
       fireEvent.click(screen.getByRole("button", { name: "Do today" }))
+      window.removeEventListener(OPEN_ITEM_POPUP_EVENT, onOpen)
+      expect(opened).toEqual(["taxes"])
       expect(screen.getAllByText("File taxes")).toHaveLength(1)
       expect(screen.getByText("On today")).toBeInTheDocument()
       expect(useTaskStore.getState().tasks.filter((task) => task.id === "taxes")).toHaveLength(1)

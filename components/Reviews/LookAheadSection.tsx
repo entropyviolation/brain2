@@ -7,14 +7,16 @@
  *   **Do today** / **Do this week** (moves it onto the ritual's own period).
  * - `due`: every open task due within `dueDays`, soonest first, with a countdown.
  * - `overdue`: every open task past its deadline, with **Do …** and **Missed**.
+ * Tapping a row anywhere but its keys opens item detail on top of the ritual
+ * (`openItemDetailPopup`); the ritual stays open underneath.
  * Helpers: `lib/ritual-due.ts`.
  */
 "use client"
 
 import { useMemo, useState } from "react"
 import { CalendarPlus, XCircle } from "lucide-react"
-import { Button } from "@/components/ui/button"
 import { useTaskStore } from "@/lib/task-store"
+import { openItemDetailPopup } from "@/lib/points-ledger-nav"
 import { itemTitle } from "@/lib/item-utils"
 import { scheduleFieldsForPeriod } from "@/lib/scheduling"
 import { markMissedOpportunity } from "@/lib/services/completion-service"
@@ -41,8 +43,10 @@ function Row({
 }) {
   const imp = importanceOf(task)
   return (
-    <li className="la-row" data-pulled={pulled ? "true" : undefined}>
-      <span className="la-title">{itemTitle(task)}</span>
+    <li className="la-row" data-pulled={pulled ? "true" : undefined} onClick={() => openItemDetailPopup(task.id)}>
+      <button type="button" className="la-title rst-own" title={`Open ${itemTitle(task)}`}>
+        {itemTitle(task)}
+      </button>
       {imp > 0 ? <span className="la-imp" title="Importance">{imp}</span> : null}
       {task.deadline ? (
         <span className="la-count" data-late={new Date(task.deadline) < now ? "true" : undefined}>
@@ -53,15 +57,30 @@ function Row({
         <span className="la-done">On {target.label.toLowerCase()}</span>
       ) : (
         <span className="la-keys">
-          <Button size="sm" variant="outline" className="h-7" onClick={onPull}>
-            <CalendarPlus className="h-3.5 w-3.5 mr-1" />
+          <button
+            type="button"
+            className="rk-cap rst-own"
+            onClick={(e) => {
+              e.stopPropagation()
+              onPull()
+            }}
+          >
+            <CalendarPlus aria-hidden />
             Do {target.label.toLowerCase()}
-          </Button>
+          </button>
           {onMissed ? (
-            <Button size="sm" variant="outline" className="h-7" onClick={onMissed}>
-              <XCircle className="h-3.5 w-3.5 mr-1" />
+            <button
+              type="button"
+              className="rk-cap rst-own"
+              data-plastic="mod"
+              onClick={(e) => {
+                e.stopPropagation()
+                onMissed()
+              }}
+            >
+              <XCircle aria-hidden />
               Missed
-            </Button>
+            </button>
           ) : null}
         </span>
       )}

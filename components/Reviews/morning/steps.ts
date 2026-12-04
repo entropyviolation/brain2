@@ -1,12 +1,13 @@
 /**
- * components/Reviews/morning/steps.ts — The twelve morning steps, in order.
+ * components/Reviews/morning/steps.ts — The thirteen morning steps, in order.
  *
  * `RESUME_TO_STEP` maps a saved `resumeStep` gap name onto one of these ids.
- * The walk and the three look-ahead steps are not gap names.
+ * The walk, Undone from yesterday, and the three look-ahead steps are not gap names.
  */
 export const MORNING_STEPS = [
   { id: "night", label: "Last night" },
   { id: "affirmations", label: "Affirmations" },
+  { id: "yesterday", label: "Undone from yesterday" },
   { id: "todos", label: "To do for today" },
   { id: "ahead", label: "Week and month" },
   { id: "due", label: "Due within a week" },
