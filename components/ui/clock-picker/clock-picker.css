@@ -195,15 +195,25 @@ body.win95-app input.clock-picker-field:not([type="checkbox"]):not([type="radio"
   inset: 0;
 }
 
+/*
+ * Panel: cool paper with a graph rule. The readout on top is Dash glass
+ * (docs/DESIGN_STYLE.md, "Dash readouts outside the dashboard"): one smoked
+ * panel, segment digits with ghost 8s, Silkscreen legends, DotGothic16
+ * words. Every button under it is the house keycap (`Keycap`).
+ */
 .clock-picker-panel {
   position: fixed;
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 6px;
-  width: 14rem;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 15.75rem;
   padding: 8px;
-  border-radius: 10px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--r-4, 4px);
   background:
     linear-gradient(rgba(120, 140, 160, 0.14) 1px, transparent 1px) 0 0 / 100% 8px,
     linear-gradient(90deg, rgba(120, 140, 160, 0.14) 1px, transparent 1px) 0 0 / 8px 100%,
@@ -211,208 +221,476 @@ body.win95-app input.clock-picker-field:not([type="checkbox"]):not([type="radio"
   box-shadow:
     0 0 0 1px var(--chrome-ring-deep, #7d868f),
     inset 0 1px 0 #fff,
-    0 8px 22px rgba(30, 40, 52, 0.28);
+    0 10px 26px rgba(30, 40, 52, 0.3);
   color: #1c1e20;
-  --clock-cell: 1.85rem;
+  font-synthesis: none;
+  -webkit-text-stroke: 0;
+  --clock-cell: 1.75rem;
+  --clock-seg-h: 22px;
+  --clock-ink: #5cf2d6;
+  --clock-lcd: #cdeeff;
+  --clock-legend-ink: color-mix(in srgb, var(--clock-ink) 62%, #9fb8bd);
+  --clock-ghost: color-mix(in srgb, var(--clock-ink) 8%, transparent);
+  --clock-glow: drop-shadow(0 0 1.5px color-mix(in srgb, var(--clock-ink) 85%, transparent))
+    drop-shadow(0 0 5px color-mix(in srgb, var(--clock-ink) 45%, transparent));
+  --clock-text-glow: 0 0 1px color-mix(in srgb, var(--clock-ink) 90%, transparent),
+    0 0 7px color-mix(in srgb, var(--clock-ink) 45%, transparent);
+  --clock-silk: var(--font-silkscreen), "Silkscreen", "w95fa", monospace;
+  --clock-dot: var(--font-dotgothic), "DotGothic16", "w95fa", monospace;
+}
+
+/* ---- Glass readout ---- */
+
+.clock-picker-glass {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px 6px;
+  border-radius: var(--r-3, 3px);
+  background:
+    linear-gradient(115deg, transparent 0 38%, rgba(255, 255, 255, 0.025) 38% 52%, transparent 52%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.55) 0, transparent 9px),
+    linear-gradient(180deg, #020708, #061214);
+  box-shadow:
+    0 0 0 1px #3b4044,
+    0 0 0 2px #6b7175,
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    inset 0 2px 10px rgba(0, 0, 0, 0.6);
 }
 
 .clock-picker-drums {
   display: flex;
-  align-items: flex-end;
+  align-items: stretch;
   justify-content: center;
-  gap: 6px;
-  padding: 6px 10px 8px;
-  border-radius: 8px;
-  background: radial-gradient(ellipse at 50% 0%, #0e1a16, var(--fascia-scope, #070c0a) 72%);
-  box-shadow:
-    inset 0 0 0 1px #1d2824,
-    inset 0 2px 8px rgba(0, 0, 0, 0.55);
+  gap: 4px;
 }
 
 .clock-picker-stack {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 3px;
   min-width: 0;
 }
 
 .clock-picker-kicker {
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 9px;
+  font-family: var(--clock-silk);
+  font-size: 8px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  text-align: center;
   line-height: 1;
-  color: rgba(116, 198, 149, 0.5);
+  color: var(--clock-legend-ink);
+  opacity: 0.75;
+}
+
+.clock-picker-kicker-lamp {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--clock-ghost);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--clock-ink) 25%, transparent);
+}
+
+.clock-picker-stack[data-active="true"] .clock-picker-kicker {
+  opacity: 1;
+}
+
+.clock-picker-stack[data-active="true"] .clock-picker-kicker-lamp {
+  background: var(--clock-ink);
+  box-shadow: 0 0 4px var(--clock-ink);
 }
 
 .clock-picker-col {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 6px;
-  background: transparent;
-  box-shadow: none;
+  align-items: stretch;
+  gap: 1px;
+  padding: 2px;
+  border-radius: var(--r-3, 3px);
+  box-shadow: inset 0 0 0 1px transparent;
+  transition: box-shadow 120ms ease, background-color 120ms ease;
 }
 
 .clock-picker-col[data-active="true"] {
-  background: rgba(116, 198, 149, 0.07);
-  box-shadow: inset 0 0 0 1px rgba(116, 198, 149, 0.55);
-}
-
-.clock-picker-colon {
-  align-self: center;
-  margin-bottom: calc(var(--clock-cell) * 1.5 - 3px);
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--hab-crt-green, #74c695);
-  text-shadow: var(--hab-crt-glow, 0 0 3px #74c695);
-}
-
-.clock-picker-period {
-  align-self: flex-end;
-}
-
-.clock-picker-gap {
-  pointer-events: none;
-}
-
-.clock-picker-settings {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.clock-picker-settings-toggle {
-  width: 100%;
+  background-color: color-mix(in srgb, var(--clock-ink) 5%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--clock-ink) 9%, transparent);
 }
 
 .clock-picker-panel button.clock-picker-cell {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
   box-sizing: border-box;
-  min-width: 3rem;
+  min-width: 3.4rem;
   height: var(--clock-cell);
   margin: 0;
-  padding: 0 4px;
+  padding: 0 6px;
   border: 0;
-  border-radius: var(--r-1, 1px);
-  background-color: transparent;
-  background-image: none;
+  border-radius: var(--r-2, 2px);
+  background: transparent;
   box-shadow: none;
-  color: rgba(116, 198, 149, 0.38);
-  font: inherit;
-  font-size: 15px;
-  font-weight: 700;
+  color: color-mix(in srgb, var(--clock-ink) 34%, transparent);
+  font-family: var(--clock-dot);
+  font-size: 13px;
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-shadow: none;
+  cursor: pointer;
+  transition: color 100ms ease;
+}
+
+.clock-picker-panel button.clock-picker-cell.is-ghost:hover {
+  color: color-mix(in srgb, var(--clock-ink) 70%, transparent);
+}
+
+.clock-picker-panel button.clock-picker-cell.is-cursor {
+  height: calc(var(--clock-cell) + 6px);
+  cursor: text;
+}
+
+.clock-picker-panel button.clock-picker-cell.is-caret {
+  background: color-mix(in srgb, var(--clock-ink) 7%, transparent);
+}
+
+.clock-picker-seg {
+  display: inline-flex;
+  opacity: 0.55;
+  transition: opacity 120ms ease;
+}
+
+.clock-picker-cell.is-caret .clock-picker-seg {
+  opacity: 1;
+}
+
+.clock-picker-panel .dash-seg {
+  display: block;
+  height: var(--clock-seg-h);
+  width: auto;
+  overflow: visible;
+}
+
+.clock-picker-panel .dash-seg .dash-seg-on {
+  fill: var(--clock-ink);
+  filter: var(--clock-glow);
+}
+
+.clock-picker-panel .dash-seg .dash-seg-off {
+  fill: var(--clock-ghost);
+}
+
+.clock-picker-panel button.clock-picker-cell:focus,
+.clock-picker-panel button.clock-picker-cell:focus-visible,
+.clock-picker-panel button.clock-picker-sel:focus {
+  outline: none;
+}
+
+.clock-picker-colon-stack .clock-picker-kicker {
+  visibility: hidden;
+}
+
+.clock-picker-colon {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+.clock-picker-colon i {
+  display: block;
+  width: 3px;
+  height: 3px;
+  background: var(--clock-ink);
+  filter: var(--clock-glow);
+}
+
+/* AM / PM: both printed, the live one boxed and inverted (the Prius D). */
+.clock-picker-selector {
+  flex: 1;
+  justify-content: center;
+  gap: 4px;
+  padding: 2px 4px;
+}
+
+.clock-picker-panel button.clock-picker-sel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.4rem;
+  height: 20px;
+  margin: 0;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--r-2, 2px);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--clock-ink) 14%, transparent);
+  color: color-mix(in srgb, var(--clock-ink) 42%, transparent);
+  font-family: var(--clock-silk);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.1em;
   line-height: 1;
   text-shadow: none;
   cursor: pointer;
 }
 
-.clock-picker-panel button.clock-picker-cell::before {
-  content: "";
-  flex: 0 0 auto;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: transparent;
-  box-shadow: none;
+.clock-picker-panel button.clock-picker-sel:hover {
+  color: var(--clock-ink);
 }
 
-.clock-picker-panel button.clock-picker-cell.is-cursor {
-  background-color: rgba(116, 198, 149, 0.06);
-  background-image: none;
-  border-radius: 5px;
-  color: var(--hab-crt-green, #74c695);
-  text-shadow: var(--hab-crt-glow, 0 0 3px #74c695);
-  box-shadow: inset 0 0 0 1px rgba(116, 198, 149, 0.2);
+.clock-picker-panel button.clock-picker-sel.is-cursor {
+  background: color-mix(in srgb, var(--clock-ink) 82%, #ffffff);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--clock-ink) 40%, transparent);
+  color: #031012;
 }
 
-.clock-picker-panel button.clock-picker-cell.is-caret::before {
-  background: radial-gradient(
-    circle at 35% 30%,
-    #f4fff8 0 16%,
-    var(--hab-crt-green, #74c695) 42%,
-    #0b4a32 100%
-  );
-  box-shadow:
-    0 0 0 1px #141816,
-    0 0 4px var(--hab-crt-green, #74c695);
+/* Foot line: the live time and the distance to the drafted one. */
+.clock-picker-foot {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding-top: 5px;
+  border-top: 1px solid;
+  border-image: linear-gradient(90deg, transparent, color-mix(in srgb, var(--clock-ink) 18%, transparent), transparent) 1;
+  min-height: 12px;
 }
 
-.clock-picker-panel button.clock-picker-cell:focus,
-.clock-picker-panel button.clock-picker-cell:focus-visible {
-  outline: none;
+.clock-picker-legend {
+  font-family: var(--clock-silk);
+  font-size: 8px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  line-height: 1;
 }
 
-.clock-picker-now {
-  display: inline-flex;
+.clock-picker-foot .clock-picker-legend {
+  color: var(--clock-legend-ink);
+}
+
+.clock-picker-lcd {
+  font-family: var(--clock-dot);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--clock-lcd);
+  text-shadow: 0 0 5px color-mix(in srgb, var(--clock-lcd) 40%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+
+.clock-picker-rel {
+  margin-left: auto;
+  font-family: var(--clock-silk);
+  font-size: 8px;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  line-height: 1;
+  color: var(--clock-ink);
+  text-shadow: var(--clock-text-glow);
+}
+
+.clock-picker-rel[data-tone="past"] {
+  color: #b39cff;
+  text-shadow: 0 0 6px rgba(179, 156, 255, 0.45);
+}
+
+.clock-picker-rel[data-tone="now"] {
+  color: var(--clock-lcd);
+}
+
+/* Day row: the date this time belongs to, ‹ › step it. */
+.clock-picker-day {
+  display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 24px;
-  margin: 0;
-  padding: 0 8px;
-  border: 0;
-  border-radius: var(--r-2, 2px);
-  background: var(
-    --fascia-key-face,
-    linear-gradient(180deg, var(--chrome-paper) 0%, var(--chrome-key-mid) 42%, var(--chrome-key-shade) 100%)
-  );
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.92),
-    inset 0 -1px 0 rgba(55, 58, 62, 0.45),
-    0 0 0 1px var(--chrome-ring-deep);
-  color: #1c1e20;
-  font: inherit;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  cursor: pointer;
+  min-height: 18px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid;
+  border-image: linear-gradient(90deg, transparent, color-mix(in srgb, var(--clock-ink) 18%, transparent), transparent) 1;
 }
 
-.clock-picker-now:active {
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35), 0 0 0 1px var(--chrome-pressed);
+.clock-picker-day-label {
+  flex: 1;
+  text-align: center;
+  font-family: var(--clock-dot);
+  font-size: 12px;
+  line-height: 1;
+  color: var(--clock-lcd);
+  text-shadow: 0 0 5px color-mix(in srgb, var(--clock-lcd) 40%, transparent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.clock-picker-lamp {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #f4fff8 0 18%, var(--hab-crt-green, #74c695) 46%, #0b4a32 100%);
-  box-shadow:
-    0 0 0 1px #141816,
-    0 0 4px var(--hab-crt-green, #74c695);
-}
-
-.clock-picker-entry {
-  box-sizing: border-box;
-  width: 3rem;
-  height: calc(var(--clock-cell) * 3 + 4px);
+/* Dash keys are glyphs: bare glowing characters, dim until hover. */
+.clock-picker-panel button.clock-picker-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 18px;
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: var(--r-1, 1px);
-  background: var(--fascia-scope, #070c0a);
-  color: var(--hab-crt-green, #74c695);
-  caret-color: var(--hab-crt-green, #74c695);
-  font: inherit;
-  font-size: 15px;
-  font-weight: 700;
+  background: transparent;
+  box-shadow: none;
+  color: var(--clock-ink);
+  font-family: var(--clock-silk);
+  font-size: 14px;
+  line-height: 1;
+  opacity: 0.5;
+  text-shadow: var(--clock-text-glow);
+  cursor: pointer;
+}
+
+.clock-picker-panel button.clock-picker-glyph:hover,
+.clock-picker-panel button.clock-picker-glyph:focus-visible {
+  opacity: 1;
+}
+
+/* Type row: an LCD line on the glass. Each keystroke that parses moves the drums. */
+.clock-picker-type {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: var(--r-2, 2px);
+  background: color-mix(in srgb, var(--clock-ink) 4%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--clock-ink) 16%, transparent);
+  cursor: text;
+}
+
+.clock-picker-type:focus-within {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--clock-ink) 50%, transparent);
+}
+
+.clock-picker-type .clock-picker-legend {
+  color: var(--clock-legend-ink);
+}
+
+.clock-picker-panel input.clock-picker-type-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+  color: var(--clock-lcd);
+  caret-color: var(--clock-ink);
+  font-family: var(--clock-dot);
+  font-size: 12px;
+  line-height: 1;
+}
+
+.clock-picker-panel input.clock-picker-type-input::placeholder {
+  color: color-mix(in srgb, var(--clock-lcd) 28%, transparent);
+}
+
+.clock-picker-type-state {
+  font-family: var(--clock-silk);
+  font-size: 8px;
+  letter-spacing: 0.1em;
+  color: var(--clock-ink);
+}
+
+.clock-picker-type[data-bad="true"] .clock-picker-type-state {
+  color: #b39cff;
+}
+
+/* Typed hour or minute: same glass, a live caret. */
+.clock-picker-entry {
+  box-sizing: border-box;
+  width: 3.4rem;
+  height: calc(var(--clock-cell) * 3 + 10px);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-2, 2px);
+  background: color-mix(in srgb, var(--clock-ink) 7%, #020708);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--clock-ink) 45%, transparent);
+  color: var(--clock-ink);
+  caret-color: var(--clock-ink);
+  font-family: var(--clock-dot);
+  font-size: 22px;
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   line-height: 1;
   text-align: center;
-  text-shadow: var(--hab-crt-glow, 0 0 3px #74c695);
+  text-shadow: var(--clock-text-glow);
   outline: none;
 }
+
+/* ---- Keycaps ---- */
+
+/* `.b2-keycap` is one class deep; these sizes are the panel's. */
+.clock-picker-panel .clock-picker-key {
+  min-height: 26px;
+  padding: 2px 8px 5px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* No blue rim: the primary key keeps the silver edge; the navy lamp marks it. */
+.clock-picker-panel .clock-picker-confirm {
+  --cap-edge: var(--keycap-edge);
+}
+
+.clock-picker-quick {
+  display: grid;
+  grid-template-columns: 1.35fr repeat(4, 1fr);
+  gap: 4px;
+}
+
+.clock-picker-panel .clock-picker-quick-key {
+  padding-inline: 2px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
+.clock-picker-panel .clock-picker-now {
+  gap: 5px;
+  padding-inline: 4px;
+}
+
+.clock-picker-lamp {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--keycap-lamp-on);
+  box-shadow: var(--keycap-lamp-ring);
+}
+
+.clock-picker-actions {
+  display: grid;
+  grid-template-columns: auto 1fr 1.25fr;
+  gap: 4px;
+}
+
+.clock-picker-panel .clock-picker-mini {
+  min-height: 24px;
+  padding: 1px 6px 4px;
+  font-size: 10px;
+}
+
+/* ---- Face ---- */
 
 .clock-picker-analog {
   position: relative;
@@ -420,8 +698,12 @@ body.win95-app input.clock-picker-field:not([type="checkbox"]):not([type="radio"
   width: 12.5rem;
   max-width: 100%;
   aspect-ratio: 1;
-  cursor: pointer;
+  cursor: grab;
   touch-action: none;
+}
+
+.clock-picker-analog:active {
+  cursor: grabbing;
 }
 
 .clock-picker-face,
@@ -463,59 +745,61 @@ body.win95-app input.clock-picker-field:not([type="checkbox"]):not([type="radio"
   pointer-events: none;
 }
 
-.clock-picker-dials {
+/* Ticks off also drops the rim circle. */
+.clock-picker-analog[data-ticks="off"] .clock-picker-well {
+  box-shadow: none;
+}
+
+/* ---- Face settings ---- */
+
+/* One row per setting: a fixed legend column, the select takes the rest. */
+.clock-picker-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px;
+  border-radius: var(--r-3, 3px);
+  background: rgba(244, 246, 248, 0.72);
+  box-shadow: inset 0 0 0 1px rgba(110, 115, 120, 0.35);
+  --clock-set-h: 24px;
+}
+
+.clock-picker-set-row {
   display: flex;
   align-items: center;
   gap: 4px;
-}
-
-.clock-picker-dial {
-  flex: 1 1 auto;
   min-width: 0;
-  height: 22px;
-  margin: 0;
-  padding: 0 4px;
-  border: 0;
-  border-radius: var(--r-2, 2px);
-  background: #f4f1ea;
-  color: #1c1e20;
-  font: inherit;
-  font-size: 11px;
-  font-weight: 700;
 }
 
-.clock-picker-mini,
-.clock-picker-confirm,
-.clock-picker-cancel {
-  margin: 0;
-  border: 0;
-  border-radius: var(--r-2, 2px);
-  background: var(
-    --fascia-key-face,
-    linear-gradient(180deg, var(--chrome-paper) 0%, var(--chrome-key-mid) 42%, var(--chrome-key-shade) 100%)
-  );
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.92),
-    inset 0 -1px 0 rgba(55, 58, 62, 0.45),
-    0 0 0 1px var(--chrome-ring-deep);
-  color: #1c1e20;
-  font: inherit;
-  font-weight: 700;
+.clock-picker-set-row > .clock-picker-legend {
+  flex: 0 0 2.9rem;
+  color: #4a5056;
   letter-spacing: 0.08em;
-  text-transform: uppercase;
+}
+
+.clock-picker-panel .clock-picker-dial {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  height: var(--clock-set-h);
+  min-height: var(--clock-set-h);
+  font-size: 11px;
+}
+
+.clock-picker-panel .clock-picker-set-row .clock-picker-mini {
+  flex: 0 0 auto;
+  min-width: 2.6rem;
+  height: var(--clock-set-h);
+  min-height: var(--clock-set-h);
+}
+
+.clock-picker-ticks {
   cursor: pointer;
 }
 
-.clock-picker-mini {
-  flex: 0 0 auto;
-  height: 22px;
-  padding: 0 6px;
-  font-size: 10px;
-}
-
-.clock-picker-mini:disabled {
-  opacity: 0.45;
-  cursor: default;
+.clock-picker-ticks-word {
+  font-size: 11px;
+  color: #4a5056;
 }
 
 .clock-picker-dial-edit {
@@ -525,7 +809,8 @@ body.win95-app input.clock-picker-field:not([type="checkbox"]):not([type="radio"
   max-height: 7.25rem;
   overflow: auto;
   padding: 4px 6px;
-  background: #f4f1ea;
+  border-radius: var(--r-2, 2px);
+  background: #f4f6f8;
   box-shadow: inset 0 0 0 1px var(--chrome-ring-deep);
 }
 
@@ -535,35 +820,9 @@ body.win95-app input.clock-picker-field:not([type="checkbox"]):not([type="radio"
   gap: 6px;
   color: #1c1e20;
   font-size: 11px;
-  font-weight: 700;
 }
 
-.clock-picker-actions {
-  display: flex;
-  gap: 4px;
-}
-
-.clock-picker-confirm,
-.clock-picker-cancel {
-  flex: 1;
-  min-height: 24px;
-  padding: 0 8px;
-  font-size: 11px;
-  letter-spacing: 0.12em;
-}
-
-.clock-picker-confirm:active,
-.clock-picker-cancel:active,
-.clock-picker-mini:active {
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35), 0 0 0 1px var(--chrome-pressed);
-}
-
-/* Ticks off also drops the rim circle. */
-.clock-picker-analog[data-ticks="off"] .clock-picker-well {
-  box-shadow: none;
-}
-
-/* Phone: 44px drums and actions, 16px fields, panel stays inside the safe area. */
+/* Phone: 44px targets, 16px type, panel inside the safe area. */
 @media (max-width: 767px) {
   .clock-picker {
     width: auto;
@@ -608,43 +867,127 @@ body.win95-app input.clock-picker-field:not([type="checkbox"]):not([type="radio"
 
   .clock-picker-panel {
     --clock-cell: 44px;
-    width: min(14rem, calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 1rem));
-    max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 1rem);
-    overflow-x: hidden;
-    overflow-y: auto;
+    --clock-seg-h: 28px;
+    width: min(18rem, calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 1rem));
   }
 
-  .clock-picker-gap {
-    display: block;
-    height: var(--clock-cell);
+  .clock-picker-panel button.clock-picker-cell {
+    min-width: 4.2rem;
+    font-size: 16px;
+  }
+
+  .clock-picker-panel button.clock-picker-sel {
+    min-width: 3.2rem;
+    height: 44px;
+    font-size: 13px;
   }
 
   .clock-picker-entry {
-    width: 44px;
+    width: 4.2rem;
+    font-size: 26px !important;
+  }
+
+  .clock-picker-panel .clock-picker-key,
+  .clock-picker-panel .clock-picker-mini {
+    min-height: 44px;
+    font-size: 14px;
+  }
+
+  .clock-picker-settings {
+    --clock-set-h: 44px;
+  }
+
+  .clock-picker-panel .clock-picker-dial {
     font-size: 16px !important;
   }
 
-  .clock-picker-now,
-  .clock-picker-confirm,
-  .clock-picker-cancel,
-  .clock-picker-mini,
-  .clock-picker-dial {
-    min-height: 44px;
-    height: auto;
-    font-size: 16px !important;
+  .clock-picker-type {
+    height: 44px;
+  }
+
+  .clock-picker-panel input.clock-picker-type-input,
+  .clock-picker-day-label {
+    font-size: 16px;
+  }
+
+  .clock-picker-panel button.clock-picker-glyph {
+    width: 44px;
+    height: 44px;
+    font-size: 20px;
   }
 
   .clock-picker-dial-line {
     min-height: 44px;
-    align-items: center;
     font-size: 16px;
   }
 
+  .clock-picker-legend,
+  .clock-picker-kicker,
+  .clock-picker-rel {
+    font-size: 10px;
+  }
+
+  .clock-picker-lcd {
+    font-size: 14px;
+  }
+
   .clock-picker-analog {
-    width: min(12.5rem, 100%);
+    width: min(13rem, 100%);
   }
 
   .clock-picker-dial-edit {
     max-height: min(12rem, 40dvh);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clock-picker-col,
+  .clock-picker-seg,
+  .clock-picker-panel button.clock-picker-cell {
+    transition: none;
+  }
+}
+
+/*
+ * The global Win95 field skin (`app/win95.css`) bevels every text input and
+ * sets its face and size with a long `:not()` chain. The two glass inputs
+ * repeat that chain so they stay glass: no bevel, no white well, DotGothic16.
+ */
+body.win95-app .clock-picker-panel input.clock-picker-type-input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]),
+body.win95-app .clock-picker-panel input.clock-picker-type-input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]):focus,
+body.win95-app .clock-picker-panel input.clock-picker-type-input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]):focus-visible {
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  border: 0 !important;
+  font-family: var(--clock-dot) !important;
+  font-size: 12px !important;
+}
+
+body.win95-app .clock-picker-panel input.clock-picker-entry:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]),
+body.win95-app .clock-picker-panel input.clock-picker-entry:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]):focus,
+body.win95-app .clock-picker-panel input.clock-picker-entry:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]):focus-visible {
+  background: color-mix(in srgb, var(--clock-ink) 7%, #020708) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--clock-ink) 45%, transparent) !important;
+  outline: none !important;
+  border: 0 !important;
+  font-family: var(--clock-dot) !important;
+  font-size: 22px !important;
+}
+
+/* Phone: 16px floor for the Type line (no iOS zoom), bigger typed digits. */
+@media (max-width: 767px), (max-width: 980px) and (pointer: coarse) {
+  body.win95-app .clock-picker-panel input.clock-picker-type-input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]) {
+    font-size: 16px !important;
+  }
+
+  body.win95-app .clock-picker-panel input.clock-picker-entry:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]) {
+    font-size: 28px !important;
+  }
+}
+
+@media (max-width: 767px) {
+  .clock-picker-panel button.clock-picker-glyph {
+    width: 36px;
   }
 }

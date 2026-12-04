@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { useState } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { ClockPicker } from "./clock-picker"
+import { ClockPicker, parseTypedMoment } from "./clock-picker"
 
 function mount(value = "08:00") {
   const onChange = vi.fn()
@@ -291,5 +291,63 @@ describe("ClockPicker", () => {
     openClock()
     expect(screen.getByRole("img", { name: "08:00 AM" })).toHaveAttribute("data-dial", "ceramic")
     expect(screen.getByLabelText("Dial")).toHaveTextContent("Ceramic")
+  })
+
+  it("takes a typed time in the panel and Enter confirms it", () => {
+    const onChange = mount("08:00")
+    openClock()
+    const typed = screen.getByRole("textbox", { name: "Type a time" })
+    fireEvent.change(typed, { target: { value: "9:30pm" } })
+    expect(screen.getByRole("img", { name: "09:30 PM" })).toBeInTheDocument()
+    fireEvent.keyDown(typed, { key: "Enter" })
+    expect(onChange).toHaveBeenCalledWith("21:30")
+    expect(screen.queryByRole("group", { name: "Choose time" })).not.toBeInTheDocument()
+  })
+
+  it("says nothing about ago or ahead when the clock has no date", () => {
+    mount("08:00")
+    openClock()
+    expect(screen.queryByRole("group", { name: "Day" })).not.toBeInTheDocument()
+    expect(document.querySelector(".clock-picker-rel")).toHaveTextContent("")
+  })
+
+  it("steps the day and writes it with the time on Confirm", () => {
+    const onChange = vi.fn()
+    const onDateChange = vi.fn()
+    render(
+      <ClockPicker aria-label="When" value="08:00" onChange={onChange} date="2026-12-03" onDateChange={onDateChange} />,
+    )
+    openClock()
+    fireEvent.click(screen.getByRole("button", { name: "Next day" }))
+    fireEvent.click(screen.getByRole("button", { name: "Next day" }))
+    expect(onDateChange).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }))
+    expect(onDateChange).toHaveBeenCalledWith("2026-12-05")
+  })
+
+  it("Cancel leaves the day alone", () => {
+    const onDateChange = vi.fn()
+    render(<ClockPicker aria-label="When" value="08:00" onChange={vi.fn()} date="2026-12-03" onDateChange={onDateChange} />)
+    openClock()
+    fireEvent.click(screen.getByRole("button", { name: "Previous day" }))
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }))
+    expect(onDateChange).not.toHaveBeenCalled()
+  })
+})
+
+describe("parseTypedMoment", () => {
+  it("reads a time alone", () => {
+    expect(parseTypedMoment("4.02pm", null)).toEqual({ time: "16:02", date: null })
+    expect(parseTypedMoment("nonsense", null)).toBeNull()
+  })
+
+  it("reads a day word or M/D only when the clock has a date", () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2026, 11, 3, 9, 0))
+    expect(parseTypedMoment("tomorrow 9am", "2026-12-03")).toEqual({ time: "09:00", date: "2026-12-04" })
+    expect(parseTypedMoment("12/24 6pm", "2026-12-03")).toEqual({ time: "18:00", date: "2026-12-24" })
+    expect(parseTypedMoment("yesterday", "2026-12-03")).toEqual({ time: null, date: "2026-12-02" })
+    expect(parseTypedMoment("tomorrow 9am", null)).toBeNull()
+    vi.useRealTimers()
   })
 })

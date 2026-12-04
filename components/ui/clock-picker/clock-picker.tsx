@@ -4,8 +4,9 @@
  * One control for every place a clock is chosen. The closed field is a real
  * text field: the face it paints is 12-hour (`08:00 AM`), and what it stores
  * is still `HH:MM`. Typing stays in the field. A clock mark opens the panel.
- * The panel is hour, minute, and AM/PM in a CRT well, Now, and the cream
- * ceramic face with ornate silver hands. Confirm writes that time. Cancel,
+ * The panel is a Dash glass readout (segment-digit hour and minute, an AM/PM
+ * selector, a live "now" line), a row of keycaps (Now, :00 :15 :30 :45), and
+ * the cream ceramic face with ornate silver hands. Every button is `Keycap`. Confirm writes that time. Cancel,
  * Escape, and a click outside leave the field as it was. While the hour or
  * minute lamp is on, the page stays still and the wheel steps that drum.
  * The panel is its own hit target above a dialog, including the dialog backdrop.
@@ -26,6 +27,7 @@ import { DismissableLayer, DismissableLayerBranch } from "@radix-ui/react-dismis
 import { cn } from "@/lib/utils"
 import { COMPACT_MEDIA, readSafeInsets } from "@/components/ui/safe-insets"
 import { timeStringToMinutes } from "@/lib/time-entries"
+import { formatLocalDateKey, parseLocalDate } from "@/lib/date-utils"
 import {
   DEFAULT_DIAL_ID,
   clockDials,
@@ -39,13 +41,17 @@ import {
 import { DEFAULT_HANDS_ID, handPairs, readSelectedHandsId, writeSelectedHandsId } from "./clock-hands"
 import "./clock-picker.css"
 import { NativeSelect } from "@/components/ui/native-select"
+import { Keycap } from "@/components/chrome/keycap"
+import { SegDigits } from "@/components/Home/dash/dash-primitives"
 
 type Period = "AM" | "PM"
 type Column = "hour" | "minute" | "period"
 type Drum = "hour" | "minute"
 
 const COLUMNS: Column[] = ["hour", "minute", "period"]
-const PANEL_WIDTH = 224
+const PANEL_WIDTH = 252
+/** One-touch minute keys under the readout. */
+const QUICK_MINUTES = [0, 15, 30, 45] as const
 const PANEL_HEIGHT = 520
 const WHEEL_NOTCH = 100
 /** Above `.trk-entry` (51) and the dialog overlay (`z-50`). */
@@ -168,6 +174,78 @@ function wrapHour(hour: number, delta: number): number {
   return ((hour - 1 + delta) % 12 + 12) % 12 + 1
 }
 
+/**
+ * The drafted moment against now: `In 1h 05m`, `2d 4h ago`, `Now`. Only with
+ * a date: a bare time of day has no "ago" (it may be any day).
+ */
+function relativeReading(time: string, day: string, now: string): { text: string; tone: "now" | "ahead" | "past" } {
+  const at = timeStringToMinutes(time)
+  const nowMin = timeStringToMinutes(now)
+  const dayDate = day ? parseLocalDate(day) : null
+  if (at == null || nowMin == null || !dayDate) return { text: "", tone: "now" }
+  const today = new Date()
+  const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime()
+  const dayOffset = Math.round((dayDate.getTime() - todayStart) / 86_400_000)
+  const diff = dayOffset * 1440 + at - nowMin
+  if (diff === 0) return { text: "Now", tone: "now" }
+  const span = Math.abs(diff)
+  const d = Math.floor(span / 1440)
+  const h = Math.floor((span % 1440) / 60)
+  const m = span % 60
+  const text = d > 0 ? `${d}d ${h}h` : h > 0 ? `${h}h ${pad(m)}m` : `${m}m`
+  return diff > 0 ? { text: `In ${text}`, tone: "ahead" } : { text: `${text} ago`, tone: "past" }
+}
+
+const DAY_WORDS: Record<string, number> = { today: 0, tod: 0, tomorrow: 1, tmrw: 1, tmr: 1, tom: 1, yesterday: -1, yest: -1 }
+
+/**
+ * What the panel's Type field accepts: a time (`9:30pm`, `0930`, `21:30`),
+ * and, when the clock has a date, a day word or `M/D` before or after it
+ * (`tomorrow 9am`, `12/24 6pm`). Returns null when nothing parses.
+ */
+export function parseTypedMoment(raw: string, day: string | null): { time: string | null; date: string | null } | null {
+  let rest = raw.trim().toLowerCase()
+  if (!rest) return null
+  let date: string | null = null
+  if (day !== null) {
+    const base = new Date()
+    const word = /\b(today|tod|tomorrow|tmrw|tmr|tom|yesterday|yest)\b/.exec(rest)
+    if (word) {
+      date = formatLocalDateKey(new Date(base.getFullYear(), base.getMonth(), base.getDate() + DAY_WORDS[word[1]]))
+      rest = rest.replace(word[0], " ").trim()
+    } else {
+      const md = /\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/.exec(rest)
+      if (md) {
+        const month = Number(md[1])
+        const dom = Number(md[2])
+        const year = md[3] ? (md[3].length === 2 ? 2000 + Number(md[3]) : Number(md[3])) : base.getFullYear()
+        const candidate = new Date(year, month - 1, dom)
+        if (month >= 1 && month <= 12 && candidate.getMonth() === month - 1) {
+          date = formatLocalDateKey(candidate)
+          rest = rest.replace(md[0], " ").trim()
+        }
+      }
+    }
+  }
+  const time = rest ? parseTypedClock(rest) : null
+  if (rest && !time) return null
+  if (!time && !date) return null
+  return { time, date }
+}
+
+function formatDayLabel(day: string): string {
+  const d = parseLocalDate(day)
+  if (!d) return ""
+  const today = new Date()
+  const offset = Math.round(
+    (d.getTime() - new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime()) / 86_400_000,
+  )
+  const named = offset === 0 ? "Today" : offset === 1 ? "Tomorrow" : offset === -1 ? "Yesterday" : null
+  const md = d.toLocaleDateString(undefined, { month: "short", day: "numeric" })
+  if (named) return `${named} · ${md}`
+  return d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })
+}
+
 function wrapMinute(minute: number, delta: number): number {
   return (minute + delta + 60) % 60
 }
@@ -187,6 +265,8 @@ export function ClockPicker({
   placeholder = "––:––",
   onOpenChange,
   onDismiss,
+  date,
+  onDateChange,
 }: {
   id?: string
   /** Stored `HH:MM`, or "" when the clock is unset. */
@@ -205,6 +285,14 @@ export function ClockPicker({
   onOpenChange?: (open: boolean) => void
   /** Fires when the panel closes. Enter and Confirm commit. Escape, Cancel, and a click outside cancel. */
   onDismiss?: (reason: "commit" | "cancel") => void
+  /**
+   * The day this time belongs to (`YYYY-MM-DD`). With it, the foot line counts
+   * from now across days. Without it, the clock is a time of day only and
+   * says nothing about "ago".
+   */
+  date?: string
+  /** Makes the date row a stepper. Confirm and Now write the day through it. */
+  onDateChange?: (date: string) => void
 }) {
   const panelId = useId()
   const rootRef = useRef<HTMLSpanElement>(null)
@@ -217,6 +305,10 @@ export function ClockPicker({
   const onChangeRef = useRef(onChange)
   const onOpenChangeRef = useRef(onOpenChange)
   const onDismissRef = useRef(onDismiss)
+  const onDateChangeRef = useRef(onDateChange)
+  onDateChangeRef.current = onDateChange
+  const dateRef = useRef(date ?? "")
+  dateRef.current = date ?? ""
   const seenValue = useRef(value)
   if (value !== seenValue.current) {
     seenValue.current = value
@@ -228,10 +320,19 @@ export function ClockPicker({
 
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState(value || "08:00")
+  const [draftDate, setDraftDate] = useState(date ?? "")
+  const draftDateRef = useRef(draftDate)
+  draftDateRef.current = draftDate
+  const setDraftDay = (next: string) => {
+    draftDateRef.current = next
+    setDraftDate(next)
+  }
+  /** Text in the panel's Type field, or null when it is not being typed in. */
+  const [typed, setTyped] = useState<string | null>(null)
   const [column, setColumn] = useState<Column>("hour")
   const [segment, setSegment] = useState<Drum | null>(null)
   const [text, setText] = useState<string | null>(null)
-  const [pos, setPos] = useState<{ top: number; left: number } | null>(null)
+  const [pos, setPos] = useState<{ top: number; left: number; maxHeight: number } | null>(null)
   const [dialId, setDialId] = useState(DEFAULT_DIAL_ID)
   const [hiddenDialIds, setHiddenDialIds] = useState<string[]>([])
   /** Storage has been read, so the first image request is the stored dial. */
@@ -312,6 +413,8 @@ export function ClockPicker({
       const next = draftRef.current
       if (next !== valueRef.current) onChangeRef.current(next)
       valueRef.current = next
+      const day = draftDateRef.current
+      if (onDateChangeRef.current && day && day !== dateRef.current) onDateChangeRef.current(day)
     } else {
       segmentRef.current = null
       setSegment(null)
@@ -321,6 +424,7 @@ export function ClockPicker({
     }
     hourBuf.current = ""
     minuteBuf.current = ""
+    setTyped(null)
     setDialsEditing(false)
     setOpen(false)
     onOpenChangeRef.current?.(false)
@@ -332,6 +436,8 @@ export function ClockPicker({
     const next = valueRef.current || "08:00"
     setDraft(next)
     draftRef.current = next
+    setDraftDay(dateRef.current)
+    setTyped(null)
     setColumn("hour")
     columnRef.current = "hour"
     setSegment(null)
@@ -345,7 +451,27 @@ export function ClockPicker({
 
   const applyNow = () => {
     const now = new Date()
+    setTyped(null)
     publish(stamp(now.getHours(), now.getMinutes()))
+    if (onDateChangeRef.current) {
+      const today = formatLocalDateKey(now)
+      setDraftDay(today)
+      if (today !== dateRef.current) onDateChangeRef.current(today)
+    }
+  }
+
+  const stepDay = (delta: number) => {
+    const base = parseLocalDate(draftDateRef.current) ?? new Date()
+    setDraftDay(formatLocalDateKey(new Date(base.getFullYear(), base.getMonth(), base.getDate() + delta)))
+  }
+
+  /** The panel's Type field: each keystroke that parses moves the drums. */
+  const onTyped = (raw: string) => {
+    setTyped(raw)
+    const parsed = parseTypedMoment(raw, onDateChangeRef.current ? draftDateRef.current : null)
+    if (!parsed) return
+    if (parsed.time) setDraftTime(parsed.time)
+    if (parsed.date && onDateChangeRef.current) setDraftDay(parsed.date)
   }
 
   useEffect(() => {
@@ -387,36 +513,57 @@ export function ClockPicker({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  /** Live clock for the foot line. Ticks while the panel is open. */
+  const [nowStamp, setNowStamp] = useState(() => {
+    const now = new Date()
+    return stamp(now.getHours(), now.getMinutes())
+  })
+  useEffect(() => {
+    if (!open) return
+    const tick = () => {
+      const now = new Date()
+      setNowStamp(stamp(now.getHours(), now.getMinutes()))
+    }
+    tick()
+    const timer = window.setInterval(tick, 10_000)
+    return () => window.clearInterval(timer)
+  }, [open])
+
+  /**
+   * Place the panel under the field, or over it when there is no room below.
+   * Measures the real panel (settings open or shut) and clamps it inside the
+   * viewport and the safe area. A panel taller than the screen scrolls.
+   */
+  const placeRef = useRef<() => void>(() => {})
+  placeRef.current = () => {
+    const el = rootRef.current
+    if (!el) return
+    const rect = el.getBoundingClientRect()
+    const vw = window.innerWidth
+    const vh = window.innerHeight
+    const compact = typeof window.matchMedia === "function" && window.matchMedia(COMPACT_MEDIA).matches
+    const safe = compact ? readSafeInsets() : { top: 0, right: 0, bottom: 0, left: 0 }
+    const margin = compact ? 8 : 4
+    const room = Math.max(160, vh - safe.top - safe.bottom - margin * 2)
+    const measured = panelRef.current?.scrollHeight ?? 0
+    const panelH = Math.min(measured > 0 ? measured : PANEL_HEIGHT, room)
+    const panelW = Math.min(PANEL_WIDTH, Math.max(160, vw - safe.left - safe.right - margin * 2))
+    const below = vh - safe.bottom - rect.bottom - margin
+    const above = rect.top - safe.top - margin
+    const rawTop = below < panelH && above > below ? rect.top - panelH - 4 : rect.bottom + 4
+    const top = Math.max(safe.top + margin, Math.min(rawTop, vh - safe.bottom - panelH - margin))
+    const left = Math.max(safe.left + margin, Math.min(rect.left, vw - safe.right - panelW - margin))
+    setPos((prev) =>
+      prev && prev.top === top && prev.left === left && prev.maxHeight === room ? prev : { top, left, maxHeight: room },
+    )
+  }
+
   useLayoutEffect(() => {
     if (!open) {
       setPos(null)
       return
     }
-    const place = () => {
-      const el = rootRef.current
-      if (!el) return
-      const rect = el.getBoundingClientRect()
-      const vw = window.innerWidth
-      const vh = window.innerHeight
-      const compact = typeof window.matchMedia === "function" && window.matchMedia(COMPACT_MEDIA).matches
-      if (!compact) {
-        const below = vh - rect.bottom
-        const top = below < PANEL_HEIGHT && rect.top > PANEL_HEIGHT ? rect.top - PANEL_HEIGHT - 4 : rect.bottom + 4
-        const left = Math.max(4, Math.min(rect.left, vw - PANEL_WIDTH - 4))
-        setPos({ top, left })
-        return
-      }
-      const safe = readSafeInsets()
-      const margin = 8
-      const panelW = Math.min(PANEL_WIDTH, Math.max(160, vw - safe.left - safe.right - margin * 2))
-      const panelH = Math.min(PANEL_HEIGHT, Math.max(120, vh - safe.top - safe.bottom - margin * 2))
-      const below = vh - safe.bottom - rect.bottom
-      const above = rect.top - safe.top
-      const rawTop = below < panelH && above > panelH ? rect.top - panelH - 4 : rect.bottom + 4
-      const top = Math.max(safe.top + margin, Math.min(rawTop, vh - safe.bottom - panelH - margin))
-      const left = Math.max(safe.left + margin, Math.min(rect.left, vw - safe.right - panelW - margin))
-      setPos({ top, left })
-    }
+    const place = () => placeRef.current()
     place()
     window.addEventListener("resize", place)
     window.addEventListener("scroll", place, true)
@@ -425,6 +572,17 @@ export function ClockPicker({
       window.removeEventListener("scroll", place, true)
     }
   }, [open])
+
+  const placed = pos !== null
+  useLayoutEffect(() => {
+    if (!open || !placed) return
+    placeRef.current()
+    const el = panelRef.current
+    if (!el || typeof ResizeObserver === "undefined") return
+    const observer = new ResizeObserver(() => placeRef.current())
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [open, placed])
 
   const armed = open && (column === "hour" || column === "minute")
   const stepArmedRef = useRef<(delta: number) => void>(() => {})
@@ -607,6 +765,8 @@ export function ClockPicker({
   }
 
   const face = formatClockFace(open ? draft : value) || (value ? "" : placeholder)
+  const relative = relativeReading(open ? draft : value || draft, open ? draftDate : date ?? "", nowStamp)
+  const typedOk = typed === null || typed.trim() === "" || parseTypedMoment(typed, onDateChange ? draftDate : null) !== null
   const dials = clockDials()
   const shownDials = visibleDials(dials, hiddenDialIds)
   const dial = shownDials.find((item) => item.id === dialId) ?? shownDials[0]
@@ -686,7 +846,7 @@ export function ClockPicker({
               ref={panelRef}
               id={panelId}
               className="clock-picker-panel"
-              style={{ top: pos.top, left: pos.left, zIndex: LAYER_Z + 1, pointerEvents: "auto" }}
+              style={{ top: pos.top, left: pos.left, maxHeight: pos.maxHeight, zIndex: LAYER_Z + 1, pointerEvents: "auto" }}
               role="group"
               aria-label="Choose time"
               onPointerDown={holdFocus}
@@ -704,81 +864,154 @@ export function ClockPicker({
                 event.preventDefault()
               }}
             >
-              <div className="clock-picker-drums">
-                <Wheel
-                  kicker="Hour"
-                  active={column === "hour"}
-                  editing={segment === "hour"}
-                  entryRef={segment === "hour" ? entryRef : undefined}
-                  current={parts.hour}
-                  previous={wrapHour(parts.hour, -1)}
-                  next={wrapHour(parts.hour, 1)}
-                  onPick={(hour) => {
-                    setColumn("hour")
-                    const current = splitClock(draftRef.current || "08:00")
-                    setDraftTime(joinClock(hour, current.minute, current.period))
-                  }}
-                  onActivate={() => setColumn("hour")}
-                  onEdit={() => beginSegment("hour")}
-                  onEntryKeyDown={onEntryKeyDown}
-                  onEntryBlur={applySegment}
-                />
-                <span className="clock-picker-colon" aria-hidden>
-                  :
-                </span>
-                <Wheel
-                  kicker="Min"
-                  active={column === "minute"}
-                  editing={segment === "minute"}
-                  entryRef={segment === "minute" ? entryRef : undefined}
-                  current={parts.minute}
-                  previous={wrapMinute(parts.minute, -1)}
-                  next={wrapMinute(parts.minute, 1)}
-                  onPick={(minute) => {
-                    setColumn("minute")
-                    const current = splitClock(draftRef.current || "08:00")
-                    setDraftTime(joinClock(current.hour, minute, current.period))
-                  }}
-                  onActivate={() => setColumn("minute")}
-                  onEdit={() => beginSegment("minute")}
-                  onEntryKeyDown={onEntryKeyDown}
-                  onEntryBlur={applySegment}
-                />
-                <div className="clock-picker-stack clock-picker-period">
-                  <span className="clock-picker-kicker">Day</span>
-                  <div className="clock-picker-col" data-active={column === "period" ? "true" : "false"}>
-                    {((parts.period === "AM" ? [null, "AM", "PM"] : ["AM", "PM", null]) as (Period | null)[]).map((period, slot) =>
-                      period === null ? (
-                        <span key={`gap-${slot}`} className="clock-picker-cell clock-picker-gap" aria-hidden />
-                      ) : (
-                      <button
-                        key={period}
-                        type="button"
-                        data-no95
-                        tabIndex={-1}
-                        className={cn(
-                          "clock-picker-cell",
-                          parts.period === period && "is-cursor",
-                          column === "period" && parts.period === period && "is-caret",
-                        )}
-                        aria-pressed={parts.period === period}
-                        onClick={() => {
-                          setColumn("period")
-                          const current = splitClock(draftRef.current || "08:00")
-                          setDraftTime(joinClock(current.hour, current.minute, period))
-                        }}
-                      >
-                        {period}
+              <div className="clock-picker-glass">
+                {date !== undefined || onDateChange ? (
+                  <div className="clock-picker-day" role="group" aria-label="Day">
+                    {onDateChange ? (
+                      <button type="button" data-no95 className="clock-picker-glyph" aria-label="Previous day" onClick={() => stepDay(-1)}>
+                        ‹
                       </button>
-                      ),
-                    )}
+                    ) : null}
+                    <span className="clock-picker-day-label" aria-live="polite">
+                      {draftDate ? formatDayLabel(draftDate) : "No date"}
+                    </span>
+                    {onDateChange ? (
+                      <button type="button" data-no95 className="clock-picker-glyph" aria-label="Next day" onClick={() => stepDay(1)}>
+                        ›
+                      </button>
+                    ) : null}
+                  </div>
+                ) : null}
+                <div className="clock-picker-drums">
+                  <Wheel
+                    kicker="Hour"
+                    active={column === "hour"}
+                    editing={segment === "hour"}
+                    entryRef={segment === "hour" ? entryRef : undefined}
+                    current={parts.hour}
+                    previous={wrapHour(parts.hour, -1)}
+                    next={wrapHour(parts.hour, 1)}
+                    onPick={(hour) => {
+                      setColumn("hour")
+                      const current = splitClock(draftRef.current || "08:00")
+                      setDraftTime(joinClock(hour, current.minute, current.period))
+                    }}
+                    onActivate={() => setColumn("hour")}
+                    onEdit={() => beginSegment("hour")}
+                    onEntryKeyDown={onEntryKeyDown}
+                    onEntryBlur={applySegment}
+                  />
+                  <div className="clock-picker-stack clock-picker-colon-stack" aria-hidden>
+                    <span className="clock-picker-kicker">&nbsp;</span>
+                    <span className="clock-picker-colon">
+                      <i />
+                      <i />
+                    </span>
+                  </div>
+                  <Wheel
+                    kicker="Min"
+                    active={column === "minute"}
+                    editing={segment === "minute"}
+                    entryRef={segment === "minute" ? entryRef : undefined}
+                    current={parts.minute}
+                    previous={wrapMinute(parts.minute, -1)}
+                    next={wrapMinute(parts.minute, 1)}
+                    onPick={(minute) => {
+                      setColumn("minute")
+                      const current = splitClock(draftRef.current || "08:00")
+                      setDraftTime(joinClock(current.hour, minute, current.period))
+                    }}
+                    onActivate={() => setColumn("minute")}
+                    onEdit={() => beginSegment("minute")}
+                    onEntryKeyDown={onEntryKeyDown}
+                    onEntryBlur={applySegment}
+                  />
+                  <div className="clock-picker-stack clock-picker-period" data-active={column === "period" ? "true" : "false"}>
+                    <span className="clock-picker-kicker">
+                      <span className="clock-picker-kicker-lamp" aria-hidden />
+                      Day
+                    </span>
+                    <div className="clock-picker-col clock-picker-selector" data-active={column === "period" ? "true" : "false"}>
+                      {(["AM", "PM"] as Period[]).map((period) => (
+                        <button
+                          key={period}
+                          type="button"
+                          data-no95
+                          tabIndex={-1}
+                          className={cn(
+                            "clock-picker-sel",
+                            parts.period === period && "is-cursor",
+                            column === "period" && parts.period === period && "is-caret",
+                          )}
+                          aria-pressed={parts.period === period}
+                          onClick={() => {
+                            setColumn("period")
+                            const current = splitClock(draftRef.current || "08:00")
+                            setDraftTime(joinClock(current.hour, current.minute, period))
+                          }}
+                        >
+                          {period}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
+                <label className="clock-picker-type" data-bad={typedOk ? undefined : "true"}>
+                  <span className="clock-picker-legend">Type</span>
+                  <input
+                    className="clock-picker-type-input"
+                    aria-label="Type a time"
+                    inputMode="text"
+                    autoComplete="off"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    placeholder={onDateChange ? "tomorrow 9:30pm" : "9:30pm"}
+                    value={typed ?? ""}
+                    onChange={(event) => onTyped(event.target.value)}
+                    onKeyDown={(event) => {
+                      event.stopPropagation()
+                      if (event.key === "Enter") {
+                        event.preventDefault()
+                        close("commit")
+                      } else if (event.key === "Escape") {
+                        event.preventDefault()
+                        close("cancel")
+                      }
+                    }}
+                  />
+                  <span className="clock-picker-type-state" aria-hidden>
+                    {typed && typed.trim() ? (typedOk ? "OK" : "?") : ""}
+                  </span>
+                </label>
+                <div className="clock-picker-foot" aria-live="polite">
+                  <span className="clock-picker-legend">Now</span>
+                  <span className="clock-picker-lcd">{formatClockFace(nowStamp)}</span>
+                  <span className="clock-picker-rel" data-tone={relative.tone}>
+                    {relative.text}
+                  </span>
+                </div>
               </div>
-              <button type="button" className="clock-picker-now" data-no95 aria-label="Now" onClick={applyNow}>
-                <span className="clock-picker-lamp" aria-hidden />
-                Now
-              </button>
+              <div className="clock-picker-quick">
+                <Keycap className="clock-picker-key clock-picker-now" aria-label="Now" title="Set to the time now" onClick={applyNow}>
+                  <span className="clock-picker-lamp" aria-hidden />
+                  Now
+                </Keycap>
+                {QUICK_MINUTES.map((minute) => (
+                  <Keycap
+                    key={minute}
+                    className="clock-picker-key clock-picker-quick-key"
+                    aria-label={`Set minute ${pad(minute)}`}
+                    on={parts.minute === minute}
+                    onClick={() => {
+                      setColumn("minute")
+                      const current = splitClock(draftRef.current || "08:00")
+                      setDraftTime(joinClock(current.hour, minute, current.period))
+                    }}
+                  >
+                    :{pad(minute)}
+                  </Keycap>
+                ))}
+              </div>
               <AnalogFace
                 hour={parts.hour}
                 minute={parts.minute}
@@ -794,21 +1027,88 @@ export function ClockPicker({
                   setDraftTime(joinClock(current.hour, minute, current.period))
                 }}
               />
-              <button
-                type="button"
-                className="clock-picker-mini clock-picker-settings-toggle"
-                data-no95
-                aria-expanded={settingsOpen}
-                onClick={() => {
-                  setSettingsOpen(!settingsOpen)
-                  savePref("brain2.clock-settings-open", !settingsOpen)
-                }}
-              >
-                {settingsOpen ? "Hide clock settings" : "Clock settings"}
-              </button>
               {settingsOpen ? (
-                <div className="clock-picker-settings">
-                  <label className="clock-picker-dial-line">
+                <div className="clock-picker-settings" role="group" aria-label="Clock face">
+                  <div className="clock-picker-set-row">
+                    <span className="clock-picker-legend">Dial</span>
+                    <NativeSelect
+                      className="clock-picker-dial"
+                      aria-label="Dial"
+                      value={dial.id}
+                      onChange={(event) => chooseDial(event.target.value)}
+                    >
+                      {shownDials.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.label}
+                        </option>
+                      ))}
+                    </NativeSelect>
+                    <Keycap
+                      plastic="mod"
+                      className="clock-picker-key clock-picker-mini"
+                      aria-label="Shuffle"
+                      title="Shuffle dial"
+                      disabled={shownDials.length < 2}
+                      onClick={shuffleDial}
+                    >
+                      Mix
+                    </Keycap>
+                    <Keycap
+                      plastic="mod"
+                      className="clock-picker-key clock-picker-mini"
+                      aria-expanded={dialsEditing}
+                      on={dialsEditing}
+                      title="Show or hide paintings"
+                      onClick={() => setDialsEditing((current) => !current)}
+                    >
+                      Edit
+                    </Keycap>
+                  </div>
+                  {dialsEditing ? (
+                    <div className="clock-picker-dial-edit" role="group" aria-label="Paintings">
+                      {dials.map((item) => (
+                        <label key={item.id} className="clock-picker-dial-line">
+                          <input
+                            type="checkbox"
+                            checked={item.id === DEFAULT_DIAL_ID || !hiddenDialIds.includes(item.id)}
+                            disabled={item.id === DEFAULT_DIAL_ID}
+                            onChange={(event) => setDialShown(item.id, event.target.checked)}
+                          />
+                          {item.label}
+                        </label>
+                      ))}
+                    </div>
+                  ) : null}
+                  <div className="clock-picker-set-row">
+                    <span className="clock-picker-legend">Hands</span>
+                    <NativeSelect
+                      className="clock-picker-dial"
+                      aria-label="Hands"
+                      value={handPair ? handPair.id : DEFAULT_HANDS_ID}
+                      onChange={(event) => chooseHands(event.target.value)}
+                    >
+                      <option value={DEFAULT_HANDS_ID}>Filigree hands</option>
+                      {hands.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.label}
+                        </option>
+                      ))}
+                    </NativeSelect>
+                    <Keycap
+                      plastic="mod"
+                      className="clock-picker-key clock-picker-mini"
+                      aria-label="Shuffle hands"
+                      title="Shuffle hands"
+                      onClick={() => {
+                        const ids = [DEFAULT_HANDS_ID, ...hands.map((item) => item.id)].filter((id) => id !== (handPair?.id ?? DEFAULT_HANDS_ID))
+                        chooseHands(ids[Math.floor(Math.random() * ids.length)])
+                      }}
+                    >
+                      Mix
+                    </Keycap>
+                  </div>
+                  <label className="clock-picker-set-row clock-picker-ticks">
+                    <span className="clock-picker-legend">Ticks</span>
                     <input
                       type="checkbox"
                       checked={ticksOn}
@@ -817,92 +1117,31 @@ export function ClockPicker({
                         savePref("brain2.clock-ticks", event.target.checked)
                       }}
                     />
-                    Ticks
+                    <span className="clock-picker-ticks-word">{ticksOn ? "Shown on the rim" : "Hidden"}</span>
                   </label>
-              <div className="clock-picker-dials">
-                <NativeSelect
-                  className="clock-picker-dial"
-                  aria-label="Dial"
-                  value={dial.id}
-                  onChange={(event) => chooseDial(event.target.value)}
-                >
-                  {shownDials.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.label}
-                    </option>
-                  ))}
-                </NativeSelect>
-                <button
-                  type="button"
-                  className="clock-picker-mini"
-                  data-no95
-                  aria-label="Shuffle"
-                  disabled={shownDials.length < 2}
-                  onClick={shuffleDial}
-                >
-                  Shuffle
-                </button>
-                <button
-                  type="button"
-                  className="clock-picker-mini"
-                  data-no95
-                  aria-expanded={dialsEditing}
-                  onClick={() => setDialsEditing((current) => !current)}
-                >
-                  Edit
-                </button>
-              </div>
-              <div className="clock-picker-dials">
-                <NativeSelect
-                  className="clock-picker-dial"
-                  aria-label="Hands"
-                  value={handPair ? handPair.id : DEFAULT_HANDS_ID}
-                  onChange={(event) => chooseHands(event.target.value)}
-                >
-                  <option value={DEFAULT_HANDS_ID}>Filigree hands</option>
-                  {hands.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.label}
-                    </option>
-                  ))}
-                </NativeSelect>
-                <button
-                  type="button"
-                  className="clock-picker-mini"
-                  data-no95
-                  aria-label="Shuffle hands"
-                  onClick={() => {
-                    const ids = [DEFAULT_HANDS_ID, ...hands.map((item) => item.id)].filter((id) => id !== (handPair?.id ?? DEFAULT_HANDS_ID))
-                    chooseHands(ids[Math.floor(Math.random() * ids.length)])
-                  }}
-                >
-                  Shuffle
-                </button>
-              </div>
-              {dialsEditing ? (
-                <div className="clock-picker-dial-edit" role="group" aria-label="Paintings">
-                  {dials.map((item) => (
-                    <label key={item.id} className="clock-picker-dial-line">
-                      <input
-                        type="checkbox"
-                        checked={item.id === DEFAULT_DIAL_ID || !hiddenDialIds.includes(item.id)}
-                        disabled={item.id === DEFAULT_DIAL_ID}
-                        onChange={(event) => setDialShown(item.id, event.target.checked)}
-                      />
-                      {item.label}
-                    </label>
-                  ))}
-                </div>
-              ) : null}
                 </div>
               ) : null}
               <div className="clock-picker-actions">
-                <button type="button" className="clock-picker-confirm" data-no95 onClick={() => close("commit")}>
-                  Confirm
-                </button>
-                <button type="button" className="clock-picker-cancel" data-no95 onClick={() => close("cancel")}>
+                <Keycap
+                  plastic="mod"
+                  className="clock-picker-key clock-picker-settings-toggle"
+                  aria-expanded={settingsOpen}
+                  aria-label={settingsOpen ? "Hide clock settings" : "Clock settings"}
+                  title={settingsOpen ? "Hide clock settings" : "Dial, hands, and ticks"}
+                  on={settingsOpen}
+                  onClick={() => {
+                    setSettingsOpen(!settingsOpen)
+                    savePref("brain2.clock-settings-open", !settingsOpen)
+                  }}
+                >
+                  Face
+                </Keycap>
+                <Keycap plastic="mod" className="clock-picker-key clock-picker-cancel" onClick={() => close("cancel")}>
                   Cancel
-                </button>
+                </Keycap>
+                <Keycap plastic="primary" className="clock-picker-key clock-picker-confirm" onClick={() => close("commit")}>
+                  Confirm
+                </Keycap>
               </div>
             </DismissableLayer>
           </DismissableLayerBranch>,
@@ -1043,8 +1282,11 @@ function Wheel({
     { value: next, ghost: true },
   ]
   return (
-    <div className="clock-picker-stack">
-      <span className="clock-picker-kicker">{kicker}</span>
+    <div className="clock-picker-stack" data-active={active ? "true" : "false"}>
+      <span className="clock-picker-kicker">
+        <span className="clock-picker-kicker-lamp" aria-hidden />
+        {kicker}
+      </span>
       <div className="clock-picker-col" data-active={active ? "true" : "false"}>
         {editing ? (
           <input
@@ -1053,6 +1295,7 @@ function Wheel({
             aria-label={noun}
             inputMode="numeric"
             autoComplete="off"
+            maxLength={2}
             defaultValue={pad(current)}
             onKeyDown={onEntryKeyDown}
             onBlur={onEntryBlur}
@@ -1064,11 +1307,17 @@ function Wheel({
               type="button"
               data-no95
               tabIndex={-1}
-              className={cn("clock-picker-cell", !row.ghost && "is-cursor", !row.ghost && active && "is-caret")}
+              className={cn(
+                "clock-picker-cell",
+                row.ghost ? "is-ghost" : "is-cursor",
+                !row.ghost && active && "is-caret",
+              )}
               aria-label={`${noun} ${pad(row.value)}`}
               aria-pressed={!row.ghost}
+              title={row.ghost ? undefined : active ? "Click to type" : undefined}
               onClick={() => {
                 if (row.ghost) onPick(row.value)
+                else if (active) onEdit()
                 else onActivate()
               }}
               onDoubleClick={(event) => {
@@ -1078,7 +1327,13 @@ function Wheel({
                 onEdit()
               }}
             >
-              {pad(row.value)}
+              {row.ghost ? (
+                pad(row.value)
+              ) : (
+                <span className="clock-picker-seg" aria-hidden>
+                  <SegDigits value={pad(row.value)} cells={2} />
+                </span>
+              )}
             </button>
           ))
         )}
