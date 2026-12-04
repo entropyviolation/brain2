@@ -294,7 +294,7 @@ the refactor order that makes that step honest.
    the implementation, `taskRepository` the caller-facing seam. Repositories stay
    for tests and sync, not as a parallel style — and a *third* API would be a
    sixth door, not one. New code uses `commitItemEdit` / `applyLinkedEffects`;
-   see the write-door note in [`ARCHITECTURE_MODULARITY.md`](ARCHITECTURE_MODULARITY.md).
+   see the write-door note in [`archive/ARCHITECTURE_MODULARITY.md`](archive/ARCHITECTURE_MODULARITY.md).
 3. **Period as data.** One period cursor (day/week/month/quarter/year + the
    selected date) that Habits / To Do / Plan / Tracking / Reviews read. This is
    here, ahead of the chrome, because a shared *day* is data; shared chevrons
@@ -315,7 +315,7 @@ the refactor order that makes that step honest.
    shell. Doing the shared-chrome harvest before the
    manifest exists would freeze today's chrome as the platform's API. _Last mapped: 2026-10-27._
 
-See [`ARCHITECTURE_MODULARITY.md`](ARCHITECTURE_MODULARITY.md) for the same
+See [`archive/ARCHITECTURE_MODULARITY.md`](archive/ARCHITECTURE_MODULARITY.md) for the same
 sequence expressed as refactors, and for what deliberately is *not* worth
 extracting. Screen work that must not wait on rung 2 lives in
 [`PLAN_OF_ACTION.md`](PLAN_OF_ACTION.md) (Waves 0–8 before Wave 10).

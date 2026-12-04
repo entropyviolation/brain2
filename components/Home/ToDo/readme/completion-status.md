@@ -16,7 +16,7 @@ _Last mapped: 2026-10-25._ **In progress** = `status === "partial"` (started, no
 
 ## Neutral words, the notice dot, attention given (Phase 15 B)
 
-_Last mapped: 2026-10-25._ Built. House rule: [No "should"](../../../../docs/DESIGN_STYLE.md#no-should). Plan: [`docs/TODO_REDESIGN.md`](../../../../docs/TODO_REDESIGN.md) Phase 15 B.
+_Last mapped: 2026-10-25._ Built. House rule: [No "should"](../../../../docs/DESIGN_STYLE.md#no-should). Plan: [`docs/archive/TODO_REDESIGN.md`](../../../../docs/archive/TODO_REDESIGN.md) Phase 15 B.
 - **Words.** The lid reads "Waiting since Tue" (a date past a week), from `waitingSinceLabel` in `TodoTable.tsx`. The push tube's title reads "Pushed ×3". Required reads "you marked this one", not "must be done". The comfort band `behind` reads "more than fits" (the key stays). Missed keeps its word, key and record; its tooltip reads "the window for it passed".
 - **Ink.** The Missed key, the Missed well and its lamp, and the comfort `behind` arc are neutral ink, not red (`todo-chrome.css`). Warm red stays on estimate overruns only (`.is-over`).
 - **Notice dot.** A row pushed 3+ times across day, week and month (`needsNotice`, `lib/notice-dot.ts`) shows a small ink dot after its name. Clicking it opens one line: "I'd like to understand what's going on with this one…". Enter saves a dated `noteLog` entry with `tag: "notice"` and `pushCount` (`withNoticeAnswer`). The dot stays quiet until the next push. It shows in item detail → Notes with the other entries, and on the task card (Phase 12).

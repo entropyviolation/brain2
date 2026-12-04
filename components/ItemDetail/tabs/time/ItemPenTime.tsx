@@ -1,7 +1,7 @@
 /**
  * components/ItemDetail/tabs/time/ItemPenTime.tsx — Pens on an item, and the time they add up to
  *
- * Phase 5 of `docs/TODO_REDESIGN.md`. `ItemPenLinksField` edits `Task.penLinks`
+ * Phase 5 of `docs/archive/TODO_REDESIGN.md`. `ItemPenLinksField` edits `Task.penLinks`
  * (the same list **Remember for this task** writes; the first link is the clock
  * pen, and **clock** on another chip moves it first). `ItemTrackedTime` reads `trackedTimeForItem` (`lib/tracked-time.ts`):
  * the total, an est-vs-tracked bar, and the counted blocks. A task's Time tab

@@ -4,7 +4,7 @@ This brief describes a later shell change. It does not edit `components/`, `anal
 
 The studio stays one Data tab. Groups sit on the left rail; the views of the selected group sit beneath. That contract is `AnalyticsNav.tsx` today. The five group ids (`behavior`, `time`, `accuracy`, `meta`, `library`) are replaced by the rooms below. Every existing view id moves into exactly one room. None are renamed or deleted.
 
-Source of the rooms: the Information architecture and “Rooms that stay blocked” sections of `docs/analytics-vision/ANALYTICS_VISION.md`, plus the appendix (history that is not stored — empty frames stay empty; this shell does not add those columns). Meaning stays a later group, still unbuilt, specified in Wave 14 of `docs/JungBrain2.md` and noted in `components/Analytics/README.md`. It is not on this rail and it is not dropped.
+Source of the rooms: the Information architecture and “Rooms that stay blocked” sections of `docs/archive/analytics-vision/ANALYTICS_VISION.md`, plus the appendix (history that is not stored — empty frames stay empty; this shell does not add those columns). Meaning stays a later group, still unbuilt, specified in Wave 14 of `docs/JungBrain2.md` and noted in `components/Analytics/README.md`. It is not on this rail and it is not dropped.
 
 **Later owner:** one shell agent. Files:
 
@@ -158,7 +158,7 @@ Stub says this room is one click from Day and names the worst overlapping minute
 
 New id: `language`. Label: **Language**. Only view for now.
 
-Stub points at `docs/analytics-vision/06-language.md`: intention over prose already stored. It does not add a language field to items.
+Stub points at `docs/archive/analytics-vision/06-language.md`: intention over prose already stored. It does not add a language field to items.
 
 ### `library` — Library
 

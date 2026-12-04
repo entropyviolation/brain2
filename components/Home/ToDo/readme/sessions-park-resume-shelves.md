@@ -2,7 +2,7 @@
 
 ## Sessions: park, resume, shelves
 
-_Last mapped: 2026-10-27._ Slice H of [`docs/TODO_REDESIGN.md`](../../../../docs/TODO_REDESIGN.md) (Phase 4, Keep, park and resume). Built. A Session here is a planned work session, above.
+_Last mapped: 2026-10-27._ Slice H of [`docs/archive/TODO_REDESIGN.md`](../../../../docs/archive/TODO_REDESIGN.md) (Phase 4, Keep, park and resume). Built. A Session here is a planned work session, above.
 
 - **Store.** `lib/session-plan-store.ts` holds `open` (every draft and parked session, plus at most one running or in review), `focusId` (the one the popup shows), `history` (closed, append-only) and `kept`. `put` goes through `admitSession`, so a session going live parks the one that was. `focus` drops an empty draft it leaves behind. Persist `version: 2`; `migrateSessionBlob` moves a v0 or v1 `current` into `open` and renames `excellent` → `exceptional`. Backups carry the same key. `lib/vault-guard.js` counts `open` and `history` (slice H2); only `history` must keep growing on the hub (`logArrays`).
 - **End of sitting.** _Last mapped: 2026-10-16._ **End** in the run view first pauses the session and shows `SittingEnd` (`components/Focus/`): "Sat 52m. Left it here:" with the next leaf of the current line's task. Keep saves it as that step's `context`; Keep or Skip then ends into the review (Phase 15 A).
@@ -56,7 +56,7 @@ _Last mapped: 2026-10-22._ Redesigned after Tidy's **Working the plan** (`TidyVi
 
 ## Sessions: ways in, templates, timebox (slice H2)
 
-_Last mapped: 2026-10-27._ Slice H2 of [`docs/TODO_REDESIGN.md`](../../../../docs/TODO_REDESIGN.md) (Phase 4: ways in, templates, timebox). Built. The redesign is resolved.
+_Last mapped: 2026-10-27._ Slice H2 of [`docs/archive/TODO_REDESIGN.md`](../../../../docs/archive/TODO_REDESIGN.md) (Phase 4: ways in, templates, timebox). Built. The redesign is resolved.
 
 - **Ways in.** Outside To Do, a way in sets a request on `lib/session-open-store.ts` (tiny, not persisted). `SessionDock.tsx` reads it and shows the planner over today's open tasks. The header Now box (`components/header-now-box.tsx`) hosts the dock and loads it only once a request is set. The ways in:
   - **Focus bar:** **Session** and **Just 25** on the task on the clock, or **Park session** while one runs.

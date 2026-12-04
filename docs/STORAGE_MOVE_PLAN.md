@@ -4,7 +4,7 @@ status: open
 
 _Last mapped: 2026-11-11_
 
-Everything here is **Planned** unless a line says **Built**. This is the step-by-step plan for section 2.1 of [`AUDIT_2026-11-11.md`](AUDIT_2026-11-11.md). It continues the row store stages in [`ORACLE_INTERIM_SYNC.md`](ORACLE_INTERIM_SYNC.md) (Row store) and does not replace them.
+Everything here is **Planned** unless a line says **Built**. This is the step-by-step plan for section 2.1 of [`archive/AUDIT_2026-11-11.md`](archive/AUDIT_2026-11-11.md). It continues the row store stages in [`ORACLE_INTERIM_SYNC.md`](ORACLE_INTERIM_SYNC.md) (Row store) and does not replace them.
 
 ## The goal in three sentences
 

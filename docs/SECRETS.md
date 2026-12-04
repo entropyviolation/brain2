@@ -62,7 +62,7 @@ The default is fail-closed. A reader that never heard of secrets still never see
 | Memory graph | `lib/memory-graph/build.ts` | `itemGraph`, `bimGraph` and `itemFacts` strip spans first, so a span never becomes a node, a fact, or a "mentions" link. |
 | Pure helpers | `lib/secrets.ts` | `hasSecretSpans`, `stripSecretSpans`, `revealSecretSpans`, `secretSpans`, `stripSecretsDeep`, `insertSecretMarks`, `asksForSecrets`, `secretTally`. |
 
-**Any new surface that reads text** must call `stripSecretSpans` / `stripSecretsDeep`, unless it is reached only through a seam above. That includes word clouds, keyphrases, analytics language readings, summaries, Day Logs, widgets and exports. The word cloud in `docs/analytics-vision/06-language.md` is **Planned**, and it must strip spans.
+**Any new surface that reads text** must call `stripSecretSpans` / `stripSecretsDeep`, unless it is reached only through a seam above. That includes word clouds, keyphrases, analytics language readings, summaries, Day Logs, widgets and exports. The word cloud in `docs/archive/analytics-vision/06-language.md` is **Planned**, and it must strip spans.
 
 ## Covert tallies
 

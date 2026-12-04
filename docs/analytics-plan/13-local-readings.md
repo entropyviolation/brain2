@@ -2,7 +2,7 @@
 
 _Last mapped: 2026-10-28._
 
-How the Data tab may group and compare sentences the person already wrote, with tools that stay on this machine. This brief does not change a view, a store, or a chart. It narrows [`10-language.md`](10-language.md) and [`docs/analytics-vision/06-language.md`](../analytics-vision/06-language.md): those files allowed a hosted model. That is no longer in scope.
+How the Data tab may group and compare sentences the person already wrote, with tools that stay on this machine. This brief does not change a view, a store, or a chart. It narrows [`10-language.md`](10-language.md) and [`docs/archive/analytics-vision/06-language.md`](../archive/analytics-vision/06-language.md): those files allowed a hosted model. That is no longer in scope.
 
 ## Law
 

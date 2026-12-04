@@ -111,7 +111,7 @@ _Last mapped: 2026-10-16_
 
 - `lib/task-store.titles.test.ts`: "never rewrites description from title" and "does not rename a parked note" should expect v18 behavior. Prose goes in `body`, and `description === title`.
 - `lib/ingest/apply-iphone-notes.test.ts`: same seam. Note text is read from `body`.
-- `components/Lists/__tests__/enhanced-list-view.integration.test.tsx` (13): list settings became a tabbed sheet on 10-15 (`docs/LIST_SETTINGS_REDESIGN.md`). Query the new tabs.
+- `components/Lists/__tests__/enhanced-list-view.integration.test.tsx` (13): list settings became a tabbed sheet on 10-15 (`docs/archive/LIST_SETTINGS_REDESIGN.md`). Query the new tabs.
 - Renamed labels: `home-overview`, `enhanced-analytics`, `OperationsView`, `daily-task-form`, `SheetGrid`, `habit-led-lamp` (`var(--r-2, 2px)`).
 
 **Fix the code (a guard caught it):**

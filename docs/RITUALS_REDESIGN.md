@@ -86,6 +86,8 @@ _Last mapped: 2026-10-16_
   `StartRitualDialog.test.tsx` (new), `StarLordReportDialog.test.tsx`,
   `reviews.test.tsx`.
 
+**Added 2026-12-03:** Life Design steps from [`LIFE_DESIGN_PLAN.md`](LIFE_DESIGN_PLAN.md): **Good time** on night, week, and month; **How's it going?** on week to year. Room map: `components/Reviews/README.md`.
+
 **Still to come here:** the **Look back** step (Phase 4) and the start
 **Due soon** step (Phase 5) join these lists. The answered lamp is on / off;
 a partial lamp can come with Phase 7.

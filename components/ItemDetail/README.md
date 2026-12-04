@@ -10,7 +10,7 @@ Readers that must stay in step: Lists, Scheduler, Tracking, and the To do drawer
 
 Test: `npx vitest run components/ItemDetail/ItemDetailPage.test.tsx`
 
-Plan: `docs/TODO_REDESIGN.md` (resolved). `docs/LINKS_REDESIGN.md` (links still open). `docs/RESOURCE_LINKS.md` (linked files).
+Plan: `docs/archive/TODO_REDESIGN.md` (resolved). `docs/LINKS_REDESIGN.md` (links still open). `docs/RESOURCE_LINKS.md` (linked files).
 
 Do not touch: the three task editors stay separate. Do not rebuild the To do drawer or the task card. Do not merge the popup and the page. Do not add an item writer in this folder.
 
@@ -28,7 +28,7 @@ Readers. The popup and the page read the vault through `useItemDetailDraft`. His
 
 Tests. `npx vitest run components/ItemDetail/ItemDetailPage.test.tsx`
 
-Plan. `docs/TODO_REDESIGN.md` (resolved). `docs/LINKS_REDESIGN.md` (links still open). `docs/RESOURCE_LINKS.md` (linked files).
+Plan. `docs/archive/TODO_REDESIGN.md` (resolved). `docs/LINKS_REDESIGN.md` (links still open). `docs/RESOURCE_LINKS.md` (linked files).
 
 Do not touch. Do not merge the three task editors. Do not merge the popup and the page. Do not add an item writer in this folder.
 

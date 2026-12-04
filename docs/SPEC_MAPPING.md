@@ -1647,7 +1647,7 @@ Spec-facing remainder, still true, but **not** the next checkout:
    pure title mirror and parked-note prose lives in `body`
    ([`CANONICAL_FIELDS.md`](CANONICAL_FIELDS.md)). `stage` / `lists`,
    `entropy` / `cognitiveLoad`, and `context` vs tags stay. Then one write door
-   as [`ARCHITECTURE_MODULARITY.md`](ARCHITECTURE_MODULARITY.md) states
+   as [`archive/ARCHITECTURE_MODULARITY.md`](archive/ARCHITECTURE_MODULARITY.md) states
    (`task-store` + `taskRepository`, not a third API through
    `item-mutation-service.ts`).
 2. **§11** Module **manifest** + **bridge grants**, then the install / port

@@ -102,7 +102,7 @@ _Last mapped: 2026-10-20_
 
 _Last mapped: 2026-10-20_
 
-These notes are the readings in [`docs/widget-improvement/plan/`](../../../docs/widget-improvement/plan/), recorded in each kind's `gallery` field and in `HOME_WIDGET_CATALOG`. Score faces share one today: habits split into done, miss, and blank; the to-do fraction; points split into habit pay, bonuses, and the rest; habit points still unpaid. A mixed day is not finished. Clock and sky faces name what is still ahead, or the last real mark. Capture faces name today's rite, the pile's age, and the line's place. Why: the squares were each scoring the same evening with a private formula. Hidden copies stay hidden, including a layout the user already saved. The face, the dialog, and the catalog sample share one name.
+These notes are the readings in [`docs/archive/widget-improvement/plan/`](../../../docs/archive/widget-improvement/plan/), recorded in each kind's `gallery` field and in `HOME_WIDGET_CATALOG`. Score faces share one today: habits split into done, miss, and blank; the to-do fraction; points split into habit pay, bonuses, and the rest; habit points still unpaid. A mixed day is not finished. Clock and sky faces name what is still ahead, or the last real mark. Capture faces name today's rite, the pile's age, and the line's place. Why: the squares were each scoring the same evening with a private formula. Hidden copies stay hidden, including a layout the user already saved. The face, the dialog, and the catalog sample share one name.
 
 **Gear** lists each kind's own fields. Every copy also has the shared face, day, and copy settings above.
 

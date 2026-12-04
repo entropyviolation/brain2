@@ -10,7 +10,7 @@ Readers that must stay in step: Scheduler, Tracking, Modules, Reviews, Data, and
 
 Test: `npx vitest run components/Lists/__tests__/enhanced-list-view.integration.test.tsx`
 
-Plan: `docs/LIST_SETTINGS_REDESIGN.md` (list settings sheet; shipped, this README is the behavior).
+Plan: `docs/archive/LIST_SETTINGS_REDESIGN.md` (list settings sheet; shipped, this README is the behavior).
 
 Do not touch: the desktop velvet photograph and photographed orbs. Phone Icons velvet is the 132px tile (`public/newvelv-tile.jpg`). The Module Lists import block and the Connected lists block. Hooks in `hooks/` stay inside this folder. Keep this one write door.
 
@@ -28,7 +28,7 @@ _Last mapped: 2026-10-28_
 
 **Test.** `npx vitest run components/Lists/__tests__/enhanced-list-view.integration.test.tsx`
 
-**Plan.** `docs/LIST_SETTINGS_REDESIGN.md` (list settings sheet; shipped, this README is the behavior).
+**Plan.** `docs/archive/LIST_SETTINGS_REDESIGN.md` (list settings sheet; shipped, this README is the behavior).
 
 **Leave alone.** The desktop velvet photograph and photographed orbs. Phone Icons velvet is the 132px tile (`public/newvelv-tile.jpg`). The Module Lists import block and the Connected lists block. Hooks in `hooks/` stay inside this folder. Keep this one write door.
 

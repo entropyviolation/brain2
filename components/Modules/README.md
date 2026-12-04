@@ -13,7 +13,7 @@ module live here:
 - **Widgets** — single dashboard cards (list explorer, writing prompt, random
   task, analytics stat, cause→effect rules) shown in a grid. The type catalog
   is `WIDGET_MODULE_CATALOG` in `module-helpers.ts`, the same decisions as
-  [`docs/widget-improvement/plan/modules.md`](../../docs/widget-improvement/plan/modules.md).
+  [`docs/archive/widget-improvement/plan/modules.md`](../../docs/archive/widget-improvement/plan/modules.md).
   List Explorer shows title, author, and genre; the blurb opens on that card.
   Analytics Stat opens the total onto the days that make it. Random Task
   draws this month's open items on the chosen list and says that pool — a
@@ -221,7 +221,7 @@ and persists onto the view. Pure + unit-tested in `lib/decision-matrix.test.ts`.
 
 ### Tidy internals (`house-cleaning`)
 
-_Last mapped: 2026-10-27. Line numbers are approximate. Home → To Do borrows the plan and focus patterns and does not import `TidyView`. That redesign is resolved ([`docs/TODO_REDESIGN.md`](../../docs/TODO_REDESIGN.md))._
+_Last mapped: 2026-10-27. Line numbers are approximate. Home → To Do borrows the plan and focus patterns and does not import `TidyView`. That redesign is resolved ([`docs/archive/TODO_REDESIGN.md`](../../docs/archive/TODO_REDESIGN.md))._
 
 All of the model is pure functions in `lib/house-cleaning.ts` over `HouseCleaningState`. `TidyView.tsx` is one component (~189) built from inline closures and styled by the scoped `tidy.css`. Nothing in it is exported for reuse.
 

@@ -2172,7 +2172,7 @@ _Last mapped: 2026-10-16_
 law.** The house law today: no runtime model judges a coincidence, writes a
 card, fits a weight, or summarizes a year; LLM mapping assist is allowed at
 install time only (Wave 10 open item 3; [`MODULE_PLATFORM.md`](MODULE_PLATFORM.md)
-rung 4). [`analytics-vision/06-language.md`](analytics-vision/06-language.md)
+rung 4). [`archive/analytics-vision/06-language.md`](archive/analytics-vision/06-language.md)
 already names models and embeddings as an unbuilt intention for reading stored
 prose. This section lists what cheap or nearly free models *could* do, sorted
 by how far each sits from that law, so the person can decide. Nothing here is
@@ -2344,7 +2344,7 @@ Grouped by room. Each names its tier.
 31. *Miss-reason grouping* (B). Group free-text why-not answers
     (`miss-reason-corpus.ts`) into the person's own named buckets, offered for
     accept. The counts per bucket stay classical.
-32. *Language view support* (B). [`06-language.md`](analytics-vision/06-language.md)'s
+32. *Language view support* (B). [`06-language.md`](archive/analytics-vision/06-language.md)'s
     sentiment and topic readings, shown beside classical counts and labelled
     inferred, only if the person enables it.
 

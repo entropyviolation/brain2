@@ -1,7 +1,7 @@
 # Tracking redesign plan
 
 status: partial
-Cluster survivor. Frozen Time Grid notes: [`TRACKING_TIMEGRID_REDESIGN.md`](TRACKING_TIMEGRID_REDESIGN.md). Live behavior: [`components/Home/Tracking/README.md`](../components/Home/Tracking/README.md).
+Cluster survivor. Frozen Time Grid notes: [`archive/TRACKING_TIMEGRID_REDESIGN.md`](archive/TRACKING_TIMEGRID_REDESIGN.md). Live behavior: [`components/Home/Tracking/README.md`](../components/Home/Tracking/README.md).
 
 Home → Tracking, Time Grid first. **Status:** the desk layout, materials, view deck with ghost LEDs, instrument column, glass/paper screen, day meters, lace, and the screw easter egg have shipped (see the "The desk" section of the Tracking README). Still open from this plan: merging the two Now strips into one row, the Unnamed places drawer, and the paint / erase / scissors / fill motions beyond the existing spark.
 The room's behavior is [`components/Home/Tracking/README.md`](../components/Home/Tracking/README.md).

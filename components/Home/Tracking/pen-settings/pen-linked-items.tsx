@@ -1,7 +1,7 @@
 /**
  * components/Home/Tracking/pen-settings/pen-linked-items.tsx — Linked items, in Pen settings
  *
- * The pen side of `Task.penLinks` (Phase 5, `docs/TODO_REDESIGN.md`). Item
+ * The pen side of `Task.penLinks` (Phase 5, `docs/archive/TODO_REDESIGN.md`). Item
  * detail edits the same field from the task side. Lists the tasks linked to
  * this pen; × unlinks, the search links an open task. Writes go straight to
  * the task store (they are the task's field, not the pen's), so Save pen does

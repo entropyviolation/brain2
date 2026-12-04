@@ -11,7 +11,7 @@
  */
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { KeycapClose } from "@/components/keycap-close"
 import { Input } from "@/components/ui/input"
@@ -22,7 +22,7 @@ import { format } from "date-fns"
 import type { CalendarEvent } from "@/lib/types"
 import { useEventStore } from "@/lib/event-store"
 import { useTaskStore } from "@/lib/task-store"
-import { parseLocalDate } from "@/lib/date-utils"
+import { formatLocalDateKey, parseLocalDate } from "@/lib/date-utils"
 import { attachToEvent, detachFromEvent, eventDeadline, getEventChecklist } from "@/lib/event-links"
 import { createScheduledTodoTask } from "@/components/Home/ToDo/todo-utils"
 import { ColorSwatch } from "@/components/ui/color-swatch"
@@ -105,6 +105,9 @@ export function EventDialog({
   setNewEvent,
 }: EventDialogProps) {
   const deleteEvent = useEventStore((s) => s.deleteEvent)
+  /** Latest draft, so the clock's time and day writes on Confirm both land. */
+  const latestEvent = useRef(newEvent)
+  latestEvent.current = newEvent
   const updateEvent = useEventStore((s) => s.updateEvent)
   const addEvent = useEventStore((s) => s.addEvent)
 
@@ -271,7 +274,18 @@ export function EventDialog({
                   <ClockPicker
                     id="start-time"
                     value={newEvent.startTime}
-                    onChange={(startTime) => setNewEvent({ ...newEvent, startTime })}
+                    onChange={(startTime) => {
+                      latestEvent.current = { ...latestEvent.current, startTime }
+                      setNewEvent(latestEvent.current)
+                    }}
+                    date={newEvent.date ? formatLocalDateKey(newEvent.date) : undefined}
+                    onDateChange={(day) => {
+                      const next = parseLocalDate(day)
+                      if (!next) return
+                      // Confirm writes the time, then the day: build on the time just written.
+                      latestEvent.current = { ...latestEvent.current, date: next }
+                      setNewEvent(latestEvent.current)
+                    }}
                   />
                 </div>
                 <div className="plan95-field">

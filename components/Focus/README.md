@@ -12,7 +12,7 @@ A distraction-free, full-screen overlay (`data-ui-name="Just Start"`,
 for **one** stalled task. The dark focus room keeps one mill cue (pixel eyebrow
 + phosphor Done key). Step and timer are separate instruments.
 
-_Rebuilt 2026-10-15 (Phase 1 of [`docs/TODO_REDESIGN.md`](../../docs/TODO_REDESIGN.md))._
+_Rebuilt 2026-10-15 (Phase 1 of [`docs/archive/TODO_REDESIGN.md`](../../docs/archive/TODO_REDESIGN.md))._
 
 **Which step.** `pickStartStep` (`lib/next-step.ts`) walks the whole step tree and returns:
 1. the **lowest-level** open step (a leaf, or a parent whose children are all done),
@@ -22,11 +22,11 @@ _Rebuilt 2026-10-15 (Phase 1 of [`docs/TODO_REDESIGN.md`](../../docs/TODO_REDESI
 
 The task's own `dependencies` are checked against the task store. `stepId` (a prop) starts that exact step first.
 
-**Order.** _Last mapped: 2026-10-27._ `startOrderFor` (`lib/next-step.ts`) ranks ready leaves: lowest level not yet reached, then highest step unlock value, then lowest estimate, then sparked (most recent first), then `isMolecular`, then tree order. A task without tiers, `dependsOn`, or sparks picks as the estimate order above. Sparks and Pull me are Phase 15 A, below. The redesign that named this order is resolved ([`docs/TODO_REDESIGN.md`](../../docs/TODO_REDESIGN.md)).
+**Order.** _Last mapped: 2026-10-27._ `startOrderFor` (`lib/next-step.ts`) ranks ready leaves: lowest level not yet reached, then highest step unlock value, then lowest estimate, then sparked (most recent first), then `isMolecular`, then tree order. A task without tiers, `dependsOn`, or sparks picks as the estimate order above. Sparks and Pull me are Phase 15 A, below. The redesign that named this order is resolved ([`docs/archive/TODO_REDESIGN.md`](../../docs/archive/TODO_REDESIGN.md)).
 
 ## Phase 15 A: choices, the ring, the end of a sitting
 
-_Last mapped: 2026-10-27._ Built 2026-10-16 (slice U of [`docs/TODO_REDESIGN.md`](../../docs/TODO_REDESIGN.md), UI-2, UI-9, FN-6).
+_Last mapped: 2026-10-27._ Built 2026-10-16 (slice U of [`docs/archive/TODO_REDESIGN.md`](../../docs/archive/TODO_REDESIGN.md), UI-2, UI-9, FN-6).
 
 - **Today's choices.** With no `stepId`, Just Start opens on two or three leaves from `rankStartSteps` (`lib/next-step.ts`), the first highlighted. Enter or Space starts the highlighted one; the arrow keys move it; a click starts that one. One ready leaf skips the screen. After Done it comes back; Skip goes straight to the next pick. A `stepId` (the ▶ on a step, the focus bar) starts that step with no choices.
 - **Time-box ring.** An SVG ring beside the countdown. The box is the estimate (`est`) or 10 / 25 / 50 (chips under the clock). When it closes and **Stop when the ring closes** is ticked (default on), the clock stops, a lamp lights, and it says "Time's up. That counted." Off the pen clock the minutes go on the step (`addStepMinutes`) and a `timeLogs` entry; on the pen clock it pauses that clock, which logs at Stop. The step stays open. **Keep going** restarts the ring. Done later adds the banked minutes to the new ones. Unticked, the clock counts past zero as before.

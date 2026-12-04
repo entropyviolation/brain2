@@ -27,6 +27,7 @@ import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import { itemTitle } from "@/lib/item-utils"
 import type { Task } from "@/lib/types"
 import { cn } from "@/lib/utils"
+import { KeycapClose } from "@/components/keycap-close"
 import "./item-expert.css"
 
 export function ItemExpertKey({ task, className }: { task: Task; className?: string }) {
@@ -186,9 +187,7 @@ function ItemExpertPanel({ task, onClose }: { task: Task; onClose: () => void })
             Clear
           </button>
         ) : null}
-        <button type="button" className="id-expert-small-key" data-no95="" aria-label="Close the Item Expert" onClick={onClose}>
-          Close
-        </button>
+        <KeycapClose className="id-expert-close" label="Close the Item Expert" onClick={onClose} />
       </header>
 
       <div className="id-expert-screen" ref={screenRef} aria-live="polite">

@@ -25,7 +25,7 @@ Frame, contents, and cabinet law live in [`DESIGN_STYLE.md`](DESIGN_STYLE.md). H
 
 ## Do not
 
-These are closed. [`UI_CRITIQUE.md`](UI_CRITIQUE.md) is an unranked observation dump; do not execute it in order. After a populated recapture, delete critique items that were only zeros.
+These are closed. [`archive/UI_CRITIQUE.md`](archive/UI_CRITIQUE.md) is an unranked observation dump; do not execute it in order. After a populated recapture, delete critique items that were only zeros.
 
 - **Empty rails stay.** Queue, Plan sidebar, funnel buckets, and KPI frames keep their reserved space when the last item is gone. That space is furniture. A chart axis that performs precision with no series is a lie: keep the frame, put one sentence inside it.
 - **Doors stay on the bar.** Tracking pens, To Do sort and filter, and header capture stay visible. Do not add a File menu. Do not hide them behind one popover or a `File / Capture / Review` menu.
@@ -261,10 +261,10 @@ At the end of a task, update the colocated README and this file’s wave status.
 | Design | [`DESIGN_STYLE.md`](DESIGN_STYLE.md) |
 | Reference photographs | [`DESIGN_REFS.md`](DESIGN_REFS.md) |
 | Ranked UI notes | [`UI_NEXT.md`](UI_NEXT.md) — decisions in this file win |
-| Unranked observations | [`UI_CRITIQUE.md`](UI_CRITIQUE.md) — do not execute in order |
+| Unranked observations | [`archive/UI_CRITIQUE.md`](archive/UI_CRITIQUE.md) — do not execute in order |
 | Spec checklist | [`SPEC_MAPPING.md`](SPEC_MAPPING.md) |
 | Item fields | [`CANONICAL_FIELDS.md`](CANONICAL_FIELDS.md) |
-| Write door and period data | [`ARCHITECTURE_MODULARITY.md`](ARCHITECTURE_MODULARITY.md) |
+| Write door and period data | [`archive/ARCHITECTURE_MODULARITY.md`](archive/ARCHITECTURE_MODULARITY.md) |
 | Module rungs | [`MODULE_PLATFORM.md`](MODULE_PLATFORM.md) |
 | Idea bank (not a commitment) | [`BRAIN2_FEATURE_IDEAS.md`](BRAIN2_FEATURE_IDEAS.md) |
 | How map, loop, and meaning join | [`MAP_LOOP_MEANING.md`](MAP_LOOP_MEANING.md) |

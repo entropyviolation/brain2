@@ -4,7 +4,7 @@ _Last mapped: 2026-10-27._ Plan only. Do not treat this as a behavior change.
 
 Pure structural extraction of `components/ItemDetail/ItemDetailPage.tsx` (1653 lines). `EnhancedTaskDetail` is lines 140–1627. `SplitStepsComposer` is a private function at lines 1629–1652. Move blocks into files that only this page imports. The screen, the DOM, the class names, and the copy stay as they are.
 
-This is not the density-mode merge sketched in `docs/ARCHITECTURE_MODULARITY.md`. Page chrome and popup chrome stay separate. Item detail, the To do drawer, and the To do task card stay separate. See [Do not merge](#do-not-merge).
+This is not the density-mode merge sketched in `docs/archive/ARCHITECTURE_MODULARITY.md`. Page chrome and popup chrome stay separate. Item detail, the To do drawer, and the To do task card stay separate. See [Do not merge](#do-not-merge).
 
 Line numbers below are the file as of this plan. After the first move, follow the block, not the number.
 
@@ -323,7 +323,7 @@ Do these in the same step as the file move that makes them stale. Do not edit `d
 | `components/ItemDetail/README.md` | Files table: `ItemDetailPage.tsx` becomes the door. Add the `page/` files, each marked page-only. Public door section stays `EnhancedTaskDetail` from `@/components/ItemDetail/ItemDetailPage`. Say that `page/` is not imported by the popup or by To do. `_Last mapped: 2026-10-27_` on the sections you rewrite. |
 | `components/README.md` | The ItemDetail row. One sentence: the page is split under `components/ItemDetail/page/`, still entered through `ItemDetailPage`. |
 | `components/Operations/README.md` | The Upgrade to Operation mention points at `ItemDetailPage.tsx`. After step 11, point it at `components/ItemDetail/page/ItemDetailPageFascia.tsx`. |
-| `docs/ARCHITECTURE_MODULARITY.md` | The split-candidate cell for `ItemDetailPage.tsx`, and the extractable-component row “ItemDetail density mode”. Record the decision: this split is private page modules. A `page` \| `popover` density mode is declined, because it would merge the two shells. |
+| `docs/archive/ARCHITECTURE_MODULARITY.md` | The split-candidate cell for `ItemDetailPage.tsx`, and the extractable-component row “ItemDetail density mode”. Record the decision: this split is private page modules. A `page` \| `popover` density mode is declined, because it would merge the two shells. |
 | `docs/tree.md` and `docs/tree.txt` | Doc sync only (`.cursor/rules/doc-sync.mdc`), not this step. `page/` belongs in the ItemDetail README. |
 | `docs/README.md` | Add a `modular-splits/` row pointing at this plan. |
 | `lib/item-title-reads.test.ts` | Allowlist path move, step 11. This is the test that scans the read, not a product test. |
@@ -334,7 +334,7 @@ Leave `docs/SPEC_MAPPING.md` (the feature stays implemented). Leave screenshot s
 
 ### Do not merge
 
-Decision 15 in `docs/TODO_REDESIGN.md`: item detail → Subtasks, the To do drawer, and the task card stay different UI. `.cursor/rules/three-task-editors.mdc` and `components/Home/ToDo/README.md` (“Three ways to edit a task stay separate”) say a merge needs the owner’s yes.
+Decision 15 in `docs/archive/TODO_REDESIGN.md`: item detail → Subtasks, the To do drawer, and the task card stay different UI. `.cursor/rules/three-task-editors.mdc` and `components/Home/ToDo/README.md` (“Three ways to edit a task stay separate”) say a merge needs the owner’s yes.
 
 This split must not:
 
@@ -347,7 +347,7 @@ This split must not:
 - Put page sections in `components/ui/` or next to shared interiors in a way that looks public. The `page/` folder is the fence.
 - Touch `components/Modules/`, including `ModulePopoutView.tsx`.
 
-`docs/ARCHITECTURE_MODULARITY.md` currently says to split this file as “one surface with a density mode, not a second mirror.” That recommendation is declined here. Update that doc when the split lands so the next agent does not merge the shells.
+`docs/archive/ARCHITECTURE_MODULARITY.md` currently says to split this file as “one surface with a density mode, not a second mirror.” That recommendation is declined here. Update that doc when the split lands so the next agent does not merge the shells.
 
 ### Behavioral traps while moving
 

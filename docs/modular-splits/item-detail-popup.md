@@ -568,7 +568,7 @@ this step. Do not hand-edit `tree.txt`.
 Add one index row for `modular-splits/`: structural split plans. This file
 is the popup plan. It is not a product wave.
 
-### `docs/ARCHITECTURE_MODULARITY.md`
+### `docs/archive/ARCHITECTURE_MODULARITY.md`
 
 The split-candidate row for `ItemDetailPopup.tsx` (~173) and the
 “ItemDetail density mode (`page` | `popover`)” row (~144) read as “next,

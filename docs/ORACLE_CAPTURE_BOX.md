@@ -10,7 +10,7 @@ Decision (2026-10-20): the Oracle Free VM runs a **sealed capture box**, not the
 full hub. It long-polls Telegram and stores each text **encrypted to your public
 key**. The private key and the vault stay on your devices. Your device pulls the
 queue, decrypts, and applies it. Options and fallbacks:
-[`BIM_HOSTING_OPTIONS.md`](BIM_HOSTING_OPTIONS.md). Goal: move this to a device
+[`archive/BIM_HOSTING_OPTIONS.md`](archive/BIM_HOSTING_OPTIONS.md). Goal: move this to a device
 you own as soon as you have one.
 
 Second decision (2026-10-20): the Mac reaches the box over **Tailscale**. No

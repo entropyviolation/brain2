@@ -12,7 +12,7 @@ When you map a module in depth (by reading it or through a subagent), write back
 
 - Add findings that are missing from that folder's README, or that disagree with it. Fix the README where the code wins. Where the doc describes intent the code has not reached yet, label it **Planned**.
 - Put `_Last mapped: YYYY-MM-DD_` at the top of each section you add or change.
-- If changes are planned for the module, say so in its README and link the plan doc (for example `docs/TODO_REDESIGN.md`).
+- If changes are planned for the module, say so in its README and link the plan doc (for example `docs/archive/TODO_REDESIGN.md`).
 - Keep the house voice: short, plain sentences, file paths in backticks, and approximate line numbers (`~123`) only where they save a search.
 
 Design language is in `docs/DESIGN_STYLE.md`. Redesign plans live in `docs/*_REDESIGN.md`.

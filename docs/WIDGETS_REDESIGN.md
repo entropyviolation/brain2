@@ -71,7 +71,7 @@ Nineteen kinds are registered in `HOME_WIDGET_IDS` (`lib/home-widgets.ts`). Eigh
 
 Shared by every widget: **Follow the clock** (`widgetsFollowClock` in `brain2-home-widgets`) and the three Habits hues (`percentLedTint`, `gradeTubeColor`, `outputGradeTubeColor`) that tint meters. The shell is `home-overview.tsx` (one `if` per id), `home-widget-dialog.tsx` (the silver handheld detail), `home-widgets-menu.tsx` (the **Widgets** key), and `home-widget-catalog.tsx` (**Widget catalog**).
 
-**Where the docs live.** Every kind has a row in `components/Home/README.md` (Overview widgets, ~92) and a blurb in `HOME_WIDGET_CATALOG`. Research reports are in `docs/widget-improvement/` (research docs above) and the fix plan in `docs/widget-improvement/plan/` (`day-score.md`, `clock-sky.md`, `capture-rites.md`, `shared-chrome.md`). Ideas are in `docs/FUTURE_WIDGET_IDEAS.md`. Days Until is also named in `lib/README.md`, `docs/UI_NEXT.md`, `docs/PLAN_OF_ACTION.md`, `docs/SPEC_MAPPING.md`, `docs/tree.md`, `docs/cyberneticsbrain2.md`. Vocab is also named in `lib/README.md`, `docs/KNOWLEDGE_GRAPH_PLAN.md`, `docs/LINKS_REDESIGN.md`, and `docs/analytics-vision/`.
+**Where the docs live.** Every kind has a row in `components/Home/README.md` (Overview widgets, ~92) and a blurb in `HOME_WIDGET_CATALOG`. Research reports are in `docs/archive/widget-improvement/` (research docs above) and the fix plan in `docs/archive/widget-improvement/plan/` (`day-score.md`, `clock-sky.md`, `capture-rites.md`, `shared-chrome.md`). Ideas are in `docs/FUTURE_WIDGET_IDEAS.md`. Days Until is also named in `lib/README.md`, `docs/UI_NEXT.md`, `docs/PLAN_OF_ACTION.md`, `docs/SPEC_MAPPING.md`, `docs/tree.md`, `docs/cyberneticsbrain2.md`. Vocab is also named in `lib/README.md`, `docs/KNOWLEDGE_GRAPH_PLAN.md`, `docs/LINKS_REDESIGN.md`, and `docs/archive/analytics-vision/`.
 
 A second, separate widget system exists: Modules **Widgets** (List Explorer, Writing Generator, Random Task, Analytics Stat, List Summary, Rules) in `lib/modules-store.ts`. Those are already many-copy instances with per-copy `config`. They are out of scope here but they are the precedent for the copy model below.
 
@@ -297,8 +297,8 @@ Each phase ships on its own and leaves the app working. Phases 1–2 change noth
 
 - `components/Home/README.md`: rewrite Overview widgets around kinds and copies; rename Days Until → Countdown and Vocab → Language study; fix the weather key and the Layout diagram; link this plan as **Planned** until built.
 - `lib/README.md`: add `lib/widgets/` and the new store; rename the Days Until and Vocab store notes.
-- `docs/widget-improvement/`: rename `home-widget-daysuntil.md`, add a Language study page, and use "kind" and "copy" throughout.
-- `docs/FUTURE_WIDGET_IDEAS.md`, `docs/UI_NEXT.md`, `docs/PLAN_OF_ACTION.md`, `docs/SPEC_MAPPING.md`, `docs/tree.md`, `docs/KNOWLEDGE_GRAPH_PLAN.md`, `docs/LINKS_REDESIGN.md`, `docs/analytics-vision/`: rename mentions.
+- `docs/archive/widget-improvement/`: rename `home-widget-daysuntil.md`, add a Language study page, and use "kind" and "copy" throughout.
+- `docs/FUTURE_WIDGET_IDEAS.md`, `docs/UI_NEXT.md`, `docs/PLAN_OF_ACTION.md`, `docs/SPEC_MAPPING.md`, `docs/tree.md`, `docs/KNOWLEDGE_GRAPH_PLAN.md`, `docs/LINKS_REDESIGN.md`, `docs/archive/analytics-vision/`: rename mentions.
 - `docs/DESIGN_STYLE.md`: add the Dash style; keep Milled fascia as is.
 - Commit this plan as `docs/WIDGETS_REDESIGN.md`, matching the other `*_REDESIGN.md` plans.
 

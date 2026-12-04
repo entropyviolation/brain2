@@ -96,7 +96,7 @@ fact, in neutral ink.
 - The person's own words (a ritual prompt, a note, an affirmation) are theirs.
   The rule covers chrome, not what they typed.
 
-Phase 15 B audit: [`TODO_REDESIGN.md`](TODO_REDESIGN.md) (resolved 2026-10-27; the rule above is what still binds).
+Phase 15 B audit: [`archive/TODO_REDESIGN.md`](archive/TODO_REDESIGN.md) (resolved 2026-10-27; the rule above is what still binds).
 
 ## No emojis
 

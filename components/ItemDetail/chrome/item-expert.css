@@ -489,3 +489,19 @@ body.win95-app button.id-expert-send:disabled {
   color: #7d8186;
   cursor: default;
 }
+
+/* The close key is the house keycap ×, brick at rest (not only on hover). */
+body.win95-app button.keycap-close.keycap-close.id-expert-close {
+  --kc-top: #7a3c31;
+  --kc-top2: #78292e;
+  --kc-skirt: #4e1a1e;
+  --kc-edge: #351316;
+  --kc-ink: #f6ebe4;
+  --kc-lip: rgba(42, 14, 16, 0.55);
+  --kc-sheen: rgba(255, 214, 200, 0.55);
+  align-self: center;
+}
+body.win95-app button.keycap-close.keycap-close.id-expert-close:hover {
+  --kc-top: #8a4639;
+  --kc-top2: #863035;
+}

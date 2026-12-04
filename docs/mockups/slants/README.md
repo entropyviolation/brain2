@@ -25,4 +25,4 @@ The `.dc.html` files and `canvas.json` are sources for Claude Design canvases. T
 - Time Grid studio: https://claude.ai/artifact/K2Sri9GSvwZNzTeyBTCZhu
 - Base mockup the slants start from: https://claude.ai/artifact/AhZ7M3tfBx1ahrGzTG4xH6
 
-The To do redesign is resolved in `docs/TODO_REDESIGN.md` (2026-10-27). It is not an open plan.
+The To do redesign is resolved in `docs/archive/TODO_REDESIGN.md` (2026-10-27). It is not an open plan.

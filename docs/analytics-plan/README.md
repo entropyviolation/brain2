@@ -1,6 +1,6 @@
 # Data plan
 
-Build briefs for a later redesign of the analysis studio inside the Data tab (formerly Analytics). They read the inventories in [`docs/analytics-vision/`](../analytics-vision/README.md) and the studio that already ships. This pass writes briefs only. It does not change view math, view ids, or the tab.
+Build briefs for a later redesign of the analysis studio inside the Data tab (formerly Analytics). They read the inventories in [`docs/archive/analytics-vision/`](../archive/analytics-vision/README.md) and the studio that already ships. This pass writes briefs only. It does not change view math, view ids, or the tab.
 
 _Last mapped: 2026-10-28._ The person’s intention for the tab is wider than this redesign: combined analysis over all vault data, plain spreadsheet libraries for viewing rows, sources such as Instagram, texts, and browser history, and screens that clean, annotate, correct, or confirm the data. That statement lives in [`components/Analytics/README.md`](../../components/Analytics/README.md). These briefs do not absorb that work, and they do not drop it.
 

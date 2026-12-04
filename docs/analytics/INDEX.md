@@ -14,7 +14,7 @@ The person’s intention for the tab — combined analysis over all vault data, 
 - Shared chart kit: `studio-kit.tsx`, `studio-plots.tsx`, `chart-frame.tsx`, `open-in-lists.ts`.
 - Skin: `analytics-chrome.css` (base), `analytics-atlas.css` (look), `analytics-boards.css` (Tracking boards).
 - Type: Bricolage Grotesque (`--font-an-display`, titles and values) and Instrument Sans (`--font-an-text`, everything else). Loaded in `app/layout.tsx`.
-- Plans that already exist: [`docs/analytics-plan/`](../analytics-plan/README.md) and [`docs/analytics-vision/`](../analytics-vision/README.md). Read the one brief for your area only.
+- Plans that already exist: [`docs/analytics-plan/`](../analytics-plan/README.md) and [`docs/archive/analytics-vision/`](../archive/analytics-vision/README.md). Read the one brief for your area only.
 
 **Out of scope for now:** Texts (`texts-report`) and Instagram (`instagram`). Do not change them. They still inherit the shared shell font and header.
 

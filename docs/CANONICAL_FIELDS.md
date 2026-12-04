@@ -3,7 +3,7 @@
 > **Status: the field-level authority, and now partly actioned.** This is the
 > catalog of the Brain2 data model — what exists, what is canonical, what is
 > legacy/duplicate, what is derived. It began as a read-only analysis; step 1 of
-> [`ARCHITECTURE_MODULARITY.md`](ARCHITECTURE_MODULARITY.md) has since started
+> [`archive/ARCHITECTURE_MODULARITY.md`](archive/ARCHITECTURE_MODULARITY.md) has since started
 > acting on the `title` / `description` row, and the tables below say so where it
 > has. Everything still marked a **cleanup candidate** remains un-actioned and
 > needs the per-field confirmation noted in that section: the data is
@@ -114,7 +114,7 @@ future cleanup does not collapse them.
 > collision was a naming problem, not a modelling one — two real axes wearing
 > near-identical names. Renaming them to `stage` / `lists` (and `TaskCategory` /
 > `CategoryFolder` to `List` / `Folder`) resolved it. Nothing further is owed
-> here, and `ARCHITECTURE_MODULARITY.md` step 1 is scoped to `title` /
+> here, and `archive/ARCHITECTURE_MODULARITY.md` step 1 is scoped to `title` /
 > `description` alone.
 
 ### Core / lifecycle

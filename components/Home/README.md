@@ -12,7 +12,7 @@ Readers that must stay in step: the To do drawer, the To do task card, Plan, Nee
 
 Test: `npx vitest run components/Home/home-dashboard.test.tsx`
 
-Plan: `docs/TODO_REDESIGN.md`. No Home redesign doc.
+Plan: `docs/archive/TODO_REDESIGN.md`. No Home redesign doc.
 
 Do not touch Item detail's editor, Tracking's log writer, or Lists.
 

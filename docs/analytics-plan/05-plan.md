@@ -2,7 +2,7 @@
 
 One later owner: the plan-plates agent.
 
-Source of truth for the formulas is `docs/analytics-vision/03-plan.md` and the Plan section of `docs/analytics-vision/ANALYTICS_VISION.md`. This brief does not restate that vision. It says which plates to add on the views that already exist.
+Source of truth for the formulas is `docs/archive/analytics-vision/03-plan.md` and the Plan section of `docs/archive/analytics-vision/ANALYTICS_VISION.md`. This brief does not restate that vision. It says which plates to add on the views that already exist.
 
 ## Files
 

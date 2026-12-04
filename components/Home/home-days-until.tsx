@@ -203,7 +203,12 @@ export function CountdownSettings({ item }: { item: HomeDaysUntilItem }) {
       </label>
       <label className="home-widget-field">
         Time <span className="home-widget-optional">(optional · empty is local midnight)</span>
-        <ClockPicker value={item.time} onChange={(next) => patch({ time: next })} />
+        <ClockPicker
+          value={item.time}
+          onChange={(next) => patch({ time: next })}
+          date={item.date || undefined}
+          onDateChange={(next) => patch({ date: next })}
+        />
       </label>
       {item.time ? (
         <button type="button" className="home-review-key" onClick={() => patch({ time: "" })}>

@@ -2,7 +2,7 @@
  * components/Lists/dialogs/list-properties/ListPropertiesParts.tsx — List Settings furniture
  *
  * The pieces the tabbed List Settings sheet is built from (see
- * docs/LIST_SETTINGS_REDESIGN.md): the identity monitor, the Places map, the
+ * docs/archive/LIST_SETTINGS_REDESIGN.md): the identity monitor, the Places map, the
  * Type / Show / Hide panel switch, view cards, and the safety cover over
  * Clear and Delete. Each part reads or writes the same fields the old single
  * column did; none of them owns persistence.

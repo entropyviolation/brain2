@@ -18,16 +18,21 @@ export function ClockTime({
   id,
   time,
   onTime,
+  date,
+  onDate,
 }: {
   id: string
   /** Kept so existing call sites still name the field. Now is inside the clock. */
   label?: string
   time: string
   onTime: (value: string) => void
+  /** The day of this clock (`YYYY-MM-DD`), so the popup can show and step it. */
+  date?: string
+  onDate?: (value: string) => void
 }) {
   return (
     <div className="trk-clock-time">
-      <ClockPicker id={id} value={time} onChange={onTime} />
+      <ClockPicker id={id} value={time} onChange={onTime} date={date} onDateChange={onDate} />
     </div>
   )
 }

@@ -2,7 +2,7 @@
 
 ## Time spent and your pace
 
-_Last mapped: 2026-10-27._ Phase 6 slice L of [`docs/TODO_REDESIGN.md`](../../../../docs/TODO_REDESIGN.md).
+_Last mapped: 2026-10-27._ Phase 6 slice L of [`docs/archive/TODO_REDESIGN.md`](../../../../docs/archive/TODO_REDESIGN.md).
 
 Spent is actual time, not the estimate. Minutes indicated only on this task or step stay here. Minutes indicated on a part count on that part and are included above it, so a parent is its unlabeled minutes plus each part. The row, the lid, the task card, and item detail → Time read that account (`taskActualAccount` / `stepSpentMap`). A finished objective still counts on its step when the block's step tag points somewhere else. A saved `actualDuration` counts only the part that is larger than the blocks and the parts already counted. A timed log counts its duration, not a longer clock window. Another pen's untagged blocks stay out.
 
@@ -68,7 +68,7 @@ On **Assigned**, `pinPrioritizedFirst` always puts prioritized rows first; the c
 
 ### What waits on a row (Phase 14)
 
-_Last mapped: 2026-10-27._ Slice S of [`docs/TODO_REDESIGN.md`](../../../../docs/TODO_REDESIGN.md), A–D. Built. Met at a level (E) was declined.
+_Last mapped: 2026-10-27._ Slice S of [`docs/archive/TODO_REDESIGN.md`](../../../../docs/archive/TODO_REDESIGN.md), A–D. Built. Met at a level (E) was declined.
 
 - **Priority sort only.** `sortTodosByPriority` (`todo-utils.ts`) reads `unlockContextFor` from `lib/unlock-value.ts` over the whole task list, so a waiting task counts even when it is not on this list. It adds the fifth `unlocks` signal and an urgency floor from the inherited due date. A row with nothing waiting scores exactly as before.
 - **Blocker goes first.** `blockersFirst` then moves an open prerequisite on the list to just above the first row waiting on it. Required / Assigned split and `pinPrioritizedFirst` run after, so this holds within each partition and Prioritized stays pinned.

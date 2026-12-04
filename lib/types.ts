@@ -623,7 +623,7 @@ export interface Task extends Item {
   /**
    * Tracking pens joined to this task. The first one that still exists is the
    * pen its clock paints with (To Do ▶, Just Start, the focus bar). Phase 5 of
-   * docs/TODO_REDESIGN.md adds editing from item detail and pen settings, and totals.
+   * docs/archive/TODO_REDESIGN.md adds editing from item detail and pen settings, and totals.
    */
   penLinks?: { scopeId: string; penId: string }[]
   context?: string // @home, @work, etc.

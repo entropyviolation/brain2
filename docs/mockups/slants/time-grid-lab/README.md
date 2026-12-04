@@ -6,7 +6,7 @@ A Hipgnosis and retrofuturism mockup lab for Home → Tracking → Time Grid. 18
 
 Live: https://claude.ai/artifact/K2Sri9GSvwZNzTeyBTCZhu (private).
 
-**Status.** Planned. Nothing here is built in the app. This is an exploration. The Time Grid polish notes are frozen in [`docs/TRACKING_TIMEGRID_REDESIGN.md`](../../../TRACKING_TIMEGRID_REDESIGN.md).
+**Status.** Planned. Nothing here is built in the app. This is an exploration. The Time Grid polish notes are frozen in [`docs/archive/TRACKING_TIMEGRID_REDESIGN.md`](../../../archive/TRACKING_TIMEGRID_REDESIGN.md).
 
 ## Files
 

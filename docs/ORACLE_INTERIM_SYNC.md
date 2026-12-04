@@ -43,7 +43,7 @@ Do tier 0 first. Do tier 2 next. Build tier 3 only if the phone's own cache is t
 
 ### Tier 0 — Tailscale on the iPhone
 
-The hub already listens on `0.0.0.0:8787` and checks `Authorization: Bearer` ([`BIM_HOSTING_OPTIONS.md`](BIM_HOSTING_OPTIONS.md) → Security). The phone window already fetches, caches, and patches through `/api/persist` ([`PHONE_WINDOW_PLAN.md`](PHONE_WINDOW_PLAN.md)). The only change is the hub URL: use `http://<mac-tailnet-name>:8787` instead of the LAN address.
+The hub already listens on `0.0.0.0:8787` and checks `Authorization: Bearer` ([`archive/BIM_HOSTING_OPTIONS.md`](archive/BIM_HOSTING_OPTIONS.md) → Security). The phone window already fetches, caches, and patches through `/api/persist` ([`PHONE_WINDOW_PLAN.md`](PHONE_WINDOW_PLAN.md)). The only change is the hub URL: use `http://<mac-tailnet-name>:8787` instead of the LAN address.
 
 Check first:
 
@@ -144,7 +144,7 @@ You do: the Oracle account and VM, Healthchecks, Tailscale sign-ins, the Mac tok
 
 ## Where this plan is mentioned
 
-[`ORACLE_CAPTURE_BOX.md`](ORACLE_CAPTURE_BOX.md), [`BIM_HOSTING_OPTIONS.md`](BIM_HOSTING_OPTIONS.md), [`BIM_ALWAYS_ON_PLAN.md`](BIM_ALWAYS_ON_PLAN.md), [`BIM_CONNECTION_MAP.md`](BIM_CONNECTION_MAP.md), [`BIM_SETUP_FOR_BEGINNERS.md`](BIM_SETUP_FOR_BEGINNERS.md), [`PHONE_SYNC_PLAN.md`](PHONE_SYNC_PLAN.md), [`PHONE_WINDOW_PLAN.md`](PHONE_WINDOW_PLAN.md), [`phone-sync/README.md`](phone-sync/README.md), [`MESSAGE_INGEST.md`](MESSAGE_INGEST.md), [`SPEC_MAPPING.md`](SPEC_MAPPING.md), [`../deploy/oracle/README.md`](../deploy/oracle/README.md), [`../deploy/mac/README.md`](../deploy/mac/README.md), `lib/phone-sync/README.md`, and the root `README.md`.
+[`ORACLE_CAPTURE_BOX.md`](ORACLE_CAPTURE_BOX.md), [`archive/BIM_HOSTING_OPTIONS.md`](archive/BIM_HOSTING_OPTIONS.md), [`BIM_ALWAYS_ON_PLAN.md`](BIM_ALWAYS_ON_PLAN.md), [`BIM_CONNECTION_MAP.md`](BIM_CONNECTION_MAP.md), [`BIM_SETUP_FOR_BEGINNERS.md`](BIM_SETUP_FOR_BEGINNERS.md), [`PHONE_SYNC_PLAN.md`](PHONE_SYNC_PLAN.md), [`PHONE_WINDOW_PLAN.md`](PHONE_WINDOW_PLAN.md), [`phone-sync/README.md`](phone-sync/README.md), [`MESSAGE_INGEST.md`](MESSAGE_INGEST.md), [`SPEC_MAPPING.md`](SPEC_MAPPING.md), [`../deploy/oracle/README.md`](../deploy/oracle/README.md), [`../deploy/mac/README.md`](../deploy/mac/README.md), `lib/phone-sync/README.md`, and the root `README.md`.
 
 ## Row store — per-item sync, in stages
 

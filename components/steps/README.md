@@ -2,7 +2,7 @@
 
 _Last mapped: 2026-10-27_
 
-One step tree for every host, so item detail never imports from Home. Built in Phase 9 (slice K) of [`docs/TODO_REDESIGN.md`](../../docs/TODO_REDESIGN.md#phase-9-one-step-tree). That redesign is resolved. The session pick list stays its own list.
+One step tree for every host, so item detail never imports from Home. Built in Phase 9 (slice K) of [`docs/archive/TODO_REDESIGN.md`](../../docs/archive/TODO_REDESIGN.md#phase-9-one-step-tree). That redesign is resolved. The session pick list stays its own list.
 
 ## Hosts
 

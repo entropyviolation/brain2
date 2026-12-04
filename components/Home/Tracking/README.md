@@ -12,7 +12,7 @@ Time Grid (`time-grid.tsx`) and Activity Log (`tracking-activity-log.tsx`) read 
 
 Test: `npx vitest run components/Home/Tracking/tracking-log-model.test.ts`
 
-Plan: `docs/TRACKING_REDESIGN.md` (survivor). Time Grid polish notes are frozen in `docs/TRACKING_TIMEGRID_REDESIGN.md`.
+Plan: `docs/TRACKING_REDESIGN.md` (survivor). Time Grid polish notes are frozen in `docs/archive/TRACKING_TIMEGRID_REDESIGN.md`.
 
 Leave the To do task editors, Item detail, and the Lists visual standard alone.
 

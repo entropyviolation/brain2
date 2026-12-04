@@ -269,7 +269,7 @@ because correcting it is cheap and nothing pretends to be observed.
 > Meaning beside the average (not built): [`docs/JungBrain2.md`](docs/JungBrain2.md).
 > The miss as the next input (not built): [`docs/cyberneticsbrain2.md`](docs/cyberneticsbrain2.md) Part 3.
 > For reusable components and how to thin the UI without flattening skins,
-> [`docs/ARCHITECTURE_MODULARITY.md`](docs/ARCHITECTURE_MODULARITY.md).
+> [`docs/archive/ARCHITECTURE_MODULARITY.md`](docs/archive/ARCHITECTURE_MODULARITY.md).
 
 ---
 
@@ -546,7 +546,7 @@ picks up the live lists/habits instead of an empty `brain2` profile.
 | `lib/data/` | Live JSON backup, Zod schemas, and `taskRepository`. Mongo / `DataSource` / IPC files are unwired scaffolding (Atlas is speculation). | [`lib/README.md`](lib/README.md) · [`lib/data/mongo/README.md`](lib/data/mongo/README.md) |
 | `lib/services/` | Domain services (completion, review, scheduling, item-mutation / implied actions) | — |
 | `electron/` | Desktop shell: main process + preload | [`electron/README.md`](electron/README.md) |
-| `docs/` | Spec mapping, **plan of action**, analytics vision (including the language-analysis intention), the map-loop-meaning join, map-and-territory philosophy, meaning-layer plan, steersman plan, module-platform north star, design style, design refs, modularity assessment, screen write-ups | [`docs/README.md`](docs/README.md) · [`docs/PLAN_OF_ACTION.md`](docs/PLAN_OF_ACTION.md) · [`docs/analytics-vision/06-language.md`](docs/analytics-vision/06-language.md) · [`docs/MAP_LOOP_MEANING.md`](docs/MAP_LOOP_MEANING.md) · [`docs/ScienceandSanityBrain2.md`](docs/ScienceandSanityBrain2.md) · [`docs/JungBrain2.md`](docs/JungBrain2.md) · [`docs/cyberneticsbrain2.md`](docs/cyberneticsbrain2.md) · [`docs/DESIGN_REFS.md`](docs/DESIGN_REFS.md) |
+| `docs/` | Spec mapping, **plan of action**, analytics vision (including the language-analysis intention), the map-loop-meaning join, map-and-territory philosophy, meaning-layer plan, steersman plan, module-platform north star, design style, design refs, modularity assessment, screen write-ups | [`docs/README.md`](docs/README.md) · [`docs/PLAN_OF_ACTION.md`](docs/PLAN_OF_ACTION.md) · [`docs/archive/analytics-vision/06-language.md`](docs/archive/analytics-vision/06-language.md) · [`docs/MAP_LOOP_MEANING.md`](docs/MAP_LOOP_MEANING.md) · [`docs/ScienceandSanityBrain2.md`](docs/ScienceandSanityBrain2.md) · [`docs/JungBrain2.md`](docs/JungBrain2.md) · [`docs/cyberneticsbrain2.md`](docs/cyberneticsbrain2.md) · [`docs/DESIGN_REFS.md`](docs/DESIGN_REFS.md) |
 | `AGENTS.md`, `CLAUDE.md` | Coding-agent notes. `AGENTS.md` is the full note for agents other than Claude Code. `CLAUDE.md` is the short note Claude Code loads every session. It does not import the other file. | — |
 | `cosmeticsandperfume/` | Personal pantry and perfume kit: priced shopping list, sortable cart page, hair mist, rice shampoo bar, glitter mist, serum, dish brick, solid perfume, shimmer oil, perfume trials, perfume experiments, laundry scents, laundry detergent, fabric softener, and a safety note. Not part of the app. | [`cosmeticsandperfume/README.md`](cosmeticsandperfume/README.md) · [`cosmeticsandperfume/plan.md`](cosmeticsandperfume/plan.md) · [`cosmeticsandperfume/cart.html`](cosmeticsandperfume/cart.html) |
 | `docs/screenshots/` | PNG captures + per-screen `.txt` write-ups (status table, not a fixed count) | [`docs/screenshots/README.md`](docs/screenshots/README.md) |

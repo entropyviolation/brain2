@@ -109,5 +109,5 @@ Read both sides. Do not invent a third polarity name for these.
 
 - Plan: [`components/Home/Plan/README.md`](../components/Home/Plan/README.md)
 - Tracking: [`components/Home/Tracking/README.md`](../components/Home/Tracking/README.md)
-- Data vision: [`analytics-vision/03-plan.md`](analytics-vision/03-plan.md), [`01-tracking.md`](analytics-vision/01-tracking.md)
+- Data vision: [`archive/analytics-vision/03-plan.md`](archive/analytics-vision/03-plan.md), [`01-tracking.md`](archive/analytics-vision/01-tracking.md)
 - Counts-as (different axis): [`COUNTS_AS.md`](COUNTS_AS.md)

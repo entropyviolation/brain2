@@ -97,7 +97,7 @@ function OptionalClock({
       )}
       <div className={estimateBasis ? "trk-clock-est-wrap" : undefined}>
         {estimateBasis ? <span className="trk-clock-tilde" aria-hidden>~</span> : null}
-        <ClockTime id={id} label={label} time={time} onTime={onTime} />
+        <ClockTime id={id} label={label} time={time} onTime={onTime} date={date || undefined} onDate={onDate} />
       </div>
     </div>
   )

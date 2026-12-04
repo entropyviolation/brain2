@@ -2,7 +2,7 @@
 
 Three rooms that compose pictures already specified. They do not fork occupancy (union, one owner per minute) or habit grade math (`calculateDayPercentageAV` and the raw / curved / blended split in Habits).
 
-Source: `## Information architecture` and `### The day as a joint cube` / `### Time of day` in `docs/analytics-vision/ANALYTICS_VISION.md`. Shell facts: `components/Analytics/README.md` (`enhanced-analytics.tsx`, `useAnalyticsRangeStore`, Open in Lists, `entry-dialog` / `LogActivityDialog`). Seeds to import, not replace: `PeriodFilmstrip.tsx` (one day of the ribbon), `CrossSection.tsx` (linked day columns, missing stays missing), `CircadianView.tsx` + `hour-day.ts` (the hour × day atlas).
+Source: `## Information architecture` and `### The day as a joint cube` / `### Time of day` in `docs/archive/analytics-vision/ANALYTICS_VISION.md`. Shell facts: `components/Analytics/README.md` (`enhanced-analytics.tsx`, `useAnalyticsRangeStore`, Open in Lists, `entry-dialog` / `LogActivityDialog`). Seeds to import, not replace: `PeriodFilmstrip.tsx` (one day of the ribbon), `CrossSection.tsx` (linked day columns, missing stays missing), `CircadianView.tsx` + `hour-day.ts` (the hour × day atlas).
 
 **Later owner:** one day-landing agent.
 

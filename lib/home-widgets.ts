@@ -14,7 +14,7 @@
  * needle feed the click-open instrument. Widget city/beach persist is
  * `cogs-home-weather` (`lib/home-weather-store.ts`).
  *
- * `HOME_WIDGET_CATALOG` records the readings in `docs/widget-improvement/plan/`.
+ * `HOME_WIDGET_CATALOG` records the readings in `docs/archive/widget-improvement/plan/`.
  * The sample caption is `HOME_WIDGET_LABEL` (Weather keeps an example city;
  * the pet keeps an example time). A square the user hid stays hidden. The
  * milled face and phosphor green stay. Overview type is already being made
