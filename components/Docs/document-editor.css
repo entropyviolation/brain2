@@ -1181,3 +1181,458 @@ html.m-keyboard-open .docs-pbar {
   background: #111;
   box-shadow: inset 0 0 0 2px #fff;
 }
+
+/* ===== Format bar fold ===== */
+.docs-fold-key {
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.docs-editor .docs-tool.docs-cap.docs-fold-key {
+  --cap-top: #c9ccd0;
+  --cap-top2: #b9bdc1;
+  --cap-skirt: #969a9f;
+  --cap-edge: #55595d;
+  color: #25282b;
+}
+
+.docs-editor-toolbar.is-folded {
+  padding-top: 3px;
+  padding-bottom: 3px;
+}
+
+/* ===== Page break (Insert > Page break) =====
+   Scroll view and the small editor draw a dashed rule; Pages view hides it
+   and starts the next block on a new sheet (`use-page-view.ts`). */
+.docs-surface hr.docs-page-break {
+  position: relative;
+  height: 0;
+  margin: 22px 0;
+  border: 0;
+  border-top: 1px dashed #8a8f94;
+  overflow: visible;
+}
+
+.docs-surface hr.docs-page-break::after {
+  content: "Page break";
+  position: absolute;
+  left: 50%;
+  top: -8px;
+  transform: translateX(-50%);
+  padding: 0 8px;
+  font: 700 9px/16px system-ui, sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #6e7378;
+  background: #fff;
+}
+
+.docs-surface[data-paged] hr.docs-page-break {
+  margin: 0;
+  border: 0;
+}
+
+.docs-surface[data-paged] hr.docs-page-break::after {
+  content: none;
+}
+
+/* ===== Full-screen editor ===== */
+.docs-canvas,
+.docs-column {
+  display: contents;
+}
+
+.docs-editor.is-full {
+  background: transparent;
+  box-shadow: none;
+  gap: 4px;
+}
+
+.docs-menubar-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+}
+
+.docs-menu {
+  position: relative;
+}
+
+.docs-editor .docs-tool.docs-cap.docs-menu-key {
+  min-width: 0;
+  padding-left: 10px;
+  padding-right: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.docs-menu-panel {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: 240px;
+  max-height: min(70vh, 520px);
+  overflow: auto;
+  padding: 5px;
+  background: #fff;
+  border: 1px solid #6e7378;
+  border-radius: 4px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+}
+
+.docs-menu-row {
+  display: grid;
+  grid-template-columns: 18px 1fr auto;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 28px;
+  padding: 3px 8px 3px 4px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  box-shadow: none;
+  color: #1f2226;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  white-space: pre;
+  cursor: pointer;
+}
+
+.docs-menu-row:hover:not(:disabled),
+.docs-menu-row:focus-visible {
+  background: #e6e8eb;
+}
+
+.docs-menu-row:disabled {
+  color: #9a9ea3;
+  cursor: default;
+}
+
+.docs-menu-check {
+  display: inline-flex;
+  justify-content: center;
+}
+
+.docs-menu-hint {
+  font-size: 11px;
+  color: #6e7378;
+}
+
+.docs-menu-sep {
+  height: 1px;
+  margin: 4px 2px;
+  background: #d4d7db;
+}
+
+.docs-view-keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.docs-view-word {
+  margin-left: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.docs-zoom-value {
+  min-width: 2.6rem;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.docs-surface-wrap.is-full {
+  flex-direction: row;
+  gap: 4px;
+}
+
+/* The canvas scrolls; the page column sits on it at the chosen zoom. */
+.docs-canvas.is-on {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 28px;
+  background: #d6d9dc;
+  box-shadow: var(--w95-field, inset -1px -1px #fff, inset 1px 1px var(--chrome-lo));
+}
+
+.docs-canvas.is-on.is-scroll {
+  padding: 0;
+  background: #fff;
+}
+
+.docs-canvas.is-on .docs-column {
+  display: block;
+  position: relative;
+  margin: 0 auto;
+}
+
+.docs-canvas.is-on .docs-surface {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  min-height: 0;
+  overflow: visible;
+  background: transparent;
+  box-shadow: none;
+}
+
+.docs-canvas.is-on.is-scroll .docs-surface {
+  background: #fff;
+}
+
+.docs-sheets {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.docs-sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgba(40, 48, 58, 0.16),
+    0 2px 6px rgba(40, 48, 58, 0.18);
+}
+
+.docs-sheet-num {
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font: 700 10px/1 system-ui, sans-serif;
+  letter-spacing: 0.1em;
+  color: #8a8f94;
+}
+
+.docs-outline {
+  flex: none;
+  width: 220px;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: var(--r-3, 3px);
+  background: var(--fascia-bay, #d8dbde);
+  box-shadow: var(--fascia-bay-ring, none);
+}
+
+.docs-outline-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.docs-outline-title {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #3a3e42;
+}
+
+.docs-outline-empty {
+  margin: 0;
+  font-size: 12px;
+  color: #3a3e42;
+}
+
+.docs-outline-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.docs-editor .docs-tool.docs-cap.docs-outline-key {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  font-size: 12px;
+}
+
+.docs-editor .docs-tool.docs-cap.docs-outline-key.is-h1 {
+  font-weight: 700;
+}
+
+.docs-page-status {
+  margin-left: 6px;
+  color: #3a3e42;
+}
+
+/* ===== Find (and replace), Cmd/Ctrl+F =====
+   Google Docs shape: one small card floating at the top right of the page.
+   The replace row stays folded until its key or Shift+Cmd+H. */
+.docs-find {
+  position: absolute;
+  top: 8px;
+  right: 22px;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 344px;
+  max-width: calc(100% - 32px);
+  padding: 6px;
+  border: 1px solid #6e7378;
+  border-radius: 5px;
+  background: #f4f5f7;
+  box-shadow: 0 6px 18px rgba(20, 26, 34, 0.22), inset 0 1px 0 #fff;
+}
+
+.docs-find-row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+}
+
+.docs-find-well {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 7px 0 0;
+  border: 1px solid #8a8f94;
+  border-radius: 3px;
+  background: #fff;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.docs-find-well:focus-within {
+  border-color: #3d4a5c;
+}
+
+.docs-find-well.is-none .docs-find-count {
+  color: #8a2a2a;
+}
+
+.docs-find .docs-find-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 8px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+  color: #111;
+  font: inherit;
+  font-size: 13px;
+}
+
+.docs-find-count {
+  flex: none;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: #5c6166;
+  white-space: nowrap;
+}
+
+.docs-find-key {
+  --cap-top: #f1f3f5;
+  --cap-top2: #dfe2e6;
+  --cap-skirt: #b3b8be;
+  --cap-edge: #6e7378;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px 3px;
+  border: 1px solid var(--cap-edge);
+  border-radius: 4px;
+  background: linear-gradient(180deg, var(--cap-top), var(--cap-top2));
+  box-shadow:
+    inset 2px 0 0 var(--cap-skirt),
+    inset -2px 0 0 var(--cap-skirt),
+    inset 0 -3px 0 var(--cap-skirt),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  color: #1f2226;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.docs-find-key.is-word {
+  padding-left: 9px;
+  padding-right: 9px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-size: 10px;
+}
+
+.docs-find-key:disabled {
+  color: #9a9ea3;
+  cursor: default;
+}
+
+.docs-find-key:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow:
+    inset 2px 0 0 var(--cap-skirt),
+    inset -2px 0 0 var(--cap-skirt),
+    inset 0 -1px 0 var(--cap-skirt),
+    inset 0 2px 3px rgba(0, 0, 0, 0.22);
+}
+
+.docs-find-key[aria-pressed="true"] {
+  background: #1f2730;
+  border-color: #1f2730;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
+  color: #e8edf2;
+}
+
+.docs-find-case {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 12px;
+}
+
+/* ===== Format bar, tidy pass (2026-12-03) =====
+   The Format key hangs in the same left column as the Connections rail's row
+   keys, so a wrapped second row of tools starts under the first tool. */
+.docs-editor-toolbar:not(.is-folded) {
+  position: relative;
+  padding-left: 128px;
+}
+
+.docs-editor-toolbar:not(.is-folded) > .docs-fold-key {
+  position: absolute;
+  left: 4px;
+  top: 4px;
+}
+
+.docs-editor .docs-tool.docs-cap.docs-fold-key {
+  width: 120px;
+  justify-content: flex-start;
+}

@@ -118,12 +118,14 @@ export interface DocsView {
   outline: boolean
   toolbar: boolean
   full: boolean
+  /** Full screen only: show the Connections rail and the Day / Week Log bar above the page. */
+  rail: boolean
 }
 
 export const ZOOM_STEPS = [0.5, 0.67, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 2] as const
 
 const VIEW_KEY = "brain2-docs-view"
-export const DEFAULT_DOCS_VIEW: DocsView = { layout: "scroll", zoom: "fit", outline: true, toolbar: true, full: false }
+export const DEFAULT_DOCS_VIEW: DocsView = { layout: "scroll", zoom: "fit", outline: true, toolbar: true, full: false, rail: false }
 
 export function readDocsView(): DocsView {
   if (typeof window === "undefined") return DEFAULT_DOCS_VIEW
@@ -136,6 +138,7 @@ export function readDocsView(): DocsView {
       outline: raw.outline !== false,
       toolbar: raw.toolbar !== false,
       full: raw.full === true,
+      rail: raw.rail === true,
     }
   } catch {
     return DEFAULT_DOCS_VIEW
@@ -162,6 +165,8 @@ export interface Box {
   /** Top of the block in page-column px, before any push. */
   top: number
   height: number
+  /** A page break sits right before this block: it starts a new sheet. */
+  breakBefore?: boolean
 }
 
 export interface Paging {
@@ -188,7 +193,12 @@ export function paginate(boxes: readonly Box[], sheetH: number, margin: number, 
     const textTop = page * pitch + margin
     const textBottom = page * pitch + sheetH - margin
     const fits = box.height <= area
-    if (fits && top + box.height > textBottom + 0.5 && top > textTop + 0.5) {
+    if (box.breakBefore && top > textTop + 0.5) {
+      const push = (page + 1) * pitch + margin - top
+      pushes.set(index, push)
+      shift += push
+      top += push
+    } else if (fits && top + box.height > textBottom + 0.5 && top > textTop + 0.5) {
       const push = (page + 1) * pitch + margin - top
       pushes.set(index, push)
       shift += push

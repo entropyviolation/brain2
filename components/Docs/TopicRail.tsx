@@ -6,16 +6,21 @@
  * row has a **Link** key that turns the plain words in that page into a link
  * to this one (`onLinkMentionIn`).
  *
- * The whole rail folds behind one **Topics** key, and each row folds behind
- * its own label key. Both are kept per device (`brain2-docs-rail`).
+ * The whole rail folds behind one **Connections** key, and each row folds
+ * behind its own label key. Both are kept per device (`brain2-docs-rail`).
+ *
+ * The **Topics** row is extracted, not typed: the topics this page's own words
+ * make (`pageTopics`, the Network face's reading cut to one page). A topic key
+ * finds its top word in the page.
  */
 "use client"
 
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
+import { createContext, useContext, useDeferredValue, useEffect, useMemo, useState, type ReactNode } from "react"
 import { ChevronDown, ChevronRight } from "lucide-react"
 import type { DocText, MentionContext, TopicGraph } from "@/lib/doc-topics"
 import { backlinkContexts, linksOut, unlinkedContexts } from "@/lib/doc-topics"
 import { headingsInHtml, plainTitleMentions, tagsInHtml } from "@/lib/doc-wiki"
+import { pageTopics } from "@/lib/text-network/page-topics"
 import "./doc-graph.css"
 
 export function TopicRail({
@@ -28,6 +33,7 @@ export function TopicRail({
   onLinkMentions,
   onLinkMentionIn,
   onTag,
+  onFind,
 }: {
   docs: readonly DocText[]
   graph: TopicGraph
@@ -39,6 +45,8 @@ export function TopicRail({
   /** Link the plain mentions of this page inside page `id`. */
   onLinkMentionIn?: (id: string) => void
   onTag?: (tag: string) => void
+  /** Find a word in the open page (a topic key). */
+  onFind?: (word: string) => void
 }) {
   const [context, setContext] = useState(false)
   const self = docs.find((doc) => doc.id === docId)
@@ -49,6 +57,9 @@ export function TopicRail({
   const unlinked = useMemo(() => unlinkedContexts(docs, docId), [docs, docId])
   const backCtx = useMemo(() => (context ? backlinkContexts(docs, docId) : []), [context, docs, docId])
   const tags = self ? tagsInHtml(self.html) : []
+  // Extracted topics read the page a beat behind the keys, so typing stays quick.
+  const topicHtml = useDeferredValue(self?.html ?? "")
+  const topics = useMemo(() => pageTopics(topicHtml, { exclude: readNetworkHidden() }), [topicHtml])
   const out = linksOut(docs, docId)
   const back = graph.links
     .filter((link) => link.to === docId)
@@ -59,9 +70,10 @@ export function TopicRail({
       return { id, title: docs.find((d) => d.id === id)?.title?.trim() || "Untitled document" }
     })
   const fold = useRailFold()
-  const total = out.length + back.length + near.length + headings.length + mentions.length + unlinked.length + tags.length
+  const total = topics.length + out.length + back.length + near.length + headings.length + mentions.length + unlinked.length + tags.length
   if (total === 0) return null
   const counts: [string, number][] = [
+    ["topics", topics.length],
     ["links", out.length],
     ["from", back.length],
     ["near", near.length],
@@ -72,23 +84,42 @@ export function TopicRail({
   ]
   const summary = counts.filter(([, n]) => n > 0).map(([name, n]) => `${n} ${name}`).join(" · ")
   return (
-    <div className={fold.state.closed ? "docs-rail is-closed" : "docs-rail"} aria-label="Topics">
+    <div className={fold.state.closed ? "docs-rail is-closed" : "docs-rail"} aria-label="Connections">
       <div className="docs-rail-head">
         <button
           type="button"
           className="docs-rail-chip docs-rail-fold"
           data-no95
           aria-expanded={!fold.state.closed}
-          title={fold.state.closed ? "Show links, backlinks and near pages" : "Hide the topic rail"}
+          title={
+            fold.state.closed
+              ? "Show this page's extracted topics, links, backlinks and near pages"
+              : "Hide the connections rail"
+          }
           onClick={fold.toggleAll}
         >
           {fold.state.closed ? <ChevronRight className="h-3.5 w-3.5" aria-hidden /> : <ChevronDown className="h-3.5 w-3.5" aria-hidden />}
-          Topics
+          Connections
         </button>
         {fold.state.closed ? <span className="docs-rail-summary">{summary}</span> : null}
       </div>
       {fold.state.closed ? null : (
       <RailFold.Provider value={fold}>
+      <Rail label="Topics" empty={topics.length === 0} hint="Extracted from this page's own words: clusters of words that sit together (the Network reading)">
+        {topics.map((topic) => (
+          <button
+            key={topic.id}
+            type="button"
+            className="docs-rail-chip docs-rail-topic"
+            data-no95
+            title={`${topic.label}: ${Math.round(topic.influence * 100)}% of the page's meaning runs through it. Find "${topic.words[0]}" in the page.`}
+            onClick={() => onFind?.(topic.words[0]!)}
+          >
+            {topic.label}
+            <span className="docs-rail-share">{Math.round(topic.influence * 100)}%</span>
+          </button>
+        ))}
+      </Rail>
       <Rail label="Links" empty={out.length === 0}>
         {out.map((item) => (
           <button
@@ -186,6 +217,18 @@ export function TopicRail({
 }
 
 const RAIL_KEY = "brain2-docs-rail"
+/** Words hidden in the Network face (`TextNetwork.tsx`) stay out of the rail's topics too. */
+const NETWORK_HIDDEN_KEY = "brain2-text-network-hidden"
+
+function readNetworkHidden(): string[] {
+  if (typeof window === "undefined") return []
+  try {
+    const v = JSON.parse(window.localStorage.getItem(NETWORK_HIDDEN_KEY) || "[]")
+    return Array.isArray(v) ? v.filter((w): w is string => typeof w === "string") : []
+  } catch {
+    return []
+  }
+}
 type FoldState = { closed: boolean; rows: string[] }
 
 function readFold(): FoldState {
@@ -220,7 +263,7 @@ function useRailFold() {
 
 const RailFold = createContext<ReturnType<typeof useRailFold> | null>(null)
 
-function Rail({ label, empty, children }: { label: string; empty: boolean; children: ReactNode }) {
+function Rail({ label, empty, hint, children }: { label: string; empty: boolean; hint?: string; children: ReactNode }) {
   const fold = useContext(RailFold)
   if (empty) return null
   const folded = fold?.state.rows.includes(label) ?? false
@@ -231,7 +274,7 @@ function Rail({ label, empty, children }: { label: string; empty: boolean; child
         className="docs-rail-chip docs-rail-label"
         data-no95
         aria-expanded={!folded}
-        title={folded ? `Show ${label}` : `Hide ${label}`}
+        title={`${folded ? "Show" : "Hide"} ${label}${hint ? `. ${hint}` : ""}`}
         onClick={() => fold?.toggleRow(label)}
       >
         {folded ? <ChevronRight className="h-3 w-3" aria-hidden /> : <ChevronDown className="h-3 w-3" aria-hidden />}

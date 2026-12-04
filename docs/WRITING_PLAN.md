@@ -29,7 +29,7 @@ _Last mapped: 2026-11-02_
 | Docs: a rich editor over `note` items, with folders, auto-save, and a folder filter | `components/Docs/`, `components/Docs/doc-actions.ts`, `lib/doc-persist.ts`, `lib/doc-html.ts` |
 | Pasted and typed links auto-linkify, so the editor already sees paste events | `lib/doc-links.ts` |
 | A seeded daily habit, "Write at least 3 pages per day", goal 3, unit pages | `lib/habits-store.ts` |
-| Habit auto-links that fill a habit from a list, tag, or keyword | `docs/analytics-vision/02-habits.md`, `components/Home/Habits/README.md` |
+| Habit auto-links that fill a habit from a list, tag, or keyword | `docs/archive/analytics-vision/02-habits.md`, `components/Home/Habits/README.md` |
 | Capture origin: which door an idea came through | `lib/capture-origin.ts` |
 | A planned writer stamp (`writtenBy`) | [`PEOPLE_AND_KEYS.md`](PEOPLE_AND_KEYS.md) build order step 1 |
 | Every Telegram text you sent, kept | `lib/ingest/telegram-feed-store.ts` |

@@ -2,7 +2,7 @@
  * lib/docs-import.test.ts — A Drive export becomes a Docs page with its font
  */
 import { describe, expect, it } from "vitest"
-import { driveRowToHtml, type ImportRow } from "./docs-import"
+import { driveRowToHtml, filterImportRows, type ImportRow } from "./docs-import"
 import { fontsInHtml } from "./google-fonts"
 
 const row = (kind: "doc" | "sheet"): ImportRow => ({
@@ -34,5 +34,18 @@ describe("driveRowToHtml", () => {
 describe("fontsInHtml", () => {
   it("finds allow-listed families in inline styles", () => {
     expect(fontsInHtml(`<span style="font-family:&quot;Lora&quot;">a</span><span style="font-family: Nope">b</span>`)).toEqual(["Lora"])
+  })
+})
+
+describe("filterImportRows", () => {
+  const rows = [
+    { id: "1", title: "Analytical Engine notes", folder: "Ada Lovelace", createdAt: "", modifiedAt: "", kind: "doc" },
+    { id: "2", title: "Dream log", folder: "Carl Jung/Red Book", createdAt: "", modifiedAt: "", kind: "sheet" },
+  ] as ImportRow[]
+  it("matches every word across title and folder, any case", () => {
+    expect(filterImportRows(rows, "").map((r) => r.id)).toEqual(["1", "2"])
+    expect(filterImportRows(rows, "engine ada").map((r) => r.id)).toEqual(["1"])
+    expect(filterImportRows(rows, "RED log").map((r) => r.id)).toEqual(["2"])
+    expect(filterImportRows(rows, "engine red")).toEqual([])
   })
 })

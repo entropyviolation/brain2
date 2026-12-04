@@ -75,4 +75,9 @@ describe("paginate", () => {
     expect(out.pushes.size).toBe(0)
     expect(out.pages).toBe(2)
   })
+  it("starts a new sheet after a page break", () => {
+    const out = paginate([{ top: 100, height: 100 }, { top: 200, height: 100, breakBefore: true }], H, M, P)
+    expect(out.pushes.get(1)).toBe(P + M - 200)
+    expect(out.pages).toBe(2)
+  })
 })

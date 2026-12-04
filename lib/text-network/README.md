@@ -19,6 +19,7 @@ Pure functions. No store, no model. Built on read, in memory. The view is
 | `build.ts` | `buildTextNetwork(sources, { exclude, maxNodes, window })`. A 4-word window per paragraph: weight 3 next door, 2 one word apart, 1 two apart. The scan stops at a paragraph end. An `@mention` also joins every concept in its paragraph with weight 3, as the open InfraNodus code does; a `[[link]]` does the same with weight 1. Keeps the statements, so a word leads back to its paragraphs. `paragraphsFromHtml` (a saved topic link reads as `[[title]]`), `paragraphsFromText`. |
 | `metrics.ts` | `adjacency`, `betweennessOf` (Brandes on hops, normalized 0..1), `weightedDegreeOf`, `louvain` (weighted, fixed order, communities numbered by size), `modularityOf`, `giantShare`, `normalizedEntropy`. |
 | `analyze.ts` | `analyzeTextNetwork`: main concepts (top 10 by betweenness), topics (Louvain clusters of 2+ words, named by their top words, with share and influence), gaps, gateways, diversity state. Also `statementsWith`, `neighborsOf`, `compareAnalyses`, `gapQuestions`, `topicLine` (`[topic N]: words; relations; top paragraph`), `gapPrompt` (two topic lines joined by `and`), `entropyBits`, `diversityState`. |
+| `page-topics.ts` | _Last mapped: 2026-12-03._ `pageTopics(html)`: the topics one page makes, top 6 by influence, named by their top 3 words. Under 40 words gives none. Used by the Topics row of the Docs Connections rail. |
 | `export.ts` | `networkToGexf` (Gephi 1.3, with count, betweenness, and topic per node) and `networkToCsv` (edge list). |
 | `index.ts` | Re-exports. |
 | `text-network.test.ts` | Lemmas, window weights, hyperedges, paragraph walls, betweenness on two triangles, Louvain split, diversity rule, compare, export. |
@@ -48,6 +49,11 @@ Pure functions. No store, no model. Built on read, in memory. The view is
   dispersal is `E / 2`.
 - **Latent layer.** Rebuild with the top N main concepts excluded, to see
   what sits under them.
+- **Ask.** _Last mapped: 2026-12-03._ The Topic BIMBY (`lib/topic-ask-bimby/`)
+  sends a model the focus as `topicLine`s, then the paragraphs that carry the
+  most of it, numbered `S1…`. Topics can be saved as `topic` items
+  (`lib/topic-types.ts`). The graph is still counted in code; the model only
+  talks.
 - **Compare.** The top 20 words of two texts: in both, only in one, only in
   the other.
 

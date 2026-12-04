@@ -9,7 +9,10 @@
 
 import { SecretMark } from "@/components/Secrets/SecretMark"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { Archive, ArrowLeft, Download, FileDown, FileText, FileUp, Folder, Info, Link2, Network, Plus, Save, Trash2, Waypoints } from "lucide-react"
+import { Archive, ArrowLeft, ChevronDown, Download, FileText, FileUp, Folder, FolderOpen, Info, Maximize2, MessageSquareText, Minimize2, Network, Plus, Trash2, Waypoints } from "lucide-react"
+import { isSecret } from "@/lib/secrets"
+import { secretsShown } from "@/lib/secrets-store"
+import { DocAskPanel } from "./doc-ask-panel"
 import { orbFor } from "@/components/Icons"
 import { useTaskStore } from "@/lib/task-store"
 import { APP_NAV_KEYS, writeStoredTab, writeStoredId, readStoredId, DOCS_SIDEBAR_SCROLL_SLOT } from "@/lib/app-navigation"
@@ -41,6 +44,7 @@ import {
   documentFont,
   documentPageSetup,
   documentStatus,
+  setDocumentPageSetup,
   hydrateDocumentsFromIdb,
   listDocumentFolders,
   listDocuments,
@@ -58,6 +62,9 @@ import { DAY_LOG_FOLDER, DAY_LOG_PARENT } from "@/lib/day-log-bimby/render"
 import { DAY_LOG_WRITTEN_EVENT } from "@/lib/day-log-bimby/run"
 import { WeekLogBar, WeekLogMaker } from "./week-log-bar"
 import { WEEK_LOG_FOLDER, weekLogStartOf } from "@/lib/week-log-bimby/week"
+import { useDocsPhone } from "./use-docs-phone"
+import { DEFAULT_DOCS_VIEW, readDocsView, writeDocsView, type DocsView } from "@/lib/doc-page-setup"
+import { DocMenuKey, type MenuEntry } from "./doc-menubar"
 import "./docs.css"
 
 const ALL_FOLDER = "__all__"
@@ -100,6 +107,8 @@ export function DocsPanel() {
   const [busy, setBusy] = useState<string | null>(null)
   const [hydrated, setHydrated] = useState(false)
   const [infoOpen, setInfoOpen] = useState(false)
+  /** The Doc Ask BIMBY panel beside the page. */
+  const [askOpen, setAskOpen] = useState(false)
   const [switcherOpen, setSwitcherOpen] = useState(false)
   const [linkTick, setLinkTick] = useState(0)
   const [jump, setJump] = useState<{ id: string; heading: string; token: number } | null>(null)
@@ -116,6 +125,16 @@ export function DocsPanel() {
     setOnPhone(isIosApp())
   }, [])
   const openStampRef = useRef<{ id: string; prev: Date | null; now: Date } | null>(null)
+  /** Screen view per device: full screen, Scroll or Pages, zoom, outline, format bar. */
+  const [view, setView] = useState<DocsView>(DEFAULT_DOCS_VIEW)
+  useEffect(() => setView(readDocsView()), [])
+  const updateView = useCallback((next: DocsView) => {
+    setView(next)
+    writeDocsView(next)
+  }, [])
+  const phone = useDocsPhone()
+  /** A word to find in the open page (a topic key on the rail). */
+  const [findAsk, setFindAsk] = useState({ seed: "", token: 0 })
   const sidebarListRef = useRef<HTMLUListElement>(null)
 
   selectedIdRef.current = selectedId
@@ -126,6 +145,10 @@ export function DocsPanel() {
     () => docs.find((d) => d.id === selectedId) ?? null,
     [docs, selectedId],
   )
+  const full = view.full && !!selected && !graphOn && !phone
+  const fullRef = useRef(false)
+  fullRef.current = full
+  const setFull = useCallback((on: boolean) => updateView({ ...readDocsView(), full: on }), [updateView])
 
   const visibleDocs = useMemo(() => {
     if (folderFilter === ALL_FOLDER) return docs.filter((d) => documentStatus(d) !== "archived")
@@ -276,6 +299,19 @@ export function DocsPanel() {
     return () => window.removeEventListener("keydown", onKey)
   }, [])
 
+  // Cmd/Ctrl+Shift+F: full screen on and off, while a document is open.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || !e.shiftKey || e.altKey || e.key.toLowerCase() !== "f") return
+      const root = document.querySelector(".docs95")
+      if (!root || root.getClientRects().length === 0 || !selectedIdRef.current) return
+      e.preventDefault()
+      setFull(!fullRef.current)
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [setFull])
+
   useEffect(() => {
     const flush = () => {
       void flushBody()
@@ -395,6 +431,7 @@ export function DocsPanel() {
           title: itemTitle(d),
           html: homeBodies[d.id] || d.body || "",
           created: d.createdAt ? new Date(d.createdAt).getTime() : undefined,
+          ...(isSecret(d) && !secretsShown("chat") ? { secret: true } : {}),
         })),
     [docs, homeBodies],
   )
@@ -524,10 +561,23 @@ export function DocsPanel() {
     }
   }, [folders])
 
+  const fileMenu: MenuEntry[] = [
+    { label: "New document", run: handleCreate },
+    { label: "Open…", hint: "⌘O", run: () => setSwitcherOpen(true) },
+    { label: "Save", hint: "⌘S", run: () => void flushBody() },
+    "sep",
+    { label: "Download Markdown", run: handleExportMarkdown },
+    { label: "Print / Save as PDF", run: handleExportPdf },
+    "sep",
+    { label: "Document info", run: () => setInfoOpen(true) },
+    "sep",
+    { label: "Exit full screen", hint: "⇧⌘F", run: () => setFull(false) },
+  ]
+
   const saveLabel = busy ?? (saveState === "saving" ? "Saving…" : saveState === "error" ? "Save failed" : "Saved")
 
   return (
-    <div className="docs95" data-ui-name="Docs" data-ui-docs="components/Docs/README.md">
+    <div className={full ? "docs95 is-full" : "docs95"} data-ui-name="Docs" data-ui-docs="components/Docs/README.md">
       <div className="docs-window">
         <div className="docs-title-bar">
           <div className="docs-title-bar-text">
@@ -541,133 +591,174 @@ export function DocsPanel() {
           </div>
         </div>
 
-        <div className="docs-menubar" role="menubar">
-          {selected && (
+        {/* Keys sit in groups with a pause between: back, file, export, view, then keep / remove at the far end.
+            Well-known verbs are icon keys (the word stays as the label, and shows on a phone). */}
+        <div className="docs-menubar" role="toolbar" aria-label="Docs">
+          {selected ? (
+            <div className="docs-keygroup" role="group" aria-label="Back">
+              <button
+                type="button"
+                className="docs-btn docs-cap"
+                data-no95
+                title="Back to the folder"
+                onClick={() => {
+                  void flushBody()
+                  setGraphOn(false)
+                  setSelectedId(null)
+                }}
+              >
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
+                Folder
+              </button>
+            </div>
+          ) : null}
+
+          <div className="docs-keygroup" role="group" aria-label="File">
+            <button
+              type="button"
+              className="docs-btn docs-cap docs-icon-key"
+              data-no95
+              onClick={handleCreate}
+              aria-label="New document"
+              title="New document"
+            >
+              <Plus className="h-4 w-4" aria-hidden />
+              <span className="docs-key-word">New</span>
+            </button>
+            <button
+              type="button"
+              className="docs-btn docs-cap docs-icon-key"
+              data-no95
+              onClick={() => setSwitcherOpen(true)}
+              aria-label="Open a document"
+              title="Open a document (⌘O)"
+            >
+              <FolderOpen className="h-4 w-4" aria-hidden />
+              <span className="docs-key-word">Open</span>
+            </button>
+            <button
+              type="button"
+              className="docs-btn docs-cap docs-icon-key"
+              data-no95
+              onClick={() => pdfInputRef.current?.click()}
+              disabled={!!busy}
+              aria-label="Upload a PDF"
+              title="Upload a PDF"
+            >
+              <FileUp className="h-4 w-4" aria-hidden />
+              <span className="docs-key-word">Upload</span>
+            </button>
+            <input
+              ref={pdfInputRef}
+              type="file"
+              accept="application/pdf,.pdf"
+              className="docs-file-input"
+              onChange={(e) => {
+                const f = e.target.files?.[0]
+                if (f) void handleUploadPdf(f)
+              }}
+            />
+          </div>
+
+          <div className="docs-keygroup" role="group" aria-label={selected ? "Export this document" : "Export this folder"}>
+            <DocMenuKey
+              label="Export"
+              className="docs-btn docs-cap"
+              title={selected ? "Download this document" : "Download these documents"}
+              items={[
+                { label: "Markdown", disabled: !selected && searchedDocs.length === 0, run: handleExportMarkdown },
+                { label: "PDF", disabled: !selected && searchedDocs.length === 0, run: handleExportPdf },
+              ]}
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden />
+              Export
+              <ChevronDown className="h-3 w-3 docs-key-caret" aria-hidden />
+            </DocMenuKey>
+          </div>
+
+          <div className="docs-keygroup docs-switch" role="group" aria-label="View">
             <button
               type="button"
               className="docs-btn docs-cap"
               data-no95
+              aria-pressed={!graphOn}
+              title={selected ? "The page" : "The folder's documents"}
+              onClick={() => setGraphOn(false)}
+            >
+              <FileText className="h-3.5 w-3.5" aria-hidden />
+              {selected ? "Page" : "List"}
+            </button>
+            <button
+              type="button"
+              className="docs-btn docs-cap"
+              data-no95
+              aria-pressed={graphOn && graphFace === "pages"}
+              title="Graph: pages and the links between them"
               onClick={() => {
                 void flushBody()
-                setGraphOn(false)
-                setSelectedId(null)
+                setGraphOn(true)
+                setGraphFace("pages")
               }}
             >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              Folder
+              <Waypoints className="h-3.5 w-3.5" aria-hidden />
+              Graph
             </button>
-          )}
-          <button type="button" className="docs-btn docs-cap is-primary" data-no95 onClick={handleCreate}>
-            <Plus className="h-3.5 w-3.5" />
-            New
-          </button>
-          <button type="button" className="docs-btn docs-cap" data-no95 onClick={() => setSwitcherOpen(true)}>
-            Open
-          </button>
-          <button
-            type="button"
-            className="docs-btn docs-cap"
-            data-no95
-            onClick={() => pdfInputRef.current?.click()}
-            disabled={!!busy}
-          >
-            <FileUp className="h-3.5 w-3.5" />
-            Upload
-          </button>
-          <input
-            ref={pdfInputRef}
-            type="file"
-            accept="application/pdf,.pdf"
-            className="docs-file-input"
-            onChange={(e) => {
-              const f = e.target.files?.[0]
-              if (f) void handleUploadPdf(f)
-            }}
-          />
-          {selected && (
-            <>
-              <button type="button" className="docs-btn docs-cap" data-no95 onClick={() => void flushBody()}>
-                <Save className="h-3.5 w-3.5" />
-                Save
-              </button>
-              <button type="button" className="docs-btn docs-cap" data-no95 onClick={handleExportMarkdown}>
-                <FileDown className="h-3.5 w-3.5" />
-                Markdown
-              </button>
-              <button type="button" className="docs-btn docs-cap" data-no95 onClick={handleExportPdf} title="Save as PDF">
-                <Download className="h-3.5 w-3.5" />
-                PDF
-              </button>
-              <button type="button" className="docs-btn docs-cap" data-no95 onClick={() => setLinkTick((n) => n + 1)}>
-                <Link2 className="h-3.5 w-3.5" />
-                Link mentions
-              </button>
-              <button
-                type="button"
-                className="docs-btn docs-cap is-mod docs-btn-danger"
-                data-no95
-                onClick={handleDelete}
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                Delete
-              </button>
+            <button
+              type="button"
+              className="docs-btn docs-cap"
+              data-no95
+              aria-pressed={graphOn && graphFace === "words"}
+              title="Text network: topics, gaps, and main concepts in the words"
+              onClick={() => {
+                void flushBody()
+                setGraphOn(true)
+                setGraphFace("words")
+              }}
+            >
+              <Network className="h-3.5 w-3.5" aria-hidden />
+              Network
+            </button>
+          </div>
+
+          {selected ? (
+            <div className="docs-keygroup is-end" role="group" aria-label="Keep or remove">
               <SecretMark
                 checked={selected.secret === true}
                 onChange={(on) => useTaskStore.getState().updateTask({ ...selected, secret: on ? true : undefined })}
               />
               <button
                 type="button"
-                className="docs-btn docs-cap is-mod"
+                className="docs-btn docs-cap"
                 data-no95
                 onClick={() => setDocumentStatus(selected.id, "archived")}
                 title="Archive document"
               >
-                <Archive className="h-3.5 w-3.5" />
+                <Archive className="h-3.5 w-3.5" aria-hidden />
                 Archive
               </button>
-            </>
-          )}
-          {!selected ? (
-            <>
-              <button type="button" className="docs-btn docs-cap" data-no95 onClick={handleExportMarkdown} disabled={searchedDocs.length === 0}>
-                <FileDown className="h-3.5 w-3.5" />
-                Markdown
+              <button
+                type="button"
+                className="docs-btn docs-cap docs-delete-key"
+                data-no95
+                onClick={handleDelete}
+                title="Delete document (asks first)"
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden />
+                Delete
               </button>
-              <button type="button" className="docs-btn docs-cap" data-no95 onClick={handleExportPdf} disabled={searchedDocs.length === 0} title="Save as PDF">
-                <Download className="h-3.5 w-3.5" />
-                PDF
+              <span className="docs-key-rule" aria-hidden />
+              <button
+                type="button"
+                className="docs-btn docs-cap docs-icon-key docs-full-key"
+                data-no95
+                onClick={() => setFull(true)}
+                aria-label="Full screen"
+                title="Full-screen editor (⇧⌘F)"
+              >
+                <Maximize2 className="h-4 w-4" aria-hidden />
               </button>
-            </>
+            </div>
           ) : null}
-          <button
-            type="button"
-            className="docs-btn docs-cap"
-            data-no95
-            aria-pressed={graphOn && graphFace === "pages"}
-            onClick={() => {
-              void flushBody()
-              setGraphOn((on) => !(on && graphFace === "pages"))
-              setGraphFace("pages")
-            }}
-          >
-            <Waypoints className="h-3.5 w-3.5" />
-            Graph
-          </button>
-          <button
-            type="button"
-            className="docs-btn docs-cap"
-            data-no95
-            aria-pressed={graphOn && graphFace === "words"}
-            title="Text network: topics, gaps, and main concepts in the words"
-            onClick={() => {
-              void flushBody()
-              setGraphOn((on) => !(on && graphFace === "words"))
-              setGraphFace("words")
-            }}
-          >
-            <Network className="h-3.5 w-3.5" />
-            Network
-          </button>
         </div>
 
         <div className="docs-body">
@@ -721,7 +812,7 @@ export function DocsPanel() {
                         decoding="async"
                       />
                       <span className="truncate">{itemTitleOrUntitled(d)}</span>
-                      <span className="docs-doc-meta">{documentStatus(d)}</span>
+                      {documentStatus(d) !== "draft" ? <span className="docs-doc-meta">{documentStatus(d)}</span> : null}
                     </button>
                   </li>
                 ))}
@@ -807,15 +898,18 @@ export function DocsPanel() {
                     aria-label="Document title"
                     placeholder="Document title"
                   />
-                  <input
-                    className="docs-field docs-folder-field"
-                    value={folderDraft}
-                    onChange={(e) => setFolderDraft(e.target.value)}
-                    onBlur={handleFolderBlur}
-                    list="docs-folder-suggestions"
-                    placeholder="Folder"
-                    aria-label="Folder"
-                  />
+                  <label className="docs-folder-well" title="Folder (a / nests it)">
+                    <Folder className="h-3.5 w-3.5" aria-hidden />
+                    <input
+                      className="docs-field docs-folder-field"
+                      value={folderDraft}
+                      onChange={(e) => setFolderDraft(e.target.value)}
+                      onBlur={handleFolderBlur}
+                      list="docs-folder-suggestions"
+                      placeholder="Folder"
+                      aria-label="Folder"
+                    />
+                  </label>
                   <datalist id="docs-folder-suggestions">
                     {folders.map((f) => (
                       <option key={f} value={f} />
@@ -826,11 +920,22 @@ export function DocsPanel() {
                     title={
                       saveState === "error"
                         ? "Could not write this document. Try Save again (⌘/Ctrl+S)."
-                        : "Documents save automatically."
+                        : "Documents save as you type. ⌘S saves now."
                     }
                   >
                     {saveLabel}
                   </span>
+                  <button
+                    type="button"
+                    className="docs-btn docs-cap docs-ask-open"
+                    data-no95
+                    aria-pressed={askOpen}
+                    onClick={() => setAskOpen((on) => !on)}
+                    title="Chat with this document: ask about it, answers cite its paragraphs"
+                  >
+                    <MessageSquareText className="h-3.5 w-3.5" aria-hidden />
+                    Ask
+                  </button>
                   <button
                     type="button"
                     className="docs-info-btn docs-cap"
@@ -842,6 +947,18 @@ export function DocsPanel() {
                   >
                     <Info className="h-4 w-4" aria-hidden />
                   </button>
+                  {full ? (
+                    <button
+                      type="button"
+                      className="docs-btn docs-cap is-mod docs-exit-full"
+                      data-no95
+                      onClick={() => setFull(false)}
+                      title="Leave full screen (⇧⌘F)"
+                    >
+                      <Minimize2 className="h-3.5 w-3.5" aria-hidden />
+                      Exit full screen
+                    </button>
+                  ) : null}
                 </div>
 
                 <DocInfoDialog
@@ -853,6 +970,12 @@ export function DocsPanel() {
                   onClose={() => setInfoOpen(false)}
                 />
 
+                {/* The page column (log bar, rail, editor) with the Ask panel beside the whole column. */}
+                <div className={askOpen ? "docs-doc-row has-ask" : "docs-doc-row"}>
+                <div className="docs-doc-col">
+                {/* Full screen keeps the page in front: the log bar and the rail come back with View > Connections. */}
+                {full && !view.rail ? null : (
+                <>
                 {dayLogDateOf(selected) ? <DayLogBar date={dayLogDateOf(selected)!} /> : null}
                 {weekLogStartOf(selected) ? <WeekLogBar start={weekLogStartOf(selected)!} /> : null}
 
@@ -864,6 +987,7 @@ export function DocsPanel() {
                   onCreate={openTopic}
                   onHeading={(heading) => askJump(selected.id, heading)}
                   onLinkMentions={() => setLinkTick((n) => n + 1)}
+                  onFind={(word) => setFindAsk((f) => ({ seed: word, token: f.token + 1 }))}
                   onLinkMentionIn={(id) => void linkMentionIn(id, titleDraft || itemTitle(selected))}
                   onTag={(tag) => {
                     void flushBody()
@@ -873,6 +997,8 @@ export function DocsPanel() {
                     setQuery(`#${tag}`)
                   }}
                 />
+                </>
+                )}
                 <div className="docs-editor-wrap">
                   <DocumentEditor
                     docId={selected.id}
@@ -896,7 +1022,26 @@ export function DocsPanel() {
                     jumpHeading={jump?.id === selected.id ? jump.heading : ""}
                     jumpToken={jump?.id === selected.id ? jump.token : 0}
                     linkTick={linkTick}
+                    findSeed={findAsk.seed}
+                    findToken={findAsk.token}
+                    full={full}
+                    view={view}
+                    onView={updateView}
+                    pageSetup={documentPageSetup(selected)}
+                    onPageSetup={(setup) => setDocumentPageSetup(selected.id, setup)}
+                    fileMenu={fileMenu}
                   />
+                </div>
+                </div>
+                {askOpen ? (
+                  <DocAskPanel
+                    docId={selected.id}
+                    title={titleDraft || itemTitle(selected)}
+                    html={draft}
+                    secret={isSecret(selected) && !secretsShown("chat")}
+                    onClose={() => setAskOpen(false)}
+                  />
+                ) : null}
                 </div>
               </>
             ) : null}
@@ -928,7 +1073,6 @@ export function DocsPanel() {
               </>
             ) : null}
           </span>
-          <span className="docs-status-hint">Auto-save</span>
         </div>
       </div>
     </div>

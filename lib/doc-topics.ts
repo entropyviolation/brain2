@@ -21,6 +21,8 @@ export interface DocText {
   html: string
   /** Creation time in ms. Used only by the graph time-lapse. */
   created?: number
+  /** Secret page while chat secrets are off: no model may read it. */
+  secret?: boolean
 }
 
 export interface TopicNode {

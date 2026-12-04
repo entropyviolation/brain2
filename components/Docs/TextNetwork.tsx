@@ -5,7 +5,9 @@
  * betweenness (how much meaning passes through a word); color is the topic.
  * Beside the graph: the diversity state, main concepts, topics, gaps with
  * bridging questions, gateways, and the paragraphs that hold the picked words.
- * Logic: `lib/text-network/`.
+ * **Ask** (the Topic BIMBY, `topic-ask.tsx`) talks about what is in focus: a
+ * topic, a gap, picked words, or the whole network. **Save all** saves every
+ * topic as a `topic` item. Logic: `lib/text-network/`, `lib/topic-ask-bimby/`.
  */
 "use client"
 
@@ -27,6 +29,9 @@ import {
   type TextNetworkAnalysis,
   type TextSource,
 } from "@/lib/text-network"
+import { allFocus, gapFocus, topicFocus, wordsFocus } from "@/lib/topic-ask-bimby/ask"
+import { saveTopic } from "@/lib/topic-ask-bimby/save"
+import { TopicAsk, topicToSave } from "./topic-ask"
 import "./text-network.css"
 
 /** Topic inks: house lamps only (phosphor, ice, violet, seafoam, cornflower …). No orange, no yellow. */
@@ -165,6 +170,8 @@ export function TextNetwork({
   /** Open or create the page with this title (words to links). */
   onMakePage?: (title: string) => void
 }) {
+  const secretIds = useMemo(() => new Set(docs.filter((d) => d.secret).map((d) => d.id)), [docs])
+  const [savedAll, setSavedAll] = useState(0)
   const [scope, setScope] = useState<Scope>(selectedId ? "page" : "shown")
   const [hidden, setHidden] = useState<string[]>(readHidden)
   const [hideTop, setHideTop] = useState(0)
@@ -248,6 +255,20 @@ export function TextNetwork({
   }
   const label = (id: string) => analysis.byId.get(id)?.label ?? id
   const title = scope === "page" ? scoped[0]?.title || "This page" : scope === "shown" ? "Shown docs" : "All docs"
+  const focus = useMemo(() => {
+    if (focusTopic?.length === 1) return topicFocus(analysis, focusTopic[0]!)
+    if (focusTopic?.length === 2) return gapFocus(analysis, focusTopic[0]!, focusTopic[1]!)
+    if (picked.length) return wordsFocus(analysis, picked)
+    return analysis.topics.length ? allFocus(analysis, title) : null
+  }, [focusTopic, picked, analysis, title])
+  const saveAllTopics = () => {
+    const topics = analysis.topics.slice(0, 8)
+    for (const t of topics) {
+      const f = topicFocus(analysis, t.id)
+      if (f) saveTopic(topicToSave(net, analysis, f, title))
+    }
+    setSavedAll(topics.length)
+  }
 
   const scopeKeys: { id: Scope; text: string; disabled?: boolean }[] = [
     { id: "page", text: "Page", disabled: !selectedId },
@@ -417,6 +438,8 @@ export function TextNetwork({
             <p className="tn-p tn-quiet">{analysis.diversity.advice}</p>
           </section>
 
+          {focus ? <TopicAsk net={net} analysis={analysis} focus={focus} scope={title} secretIds={secretIds} onOpen={onOpen} /> : null}
+
           {picked.length ? (
             <section className="tn-sec">
               <h3 className="tn-h">Picked</h3>
@@ -485,7 +508,20 @@ export function TextNetwork({
           </section>
 
           <section className="tn-sec">
-            <h3 className="tn-h">Topics</h3>
+            <div className="tn-ask-head">
+              <h3 className="tn-h">Topics</h3>
+              <button
+                type="button"
+                className="tn-mini"
+                data-no95
+                disabled={analysis.topics.length === 0}
+                title="Save every topic below as a Topic item, linked to its pages. Saving again updates them."
+                onClick={saveAllTopics}
+              >
+                {savedAll ? `Saved ${savedAll}` : "Save all"}
+              </button>
+            </div>
+            <p className="tn-p tn-quiet">Click a topic to light it and ask about it.</p>
             <ul className="tn-list">
               {analysis.topics.slice(0, 8).map((t) => (
                 <li key={t.id}>

@@ -32,6 +32,7 @@
 }
 
 .docs95 .docs-window {
+  container: docs-window / inline-size;
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -47,7 +48,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 6px 8px;
+  padding: 3px 6px;
   border-radius: var(--r-3, 3px);
   background: var(--fascia-mill);
   box-shadow: var(--fascia-bay-ring);
@@ -60,8 +61,8 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 28px;
-  padding: 4px 12px 4px 8px;
+  min-height: 20px;
+  padding: 2px 10px 2px 8px;
   border-radius: var(--r-2, 2px);
   background: var(--fascia-crt-glass);
   box-shadow: var(--fascia-crt-ring);
@@ -71,7 +72,7 @@
   flex: 1;
   min-width: 0;
   margin: 0;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -98,9 +99,9 @@
 
 .docs95 .docs-title-btn {
   box-sizing: border-box;
-  width: 22px;
-  height: 22px;
-  min-width: 22px;
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
   padding: 0 0 3px;
   display: flex;
   align-items: center;
@@ -131,7 +132,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 6px 16px;
   padding: 8px 10px;
   margin-top: 4px;
   border-radius: var(--r-3, 3px);
@@ -149,7 +150,7 @@
   --cap-edge: #6e7378;
   box-sizing: border-box;
   min-height: 32px;
-  padding: 3px 10px 7px;
+  padding: 3px 9px 7px;
   font: inherit;
   font-size: 11px;
   font-weight: 700;
@@ -173,6 +174,22 @@
     inset 0 -4px 0 var(--cap-skirt),
     inset 0 1px 0 rgba(255, 255, 255, 0.85),
     0 1px 0 rgba(0, 0, 0, 0.35);
+}
+
+.docs95 .docs-keygroup {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Keep / remove sits at the far right end of its row. */
+.docs95 .docs-keygroup.is-end {
+  margin-left: auto;
+}
+
+.docs95 .docs-menubar label input[type="checkbox"] {
+  margin: 0;
 }
 
 .docs95 .docs-btn.is-mod,
@@ -215,6 +232,66 @@
   color: #6e0000;
 }
 
+/* ===== Toolbar regroup (2026-12-03) =====
+   Icon keys for the well-known verbs (New, Open, Upload, Full screen): a
+   square silver cap, the word kept as its label and shown on a phone.
+   View is one switch: Page or List | Graph | Network. Delete is silver
+   like its neighbors, set apart by a rule; warm red stays for faults. */
+.docs95 .docs-btn.docs-icon-key {
+  width: 32px;
+  min-width: 32px;
+  padding: 3px 0 7px;
+  gap: 0;
+}
+
+.docs95 .docs-key-word {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.docs95 .docs-key-caret {
+  margin-left: -2px;
+  opacity: 0.7;
+}
+
+.docs95 .docs-switch {
+  gap: 2px;
+}
+
+.docs95 .docs-key-rule {
+  align-self: stretch;
+  width: 1px;
+  margin: 2px 4px;
+  background: rgba(0, 0, 0, 0.22);
+  box-shadow: 1px 0 0 rgba(255, 255, 255, 0.6);
+}
+
+.docs95 .docs-menu.is-right .docs-menu-panel {
+  left: auto;
+  right: 0;
+}
+
+.docs95 .docs-menubar .docs-menu-panel {
+  min-width: 160px;
+}
+
+/* Corners (2026-12-03): the outer window gets a soft 6px edge so it does not
+   end in a sharp point; the sidebar rows are list rows, not keys, so 2px. */
+.docs95 .docs-window {
+  border-radius: 6px;
+}
+
+@media (min-width: 768px) {
+  /* The app-wide win95 button rule wins on specificity, so this one is important. */
+  .docs95 .docs-sidebar :is(.docs-folder-item, .docs-doc-item) {
+    border-radius: 2px !important;
+  }
+}
+
 .docs95 .docs-btn-danger:not(:disabled):hover {
   color: #800000;
 }
@@ -251,8 +328,10 @@
   overflow-y: auto;
 }
 
+/* Folder rows are 26px: seven show whole before the list scrolls. */
 .docs95 .docs-folder-list {
-  max-height: 140px;
+  flex: none;
+  max-height: min(42%, 182px);
   border-bottom: 1px solid var(--d-shadow);
 }
 
@@ -326,18 +405,28 @@
 
 .docs95 .docs-meta-row {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 6px;
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .docs95 .docs-meta-row > .docs-btn,
+  .docs95 .docs-meta-row > .docs-info-btn {
+    flex: none;
+    min-height: 30px;
+    height: 30px;
+  }
 }
 
 .docs95 .docs-title-input {
   flex: 1;
-  min-width: 160px;
-  height: 24px;
-  padding: 2px 6px;
+  min-width: 0;
+  height: 32px;
+  padding: 2px 8px;
   font: inherit;
-  font-size: 14px;
+  font-size: 17px;
   font-weight: bold;
   color: #000;
   background: #fff;
@@ -358,25 +447,58 @@
   box-shadow: var(--d-field);
 }
 
-.docs95 .docs-folder-field {
-  width: 140px;
+.docs95 .docs-folder-well {
+  flex: 0 1 168px;
+  min-width: 96px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 4px 0 7px;
+  background: #fff;
+  box-shadow: var(--d-field);
+  color: #5c6166;
+  cursor: text;
 }
 
+.docs95 .docs-folder-well .docs-folder-field {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  height: 26px;
+  padding: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+/* The save state is a small CRT readout, like the status counts. */
 .docs95 .docs-save-pill {
-  padding: 2px 8px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  min-width: 64px;
+  justify-content: center;
+  padding: 0 10px;
+  border-radius: var(--r-2, 2px);
   font-size: 11px;
-  background: var(--d-face);
-  box-shadow: var(--d-sunken);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--d-crt);
+  text-shadow: var(--d-crt-glow);
+  background: var(--fascia-crt-glass, #0b1410);
+  box-shadow: var(--fascia-crt-ring, inset 0 0 0 1px #000);
   white-space: nowrap;
 }
 
 .docs95 .docs-save-pill.is-saving {
-  background: #ffffcc;
+  opacity: 0.7;
 }
 
 .docs95 .docs-save-pill.is-error {
-  background: #f4cccc;
-  color: #800000;
+  color: #ff8a80;
+  text-shadow: 0 0 3px #ff8a80;
 }
 
 .docs95 .docs-file-input {
@@ -422,7 +544,7 @@
 
 /* —— Import review dialog ——
    _Last mapped: 2026-12-02._ A small Docs window: milled caption bay with a
-   CRT title and count readout, the shared `.b2-close-key` brick (win95.css),
+   CRT title and count readout, the house `KeycapClose` (grey cap, brick on hover),
    a thin progress meter, the page on white paper in a sunken well, and a
    keycap bay. Keys carry `data-no95` so the global button skin stays off. */
 .docs95 .docs-import-overlay {
@@ -474,7 +596,7 @@
   flex: 1;
   min-width: 0;
   margin: 0;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -650,6 +772,170 @@
 
 .docs95 .docs-import-spacer {
   flex: 1;
+}
+
+/* —— Import list ——
+   _Last mapped: 2026-12-03._ Titles only, in a sunken white list beside a
+   peek well. Tick rows, then Import fetches them one after another. */
+.docs95 .docs-import-dialog.is-list {
+  width: min(1120px, calc(100vw - 32px));
+  height: min(780px, calc(100vh - 48px));
+}
+
+.docs95 .docs-import-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.docs95 .docs-import-search {
+  margin-left: 0;
+  max-width: none;
+}
+
+.docs95 .docs-import-count,
+.docs95 .docs-import-hint {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: #4a4f55;
+  font-variant-numeric: tabular-nums;
+}
+
+.docs95 .docs-import-split {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 10px;
+}
+
+.docs95 .docs-import-list {
+  min-height: 0;
+  margin: 0;
+  padding: 2px;
+  overflow: auto;
+  list-style: none;
+  border-radius: 3px;
+  background: #fff;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35), 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.docs95 .docs-import-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-bottom: 1px solid #e3e5e8;
+}
+
+.docs95 .docs-import-row[data-peek="on"] {
+  background: #e6e9f2;
+}
+
+.docs95 .docs-import-row .docs-import-tag {
+  min-width: 40px;
+  padding: 2px 4px;
+  font-size: 9px;
+}
+
+.docs95 .docs-import-checkbox {
+  flex-shrink: 0;
+  margin: 0;
+}
+
+.docs95 .docs-import-rowtitle {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 2px 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.docs95 .docs-import-rowname,
+.docs95 .docs-import-rowmeta {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.docs95 .docs-import-rowname {
+  font-size: 13px;
+  font-weight: 600;
+  color: #111;
+}
+
+.docs95 .docs-import-rowmeta {
+  font-size: 10px;
+  color: #5a5f66;
+}
+
+.docs95 .docs-import-rowtitle:hover .docs-import-rowname {
+  text-decoration: underline;
+}
+
+.docs95 .docs-import-state {
+  flex-shrink: 0;
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #4a4f55;
+}
+
+.docs95 .docs-import-row[data-state="failed"] .docs-import-state {
+  color: #a3283a;
+}
+
+.docs95 .docs-import-peek {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.docs95 .docs-import-peek .docs-import-preview {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+}
+
+.docs95 .docs-import-peekhead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #f1f3f5;
+}
+
+.docs95 .docs-import-peekhead .docs-import-meta {
+  color: #e3e6ea;
+}
+
+.docs95 .docs-import-peekhead .docs-import-name {
+  font-size: 14px;
+}
+
+.docs95 .docs-import-peekfail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+@media (max-width: 760px) {
+  .docs95 .docs-import-split {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 3fr) minmax(0, 2fr);
+  }
 }
 
 .docs95 .docs-milled-key {
@@ -1054,8 +1340,8 @@
 
 /* "i" sits in the title row as the same silver keycap as the menubar. */
 .docs95 .docs-info-btn {
-  width: 32px;
-  min-width: 32px;
+  width: 30px;
+  min-width: 30px;
   padding: 0 0 4px;
   flex: none;
   letter-spacing: 0;
@@ -1196,6 +1482,31 @@
   .docs95 .docs-menubar .docs-btn svg {
     width: 18px;
     height: 18px;
+  }
+
+  /* Icon keys get their word back on a phone: icon over word like the rest. */
+  .docs95 .docs-menubar .docs-btn.docs-icon-key {
+    width: auto;
+    min-width: 0;
+    padding: 6px 8px 10px;
+    gap: 3px;
+  }
+
+  .docs95 .docs-menubar .docs-key-word {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+  }
+
+  .docs95 .docs-menubar .docs-menu > .docs-btn {
+    width: 100%;
+  }
+
+  .docs95 .docs-key-rule,
+  .docs95 .docs-key-caret {
+    display: none;
   }
 
   .docs95 .docs-menubar label input[type="checkbox"] {
@@ -1488,4 +1799,531 @@
 .docs95 .docs-main:has(.docs-graph) {
   display: flex;
   min-height: 0;
+}
+
+/* ===== Full-screen editor (`is-full` on `.docs95`) =====
+   The window lifts over the whole app. Caption, menubar, folder sidebar and
+   status bar step aside; the meta row becomes the head, then the editor's own
+   menus, format bar, outline and canvas (`document-editor.css`). */
+.docs95.is-full .docs-window {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  height: auto;
+  padding: 0;
+  box-shadow: none;
+}
+
+.docs95.is-full .docs-title-bar,
+.docs95.is-full .docs-menubar,
+.docs95.is-full .docs-sidebar,
+.docs95.is-full .docs-statusbar {
+  display: none;
+}
+
+.docs95.is-full .docs-body {
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+}
+
+.docs95.is-full .docs-main {
+  box-shadow: none;
+  padding: 6px 8px 4px;
+}
+
+.docs95.is-full .docs-meta-row {
+  padding: 6px 8px;
+  border-radius: var(--r-3, 3px);
+  background: var(--fascia-bay);
+  box-shadow: var(--fascia-bay-ring);
+}
+
+.docs95.is-full .docs-title-input {
+  height: 30px;
+  font-size: 17px;
+}
+
+@media (max-width: 767px) {
+  .docs95 .docs-full-key {
+    display: none;
+  }
+}
+
+/* ===== Scroll bars (Docs tab) =====
+   Simpler than the app's chunky Win95 bars: a thin silver thumb on a plain
+   track, no arrow buttons, no dither. Scoped to the Docs window, which beats
+   `body.win95-app *::-webkit-scrollbar` by one class. */
+body.win95-app .docs95 *::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+body.win95-app .docs95 *::-webkit-scrollbar-track {
+  background: transparent;
+  background-image: none;
+}
+
+body.win95-app .docs95 *::-webkit-scrollbar-thumb {
+  min-height: 32px;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  background-color: #9ea3a9;
+  background-clip: padding-box;
+  box-shadow: none;
+}
+
+body.win95-app .docs95 *::-webkit-scrollbar-thumb:hover {
+  background-color: #6e7378;
+}
+
+body.win95-app .docs95 *::-webkit-scrollbar-button,
+body.win95-app .docs95 *::-webkit-scrollbar-corner {
+  display: none;
+  background: transparent;
+}
+
+/* ===== Connections rail, tidy pass (2026-12-03) =====
+   One left column: the fold key and every row label are the same width, so
+   the chips start on one line. Chips are a little shorter, and an Unlinked
+   page and its Link key read as one split key. */
+.docs95 .docs-rail {
+  gap: 3px;
+}
+
+.docs95 .docs-rail-chip.docs-rail-fold,
+.docs95 .docs-rail-chip.docs-rail-label {
+  width: 120px;
+  justify-content: flex-start;
+}
+
+.docs95 .docs-rail-chips {
+  gap: 3px 4px;
+}
+
+.docs95 .docs-rail-chip {
+  min-height: 25px;
+  padding: 2px 8px 6px;
+  font-size: 12px;
+  line-height: 15px;
+}
+
+.docs95 .docs-rail-pair {
+  gap: 0;
+}
+
+.docs95 .docs-rail-pair > .docs-rail-chip:first-child {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.docs95 .docs-rail-pair > .docs-rail-link {
+  margin-left: -1px;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  padding-left: 7px;
+  padding-right: 7px;
+  font-size: 10px;
+}
+
+.docs95 .docs-rail-toggle {
+  font-size: 10px;
+}
+
+/* An extracted topic: its words, then its share of the page's meaning. */
+.docs95 .docs-rail-topic {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  max-width: 280px;
+}
+
+.docs95 .docs-rail-share {
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: #5c6166;
+}
+
+/* ===== Ask this doc (Doc Ask BIMBY, `doc-ask-panel.tsx`) =====
+   A panel beside the page: milled bay, a CRT plate, a white screen of turns,
+   paragraph keys under each answer, and the ask well at the foot. */
+.docs95 .docs-ask-open[aria-pressed="true"] {
+  transform: translateY(2px);
+  box-shadow:
+    inset 2px 0 0 var(--cap-skirt, #b3b8be),
+    inset -2px 0 0 var(--cap-skirt, #b3b8be),
+    inset 0 -2px 0 var(--cap-skirt, #b3b8be),
+    inset 0 2px 3px rgba(0, 0, 0, 0.25);
+}
+
+/* The page column (log bar, rail, editor) and, with Ask open, the panel beside it. */
+.docs95 .docs-doc-row {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  gap: 6px;
+}
+
+.docs95 .docs-doc-col {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.docs95 .docs-ask {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  width: clamp(260px, 34%, 360px);
+  min-height: 0;
+  border-radius: var(--r-3, 3px);
+  background: var(--fascia-bay, #d8dbde);
+  box-shadow: var(--fascia-bay-ring, inset 0 0 0 1px #9ea3a9);
+  overflow: hidden;
+}
+
+.docs95 .docs-ask-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+}
+
+.docs95 .docs-ask-plate {
+  padding: 3px 8px;
+  border-radius: 3px;
+  background: #0b1410;
+  color: var(--d-crt, #9fe8cf);
+  font-family: "Silkscreen", "DotGothic16", ui-monospace, monospace;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.docs95 .docs-ask-count {
+  font-size: 11px;
+  color: #3a3e42;
+  font-variant-numeric: tabular-nums;
+}
+
+.docs95 .docs-ask-spacer {
+  flex: 1;
+}
+
+.docs95 .docs-ask-key,
+.docs95 .docs-ask-cite,
+.docs95 .docs-ask-starter,
+.docs95 .docs-ask-send {
+  --cap-top: #f1f3f5;
+  --cap-top2: #dfe2e6;
+  --cap-skirt: #b3b8be;
+  --cap-edge: #6e7378;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 25px;
+  padding: 2px 8px 5px;
+  border: 1px solid var(--cap-edge);
+  border-radius: 4px;
+  background: linear-gradient(180deg, var(--cap-top), var(--cap-top2));
+  box-shadow:
+    inset 2px 0 0 var(--cap-skirt),
+    inset -2px 0 0 var(--cap-skirt),
+    inset 0 -3px 0 var(--cap-skirt),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  color: #1f2226;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.docs95 .docs-ask-key {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.docs95 .docs-ask-key:active,
+.docs95 .docs-ask-cite:active:not(:disabled),
+.docs95 .docs-ask-starter:active,
+.docs95 .docs-ask-send:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow:
+    inset 2px 0 0 var(--cap-skirt),
+    inset -2px 0 0 var(--cap-skirt),
+    inset 0 -1px 0 var(--cap-skirt),
+    inset 0 2px 3px rgba(0, 0, 0, 0.22);
+}
+
+.docs95 .docs-ask-screen {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 6px;
+  padding: 10px;
+  border-radius: 3px;
+  background: #fff;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.18), 0 0 0 1px #9ea3a9;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #15181b;
+}
+
+.docs95 .docs-ask-hello p {
+  margin: 0 0 8px;
+}
+
+.docs95 .docs-ask-starters {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.docs95 .docs-ask-starter {
+  justify-content: flex-start;
+  text-align: left;
+  font-size: 12px;
+}
+
+.docs95 .docs-ask-line {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.docs95 .docs-ask-line.is-you {
+  padding-left: 8px;
+  border-left: 2px solid #1f2730;
+}
+
+.docs95 .docs-ask-line.is-wait {
+  color: #5c6166;
+}
+
+.docs95 .docs-ask-who {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #5c6166;
+}
+
+.docs95 .docs-ask-text {
+  margin: 0;
+}
+
+.docs95 .docs-ask-cites {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: 6px;
+}
+
+.docs95 .docs-ask-cite {
+  min-width: 34px;
+  min-height: 22px;
+  padding: 1px 6px 4px;
+  font-size: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.docs95 .docs-ask-cite:disabled {
+  color: #9a9ea3;
+  cursor: default;
+}
+
+.docs95 .docs-ask-trace-key {
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: #5c6166;
+  font: inherit;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.docs95 .docs-ask-trace-key:hover {
+  color: #1f2226;
+  text-decoration: underline;
+}
+
+.docs95 .docs-ask-trace {
+  margin-top: 4px;
+  padding: 6px 8px;
+  border-radius: 3px;
+  background: #0b1410;
+  color: var(--d-crt, #9fe8cf);
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.docs95 .docs-ask-trace p {
+  margin: 0 0 4px;
+}
+
+.docs95 .docs-ask-trace-fact {
+  opacity: 0.8;
+}
+
+.docs95 .docs-ask-form {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  padding: 6px;
+}
+
+.docs95 .docs-ask-input {
+  flex: 1;
+  min-width: 0;
+  resize: none;
+  padding: 6px 8px;
+  border: 1px solid #8a8f94;
+  border-radius: 3px;
+  background: #fff;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
+  color: #111;
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.docs95 .docs-ask-input:focus {
+  border-color: #3d4a5c;
+}
+
+.docs95 .docs-ask-send {
+  padding-left: 12px;
+  padding-right: 12px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.docs95 .docs-ask-send:disabled {
+  color: #9a9ea3;
+  cursor: default;
+}
+
+@media (max-width: 767px) {
+  .docs95 .docs-doc-row.has-ask {
+    flex-direction: column;
+  }
+
+  .docs95 .docs-ask {
+    width: auto;
+    height: 55vh;
+  }
+}
+
+/* ===== Tidy pass (2026-12-03) =====
+   The page row (`.docs-doc-row`) takes what is left of the window and no
+   more, so the page and Ask scroll inside it. The rail folds open above the
+   page but never pushes it below the status bar: past 40% it scrolls. */
+.docs95 .docs-doc-col > .docs-rail {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 40%;
+  overflow-y: auto;
+}
+
+.docs95 .docs-doc-col > .docs-editor-wrap {
+  min-height: 200px;
+}
+
+.docs95:not(.is-full) .docs-editor-wrap .docs-surface {
+  min-height: 120px;
+}
+
+/* The Format fold key lines up with Connections and the rail labels. */
+.docs95 .docs-editor .docs-tool.docs-cap.docs-fold-key {
+  width: 120px;
+  justify-content: flex-start;
+}
+
+/* Narrow window: the keys keep their words and drop their icons, the
+   sidebar and Ask step in. Phone has its own grid below 768px. */
+@media (min-width: 768px) {
+  @container docs-window (max-width: 1080px) {
+    .docs95 .docs-body {
+      grid-template-columns: 190px minmax(0, 1fr);
+    }
+  }
+
+  @container docs-window (max-width: 940px) {
+    .docs95 .docs-menubar .docs-btn:not(.docs-icon-key) > svg {
+      display: none;
+    }
+
+    .docs95 .docs-menubar {
+      gap: 6px 12px;
+    }
+
+    .docs95 .docs-body {
+      grid-template-columns: 168px minmax(0, 1fr);
+    }
+
+    .docs95 .docs-ask-open > svg {
+      display: none;
+    }
+
+    /* Ask lies over the page's right side, so the page keeps its width. */
+    .docs95 .docs-doc-row {
+      position: relative;
+    }
+
+    .docs95 .docs-doc-row.has-ask .docs-ask {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 6;
+      width: min(340px, 88%);
+      box-shadow:
+        var(--fascia-bay-ring, inset 0 0 0 1px #9ea3a9),
+        -6px 0 16px rgba(0, 0, 0, 0.22);
+    }
+  }
+}
+
+@media (max-width: 767px) {
+  .docs95 .docs-keygroup {
+    display: contents;
+  }
+
+  .docs95 .docs-folder-well {
+    flex: 1 1 100%;
+    width: 100%;
+    height: auto;
+    min-height: 44px;
+  }
+
+  .docs95 .docs-folder-well .docs-folder-field {
+    min-height: 40px;
+    box-shadow: none !important;
+  }
+
+  .docs95 .docs-doc-col > .docs-rail {
+    max-height: none;
+  }
+}
+
+@media (max-width: 767px) {
+  /* The phone window grows with its content; the page row keeps its height. */
+  .docs95 .docs-doc-row {
+    flex: 1 0 auto;
+  }
 }

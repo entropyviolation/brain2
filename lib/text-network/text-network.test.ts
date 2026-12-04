@@ -237,3 +237,20 @@ describe("diversityState", () => {
     expect(entropyBits([1, 1, 2, 2])).toBeCloseTo(1)
   })
 })
+
+describe("pageTopics", () => {
+  it("names a few topics for a page with enough words, none for a short one", async () => {
+    const { pageTopics } = await import("./page-topics")
+    expect(pageTopics("<p>Too short.</p>")).toEqual([])
+    const html = [
+      "<p>The kiln fires the glaze at cone six and the glaze melts on the pot.</p>",
+      "<p>The kiln needs a new element; the element burns out after many firings of the kiln.</p>",
+      "<p>Ada Lovelace wrote notes on the engine and the engine program for numbers.</p>",
+      "<p>The engine program computes numbers; Lovelace saw the engine could compose music.</p>",
+      "<p>Glaze recipes need silica and the pot needs a clean foot before the kiln.</p>",
+    ].join("")
+    const topics = pageTopics(html)
+    expect(topics.length).toBeGreaterThan(0)
+    expect(topics[0].label).toMatch(/·|\w/)
+  })
+})

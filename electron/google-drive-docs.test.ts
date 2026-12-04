@@ -59,4 +59,36 @@ describe("exportGoogleDriveDoc", () => {
     const result = await drive.exportGoogleDriveDoc("abcdefgh1234", "doc", "x", { dir, pollMs: 5, waitMs: 40, openExternal: async () => {} })
     expect(result.code).toBe("timeout")
   })
+
+  it("opens the browser once when the same page is asked for twice, and trashes the extra copies", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "drive-dl-"))
+    const opened: string[] = []
+    const trashed: string[] = []
+    const deps = {
+      dir,
+      pollMs: 5,
+      waitMs: 2000,
+      openExternal: async (url: string) => {
+        opened.push(url)
+        setTimeout(() => {
+          fs.writeFileSync(path.join(dir, "Carl Jung plan.html"), "<html><body><p>Plan</p></body></html>")
+          fs.writeFileSync(path.join(dir, "Carl Jung plan (1).html"), "<html><body><p>Plan</p></body></html>")
+        }, 10)
+      },
+      trash: (p: string) => {
+        trashed.push(path.basename(p))
+        fs.rmSync(p)
+      },
+      fetch: async () => {
+        throw new Error("no images")
+      },
+    }
+    const [a, b] = await Promise.all([
+      drive.exportGoogleDriveDoc("ijklmnop5678", "doc", "Carl Jung plan", deps),
+      drive.exportGoogleDriveDoc("ijklmnop5678", "doc", "Carl Jung plan", deps),
+    ])
+    expect(opened).toHaveLength(1)
+    expect(a.ok && b.ok).toBe(true)
+    expect(trashed.sort()).toEqual(["Carl Jung plan (1).html", "Carl Jung plan.html"])
+  })
 })

@@ -70,10 +70,20 @@ describe("Cmd+F in the editor", () => {
     fireEvent.keyDown(box, { key: "Enter", shiftKey: true })
     expect(await screen.findByText("3 of 3")).toBeTruthy()
     fireEvent.change(box, { target: { value: "dog" } })
-    expect(await screen.findByText("No results")).toBeTruthy()
+    expect(await screen.findByText("0 of 0")).toBeTruthy()
     await act(async () => {
       fireEvent.keyDown(box, { key: "Escape" })
     })
     expect(screen.queryByRole("search")).toBeNull()
+  })
+})
+
+describe("findRanges match case", () => {
+  it("only finds the same case when asked", () => {
+    const el = document.createElement("div")
+    el.innerHTML = "<p>Ada and ada</p>"
+    document.body.appendChild(el)
+    expect(findRanges(el, "Ada", { matchCase: true }).map((r) => r.toString())).toEqual(["Ada"])
+    expect(findRanges(el, "Ada")).toHaveLength(2)
   })
 })

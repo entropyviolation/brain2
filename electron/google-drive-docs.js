@@ -302,6 +302,18 @@ function pickDownload(entries, { ext, since, stem, lastSize }) {
   return pool.sort((a, b) => b.mtimeMs - a.mtimeMs)[0]
 }
 
+/**
+ * Other finished copies of the same export in `entries`: same type, written
+ * after `since`, named like the title. Pure over `entries`.
+ */
+function sameExportCopies(entries, { ext, since, stem, keep }) {
+  if (!stem) return []
+  const lower = stem.toLowerCase()
+  return entries.filter(
+    (e) => e.name !== keep && e.name.toLowerCase().endsWith(ext) && !PARTIAL_RE.test(e.name) && e.mtimeMs >= since && e.name.toLowerCase().startsWith(lower),
+  )
+}
+
 function listEntries(dir) {
   const out = []
   for (const name of fs.readdirSync(dir)) {
@@ -341,6 +353,10 @@ async function exportViaBrowser(id, kind, title, deps = {}) {
       const data = fs.readFileSync(file)
       const trash = deps.trash || ((p) => require("electron").shell.trashItem(p))
       await Promise.resolve(trash(file)).catch(() => {})
+      // A browser that got the link twice saves "name (1).zip"; trash those copies too.
+      for (const dupe of sameExportCopies(entries, { ext, since, stem: fileStem(title), keep: hit.name })) {
+        await Promise.resolve(trash(path.join(dir, dupe.name))).catch(() => {})
+      }
       return { data }
     }
     for (const e of entries) lastSize.set(e.name, e.size)
@@ -353,7 +369,19 @@ async function plainFetch(url) {
   return require("electron").net.fetch(url, { credentials: "omit" })
 }
 
-async function exportGoogleDriveDoc(id, kind, title, deps = {}) {
+/** id → the export already running for it, so a second ask never opens the browser again. */
+const inflightExports = new Map()
+
+function exportGoogleDriveDoc(id, kind, title, deps = {}) {
+  const key = `${kind === "sheet" ? "sheet" : "doc"}:${id}`
+  const running = inflightExports.get(key)
+  if (running) return running
+  const job = exportGoogleDriveDocOnce(id, kind, title, deps).finally(() => inflightExports.delete(key))
+  inflightExports.set(key, job)
+  return job
+}
+
+async function exportGoogleDriveDocOnce(id, kind, title, deps = {}) {
   if (!ID_RE.test(String(id || ""))) return { ok: false, code: "bad-id", error: "That Drive file has no id." }
   const which = kind === "sheet" ? "sheet" : "doc"
   let got
@@ -393,6 +421,7 @@ module.exports = {
   exportGoogleDriveDoc,
   docsFromRows,
   pickDownload,
+  sameExportCopies,
   fileStem,
   readZip,
   sheetTabsFromZip,

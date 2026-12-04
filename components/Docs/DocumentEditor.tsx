@@ -8,12 +8,24 @@
  * dialog, paste URL onto selection, type URL + space to auto-link. Cmd/Ctrl+V
  * pastes plain text (no rich formatting), like Google Sheets. Cmd/Ctrl+F finds
  * in this document (`doc-find-bar.tsx`).
+ *
+ * `full` turns on the full-screen editor: a File / Edit / View / Insert /
+ * Format / Page menu row (`doc-menubar.tsx`), an outline (`doc-outline.tsx`),
+ * and the page on a canvas, either **Scroll** (one long page) or **Pages**
+ * (paper sheets from the page setup, `use-page-view.ts`), with zoom. The format
+ * bar folds behind its first key in both modes.
  */
 "use client"
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
 import {
   AlignCenter,
+  ChevronDown,
+  ChevronRight,
+  FileText,
+  ScrollText,
+  ZoomIn,
+  ZoomOut,
   AlignLeft,
   AlignRight,
   Bold,
@@ -28,15 +40,11 @@ import {
   List,
   ListChecks,
   ListOrdered,
-  Minus,
+  MoreHorizontal,
   Quote,
   Redo2,
   Type,
-  RemoveFormatting,
   Strikethrough,
-  Subscript,
-  Superscript,
-  Table,
   Underline,
   Undo2,
 } from "lucide-react"
@@ -80,6 +88,19 @@ import { createTopicAnchor, expandWikiSyntax, fillEmbedPreviews, linkTitlesInRoo
 import { looksLikeDocMarkdown } from "@/lib/doc-markdown"
 import { useDocsPhone, useKeyboardInset } from "@/components/Docs/use-docs-phone"
 import { DocFindBar } from "@/components/Docs/doc-find-bar"
+import { DocMenuKey, DocMenubar, type Menu, type MenuEntry } from "@/components/Docs/doc-menubar"
+import { DocOutline } from "@/components/Docs/doc-outline"
+import { usePageView, SHEET_GAP } from "@/components/Docs/use-page-view"
+import {
+  DEFAULT_DOCS_VIEW,
+  DEFAULT_PAGE_SETUP,
+  MARGINS,
+  PAPERS,
+  pageSetupLabel,
+  stepZoom,
+  type DocsView,
+  type PageSetup,
+} from "@/lib/doc-page-setup"
 
 interface DocumentEditorProps {
   /** Document HTML (or legacy markdown — converted on load). */
@@ -108,6 +129,18 @@ interface DocumentEditorProps {
   jumpToken?: number
   /** Bumps when the page should wrap plain title mentions in links. */
   linkTick?: number
+  /** Open the find box on this word (a topic key on the rail); bumps with `findToken`. */
+  findSeed?: string
+  findToken?: number
+  /** Full-screen editor: menus, outline, Scroll or Pages view, zoom. */
+  full?: boolean
+  /** Screen view (layout, zoom, outline, format bar). Without it the format bar folds locally. */
+  view?: DocsView
+  onView?: (view: DocsView) => void
+  pageSetup?: PageSetup
+  onPageSetup?: (setup: PageSetup) => void
+  /** The File menu, from the page that owns the document. */
+  fileMenu?: MenuEntry[]
 }
 
 export function DocumentEditor({
@@ -127,8 +160,24 @@ export function DocumentEditor({
   jumpHeading = "",
   jumpToken = 0,
   linkTick = 0,
+  findSeed = "",
+  findToken = 0,
+  full = false,
+  view: viewProp,
+  onView,
+  pageSetup = DEFAULT_PAGE_SETUP,
+  onPageSetup,
+  fileMenu = [],
 }: DocumentEditorProps) {
   const surfaceRef = useRef<HTMLDivElement>(null)
+  const canvasRef = useRef<HTMLDivElement>(null)
+  const [localView, setLocalView] = useState<DocsView>(DEFAULT_DOCS_VIEW)
+  const view = viewProp ?? localView
+  const setView = (next: Partial<DocsView>) => {
+    const merged = { ...view, ...next }
+    if (onView) onView(merged)
+    else setLocalView(merged)
+  }
   const imageInputRef = useRef<HTMLInputElement>(null)
   const wrapRef = useRef<HTMLDivElement>(null)
   const lastEmitted = useRef<string>("")
@@ -166,13 +215,28 @@ export function DocumentEditor({
   const barTouchAt = useRef(0)
 
   const keyboardInset = useKeyboardInset(barOn)
-  const [find, setFind] = useState<{ seed: string; tick: number } | null>(null)
+  const fullOn = full && !phone
+  const paging = usePageView({
+    on: fullOn,
+    layout: view.layout,
+    setup: pageSetup,
+    zoom: view.zoom,
+    surfaceRef,
+    canvasRef,
+    tick: value,
+  })
+  const [find, setFind] = useState<{ seed: string; tick: number; replace?: boolean } | null>(null)
 
   // Cmd/Ctrl+F searches this document instead of the browser page, while the
   // editor is on screen (a hidden tab keeps the browser's own find).
+  // Cmd/Ctrl+Shift+H opens the same box with its replace row, as in Google Docs.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!(e.metaKey || e.ctrlKey) || e.altKey || e.key.toLowerCase() !== "f") return
+      if (!(e.metaKey || e.ctrlKey) || e.altKey) return
+      const k = e.key.toLowerCase()
+      const findKey = k === "f" && !e.shiftKey
+      const replaceKey = k === "h" && e.shiftKey
+      if (!findKey && !replaceKey) return
       const root = wrapRef.current?.closest(".docs-editor") as HTMLElement | null
       if (!root || root.getClientRects().length === 0) return
       e.preventDefault()
@@ -180,14 +244,27 @@ export function DocumentEditor({
       const picked =
         sel && !sel.isCollapsed && surfaceRef.current?.contains(sel.anchorNode) ? sel.toString() : ""
       const seed = picked && picked.length <= 80 && !picked.includes("\n") ? picked : ""
-      setFind((f) => ({ seed, tick: (f?.tick ?? 0) + 1 }))
+      setFind((f) => ({ seed, tick: (f?.tick ?? 0) + 1, replace: replaceKey || undefined }))
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
   }, [])
 
+  // Leaving full screen hands the scroll back to the page itself.
+  useEffect(() => {
+    if (full) return
+    userScrolled.current = false
+    restorePendingScroll()
+  }, [full]) // eslint-disable-line react-hooks/exhaustive-deps -- restore once per switch
+
   // A different document closes the find bar.
   useEffect(() => setFind(null), [docId])
+
+  // A topic key on the rail opens the find box on its word.
+  useEffect(() => {
+    if (!findToken || !findSeed) return
+    setFind((f) => ({ seed: findSeed, tick: (f?.tick ?? 0) + 1 }))
+  }, [findToken]) // eslint-disable-line react-hooks/exhaustive-deps -- one open per token
 
   const applySurfaceHtml = (el: HTMLDivElement, html: string, mode: "restore" | "keep") => {
     const keep = mode === "restore" ? pendingScroll.current : Math.max(el.scrollTop, pendingScroll.current)
@@ -916,15 +993,147 @@ export function DocumentEditor({
     }
   }
 
-  const paneStyle = {
+  const paneStyle: React.CSSProperties = {
     fontFamily: fontFamilyCss(documentFont),
     fontSize: "16px",
   }
+  if (fullOn) {
+    const m = paging.sheet.margin
+    if (view.layout === "pages") {
+      paneStyle.padding = `${m}px`
+      paneStyle.minHeight = `${paging.pages * paging.pitch - SHEET_GAP}px`
+    } else {
+      paneStyle.padding = `${Math.min(m, 64)}px ${m}px 160px`
+      paneStyle.minHeight = `${paging.sheet.h}px`
+    }
+  }
+
+  const insertTable = () =>
+    runCommand(
+      "insertHTML",
+      '<table class="docs-table"><tbody><tr><td><br></td><td><br></td><td><br></td></tr><tr><td><br></td><td><br></td><td><br></td></tr><tr><td><br></td><td><br></td><td><br></td></tr></tbody></table><p><br></p>',
+    )
+  const insertChecklist = () =>
+    runCommand("insertHTML", '<ul class="docs-checks"><li class="docs-check"><span class="docs-tick" contenteditable="false" data-checked="0"></span>Item</li></ul>')
+  const zoomNow = paging.z
+  const setZoom = (z: DocsView["zoom"]) => setView({ zoom: z })
+  const setPage = (next: Partial<PageSetup>) => onPageSetup?.({ ...pageSetup, ...next })
+  const openFind = () => setFind((f) => ({ seed: "", tick: (f?.tick ?? 0) + 1 }))
+
+  const menus: Menu[] = fullOn
+    ? [
+        { label: "File", items: fileMenu },
+        {
+          label: "Edit",
+          items: [
+            { label: "Undo", hint: "⌘Z", disabled: readOnly, run: () => runCommand("undo") },
+            { label: "Redo", hint: "⇧⌘Z", disabled: readOnly, run: () => runCommand("redo") },
+            "sep",
+            { label: "Select all", hint: "⌘A", run: selectAll },
+            { label: "Find in page", hint: "⌘F", run: openFind },
+            { label: "Find and replace", hint: "⇧⌘H", disabled: readOnly, run: () => setFind((f) => ({ seed: "", tick: (f?.tick ?? 0) + 1, replace: true })) },
+          ],
+        },
+        {
+          label: "View",
+          items: [
+            { label: "Scroll (one long page)", checked: view.layout === "scroll", run: () => setView({ layout: "scroll" }) },
+            { label: "Pages (print view)", checked: view.layout === "pages", run: () => setView({ layout: "pages" }) },
+            "sep",
+            { label: "Outline", checked: view.outline, run: () => setView({ outline: !view.outline }) },
+            { label: "Connections (topics, links, log bar)", checked: view.rail, run: () => setView({ rail: !view.rail }) },
+            { label: "Format bar", checked: view.toolbar, run: () => setView({ toolbar: !view.toolbar }) },
+            "sep",
+            { label: "Zoom in", run: () => setZoom(stepZoom(zoomNow, 1)) },
+            { label: "Zoom out", run: () => setZoom(stepZoom(zoomNow, -1)) },
+            { label: "Fit width", checked: view.zoom === "fit", run: () => setZoom("fit") },
+            { label: "Actual size (100%)", checked: view.zoom === 1, run: () => setZoom(1) },
+          ],
+        },
+        {
+          label: "Insert",
+          items: [
+            { label: "Image", disabled: readOnly, run: () => imageInputRef.current?.click() },
+            { label: "Table", disabled: readOnly, run: insertTable },
+            { label: "Link", hint: "⌘K", disabled: readOnly, run: insertLink },
+            { label: "Checklist", disabled: readOnly, run: insertChecklist },
+            { label: "Horizontal line", disabled: readOnly, run: () => runCommand("insertHorizontalRule") },
+            "sep",
+            { label: "Page break", disabled: readOnly, run: () => runCommand("insertHTML", '<hr class="docs-page-break"><p><br></p>') },
+          ],
+        },
+        {
+          label: "Format",
+          items: [
+            { label: "Bold", hint: "⌘B", checked: marks.bold, disabled: readOnly, run: () => runCommand("bold") },
+            { label: "Italic", hint: "⌘I", checked: marks.italic, disabled: readOnly, run: () => runCommand("italic") },
+            { label: "Underline", hint: "⌘U", checked: marks.underline, disabled: readOnly, run: () => runCommand("underline") },
+            { label: "Strikethrough", checked: marks.strike, disabled: readOnly, run: () => runCommand("strikeThrough") },
+            "sep",
+            { label: "Title", checked: blockTag === "h1", disabled: readOnly, run: () => applyHeading("h1") },
+            { label: "Heading", checked: blockTag === "h2", disabled: readOnly, run: () => applyHeading("h2") },
+            { label: "Subheading", checked: blockTag === "h3", disabled: readOnly, run: () => applyHeading("h3") },
+            { label: "Body text", checked: blockTag === "p", disabled: readOnly, run: () => applyHeading("p") },
+            { label: "Quote", checked: blockTag === "blockquote", disabled: readOnly, run: () => runCommand("formatBlock", "blockquote") },
+            "sep",
+            { label: "Bulleted list", checked: marks.ul, disabled: readOnly, run: () => runCommand("insertUnorderedList") },
+            { label: "Numbered list", checked: marks.ol, disabled: readOnly, run: () => runCommand("insertOrderedList") },
+            "sep",
+            { label: "Align left", disabled: readOnly, run: () => runCommand("justifyLeft") },
+            { label: "Align center", disabled: readOnly, run: () => runCommand("justifyCenter") },
+            { label: "Align right", disabled: readOnly, run: () => runCommand("justifyRight") },
+            "sep",
+            { label: "Clear formatting", disabled: readOnly, run: () => runCommand("removeFormat") },
+          ],
+        },
+        {
+          label: "Page",
+          items: [
+            ...PAPERS.map((p) => ({
+              label: `${p.label}  ${p.dims}`,
+              checked: pageSetup.paper === p.id,
+              disabled: !onPageSetup,
+              run: () => setPage({ paper: p.id }),
+            })),
+            "sep" as const,
+            { label: "Portrait", checked: pageSetup.orientation === "portrait", disabled: !onPageSetup, run: () => setPage({ orientation: "portrait" }) },
+            { label: "Landscape", checked: pageSetup.orientation === "landscape", disabled: !onPageSetup, run: () => setPage({ orientation: "landscape" }) },
+            "sep" as const,
+            ...MARGINS.map((m) => ({
+              label: `${m.label} margins  ${m.inches} in`,
+              checked: pageSetup.margin === m.inches,
+              disabled: !onPageSetup,
+              run: () => setPage({ margin: m.inches }),
+            })),
+          ],
+        },
+      ]
+    : []
+
+  const toolbarOn = view.toolbar
 
   return (
-    <div className="docs-editor" data-no95>
+    <div className={fullOn ? "docs-editor is-full" : "docs-editor"} data-no95>
+      {fullOn ? <DocMenubar menus={menus} /> : null}
       {phone ? null : (
-      <div className="docs-editor-toolbar" role="toolbar" aria-label="Formatting">
+      <div className={toolbarOn ? "docs-editor-toolbar" : "docs-editor-toolbar is-folded"} role="toolbar" aria-label="Formatting">
+        <button
+          type="button"
+          className="docs-tool docs-cap docs-fold-key"
+          data-no95
+          aria-expanded={toolbarOn}
+          title={toolbarOn ? "Hide the format bar" : "Show the format bar"}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => setView({ toolbar: !toolbarOn })}
+        >
+          {toolbarOn ? <ChevronDown className="h-3.5 w-3.5" aria-hidden /> : <ChevronRight className="h-3.5 w-3.5" aria-hidden />}
+          Format
+        </button>
+        {toolbarOn ? (
+        <>
+        <ToolKey label="Undo" disabled={readOnly} onPress={() => runCommand("undo")}><Undo2 className="h-3.5 w-3.5" /></ToolKey>
+        <ToolKey label="Redo" disabled={readOnly} onPress={() => runCommand("redo")}><Redo2 className="h-3.5 w-3.5" /></ToolKey>
+        <span className="docs-tool-sep" aria-hidden />
         <ToolKey label="Bold" pressed={marks.bold} disabled={readOnly} onPress={() => runCommand("bold")}><Bold className="h-3.5 w-3.5" /></ToolKey>
         <ToolKey label="Italic" pressed={marks.italic} disabled={readOnly} onPress={() => runCommand("italic")}><Italic className="h-3.5 w-3.5" /></ToolKey>
         <ToolKey label="Underline" pressed={marks.underline} disabled={readOnly} onPress={() => runCommand("underline")}><Underline className="h-3.5 w-3.5" /></ToolKey>
@@ -938,7 +1147,7 @@ export function DocumentEditor({
         <span className="docs-tool-sep" aria-hidden />
         <ToolKey label="Bulleted list" pressed={marks.ul} disabled={readOnly} onPress={() => runCommand("insertUnorderedList")}><List className="h-3.5 w-3.5" /></ToolKey>
         <ToolKey label="Numbered list" pressed={marks.ol} disabled={readOnly} onPress={() => runCommand("insertOrderedList")}><ListOrdered className="h-3.5 w-3.5" /></ToolKey>
-        <ToolKey label="Checklist" disabled={readOnly} onPress={() => runCommand("insertHTML", '<ul class="docs-checks"><li class="docs-check"><span class="docs-tick" contenteditable="false" data-checked="0"></span>Item</li></ul>')}><ListChecks className="h-3.5 w-3.5" /></ToolKey>
+        <ToolKey label="Checklist" disabled={readOnly} onPress={insertChecklist}><ListChecks className="h-3.5 w-3.5" /></ToolKey>
         <ToolKey label="Align left" disabled={readOnly} onPress={() => runCommand("justifyLeft")}><AlignLeft className="h-3.5 w-3.5" /></ToolKey>
         <ToolKey label="Align center" disabled={readOnly} onPress={() => runCommand("justifyCenter")}><AlignCenter className="h-3.5 w-3.5" /></ToolKey>
         <ToolKey label="Align right" disabled={readOnly} onPress={() => runCommand("justifyRight")}><AlignRight className="h-3.5 w-3.5" /></ToolKey>
@@ -955,48 +1164,86 @@ export function DocumentEditor({
         <span className="docs-tool-sep" aria-hidden />
         <ToolKey label="Link" disabled={readOnly} onPress={insertLink}><LinkIcon className="h-3.5 w-3.5" /></ToolKey>
         <ToolKey label="Image" disabled={readOnly} onPress={() => imageInputRef.current?.click()}><ImageIcon className="h-3.5 w-3.5" /></ToolKey>
-        <ToolKey label="Table" disabled={readOnly} onPress={() => runCommand("insertHTML", '<table class="docs-table"><tbody><tr><td><br></td><td><br></td><td><br></td></tr><tr><td><br></td><td><br></td><td><br></td></tr><tr><td><br></td><td><br></td><td><br></td></tr></tbody></table><p><br></p>')}><Table className="h-3.5 w-3.5" /></ToolKey>
-        <ToolKey label="Line" disabled={readOnly} onPress={() => runCommand("insertHorizontalRule")}><Minus className="h-3.5 w-3.5" /></ToolKey>
-        <ToolKey label="Subscript" disabled={readOnly} onPress={() => runCommand("subscript")}><Subscript className="h-3.5 w-3.5" /></ToolKey>
-        <ToolKey label="Superscript" disabled={readOnly} onPress={() => runCommand("superscript")}><Superscript className="h-3.5 w-3.5" /></ToolKey>
-        <ToolKey label="Clear formatting" disabled={readOnly} onPress={() => runCommand("removeFormat")}><RemoveFormatting className="h-3.5 w-3.5" /></ToolKey>
-        <span className="docs-tool-sep" aria-hidden />
-        <ToolKey label="Undo" disabled={readOnly} onPress={() => runCommand("undo")}><Undo2 className="h-3.5 w-3.5" /></ToolKey>
-        <ToolKey label="Redo" disabled={readOnly} onPress={() => runCommand("redo")}><Redo2 className="h-3.5 w-3.5" /></ToolKey>
-        <input
-          ref={imageInputRef}
-          type="file"
-          accept="image/*"
-          capture="environment"
-          className="docs-file-input"
-          onChange={(e) => {
-            const f = e.target.files?.[0]
-            if (f) void insertImageFile(f)
-            e.target.value = ""
-          }}
-        />
+        {/* The rarer keys fold into one list so the bar stays one row. */}
+        <DocMenuKey
+          label="More"
+          className="docs-tool docs-cap docs-more-key"
+          title="Table, line, sub- and superscript, clear formatting"
+          items={[
+            { label: "Table", disabled: readOnly, run: insertTable },
+            { label: "Horizontal line", disabled: readOnly, run: () => runCommand("insertHorizontalRule") },
+            "sep",
+            { label: "Subscript", disabled: readOnly, run: () => runCommand("subscript") },
+            { label: "Superscript", disabled: readOnly, run: () => runCommand("superscript") },
+            "sep",
+            { label: "Clear formatting", disabled: readOnly, run: () => runCommand("removeFormat") },
+          ]}
+        >
+          <MoreHorizontal className="h-3.5 w-3.5" aria-hidden />
+        </DocMenuKey>
+        </>
+        ) : null}
+        {fullOn ? (
+          <span className="docs-view-keys" role="group" aria-label="View">
+            <ToolKey label="Scroll: one long page" pressed={view.layout === "scroll"} onPress={() => setView({ layout: "scroll" })}>
+              <ScrollText className="h-3.5 w-3.5" aria-hidden />
+              <span className="docs-view-word">Scroll</span>
+            </ToolKey>
+            <ToolKey label="Pages: print view" pressed={view.layout === "pages"} onPress={() => setView({ layout: "pages" })}>
+              <FileText className="h-3.5 w-3.5" aria-hidden />
+              <span className="docs-view-word">Pages</span>
+            </ToolKey>
+            <span className="docs-tool-sep" aria-hidden />
+            <ToolKey label="Zoom out" onPress={() => setZoom(stepZoom(zoomNow, -1))}><ZoomOut className="h-3.5 w-3.5" /></ToolKey>
+            <ToolKey label={view.zoom === "fit" ? "Fit width (click for 100%)" : "Zoom (click to fit width)"} pressed={view.zoom === "fit"} onPress={() => setZoom(view.zoom === "fit" ? 1 : "fit")}>
+              <span className="docs-zoom-value">{Math.round(zoomNow * 100)}%</span>
+            </ToolKey>
+            <ToolKey label="Zoom in" onPress={() => setZoom(stepZoom(zoomNow, 1))}><ZoomIn className="h-3.5 w-3.5" /></ToolKey>
+          </span>
+        ) : null}
       </div>
       )}
 
-      {phone ? (
-        <input
-          ref={imageInputRef}
-          type="file"
-          accept="image/*"
-          className="docs-file-input"
-          onChange={(e) => {
-            const f = e.target.files?.[0]
-            if (f) void insertImageFile(f)
-            e.target.value = ""
-          }}
-        />
-      ) : null}
+      <input
+        ref={imageInputRef}
+        type="file"
+        accept="image/*"
+        className="docs-file-input"
+        onChange={(e) => {
+          const f = e.target.files?.[0]
+          if (f) void insertImageFile(f)
+          e.target.value = ""
+        }}
+      />
 
       <div
-        className={barOn ? "docs-surface-wrap docs-surface-wrap-pbar" : "docs-surface-wrap"}
+        className={[
+          "docs-surface-wrap",
+          barOn ? "docs-surface-wrap-pbar" : "",
+          fullOn ? "is-full" : "",
+        ].filter(Boolean).join(" ")}
         ref={wrapRef}
         style={barOn ? ({ "--docs-kb": `${keyboardInset}px` } as React.CSSProperties) : undefined}
       >
+      {fullOn && view.outline ? (
+        <DocOutline surfaceRef={surfaceRef} tick={value} onHide={() => setView({ outline: false })} />
+      ) : null}
+      <div className={fullOn ? `docs-canvas is-on is-${view.layout}` : "docs-canvas"} ref={canvasRef}>
+      <div
+        className="docs-column"
+        style={fullOn ? ({ width: `${paging.sheet.w}px`, zoom: paging.z } as React.CSSProperties) : undefined}
+      >
+      {fullOn && view.layout === "pages" ? (
+        <div className="docs-sheets" aria-hidden>
+          {Array.from({ length: paging.pages }, (_, i) => (
+            <div key={i} className="docs-sheet" style={{ top: i * paging.pitch, height: paging.sheet.h }}>
+              <span className="docs-sheet-num" style={{ bottom: Math.max(12, paging.sheet.margin / 2 - 6) }}>
+                {i + 1}
+              </span>
+            </div>
+          ))}
+        </div>
+      ) : null}
       <div
         ref={surfaceRef}
         className="docs-surface"
@@ -1007,6 +1254,7 @@ export function DocumentEditor({
         aria-multiline="true"
         aria-label="Document"
         data-placeholder={placeholder}
+        data-paged={fullOn && view.layout === "pages" ? "" : undefined}
         onInput={() => {
           setSelectedImg((img) => (img && img.isConnected ? img : null))
           onSurfaceInput()
@@ -1127,11 +1375,15 @@ export function DocumentEditor({
           }
         }}
       />
+      </div>
+      </div>
       {find ? (
         <DocFindBar
           surfaceRef={surfaceRef}
           seed={find.seed}
           focusTick={find.tick}
+          replaceOpen={!!find.replace}
+          canReplace={!readOnly}
           onClose={(current) => {
             setFind(null)
             const surface = surfaceRef.current
@@ -1241,9 +1493,17 @@ export function DocumentEditor({
       ) : null}
 
       <div className="docs-editor-status">
-        <span>{busy ?? (wordCount === 0 ? "Empty page" : "")}</span>
         <span>
-          {wordCount} {wordCount === 1 ? "word" : "words"}
+          {busy ?? (wordCount === 0 ? "Empty page" : "")}
+          {fullOn && !busy ? (
+            <span className="docs-page-status">
+              {view.layout === "pages" ? `Page ${paging.current} of ${paging.pages} · ` : ""}
+              {pageSetupLabel(pageSetup)}
+            </span>
+          ) : null}
+        </span>
+        <span>
+          {wordCount.toLocaleString("en-US")} {wordCount === 1 ? "word" : "words"}
         </span>
       </div>
     </div>
@@ -1302,12 +1562,15 @@ function ImageResizeOverlay({
     measure()
     img.classList.add("docs-img-selected")
     const surface = container.querySelector(".docs-surface")
+    const canvas = container.querySelector(".docs-canvas")
     const onScroll = () => measure()
     surface?.addEventListener("scroll", onScroll)
+    canvas?.addEventListener("scroll", onScroll)
     window.addEventListener("resize", onScroll)
     return () => {
       img.classList.remove("docs-img-selected")
       surface?.removeEventListener("scroll", onScroll)
+      canvas?.removeEventListener("scroll", onScroll)
       window.removeEventListener("resize", onScroll)
     }
   }, [img, container, measure])
@@ -1316,10 +1579,15 @@ function ImageResizeOverlay({
     e.preventDefault()
     e.stopPropagation()
     const startX = e.clientX
-    const startW = img.getBoundingClientRect().width
-    const maxW = Math.max(80, container.clientWidth - 32)
+    // Full screen draws the page under CSS zoom: pointer px are zoomed, the width is not.
+    const column = img.closest(".docs-canvas.is-on .docs-column") as HTMLElement | null
+    const z = column ? parseFloat(window.getComputedStyle(column).zoom) || 1 : 1
+    const surface = img.closest(".docs-surface") as HTMLElement | null
+    const startW = img.getBoundingClientRect().width / z
+    const pad = surface ? parseFloat(window.getComputedStyle(surface).paddingLeft) * 2 : 32
+    const maxW = Math.max(80, (column && surface ? surface.clientWidth - pad : container.clientWidth - 32))
     const onMove = (ev: PointerEvent) => {
-      const dx = ev.clientX - startX
+      const dx = (ev.clientX - startX) / z
       const sign = corner.includes("e") ? 1 : -1
       const next = Math.round(Math.min(maxW, Math.max(48, startW + dx * sign)))
       img.style.width = `${next}px`

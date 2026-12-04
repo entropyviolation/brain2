@@ -1,8 +1,9 @@
 /**
- * lib/docs-import.ts — Bring one Drive file or one Note into Docs
+ * lib/docs-import.ts — Bring Drive files and Notes into Docs
  *
- * The review sheet lists first, then asks for one page at a time. Nothing is
- * written until Import. Drive listing and the formatted export run on this Mac.
+ * The import sheet lists titles only. A page is fetched on Peek, or one after
+ * another when the picked rows are imported. Drive listing and the formatted
+ * export run on this Mac.
  * Mac Notes uses the Notes.app reader. iPhone Notes are posted by the phone
  * shortcut to a short-lived hub session, then reviewed here.
  */
@@ -254,5 +255,58 @@ export async function installIphoneReader(): Promise<{ ok: boolean; error?: stri
     return { ok: true }
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : "Could not open the reader shortcut." }
+  }
+}
+
+export type ImportKind = "google" | "mac" | "iphone"
+
+/** Rows whose title, folder or account holds every word of `query`, any case. */
+export function filterImportRows(rows: ImportRow[], query: string): ImportRow[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  if (words.length === 0) return rows
+  return rows.filter((row) => {
+    const hay = [row.title, row.folder, row.account].filter(Boolean).join(" ").toLowerCase()
+    return words.every((word) => hay.includes(word))
+  })
+}
+
+export interface LoadedRow {
+  ok: boolean
+  html?: string
+  font?: string
+  error?: string
+  code?: string
+  passwordProtected?: boolean
+}
+
+/**
+ * Fetch one listed row's page as Docs HTML. The list shows titles only; this
+ * runs on Peek or during a bulk import. A Drive page comes through the browser,
+ * so run these one after another (a new export cancels the one before).
+ */
+export async function loadImportRow(kind: ImportKind, row: ImportRow): Promise<LoadedRow> {
+  if (row.html) return { ok: true, html: row.html, font: row.font, passwordProtected: row.passwordProtected }
+  if (kind === "google") {
+    const exported = await exportDrivePage(row.id, row.kind === "sheet" ? "sheet" : "doc", row.title)
+    if (!exported.ok) return { ok: false, code: exported.code, error: exported.error || "Could not fetch that page." }
+    const { html, font } = driveRowToHtml(row, exported)
+    return { ok: true, html, font }
+  }
+  if (kind === "mac") {
+    const loaded = await loadMacNote(row.id)
+    if (!loaded.ok || !loaded.note) return { ok: false, error: loaded.error || "Could not read that note." }
+    if (loaded.note.passwordProtected) return { ok: false, code: "locked", error: "This note is locked.", passwordProtected: true }
+    return { ok: true, html: noteToDocHtml({ ...loaded.note, id: row.id }) }
+  }
+  return {
+    ok: true,
+    html: noteToDocHtml({
+      id: row.id,
+      body: row.text || "",
+      createdAt: row.createdAt,
+      modifiedAt: row.modifiedAt,
+      folder: row.folder,
+      account: row.account || "On My iPhone",
+    }),
   }
 }
