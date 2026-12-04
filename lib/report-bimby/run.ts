@@ -23,7 +23,15 @@ import { resolveName } from "@/lib/ingest/name-resolve"
 import { itemTitleOrUntitled } from "@/lib/item-utils"
 import { useTaskStore } from "@/lib/task-store"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
+import { finishTold } from "@/lib/follow-through/run"
+import { dayKey } from "@/lib/follow-through/read"
+import { hashId, type Action, type Feeling } from "@/lib/follow-through/types"
+import { liveDayPlan } from "@/lib/plan-bimby/day/store"
+import { readBeats } from "./beats"
+import { compareDay } from "./compare"
 import { looksLikeReport, parseReport } from "./parse"
+import { parseDateTime } from "./time"
+import { fieldValue, type ReportPlan } from "./types"
 import { buildPlan, type PlanDeps } from "./plan"
 import { useReportStore } from "./store"
 
@@ -101,6 +109,13 @@ export function storeDeps(visits: Visit[] | null, extra: Partial<PlanDeps> = {})
       }
       return best
     },
+    companyPen: (person) => {
+      const scope = useTimeTrackingStore.getState().scopes.find((s) => s.id === "company")
+      if (!scope) return null
+      const want = person.toLowerCase()
+      const pen = scope.pens.find((p) => p.name.trim().toLowerCase() === want || p.name.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)[0] === want)
+      return pen ? { view: scope.name, pen: pen.name } : null
+    },
     matchPen: (label) => {
       const scope = useTimeTrackingStore.getState().scopes.find((s) => s.id === "activity")
       if (!scope) return null
@@ -123,13 +138,71 @@ export async function tryReport(text: string, now: Date): Promise<ReportReply | 
   const parsed = parseReport(text)
   // Only a report that places something in time needs the wide search: a night, or an activity.
   const wide = !!parsed.wake || !!parsed.bed || parsed.segments.length > 0 ? await gatherEvidence(visits, now).catch(() => null) : null
-  const plan = buildPlan(text, parsed, now, storeDeps(visits, wide ? { evidence: wide.evidence, sleepOffsets: wide.offsets } : {}))
+  let plan = buildPlan(text, parsed, now, storeDeps(visits, wide ? { evidence: wide.evidence, sleepOffsets: wide.offsets } : {}))
   if (!plan.effects.length) return null
+  const held = holdAgainstPlans(plan, text, now)
+  plan = held.plan
   useReportStore.getState().put(plan)
   const n = plan.effects.length
   return {
-    text: `I read that as ${n} change${n === 1 ? "" : "s"}. Nothing is saved yet: open each one to see why, edit it, then accept or reject.`,
+    text: [`I read that as ${n} change${n === 1 ? "" : "s"}. Nothing is saved yet: open each one to see why, edit it, then accept or reject.`, ...held.lines].join("\n"),
     reportId: plan.id,
     route: `REPORT · rules · ${((Date.now() - started) / 1000).toFixed(1)}s`,
+  }
+}
+
+/** What the card proposes, as follow-through actions: blocks, the night, food and drinks. */
+function actionsOf(plan: ReportPlan): { action: Action; effectId: string }[] {
+  const out: { action: Action; effectId: string }[] = []
+  const add = (effectId: string, what: string, startMs: number, endMs: number | null, kind: Action["kind"], said: string) => {
+    if (!what || Number.isNaN(startMs)) return
+    const start = new Date(startMs)
+    const hhmm = `${String(start.getHours()).padStart(2, "0")}:${String(start.getMinutes()).padStart(2, "0")}`
+    const day = dayKey(start)
+    out.push({ effectId, action: { id: hashId("ac", day, hhmm, what.toLowerCase()), day, at: start.toISOString(), ...(endMs !== null && !Number.isNaN(endMs) ? { end: new Date(endMs).toISOString() } : {}), what, kind, said, source: "report", asked: [] } })
+  }
+  for (const e of plan.effects) {
+    if (e.kind === "timeblock") add(e.id, fieldValue(e, "label"), parseDateTime(fieldValue(e, "start")), parseDateTime(fieldValue(e, "end")), "activity", e.reasoning[0] ?? e.title)
+    else if (e.kind === "sleep") add(e.id, "Sleep", parseDateTime(fieldValue(e, "bed")), parseDateTime(fieldValue(e, "wake")), "activity", e.title)
+    else if (e.kind === "intake" && fieldValue(e, "at")) add(e.id, fieldValue(e, "what"), parseDateTime(fieldValue(e, "at")), null, fieldValue(e, "class") === "drink" ? "drink" : fieldValue(e, "class") === "food" ? "food" : "count", e.title)
+  }
+  return out
+}
+
+/**
+ * Hold the told day against the day's plans and intentions: link what was done to the steps it
+ * fulfils (LINK on the card), keep how a meal sat (FEEL), and say what was followed through, what is
+ * not done yet, and what was done instead. Any failure leaves the plan as it was.
+ */
+function holdAgainstPlans(plan: ReportPlan, text: string, now: Date): { plan: ReportPlan; lines: string[] } {
+  try {
+    const told = actionsOf(plan)
+    if (!told.length) return { plan, lines: [] }
+    const feelings: Feeling[] = []
+    for (const b of readBeats(text)) {
+      if (b.kind !== "meal" || b.satisfaction === undefined) continue
+      const meal = told.find((t) => t.action.kind === "food") ?? told.find((t) => /eat/i.test(t.action.what))
+      if (!meal) continue
+      feelings.push({ id: hashId("fe", meal.action.id, b.phrase), at: now.toISOString(), day: meal.action.day, phase: "after", actionId: meal.action.id, satisfaction: b.satisfaction, words: b.phrase, by: "said", standing: "proposed" })
+    }
+    const { effects, ledger, actionIds } = finishTold(plan.id, told.map((t) => t.action), feelings, now)
+    const today = dayKey(now)
+    const yesterday = dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1))
+    const steps = ledger.intentions
+      .filter((i) => i.day === today || (i.day === yesterday && i.steps.some((s) => s.verdict === "open")))
+      .flatMap((i) =>
+        i.steps.map((s) => {
+          const a = s.actionId ? ledger.actions.find((x) => x.id === s.actionId) : undefined
+          return { what: s.what, hedge: s.hedge, verdict: s.verdict, plannedAt: i.at, ...(a ? { doneWhat: a.what, doneAt: a.at } : {}), ...(s.displacedBy ? { displacedBy: s.displacedBy } : {}) }
+        }),
+      )
+    const live = liveDayPlan(now)
+    const rows = (live?.items ?? []).filter((it) => !it.stepId).map((it) => ({ title: it.title, ...(it.doneAt ? { doneAt: it.doneAt } : {}) }))
+    const toldActions = ledger.actions.filter((a) => actionIds.has(a.id)).map((a) => ({ what: a.what, at: a.at, ...(a.end ? { end: a.end } : {}), linked: !!a.stepId }))
+    const cmp = compareDay(steps, rows, toldActions)
+    const trace = [`Held against your plans: ${steps.length} step${steps.length === 1 ? "" : "s"} in the follow-through ledger, ${rows.length} unfiled day plan row${rows.length === 1 ? "" : "s"}. ${effects.filter((e) => e.kind === "verdict").length} link${effects.filter((e) => e.kind === "verdict").length === 1 ? "" : "s"} proposed.`, ...cmp.lines]
+    return { plan: { ...plan, trace: [...plan.trace, ...trace], effects: [...plan.effects, ...effects] }, lines: cmp.lines }
+  } catch {
+    return { plan, lines: [] }
   }
 }

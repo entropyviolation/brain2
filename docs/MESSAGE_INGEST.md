@@ -164,7 +164,7 @@ Token from gitignored `.env.local` / `BRAIN2_TELEGRAM_BOT_TOKEN` (never committe
 | `BRAIN2_PHONE_HUB_TOKEN` | Bearer token required on `/api/persist` and `/api/recovery-backups` when set. Unset = no bearer check on those vault routes. `POST /api/scan` and `GET /api/nfc/tags` always require it; unset keeps that door shut. The listener is still `0.0.0.0`. A browser `Origin` from a public website is refused (`lib/ingest/request-origin.mjs`). Shortcuts and the app (loopback, LAN, `.local`, Capacitor) stay allowed. Set the token on any host other people can reach. A `COGS_PHONE_HUB_TOKEN` line still counts when this name is empty. |
 
 A VPS / NAS / always-on Mac is enough. Where to host it, the alternatives, and
-the plan: [`BIM_HOSTING_OPTIONS.md`](BIM_HOSTING_OPTIONS.md). Set
+the plan: [`archive/BIM_HOSTING_OPTIONS.md`](archive/BIM_HOSTING_OPTIONS.md). Set
 `BRAIN2_PHONE_HUB_TOKEN` on any public host. For a cloud host that must not read your data, use the
 sealed capture box instead ([`ORACLE_CAPTURE_BOX.md`](ORACLE_CAPTURE_BOX.md); `BRAIN2_CAPTURE_BOX_URL` + `BRAIN2_CAPTURE_TOKEN` switch `phone:hub` to drain it; the box is a temporary relay, see [`ORACLE_INTERIM_SYNC.md`](ORACLE_INTERIM_SYNC.md)) (Settings → **Hub token**). Settings → **Always-on hub URL** + **Sync
 vault** copies today’s lists onto that host. Pairing still happens in Settings;

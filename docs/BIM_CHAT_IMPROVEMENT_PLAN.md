@@ -1,7 +1,7 @@
 # BIM chat improvement plan
 
 status: open
-Cluster survivor. Frozen: [`BIM_CHAT_PLAN.md`](BIM_CHAT_PLAN.md), [`BIM_CHAT_SWITCHBOARD_PLAN.md`](BIM_CHAT_SWITCHBOARD_PLAN.md). Now: [`BIM_CHAT_USAGE.md`](BIM_CHAT_USAGE.md).
+Cluster survivor. Frozen: [`archive/BIM_CHAT_PLAN.md`](archive/BIM_CHAT_PLAN.md), [`archive/BIM_CHAT_SWITCHBOARD_PLAN.md`](archive/BIM_CHAT_SWITCHBOARD_PLAN.md). Now: [`BIM_CHAT_USAGE.md`](BIM_CHAT_USAGE.md).
 
 _Last mapped: 2026-12-02_
 
@@ -10,7 +10,7 @@ self-improving. Any agent can pick up the next open step from here. Each step is
 own branch and its own PR into `main`. The owner merges. Never push to `main`.
 
 Read first: `docs/BIM_CHAT_USAGE.md` (what the real logs show), then
-`docs/BIM_CHAT_PLAN.md`, `docs/BIM_CHAT_SWITCHBOARD_PLAN.md`, `docs/BIMBY_IDEAS.md`,
+`docs/archive/BIM_CHAT_PLAN.md`, `docs/archive/BIM_CHAT_SWITCHBOARD_PLAN.md`, `docs/BIMBY_IDEAS.md`,
 `lib/ingest/README.md`, `components/Bim/README.md`.
 
 ## Status
@@ -85,7 +85,7 @@ In this order. One PR, re-scored after each item.
 6. **Telegram on the LLM path.** Owner's ask. Telegram uses the same switchboard and the
    same LLM on/off setting and timeouts as BIM chat. Code routes first. Send a fast first
    reply, then edit it when the model finishes. Update the "never Telegram" line in
-   `docs/BIM_CHAT_SWITCHBOARD_PLAN.md` and say why it changed.
+   `docs/archive/BIM_CHAT_SWITCHBOARD_PLAN.md` and say why it changed.
 7. **Many messages at once.** Owner's ask, BIM chat (desktop and iOS) and Telegram. The
    input never blocks. Each line is its own pending turn with its own reply, in send
    order. Code routes run at once; model turns run through a queue with bounded

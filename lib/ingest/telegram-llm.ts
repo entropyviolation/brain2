@@ -8,7 +8,7 @@
  * An answer or a reply comes as a second message, with the route chip. Nothing more is written: the Ask and chat
  * lanes only read. With the switch off, or no model, or nothing to add, it is silent.
  *
- * Plan: `docs/BIM_CHAT_SWITCHBOARD_PLAN.md` §6 (Telegram used to be "never").
+ * Plan: `docs/archive/BIM_CHAT_SWITCHBOARD_PLAN.md` §6 (Telegram used to be "never").
  */
 
 import { runSwitchboard, type SwitchboardResult } from "./bim-switchboard"

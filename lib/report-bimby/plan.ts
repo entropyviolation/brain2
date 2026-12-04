@@ -16,9 +16,10 @@
 import { categoryOf, devTitles, runsOf, type Visit } from "@/lib/browser-history"
 import type { SleepOffsets } from "@/lib/bim-flow/text-sleep"
 import { appMinutes, hardIn, isDevSignal, isMediaSignal, runsWhere, sourceCounts, type Evidence } from "./evidence"
+import { readBeats, type Beat } from "./beats"
 import { resolveSleep } from "./sleep"
 import { fmtClock, fmtDateTime } from "./time"
-import type { Anchor, Parsed, Segment } from "./parse"
+import { sameThing, type Anchor, type Parsed, type Segment } from "./parse"
 import type { Effect, EffectField, ReportPlan } from "./types"
 
 export const VAGUE_MIN = 180
@@ -44,6 +45,8 @@ export interface PlanDeps {
   sleepOffsets?: SleepOffsets | null
   /** What a night keyed by this morning date already holds, worded; null when empty. */
   existingSleep?: (morningDate: string) => string | null
+  /** The Company view and pen for a person, when one exists; absent or null leaves the person in the block's words. */
+  companyPen?: (person: string) => { view: string; pen: string } | null
 }
 
 let seq = 0
@@ -232,6 +235,14 @@ function refineWithChrome(blocks: Block[], visits: Visit[] | null): Map<Block, C
 
 const HOUR = 60 * MIN
 
+/** The block that begins at the wake, by name, so the sleep card can say to move them together. */
+function followsWake(blocks: Block[], after: Placed[], wokeMs: number): string | null {
+  const b = blocks.find((x) => Math.abs(x.startMs - wokeMs) < MIN)
+  if (b) return `The ${b.label} block`
+  const p = after.find((x) => Math.abs(x.startMs - wokeMs) < MIN)
+  return p ? `The ${p.label} block` : null
+}
+
 /** The words of an activity name that a path or title could carry. */
 const same = (needle: string, hay: string) => {
   const ws = needle.toLowerCase().split(/\W+/).filter((w) => w.length >= 3)
@@ -294,6 +305,149 @@ function refineWithSignals(blocks: Block[], ev: Evidence | null, wokeMs: number 
   }
 }
 
+interface Placed {
+  beat: Beat
+  label: string
+  startMs: number
+  endMs: number
+  reasoning: string[]
+}
+
+/** The clock said with a beat, on the side of the day that falls after `fromMs` and before now. */
+function clockAfter(minute: number, ampm: boolean, fromMs: number, nowMs: number): number | null {
+  const d = new Date(fromMs)
+  const mins = ampm ? [minute] : [minute, (minute + 720) % 1440]
+  const hits: number[] = []
+  for (const back of [0, 1]) {
+    for (const m of mins) {
+      const t = new Date(d.getFullYear(), d.getMonth(), d.getDate() + back, 0, m).getTime()
+      if (t >= fromMs - 30 * MIN && t <= nowMs) hits.push(t)
+    }
+  }
+  return hits.length ? Math.min(...hits) : null
+}
+
+const withWords = (people: string[]) => (people.length ? ` with ${people.join(" and ")}` : "")
+
+/**
+ * Put told beats on the clock. Before-sleep beats run up to the bedtime; after-wake beats run from the
+ * wake in the order said. A said clock wins ("around 2"); a beat with none starts where the one before
+ * ended and takes its usual length; the last rest beat runs until the message. Gaps are named, not filled.
+ */
+function placeBeats(beats: Beat[], sleep: { sleptMs: number; wokeMs: number } | null, nowMs: number, deps: PlanDeps, trace: string[]): { before: Placed[]; after: Placed[] } {
+  const before: Placed[] = []
+  const after: Placed[] = []
+  if (!sleep) return { before, after }
+  let cursor = sleep.sleptMs
+  for (const b of beats.filter((x) => x.phase === "before-sleep" && x.kind === "care").reverse()) {
+    const startMs = cursor - b.usualMin * MIN
+    before.unshift({ beat: b, label: deps.matchPen(b.label) ?? b.label, startMs, endMs: cursor, reasoning: [`You said: "${b.phrase}", and then fell asleep.`, `No time was given, so it takes the ${b.usualMin} minutes it usually does and ends when the sleep begins, ${fmtClock(cursor)}.`] })
+    cursor = startMs
+  }
+  const told = beats.filter((x) => x.phase === "after-wake")
+  cursor = sleep.wokeMs
+  told.forEach((b, i) => {
+    const reasoning: string[] = [`You said: "${b.phrase}"${withWords(b.with) && !b.phrase.toLowerCase().includes("with") ? `, ${withWords(b.with).trim()}` : ""}.`]
+    const said = b.clock ? clockAfter(b.clock.minute, b.clock.ampm, sleep.wokeMs, nowMs) : null
+    let startMs: number
+    if (said !== null) {
+      startMs = said
+      reasoning.push(`You said ${b.clock!.approx ? "around " : "at "}${fmtClock(said)}${b.clock!.ampm ? "" : " (no am/pm; that side falls after you woke)"}, so it starts then.${b.clock!.approx ? " An estimate." : ""}`)
+    } else {
+      startMs = cursor
+      reasoning.push(i === 0 ? `No time given. It starts at the wake, ${fmtClock(cursor)}.` : `No time given. It follows what you said before it, at ${fmtClock(cursor)}.`)
+    }
+    if (startMs - cursor >= 30 * MIN) trace.push(`Nothing said for ${fmtClock(cursor)}–${fmtClock(startMs)}; I left it open.`)
+    const next = told[i + 1]
+    const nextAt = next?.clock ? clockAfter(next.clock.minute, next.clock.ampm, startMs, nowMs) : null
+    let endMs: number
+    if (!next && b.kind === "rest") {
+      endMs = nowMs
+      reasoning.push(`It is the last thing you said, so it runs until you wrote, ${fmtClock(nowMs)}. Cut the end if you stopped earlier.`)
+    } else if (nextAt !== null && nextAt > startMs && nextAt < startMs + 3 * 60 * MIN) {
+      endMs = nextAt
+      reasoning.push(`It ends at ${fmtClock(nextAt)}, when the next thing you said begins.`)
+    } else {
+      endMs = Math.min(nowMs, startMs + b.usualMin * MIN)
+      reasoning.push(`No end given. I gave it ${b.usualMin} minutes; change the end if it ran longer.`)
+    }
+    if (endMs <= startMs) return
+    after.push({ beat: b, label: deps.matchPen(b.label) ?? b.label, startMs, endMs, reasoning })
+    cursor = endMs
+  })
+  return { before, after }
+}
+
+const hhmm = (ms: number) => fmtDateTime(ms, true).slice(11, 16)
+
+function beatEffects(p: Placed, deps: PlanDeps, ev: Evidence | null): Effect[] {
+  const out: Effect[] = []
+  const b = p.beat
+  const reasoning = [...p.reasoning]
+  if (p.label !== b.label) reasoning.push(`"${b.label}" matches your Activity pen "${p.label}".`)
+  const evidence: string[] = []
+  if (ev) {
+    const inside = hardIn(ev, p.startMs, p.endMs)
+    evidence.push(inside.length ? `Signs of you at a device in this block: ${sourceCounts(inside)}.` : b.kind === "rest" ? "No sign of you at a device in this block. Phone apps other than Instagram leave no trace here, so only your words back it." : "No sign of you at a device in this block, which fits being away from it.")
+  }
+  if (b.with.length && b.kind !== "meal") {
+    const missing = b.with.filter((w) => !deps.companyPen?.(w))
+    if (missing.length) reasoning.push(`No Company pen called ${missing.join(" or ")}, so who you were with stays in this block's words.`)
+  }
+  out.push({
+    id: eid("timeblock"),
+    kind: "timeblock",
+    title: `Activity: ${p.label}${withWords(b.with)} ${fmtClock(p.startMs)}–${fmtClock(p.endMs)}`,
+    reasoning,
+    evidence,
+    fields: [field("label", "Activity", "text", p.label), field("start", "From", "datetime", fmtDateTime(p.startMs, true)), field("end", "To", "datetime", fmtDateTime(p.endMs, true))],
+    status: "pending",
+  })
+  if (b.kind === "meal" && b.foods.length) {
+    const what = b.foods.map(titleCase).join(", ")
+    out.push({
+      id: eid("intake"),
+      kind: "intake",
+      title: `Intake: ${what} at ${fmtClock(p.startMs)}`,
+      reasoning: [
+        `You ate ${b.foods.join(" and ")}${withWords(b.with)}, so it is logged as food when the meal starts, ${fmtClock(p.startMs)}.`,
+        ...(b.satisfaction !== undefined ? [`You said "${b.phrase}". That is kept as how it sat (${["awful", "bad", "fine", "good", "great"][b.satisfaction]}) on the follow-through card below.`] : []),
+      ],
+      evidence: [],
+      fields: [field("what", "What", "text", what), field("class", "Class", "select", "food", ["drug", "drink", "food"]), field("at", "When", "datetime", fmtDateTime(p.startMs, true))],
+      status: "pending",
+    })
+  }
+  return out
+}
+
+/** One Company block per person who has a pen, across the outing and the meal that followed it. */
+function companyEffects(placed: Placed[], deps: PlanDeps): Effect[] {
+  const out: Effect[] = []
+  const done = new Set<string>()
+  for (const p of placed) {
+    for (const who of p.beat.with) {
+      if (done.has(who)) continue
+      const hit = deps.companyPen?.(who)
+      if (!hit) continue
+      done.add(who)
+      const spans = placed.filter((x) => x.beat.with.includes(who))
+      const start = Math.min(...spans.map((x) => x.startMs))
+      const end = Math.max(...spans.map((x) => x.endMs))
+      out.push({
+        id: eid("entry-add"),
+        kind: "entry-add",
+        title: `Company: ${hit.pen} ${fmtClock(start)}–${fmtClock(end)}`,
+        reasoning: [`You said you were with ${who} for ${spans.map((x) => x.label.toLowerCase()).join(" and ")}, so ${hit.pen} goes on ${hit.view} for that span.`],
+        evidence: [],
+        fields: [field("date", "Day", "text", fmtDateTime(start, true).slice(0, 10)), field("view", "View", "text", hit.view), field("pen", "Pen", "text", hit.pen), field("start", "From", "text", hhmm(start)), field("end", "To", "text", hhmm(end)), field("note", "Note", "text", `From BIM chat: "${spans[0]!.beat.phrase}".`)],
+        status: "pending",
+      })
+    }
+  }
+  return out
+}
+
 export function buildPlan(text: string, parsed: Parsed, now: Date, deps: PlanDeps): ReportPlan {
   const nowMs = now.getTime()
   const trace: string[] = [`Read your message as of ${fmtDateTime(nowMs)}.`]
@@ -301,7 +455,12 @@ export function buildPlan(text: string, parsed: Parsed, now: Date, deps: PlanDep
 
   const ev = deps.evidence ?? null
   if (ev) trace.push(...ev.sources.map((l) => `Looked at: ${l}`))
-  const sleep = resolveSleep(parsed, nowMs, ev, deps.sleepOffsets ?? null)
+  // A told stretch ("showered and then fell asleep … woke up around 1 … got fish around 2 … then chilling").
+  // A rest beat the activity parser already holds is left to it.
+  const beats = readBeats(text).filter((b) => !(b.kind === "rest" && parsed.segments.some((s) => sameThing(s.label, b.label))))
+  const beforeSleep = beats.filter((b) => b.phase === "before-sleep" && b.kind === "care").map((b) => ({ label: b.label, min: b.usualMin }))
+  const sleep = resolveSleep(parsed, nowMs, ev, deps.sleepOffsets ?? null, parsed.bed ? [] : beforeSleep)
+  const told = placeBeats(beats, sleep, nowMs, deps, trace)
   // Blocks first: a dose can be tied to the start of one.
   const blocks = parsed.segments.length ? layoutBlocks(parsed.segments, nowMs, deps, trace, sleep?.wokeMs ?? null) : []
   if (blocks.length) refineWithSignals(blocks, ev, sleep?.wokeMs ?? null)
@@ -324,6 +483,9 @@ export function buildPlan(text: string, parsed: Parsed, now: Date, deps: PlanDep
     })
   }
 
+  if (told.before.length) trace.push(`Before the sleep you said: ${told.before.map((p) => `${p.label} ${fmtClock(p.startMs)}–${fmtClock(p.endMs)}`).join("; ")}.`)
+  for (const p of told.before) effects.push(...beatEffects(p, deps, ev))
+
   if (sleep) {
     const dateKey = fmtDateTime(sleep.wokeMs, true).slice(0, 10)
     const existing = deps.existingSleep?.(dateKey) ?? null
@@ -332,12 +494,16 @@ export function buildPlan(text: string, parsed: Parsed, now: Date, deps: PlanDep
       id: eid("sleep"),
       kind: "sleep",
       title: `Sleep: ${fmtClock(sleep.sleptMs)}–${fmtClock(sleep.wokeMs)} (${(Math.round(((sleep.wokeMs - sleep.sleptMs) / HOUR) * 10) / 10).toString()} h), night of ${dateKey}`,
-      reasoning: [...sleep.reasoning, "A night is saved in the sleep log, which paints the Sleep pen in Tracking and the Done row. Move the wake and the YouTube block's start together if you change it.", ...(sleep.bedGuessed ? ["The bedtime has nothing checking it; look hard at it."] : [])],
+      reasoning: [...sleep.reasoning, "A night is saved in the sleep log, which paints the Sleep pen in Tracking and the Done row.", ...(followsWake(blocks, told.after, sleep.wokeMs) ? [`${followsWake(blocks, told.after, sleep.wokeMs)} starts at the wake; move it with the wake if you change it.`] : []), ...(told.before.length ? [`${told.before.map((p) => p.label).join(" and ")} ends where the sleep starts; move them together.`] : []), ...(sleep.bedGuessed ? ["The bedtime has nothing checking it; look hard at it."] : [])],
       evidence: [...(existing ? [`That night already holds: ${existing}. Accepting replaces its times.`] : []), ...sleep.evidence],
       fields: [field("bed", "Fell asleep", "datetime", fmtDateTime(sleep.sleptMs, true)), field("wake", "Woke up", "datetime", fmtDateTime(sleep.wokeMs, true)), field("wakeSure", "Wake time is", "select", sleep.wakeSure ? "definite" : "estimated", ["definite", "estimated"])],
       status: "pending",
     })
   }
+
+  if (told.after.length) trace.push(`After the wake you said, in order: ${told.after.map((p) => `${p.label}${withWords(p.beat.with)} ${fmtClock(p.startMs)}–${fmtClock(p.endMs)}`).join("; ")}.`)
+  for (const p of told.after) effects.push(...beatEffects(p, deps, ev))
+  effects.push(...companyEffects([...told.before, ...told.after], deps))
 
   for (const dose of parsed.doses) {
     const supply = parsed.supply.find((s) => s.name === dose.name)

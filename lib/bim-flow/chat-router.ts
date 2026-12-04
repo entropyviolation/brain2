@@ -4,7 +4,7 @@
  * Only lines the grammar ladder would file as a plain capture get here. Code
  * rules first; then the smallest model picks one label from a closed list and
  * climbs to the next model when it says it is unsure or fights a code hint.
- * Plan: `docs/BIM_CHAT_SWITCHBOARD_PLAN.md` §3 L1.
+ * Plan: `docs/archive/BIM_CHAT_SWITCHBOARD_PLAN.md` §3 L1.
  */
 
 import { escalate, type Hop } from "./crew"

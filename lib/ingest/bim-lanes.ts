@@ -117,6 +117,10 @@ export const CHAT_LANES = [
   // before every other lane that reads a question and the Ask: "how many minutes until Marilyn gets
   // back?" was sent 8 times and timed out at 45 s each time; "how many minutes until 3:27?" got a secrets refusal (F6, F7).
   { id: "clock", cost: "code", does: "“How many minutes until 3:27?”, “how long until Marilyn gets back?”, “how many days ago did Marilyn leave for tour?” are counted in code from the clock, a kept moment or a kept date (`lib/clock-math/`); no model." },
+  // Before every lane that takes a long line whole (dump, food, stream, report, the ladder): a line with two or more
+  // kinds of thing in it is read by several readers and each part goes on to its own lane (`bim-fanout.ts`).
+  // After the lanes that read a whole-line shape (kitchen headers, list-add, room, before), which keep those lines.
+  { id: "fanout", cost: "code", skipWhen: PLAIN, does: "A long line with two or more kinds of thing in it (“the iOS app is slow, about to make a latte, I need to add cinnamon to the grocery list, really need to start cleaning”) is read by several readers at once; their claims are merged (duplicates kept once, the more specific reader wins a clause, the Report BIMBY keeps the meals it reads itself) and each part goes to the lane that files it, with every reader's reasons in the fold." },
   { id: "dump", cost: "code", skipWhen: OPEN, does: "A brain dump (one long message with several plans and no clocks) becomes a card: new plans as To Dos or Inbox items, plans already on your list as amendments to them, a dose, things on the way, notes to BIM, and the thought patterns it shows; “what are my thought patterns?” counts them." },
   { id: "owed", cost: "code", skipWhen: OPEN, does: "“Who do I need to text back?” lists who is waiting on a text (their last text, how long, their number) and your “text X back” to-dos; “already texted Richard at 3pm” checks those to-dos off with that time." },
   { id: "flight-ask", cost: "code", skipWhen: ["tell-open"], does: "“When am I flying to New York?” is answered from the Flight items." },

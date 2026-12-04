@@ -19,6 +19,7 @@ import { fileFacts } from "./file-activity"
 import { buildDayContext, dayContextText } from "./day-context"
 import { digestFacts, filterTexts, textEvidenceRow } from "./texts"
 import type { Evidence, EvidenceRow, RetrieveConfig } from "./types"
+import { parseWhen, type Window } from "./compute"
 
 /** Views that are about the person. Screen time is thousands of rows of app names. */
 export const PERSON_SCOPES = ["activity", "location", "mood", "company", "iphone-calls", "iphone-texts"]
@@ -90,13 +91,27 @@ export function termsMatched(text: string, terms: string[]): number {
   return n
 }
 
-function entryRows(snap: VaultSnapshot, scopes: string[], now: Date, days?: number): Row[] {
+/**
+ * The dates a read covers. A calendar window from the question ("this month" is Dec 1 to today) wins
+ * over a rolling day count: the plan model turns "this month" into "30 days", and on Dec 3 that read
+ * November and answered for it.
+ */
+type Span = number | Window | undefined
+
+function spanOf(now: Date, span: Span): { since: string; until: string } {
+  if (span && typeof span === "object") return { since: span.from, until: span.to }
+  return { since: span ? dateKey(new Date(now.getTime() - span * 86400_000)) : "", until: "" }
+}
+
+const outside = (date: string, s: { since: string; until: string }) => (!!s.since && date < s.since) || (!!s.until && date > s.until)
+
+function entryRows(snap: VaultSnapshot, scopes: string[], now: Date, span?: Span): Row[] {
   const h = snap.history
   if (!h) return []
-  const since = days ? dateKey(new Date(now.getTime() - days * 86400_000)) : ""
+  const win = spanOf(now, span)
   const rows: Row[] = []
   for (const e of h.entries) {
-    if (!scopes.includes(e.scope) || (since && e.date < since)) continue
+    if (!scopes.includes(e.scope) || outside(e.date, win)) continue
     rows.push(entryRow(e, h.scopeNames[e.scope] ?? e.scope))
   }
   return rows
@@ -132,31 +147,31 @@ function noteLines(raw: string): string[] {
   return text.split(/\n+/).map((x) => x.trim()).filter(Boolean)
 }
 
-function textRows(snap: VaultSnapshot, now: Date, days?: number, withItems = true): Row[] {
+function textRows(snap: VaultSnapshot, now: Date, span?: Span, withItems = true): Row[] {
   const h = snap.history
-  const since = days ? dateKey(new Date(now.getTime() - days * 86400_000)) : ""
+  const win = spanOf(now, span)
   const rows: Row[] = []
   const stamp = (at: string, source: string, text: string) => {
     const d = new Date(at)
     const date = dateKey(d)
-    if (since && date < since) return
+    if (outside(date, win)) return
     rows.push({ when: `${date} ${hhmm(d.getHours() * 60 + d.getMinutes())}`, source, text: clip(text), date, ms: d.getTime(), score: 0 })
   }
   for (const f of h?.feed ?? []) stamp(f.at, "message", f.text)
   for (const l of h?.logs ?? []) stamp(l.at, "log", l.text)
   for (const n of h?.dayNotes ?? []) {
-    if (since && n.date < since) continue
+    if (outside(n.date, win)) continue
     for (const line of noteLines(n.text)) {
       rows.push({ when: n.date, source: "day note", text: clip(line), date: n.date, ms: new Date(`${n.date}T12:00:00`).getTime(), score: 0 })
     }
   }
   for (const ev of h?.events ?? []) {
-    if (since && ev.date < since) continue
+    if (outside(ev.date, win)) continue
     const when = ev.allDay ? `${ev.date} all day` : ev.time ? `${ev.date} ${ev.time}` : ev.date
     const ms = new Date(`${ev.date}T${ev.time ?? "12:00"}:00`).getTime()
     rows.push({ when, source: "plan event", text: clip(ev.title), date: ev.date, ms, score: 0 })
   }
-  if (withItems && !days) {
+  if (withItems && !span) {
     // The list an item is on is the answer half the time: "do I own Dune?" is "Dune" on Books I Own.
     const listName = new Map(snap.lists.filter((l) => !snap.skipListIds.has(l.id)).map((l) => [l.id, l.name.trim()]))
     for (const it of snap.items) {
@@ -409,26 +424,31 @@ export async function retrieve(snap: VaultSnapshot, cfg: RetrieveConfig, input: 
     return { kind: "day", terms, rows: rows.slice(0, 60), total: rows.length, facts }
   }
 
+  // "this month", "last week", "yesterday" in the question: read exactly those dates, and say so.
+  const asked = input.question ? parseWhen(input.question, now) : null
+  const span: Span = asked ?? cfg.days
+  const spanFact = asked ? [`Time asked about: ${asked.label}, ${asked.from}${asked.from === asked.to ? "" : ` to ${asked.to}`}. Only rows in it are read.`] : []
+
   if (cfg.kind === "entries") {
-    const ranked = await rankRows(withoutEchoes(entryRows(snap, scopes, now, cfg.days), input.question), terms, related, query, !!cfg.semantic, rank)
+    const ranked = await rankRows(withoutEchoes(entryRows(snap, scopes, now, span), input.question), terms, related, query, !!cfg.semantic, rank)
     return {
       kind: "entries",
       terms,
       rows: ranked.rows.slice(0, limit),
       total: ranked.rows.length,
-      facts: [...whenFacts("Tracked entries", ranked), ...minuteFacts(ranked.primary, true)],
+      facts: [...spanFact, ...whenFacts("Tracked entries", ranked), ...minuteFacts(ranked.primary, true)],
       note: ranked.rows.length === 0 ? "No tracked entry matched these words." : ranked.note,
     }
   }
 
   if (cfg.kind === "text") {
-    const ranked = await rankRows(withoutEchoes(textRows(snap, now, cfg.days), input.question), terms, related, query, !!cfg.semantic, rank)
+    const ranked = await rankRows(withoutEchoes(textRows(snap, now, span), input.question), terms, related, query, !!cfg.semantic, rank)
     return {
       kind: "text",
       terms,
       rows: ranked.rows.slice(0, limit),
       total: ranked.rows.length,
-      facts: whenFacts("Messages and notes", ranked),
+      facts: [...spanFact, ...whenFacts("Messages and notes", ranked)],
       note: ranked.rows.length === 0 ? "No message, log, note, or item matched these words." : ranked.note,
     }
   }

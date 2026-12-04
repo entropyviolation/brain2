@@ -12,6 +12,7 @@
  * (`/start`, `/help`, `/stop`, `/info`) are recognized.
  * Colon headers matched before the alias loop include `log:` / `log` (colon optional), `log categories`,
  * `tp:` / `thought process:` / `log: tp:` (colon required on the thought verb),
+ * `gt:` / `good time:` (Good Time Journal, colon required),
  * `intake food:`, `intake:`, `switch:` (colon immediately after switch),
  * `st:` / `switch task:`, `so:` / `switch objective:` / `switch goal:`,
  * `cycle:`, `nfc:` (colon required), and `/now` / `/quicklists`.
@@ -134,6 +135,13 @@ function matchVerb(text: string, now: Date): IngestIntent | null {
   if (thought != null) {
     const payload = [thought, restLines].filter((s) => s.length > 0).join("\n")
     return { kind: "thought-process", payload, raw: text }
+  }
+
+  // Good Time Journal. Colon required, so a bare `gt` stays capture.
+  const goodTime = /^(?:gt|good\s+time)\s*[:：]\s*([\s\S]*)$/i.exec(firstLine)
+  if (goodTime) {
+    const payload = [goodTime[1]!.trim(), restLines].filter((s) => s.length > 0).join("\n")
+    return { kind: "good-time", payload, raw: text }
   }
 
   // `log:` / `log-` / `log ` (colon optional) — tracking note, not a habit.

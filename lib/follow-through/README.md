@@ -41,6 +41,8 @@ _2026-12-01:_ a typed answer works too. When BIM's last line ends in "What pulle
 
 _2026-12-01:_ A gap question rides only on a plain log, note or Inbox capture (`mayAskGap`), never on a filing, a card or an answer, and the same question is not asked again within 30 minutes (`GAP_REPEAT_MIN`). Why: four grocery adds in 15 minutes each ended in the same "What pulled you away from …?".
 
+_2026-12-03:_ `finishTold` is the Report BIMBY's door. A told stretch's blocks, night and food become `report` actions, and a meal's "so good" becomes an after-feeling. They go through the same linker, and LINK and FEEL effects come back for the Report card. `lib/report-bimby/compare.ts` turns the linked steps into plan-versus-day lines.
+
 ## Questions (`ask.ts`)
 
 One at a time, in this order, each with Skip. A skipped gap is not asked again.

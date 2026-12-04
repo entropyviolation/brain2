@@ -51,6 +51,7 @@ import { liveFocus, resolveFollowUp, useBimThread } from "./bim-thread"
 import { tryHabitAuto, tryHabitPurge, tryHandoff } from "./bimby-handoff"
 import { useHabitsStore } from "@/lib/habits-store"
 import { habitNamedByStop, readDayStream, sinceDate, type GrammarPiece } from "./bim-grammar"
+import { fanoutReasons, planFanout, type FanPart } from "./bim-fanout"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import { appUse, appUseText, asksScreenTime, namedApps } from "@/lib/screentime/app-use"
 import { answerPlaceFollowUp, answerPlaceVisit, askedPlace, trySavePlaceVisit } from "@/lib/phone-sync/place-ask"
@@ -236,6 +237,11 @@ export type BimLine = {
   aboutLookup?: string
   /** On a reply that failed or timed out: your line, sent again by the Retry key on the reply. */
   retry?: string
+  /**
+   * More replies this turn puts under this one: a Fan-out part (`bim-fanout.ts`) that carries its own card. Only on
+   * the reply `sendToBim` returns; the store lays them out as lines of their own and never keeps this field.
+   */
+  more?: BimLine[]
   /** Sync (`lib/bim-chat-sync/`): the version the hub holds. No `rev` = not on the hub yet. */
   rev?: number
   /** Sync: the device that first sent this line to the hub. */
@@ -1172,6 +1178,8 @@ type SendOpts = {
   secrets?: boolean
   /** The line had `\secret` spans: lanes read `seen`; only the executor's write gets `said`. */
   raw?: { seen: string; said: string }
+  /** This line is one part of a fanned-out line: the `fanout` lane does not read it again. */
+  inFanout?: boolean
 }
 type LaneCtx = { text: string; now: Date; opts: SendOpts }
 
@@ -1438,6 +1446,78 @@ async function grammarLine(pieces: GrammarPiece[], now: Date): Promise<BimLine> 
   return bimLine(said.join("\n"), { status, ...(kind ? { kind } : {}), route: `GRAMMAR · ${lanes} · code` })
 }
 
+/** A reply that draws something of its own under the text: it stays a line of its own in a fanned-out turn. */
+const hasCard = (l: BimLine) => !!(l.reportId || l.wireId || l.dayId || l.timerId || l.listShow || l.onboardId || l.habitLineId || l.openItemId || l.goNow)
+const FAN_LABEL: Record<FanPart["aspect"], string> = {
+  grocery: "Grocery",
+  list: "List",
+  note: "Note",
+  brain2: "Brain2",
+  money: "Money",
+  report: "Report",
+  food: "Food",
+  todo: "To do",
+  want: "Want",
+  intake: "Intake",
+  activity: "Activity",
+  habit: "Habit",
+}
+
+/**
+ * The Fan-out step (`bim-fanout.ts`): several readers read the line, their claims are merged, and each part runs on
+ * its own. A part named for a lane runs that lane's body and, when it declines, the whole ladder; a command part goes
+ * to the executor as BIM's own command. Clauses nobody claimed are one `log:` line. The reply lists each part with
+ * what its lane said; a part with a card (a report, a plan) is a line of its own under it (`BimLine.more`). Every
+ * reader's reasons go in the fold and on the Trace.
+ */
+async function fanoutLane(ctx: LaneCtx): Promise<BimLine | null> {
+  const { text, now, opts } = ctx
+  if (opts.inFanout) return null
+  const plan = planFanout(text)
+  if (!plan) return null
+  const reasons = fanoutReasons(plan)
+  for (const c of plan.claims) opts.rec?.add({ kind: "decision", actor: `fanout:${c.reader}`, status: "ok", note: `${c.why} · “${plan.clauses[c.clauses[0]!]!.slice(0, 60)}”` })
+  for (const d of plan.dropped) opts.rec?.add({ kind: "decision", actor: `fanout:${d.reader}`, status: "skip", note: d.why })
+  // A part never sees the secret words: its writes are made from the cut line (`raw` is the whole line's).
+  const sub = (send: string): LaneCtx => ({ text: send, now, opts: { ...opts, inFanout: true, raw: undefined } })
+  const runPart = async (part: Pick<FanPart, "send" | "via" | "aspect">): Promise<BimLine> => {
+    if ("command" in part.via) {
+      if (part.aspect === "brain2" && brain2IdeaDuplicate(part.send.replace(/^brain2:\s*/i, ""))) return bimLine("Already on your Brain2 list.", { route: "BRAIN2 IDEA · deduped · code" })
+      const result = await executorSend(part.send, now)
+      const choices = bimChoices(result)
+      return bimLine(bimReplyText(result), { status: result.status, kind: result.kind, route: `${part.aspect.toUpperCase()} · command · code`, ...(choices.length ? { choices } : {}) })
+    }
+    const c = sub(part.send)
+    if ("lane" in part.via) {
+      const own = await LANE_BODIES[part.via.lane](c)
+      if (own) return own
+    }
+    const hit = await runLanes(CHAT_LANES, LANE_BODIES, c, { is: (guard) => guardHolds(guard, c), rec: opts.rec, note: (l) => l.route ?? l.kind })
+    return hit?.line ?? (await LANE_BODIES.ladder(c))!
+  }
+  const done: { label: string; line: BimLine }[] = []
+  for (const part of plan.parts) done.push({ label: FAN_LABEL[part.aspect], line: await runPart(part) })
+  if (plan.rest) {
+    const result = await executorSend(plan.rest, now)
+    done.push({ label: "Kept", line: bimLine(bimReplyText(result), { status: result.status, kind: result.kind, route: "LOG · rest · code" }) })
+  }
+  const inline = done.filter((d) => !hasCard(d.line))
+  const cards = done.filter((d) => hasCard(d.line))
+  const lines = done.map((d) => `• ${d.label}: ${hasCard(d.line) ? "on the card below." : d.line.text.split("\n").filter(Boolean).join(" ")}`)
+  const evidence = [...reasons, ...done.map((d) => `${d.label} → ${d.line.route ?? d.line.kind ?? "reply"}`)]
+  const choices = inline.flatMap((d) => d.line.choices ?? []).slice(0, 4)
+  const failed = done.find((d) => d.line.status === "error")
+  const route = `FAN-OUT · ${done.map((d) => d.label.toLowerCase()).join(" + ")} · code`
+  return bimLine([`That had ${done.length} things in it, so each went its own way:`, ...lines].join("\n"), {
+    route,
+    kind: "tell",
+    evidence,
+    ...(failed ? { status: "error" as const } : {}),
+    ...(choices.length ? { choices } : {}),
+    ...(cards.length ? { more: cards.map((d) => d.line) } : {}),
+  })
+}
+
 /**
  * A body for every lane in `CHAT_LANES`. The order, the guards and what each lane is for live in that table;
  * this is only what each one runs. A body returns null to leave the line for the next lane.
@@ -1639,6 +1719,7 @@ const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
     const before = tryBefore(text, now)
     return before ? bimLine(before.text, { route: before.route, kind: before.kind }) : null
   },
+  fanout: fanoutLane,
   dump: ({ text, now }) => {
     const ask = parsePatternAsk(text)
     if (ask) return bimLine(patternSummaryText(summarize(useThoughtPatternStore.getState().observations, now, ask.days), ask.days), { route: "PATTERNS · ledger · code", kind: "tell" })
@@ -2205,14 +2286,18 @@ function bimChatActions(set: StoreApi<BimChatState>["setState"], get: StoreApi<B
           }
           // A failed turn marks only this line, and offers to send it again.
           if (replyFailed(reply) && text && !photos.length) reply = { ...reply, retry: text, choices: [...(reply.choices ?? []), { label: "try again", text }] }
-          const done: BimLine = { ...reply, id: slot.id, replyTo: mine.id }
+          const { more, ...rest } = reply
+          const done: BimLine = { ...rest, id: slot.id, replyTo: mine.id }
+          // A fanned-out turn's parts with cards of their own land right under it (`fanoutLane`).
+          const after = (more ?? []).map((l): BimLine => ({ ...l, replyTo: mine.id }))
+          const place = (ls: BimLine[]) => ls.flatMap((l) => (l.id === slot.id ? [done, ...after] : [l]))
           // The slot is gone when its chat was cleared (the reply joins it again, if it is open) or deleted (dropped,
           // so it never lands in another chat).
           const home = (st: BimChatState) => hasSlot(st.lines) || st.past.some((c) => hasSlot(c.lines)) || st.openId === convo
           set((s) => ({
             busy: fast ? s.busy : false,
             queued: Math.max(0, s.queued - 1),
-            ...(home(s) ? inConvo(s, hasSlot, (ls) => (hasSlot(ls) ? ls.map((l) => (l.id === slot.id ? done : l)) : [...ls, done].slice(-TRANSCRIPT_CAP))) : {}),
+            ...(home(s) ? inConvo(s, hasSlot, (ls) => (hasSlot(ls) ? place(ls) : [...ls, done, ...after]).slice(-TRANSCRIPT_CAP)) : {}),
           }))
           // Idle again: the open chat's memory is the one screens read (its open question, check-ins).
           if (!get().queued && !get().busy) useMemoryOf(get().openId)

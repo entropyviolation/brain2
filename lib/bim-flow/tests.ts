@@ -158,7 +158,7 @@ const HOURS_SHAPE = "\\d+(\\.\\d+)?\\s*(hours?|hrs?|h\\b)"
 const SHIRT_REFUSES: TestChecks = { answerNotContains: ["milf shirt"], confidenceIs: ["none", "low"] }
 
 /**
- * Checks added to the first 22 tests (the ones in docs/BIM_FLOW_TEST_FINDINGS.md) so the sheet scores
+ * Checks added to the first 22 tests (the ones in docs/archive/BIM_FLOW_TEST_FINDINGS.md) so the sheet scores
  * a run without reading it. Each comes from a failure seen in that pass. A few fail on purpose until
  * the fix they measure is built (morning-plan, the build requests' own lane).
  */

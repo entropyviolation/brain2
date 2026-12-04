@@ -17,7 +17,7 @@
  * This file only reads the words; `bim-chat.ts` acts on them, and only when there is a last turn
  * to correct and nothing else is open. A line that starts with "no" and goes on to say something
  * else ("no coffee today") is not a correction. No model is asked.
- * Plan: `docs/BIM_CHAT_SWITCHBOARD_PLAN.md` §3 L2 `correct`, §7.
+ * Plan: `docs/archive/BIM_CHAT_SWITCHBOARD_PLAN.md` §3 L2 `correct`, §7.
  */
 
 import { parseLogWhen } from "./log-line-time"

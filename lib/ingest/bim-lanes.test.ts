@@ -121,6 +121,7 @@ describe("CHAT_LANES", () => {
       "room",
       "before",
       "clock",
+      "fanout",
       "dump",
       "owed",
       "flight-ask",

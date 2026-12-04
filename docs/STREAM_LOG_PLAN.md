@@ -4,7 +4,7 @@ status: open
 
 _Last mapped: 2026-11-02_
 
-**Planned.** Nothing in this file is built yet. Each section is one idea from the stream-of-consciousness logs (sorted in [`IDEA_STATUS.md`](IDEA_STATUS.md)). Each one says what you asked for, what already exists to build on, the smallest true shape, the steps, and when it is done.
+**Planned.** Nothing in this file is built yet. Each section is one idea from the stream-of-consciousness logs (sorted in [`archive/IDEA_STATUS.md`](archive/IDEA_STATUS.md)). Each one says what you asked for, what already exists to build on, the smallest true shape, the steps, and when it is done.
 
 Work order is [`PLAN_OF_ACTION.md`](PLAN_OF_ACTION.md) Wave 16. Suggested order: 1 and 7 first (7 is the one marked **!!!**), then 2, 5, 8, 6, 3 with 4, 9, 10, 11. Sections 3–4, 7, 9, and 11 have their own full plans, linked in each section. Sections 1 and 2 touch the same parsers, so give them to one person or do them one after the other.
 

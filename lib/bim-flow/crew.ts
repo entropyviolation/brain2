@@ -5,7 +5,7 @@
  * first. A step runs on the first installed rung and moves up only when the
  * answer is unsure, off its options, or fails its schema (`escalate`). Code
  * still does the counting; the models only route, pick, pull, and phrase.
- * Plan: `docs/BIM_CHAT_SWITCHBOARD_PLAN.md` §4.
+ * Plan: `docs/archive/BIM_CHAT_SWITCHBOARD_PLAN.md` §4.
  */
 
 import type { ModelCall } from "./ollama"

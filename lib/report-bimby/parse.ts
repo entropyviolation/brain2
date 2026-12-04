@@ -64,8 +64,8 @@ export interface Parsed {
   supply: Supply[]
   drinks: Drink[]
   segments: Segment[]
-  /** "woke up at 1:30 am". `sure` when the message says "definitely". */
-  wake?: Clock & { sure: boolean }
+  /** "woke up at 1:30 am". `sure` when the message says "definitely"; `approx` for "around 1 or something". */
+  wake?: Clock & { sure: boolean; approx?: boolean }
   /** "fell asleep at around 8 yesterday". `earlierDay` is set when the clause says yesterday or last night. */
   bed?: Clock & { earlierDay: boolean }
 }
@@ -116,7 +116,7 @@ function topicsOf(label: string): Set<string> {
   return out
 }
 
-const sameThing = (a: string, b: string) => [...topicsOf(a)].some((t) => topicsOf(b).has(t))
+export const sameThing = (a: string, b: string) => [...topicsOf(a)].some((t) => topicsOf(b).has(t))
 
 /** "(both at the very beginning of working on baby animal game)" → the activity the dose or drink is tied to. */
 export function anchorOf(clause: string): { anchor: Anchor; both: boolean } | null {
@@ -170,7 +170,7 @@ export function parseReport(text: string): Parsed {
     const wake = WAKE_RE.exec(clause)
     if (wake && !out.wake) {
       const c = clockFrom(wake[1]!, wake[2], wake[3], original)
-      if (c) out.wake = { ...c, sure: /\b(definitely|for sure|certain|exactly)\b/i.test(text) }
+      if (c) out.wake = { ...c, sure: /\b(definitely|for sure|certain|exactly)\b/i.test(text), approx: /\b(around|about|like)\b/i.test(wake[0]) || new RegExp(`${wake[0].replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*(?:ish|or (?:so|something))`, "i").test(clause) }
     }
     const bed = BED_RE.exec(clause)
     if (bed && !out.bed) {
@@ -260,7 +260,7 @@ export function parseReport(text: string): Parsed {
 
 /** True when the message reads as a report worth a plan: a period, a dose or count, or something done with a duration. */
 export function looksLikeReport(text: string): boolean {
-  if (text.length > 600) return false
+  if (text.length > 800) return false
   const p = parseReport(text)
   return !!p.period || p.doses.length > 0 || p.supply.length > 0 || p.segments.length > 0 || p.drinks.length > 1 || !!p.wake || !!p.bed
 }

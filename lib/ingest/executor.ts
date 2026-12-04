@@ -58,6 +58,7 @@ import {
   applySwitchTask,
   applyTransit,
 } from "./apply-discrete-event"
+import { applyGoodTime } from "./apply-good-time"
 import { messageSentAt } from "./message-time"
 import { applyCurrently, applyStoppedActivity, applySwitchedTo } from "./apply-activity-span"
 import { applyNeeded } from "./apply-needed"
@@ -123,6 +124,7 @@ const PRIORITY_EXPLICIT = new Set<IngestIntent["kind"]>([
   "switched-to",
   "event-log",
   "thought-process",
+  "good-time",
   "log-categories",
   "habit-trigger",
   "nfc",
@@ -709,6 +711,8 @@ function dispatch(intent: IngestIntent, now: Date, chat = false): ApplyResult {
       return applyDiscreteLog(intent.payload, now)
     case "thought-process":
       return applyThoughtProcess(intent.payload, now)
+    case "good-time":
+      return applyGoodTime(intent.payload, now)
     case "info":
       return applyInfo(chat)
     case "read":

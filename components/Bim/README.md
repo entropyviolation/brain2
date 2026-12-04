@@ -26,7 +26,7 @@ _Last mapped: 2026-12-02._ The user's favourite part of BIM. Every change to the
 _Split 2026-12-02 to save agent tokens._ This README is an index. The rest lives in `readme/` beside it, one part per line below. Open only the part you need, or grep `readme/` for a file name. After a code change, edit the part that covers it and keep this index short.
 
 - [`readme/telling-bim-things-and-asking.md`](readme/telling-bim-things-and-asking.md) (28 KB): Telling BIM things, and asking
-- [`readme/iphone-bim-chat-pass.md`](readme/iphone-bim-chat-pass.md) (18 KB): iPhone BIM chat pass (2026-12-02), card demo · Setup, tours and minimize (2026-11-30) · Console redesign: trays, sound, glow, evidence (2026-11-24) · Replying to a line · Conversations · Shared chats: Mac and iPhone
+- [`readme/iphone-bim-chat-pass.md`](readme/iphone-bim-chat-pass.md) (24 KB): iPhone BIM chat pass (2026-12-02), dark case, card demo · Setup, tours and minimize (2026-11-30) · Console redesign: trays, sound, glow, evidence (2026-11-24) · Replying to a line · Conversations · Shared chats: Mac and iPhone
 - [`readme/llm-mode.md`](readme/llm-mode.md) (17 KB): LLM mode (switchboard, first slice) · Texts: what someone said · Thread: follow-ups · Chat lane: talking, grounded or plainly general · Shopping and cooking (the Kitchen BIMBY) · Questions about BIM itself (the Self BIMBY)
 - [`readme/food-eaten.md`](readme/food-eaten.md) (17 KB): Food eaten (the Food BIMBY) · Web questions (the Web BIMBY) · Corrections · Secrets in answers · BIM asks you · iOS desk sheet and the keycap deck
 - [`readme/freezes.md`](readme/freezes.md) (13 KB): Freezes (fixed 2026-11-11) · Turn timing · Sending while BIM works · Wire card · Report card · Neutral accept · Day card

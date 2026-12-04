@@ -15,6 +15,7 @@ import { useReportStore } from "@/lib/report-bimby/store"
 import { namePlaces } from "./places"
 import { planOf } from "./plan"
 import { actionable, clauses, fromModel, MODEL_SYSTEM, modelRows, modelSchema, readByRules, soundsLikeCorrection, type ModelOp } from "./read"
+import { parseReport } from "@/lib/report-bimby/parse"
 import { isDayStory, readStory, storyDay } from "./story"
 import { buildRecap, dayWords, recapEvidence, recapText } from "./render"
 import { readRecapSources } from "./sources"
@@ -196,7 +197,8 @@ function toldDay(text: string, now: Date): RecapSaid | null {
 export async function tryRecapReply(text: string, now: Date, opts: { llm: boolean; model?: { call: RecapModel; name: string } | null }): Promise<RecapSaid | null> {
   const o = load()
   const fresh = o && now.getTime() - o.lastAt < RECAP_OPEN_MS ? o : null
-  if (!fresh) return isDayStory(text) ? toldDay(text, now) : null
+  // "woke up around 1 … then …" with no day named is today since the wake: the Report BIMBY places it with the sleep.
+  if (!fresh) return isDayStory(text) && !(parseReport(text).wake && !readDay(text, now)) ? toldDay(text, now) : null
   let line = text.trim()
   const ord = ORDINAL.exec(line)
   if (ord && fresh.questions[0]?.choices.length) {

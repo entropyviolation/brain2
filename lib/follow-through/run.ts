@@ -227,6 +227,31 @@ export function finishFollow(planId: string, ps: Piece[], filed: { piece: Piece;
   return { effects, trace, extra, question: nextQuestion(ledger, now) }
 }
 
+/**
+ * A told stretch from the Report BIMBY ("showered, slept, got fish around 2, then chilling"): its blocks
+ * and meals as actions, and how a meal sat as an after-feeling. Saved as proposed, linked against the
+ * open steps, and each link or feeling returned as a card effect to confirm. Returns the day's steps
+ * after linking, for the plan-versus-day lines.
+ */
+export function finishTold(planId: string, actions: Action[], feelings: Feeling[], now: Date): { effects: Effect[]; ledger: Ledger; actionIds: Set<string> } {
+  const store = useFollowStore.getState()
+  const day = dayKey(now)
+  const changes = store.take({ intentions: [], actions: [...actions, ...trackedActions(day)], feelings }, now)
+  const ledger = followLedger()
+  const effects: Effect[] = []
+  const latest = new Map<string, LinkChange>()
+  for (const c of changes) latest.set(c.stepId, c)
+  for (const c of latest.values()) {
+    const step = allSteps(ledger).find((s) => s.id === c.stepId)
+    if (step && step.standing === "proposed") effects.push(verdictEffect(`${planId}-ft-${effects.length}`, step, c, ledger.actions.find((a) => a.id === step.actionId)))
+  }
+  for (const f of feelings) {
+    const kept = ledger.feelings.find((x) => x.id === f.id)
+    if (kept && kept.standing === "proposed") effects.push(feelingEffect(`${planId}-ft-${effects.length}`, kept, ledger))
+  }
+  return { effects, ledger, actionIds: new Set(actions.map((a) => a.id)) }
+}
+
 // ── The card ───────────────────────────────────────────────────────────
 
 const scaleOf = (effect: Effect, key: string) => asScale(fieldValue(effect, key).trim().slice(0, 1))

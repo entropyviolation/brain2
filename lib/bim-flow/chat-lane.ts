@@ -22,7 +22,7 @@
  * toward general, never away from it. The model never writes to the vault and its words are never
  * filed. _2026-12-01:_ the reply also lists `catches` from the person's own line (a dated fact, an idea,
  * a to-do), checked by code against the line (`checkCatches`); BIM chat proposes them on a card. A line
- * about building a part of the app gets `APP PARTS` (`app-parts.ts`), so the reply says what exists. Plan: `docs/BIM_CHAT_SWITCHBOARD_PLAN.md` §5.
+ * about building a part of the app gets `APP PARTS` (`app-parts.ts`), so the reply says what exists. Plan: `docs/archive/BIM_CHAT_SWITCHBOARD_PLAN.md` §5.
  */
 
 import { parseWhen, premiseCheck, runCompute } from "./compute"

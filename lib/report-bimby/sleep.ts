@@ -54,10 +54,17 @@ function placeBed(minute: number, ampm: boolean, wokeMs: number): number | null 
   return fits.length ? Math.min(...fits) : null
 }
 
-export function resolveSleep(parsed: Parsed, nowMs: number, ev: Evidence | null, offsets: SleepOffsets | null): SleepRead | null {
+/** What was done between the last sign of life and falling asleep ("showered and then fell asleep"). */
+export interface BeforeSleep {
+  label: string
+  min: number
+}
+
+export function resolveSleep(parsed: Parsed, nowMs: number, ev: Evidence | null, offsets: SleepOffsets | null, beforeSleep: BeforeSleep[] = []): SleepRead | null {
   if (!parsed.wake) return null
   const wokeMs = latestClock(nowMs, parsed.wake.minute, parsed.wake.ampm)
-  const reasoning: string[] = [`You said you woke up at ${fmtClock(wokeMs)}${parsed.wake.sure ? " and were sure" : ""}, so the latest ${fmtClock(wokeMs)} before now is ${fmtDateTime(wokeMs)}.`]
+  const approx = !!parsed.wake.approx && !parsed.wake.sure
+  const reasoning: string[] = [`You said you woke up ${approx ? "around" : "at"} ${fmtClock(wokeMs)}${parsed.wake.sure ? " and were sure" : ""}, so the latest ${fmtClock(wokeMs)} before now is ${fmtDateTime(wokeMs)}.${approx ? " It is an estimate; set the real minute if you know it." : ""}`]
   const evidence: string[] = []
 
   // The stated bedtime, put on the clock side that makes a sensible night.
@@ -72,11 +79,15 @@ export function resolveSleep(parsed: Parsed, nowMs: number, ev: Evidence | null,
   let bedGuessed = false
   const awake = ev ? lastHardBefore(ev, wokeMs - 30 * MIN, 16 * HOUR) : null
   if (ev) {
-    const first = firstHardFrom(ev, wokeMs - 45 * MIN, 4 * HOUR)
-    if (first) {
-      evidence.push(`First sign of you around the wake: ${describeSignal(first)}.`)
+    const newest = ev.signals.filter((s) => s.hard && s.t <= nowMs).reduce((m, s) => Math.max(m, s.end), -Infinity)
+    const first = firstHardFrom(ev, wokeMs - 45 * MIN, Math.max(0, nowMs - wokeMs) + 45 * MIN)
+    if (newest < wokeMs) {
+      // The sources stopped before the wake: their silence after it is missing data, not absence.
+      evidence.push(`Nothing from any source reaches past ${Number.isFinite(newest) ? fmtDateTime(newest) : "the night"}, so the data is silent about the wake and everything after it. The wake rests on your word.`)
+    } else if (first) {
+      evidence.push(`First sign of you from the wake on: ${describeSignal(first)}.`)
       if (first.t < wokeMs - 15 * MIN) reasoning.push(`That sign is before ${fmtClock(wokeMs)}. You may have woken earlier than you remember; the wake time stays as you said it.`)
-    } else evidence.push(`No sign of you (Screen Time, Chrome, texts sent, BIM, items) from ${fmtClock(wokeMs - 45 * MIN)} to ${fmtClock(wokeMs + 4 * HOUR)}, so the wake rests on your word alone.`)
+    } else evidence.push(`No sign of you (Screen Time, Chrome, texts sent, BIM, items) from ${fmtClock(wokeMs - 45 * MIN)} until you wrote, so the wake rests on your word alone.`)
     if (awake) evidence.push(`Last sign of you before the wake: ${describeSignal(awake)}.`)
     else evidence.push("No sign of you in the 16 hours before the wake, so nothing shows when you were last up.")
   }
@@ -90,6 +101,12 @@ export function resolveSleep(parsed: Parsed, nowMs: number, ev: Evidence | null,
       reasoning.push(awake ? `The last sign of you is ${fmtClock(awake.t)}, before ${fmtClock(stated)}, so your bedtime fits what the data shows.` : "Nothing in the data contradicts it, but nothing confirms it either.")
       bedGuessed = !awake
     }
+  } else if (awake && beforeSleep.length) {
+    // "showered and then fell asleep": what was said fills the time from the last sign to the sleep.
+    const total = beforeSleep.reduce((a, b) => a + b.min, 0)
+    const from = Math.ceil((awake.end + 2 * MIN) / (5 * MIN)) * 5 * MIN
+    sleptMs = from + total * MIN
+    reasoning.push(`You gave no bedtime, but said ${beforeSleep.map((b) => b.label.toLowerCase()).join(", then ")} came first. The last sign of you was ${fmtClock(awake.t)}, so that starts at ${fmtClock(from)} and sleep follows ${total} minutes later, at ${fmtClock(sleptMs)}.`)
   } else if (awake) {
     sleptMs = Math.round((awake.end + 15 * MIN) / (5 * MIN)) * 5 * MIN
     reasoning.push(`You gave no bedtime. The last sign of you was ${fmtClock(awake.t)}, so I put sleep 15 minutes after it.`)
@@ -110,7 +127,7 @@ export function resolveSleep(parsed: Parsed, nowMs: number, ev: Evidence | null,
   if (ev) {
     const inside = hardIn(ev, sleptMs + 30 * MIN, wokeMs - 30 * MIN)
     if (inside.length) evidence.push(`${inside.length} sign${inside.length === 1 ? "" : "s"} of you inside this sleep (first ${describeSignal(inside[0]!)}). Your logs say a sent text never fell inside a logged sleep, so check the times.`)
-    else evidence.push(`No sign of you from ${fmtClock(sleptMs + 30 * MIN)} to ${fmtClock(wokeMs - 30 * MIN)}.`)
+    else if (wokeMs - sleptMs > 60 * MIN) evidence.push(`No sign of you inside the sleep (${fmtClock(sleptMs + 30 * MIN)}–${fmtClock(wokeMs - 30 * MIN)}).`)
     if (ev.texts) {
       const key = `${new Date(wokeMs).getFullYear()}-${String(new Date(wokeMs).getMonth() + 1).padStart(2, "0")}-${String(new Date(wokeMs).getDate()).padStart(2, "0")}`
       const fact = sleepFact(ev.texts, key, offsets)

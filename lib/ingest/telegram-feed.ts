@@ -144,6 +144,8 @@ export function feedOutcomeLabel(outcome: TelegramFeedOutcome | undefined): stri
       return "→ Inbox"
     case "thought-process":
       return "→ Thought"
+    case "good-time":
+      return "→ Good time"
     case "journal":
       return "→ Docs"
     default:

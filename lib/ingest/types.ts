@@ -62,6 +62,7 @@ export type IngestIntentKind =
   | "pair"
   | "event-log"
   | "thought-process"
+  | "good-time"
   | "log-categories"
   | "event-trigger"
   | "intake"

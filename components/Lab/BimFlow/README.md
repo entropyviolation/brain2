@@ -294,7 +294,7 @@ app server running (it holds `scripts/persist-api.mjs`).
 
 ## Test pass, 2026-10-30
 
-All 22 tests were run once and kept (`data/bim-flow-runs/`, git-ignored). Findings and fixes to try: [`docs/BIM_FLOW_TEST_FINDINGS.md`](../../../docs/BIM_FLOW_TEST_FINDINGS.md). Applied after it:
+All 22 tests were run once and kept (`data/bim-flow-runs/`, git-ignored). Findings and fixes to try: [`docs/archive/BIM_FLOW_TEST_FINDINGS.md`](../../../docs/archive/BIM_FLOW_TEST_FINDINGS.md). Applied after it:
 
 - Test output shows block clocks in local time (it showed UTC).
 - Word match in `retrieve.ts` no longer treats "show" as "shower".

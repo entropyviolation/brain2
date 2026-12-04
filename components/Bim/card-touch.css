@@ -294,16 +294,22 @@
     font-size: 44px;
   }
 
-  .bim-ink .bim-msg > .ob-go,
-  .bim-ink .bim-msg > .bim-chips {
+  .bim-ink .bim-msg > .ob-go {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
     gap: 8px;
   }
 
-  .bim-ink .bim-msg > .ob-go button,
-  .bim-ink .bim-msg > .bim-chips button {
+  .bim-ink .bim-msg > .ob-go button {
     min-height: 44px;
     white-space: normal;
+  }
+
+  /* Answer keys (2026-12-03): small keys in one wrapping row, as wide as their words. They were half-glass
+     slabs, 44px tall. The keys themselves are drawn in the phone block of `console/bim-console.css`. */
+  .bim-ink .bim-msg > .bim-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
   }
 }

@@ -370,6 +370,12 @@ In chat: `info` · `{prefix} info` · `{prefix} commands` · `all commands`.
 
 ## Rituals (GM / night / start / end)
 
+### `gt:`
+
+- **Format:** `gt: rewrote the intro e5 +2 flow` · `gt: budget call e2 drained` · `good time: walked to the river +1`
+- **Forms / aliases:** `gt:`, `GT:`, `good time:`
+- **Does:** Good Time Journal (Designing Your Life, ch. 3): one activity rated two ways. `e1`–`e5` is how engaged you were. `+2` `+1` `±0` `-1` `-2` (a sign is required, so `read 2 chapters` keeps its 2), or the words gave / neutral / drained, is whether it gave or took energy. `flow` marks time disappearing. Marks can sit anywhere on the line; the rest is the activity. Lines under it are the note. Colon required, so a bare `gt` is plain capture. Saved to the Life Design store (`lib/life-design/store.ts`) at send time. The reply echoes the marks, asks for the missing ratings, and when the line is too general (`good meeting`) adds one AEIOU question (activity, environment, interaction, object, users) to sharpen the next one. Nothing waits for an answer. The Night rite lists the day's entries; the week and month end rites read them back as the Good time step. It is never summed into a score.
+
 ### `gm`
 
 - **Format:** `gm` · `good morning`

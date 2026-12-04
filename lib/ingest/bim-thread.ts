@@ -15,7 +15,7 @@
  * No model is asked. The rewritten line runs through the same lanes a typed
  * line does, and the reply says what it was read as. The focus is kept on this
  * device beside the transcript (`bimchat-thread`), never in the vault, and goes
- * stale after `FOCUS_TTL_MS`. Plan: `docs/BIM_CHAT_SWITCHBOARD_PLAN.md` §5.
+ * stale after `FOCUS_TTL_MS`. Plan: `docs/archive/BIM_CHAT_SWITCHBOARD_PLAN.md` §5.
  */
 
 import { create } from "zustand"

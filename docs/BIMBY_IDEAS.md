@@ -114,7 +114,7 @@ _Source: same survey (SciCrafter's process-level evaluation)._
 
 - **Diverse voters.** Mix model families and prompt phrasings in the swarm (1), and prune voters that are persistently wrong on recorded lines. Diversity beat identical copies in the survey, and pruning is its fix for echo chambers.
 - **Causal pre-check.** Before a plan runs, check its ripple against known dependencies (a list change, a habit, a night entry). `applyLinkedEffects` in `lib/commit-item-edit.ts` already names the ripple, so a plan with an invalid one can be rejected up front.
-- **Heartbeat reflection.** A periodic pass over recent activity that writes a short note. It waits for the always-on host (`docs/ALWAYS_ON_MAC_SETUP.md`).
+- **Heartbeat reflection.** A periodic pass over recent activity that writes a short note. It waits for the always-on host (`docs/archive/ALWAYS_ON_MAC_SETUP.md`).
 - **Skipped on purpose.** Self-organizing agents with no roles (they need strong models), latent-space messaging, and training-time adversarial curricula.
 
 ## 7. Ideas from the cognitive-functions survey

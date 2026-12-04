@@ -4,7 +4,7 @@ _Last mapped: 2026-12-02_
 
 Makes a list, an item type, items, and attributes from one BIM line. Lane `list-build`, after `kitchen` and before `list-add`. Code only, so it works with LLM off.
 
-The code router already called a line like this `build` and passed it through. The ladder then logged it (`Logged: …`, chip `BUILD · code`). The switchboard plan (`docs/BIM_CHAT_SWITCHBOARD_PLAN.md`) left that label as a pass-through. This lane does the list form before the ladder. A habit, a widget, a countdown, and "add this to …" stay with the lanes that already do them.
+The code router already called a line like this `build` and passed it through. The ladder then logged it (`Logged: …`, chip `BUILD · code`). The switchboard plan (`docs/archive/BIM_CHAT_SWITCHBOARD_PLAN.md`) left that label as a pass-through. This lane does the list form before the ladder. A habit, a widget, a countdown, and "add this to …" stay with the lanes that already do them.
 
 ## What it reads
 

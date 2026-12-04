@@ -11,7 +11,7 @@
  * Every other label, an unsure route, no reachable model, or a failed run hands
  * the line back to the executor unchanged. Desktop and iPhone
  * and, since 2026-11-21, Telegram through the hub after the executor has replied (`telegram-llm.ts`).
- * Plan: `docs/BIM_CHAT_SWITCHBOARD_PLAN.md`.
+ * Plan: `docs/archive/BIM_CHAT_SWITCHBOARD_PLAN.md`.
  */
 
 import { create } from "zustand"

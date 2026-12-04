@@ -35,7 +35,7 @@ Both route fixes leave a **route verdict** (`lib/bim-flow/route-verdicts.ts`, `l
 
 Limits. The last turn is in memory only, so a reload forgets it; it also goes stale after 30 minutes and when a question is open. Cards (Report, Wire, Stream) are not corrected this way; they have their own Reject. If something else changed after the line, the undo is refused and nothing moves. A line that starts with "no" and says something else ("no coffee today") is still a log line. `ping` no longer counts as a write for `undo` (`phone-undo.ts`), so it cannot cover the last real write.
 
-**Why it left the plan:** `docs/BIM_CHAT_SWITCHBOARD_PLAN.md` routes `correct` through the router and a bench flow, and links a fix to the run and node that made the mistake. Here the shapes are read in code ahead of the router, so a fix costs nothing and works with LLM off. **Planned:** corrections the code shapes miss, through the router's `correct` label; fixing a field other than the time ("no, 2 hours not 1"); the long-press on the route chip; verdicts as taught examples on the flow node; a routing score that counts them.
+**Why it left the plan:** `docs/archive/BIM_CHAT_SWITCHBOARD_PLAN.md` routes `correct` through the router and a bench flow, and links a fix to the run and node that made the mistake. Here the shapes are read in code ahead of the router, so a fix costs nothing and works with LLM off. **Planned:** corrections the code shapes miss, through the router's `correct` label; fixing a field other than the time ("no, 2 hours not 1"); the long-press on the route chip; verdicts as taught examples on the flow node; a routing score that counts them.
 
 ## Secrets in answers
 

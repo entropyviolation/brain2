@@ -49,6 +49,7 @@ import { addToBimChat } from "@/lib/doc-selection/doc-selection-bus"
 import { FOLEY_LEVELS, FOLEY_VOICES, keyDown, keyUp, setFoley, setFoleyLevel, setFoleyVoice, switchClack, unlockFoley, useFoley, useFoleySettings } from "@/lib/key-foley"
 import { useFitTextarea } from "@/lib/fit-textarea"
 import { setStatusInkDark } from "@/lib/mobile/status-ink"
+import { BIM_LOOKS, setBimLook, useBimDark, useBimLook } from "@/lib/bim-look"
 import { getTrace } from "@/lib/agents/trace-store"
 import { useTaskStore } from "@/lib/task-store"
 import { itemTitle } from "@/lib/item-utils"
@@ -361,7 +362,7 @@ function ChatPane({ onThought }: { onThought: (line: BimLine) => void }) {
     <div className="bim-crt-pane">
       <div className="bim-chat-top bim-tray">
         <ModeSwitch llm={llm} setLlm={setLlm} />
-        <ConvoKeys showing={showPast} setShowing={setShowPast} />
+        <ConvoKeys showing={showPast} setShowing={setShowPast} onNew={() => setTimeout(() => box.current?.focus({ preventScroll: true }), 0)} />
       </div>
       <div className="bim-bezel">
         <div className="bim-glass bim-scroll" ref={logRef} role="log" aria-live="polite" onClick={keepTyping}>
@@ -666,15 +667,24 @@ function soundFor(target: EventTarget | null, up: boolean): void {
 }
 
 /**
- * SETTINGS (the gear key right of GRAPH): the key sound. Pick a switch voice and a level; each key plays it.
+ * SETTINGS (the gear key right of GRAPH): the look (light, dark, match the device) and the key sound. Pick a switch voice and a level; each key plays it.
  * Per device, like the speaker key. On the iPhone the keycap deck sounds the same while BIM is open.
  */
 function SettingsPane() {
   const { on, voice, level } = useFoleySettings()
+  const look = useBimLook()
   return (
     <div className="bim-crt-pane">
       <div className="bim-bezel">
         <div className="bim-glass bim-scroll bim-settings">
+          <p className="bim-legend">Look</p>
+          <div className="bim-settings-row bim-tray" role="radiogroup" aria-label="BIM chat look">
+            {BIM_LOOKS.map((l) => (
+              <button data-no95 key={l.id} type="button" role="radio" aria-checked={look === l.id} className={`bim-voice-key${look === l.id ? " is-on" : ""}`} title={l.says} onClick={() => setBimLook(l.id)}>
+                {l.name}
+              </button>
+            ))}
+          </div>
           <p className="bim-legend">Key sound</p>
           <div className="bim-settings-row bim-tray">
             <button data-no95 type="button" className={`bim-voice-key${on ? " is-on" : ""}`} aria-pressed={on} title={on ? "Key sound is on. Tap to mute." : "Key sound is off. Tap to hear the keys."} onClick={() => setFoley(!on)}>
@@ -735,12 +745,14 @@ export function BimConsole({ open, onOpenChange, onMinimize }: { open: boolean; 
   const suggesting = useSuggestionRun()
   const sugLive = suggesting.phase === "loading" || suggesting.phase === "running"
 
-  // On the iPhone the silver runs up under the status bar, so its clock and battery go dark while BIM is open.
+  // On the iPhone the case runs up under the status bar, so its clock and battery go dark while BIM is open
+  // on the silver case, and stay light on the dark one.
+  const dark = useBimDark()
   useEffect(() => {
-    if (!open) return
+    if (!open || dark) return
     setStatusInkDark(true)
     return () => setStatusInkDark(false)
-  }, [open])
+  }, [open, dark])
 
   // "graph in BIM" and the graph keys in chat ask for GRAPH (`lib/memory-graph/open.ts`).
   const asked = useBimGraphFocus((s) => s.asked)
@@ -774,7 +786,7 @@ export function BimConsole({ open, onOpenChange, onMinimize }: { open: boolean; 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bim-crt bim-ink" hideClose onPointerDownCapture={(e) => soundFor(e.target, false)} onPointerUpCapture={(e) => soundFor(e.target, true)} onTouchEndCapture={unlockFoley}>
+      <DialogContent className={`bim-crt bim-ink${dark ? " bim-dark" : ""}`} hideClose onPointerDownCapture={(e) => soundFor(e.target, false)} onPointerUpCapture={(e) => soundFor(e.target, true)} onTouchEndCapture={unlockFoley}>
         <DialogTitle className="sr-only">{BIM_SHORT} Chat</DialogTitle>
         <DialogDescription className="sr-only">{BIM_FULL} console</DialogDescription>
         <div className="bim-crt-top">
@@ -793,7 +805,7 @@ export function BimConsole({ open, onOpenChange, onMinimize }: { open: boolean; 
                 className={`is-mod bim-gear-key${settings ? " is-on" : ""}`}
                 aria-pressed={settings}
                 aria-label="Settings"
-                title="Settings: the key sound"
+                title="Settings: the look and the key sound"
                 onClick={() => setSettings(!settings)}
               >
                 <Settings className="bim-key-icon" aria-hidden="true" />

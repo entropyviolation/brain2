@@ -32,8 +32,8 @@ function when(iso: string): string {
   return `${day} · ${time}`
 }
 
-/** "＋ new" and "chats N". `keyClass` is the screen's keycap class (`m-keycap` on the phone). */
-export function ConvoKeys({ showing, setShowing, keyClass = "" }: { showing: boolean; setShowing: (on: boolean) => void; keyClass?: string }) {
+/** "＋ new" and "chats N". `keyClass` is the screen's keycap class (`m-keycap` on the phone). `onNew` runs after a new chat opens (the desktop focuses the message box). */
+export function ConvoKeys({ showing, setShowing, keyClass = "", onNew }: { showing: boolean; setShowing: (on: boolean) => void; keyClass?: string; onNew?: () => void }) {
   useBimChatSync()
   // Every chat with something in it, the open one included. Archived chats are not counted.
   const count = useBimChatStore((s) => s.past.filter((c) => !c.archived).length + (s.lines.length ? 1 : 0))
@@ -53,6 +53,7 @@ export function ConvoKeys({ showing, setShowing, keyClass = "" }: { showing: boo
         onClick={() => {
           newConvo()
           setShowing(false)
+          onNew?.()
         }}
       >
         ＋ new
