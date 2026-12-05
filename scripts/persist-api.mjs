@@ -1179,7 +1179,8 @@ async function handleBimFlowArchive(req, res) {
  * BIM chat test runs for the Test runs lab (`/lab/bim-tests`), read only. The scorecards are what
  * `npm run bim:scorecard` saves to `data/bim-scorecards/`; the line sets are `data/bim-test-sets/*.jsonl`.
  * No query: a list of both, each run cut to its head (no rows). `run=<file>`: one whole scorecard, rows and
- * neurons. `set=<file>`: one line set. Owner only: the lines are the person's own words.
+ * neurons. `set=<file>`: one line set. `contents=1`: every test line and its last run (`bimTestContents`).
+ * Owner only: the lines are the person's own words.
  */
 const SCORECARDS_DIR = path.join(ROOT, "data", "bim-scorecards")
 const TEST_SETS_DIR = path.join(ROOT, "data", "bim-test-sets")
@@ -1202,6 +1203,10 @@ async function handleBimTestRuns(req, res) {
       sendJson(res, 200, { ok: true, lines })
       return true
     }
+    if (url.searchParams.get("contents") === "1") {
+      sendJson(res, 200, { ok: true, ...bimTestContents() })
+      return true
+    }
     const list = (dir, ext) => (fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith(ext)).sort().reverse() : [])
     const runs = list(SCORECARDS_DIR, ".json").map((file) => {
       try {
@@ -1217,6 +1222,57 @@ async function handleBimTestRuns(req, res) {
     sendJson(res, 404, { ok: false, error: err instanceof Error ? err.message : "Not found" })
   }
   return true
+}
+
+/**
+ * Every BIM chat test line for the Test contents tab (`lib/bim-scorecard/contents.ts` reads it). `files`: the
+ * labelled lines, each set in `data/bim-test-sets/` (regressions, loop and line checks named as such), the
+ * unlabelled drafts and the real conversations, rows as stored. `last`: per line text, the newest scorecard row
+ * that ran it (no neurons, reply cut to 4000 chars), with how many runs held it and got the lane right. The
+ * scorecards are 30+ MB, so `last` is kept until a file in `data/bim-scorecards/` changes.
+ */
+let bimLastCache = { sig: "", last: {} }
+function bimTestContents() {
+  const readJsonl = (p) => fs.readFileSync(p, "utf8").split("\n").filter((l) => l.trim()).map((l) => { try { return JSON.parse(l) } catch { return null } }).filter(Boolean)
+  const jsonlIn = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith(".jsonl")).sort() : [])
+  const files = []
+  const labelled = path.join(ROOT, "data", "bim-log-export", "real-lines.labelled.jsonl")
+  if (fs.existsSync(labelled)) files.push({ file: "bim-log-export/real-lines.labelled.jsonl", group: "labelled", rows: readJsonl(labelled) })
+  for (const f of jsonlIn(TEST_SETS_DIR)) {
+    const rows = readJsonl(path.join(TEST_SETS_DIR, f))
+    const group = f === "regressions.jsonl" ? "regressions" : f === "loop.jsonl" ? "loop" : rows[0]?.case ? "line-checks" : "set"
+    files.push({ file: `bim-test-sets/${f}`, group, rows })
+  }
+  for (const [sub, group] of [["drafts", "draft"], ["convos", "convo"]]) {
+    const dir = path.join(TEST_SETS_DIR, sub)
+    for (const f of jsonlIn(dir)) files.push({ file: `bim-test-sets/${sub}/${f}`, group, rows: readJsonl(path.join(dir, f)) })
+  }
+  const cards = fs.existsSync(SCORECARDS_DIR) ? fs.readdirSync(SCORECARDS_DIR).filter((f) => f.endsWith(".json")).sort().reverse() : []
+  const sig = cards.map((f) => `${f}:${fs.statSync(path.join(SCORECARDS_DIR, f)).mtimeMs}`).join("|")
+  if (sig !== bimLastCache.sig) {
+    const last = {}
+    for (const run of cards) {
+      let c
+      try {
+        c = JSON.parse(fs.readFileSync(path.join(SCORECARDS_DIR, run), "utf8"))
+      } catch {
+        continue
+      }
+      for (const r of Array.isArray(c.rows) ? c.rows : []) {
+        if (typeof r.text !== "string") continue
+        const seen = last[r.text]
+        if (seen) {
+          seen.runs++
+          if (r.laneRight) seen.right++
+          continue
+        }
+        const { neurons: _n, stages: _s, social: _so, convo: _c, ...keep } = r
+        last[r.text] = { ...keep, reply: typeof r.reply === "string" ? r.reply.slice(0, 4000) : r.reply, run, at: c.at, llm: c.llm, runs: 1, right: r.laneRight ? 1 : 0 }
+      }
+    }
+    bimLastCache = { sig, last }
+  }
+  return { files, last: bimLastCache.last }
 }
 
 /**

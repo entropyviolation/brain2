@@ -78,4 +78,20 @@ describe("BimTestsLab", () => {
     await waitFor(() => expect(screen.getByText(/lanes with no real line/)).toBeTruthy())
     expect(screen.getByText("money")).toBeTruthy()
   })
+  it("lists every test line with its expectation and last reply on Test contents", async () => {
+    const contents = {
+      ok: true,
+      files: [{ file: "bim-test-sets/2026-12-01-s1.jsonl", group: "set", rows: [{ text: "add miso to the grocery list", expectedLane: "kitchen", expectedChatLane: "kitchen", expectedAction: "grocery: miso", expectWrites: ["lists +1 grocery 'miso'"] }] }],
+      last: { "add miso to the grocery list": { run: "x-code.json", observed: "log", laneRight: false, reply: "Logged it.", runs: 2, right: 0 } },
+    }
+    vi.stubGlobal("fetch", async (url: string) => new Response(JSON.stringify(url.includes("contents=1") ? contents : { ok: true, runs: [], sets: [] }), { status: 200 }))
+    render(<BimTestsLab />)
+    fireEvent.click(screen.getByRole("tab", { name: "Test contents" }))
+    await waitFor(() => expect(screen.getByText("add miso to the grocery list")).toBeTruthy())
+    expect(screen.getByText(/test lines$/)).toBeTruthy()
+    fireEvent.click(screen.getByText("add miso to the grocery list"))
+    const dialog = await screen.findByRole("dialog")
+    expect(dialog.textContent).toContain("lists +1 grocery 'miso'")
+    expect(dialog.textContent).toContain("Logged it.")
+  })
 })

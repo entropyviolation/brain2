@@ -1,10 +1,10 @@
 # `components/Lab/BimTests/` — Test runs
 
-_Last mapped: 2026-12-01_
+_Last mapped: 2026-12-05_
 
 The **Test runs** page at `/lab/bim-tests` (`app/lab/bim-tests/page.tsx`). The Agents desk links to it. It shows every
-BIM chat scorecard that `npm run bim:scorecard` saved, line by line and neuron by neuron. It runs nothing. Three views,
-keyed at the top right: **Runs**, **Resends** and **Coverage**. Only Resends writes: a kept case.
+BIM chat scorecard that `npm run bim:scorecard` saved, line by line and neuron by neuron. It runs nothing. Four views,
+keyed at the top right: **Runs**, **Resends**, **Coverage** and **Test contents**. Only Resends writes: a kept case.
 
 A neuron is one step of a turn's Trace: a lane tried (`hello`, `rename`, `ladder` …), the switchboard's crew, router,
 Ask or chat, each model call, the executor's write, the follow-through read, the cues. Each step has its status
@@ -55,15 +55,41 @@ Every lane of `lib/ingest/bim-lanes.ts` in order, computed by `lib/lane-coverage
 shared kind, unit tests, vote cases, the newest scorecard's lane pass, a lab page. A lane with no real line is red (the
 wine of `.lf-error`, the board's one fault color). Click a lane for its unit files. "red only" narrows the table.
 
+## Test contents
+
+_Last mapped: 2026-12-05_
+
+Every BIM chat test line in one table. Why: the person wanted to read every line and what counts as good, including
+the drafts pulled today, without opening a run first. The hub (`/api/bim-test-runs?contents=1`, `bimTestContents` in
+`scripts/persist-api.mjs`) sends `real-lines.labelled.jsonl`, every file in `data/bim-test-sets/` (the regressions,
+loop and line-check files named as such), `drafts/` and `convos/`. It also sends each line text's newest scorecard row,
+with no neurons, and how many runs held the line and got the lane right. That map is kept until a scorecard file
+changes. The page adds the committed fixtures (`fixture.ts`, `fixture-s1.ts`, `fixture-convos.ts`).
+`lib/bim-scorecard/contents.ts` makes one row per line or conversation turn.
+
+- **Sources** (rail 01): each file, its kind, its count and how many lines are new today. Click one to see only it.
+- **Filter** (02): words (in the line, action, notes and replies), expected lane, chat lane, and all / today /
+  unlabelled / missed last run / never run. "Today" means the file is dated today or the line was said today.
+- **Plate**: lines, labelled, waiting for a label, new today, ran in a scorecard; and how many name a chat lane, a store
+  change or fields.
+- **Lines**: four lamps for the last run (lane, action, chat lane, store change; dim when not checked), the line, the
+  expected lane and chat lane chips, the action, the store change and fields, and the last reply with its runs-right
+  count. The first 300 lines show; a link shows more.
+- **Line sheet** (click a line): the source and time, everything it expects (conversation turns add route, reply
+  must / must not hold, status and the judge's rubric; line checks add their parts), the reply saved with the line,
+  the last run (observed lane, chat lane, route, store diff and checks, writes, proposals, fields caught, silent
+  drop, the judge), its full reply, and the row as stored.
+
 ## Files
 
 | File | Role |
 |---|---|
-| `BimTestsLab.tsx` | The page and its three views. Runs reads `/api/bim-test-runs` |
+| `BimTestsLab.tsx` | The page and its four views. Runs reads `/api/bim-test-runs` |
+| `TestContents.tsx` | Test contents. Reads `/api/bim-test-runs?contents=1`, adds the committed fixtures, renders `testContents` |
 | `ResendFinder.tsx` | Resends. Reads and writes `/api/bim-test-replay`; `correctionsOf` turns the payload (synced chats first) into corrections; `TestLineForm` confirms a case into the regressions set |
 | `CoverageBoard.tsx` | Coverage. Reads `/api/bim-lane-coverage` and renders `laneCoverage` |
 | `bim-tests.css` | What `../lab-frame.css` does not already give |
-| `BimTestsLab.test.tsx` | Renders a stubbed run: the plate, the neuron map, a line's timeline and one step's data. Switches to Resends (a resend found, Keep posts the case) and Coverage |
+| `BimTestsLab.test.tsx` | Renders a stubbed run: the plate, the neuron map, a line's timeline and one step's data. Switches to Resends (a resend found, Keep posts the case), Coverage, and Test contents (a line, its store change and its last reply) |
 
 The data side is `lib/bim-scorecard/` (`card.ts` keeps the neurons per row, `neurons.ts` adds them up). The route is
 `handleBimTestRuns` in `scripts/persist-api.mjs`, read only and owner only; Resends and Coverage use

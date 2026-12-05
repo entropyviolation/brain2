@@ -25,6 +25,15 @@ export interface SuggestionLine {
   reply?: string
   flags?: string[]
   lost?: boolean
+  /** A label suggestion's proposal, in short: `ask · chat flight-ask · writes none · "…" (why)`, or `skip (why)`. */
+  proposed?: string
+}
+
+/** A proposal in one short line. */
+export function proposalText(p: NonNullable<LoopDraft["proposed"]>): string {
+  const why = p.why ? ` (${p.why})` : ""
+  if (p.skip) return `skip: not a test line${why}`
+  return [p.expectedLane, p.expectedChatLane && `chat ${p.expectedChatLane}`, p.expectWrites?.length && `writes ${p.expectWrites.join("; ")}`, p.expectedAction && `"${p.expectedAction}"`].filter(Boolean).join(" · ") + why
 }
 
 export interface Suggestion {
@@ -59,8 +68,8 @@ const cutLine = (s: string | undefined, n: number) => String(s ?? "").replace(/\
 export function freshSuggestions(x: {
   day: string
   now: number
-  draftsFile: string
-  drafts: readonly LoopDraft[]
+  /** Every drafts file, each with its numbered rows. Each file with waiting proposals is one label suggestion. */
+  draftFiles: readonly { file: string; drafts: readonly LoopDraft[] }[]
   health: readonly (HealthTurn & { text?: string; reply?: string })[]
   slips: readonly LaneSlip[]
   /** Who said a confirmed line, from the loop set. */
@@ -69,18 +78,19 @@ export function freshSuggestions(x: {
   const out: Suggestion[] = []
   const base = { firstSeen: x.day, lastSeen: x.day, status: "open" as const }
 
-  const waiting = x.drafts.filter((d) => d.flags?.length && d.proposed && !d.confirmedAt)
-  if (waiting.length) {
+  for (const { file, drafts } of x.draftFiles) {
+    const waiting = drafts.filter((d) => d.flags?.length && d.proposed && !d.confirmedAt)
+    if (!waiting.length) continue
     out.push({
       ...base,
-      id: `label|${x.draftsFile}`,
+      id: `label|${file}`,
       kind: "label",
       users: [...new Set(waiting.map((d) => d.user ?? "1"))].sort(),
       title: `Confirm ${waiting.length} proposed label${waiting.length === 1 ? "" : "s"}`,
       detail: "Each flagged line has a proposed lane or a skip. Confirmed lines join the loop set and are scored.",
       count: waiting.length,
-      lines: waiting.map((d) => ({ n: d.n, user: d.user, ts: d.ts, text: cutLine(d.text, 300), reply: cutLine(d.reply, 200), flags: d.flags })),
-      draftsFile: x.draftsFile,
+      lines: waiting.map((d) => ({ n: d.n, user: d.user, ts: d.ts, text: cutLine(d.text, 300), reply: cutLine(d.reply, 200), flags: d.flags, ...(d.proposed ? { proposed: proposalText(d.proposed) } : {}) })),
+      draftsFile: file,
     })
   }
 

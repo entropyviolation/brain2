@@ -108,3 +108,9 @@
 .bt-cover tr.is-red td:nth-child(2) code { color: #8c3b4a; }
 .bt-cover tr.bt-cover-more td { background: #f4f5f7; cursor: default; }
 .bt-file { margin-right: 8px; }
+
+/* Test contents: every test line. The key-value sheets in a line's detail. */
+.bt-contents td:nth-child(2) { width: 34%; }
+.bt-contents td:nth-child(3) { min-width: 200px; }
+.bt-kv th { width: 120px; text-align: left; vertical-align: top; color: var(--ink-3); font-weight: 400; }
+.bt-kv tbody tr { cursor: default; }

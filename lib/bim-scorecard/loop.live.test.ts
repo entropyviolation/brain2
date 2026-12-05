@@ -95,7 +95,12 @@ describe.skipIf(!MODE)("BIM loop (live, opt-in)", () => {
     try {
       kept = JSON.parse(fs.readFileSync(SUGGESTIONS, "utf8"))
     } catch {}
-    const suggestions = mergeSuggestions(kept, freshSuggestions({ day: DAY, now: Date.now(), draftsFile: DRAFTS, drafts, health, slips, userOf: (t) => userOf.get(t) }), DAY)
+    const draftFiles = fs
+      .readdirSync(draftsDir)
+      .filter((f) => f.endsWith("-new-lines.jsonl"))
+      .map((f) => path.join(draftsDir, f))
+      .map((file) => ({ file, drafts: file === DRAFTS ? drafts : carryProposals(jsonl<LoopDraft>(file), []) }))
+    const suggestions = mergeSuggestions(kept, freshSuggestions({ day: DAY, now: Date.now(), draftFiles, health, slips, userOf: (t) => userOf.get(t) }), DAY)
     fs.mkdirSync(LOOP_DIR, { recursive: true })
     fs.writeFileSync(`${SUGGESTIONS}.tmp`, JSON.stringify(suggestions, null, 1))
     fs.renameSync(`${SUGGESTIONS}.tmp`, SUGGESTIONS)

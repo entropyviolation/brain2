@@ -6,8 +6,8 @@
  * table, the stage times, the neuron map (each lane, router, model and write, summed over the run), and every
  * line. Pick a line to see its reply, writes, proposed changes and its neuron timeline with each step's data.
  * Pick a second run to compare: lines gained and lost on the lane check. Runs nothing, writes nothing.
- * Two more views on the same page: the resend finder (`ResendFinder.tsx`) and the lane coverage board
- * (`CoverageBoard.tsx`).
+ * Three more views on the same page: the resend finder (`ResendFinder.tsx`), the lane coverage board
+ * (`CoverageBoard.tsx`) and every test line with its expectation (`TestContents.tsx`).
  */
 "use client"
 
@@ -17,6 +17,7 @@ import { lineChanges, neuronMap, neuronTree, type CardRow, type Change } from "@
 import { Lamp, LabCols, LabFrame, Plate, RailStep, Sheet } from "../LabFrame"
 import { CoverageBoard } from "./CoverageBoard"
 import { ResendFinder } from "./ResendFinder"
+import { TestContents } from "./TestContents"
 import "./bim-tests.css"
 
 interface RunHead {
@@ -48,11 +49,12 @@ async function getJson<T>(q: string): Promise<T> {
   return body
 }
 
-type View = "runs" | "resends" | "coverage"
+type View = "runs" | "resends" | "coverage" | "contents"
 const VIEWS: { id: View; label: string; note: string }[] = [
   { id: "runs", label: "Runs", note: "BIM chat replayed on labelled lines: every run, every line, every neuron." },
   { id: "resends", label: "Resends", note: "Lines the person corrected by sending again, skipping, undoing or rejecting: each one a case." },
   { id: "coverage", label: "Coverage", note: "Every BIM chat lane: its real lines, unit tests, vote cases and last pass. Red has no real line." },
+  { id: "contents", label: "Test contents", note: "Every test line: what it expects (lane, chat lane, action, store change, fields) and what BIM last said." },
 ]
 
 const CHANGE_WORD: Record<Change, string> = { gained: "gained", lost: "lost", "same-right": "", "same-wrong": "", new: "new", gone: "" }
@@ -221,6 +223,7 @@ export function BimTestsLab() {
     >
       {view === "resends" ? <ResendFinder /> : null}
       {view === "coverage" ? <CoverageBoard /> : null}
+      {view === "contents" ? <TestContents /> : null}
       {view === "runs" ? (
       <LabCols rail={rail}>
         {setView ? (

@@ -56,6 +56,8 @@ before (a bare "2", "skip") are scored without it. Photo lines are left out; a t
 | `gate-baseline.ts` | `SILENT_DROP_BASELINE`: the silent drops per committed set today, by line text. Only shrinks |
 | `snapshot.ts` | `diffSnapshots`, `parseWriteExpect`, `gradeDiff`, `summarizeDiff`, `diffNeurons` (one `kind: "check"` neuron per changed or expected store, `actor: "store · lists"`, `ok` or `fail`). Pure |
 | `card.ts` | `summarize` (the saved record, with `totals.fields` and `totals.silentDrops`), `chatLaneTable` (per chat lane: n, right, store diff, where the misses went), `diffRuns` (gained / lost per check, by `compareCards`), `formatCard` (the printout, with the chat lane table and the store diff misses). Each row keeps the whole reply, the writes, the cards, a card's proposed changes and its **neurons** (`neuronsOf`: every Trace step, data cut to 4000 chars). Pure |
+| `contents.ts` | `testContents`: every test line (labelled, sets, drafts, line checks, conversations, committed fixtures) as one `TestLine` with its expectation and its newest scorecard row. `filterContents`, `contentTotals`, `isToday`. Pure. Read by the Test contents tab |
+| `contents.test.ts` | Rows per kind, the last-run join, the filters and totals |
 | `neurons.ts` | `neuronMap` (per actor over a run: fired, took, pass, skip, errors, model calls, time, firings on misses), `lineChanges` (gained / lost by case id), `neuronTree` (a line's steps nested in time order). Pure. Read by the Test runs page |
 | `fixture.ts` | 40 paraphrased lines in the shape of the real ones, for CI. No names, places or private details |
 | `fixture-s1.ts` | S1, 23 paraphrased copies of the Nov 22 – Dec 1 misses, each with `expectedChatLane` and most with `expectWrites` |
@@ -68,6 +70,8 @@ before (a bare "2", "skip") are scored without it. Photo lines are left out; a t
 | `new-lines.live.test.ts` | Opt-in (`BIM_NEW_LINES=1`): reads the synced chats and the older exports, then every other user's synced chats (`data/users/<id>/private/bim-chats.json`), writes `data/bim-test-sets/drafts/<date>-new-lines.jsonl`. Each draft has `user`, and `flags` when `lib/bim-health/flags.mjs` flagged its turn |
 | `new-lines.test.ts` | `flaggedFirst` order |
 | `loop.ts` | The nightly loop: `carryProposals`, `proposalProblems`, `confirmRows` (a proposed label or `skip`, never a guess), `mergeLoopSet`, `laneSlips` (lanes that still miss, one fix branch each), `loopReport`. Pure |
+| `suggestions.ts` | Improvement suggestions: `freshSuggestions` (labels to confirm, lanes to fix, failures per person), `mergeSuggestions` (keeps each status across nights), `weekByUser` and `weekReport` (the week per user). Pure |
+| `suggestions.test.ts` | CI: the three kinds, the merge, the weekly rollup holding no chat lines |
 | `loop.test.ts` | CI: carrying, confirming, refusing, skipping, slips and the report, on famous-name paraphrases |
 | `loop.live.test.ts` | Opt-in (`BIM_LOOP=report` or `confirm`): numbers the drafts, confirms picks into `data/bim-test-sets/loop.jsonl`, writes the report |
 | `regressions.test.ts` | Synced chats as a transcript, the merge, new lines, the label check, a regression line, `withRegressions` |
@@ -122,7 +126,9 @@ remember to export or label.
    reason, a numbered table of proposed labels with any label problem, and the lanes that slip on the loop set's
    newest card. Each slipping lane names a branch (`fix/bim-<lane>-<day>`); a line right on the card before and
    wrong now is marked LOST and sorts its lane first.
-4. **The person confirms** by number: `npm run bim:loop -- --confirm 1,3,4 --drafts <day>`, or `--confirm all`.
+4. **The person confirms** by number on the Suggestions page (below) or with
+   `npm run bim:loop -- --confirm 1,3,4 --drafts <day>`, or `--confirm all`. A confirm that adds lines scores the
+   loop set at once and rebuilds the report, so a lane that misses shows as a fix the same minute.
    A pick with no proposal or a bad label is refused and printed. Confirmed rows go to
    `data/bim-test-sets/loop.jsonl` as priority lines with `user` and `missedAs` (the flags); skips are marked done.
    To change a label, edit that row's `proposed` in the drafts file first. `--report` rebuilds the report.
@@ -137,8 +143,46 @@ from earlier drafts files when the same line comes back. Lines from other users 
 vault copy. The first dry run (2026-12-04) found 89 new lines, 16 flagged; a two-line check found the flight
 question asked back as a tell (`flight-ask` 0/1).
 
-**Planned:** a local BIMBY that proposes the labels so lines never leave the Mac; the Health page in the admin
-dashboard showing `latest.md`; `--llm` on the loop set when Ollama is up.
+**Planned:** a local BIMBY that proposes the labels so lines never leave the Mac; `--llm` on the loop set when
+Ollama is up.
+
+## Suggestions
+
+_Last mapped: 2026-12-05_
+
+Each report step turns what the loop found into suggestions (`suggestions.ts`) and merges them into
+`data/bim-loop/suggestions.json`. A suggestion keeps its id and status across nights; an open one the loop no
+longer sees resolves; a dismissed or queued one stays as it is. Three kinds:
+
+- **label** (`label|<drafts file>`): proposed labels waiting, one per drafts file.
+- **code-fix** (`code-fix|<lane>`): a lane that misses confirmed lines on the loop set's newest card. Only
+  scorecard-proven misses become one, so confirming labels is what creates them.
+- **reliability** (`reliability|<user>|<reason>`): a user's error, no-model, no-reply or slow turns in 7 days.
+
+The week per user (flagged turns a day, by reason, open suggestions; no chat lines) is written to
+`data/bim-loop/weekly/<day>.md` each night.
+
+The admin dashboard (`data/private/admin-dashboard.mjs`, http://127.0.0.1:4791/loop, linked from the ledger and
+Health) lists them by kind, per person, with the week below. Its buttons post to `/loop/act` with a per-process form
+token: **Confirm picked** / **Confirm all** run `bim-loop --confirm` (the page waits for the scorecard), **Queue a
+fix branch** sets `queued` and a branch `fix/bim-<lane>-<day>`, **Dismiss**, **Reopen**. Every action goes to
+`data/bim-loop/actions.log`. `npm run bim:loop -- --set <id> <status> --branch … --result …` sets a status from a
+script.
+
+Queued fixes are made by a Claude Code task in its own worktree from `main`: the smallest fix, a paraphrased CI
+line, the loop-set scorecard before and after, one commit on the branch, then `branch-ready` or `needs-you` with a
+one-line result. It never pushes, merges or reinstalls the phone. That task is `brain2-bim-fixes` in Claude's
+Scheduled list, run only when the person starts it (no timer; approved 2026-12-05), up to 2 fixes a run. Its brief is
+also kept in `data/bim-loop/fix-task-prompt.md`.
+
+Why code fixes go through a branch: a lane rule or a reliability bug needs a strong model to change safely, and the
+scorecard plus CI are the judge. Why there is no "apply remotely": devices keep their own vault copy and do not pull
+edits made on the hub (`lib/persist-storage.ts`), and the iPhone app bundles its pages (`capacitor.config.ts`,
+`webDir: "out"`), so a code fix reaches a phone only by reinstall.
+
+**Planned:** data fixes (a user's word for a list as an ingest alias, a quick key) proposed by a local BIMBY and
+sent to that user's devices through a small pull channel (hub file, API route, client applier), scored before they
+go; a live-update path for the iPhone pages.
 
 ## The gate: LLM on, LLM off, silent drops
 
