@@ -853,6 +853,29 @@
     ],
     "globalNotes": []
   },
+  "01-home-habits-season.png": {
+    "name": "Home → Habits → Season",
+    "description": "Habits Season: the current quarter split into its four quarters, season completion row, Span grade and Perfect output tubes, Good seasons, and the season scratch pad.\n\nWhat changed: First stored frame of the Habits Season key. The manifest only covered Daily, Weekly, and Monthly.",
+    "styleNotes": "",
+    "docPath": "components/Home/Habits/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. System holds Settings, Names, Search, and Reminders. Names is the question mark and latches (sunk keycap, aria-pressed); tooltip Names help mode while on; while on, CODE DOCUMENTATION appears beside it. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, BIM, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.\n  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink. Home · Lists · Docs · Scheduler · Operations · Modules · Inventory · Data · Agents.\n  Shortcuts: Cmd/Ctrl+K search · Cmd/Ctrl+Shift+A Quick Add.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Habits Season",
+        "description": "Habits Season: the current quarter split into its four quarters, season completion row, Span grade and Perfect output tubes, Good seasons, and the season scratch pad.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
   "01-home-habits-weekly.png": {
     "name": "Home tab → Habits → Weekly frequency",
     "description": "Home window: milled date plate (weekday CRT, calendar nameplate, Widgets key); shared overview squares (Review due, All Time / Today / Week / Month, Today's Progress; Widgets) in one equal-height CRT row. Needs Attention (Overdue / Blocked / Unclarified — click opens detail). Sub-tabs: Habits · Plan · To Do · Goals · Tracking.\nHabits: week navigation in the console header (Today + 7-week window); Daily / Weekly / Monthly inset keys above the sheet; Habits Tab Control Panel with Span grade + Perfect output tubes, Sort plate, Hide Completed This Week, Loading Bar, Small LEDs, New habit, Willpower gems. Compact grid: weekly habits × 7 weeks + row % + weekly-completion footer (same chrome as Daily, gem Edit/Delete). Fresh seed includes Weekly review, Deep work hours (Tracking Work tag), Get one workout in (Exercise auto-fill), and One lesson from this week (text). Type-matched cells (checkbox / count / text / climb), Tracking clock marks when auto-filled. Same store as Lists → Weekly Habits.",
@@ -1428,6 +1451,29 @@
         "id": "seed-9",
         "name": "Done rows dated, with duration and est. chip",
         "description": "Done rows dated, with duration and est. chip.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "03-home-todo-season.png": {
+    "name": "Home → To Do → Season",
+    "description": "To Do Season: Quarter 2026 Q4 (Winter), the 282.1h load strip, the span keys, and the empty season schedule.\n\nWhat changed: First stored frame of the To Do Season span. The manifest only covered Day, Week, and Month.",
+    "styleNotes": "",
+    "docPath": "components/Home/ToDo/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. System holds Settings, Names, Search, and Reminders. Names is the question mark and latches (sunk keycap, aria-pressed); tooltip Names help mode while on; while on, CODE DOCUMENTATION appears beside it. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, BIM, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.\n  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink. Home · Lists · Docs · Scheduler · Operations · Modules · Inventory · Data · Agents.\n  Shortcuts: Cmd/Ctrl+K search · Cmd/Ctrl+Shift+A Quick Add.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "To Do Season",
+        "description": "To Do Season: Quarter 2026 Q4 (Winter), the 282.1h load strip, the span keys, and the empty season schedule.",
         "styleNotes": "",
         "improvements": ""
       }
@@ -2183,6 +2229,29 @@
     ],
     "globalNotes": []
   },
+  "07-analytics-atlas.png": {
+    "name": "Data → Atlas",
+    "description": "Graph atlas of the vault's schema and groups, with the category diagram and group rows.\n\nWhat changed: First stored frame of this Data view; the manifest's Data set omitted it. Captured from the testpilot demo vault, so some panels show an empty or desktop-only state.",
+    "styleNotes": "",
+    "docPath": "components/Analytics/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. System holds Settings, Names, Search, and Reminders. Names is the question mark and latches (sunk keycap, aria-pressed); tooltip Names help mode while on; while on, CODE DOCUMENTATION appears beside it. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, BIM, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.\n  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink. Home · Lists · Docs · Scheduler · Operations · Modules · Inventory · Data · Agents.\n  Shortcuts: Cmd/Ctrl+K search · Cmd/Ctrl+Shift+A Quick Add.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Graph atlas of the vault's schema and groups, with the",
+        "description": "Graph atlas of the vault's schema and groups, with the category diagram and group rows.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
   "07-analytics-attributes.png": {
     "name": "Data tab → Library → Attributes",
     "description": "Data window: navy **title bar** and **status bar** stay Lists furniture. Interior is a light instrument studio (Karla only, ink on beige nested wells, phosphor traces — not cream-on-cream, not dark CRT), range chips (7 / 14 / 30 / 90 or Custom inclusive from–to, labeled as the dates) labeled once, left studio index Behavior / Time / Accuracy / Meta / Library with views of the selected group (`role=\"tab\"`). Views include Observatory, Circadian, **Screen Time**, Places, Mood field, Diversity, Transitions, Spectrum, Velocity, Cycle, Goals, Operations, Lists & areas (size by items + HHI), Tags, Stages, Weight, Attributes, Item Types, Cross-section, Overcommit. Tracking shows a **pie** plus mosaic; the drill lists blocks and opens the Tracking editor. Empty charts keep the frame and one sentence; interpretive views show n and watermark a thin sample. Hover **?** and native titles for instructions. Status: last N days or custom dates · current view.\nFixed histograms of typed attributes (including catalog fields). Not a custom chart builder.",
@@ -2256,6 +2325,29 @@
         "id": "seed-9",
         "name": "Not a custom chart builder",
         "description": "Not a custom chart builder.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "07-analytics-browser.png": {
+    "name": "Data → Sources → Browser",
+    "description": "Browser-history report built from the Chrome extension's saved days: visits, domains, and the read window.\n\nWhat changed: First stored frame of this Data view; the manifest's Data set omitted it. Captured from the testpilot demo vault, so some panels show an empty or desktop-only state.",
+    "styleNotes": "",
+    "docPath": "components/Analytics/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. System holds Settings, Names, Search, and Reminders. Names is the question mark and latches (sunk keycap, aria-pressed); tooltip Names help mode while on; while on, CODE DOCUMENTATION appears beside it. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, BIM, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.\n  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink. Home · Lists · Docs · Scheduler · Operations · Modules · Inventory · Data · Agents.\n  Shortcuts: Cmd/Ctrl+K search · Cmd/Ctrl+Shift+A Quick Add.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Browser-history report built from the Chrome",
+        "description": "Browser-history report built from the Chrome extension's saved days: visits, domains, and the read window.",
         "styleNotes": "",
         "improvements": ""
       }
@@ -2699,6 +2791,29 @@
     ],
     "globalNotes": []
   },
+  "07-analytics-cycle-phase.png": {
+    "name": "Data → Cycle phase",
+    "description": "Cycle marks and phases over the window, with the conceal rules honored when cycle tracking is off.\n\nWhat changed: First stored frame of this Data view; the manifest's Data set omitted it. Captured from the testpilot demo vault, so some panels show an empty or desktop-only state.",
+    "styleNotes": "",
+    "docPath": "components/Analytics/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. System holds Settings, Names, Search, and Reminders. Names is the question mark and latches (sunk keycap, aria-pressed); tooltip Names help mode while on; while on, CODE DOCUMENTATION appears beside it. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, BIM, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.\n  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink. Home · Lists · Docs · Scheduler · Operations · Modules · Inventory · Data · Agents.\n  Shortcuts: Cmd/Ctrl+K search · Cmd/Ctrl+Shift+A Quick Add.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Cycle marks and phases over the window, with the",
+        "description": "Cycle marks and phases over the window, with the conceal rules honored when cycle tracking is off.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
   "07-analytics-cycle.png": {
     "name": "Data tab → Accuracy → Cycle",
     "description": "Data window: navy **title bar** and **status bar** stay Lists furniture. Interior is a light instrument studio (Karla only, ink on beige nested wells, phosphor traces — not cream-on-cream, not dark CRT), range chips (7 / 14 / 30 / 90 or Custom inclusive from–to, labeled as the dates) labeled once, left studio index Behavior / Time / Accuracy / Meta / Library with views of the selected group (`role=\"tab\"`). Views include Observatory, Circadian, **Screen Time**, Places, Mood field, Diversity, Transitions, Spectrum, Velocity, Cycle, Goals, Operations, Lists & areas (size by items + HHI), Tags, Stages, Weight, Attributes, Item Types, Cross-section, Overcommit. Tracking shows a **pie** plus mosaic; the drill lists blocks and opens the Tracking editor. Empty charts keep the frame and one sentence; interpretive views show n and watermark a thin sample. Hover **?** and native titles for instructions. Status: last N days or custom dates · current view.\ndaysPushed distribution, open important items, estimate confirmation rate.",
@@ -2936,6 +3051,82 @@
     ],
     "globalNotes": []
   },
+  "07-analytics-graph.png": {
+    "name": "Data → Graph",
+    "description": "Missing and uncertain links in one slice, capped at 40: people or items with a reciprocal or triad suggestion, a person with no links, and uncertain-open inbox proposals. Does not write a link.\n\nWhat changed: First stored frame of this Data view; the manifest's Data set omitted it. Captured from the testpilot demo vault, so some panels show an empty or desktop-only state.",
+    "styleNotes": "",
+    "docPath": "components/Analytics/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. System holds Settings, Names, Search, and Reminders. Names is the question mark and latches (sunk keycap, aria-pressed); tooltip Names help mode while on; while on, CODE DOCUMENTATION appears beside it. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, BIM, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.\n  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink. Home · Lists · Docs · Scheduler · Operations · Modules · Inventory · Data · Agents.\n  Shortcuts: Cmd/Ctrl+K search · Cmd/Ctrl+Shift+A Quick Add.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Missing and uncertain links in one slice, capped at 40:",
+        "description": "Missing and uncertain links in one slice, capped at 40: people or items with a reciprocal or triad suggestion, a person with no links, and uncertain-open inbox proposals.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-2",
+        "name": "Does not write a link",
+        "description": "Does not write a link.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "07-analytics-health.png": {
+    "name": "Data → Sources → Health",
+    "description": "Health report from the iPhone import: steps, sleep, and the imported days.\n\nWhat changed: First stored frame of this Data view; the manifest's Data set omitted it. Captured from the testpilot demo vault, so some panels show an empty or desktop-only state.",
+    "styleNotes": "",
+    "docPath": "components/Analytics/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. System holds Settings, Names, Search, and Reminders. Names is the question mark and latches (sunk keycap, aria-pressed); tooltip Names help mode while on; while on, CODE DOCUMENTATION appears beside it. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, BIM, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.\n  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink. Home · Lists · Docs · Scheduler · Operations · Modules · Inventory · Data · Agents.\n  Shortcuts: Cmd/Ctrl+K search · Cmd/Ctrl+Shift+A Quick Add.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Health report from the iPhone import",
+        "description": "Health report from the iPhone import: steps, sleep, and the imported days.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "07-analytics-instagram.png": {
+    "name": "Data → Sources → Instagram",
+    "description": "Instagram report built from the saved export: the account, its window, and the source picture.\n\nWhat changed: First stored frame of this Data view; the manifest's Data set omitted it. Captured from the testpilot demo vault, so some panels show an empty or desktop-only state.",
+    "styleNotes": "",
+    "docPath": "components/Analytics/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. System holds Settings, Names, Search, and Reminders. Names is the question mark and latches (sunk keycap, aria-pressed); tooltip Names help mode while on; while on, CODE DOCUMENTATION appears beside it. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, BIM, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.\n  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink. Home · Lists · Docs · Scheduler · Operations · Modules · Inventory · Data · Agents.\n  Shortcuts: Cmd/Ctrl+K search · Cmd/Ctrl+Shift+A Quick Add.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Instagram report built from the saved export",
+        "description": "Instagram report built from the saved export: the account, its window, and the source picture.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
   "07-analytics-item-types.png": {
     "name": "Data tab → Library → Item Types",
     "description": "Data window: navy **title bar** and **status bar** stay Lists furniture. Interior is a light instrument studio (Karla only, ink on beige nested wells, phosphor traces — not cream-on-cream, not dark CRT), range chips (7 / 14 / 30 / 90 or Custom inclusive from–to, labeled as the dates) labeled once, left studio index Behavior / Time / Accuracy / Meta / Library with views of the selected group (`role=\"tab\"`). Views include Observatory, Circadian, **Screen Time**, Places, Mood field, Diversity, Transitions, Spectrum, Velocity, Cycle, Goals, Operations, Lists & areas (size by items + HHI), Tags, Stages, Weight, Attributes, Item Types, Cross-section, Overcommit. Tracking shows a **pie** plus mosaic; the drill lists blocks and opens the Tracking editor. Empty charts keep the frame and one sentence; interpretive views show n and watermark a thin sample. Hover **?** and native titles for instructions. Status: last N days or custom dates · current view.\nItem Types library: mosaic of types by item count, sortable list (name / count / kind), system/catalog/user filter, drill into items and Open in Lists. Settings still edits schemas. Edit type opens the existing editor.",
@@ -3109,6 +3300,29 @@
         "id": "seed-11",
         "name": "Click a tile to open the list",
         "description": "Click a tile to open the list.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "07-analytics-log.png": {
+    "name": "Data → Log",
+    "description": "Events from the Tracking log and the spine of the day: log lines by kind and a filterable list.\n\nWhat changed: First stored frame of this Data view; the manifest's Data set omitted it. Captured from the testpilot demo vault, so some panels show an empty or desktop-only state.",
+    "styleNotes": "",
+    "docPath": "components/Analytics/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. System holds Settings, Names, Search, and Reminders. Names is the question mark and latches (sunk keycap, aria-pressed); tooltip Names help mode while on; while on, CODE DOCUMENTATION appears beside it. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, BIM, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.\n  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink. Home · Lists · Docs · Scheduler · Operations · Modules · Inventory · Data · Agents.\n  Shortcuts: Cmd/Ctrl+K search · Cmd/Ctrl+Shift+A Quick Add.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Events from the Tracking log and the spine of the day:",
+        "description": "Events from the Tracking log and the spine of the day: log lines by kind and a filterable list.",
         "styleNotes": "",
         "improvements": ""
       }
@@ -3545,6 +3759,29 @@
     ],
     "globalNotes": []
   },
+  "07-analytics-people.png": {
+    "name": "Data → People",
+    "description": "Who you spend time with, from Company person pens and Social ticks: change against the previous window, median rhythm, and who is drifting.\n\nWhat changed: First stored frame of this Data view; the manifest's Data set omitted it. Captured from the testpilot demo vault, so some panels show an empty or desktop-only state.",
+    "styleNotes": "",
+    "docPath": "components/Analytics/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. System holds Settings, Names, Search, and Reminders. Names is the question mark and latches (sunk keycap, aria-pressed); tooltip Names help mode while on; while on, CODE DOCUMENTATION appears beside it. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, BIM, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.\n  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink. Home · Lists · Docs · Scheduler · Operations · Modules · Inventory · Data · Agents.\n  Shortcuts: Cmd/Ctrl+K search · Cmd/Ctrl+Shift+A Quick Add.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Who you spend time with, from Company person pens and",
+        "description": "Who you spend time with, from Company person pens and Social ticks: change against the previous window, median rhythm, and who is drifting.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
   "07-analytics-places.png": {
     "name": "Data tab → Time → Places",
     "description": "Data window: navy **title bar** and **status bar** stay Lists furniture. Interior is a light instrument studio (Karla only, ink on beige nested wells, phosphor traces — not cream-on-cream, not dark CRT), range chips (7 / 14 / 30 / 90 or Custom inclusive from–to, labeled as the dates) labeled once, left studio index Behavior / Time / Accuracy / Meta / Library with views of the selected group (`role=\"tab\"`). Views include Observatory, Circadian, **Screen Time**, Places, Mood field, Diversity, Transitions, Spectrum, Velocity, Cycle, Goals, Operations, Lists & areas (size by items + HHI), Tags, Stages, Weight, Attributes, Item Types, Cross-section, Overcommit. Tracking shows a **pie** plus mosaic; the drill lists blocks and opens the Tracking editor. Empty charts keep the frame and one sentence; interpretive views show n and watermark a thin sample. Hover **?** and native titles for instructions. Status: last N days or custom dates · current view.\nLocation scope as a time-at-pen mosaic (country → park via displayDepth). Not a geo map.",
@@ -3968,6 +4205,29 @@
     ],
     "globalNotes": []
   },
+  "07-analytics-research-report.png": {
+    "name": "Data → Produce research report",
+    "description": "A rundown chosen from the live vault: findings that clear their floor, a copy key, filters, and expandable rows; thin findings are left aside, not shown as trends.\n\nWhat changed: First stored frame of this Data view; the manifest's Data set omitted it. Captured from the testpilot demo vault, so some panels show an empty or desktop-only state.",
+    "styleNotes": "",
+    "docPath": "components/Analytics/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. System holds Settings, Names, Search, and Reminders. Names is the question mark and latches (sunk keycap, aria-pressed); tooltip Names help mode while on; while on, CODE DOCUMENTATION appears beside it. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, BIM, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.\n  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink. Home · Lists · Docs · Scheduler · Operations · Modules · Inventory · Data · Agents.\n  Shortcuts: Cmd/Ctrl+K search · Cmd/Ctrl+Shift+A Quick Add.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "A rundown chosen from the live vault",
+        "description": "A rundown chosen from the live vault: findings that clear their floor, a copy key, filters, and expandable rows; thin findings are left aside, not shown as trends.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
   "07-analytics-reviews.png": {
     "name": "Data tab → Reviews",
     "description": "Data window: navy **title bar** and **status bar** stay Lists furniture. Interior is a light instrument studio (Karla only, ink on beige nested wells, phosphor traces — not cream-on-cream, not dark CRT), range chips (7 / 14 / 30 / 90 or Custom inclusive from–to, labeled as the dates) labeled once, left studio index Behavior / Time / Accuracy / Meta / Library with views of the selected group (`role=\"tab\"`). Views include Observatory, Circadian, **Screen Time**, Places, Mood field, Diversity, Transitions, Spectrum, Velocity, Cycle, Goals, Operations, Lists & areas (size by items + HHI), Tags, Stages, Weight, Attributes, Item Types, Cross-section, Overcommit. Tracking shows a **pie** plus mosaic; the drill lists blocks and opens the Tracking editor. Empty charts keep the frame and one sentence; interpretive views show n and watermark a thin sample. Hover **?** and native titles for instructions. Status: last N days or custom dates · current view.\nExpandable saved reviews (period · key): Summary / Gratitude / Plans; resolved vs pushed counts. Empty: use header Review.",
@@ -4127,6 +4387,29 @@
         "id": "seed-10",
         "name": "Does not dual-write onto Activity",
         "description": "Does not dual-write onto Activity.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "07-analytics-seasons.png": {
+    "name": "Data → Seasons",
+    "description": "Calendar quarters named as seasons: completions, points, season rituals, and season goals for this year and last; not clipped to the shared range.\n\nWhat changed: First stored frame of this Data view; the manifest's Data set omitted it. Captured from the testpilot demo vault, so some panels show an empty or desktop-only state.",
+    "styleNotes": "",
+    "docPath": "components/Analytics/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. System holds Settings, Names, Search, and Reminders. Names is the question mark and latches (sunk keycap, aria-pressed); tooltip Names help mode while on; while on, CODE DOCUMENTATION appears beside it. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, BIM, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.\n  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink. Home · Lists · Docs · Scheduler · Operations · Modules · Inventory · Data · Agents.\n  Shortcuts: Cmd/Ctrl+K search · Cmd/Ctrl+Shift+A Quick Add.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Calendar quarters named as seasons",
+        "description": "Calendar quarters named as seasons: completions, points, season rituals, and season goals for this year and last; not clipped to the shared range.",
         "styleNotes": "",
         "improvements": ""
       }
@@ -4519,6 +4802,29 @@
     ],
     "globalNotes": []
   },
+  "07-analytics-summary.png": {
+    "name": "Data → Summary",
+    "description": "Period summary: one readable window summary, not a KPI card wall.\n\nWhat changed: First stored frame of this Data view; the manifest's Data set omitted it. Captured from the testpilot demo vault, so some panels show an empty or desktop-only state.",
+    "styleNotes": "",
+    "docPath": "components/Analytics/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. System holds Settings, Names, Search, and Reminders. Names is the question mark and latches (sunk keycap, aria-pressed); tooltip Names help mode while on; while on, CODE DOCUMENTATION appears beside it. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, BIM, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.\n  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink. Home · Lists · Docs · Scheduler · Operations · Modules · Inventory · Data · Agents.\n  Shortcuts: Cmd/Ctrl+K search · Cmd/Ctrl+Shift+A Quick Add.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Period summary",
+        "description": "Period summary: one readable window summary, not a KPI card wall.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
   "07-analytics-tags.png": {
     "name": "Data tab → Library → Tags",
     "description": "Data window: navy **title bar** and **status bar** stay Lists furniture. Interior is a light instrument studio (Karla only, ink on beige nested wells, phosphor traces — not cream-on-cream, not dark CRT), range chips (7 / 14 / 30 / 90 or Custom inclusive from–to, labeled as the dates) labeled once, left studio index Behavior / Time / Accuracy / Meta / Library with views of the selected group (`role=\"tab\"`). Views include Observatory, Circadian, **Screen Time**, Places, Mood field, Diversity, Transitions, Spectrum, Velocity, Cycle, Goals, Operations, Lists & areas (size by items + HHI), Tags, Stages, Weight, Attributes, Item Types, Cross-section, Overcommit. Tracking shows a **pie** plus mosaic; the drill lists blocks and opens the Tracking editor. Empty charts keep the frame and one sentence; interpretive views show n and watermark a thin sample. Hover **?** and native titles for instructions. Status: last N days or custom dates · current view.\nFree-form item tags as a treemap (area ∝ count). Click a tile to open those items.",
@@ -4592,6 +4898,105 @@
         "id": "seed-9",
         "name": "Click a tile to open those items",
         "description": "Click a tile to open those items.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "07-analytics-text-events.png": {
+    "name": "Data → Text events",
+    "description": "Discrete text-pipeline instants and switch markers: one cell per instant by pen, counts by day, and a filterable day list.\n\nWhat changed: First stored frame of this Data view; the manifest's Data set omitted it. Captured from the testpilot demo vault, so some panels show an empty or desktop-only state.",
+    "styleNotes": "",
+    "docPath": "components/Analytics/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. System holds Settings, Names, Search, and Reminders. Names is the question mark and latches (sunk keycap, aria-pressed); tooltip Names help mode while on; while on, CODE DOCUMENTATION appears beside it. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, BIM, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.\n  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink. Home · Lists · Docs · Scheduler · Operations · Modules · Inventory · Data · Agents.\n  Shortcuts: Cmd/Ctrl+K search · Cmd/Ctrl+Shift+A Quick Add.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Discrete text-pipeline instants and switch markers: one",
+        "description": "Discrete text-pipeline instants and switch markers: one cell per instant by pen, counts by day, and a filterable day list.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "07-analytics-text-spans.png": {
+    "name": "Data → Text spans",
+    "description": "Non-instant text-pipeline entries as era bars on a 24-hour track, with span statistics and the day list.\n\nWhat changed: First stored frame of this Data view; the manifest's Data set omitted it. Captured from the testpilot demo vault, so some panels show an empty or desktop-only state.",
+    "styleNotes": "",
+    "docPath": "components/Analytics/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. System holds Settings, Names, Search, and Reminders. Names is the question mark and latches (sunk keycap, aria-pressed); tooltip Names help mode while on; while on, CODE DOCUMENTATION appears beside it. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, BIM, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.\n  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink. Home · Lists · Docs · Scheduler · Operations · Modules · Inventory · Data · Agents.\n  Shortcuts: Cmd/Ctrl+K search · Cmd/Ctrl+Shift+A Quick Add.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Non-instant text-pipeline entries as era bars on a",
+        "description": "Non-instant text-pipeline entries as era bars on a 24-hour track, with span statistics and the day list.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "07-analytics-texts-report.png": {
+    "name": "Data → Texts → Report",
+    "description": "iMessage and SMS report from the local Messages database. In the browser it explains that the report only opens in the desktop app; the desktop build reads the local copy.\n\nWhat changed: First stored frame of this Data view; the manifest's Data set omitted it. Captured from the testpilot demo vault, so some panels show an empty or desktop-only state.",
+    "styleNotes": "",
+    "docPath": "components/Analytics/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. System holds Settings, Names, Search, and Reminders. Names is the question mark and latches (sunk keycap, aria-pressed); tooltip Names help mode while on; while on, CODE DOCUMENTATION appears beside it. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, BIM, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.\n  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink. Home · Lists · Docs · Scheduler · Operations · Modules · Inventory · Data · Agents.\n  Shortcuts: Cmd/Ctrl+K search · Cmd/Ctrl+Shift+A Quick Add.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "iMessage and SMS report from the local Messages database",
+        "description": "iMessage and SMS report from the local Messages database.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-2",
+        "name": "In the browser it explains that the report only opens",
+        "description": "In the browser it explains that the report only opens in the desktop app; the desktop build reads the local copy.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "07-analytics-todo-pulse.png": {
+    "name": "Data → To-do pulse",
+    "description": "Morning-walkthrough readings on to-dos: tier, expected duration, points, day importance, resistance over time, and day excitement, each number labeled.\n\nWhat changed: First stored frame of this Data view; the manifest's Data set omitted it. Captured from the testpilot demo vault, so some panels show an empty or desktop-only state.",
+    "styleNotes": "",
+    "docPath": "components/Analytics/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. System holds Settings, Names, Search, and Reminders. Names is the question mark and latches (sunk keycap, aria-pressed); tooltip Names help mode while on; while on, CODE DOCUMENTATION appears beside it. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, BIM, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.\n  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink. Home · Lists · Docs · Scheduler · Operations · Modules · Inventory · Data · Agents.\n  Shortcuts: Cmd/Ctrl+K search · Cmd/Ctrl+Shift+A Quick Add.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Morning-walkthrough readings on to-dos",
+        "description": "Morning-walkthrough readings on to-dos: tier, expected duration, points, day importance, resistance over time, and day excitement, each number labeled.",
         "styleNotes": "",
         "improvements": ""
       }
@@ -5042,6 +5447,29 @@
     ],
     "globalNotes": []
   },
+  "07-analytics-wardrobe.png": {
+    "name": "Data → Wardrobe",
+    "description": "Pieces and wears over the window: open days, most-worn pieces, and the wardrobe record read from the wardrobe store.\n\nWhat changed: First stored frame of this Data view; the manifest's Data set omitted it. Captured from the testpilot demo vault, so some panels show an empty or desktop-only state.",
+    "styleNotes": "",
+    "docPath": "components/Analytics/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. System holds Settings, Names, Search, and Reminders. Names is the question mark and latches (sunk keycap, aria-pressed); tooltip Names help mode while on; while on, CODE DOCUMENTATION appears beside it. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, BIM, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.\n  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink. Home · Lists · Docs · Scheduler · Operations · Modules · Inventory · Data · Agents.\n  Shortcuts: Cmd/Ctrl+K search · Cmd/Ctrl+Shift+A Quick Add.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Pieces and wears over the window",
+        "description": "Pieces and wears over the window: open days, most-worn pieces, and the wardrobe record read from the wardrobe store.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
   "07-analytics-weight.png": {
     "name": "Data tab → Library → Weight",
     "description": "Data window: navy **title bar** and **status bar** stay Lists furniture. Interior is a light instrument studio (Karla only, ink on beige nested wells, phosphor traces — not cream-on-cream, not dark CRT), range chips (7 / 14 / 30 / 90 or Custom inclusive from–to, labeled as the dates) labeled once, left studio index Behavior / Time / Accuracy / Meta / Library with views of the selected group (`role=\"tab\"`). Views include Observatory, Circadian, **Screen Time**, Places, Mood field, Diversity, Transitions, Spectrum, Velocity, Cycle, Goals, Operations, Lists & areas (size by items + HHI), Tags, Stages, Weight, Attributes, Item Types, Cross-section, Overcommit. Tracking shows a **pie** plus mosaic; the drill lists blocks and opens the Tracking editor. Empty charts keep the frame and one sentence; interpretive views show n and watermark a thin sample. Hover **?** and native titles for instructions. Status: last N days or custom dates · current view.\nImportance, cognitive load, and entropy already on items. Missing stays missing.",
@@ -5438,6 +5866,29 @@
         "id": "seed-10",
         "name": "Day notes under every Tracking view",
         "description": "Day notes under every Tracking view.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "08-home-tracking-log.png": {
+    "name": "Home → Tracking → Tracking log",
+    "description": "Tracking log: Day / Week switch, Spent / Intake / Events / Notes / Thoughts counters, the Event / Switch / Intake / Spent / Note / Thought process composer, the Spent / Food / Drink / Drugs / Events / Notes / Outfits / Telegram shelves, and the day summary.\n\nWhat changed: Restores the PNG for the old orphan sidecar: the log tab had a description file but no image. This is the first stored frame.",
+    "styleNotes": "",
+    "docPath": "components/Home/Tracking/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. System holds Settings, Names, Search, and Reminders. Names is the question mark and latches (sunk keycap, aria-pressed); tooltip Names help mode while on; while on, CODE DOCUMENTATION appears beside it. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, BIM, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.\n  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink. Home · Lists · Docs · Scheduler · Operations · Modules · Inventory · Data · Agents.\n  Shortcuts: Cmd/Ctrl+K search · Cmd/Ctrl+Shift+A Quick Add.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Tracking log",
+        "description": "Tracking log: Day / Week switch, Spent / Intake / Events / Notes / Thoughts counters, the Event / Switch / Intake / Spent / Note / Thought process composer, the Spent / Food / Drink / Drugs / Events / Notes / Outfits / Telegram shelves, and the day summary.",
         "styleNotes": "",
         "improvements": ""
       }
@@ -6237,6 +6688,190 @@
         "id": "seed-2",
         "name": "Seeded notes",
         "description": "Seeded notes: Coast weekend plan (Trips) and Kiln wiring notes (Studio).",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "13-inventory-bookshelf.png": {
+    "name": "Inventory → Bookshelf",
+    "description": "Bookshelf scene with no list chosen: scene keys, the list picker, and the empty 'A list names the books on this shelf.' well.\n\nWhat changed: First Inventory frame in the reel; the whole tab was missing. No list selected, so this records the empty state.",
+    "styleNotes": "",
+    "docPath": "components/Inventory/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. System holds Settings, Names, Search, and Reminders. Names is the question mark and latches (sunk keycap, aria-pressed); tooltip Names help mode while on; while on, CODE DOCUMENTATION appears beside it. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, BIM, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.\n  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink. Home · Lists · Docs · Scheduler · Operations · Modules · Inventory · Data · Agents.\n  Shortcuts: Cmd/Ctrl+K search · Cmd/Ctrl+Shift+A Quick Add.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Bookshelf scene with no list chosen",
+        "description": "Bookshelf scene with no list chosen: scene keys, the list picker, and the empty 'A list names the books on this shelf.' well.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "13-inventory-closet.png": {
+    "name": "Inventory → Closet",
+    "description": "Closet scene: Pieces / Wears / Board / Packing / Lookbooks / Calendar keys, All / Uncategorized filters, New item, and the empty wardrobe.\n\nWhat changed: First Closet frame in the reel. The testpilot demo vault has no wardrobe pieces, so the empty state is what shows.",
+    "styleNotes": "",
+    "docPath": "components/Inventory/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. System holds Settings, Names, Search, and Reminders. Names is the question mark and latches (sunk keycap, aria-pressed); tooltip Names help mode while on; while on, CODE DOCUMENTATION appears beside it. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, BIM, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.\n  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink. Home · Lists · Docs · Scheduler · Operations · Modules · Inventory · Data · Agents.\n  Shortcuts: Cmd/Ctrl+K search · Cmd/Ctrl+Shift+A Quick Add.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Closet scene",
+        "description": "Closet scene: Pieces / Wears / Board / Packing / Lookbooks / Calendar keys, All / Uncategorized filters, New item, and the empty wardrobe.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "13-inventory-gems.png": {
+    "name": "Inventory → Gems and Trinkets",
+    "description": "Gems and Trinkets: 142 gems from finished daily habits, stacked by gem type over a dark well.\n\nWhat changed: First Gems frame in the reel. This is the populated state, unlike the other Inventory scenes in the demo vault.",
+    "styleNotes": "",
+    "docPath": "components/Inventory/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. System holds Settings, Names, Search, and Reminders. Names is the question mark and latches (sunk keycap, aria-pressed); tooltip Names help mode while on; while on, CODE DOCUMENTATION appears beside it. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, BIM, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.\n  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink. Home · Lists · Docs · Scheduler · Operations · Modules · Inventory · Data · Agents.\n  Shortcuts: Cmd/Ctrl+K search · Cmd/Ctrl+Shift+A Quick Add.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Gems and Trinkets",
+        "description": "Gems and Trinkets: 142 gems from finished daily habits, stacked by gem type over a dark well.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "13-inventory-kitchen.png": {
+    "name": "Inventory → Kitchen",
+    "description": "Kitchen scene: add form (name, amount), Pantry / Fridge / Freezer / Spice cabinet keys, the 3D store, a filter, and the empty-kitchen sentence.\n\nWhat changed: First Kitchen frame in the reel. The room and add form are shown; the pantry has no lots in the demo vault.",
+    "styleNotes": "",
+    "docPath": "components/Inventory/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. System holds Settings, Names, Search, and Reminders. Names is the question mark and latches (sunk keycap, aria-pressed); tooltip Names help mode while on; while on, CODE DOCUMENTATION appears beside it. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, BIM, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.\n  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink. Home · Lists · Docs · Scheduler · Operations · Modules · Inventory · Data · Agents.\n  Shortcuts: Cmd/Ctrl+K search · Cmd/Ctrl+Shift+A Quick Add.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Kitchen scene",
+        "description": "Kitchen scene: add form (name, amount), Pantry / Fridge / Freezer / Spice cabinet keys, the 3D store, a filter, and the empty-kitchen sentence.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "13-inventory-pharmacy.png": {
+    "name": "Inventory → Pharmacy",
+    "description": "Pharmacy: the 3D shelf, the empty-bottle sentence, and the add form (name, kind, form, full bottle).\n\nWhat changed: First Pharmacy frame in the reel. The shelf and add form are shown; the demo vault has no bottles.",
+    "styleNotes": "",
+    "docPath": "components/Inventory/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. System holds Settings, Names, Search, and Reminders. Names is the question mark and latches (sunk keycap, aria-pressed); tooltip Names help mode while on; while on, CODE DOCUMENTATION appears beside it. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, BIM, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.\n  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink. Home · Lists · Docs · Scheduler · Operations · Modules · Inventory · Data · Agents.\n  Shortcuts: Cmd/Ctrl+K search · Cmd/Ctrl+Shift+A Quick Add.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Pharmacy",
+        "description": "Pharmacy: the 3D shelf, the empty-bottle sentence, and the add form (name, kind, form, full bottle).",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "13-inventory-shopping.png": {
+    "name": "Inventory → Shopping",
+    "description": "Shopping scene: Grocery / Shopping / Wish list / Wanted views, the vault-list checkboxes, and the add-a-name row.\n\nWhat changed: First Shopping frame in the reel. The named views and list bindings are visible; no view is bound to a list yet.",
+    "styleNotes": "",
+    "docPath": "components/Inventory/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. System holds Settings, Names, Search, and Reminders. Names is the question mark and latches (sunk keycap, aria-pressed); tooltip Names help mode while on; while on, CODE DOCUMENTATION appears beside it. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, BIM, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.\n  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink. Home · Lists · Docs · Scheduler · Operations · Modules · Inventory · Data · Agents.\n  Shortcuts: Cmd/Ctrl+K search · Cmd/Ctrl+Shift+A Quick Add.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Shopping scene",
+        "description": "Shopping scene: Grocery / Shopping / Wish list / Wanted views, the vault-list checkboxes, and the add-a-name row.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "14-agents-desk.png": {
+    "name": "Agents → Agent lab",
+    "description": "Agent lab: numbered agent rail with built / planned lamps, the selected Blueprint (Tracking BIMBY) with its pipelines and stages, and keys to the Agent bench, Swarm vote, Test runs, and All tests.\n\nWhat changed: First Agents frame in the reel; the tab was missing from the manifest and README entirely.",
+    "styleNotes": "",
+    "docPath": "components/Lab/Agents/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. System holds Settings, Names, Search, and Reminders. Names is the question mark and latches (sunk keycap, aria-pressed); tooltip Names help mode while on; while on, CODE DOCUMENTATION appears beside it. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, BIM, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.\n  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink. Home · Lists · Docs · Scheduler · Operations · Modules · Inventory · Data · Agents.\n  Shortcuts: Cmd/Ctrl+K search · Cmd/Ctrl+Shift+A Quick Add.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Agent lab",
+        "description": "Agent lab: numbered agent rail with built / planned lamps, the selected Blueprint (Tracking BIMBY) with its pipelines and stages, and keys to the Agent bench, Swarm vote, Test runs, and All tests.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "15-login.png": {
+    "name": "Login plate",
+    "description": "Desktop login plate over the ocean lobby: BRAIN2 nameplate, Log in / Create account, Email or username, Password, Log in, and Hide.\n\nWhat changed: First desktop login frame in the reel. The capture pipeline normally skips this plate, so it had no image at all.",
+    "styleNotes": "",
+    "docPath": "",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. System holds Settings, Names, Search, and Reminders. Names is the question mark and latches (sunk keycap, aria-pressed); tooltip Names help mode while on; while on, CODE DOCUMENTATION appears beside it. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, BIM, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.\n  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink. Home · Lists · Docs · Scheduler · Operations · Modules · Inventory · Data · Agents.\n  Shortcuts: Cmd/Ctrl+K search · Cmd/Ctrl+Shift+A Quick Add.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Desktop login plate over the ocean lobby",
+        "description": "Desktop login plate over the ocean lobby: BRAIN2 nameplate, Log in / Create account, Email or username, Password, Log in, and Hide.",
         "styleNotes": "",
         "improvements": ""
       }
@@ -7146,6 +7781,611 @@
         "id": "seed-1",
         "name": "Time",
         "description": "Time: estimated vs actual, and a logged scout of the overlook.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "30-ios-bim.png": {
+    "name": "iPhone → BIM Chat",
+    "description": "BIM Chat on the iPhone: terminal lines, composer, and keys.\n\nWhat changed: First stored iPhone frame of this surface; rescued from /tmp/ios-shots so it is not lost. No desktop frame substitutes for it.",
+    "styleNotes": "",
+    "docPath": "",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "iPhone / mobile shell: compact header (BRAIN2 + section name, then Quick Add, Inbox, Bulk Add, From Notes, Phone Notes, Reviews, Mac reload, Log out), a Mac window status line, and seven section keys: Home · Lists · Inventory · BIM · Plan · NFC · Hub. Under 767px the desktop windows give way to the phone layouts. Home keeps the same overview squares and Habits / Plan / To Do / Goals / Tracking sub-tabs.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "BIM Chat on the iPhone",
+        "description": "BIM Chat on the iPhone: terminal lines, composer, and keys.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "30-ios-bulk-add.png": {
+    "name": "iPhone → Bulk Add",
+    "description": "Bulk Add on the iPhone: the multi-line sheet and send-to-Inbox controls.\n\nWhat changed: First stored iPhone frame of this surface; rescued from /tmp/ios-shots so it is not lost. No desktop frame substitutes for it.",
+    "styleNotes": "",
+    "docPath": "components/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "iPhone / mobile shell: compact header (BRAIN2 + section name, then Quick Add, Inbox, Bulk Add, From Notes, Phone Notes, Reviews, Mac reload, Log out), a Mac window status line, and seven section keys: Home · Lists · Inventory · BIM · Plan · NFC · Hub. Under 767px the desktop windows give way to the phone layouts. Home keeps the same overview squares and Habits / Plan / To Do / Goals / Tracking sub-tabs.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Bulk Add on the iPhone",
+        "description": "Bulk Add on the iPhone: the multi-line sheet and send-to-Inbox controls.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "30-ios-desk.png": {
+    "name": "iPhone → desk (the app's start page)",
+    "description": "The desk at iPhone width, which is what the app opens: the phone bar (Back, Forward, BRAIN2, plus, BIM, Menu), the Go keys, and the Home windows stacked for a narrow screen.\n\nWhat changed: First iPhone capture of this screen; the phone set starts with this run.",
+    "styleNotes": "",
+    "docPath": "components/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "iPhone / mobile shell: compact header (BRAIN2 + section name, then Quick Add, Inbox, Bulk Add, From Notes, Phone Notes, Reviews, Mac reload, Log out), a Mac window status line, and seven section keys: Home · Lists · Inventory · BIM · Plan · NFC · Hub. Under 767px the desktop windows give way to the phone layouts. Home keeps the same overview squares and Habits / Plan / To Do / Goals / Tracking sub-tabs.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "The desk at iPhone width, which is what the app opens:",
+        "description": "The desk at iPhone width, which is what the app opens: the phone bar (Back, Forward, BRAIN2, plus, BIM, Menu), the Go keys, and the Home windows stacked for a narrow screen.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "30-ios-from-notes.png": {
+    "name": "iPhone → From Notes",
+    "description": "From Notes on the iPhone: the Apple Notes import sheet.\n\nWhat changed: First stored iPhone frame of this surface; rescued from /tmp/ios-shots so it is not lost. No desktop frame substitutes for it.",
+    "styleNotes": "",
+    "docPath": "components/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "iPhone / mobile shell: compact header (BRAIN2 + section name, then Quick Add, Inbox, Bulk Add, From Notes, Phone Notes, Reviews, Mac reload, Log out), a Mac window status line, and seven section keys: Home · Lists · Inventory · BIM · Plan · NFC · Hub. Under 767px the desktop windows give way to the phone layouts. Home keeps the same overview squares and Habits / Plan / To Do / Goals / Tracking sub-tabs.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "From Notes on the iPhone",
+        "description": "From Notes on the iPhone: the Apple Notes import sheet.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "30-ios-home-goals.png": {
+    "name": "iPhone → Home → Goals",
+    "description": "Goals on the iPhone: objectives and goal cards in the single-column phone layout.\n\nWhat changed: First stored iPhone frame of this surface; rescued from /tmp/ios-shots so it is not lost. No desktop frame substitutes for it.",
+    "styleNotes": "",
+    "docPath": "components/Home/Goals/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "iPhone / mobile shell: compact header (BRAIN2 + section name, then Quick Add, Inbox, Bulk Add, From Notes, Phone Notes, Reviews, Mac reload, Log out), a Mac window status line, and seven section keys: Home · Lists · Inventory · BIM · Plan · NFC · Hub. Under 767px the desktop windows give way to the phone layouts. Home keeps the same overview squares and Habits / Plan / To Do / Goals / Tracking sub-tabs.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Goals on the iPhone",
+        "description": "Goals on the iPhone: objectives and goal cards in the single-column phone layout.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "30-ios-home-habits-daily.png": {
+    "name": "iPhone → Home → Habits → Daily",
+    "description": "Daily habits on the iPhone: week strip, habit rows, and the phone check cells.\n\nWhat changed: First stored iPhone frame of this surface; rescued from /tmp/ios-shots so it is not lost. No desktop frame substitutes for it.",
+    "styleNotes": "",
+    "docPath": "",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "iPhone / mobile shell: compact header (BRAIN2 + section name, then Quick Add, Inbox, Bulk Add, From Notes, Phone Notes, Reviews, Mac reload, Log out), a Mac window status line, and seven section keys: Home · Lists · Inventory · BIM · Plan · NFC · Hub. Under 767px the desktop windows give way to the phone layouts. Home keeps the same overview squares and Habits / Plan / To Do / Goals / Tracking sub-tabs.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Daily habits on the iPhone",
+        "description": "Daily habits on the iPhone: week strip, habit rows, and the phone check cells.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "30-ios-home-habits-monthly.png": {
+    "name": "iPhone → Home → Habits → Monthly",
+    "description": "Monthly habits on the iPhone: seven-month columns and the phone period list.\n\nWhat changed: First stored iPhone frame of this surface; rescued from /tmp/ios-shots so it is not lost. No desktop frame substitutes for it.",
+    "styleNotes": "",
+    "docPath": "components/Home/Habits/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "iPhone / mobile shell: compact header (BRAIN2 + section name, then Quick Add, Inbox, Bulk Add, From Notes, Phone Notes, Reviews, Mac reload, Log out), a Mac window status line, and seven section keys: Home · Lists · Inventory · BIM · Plan · NFC · Hub. Under 767px the desktop windows give way to the phone layouts. Home keeps the same overview squares and Habits / Plan / To Do / Goals / Tracking sub-tabs.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Monthly habits on the iPhone",
+        "description": "Monthly habits on the iPhone: seven-month columns and the phone period list.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "30-ios-home-habits-weekly.png": {
+    "name": "iPhone → Home → Habits → Weekly",
+    "description": "Weekly habits on the iPhone: seven-week columns and the phone period list.\n\nWhat changed: First stored iPhone frame of this surface; rescued from /tmp/ios-shots so it is not lost. No desktop frame substitutes for it.",
+    "styleNotes": "",
+    "docPath": "components/Home/Habits/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "iPhone / mobile shell: compact header (BRAIN2 + section name, then Quick Add, Inbox, Bulk Add, From Notes, Phone Notes, Reviews, Mac reload, Log out), a Mac window status line, and seven section keys: Home · Lists · Inventory · BIM · Plan · NFC · Hub. Under 767px the desktop windows give way to the phone layouts. Home keeps the same overview squares and Habits / Plan / To Do / Goals / Tracking sub-tabs.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Weekly habits on the iPhone",
+        "description": "Weekly habits on the iPhone: seven-week columns and the phone period list.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "30-ios-home-plan-day.png": {
+    "name": "iPhone → Home → Plan → Day",
+    "description": "Plan day agenda on the iPhone: all-day banners, hour rows, and planned chips.\n\nWhat changed: First stored iPhone frame of this surface; rescued from /tmp/ios-shots so it is not lost. No desktop frame substitutes for it.",
+    "styleNotes": "",
+    "docPath": "",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "iPhone / mobile shell: compact header (BRAIN2 + section name, then Quick Add, Inbox, Bulk Add, From Notes, Phone Notes, Reviews, Mac reload, Log out), a Mac window status line, and seven section keys: Home · Lists · Inventory · BIM · Plan · NFC · Hub. Under 767px the desktop windows give way to the phone layouts. Home keeps the same overview squares and Habits / Plan / To Do / Goals / Tracking sub-tabs.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Plan day agenda on the iPhone",
+        "description": "Plan day agenda on the iPhone: all-day banners, hour rows, and planned chips.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "30-ios-home-plan.png": {
+    "name": "iPhone → Home → Plan → Month",
+    "description": "Plan on the iPhone: the month grid and planned chips at phone width.\n\nWhat changed: First stored iPhone frame of this surface; rescued from /tmp/ios-shots so it is not lost. No desktop frame substitutes for it.",
+    "styleNotes": "",
+    "docPath": "",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "iPhone / mobile shell: compact header (BRAIN2 + section name, then Quick Add, Inbox, Bulk Add, From Notes, Phone Notes, Reviews, Mac reload, Log out), a Mac window status line, and seven section keys: Home · Lists · Inventory · BIM · Plan · NFC · Hub. Under 767px the desktop windows give way to the phone layouts. Home keeps the same overview squares and Habits / Plan / To Do / Goals / Tracking sub-tabs.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Plan on the iPhone",
+        "description": "Plan on the iPhone: the month grid and planned chips at phone width.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "30-ios-home-todo-week.png": {
+    "name": "iPhone → Home → To Do → Week",
+    "description": "To Do week on the iPhone: week navigation and the phone task rows.\n\nWhat changed: First stored iPhone frame of this surface; rescued from /tmp/ios-shots so it is not lost. No desktop frame substitutes for it.",
+    "styleNotes": "",
+    "docPath": "components/Home/ToDo/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "iPhone / mobile shell: compact header (BRAIN2 + section name, then Quick Add, Inbox, Bulk Add, From Notes, Phone Notes, Reviews, Mac reload, Log out), a Mac window status line, and seven section keys: Home · Lists · Inventory · BIM · Plan · NFC · Hub. Under 767px the desktop windows give way to the phone layouts. Home keeps the same overview squares and Habits / Plan / To Do / Goals / Tracking sub-tabs.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "To Do week on the iPhone",
+        "description": "To Do week on the iPhone: week navigation and the phone task rows.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "30-ios-home-todo.png": {
+    "name": "iPhone → Home → To Do → Day",
+    "description": "To Do day on the iPhone: required list, assigned rows, and the phone task card.\n\nWhat changed: First stored iPhone frame of this surface; rescued from /tmp/ios-shots so it is not lost. No desktop frame substitutes for it.",
+    "styleNotes": "",
+    "docPath": "components/Home/ToDo/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "iPhone / mobile shell: compact header (BRAIN2 + section name, then Quick Add, Inbox, Bulk Add, From Notes, Phone Notes, Reviews, Mac reload, Log out), a Mac window status line, and seven section keys: Home · Lists · Inventory · BIM · Plan · NFC · Hub. Under 767px the desktop windows give way to the phone layouts. Home keeps the same overview squares and Habits / Plan / To Do / Goals / Tracking sub-tabs.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "To Do day on the iPhone",
+        "description": "To Do day on the iPhone: required list, assigned rows, and the phone task card.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "30-ios-home-tracking-activity.png": {
+    "name": "iPhone → Home → Tracking → Activity Log",
+    "description": "Activity Log on the iPhone: phone block list and editing sheet.\n\nWhat changed: First stored iPhone frame of this surface; rescued from /tmp/ios-shots so it is not lost. No desktop frame substitutes for it.",
+    "styleNotes": "",
+    "docPath": "",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "iPhone / mobile shell: compact header (BRAIN2 + section name, then Quick Add, Inbox, Bulk Add, From Notes, Phone Notes, Reviews, Mac reload, Log out), a Mac window status line, and seven section keys: Home · Lists · Inventory · BIM · Plan · NFC · Hub. Under 767px the desktop windows give way to the phone layouts. Home keeps the same overview squares and Habits / Plan / To Do / Goals / Tracking sub-tabs.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Activity Log on the iPhone",
+        "description": "Activity Log on the iPhone: phone block list and editing sheet.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "30-ios-home-tracking.png": {
+    "name": "iPhone → Home → Tracking → Time Grid",
+    "description": "Tracking time grid on the iPhone: pen palette above the phone grid.\n\nWhat changed: First stored iPhone frame of this surface; rescued from /tmp/ios-shots so it is not lost. No desktop frame substitutes for it.",
+    "styleNotes": "",
+    "docPath": "",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "iPhone / mobile shell: compact header (BRAIN2 + section name, then Quick Add, Inbox, Bulk Add, From Notes, Phone Notes, Reviews, Mac reload, Log out), a Mac window status line, and seven section keys: Home · Lists · Inventory · BIM · Plan · NFC · Hub. Under 767px the desktop windows give way to the phone layouts. Home keeps the same overview squares and Habits / Plan / To Do / Goals / Tracking sub-tabs.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Tracking time grid on the iPhone",
+        "description": "Tracking time grid on the iPhone: pen palette above the phone grid.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "30-ios-home.png": {
+    "name": "iPhone → Home",
+    "description": "Home dashboard on the iPhone: date plate, today's overview squares, habits and to-do glance, and the phone-only stacked layout.\n\nWhat changed: First stored iPhone frame of this surface; rescued from /tmp/ios-shots so it is not lost. No desktop frame substitutes for it.",
+    "styleNotes": "",
+    "docPath": "components/Home/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "iPhone / mobile shell: compact header (BRAIN2 + section name, then Quick Add, Inbox, Bulk Add, From Notes, Phone Notes, Reviews, Mac reload, Log out), a Mac window status line, and seven section keys: Home · Lists · Inventory · BIM · Plan · NFC · Hub. Under 767px the desktop windows give way to the phone layouts. Home keeps the same overview squares and Habits / Plan / To Do / Goals / Tracking sub-tabs.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Home dashboard on the iPhone",
+        "description": "Home dashboard on the iPhone: date plate, today's overview squares, habits and to-do glance, and the phone-only stacked layout.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "30-ios-hub.png": {
+    "name": "iPhone → Hub",
+    "description": "Mobile hub: the phone-link rows (Mac data, Hub, Phone edits, Location, Health, NFC) with tones and fixes, then the pull, location, health, and NFC cards.\n\nWhat changed: First iPhone capture of this screen; the phone set starts with this run.",
+    "styleNotes": "",
+    "docPath": "",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "iPhone / mobile shell: compact header (BRAIN2 + section name, then Quick Add, Inbox, Bulk Add, From Notes, Phone Notes, Reviews, Mac reload, Log out), a Mac window status line, and seven section keys: Home · Lists · Inventory · BIM · Plan · NFC · Hub. Under 767px the desktop windows give way to the phone layouts. Home keeps the same overview squares and Habits / Plan / To Do / Goals / Tracking sub-tabs.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Mobile hub",
+        "description": "Mobile hub: the phone-link rows (Mac data, Hub, Phone edits, Location, Health, NFC) with tones and fixes, then the pull, location, health, and NFC cards.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "30-ios-inbox.png": {
+    "name": "iPhone → Inbox",
+    "description": "Inbox on the iPhone: clarify list, row actions, and the phone footer.\n\nWhat changed: First stored iPhone frame of this surface; rescued from /tmp/ios-shots so it is not lost. No desktop frame substitutes for it.",
+    "styleNotes": "",
+    "docPath": "components/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "iPhone / mobile shell: compact header (BRAIN2 + section name, then Quick Add, Inbox, Bulk Add, From Notes, Phone Notes, Reviews, Mac reload, Log out), a Mac window status line, and seven section keys: Home · Lists · Inventory · BIM · Plan · NFC · Hub. Under 767px the desktop windows give way to the phone layouts. Home keeps the same overview squares and Habits / Plan / To Do / Goals / Tracking sub-tabs.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Inbox on the iPhone",
+        "description": "Inbox on the iPhone: clarify list, row actions, and the phone footer.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "30-ios-inventory.png": {
+    "name": "iPhone → Inventory",
+    "description": "Inventory on the iPhone: scene keys and the phone cover shelf.\n\nWhat changed: First stored iPhone frame of this surface; rescued from /tmp/ios-shots so it is not lost. No desktop frame substitutes for it.",
+    "styleNotes": "",
+    "docPath": "",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "iPhone / mobile shell: compact header (BRAIN2 + section name, then Quick Add, Inbox, Bulk Add, From Notes, Phone Notes, Reviews, Mac reload, Log out), a Mac window status line, and seven section keys: Home · Lists · Inventory · BIM · Plan · NFC · Hub. Under 767px the desktop windows give way to the phone layouts. Home keeps the same overview squares and Habits / Plan / To Do / Goals / Tracking sub-tabs.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Inventory on the iPhone",
+        "description": "Inventory on the iPhone: scene keys and the phone cover shelf.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "30-ios-item.png": {
+    "name": "iPhone → To Do → task detail",
+    "description": "A task opened from To Do on the phone: Item detail with Save, Complete, Missed, Card, and the Details / Scheduling / Dependencies / Subtasks / Notes / Resources / Analysis / Time tabs.\n\nWhat changed: First iPhone capture of this screen; the phone set starts with this run.",
+    "styleNotes": "",
+    "docPath": "components/ItemDetail/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "iPhone / mobile shell: compact header (BRAIN2 + section name, then Quick Add, Inbox, Bulk Add, From Notes, Phone Notes, Reviews, Mac reload, Log out), a Mac window status line, and seven section keys: Home · Lists · Inventory · BIM · Plan · NFC · Hub. Under 767px the desktop windows give way to the phone layouts. Home keeps the same overview squares and Habits / Plan / To Do / Goals / Tracking sub-tabs.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "A task opened from To Do on the phone",
+        "description": "A task opened from To Do on the phone: Item detail with Save, Complete, Missed, Card, and the Details / Scheduling / Dependencies / Subtasks / Notes / Resources / Analysis / Time tabs.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "30-ios-lists.png": {
+    "name": "iPhone → Lists",
+    "description": "Lists on the iPhone: folder tree, list rows, and the phone action bar.\n\nWhat changed: First stored iPhone frame of this surface; rescued from /tmp/ios-shots so it is not lost. No desktop frame substitutes for it.",
+    "styleNotes": "",
+    "docPath": "components/Lists/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "iPhone / mobile shell: compact header (BRAIN2 + section name, then Quick Add, Inbox, Bulk Add, From Notes, Phone Notes, Reviews, Mac reload, Log out), a Mac window status line, and seven section keys: Home · Lists · Inventory · BIM · Plan · NFC · Hub. Under 767px the desktop windows give way to the phone layouts. Home keeps the same overview squares and Habits / Plan / To Do / Goals / Tracking sub-tabs.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Lists on the iPhone",
+        "description": "Lists on the iPhone: folder tree, list rows, and the phone action bar.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "30-ios-login.png": {
+    "name": "iPhone → Login",
+    "description": "Mobile login plate: BRAIN2 caption, user and password fields, Log in / Create account.\n\nWhat changed: First stored iPhone frame of this surface; rescued from /tmp/ios-shots so it is not lost. No desktop frame substitutes for it.",
+    "styleNotes": "",
+    "docPath": "components/Mobile/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "iPhone / mobile shell: compact header (BRAIN2 + section name, then Quick Add, Inbox, Bulk Add, From Notes, Phone Notes, Reviews, Mac reload, Log out), a Mac window status line, and seven section keys: Home · Lists · Inventory · BIM · Plan · NFC · Hub. Under 767px the desktop windows give way to the phone layouts. Home keeps the same overview squares and Habits / Plan / To Do / Goals / Tracking sub-tabs.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Mobile login plate",
+        "description": "Mobile login plate: BRAIN2 caption, user and password fields, Log in / Create account.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "30-ios-nfc.png": {
+    "name": "iPhone → NFC hub",
+    "description": "The NFC hub page on the phone: the read-and-write explanation, tag keys, and the scan and write steps. In this browser capture the radio is not available, so the page states that.\n\nWhat changed: First iPhone capture of this screen; the phone set starts with this run.",
+    "styleNotes": "",
+    "docPath": "components/Mobile/nfc-hub/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "iPhone / mobile shell: compact header (BRAIN2 + section name, then Quick Add, Inbox, Bulk Add, From Notes, Phone Notes, Reviews, Mac reload, Log out), a Mac window status line, and seven section keys: Home · Lists · Inventory · BIM · Plan · NFC · Hub. Under 767px the desktop windows give way to the phone layouts. Home keeps the same overview squares and Habits / Plan / To Do / Goals / Tracking sub-tabs.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "The NFC hub page on the phone",
+        "description": "The NFC hub page on the phone: the read-and-write explanation, tag keys, and the scan and write steps.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-2",
+        "name": "In this browser capture the radio is not available, so",
+        "description": "In this browser capture the radio is not available, so the page states that.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "30-ios-phone-notes.png": {
+    "name": "iPhone → Phone Notes",
+    "description": "Phone Notes on the iPhone: iPhone Notes Store / Parked queue and bulk add.\n\nWhat changed: First stored iPhone frame of this surface; rescued from /tmp/ios-shots so it is not lost. No desktop frame substitutes for it.",
+    "styleNotes": "",
+    "docPath": "components/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "iPhone / mobile shell: compact header (BRAIN2 + section name, then Quick Add, Inbox, Bulk Add, From Notes, Phone Notes, Reviews, Mac reload, Log out), a Mac window status line, and seven section keys: Home · Lists · Inventory · BIM · Plan · NFC · Hub. Under 767px the desktop windows give way to the phone layouts. Home keeps the same overview squares and Habits / Plan / To Do / Goals / Tracking sub-tabs.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Phone Notes on the iPhone",
+        "description": "Phone Notes on the iPhone: iPhone Notes Store / Parked queue and bulk add.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "30-ios-plan.png": {
+    "name": "iPhone → Plan now (Plan BIMBY)",
+    "description": "Plan now on the iPhone: the Plan BIMBY panel and its chat lanes.\n\nWhat changed: First stored iPhone frame of this surface; rescued from /tmp/ios-shots so it is not lost. No desktop frame substitutes for it.",
+    "styleNotes": "",
+    "docPath": "",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "iPhone / mobile shell: compact header (BRAIN2 + section name, then Quick Add, Inbox, Bulk Add, From Notes, Phone Notes, Reviews, Mac reload, Log out), a Mac window status line, and seven section keys: Home · Lists · Inventory · BIM · Plan · NFC · Hub. Under 767px the desktop windows give way to the phone layouts. Home keeps the same overview squares and Habits / Plan / To Do / Goals / Tracking sub-tabs.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Plan now on the iPhone",
+        "description": "Plan now on the iPhone: the Plan BIMBY panel and its chat lanes.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "30-ios-quick-add.png": {
+    "name": "iPhone → Quick Add",
+    "description": "Quick Add on the iPhone: the single-line capture sheet with destination chips.\n\nWhat changed: First stored iPhone frame of this surface; rescued from /tmp/ios-shots so it is not lost. No desktop frame substitutes for it.",
+    "styleNotes": "",
+    "docPath": "components/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "iPhone / mobile shell: compact header (BRAIN2 + section name, then Quick Add, Inbox, Bulk Add, From Notes, Phone Notes, Reviews, Mac reload, Log out), a Mac window status line, and seven section keys: Home · Lists · Inventory · BIM · Plan · NFC · Hub. Under 767px the desktop windows give way to the phone layouts. Home keeps the same overview squares and Habits / Plan / To Do / Goals / Tracking sub-tabs.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Quick Add on the iPhone",
+        "description": "Quick Add on the iPhone: the single-line capture sheet with destination chips.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "30-ios-read.png": {
+    "name": "iPhone → Speed read",
+    "description": "Speed read on the phone: the library area with its empty state and the speed controls.\n\nWhat changed: First iPhone capture of this screen; the phone set starts with this run.",
+    "styleNotes": "",
+    "docPath": "",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "iPhone / mobile shell: compact header (BRAIN2 + section name, then Quick Add, Inbox, Bulk Add, From Notes, Phone Notes, Reviews, Mac reload, Log out), a Mac window status line, and seven section keys: Home · Lists · Inventory · BIM · Plan · NFC · Hub. Under 767px the desktop windows give way to the phone layouts. Home keeps the same overview squares and Habits / Plan / To Do / Goals / Tracking sub-tabs.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Speed read on the phone",
+        "description": "Speed read on the phone: the library area with its empty state and the speed controls.",
         "styleNotes": "",
         "improvements": ""
       }

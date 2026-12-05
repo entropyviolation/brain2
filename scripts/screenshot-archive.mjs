@@ -44,8 +44,13 @@ const PREFIX_AREAS = {
   "09": "Modules",
   "10": "Operations",
   "12": "Docs",
+  "13": "Inventory",
+  "14": "Agents",
+  "15": "Account",
   "20": "Dialogs",
   "21": "Item detail",
+  "30": "iPhone",
+  "90": "Agent captures",
 }
 
 const STATUS_ROW =
@@ -253,7 +258,7 @@ function parseSidecar(text) {
   if (!text) return meta
   const lines = text.split("\n").slice(0, 12)
   for (const line of lines) {
-    const match = /^(SCREENSHOT|VIEW|AREA):\s*(.*)$/.exec(line)
+    const match = /^(SCREENSHOT|VIEW|AREA|APPEARANCE):\s*(.*)$/.exec(line)
     if (!match) continue
     const value = match[2].trim()
     if (value) meta[match[1]] = value
@@ -606,9 +611,12 @@ function proposeFeature(outDir, repoRoot, file, views) {
   const text = readOptional(path.join(outDir, file.replace(/\.png$/i, ".txt")))
   const meta = parseSidecarDocument(text)
   const name = meta.VIEW || meta.AREA || views.get(file) || file.replace(/\.png$/i, "")
+  const description = meta.APPEARANCE
+    ? `${meta.viewSpecific}\n\nWhat changed: ${meta.APPEARANCE}`.trim()
+    : meta.viewSpecific
   return {
     name,
-    description: meta.viewSpecific,
+    description,
     styleNotes: "",
     docPath: docPathForSources(meta.sources, text, repoRoot),
   }
@@ -704,7 +712,7 @@ function docsPageInText(text, repoRoot) {
 }
 
 function parseSidecarDocument(text) {
-  const meta = { VIEW: "", AREA: "", sources: [], viewSpecific: "", globalChrome: "" }
+  const meta = { VIEW: "", AREA: "", APPEARANCE: "", sources: [], viewSpecific: "", globalChrome: "" }
   if (!text) return meta
   let inSources = false
   let inChrome = false
@@ -713,7 +721,7 @@ function parseSidecarDocument(text) {
   const chrome = []
   for (const line of text.split("\n")) {
     if (!inSpecific && !inChrome) {
-      const field = /^(SCREENSHOT|VIEW|AREA):\s*(.*)$/.exec(line)
+      const field = /^(SCREENSHOT|VIEW|AREA|APPEARANCE):\s*(.*)$/.exec(line)
       if (field) {
         inSources = false
         if (field[2].trim()) meta[field[1]] = field[2].trim()

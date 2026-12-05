@@ -1,0 +1,18 @@
+================================================================================
+SCREENSHOT: 07-analytics-browser.png
+VIEW: Data → Sources → Browser
+AREA: Data
+CAPTURED: 2026-12-05 by screenshot:add
+APPEARANCE: First stored frame of this Data view; the manifest's Data set omitted it. Captured from the testpilot demo vault, so some panels show an empty or desktop-only state.
+SOURCE FILES:
+  - components/Analytics/enhanced-analytics.tsx
+  - components/Analytics/sources/BrowserHistoryView.tsx
+================================================================================
+
+GLOBAL CHROME (all screens)
+  Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. System holds Settings, Names, Search, and Reminders. Names is the question mark and latches (sunk keycap, aria-pressed); tooltip Names help mode while on; while on, CODE DOCUMENTATION appears beside it. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, BIM, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.
+  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink. Home · Lists · Docs · Scheduler · Operations · Modules · Inventory · Data · Agents.
+  Shortcuts: Cmd/Ctrl+K search · Cmd/Ctrl+Shift+A Quick Add.
+
+VIEW-SPECIFIC
+Browser-history report built from the Chrome extension's saved days: visits, domains, and the read window.

@@ -8,9 +8,11 @@ product is meant to feel like a vintage machine that is also a painting —
 motif (brain, light bulb, and graph-node connections used as much as
 possible), luminous contents, and room for one impossible motion. Rooms can
 keep arriving. The global header is a pinned full-width mill title bar:
-navy **BRAIN2** caption, today’s-friend jewel (click for a Stardew Next Action bubble; Esc / × / outside to close), Friend / Review / System / Capture groupboxes. The **Now** word key sits in Capture with Inbox and Quick Add. The **now** well lives in Capture only while a Working session is live (name, elapsed, Stop, Pause↔Resume; idle → hidden). **Names** is the System question mark and latches in place; tooltip **Names help mode** while on. While Names is on, **CODE DOCUMENTATION** appears beside it and opens this `docs/` folder in the app.
+navy **BRAIN2** caption, today’s-friend jewel (click for a Stardew Next Action bubble; Esc / × / outside to close), Friend / Rituals / System / Capture groupboxes. **Rituals** holds the day and period reviews; **System** holds Settings, Names, Search, and Reminders; **Capture** holds Now, Inbox, BIM, and Quick Add. The **now** well lives in Capture only while a Working session is live (name, elapsed, Stop, Pause↔Resume; idle → hidden). **Names** is the System question mark and latches in place; tooltip **Names help mode** while on. While Names is on, **CODE DOCUMENTATION** appears beside it and opens this `docs/` folder in the app.
 
-Gallery refresh is a doc sync (`.cursor/rules/doc-sync.mdc`), not part of every code change. Use `BRAIN2_ONLY` for the views whose source changed (`npm run screenshot-targets` reads the manifest). A full 97-shot recapture is a gallery day.
+Gallery refresh is a doc sync (`.cursor/rules/doc-sync.mdc`), not part of every code change. Use `BRAIN2_ONLY` for the views whose source changed (`npm run screenshot-targets` reads the manifest). A full gallery recapture is a gallery day.
+
+This folder is an inventory, not a finished set. The audited list of surfaces still without a frame is [`GAPS.md`](GAPS.md). The rules for saving a capture you already took, including the caption and the appearance note, are in [`CAPTURE_POLICY.md`](CAPTURE_POLICY.md); every saved note is appended to [`APPEARANCE.md`](APPEARANCE.md).
 
 **Re-capture:** start the dev server with the login gate off, then capture:
 
@@ -35,21 +37,45 @@ blobs: a fortnight of tracking (`seedTracking`, including the zoo and Hugh’s
 examples), sleep, and a vault seed (`brain2-task-storage`,
 `brain2-modules-store`, `brain2-goals-store`, `brain2-habits-store`, plus
 day/week/season plan logs). That seed is what fills Operations, Docs, Lists,
-Scheduler, Goals, and Habits. `POST /api/persist` stays blocked, so a capture
-run never publishes that data to the dev persist hub.
+Scheduler, Goals, and Habits. It does not seed the wardrobe, kitchen, pharmacy,
+bookshelf list, or shopping bindings, so the six Inventory frames are empty
+states. `POST /api/persist` stays blocked, so a capture run never publishes
+that data to the dev persist hub.
 
 Implementation: `scripts/capture-screenshots.mjs` (Playwright) +
 `scripts/screenshot-manifest.mjs` (metadata). Older frames are kept by
 `scripts/screenshot-archive.mjs` — see Evolution reel.
+
+## Saving a capture you already took
+
+An agent that took a screenshot in `/tmp`, a simulator, or a test run should
+save it now. One command copies it in, archives the frame it replaces, writes
+the sidecar, logs what changed, and rebuilds the reel:
+
+```bash
+npm run screenshot:add -- /tmp/shot.png \
+  --view "Inventory → Closet" \
+  --caption "Closet with the coat rail and packing rows." \
+  --area "Inventory" \
+  --appearance "Coat rail is now a cutout board." \
+  --source components/Inventory/closet-scene.tsx \
+  --doc components/Inventory/README.md
+```
+
+Use the same `--name` to add an evolution frame instead of a second surface.
+The full flag list and naming table are in [`CAPTURE_POLICY.md`](CAPTURE_POLICY.md).
+A saved frame is sidecar-only: it is not in `scripts/screenshot-manifest.mjs`,
+so `capture-screenshots` will not overwrite it.
 
 ## Evolution reel
 
 Before a capture overwrites a PNG, `archiveShot` copies that file to
 `history/<basename>/<YYYY-MM-DDTHH-mm-ss>.png` (local time; colons in the
 clock written as hyphens). The live PNG stays where it is and is the newest
-frame. If that archive name already exists, the copy uses `-2`, `-3`, and so
-on. History can be empty until the next capture; the current PNG is still a
-frame. Dated frames of one screen share one feature record.
+frame. `npm run screenshot:add` archives the same way when it replaces a
+saved frame. If that archive name already exists, the copy uses `-2`, `-3`,
+and so on. History can be empty until the next capture or save; the current
+PNG is still a frame. Dated frames of one screen share one feature record.
 
 ```bash
 npm run screenshot-reel
@@ -58,7 +84,9 @@ npm run screenshot-reel
 That refreshes `reel.js`, fills any missing fields in `feature-notes.json`
 (including a `features` list when that array is absent), and serves this
 folder. Open the printed URL. A `file://` page can still show the pictures,
-but it cannot save notes.
+but it cannot save notes. Saved sidecars also carry an `APPEARANCE:` line;
+the reel shows it as "What changed", and
+[`APPEARANCE.md`](APPEARANCE.md) keeps the dated log.
 
 Pick a screen. `<` / `>` and the left and right arrow keys step through older
 and newer pictures of that view. Home and End jump to the ends. The page does
@@ -95,11 +123,11 @@ own when a table is wide.
 
 ## Status
 
-_Last mapped: 2026-12-04_
+_Last mapped: 2026-12-05_
 
-Inventory written **Friday 9 October 2026**, recaptured **Friday 4 December 2026**. Earlier frames stay in `history/<shot>/`. This table is the only freshness
-record for the folder. A row count is not a finished product: rooms can keep
-arriving, and the surfaces listed at the bottom still have no file.
+Inventory written **Friday 9 October 2026**, recaptured **Friday 4 December 2026**, saved frames added **Saturday 5 December 2026**. Earlier frames stay in `history/<shot>/`. This table is the only freshness
+record for the pipeline frames. A row count is not a finished product: rooms can keep
+arriving, and the surfaces listed in [`GAPS.md`](GAPS.md) still have no file.
 
 **Dates.** The date column is the PNG’s file modification time (local calendar
 day). No sidecar records a capture date, so modification time is the date this
@@ -109,10 +137,11 @@ table uses.
 
 - **fresh** — written by `npm run capture-screenshots` on 4 December 2026 against the throwaway seed (headless Chrome, not a personal vault). Bulk Add is the **Bulk** checkbox in Quick Add, default off. Plain is the other checkbox there, default off. The Tracking week frame has the **Fill** tool key pressed, so the range-fill row (Mon–Fri armed) shows in the desk bay. Metrics opens from Now → Current moment. Screen Time is the empty ActivityWatch state (no watcher on the capture machine).
 - **stale** — none.
+- **saved** — added by `npm run screenshot:add`, not by the capture pipeline. The PNG is current as of its save date; the sidecar and `APPEARANCE.md` carry what changed.
 - **unknown** — `habits-noble-gas-rail.png` is a Habits control-panel crop from 20 September 2026. It has no sidecar and was not part of this capture. The Daily Habits frame shows the updated control panel.
-- **missing** — none. Screen Time and Docs both have PNGs.
+- **missing** — none of the 96 manifest rows. Whole views still missing are listed in [`GAPS.md`](GAPS.md).
 
-**Counts (4 December 2026).** 97 PNG files. 96 `.txt` sidecars. 96 PNGs have a sidecar. 1 PNG has no sidecar (`habits-noble-gas-rail.png`). 0 sidecars without a PNG. Rows: 96 fresh, 0 stale, 1 unknown, 0 missing.
+**Counts (5 December 2026).** 150 PNG files: 97 pipeline frames (96 manifest rows plus `habits-noble-gas-rail.png`) and 53 saved frames (26 iPhone, 6 Inventory, 16 Data, 3 Home, 1 Agents, 1 login). 149 `.txt` sidecars. 149 PNGs have a sidecar. 1 PNG has no sidecar (`habits-noble-gas-rail.png`). 0 sidecars without a PNG. Pipeline rows: 96 fresh, 0 stale, 1 unknown, 0 missing.
 
 **Reading note.** These frames show the throwaway seed, not a personal vault. Tracking still includes the zoo and Hugh’s examples. Screen Time shows ActivityWatch only when a watcher is already running on the capture machine; the script does not invent that data.
 
@@ -181,7 +210,7 @@ table uses.
 | `08-home-tracking-daylog.png` | 2026-12-04 | fresh | Home → Tracking → Day Log |
 | `08-home-tracking-week.png` | 2026-12-04 | fresh | Home → Tracking → week span |
 | `08-home-tracking.png` | 2026-12-04 | fresh | Home → Tracking → Time Grid |
-| `08-home-tracking-log.txt` | 2026-10-09 | sidecar | Home → Tracking → Tracking log (Spent: amount, what, source). PNG not recaptured this pass. |
+| `08-home-tracking-log.png` | 2026-12-05 | saved | Home → Tracking → Tracking log (previously a sidecar with no PNG) |
 | `09-modules-workspace.png` | 2026-12-04 | fresh | Modules → Itinerary Creator workspace |
 | `09-modules.png` | 2026-12-04 | fresh | Modules → dashboard |
 | `10-operations-locations.png` | 2026-12-04 | fresh | Operations → Locations |
@@ -217,6 +246,70 @@ table uses.
 | `21-item-detail-time.png` | 2026-12-04 | fresh | Item detail → Time. Each block is a plate (when, step, label, notes, then objectives). A step total counts only blocks tagged to that step. |
 | `habits-noble-gas-rail.png` | 2026-09-20 | unknown | Habits control-panel crop; no sidecar |
 
+### Saved frames (5 December 2026)
+
+These 53 PNGs are not `SHOTS` rows. They were saved with
+`npm run screenshot:add` from captures an agent already had, or captured
+against the testpilot account. Their sidecars carry the view, the caption, and
+an appearance note in [`APPEARANCE.md`](APPEARANCE.md). A saved frame is not a
+pipeline-fresh row; it records what was on screen when it was saved.
+
+| File | View |
+|------|------|
+| `01-home-habits-season.png` | Home → Habits → Season |
+| `03-home-todo-season.png` | Home → To Do → Season |
+| `07-analytics-atlas.png` | Data → Atlas |
+| `07-analytics-browser.png` | Data → Sources → Browser |
+| `07-analytics-cycle-phase.png` | Data → Cycle phase |
+| `07-analytics-graph.png` | Data → Graph |
+| `07-analytics-health.png` | Data → Sources → Health |
+| `07-analytics-instagram.png` | Data → Sources → Instagram |
+| `07-analytics-log.png` | Data → Log |
+| `07-analytics-people.png` | Data → People |
+| `07-analytics-research-report.png` | Data → Produce research report |
+| `07-analytics-seasons.png` | Data → Seasons |
+| `07-analytics-summary.png` | Data → Summary |
+| `07-analytics-text-events.png` | Data → Text events |
+| `07-analytics-text-spans.png` | Data → Text spans |
+| `07-analytics-texts-report.png` | Data → Texts → Report |
+| `07-analytics-todo-pulse.png` | Data → To-do pulse |
+| `07-analytics-wardrobe.png` | Data → Wardrobe |
+| `08-home-tracking-log.png` | Home → Tracking → Tracking log |
+| `13-inventory-bookshelf.png` | Inventory → Bookshelf (empty list state) |
+| `13-inventory-closet.png` | Inventory → Closet |
+| `13-inventory-gems.png` | Inventory → Gems and Trinkets |
+| `13-inventory-kitchen.png` | Inventory → Kitchen |
+| `13-inventory-pharmacy.png` | Inventory → Pharmacy |
+| `13-inventory-shopping.png` | Inventory → Shopping |
+| `14-agents-desk.png` | Agents → Agent lab |
+| `15-login.png` | Login plate |
+| `30-ios-bim.png` | iPhone → BIM Chat |
+| `30-ios-bulk-add.png` | iPhone → Bulk Add |
+| `30-ios-desk.png` | iPhone → desk (app start page) |
+| `30-ios-from-notes.png` | iPhone → From Notes |
+| `30-ios-home-goals.png` | iPhone → Home → Goals |
+| `30-ios-home-habits-daily.png` | iPhone → Home → Habits → Daily |
+| `30-ios-home-habits-monthly.png` | iPhone → Home → Habits → Monthly |
+| `30-ios-home-habits-weekly.png` | iPhone → Home → Habits → Weekly |
+| `30-ios-home-plan-day.png` | iPhone → Home → Plan → Day |
+| `30-ios-home-plan.png` | iPhone → Home → Plan → Month |
+| `30-ios-home-todo-week.png` | iPhone → Home → To Do → Week |
+| `30-ios-home-todo.png` | iPhone → Home → To Do → Day |
+| `30-ios-home-tracking-activity.png` | iPhone → Home → Tracking → Activity Log |
+| `30-ios-home-tracking.png` | iPhone → Home → Tracking → Time Grid |
+| `30-ios-home.png` | iPhone → Home |
+| `30-ios-hub.png` | iPhone → Hub |
+| `30-ios-inbox.png` | iPhone → Inbox |
+| `30-ios-inventory.png` | iPhone → Inventory |
+| `30-ios-item.png` | iPhone → To Do → task detail |
+| `30-ios-lists.png` | iPhone → Lists |
+| `30-ios-login.png` | iPhone → Log in |
+| `30-ios-nfc.png` | iPhone → NFC hub |
+| `30-ios-phone-notes.png` | iPhone → Phone Notes |
+| `30-ios-plan.png` | iPhone → Plan |
+| `30-ios-quick-add.png` | iPhone → Quick Add |
+| `30-ios-read.png` | iPhone → Speed read |
+
 ---
 
 ## Global chrome (every screen)
@@ -229,7 +322,7 @@ Rendered by `app/page.tsx`:
 | Today's friend | `components/baby-animal-nest.tsx` | Photograph in a chrome + black-mirror jewel on the pin bar. Persists until Monday or a manual change (`brain2-friend-worn`; reads prefer `brain2-*`). Returning friends may say Hi again. Click the photograph for details. The chat button above Gallery asks for a Stardew line (daily habit / today's To Do / Next Action, species bias). Click the **line** (no bevel) for the mission sheet: the task opens item detail on top; Accept until the end of the day; Decline asks for smaller tasks, then a first step, then a reason. **Escape**, ×, or a click outside closes the bubble. **Gallery** holds the preapproved `animalsrcs/` pack (unnamed until you name them) — the only picture sources are that pack and your own uploads. Name field, equal cards, confirm-before-delete (dismissed stay gone); **navy** text-field focus (never orange). Pictures in IndexedDB `idb:friend_<id>` (gallery JSON holds `friend:<id>`) or `/friend-pack/`. Plan: [`docs/FRIEND_COMPANION.md`](../FRIEND_COMPANION.md). |
 | Names | `components/AppHeader.tsx` | System-group latch. Caption stays **Names**; sunken + `aria-pressed` while on (tooltip **Stop naming**). |
 | now | `components/header-now-box.tsx` | Optional groupbox inside Capture. Live open work sessions (Operations Working on this now, or the pen Working on right now) (name, tabular elapsed, Objectives, **Card** when a task is on the pen clock, **Task** when the clock is still waiting for one, Stop, Pause↔Resume). **Card** opens that task's To Do card. The pen clock's name opens that task when one is on it. Absent when idle. |
-| Review (badge) | `components/Reviews/reviews.tsx` | Rituals menu (day sun/moon; week–year Start / Review) |
+| Rituals (badge) | `components/Reviews/reviews.tsx` | Rituals menu (day sun/moon; week–year Start / Review) |
 | Morning | `components/Reviews/MorningReview.tsx` | Day morning ritual (wake, dream, intentions, affirmations, postpone) |
 | Settings | `components/Settings/SettingsDialog.tsx` | Home city, assumed finish time, backup, sync, **message ingest** (grocery pin, always-on hub, shortcuts, iPhone Notes / Screen Time / Call / Text Shortcut AirDrop), **Screen Time** (ActivityWatch), item types, Second Brain |
 | Now | `components/cognitive-state.tsx` | Header popup: Current moment (operation Working on, activity-pen clock, Events, Notes, Thought process, Update state) above Tracking / Plan; day grid or day plan |
@@ -241,7 +334,7 @@ Rendered by `app/page.tsx`:
 | Phone Notes | `components/iphone-notes-store.tsx` | On My iPhone notes dumped via Telegram Shortcut → iPhone Notes Store / Parked; same bulk-add headers |
 | Quick Add | `components/quick-add.tsx` | Colon paths (a name may end in a number, `brain2`), live chips (new list), Plain / `-p`, optional skip Inbox |
 
-**Top-level tabs (7):** milled fascia — brushed bay, raised silver keys, the active key a CRT with a round power lamp ([`DESIGN_STYLE.md`](../DESIGN_STYLE.md#milled-fascia)). Home · Lists · Docs · Scheduler · Operations · Modules · Data. The Home date plate uses the same language: weekday in a CRT, calendar date on a nameplate, Widgets as a raised key.
+**Top-level tabs (9):** milled fascia — brushed bay, raised silver keys, the active key a CRT with a round power lamp ([`DESIGN_STYLE.md`](../DESIGN_STYLE.md#milled-fascia)). Home · Lists · Docs · Scheduler · Operations · Modules · Inventory · Data · Agents. The Home date plate uses the same language: weekday in a CRT, calendar date on a nameplate, Widgets as a raised key.
 
 **Shortcuts:** Cmd/Ctrl+K → global search · quick-capture hotkey → Quick Add
 
@@ -256,6 +349,7 @@ Rendered by `app/page.tsx`:
 | `01-home-daily-habits.png` | Habits → Daily week grid |
 | `01-home-habits-weekly.png` | Habits → Weekly 7-week grid + scores |
 | `01-home-habits-monthly.png` | Habits → Monthly sheet (year so far through this month) + span grade |
+| `01-home-habits-season.png` | Habits → Season (quarter) |
 | `02-home-plan.png` | Plan → Month |
 | `02-home-plan-week.png` | Plan → Week |
 | `02-home-plan-day.png` | Plan → Day |
@@ -263,16 +357,17 @@ Rendered by `app/page.tsx`:
 | `03-home-todo.png` | To Do → Day |
 | `03-home-todo-week.png` | To Do → Week |
 | `03-home-todo-month.png` | To Do → Month |
+| `03-home-todo-season.png` | To Do → Season span |
 | `03-home-todo-just-start.png` | To Do drawer → Start (Just Start focus mode) |
 | `04-home-goals.png` | Goals → objectives & direction report |
 | `08-home-tracking.png` | Tracking → Time Grid in a Win95 window (plain steel pen well, Sort Recent / A–Z / Tree / Expand↔Conceal, + New pen under the beads, occupancy). Fascia keys include Tracking log. |
-| `08-home-tracking-log.txt` | Tracking → Tracking log. Composer Event, Switch, Intake, Spent, Note, Thought process. Spent records amount, what, and source, and the shelf totals the day. |
+| `08-home-tracking-log.png` | Tracking → Tracking log. Day / Week switch, Spent / Intake / Events / Notes / Thoughts counters, composer Event, Switch, Intake, Spent, Note, Thought process, and the Spent / Food / Drink / Drugs / Events / Notes / Outfits / Telegram shelves. |
 | `08-home-tracking-week.png` | Tracking → Time Grid, week span |
 | `08-home-tracking-activity.png` | Tracking → Activity Log (Log activity with search-or-create pen, gaps, Done this day) |
 | `08-home-tracking-block.png` | Block editor with **Also happening** — what the other scopes say about the same minutes, the usual-pairing suggestion, one-click attach, and "Make it always" |
 | `08-home-tracking-daylog.png` | Tracking → Day Log (Day \| Week plan vs painted Tracking time; day summary under the agenda; week nests day summaries) |
 
-Also visible on Home shots: `NeedsAttention`, review banner, points stats, today's progress.
+Also visible on Home shots: the visual dashboard / widget strip, `NeedsAttention`, review banner, points stats, today's progress.
 
 ### Lists (`components/Lists/`)
 
@@ -316,6 +411,32 @@ folder Icons / velvet capture.
 | `10-operations-settings.png` | Settings dialog |
 | `10-operations-postmortem.png` | After-action report dialog |
 
+### Inventory (`components/Inventory/`)
+
+The Go tab. Six scenes switched in the room; the saved frames are the desk
+layout against the testpilot demo vault, so five show their empty state.
+
+| File | View |
+|------|------|
+| `13-inventory-bookshelf.png` | Bookshelf (no list chosen) |
+| `13-inventory-closet.png` | Closet (Pieces / Wears / Board / Packing / Lookbooks / Calendar) |
+| `13-inventory-kitchen.png` | Kitchen (add form, Pantry / Fridge / Freezer / Spice cabinet, 3D store) |
+| `13-inventory-shopping.png` | Shopping (Grocery / Shopping / Wish list / Wanted) |
+| `13-inventory-gems.png` | Gems and Trinkets (finished daily habits and tasks) |
+| `13-inventory-pharmacy.png` | Pharmacy (3D shelf and add form) |
+
+### Agents (`components/Lab/Agents/`)
+
+| File | View |
+|------|------|
+| `14-agents-desk.png` | Agent lab — agent rail, Blueprint detail, pipelines, lab keys |
+
+### Account
+
+| File | View |
+|------|------|
+| `15-login.png` | Desktop login plate over the ocean lobby |
+
 ### Capture mechanics
 
 Sidecars are rewritten from `scripts/screenshot-manifest.mjs` on every run
@@ -344,9 +465,12 @@ not collide with Tracking’s selected-pen Settings or Habits Settings.
 
 **Heart of the app** — collection, presentation, and analysis of the vault.
 Light instrument studio with Lists title bar + status bar. Groups on a left
-index (Behavior / Time / Accuracy / Meta / Library); views of the selected
-group beneath (`role="tab"`). One shared date range. The capture seed fills
-Tracking and Habits; Screen Time still depends on a local ActivityWatch watcher.
+index (Behavior / Time / Accuracy / Meta / Texts / Library / Sources); views of
+the selected group beneath (`role="tab"`). One shared date range. The capture
+seed fills Tracking and Habits; Screen Time still depends on a local
+ActivityWatch watcher. The 16 saved views at the bottom of this table were
+captured against the testpilot account, so several show an empty or
+desktop-only state.
 
 | File | View |
 |------|------|
@@ -385,6 +509,58 @@ Tracking and Habits; Screen Time still depends on a local ActivityWatch watcher.
 | `07-analytics-tags.png` | Tags |
 | `07-analytics-stages.png` | Stages |
 | `07-analytics-weight.png` | Weight |
+| `07-analytics-todo-pulse.png` | To-do pulse |
+| `07-analytics-seasons.png` | Seasons |
+| `07-analytics-people.png` | People |
+| `07-analytics-text-events.png` | Text events |
+| `07-analytics-text-spans.png` | Text spans |
+| `07-analytics-log.png` | Log |
+| `07-analytics-wardrobe.png` | Wardrobe |
+| `07-analytics-cycle-phase.png` | Cycle phase |
+| `07-analytics-summary.png` | Summary |
+| `07-analytics-research-report.png` | Produce research report |
+| `07-analytics-texts-report.png` | Texts → Report |
+| `07-analytics-graph.png` | Graph |
+| `07-analytics-atlas.png` | Atlas |
+| `07-analytics-instagram.png` | Sources → Instagram |
+| `07-analytics-browser.png` | Sources → Browser |
+| `07-analytics-health.png` | Sources → Health |
+
+### iPhone (`components/Mobile/`)
+
+The phone shell follows [`MOBILE_STYLE.md`](../MOBILE_STYLE.md), not the
+desktop style. These 26 frames were saved from the running iOS build and from
+`/tmp` captures; they are sidecar-only and not part of the desktop capture
+pipeline.
+
+| File | View |
+|------|------|
+| `30-ios-login.png` | Log in |
+| `30-ios-home.png` | Home |
+| `30-ios-home-habits-daily.png` | Home → Habits → Daily |
+| `30-ios-home-habits-weekly.png` | Home → Habits → Weekly |
+| `30-ios-home-habits-monthly.png` | Home → Habits → Monthly |
+| `30-ios-home-goals.png` | Home → Goals |
+| `30-ios-home-plan.png` | Home → Plan → Month |
+| `30-ios-home-plan-day.png` | Home → Plan → Day |
+| `30-ios-home-todo.png` | Home → To Do → Day |
+| `30-ios-home-todo-week.png` | Home → To Do → Week |
+| `30-ios-home-tracking.png` | Home → Tracking → Time Grid |
+| `30-ios-home-tracking-activity.png` | Home → Tracking → Activity Log |
+| `30-ios-lists.png` | Lists |
+| `30-ios-inventory.png` | Inventory |
+| `30-ios-inbox.png` | Inbox |
+| `30-ios-quick-add.png` | Quick Add |
+| `30-ios-bulk-add.png` | Bulk Add |
+| `30-ios-from-notes.png` | From Notes |
+| `30-ios-phone-notes.png` | Phone Notes |
+| `30-ios-bim.png` | BIM Chat |
+| `30-ios-plan.png` | Plan now (Plan BIMBY) |
+| `30-ios-desk.png` | Desk (app start page) |
+| `30-ios-hub.png` | Hub |
+| `30-ios-nfc.png` | NFC hub |
+| `30-ios-read.png` | Speed read |
+| `30-ios-item.png` | To Do → task detail |
 
 ### Global dialogs & detail
 
@@ -413,31 +589,55 @@ Tracking and Habits; Screen Time still depends on a local ActivityWatch watcher.
 ## Surfaces without their own file
 
 Whether a file is fresh, stale, unknown, or missing is only in the status
-table above.
+table above. This is a shortlist; [`GAPS.md`](GAPS.md) is the audited list with
+reach paths and code evidence.
 
 ### Not separately screenshotted
 
 | Area | Why / how to reach |
 |------|-------------------|
-| Full-screen item detail (`ItemDetailPage`) | Same editor as the popup tabs (`21-item-detail-*`); opened from Lists and the other desks that call the shell's `onTaskSelect`. Operations opens `TaskDetailPopup` over the operation instead. |
-| List/folder dialogs (New List, Settings, CSV import, Orb picker) | Open from Lists toolbar — same chrome as `05-lists.png`. Completed / Missed Opportunities are lists under Next Actions, not toolbar dialogs. |
-| Module builder chooser | Momentary step before `09-modules-workspace.png` |
-| Module/widget config dialogs | Open from Modules dashboard |
-| Plan Paste Events dialog | Open from Home → Plan → Paste Events |
+| Full-page item detail (`ItemDetailPage`) | Not the popup: it has a Task Information card, an editing gate, and a split-steps composer. Opened from Lists and the desks that call the shell's `onTaskSelect`; Operations opens `TaskDetailPopup` over the operation instead. |
+| List content Photos / Docs / Det / Icon | Lists → open a list → display deck. Only Default / Checklist / Spreadsheet are saved. |
+| Lists search results | Lists toolbar search; also the "No matches for …" state. |
+| List/folder dialogs (New List, New Folder, List Settings, Lists settings, Folder settings, Import, Merge, Orb picker, Add column) | Open from the Lists toolbar, inspector, or a folder/item context menu. They are not one chrome; see `GAPS.md`. |
+| Full-screen item detail tabs (Graph, Notes, Resources, History) and the item settings panel | Item popup tab bay and the gear in the title row. |
+| Scheduler year / season / month / week boards and Schedule Card Detail | Scheduler → Funnel span keys; click a card title. |
+| Operations part page, archived board, delete confirm | Operations workspace → Parts / Show archived / Settings → Delete operation. |
+| Module builder chooser, widget config, install package, upload HTML, module settings, view editor, Workflows, Help, pop-out | Modules → Build module / Settings / Add view / Workflows / ? / Pop out. |
+| Plan Paste Events / Add Event / Add Plan and Plan settings | Home → Plan toolbar. Named in the Plan descriptions, not in a frame. |
+| Habits settings, add/edit habit, grade breakdowns, Habits BIMBY | Habits console header and panel. |
+| To Do Year / Other, settings, Session planner, Add Task, Log done | To Do fascia and row keys. |
+| Tracking Log activity, pen settings, view settings, Tag library, Helper, session debrief | Tracking palette and header. |
+| Docs info sheet, switcher, link dialog, import sheet, Graph / Network, Connections rail, full-screen editor, Doc Ask | Docs toolbar, editor keys, and the right rail. |
+| Settings bays (You, Appearance, Points, Data, Imports, Library, Help) | Header Settings. `20-dialog-settings.png` frames the Window gray and Bouba/Kiki stack only; the rest needs scroll or another bay. |
+| Inbox clarify / walk, batch keys, Helper, Bulk edit | Inbox row and footer. |
+| Friend details, mission sheet, gallery, Reminder bell | Header Friend jewel and System bell. |
 | Sheet pop-out (`/popout/?sheet=…`) | Separate Electron/window route |
 | Module pop-out (`/popout/?module=…`) | Separate Electron/window route |
+| Texts pop-out (`/popout/?view=texts`) | Separate Electron/window route |
 | Affirmations sub-dialog | Inside Morning review |
 | Item Types editor (full) | Settings → Manage Item Types, or Data → Library → Item Types → Edit type. Catalog types persist; system Task/Item/Note/Operation are locked. |
 | From Notes dialog | Header **From Notes** — this Mac + Notes.app (Electron or localhost `/api/notes`); Playwright without macOS Notes will not list live notes |
 | Phone Notes dialog | Header **Phone Notes** — queue of Telegram Shortcut dumps and unmatched texts on **iPhone Notes Store** / **Parked**; empty state is AirDrop `Dump iPhone Notes to Brain2.shortcut` |
+| Inventory phone layouts | Inventory at ≤767px. The six desk frames are saved; the phone branch is not. |
+| Agent bench | Agents desk → Agent bench, or `/lab/agents`. |
+| Lab rooms, BIM chat test page | `/lab/**`, `/bim-chat-test`. Documented as a class in `GAPS.md`. |
 
 ---
 
 ## Naming convention
 
 `NN-area-feature.png` — numeric prefix groups related views; `.txt` sidecar
-matches the PNG basename. Legacy names (`01-home-daily-habits`, `02-home-plan`,
-`03-home-todo`, `05-lists`, `06-scheduler`, `07-analytics`, `08-home-tracking`,
-`09-modules`) are preserved for existing doc links. Older frames of that same
-basename live in `history/<basename>/<YYYY-MM-DDTHH-mm-ss>.png`. They are not
-new shots. See Evolution reel.
+matches the PNG basename. Prefixes in use: `01`–`10` for the rooms, `12` Docs,
+`13` Inventory, `14` Agents, `15` Account, `20` dialogs, `21` item detail, `30`
+iPhone, `90` ad-hoc agent captures. Legacy names (`01-home-daily-habits`,
+`02-home-plan`, `03-home-todo`, `05-lists`, `06-scheduler`, `07-analytics`,
+`08-home-tracking`, `09-modules`) are preserved for existing doc links. Older
+frames of that same basename live in
+`history/<basename>/<YYYY-MM-DDTHH-mm-ss>.png`. They are not new shots. See
+Evolution reel.
+
+A frame saved with `npm run screenshot:add` is sidecar-only: it is not a
+`SHOTS` row, so `capture-screenshots` will not overwrite it. Reuse `--name` to
+make an evolution frame. The caption and appearance note live in the sidecar
+and in [`APPEARANCE.md`](APPEARANCE.md).

@@ -4,7 +4,7 @@ This file loads on every Claude Code session. While it exists, Claude Code does 
 
 Room folders and `lib/` each have a `README.md`. Read that before mapping the code yourself. A big README is a short index: its sections live in `readme/*.md` beside it. Open only the part you need, or grep `readme/` for a file name. Never read every part.
 
-After a code change, update the README part that covers the code once: current behavior, and why it left a plan if it did. Fix its file list when files were added, renamed, or removed. Keep an index under about 10 KB; when a part passes about 35 KB, split it and list the new part in the index's Sections. Edit `docs/SPEC_MAPPING.md` or `docs/DESIGN_STYLE.md` only when that claim changed. Edit a parent README only when an overview sentence is now false. Leave `docs/tree.md`, `docs/tree.txt`, screenshots, and unrelated docs alone unless asked.
+After a code change, update the README part that covers the code once: current behavior, and why it left a plan if it did. Fix its file list when files were added, renamed, or removed. Keep an index under about 10 KB; when a part passes about 35 KB, split it and list the new part in the index's Sections. Edit `docs/SPEC_MAPPING.md` or `docs/DESIGN_STYLE.md` only when that claim changed. Edit a parent README only when an overview sentence is now false. Leave `docs/tree.md`, `docs/tree.txt`, screenshot recaptures, and unrelated docs alone unless asked. A capture you took yourself is different: save it with `npm run screenshot:add` (below).
 
 When you map a module in depth, write the findings back. Label unbuilt intent **Planned**. Date a section you change with `_Last mapped: YYYY-MM-DD_`. Short plain sentences. Paths in backticks.
 
@@ -19,5 +19,20 @@ The iOS / mobile app follows `docs/MOBILE_STYLE.md` and does not follow the desk
 To update the iPhone app, from the repo root, unsandboxed, and without reading anything else first: `BRAIN2_IOS_TEAM_ID=25YWDVDMKT npm run ios:reinstall -- --force`. The phone must be unlocked, on the same Wi-Fi or plugged in. Wait for `[ios-reinstall] … installed`.
 
 To sign in to the running app for a test, use the test account `testpilot` (user 3, demo fiction only): `docs/TEST_ACCOUNT.md`. Its password is in the gitignored `.env.local`.
+
+## Screen captures
+
+When you take a screen capture (Playwright, macOS, a simulator), do not leave it in `/tmp`, `test-results/`, or a scratch folder. Save it in the screenshot reel with a caption and an appearance note:
+
+```bash
+npm run screenshot:add -- /tmp/shot.png \
+  --view "Inventory → Closet" \
+  --caption "Closet with the coat rail and packing rows." \
+  --area "Inventory" \
+  --appearance "Coat rail is now a cutout board." \
+  --source components/Inventory/closet-scene.tsx
+```
+
+It copies the PNG into `docs/screenshots/`, archives the frame it replaces under `history/`, writes the `.txt` sidecar, appends the note to `docs/screenshots/APPEARANCE.md`, and rebuilds the reel. Reuse `--name` to add an evolution frame instead of a second surface. Say what changed visually; if the surface is new, say that. Full rules and naming: `docs/screenshots/CAPTURE_POLICY.md`. Do not recapture the whole gallery for this.
 
 Open a file in `.cursor/rules/` when the task matches it. Those notes stay out of this file: doc sync, verify-without-rewriting, design style while styling, the three task editors, and long files under `components/Modules`.

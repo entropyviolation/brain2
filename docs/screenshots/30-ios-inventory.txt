@@ -1,0 +1,15 @@
+================================================================================
+SCREENSHOT: 30-ios-inventory.png
+VIEW: iPhone → Inventory
+AREA: iPhone
+CAPTURED: 2026-12-05 by screenshot:add
+APPEARANCE: First iPhone capture of this screen; the phone set starts with this run.
+SOURCE FILES:
+  - components/Inventory/phone/inventory-phone.tsx
+================================================================================
+
+GLOBAL CHROME (all screens)
+  iPhone / mobile shell: compact header (BRAIN2 + section name, then Quick Add, Inbox, Bulk Add, From Notes, Phone Notes, Reviews, Mac reload, Log out), a Mac window status line, and seven section keys: Home · Lists · Inventory · BIM · Plan · NFC · Hub. Under 767px the desktop windows give way to the phone layouts. Home keeps the same overview squares and Habits / Plan / To Do / Goals / Tracking sub-tabs.
+
+VIEW-SPECIFIC
+Inventory on the phone: the scene keys (Bookshelf, Closet, Kitchen, Shopping, Gems, Pharmacy) above the shelf.

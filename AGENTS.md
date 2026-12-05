@@ -23,6 +23,21 @@ To update the iPhone app, from the repo root, unsandboxed, and without reading a
 
 Style slants (Hipgnosis, retrofuturism) live in `docs/mockups/slants/`. Use one only when asked for it by name. A slant never changes the house style.
 
+## Screen captures
+
+When you take a screen capture (Playwright, macOS, a simulator), do not leave it in `/tmp`, `test-results/`, or a scratch folder. Save it in the screenshot reel with a caption and an appearance note:
+
+```bash
+npm run screenshot:add -- /tmp/shot.png \
+  --view "Inventory → Closet" \
+  --caption "Closet with the coat rail and packing rows." \
+  --area "Inventory" \
+  --appearance "Coat rail is now a cutout board." \
+  --source components/Inventory/closet-scene.tsx
+```
+
+It copies the PNG into `docs/screenshots/`, archives the frame it replaces under `history/`, writes the `.txt` sidecar, appends the note to `docs/screenshots/APPEARANCE.md`, and rebuilds the reel. Reuse `--name` to add an evolution frame instead of a second surface. Say what changed visually; if the surface is new, say that. Full rules and naming: `docs/screenshots/CAPTURE_POLICY.md`. Do not recapture the whole gallery for this.
+
 ## Test account
 
 To sign in to the running app for a test, use `testpilot` (user 3, demo fiction only). How, and where the password is: `docs/TEST_ACCOUNT.md`.
