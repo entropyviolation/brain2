@@ -1930,6 +1930,52 @@
     ],
     "globalNotes": []
   },
+  "05-lists-list-settings-views.png": {
+    "name": "Lists → List Settings → Views",
+    "description": "Views tab: the display options offered for this list (Default / Checklist / Icons / Details / Spreadsheet) with their lamps, plus the per-display settings below.\n\nWhat changed: First stored frame of the Views tab. It also records that Photos and Documents are only offered for Photo and Document lists, so a normal list shows five keys.",
+    "styleNotes": "",
+    "docPath": "",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. System holds Settings, Names, Search, and Reminders. Names is the question mark and latches (sunk keycap, aria-pressed); tooltip Names help mode while on; while on, CODE DOCUMENTATION appears beside it. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, BIM, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.\n  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink. Home · Lists · Docs · Scheduler · Operations · Modules · Inventory · Data · Agents.\n  Shortcuts: Cmd/Ctrl+K search · Cmd/Ctrl+Shift+A Quick Add.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Views tab",
+        "description": "Views tab: the display options offered for this list (Default / Checklist / Icons / Details / Spreadsheet) with their lamps, plus the per-display settings below.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "05-lists-list-settings.png": {
+    "name": "Lists → List Settings → General",
+    "description": "Example List — List Settings: icon preview, list name and id, copy, keeper, description, singular item name, color, and the General / Places / Items / Rules / Views / Bulk edit / Behavior tabs.\n\nWhat changed: First stored frame of List Settings. The README said list dialogs shared the 05-lists chrome; they do not.",
+    "styleNotes": "",
+    "docPath": "",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. System holds Settings, Names, Search, and Reminders. Names is the question mark and latches (sunk keycap, aria-pressed); tooltip Names help mode while on; while on, CODE DOCUMENTATION appears beside it. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, BIM, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.\n  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink. Home · Lists · Docs · Scheduler · Operations · Modules · Inventory · Data · Agents.\n  Shortcuts: Cmd/Ctrl+K search · Cmd/Ctrl+Shift+A Quick Add.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Example List — List Settings",
+        "description": "Example List — List Settings: icon preview, list name and id, copy, keeper, description, singular item name, color, and the General / Places / Items / Rules / Views / Bulk edit / Behavior tabs.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
   "05-lists-list.png": {
     "name": "Lists tab → Home → List folder view",
     "description": "Same Lists chrome (two-bay toolbar + VIEW mode deck). List view: Search lists…; named rows with type icons — click/dblclick opens. Select-mode checkboxes when Select is on.",
@@ -1961,6 +2007,29 @@
         "id": "seed-3",
         "name": "Select-mode checkboxes when Select is on",
         "description": "Select-mode checkboxes when Select is on.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "05-lists-search.png": {
+    "name": "Lists → Search results",
+    "description": "Lists search: searching moon across folders, lists, and items, with the result count and Clear in the header.\n\nWhat changed: First stored frame of Lists search results. The manifest only listed the search field in prose.",
+    "styleNotes": "",
+    "docPath": "",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. System holds Settings, Names, Search, and Reminders. Names is the question mark and latches (sunk keycap, aria-pressed); tooltip Names help mode while on; while on, CODE DOCUMENTATION appears beside it. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, BIM, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.\n  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink. Home · Lists · Docs · Scheduler · Operations · Modules · Inventory · Data · Agents.\n  Shortcuts: Cmd/Ctrl+K search · Cmd/Ctrl+Shift+A Quick Add.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Lists search",
+        "description": "Lists search: searching moon across folders, lists, and items, with the result count and Clear in the header.",
         "styleNotes": "",
         "improvements": ""
       }
@@ -2158,6 +2227,98 @@
         "id": "seed-3",
         "name": "Named task rows (click opens) + duration bars on a time",
         "description": "Named task rows (click opens) + duration bars on a time axis.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "06-scheduler-month.png": {
+    "name": "Scheduler → Funnel → Month",
+    "description": "Scheduler Funnel Month: the month's day buckets and the available / scheduled status bar.\n\nWhat changed: First stored frame of the Month board.",
+    "styleNotes": "",
+    "docPath": "components/Scheduler/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. System holds Settings, Names, Search, and Reminders. Names is the question mark and latches (sunk keycap, aria-pressed); tooltip Names help mode while on; while on, CODE DOCUMENTATION appears beside it. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, BIM, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.\n  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink. Home · Lists · Docs · Scheduler · Operations · Modules · Inventory · Data · Agents.\n  Shortcuts: Cmd/Ctrl+K search · Cmd/Ctrl+Shift+A Quick Add.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Scheduler Funnel Month",
+        "description": "Scheduler Funnel Month: the month's day buckets and the available / scheduled status bar.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "06-scheduler-season.png": {
+    "name": "Scheduler → Funnel → Season",
+    "description": "Scheduler Funnel Season: Quarter 2026 Q4 (Winter) with its three month buckets and the reserved-bucket count.\n\nWhat changed: First stored frame of the Season board.",
+    "styleNotes": "",
+    "docPath": "components/Scheduler/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. System holds Settings, Names, Search, and Reminders. Names is the question mark and latches (sunk keycap, aria-pressed); tooltip Names help mode while on; while on, CODE DOCUMENTATION appears beside it. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, BIM, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.\n  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink. Home · Lists · Docs · Scheduler · Operations · Modules · Inventory · Data · Agents.\n  Shortcuts: Cmd/Ctrl+K search · Cmd/Ctrl+Shift+A Quick Add.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Scheduler Funnel Season",
+        "description": "Scheduler Funnel Season: Quarter 2026 Q4 (Winter) with its three month buckets and the reserved-bucket count.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "06-scheduler-week.png": {
+    "name": "Scheduler → Funnel → Week",
+    "description": "Scheduler Funnel Week: the week's day buckets and the available / scheduled status bar.\n\nWhat changed: First stored frame of the Week board.",
+    "styleNotes": "",
+    "docPath": "components/Scheduler/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. System holds Settings, Names, Search, and Reminders. Names is the question mark and latches (sunk keycap, aria-pressed); tooltip Names help mode while on; while on, CODE DOCUMENTATION appears beside it. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, BIM, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.\n  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink. Home · Lists · Docs · Scheduler · Operations · Modules · Inventory · Data · Agents.\n  Shortcuts: Cmd/Ctrl+K search · Cmd/Ctrl+Shift+A Quick Add.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Scheduler Funnel Week",
+        "description": "Scheduler Funnel Week: the week's day buckets and the available / scheduled status bar.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "06-scheduler-year.png": {
+    "name": "Scheduler → Funnel → Year",
+    "description": "Scheduler Funnel Year 2026: twelve month buckets, December marked current, and the available / scheduled status bar.\n\nWhat changed: First stored frame of the Year board. The manifest named only Always and Day.",
+    "styleNotes": "",
+    "docPath": "components/Scheduler/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. System holds Settings, Names, Search, and Reminders. Names is the question mark and latches (sunk keycap, aria-pressed); tooltip Names help mode while on; while on, CODE DOCUMENTATION appears beside it. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, BIM, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.\n  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink. Home · Lists · Docs · Scheduler · Operations · Modules · Inventory · Data · Agents.\n  Shortcuts: Cmd/Ctrl+K search · Cmd/Ctrl+Shift+A Quick Add.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Scheduler Funnel Year 2026",
+        "description": "Scheduler Funnel Year 2026: twelve month buckets, December marked current, and the available / scheduled status bar.",
         "styleNotes": "",
         "improvements": ""
       }
@@ -6809,6 +6970,144 @@
     ],
     "globalNotes": []
   },
+  "13-inventory-phone-bookshelf.png": {
+    "name": "Inventory → Bookshelf (phone)",
+    "description": "Inventory at phone width: the scene keys, the shelf list picker, and the empty shelf sentence.\n\nWhat changed: First stored frame of the Inventory phone layout. The phone data cards above the room were hidden so the room is in frame; the phone chrome and scene keys are real.",
+    "styleNotes": "",
+    "docPath": "components/Inventory/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. System holds Settings, Names, Search, and Reminders. Names is the question mark and latches (sunk keycap, aria-pressed); tooltip Names help mode while on; while on, CODE DOCUMENTATION appears beside it. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, BIM, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.\n  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink. Home · Lists · Docs · Scheduler · Operations · Modules · Inventory · Data · Agents.\n  Shortcuts: Cmd/Ctrl+K search · Cmd/Ctrl+Shift+A Quick Add.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Inventory at phone width",
+        "description": "Inventory at phone width: the scene keys, the shelf list picker, and the empty shelf sentence.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "13-inventory-phone-closet.png": {
+    "name": "Inventory → Closet (phone)",
+    "description": "Closet at phone width: All / Uncategorized chips, the empty wardrobe, and New Item.\n\nWhat changed: First stored frame of the phone Closet.",
+    "styleNotes": "",
+    "docPath": "",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. System holds Settings, Names, Search, and Reminders. Names is the question mark and latches (sunk keycap, aria-pressed); tooltip Names help mode while on; while on, CODE DOCUMENTATION appears beside it. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, BIM, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.\n  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink. Home · Lists · Docs · Scheduler · Operations · Modules · Inventory · Data · Agents.\n  Shortcuts: Cmd/Ctrl+K search · Cmd/Ctrl+Shift+A Quick Add.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Closet at phone width",
+        "description": "Closet at phone width: All / Uncategorized chips, the empty wardrobe, and New Item.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "13-inventory-phone-gems.png": {
+    "name": "Inventory → Gems and Trinkets (phone)",
+    "description": "Gems and Trinkets at phone width: the bag of finished-habit gems and the counts.\n\nWhat changed: First stored frame of the phone Gems scene.",
+    "styleNotes": "",
+    "docPath": "",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. System holds Settings, Names, Search, and Reminders. Names is the question mark and latches (sunk keycap, aria-pressed); tooltip Names help mode while on; while on, CODE DOCUMENTATION appears beside it. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, BIM, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.\n  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink. Home · Lists · Docs · Scheduler · Operations · Modules · Inventory · Data · Agents.\n  Shortcuts: Cmd/Ctrl+K search · Cmd/Ctrl+Shift+A Quick Add.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Gems and Trinkets at phone width",
+        "description": "Gems and Trinkets at phone width: the bag of finished-habit gems and the counts.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "13-inventory-phone-kitchen.png": {
+    "name": "Inventory → Kitchen (phone)",
+    "description": "Kitchen at phone width: the add form and the pantry/fridge/freezer/spice keys.\n\nWhat changed: First stored frame of the phone Kitchen.",
+    "styleNotes": "",
+    "docPath": "",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. System holds Settings, Names, Search, and Reminders. Names is the question mark and latches (sunk keycap, aria-pressed); tooltip Names help mode while on; while on, CODE DOCUMENTATION appears beside it. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, BIM, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.\n  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink. Home · Lists · Docs · Scheduler · Operations · Modules · Inventory · Data · Agents.\n  Shortcuts: Cmd/Ctrl+K search · Cmd/Ctrl+Shift+A Quick Add.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Kitchen at phone width",
+        "description": "Kitchen at phone width: the add form and the pantry/fridge/freezer/spice keys.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "13-inventory-phone-pharmacy.png": {
+    "name": "Inventory → Pharmacy (phone)",
+    "description": "Pharmacy at phone width: the empty bottle shelf and the add form.\n\nWhat changed: First stored frame of the phone Pharmacy scene.",
+    "styleNotes": "",
+    "docPath": "",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. System holds Settings, Names, Search, and Reminders. Names is the question mark and latches (sunk keycap, aria-pressed); tooltip Names help mode while on; while on, CODE DOCUMENTATION appears beside it. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, BIM, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.\n  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink. Home · Lists · Docs · Scheduler · Operations · Modules · Inventory · Data · Agents.\n  Shortcuts: Cmd/Ctrl+K search · Cmd/Ctrl+Shift+A Quick Add.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Pharmacy at phone width",
+        "description": "Pharmacy at phone width: the empty bottle shelf and the add form.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "13-inventory-phone-shopping.png": {
+    "name": "Inventory → Shopping (phone)",
+    "description": "Shopping at phone width: the named views and the list bindings.\n\nWhat changed: First stored frame of the phone Shopping scene.",
+    "styleNotes": "",
+    "docPath": "",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. System holds Settings, Names, Search, and Reminders. Names is the question mark and latches (sunk keycap, aria-pressed); tooltip Names help mode while on; while on, CODE DOCUMENTATION appears beside it. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, BIM, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.\n  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink. Home · Lists · Docs · Scheduler · Operations · Modules · Inventory · Data · Agents.\n  Shortcuts: Cmd/Ctrl+K search · Cmd/Ctrl+Shift+A Quick Add.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Shopping at phone width",
+        "description": "Shopping at phone width: the named views and the list bindings.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
   "13-inventory-shopping.png": {
     "name": "Inventory → Shopping",
     "description": "Shopping scene: Grocery / Shopping / Wish list / Wanted views, the vault-list checkboxes, and the add-a-name row.\n\nWhat changed: First Shopping frame in the reel. The named views and list bindings are visible; no view is bound to a list yet.",
@@ -6826,6 +7125,59 @@
         "id": "seed-1",
         "name": "Shopping scene",
         "description": "Shopping scene: Grocery / Shopping / Wish list / Wanted views, the vault-list checkboxes, and the add-a-name row.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "14-agents-bench.png": {
+    "name": "Agents → Agent bench",
+    "description": "Agent bench: the Models panel, Variants to run (Code keywords), the fifteen test lines with their expected tool labels, the Run key, and the no-runs-yet panel.\n\nWhat changed: First stored frame of /lab/agents. The Agents desk is a different frame.",
+    "styleNotes": "",
+    "docPath": "components/Lab/Agents/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. System holds Settings, Names, Search, and Reminders. Names is the question mark and latches (sunk keycap, aria-pressed); tooltip Names help mode while on; while on, CODE DOCUMENTATION appears beside it. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, BIM, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.\n  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink. Home · Lists · Docs · Scheduler · Operations · Modules · Inventory · Data · Agents.\n  Shortcuts: Cmd/Ctrl+K search · Cmd/Ctrl+Shift+A Quick Add.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Agent bench",
+        "description": "Agent bench: the Models panel, Variants to run (Code keywords), the fifteen test lines with their expected tool labels, the Run key, and the no-runs-yet panel.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "14-agents-bim-test-contents.png": {
+    "name": "Agent lab → Test runs → Test contents",
+    "description": "Every BIM chat test line with its expected lane, chat lane, action, store change and fields, and the last run's reply. Demo lines and committed fixtures only.\n\nWhat changed: New tab. A sources rail with counts, today and unlabelled filters, a line table with last-run lamps, and a detail sheet that shows the stored row.",
+    "styleNotes": "",
+    "docPath": "components/Lab/BimTests/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. System holds Settings, Names, Search, and Reminders. Names is the question mark and latches (sunk keycap, aria-pressed); tooltip Names help mode while on; while on, CODE DOCUMENTATION appears beside it. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, BIM, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.\n  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink. Home · Lists · Docs · Scheduler · Operations · Modules · Inventory · Data · Agents.\n  Shortcuts: Cmd/Ctrl+K search · Cmd/Ctrl+Shift+A Quick Add.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "Every BIM chat test line with its expected lane, chat",
+        "description": "Every BIM chat test line with its expected lane, chat lane, action, store change and fields, and the last run's reply.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-2",
+        "name": "Demo lines and committed fixtures only",
+        "description": "Demo lines and committed fixtures only.",
         "styleNotes": "",
         "improvements": ""
       }
@@ -8386,6 +8738,29 @@
         "id": "seed-1",
         "name": "Speed read on the phone",
         "description": "Speed read on the phone: the library area with its empty state and the speed controls.",
+        "styleNotes": "",
+        "improvements": ""
+      }
+    ],
+    "globalNotes": []
+  },
+  "30-ios-rituals.png": {
+    "name": "iPhone → Rituals",
+    "description": "The Rituals menu over the shell: day and week review keys.\n\nWhat changed: First iPhone capture of this screen; the phone set starts with this run.",
+    "styleNotes": "",
+    "docPath": "components/Reviews/README.md",
+    "features": [
+      {
+        "id": "seed-chrome",
+        "name": "Global chrome",
+        "description": "iPhone / mobile shell: compact header (BRAIN2 + section name, then Quick Add, Inbox, Bulk Add, From Notes, Phone Notes, Reviews, Mac reload, Log out), a Mac window status line, and seven section keys: Home · Lists · Inventory · BIM · Plan · NFC · Hub. Under 767px the desktop windows give way to the phone layouts. Home keeps the same overview squares and Habits / Plan / To Do / Goals / Tracking sub-tabs.",
+        "styleNotes": "",
+        "improvements": ""
+      },
+      {
+        "id": "seed-1",
+        "name": "The Rituals menu over the shell",
+        "description": "The Rituals menu over the shell: day and week review keys.",
         "styleNotes": "",
         "improvements": ""
       }

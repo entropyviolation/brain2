@@ -14,6 +14,12 @@ read, item) arrived from a parallel capture using the same tool.
 
 How to save the next one: `docs/screenshots/CAPTURE_POLICY.md`.
 
+**Method.** Compared `scripts/screenshot-manifest.mjs` and the PNGs on disk
+against the dialogs, pages, views, settings panels, and empty states reachable
+in the code, then traced each candidate from its render site. Hover-only
+tooltips, native menus, and momentary choices are out of scope. A description
+that names a dialog is not counted as a frame.
+
 ## Fixed in this pass
 
 | Area | Frames | What was missing |
@@ -127,7 +133,7 @@ an orphan: its PNG now exists.
 - Lab rooms: `/lab/agents`, `/lab/geniuses`, `/lab/bim-flow`, `/lab/idea-swarm`, `/lab/swarm-vote`, `/lab/node-detail`, the BIMBY labs, `/lab/bim-tests`, `/lab/tests`, `/bim-chat-test`.
 - Inventory: Closet add-piece form, Pharmacy bottle panel, Shopping source picker, Kitchen add form.
 - Modules template interiors: Tidy, Film DNA, GradSearch, Speed Read, Sweep.
-- Mobile cards that only render on the iPhone build: Location, Health, NFC; the desk Menu → Phone group; the keycap deck's number pad and text menu.
+- Mobile cards that only render on the iPhone build: Location, Health, NFC; the desk Menu → Phone group; the keycap deck's number pad and text menu; the Phone Moon sheet and the Reviews sheet.
 - Operations: past-part page, archived board, empty board, delete confirm (some are P1 above).
 
 ## Stale claims fixed

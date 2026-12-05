@@ -210,7 +210,6 @@ table uses.
 | `08-home-tracking-daylog.png` | 2026-12-04 | fresh | Home → Tracking → Day Log |
 | `08-home-tracking-week.png` | 2026-12-04 | fresh | Home → Tracking → week span |
 | `08-home-tracking.png` | 2026-12-04 | fresh | Home → Tracking → Time Grid |
-| `08-home-tracking-log.png` | 2026-12-05 | saved | Home → Tracking → Tracking log (previously a sidecar with no PNG) |
 | `09-modules-workspace.png` | 2026-12-04 | fresh | Modules → Itinerary Creator workspace |
 | `09-modules.png` | 2026-12-04 | fresh | Modules → dashboard |
 | `10-operations-locations.png` | 2026-12-04 | fresh | Operations → Locations |

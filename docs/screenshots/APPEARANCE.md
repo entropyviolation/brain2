@@ -6,6 +6,383 @@ names the reel file, the caption, and what changed on screen. The PNG and its
 Re-uploading the same name adds a second entry; the previous frame moves to
 `history/<name>/` and the reel keeps both.
 
+## 2026-12-05 · `14-agents-bim-test-contents.png`
+**Agent lab** — Agent lab → Test runs → Test contents
+Every BIM chat test line with its expected lane, chat lane, action, store change and fields, and the last run's reply. Demo lines and committed fixtures only.
+- Appearance: New tab. A sources rail with counts, today and unlabelled filters, a line table with last-run lamps, and a detail sheet that shows the stored row.
+- Source: /private/tmp/claude-501/s/621481197284/scratchpad/bim-test-contents.png
+## 2026-12-05 · `30-ios-desk.png`
+**iPhone** — iPhone → desk (the app's start page)
+The desk at iPhone width, which is what the app opens: the phone bar (Back, Forward, BRAIN2, plus, BIM, Menu), the Go keys, and the Home windows stacked for a narrow screen.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-p54V1U/30-ios-desk.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-read.png`
+**iPhone** — iPhone → Speed read
+Speed read on the phone: the library area with its empty state and the speed controls.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-p54V1U/30-ios-read.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-nfc.png`
+**iPhone** — iPhone → NFC hub
+The NFC hub page on the phone: the read-and-write explanation, tag keys, and the scan and write steps. In this browser capture the radio is not available, so the page states that.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-p54V1U/30-ios-nfc.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-hub.png`
+**iPhone** — iPhone → Hub
+Mobile hub: the phone-link rows (Mac data, Hub, Phone edits, Location, Health, NFC) with tones and fixes, then the pull, location, health, and NFC cards.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-p54V1U/30-ios-hub.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-item.png`
+**iPhone** — iPhone → To Do → task detail
+A task opened from To Do on the phone: Item detail with Save, Complete, Missed, Card, and the Details / Scheduling / Dependencies / Subtasks / Notes / Resources / Analysis / Time tabs.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-p54V1U/30-ios-item.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-phone-notes.png`
+**iPhone** — iPhone → Phone Notes
+Phone Notes over the shell: the Telegram Shortcut queue of dumped notes.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-p54V1U/30-ios-phone-notes.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `13-inventory-phone-pharmacy.png`
+**Inventory** — Inventory → Pharmacy (phone)
+Pharmacy at phone width: the empty bottle shelf and the add form.
+- Appearance: First stored frame of the phone Pharmacy scene.
+- Source: /tmp/invphone3-pharmacy.png
+- Doc: `components/Inventory/README.md`
+## 2026-12-05 · `13-inventory-phone-gems.png`
+**Inventory** — Inventory → Gems and Trinkets (phone)
+Gems and Trinkets at phone width: the bag of finished-habit gems and the counts.
+- Appearance: First stored frame of the phone Gems scene.
+- Source: /tmp/invphone3-gems-and-trinkets.png
+- Doc: `components/Inventory/README.md`
+## 2026-12-05 · `13-inventory-phone-shopping.png`
+**Inventory** — Inventory → Shopping (phone)
+Shopping at phone width: the named views and the list bindings.
+- Appearance: First stored frame of the phone Shopping scene.
+- Source: /tmp/invphone3-shopping.png
+- Doc: `components/Inventory/README.md`
+## 2026-12-05 · `13-inventory-phone-kitchen.png`
+**Inventory** — Inventory → Kitchen (phone)
+Kitchen at phone width: the add form and the pantry/fridge/freezer/spice keys.
+- Appearance: First stored frame of the phone Kitchen.
+- Source: /tmp/invphone3-kitchen.png
+- Doc: `components/Inventory/README.md`
+## 2026-12-05 · `13-inventory-phone-closet.png`
+**Inventory** — Inventory → Closet (phone)
+Closet at phone width: All / Uncategorized chips, the empty wardrobe, and New Item.
+- Appearance: First stored frame of the phone Closet.
+- Source: /tmp/invphone3-closet.png
+- Doc: `components/Inventory/README.md`
+## 2026-12-05 · `13-inventory-phone-bookshelf.png`
+**Inventory** — Inventory → Bookshelf (phone)
+Inventory at phone width: the scene keys, the shelf list picker, and the empty shelf sentence.
+- Appearance: First stored frame of the Inventory phone layout. The phone data cards above the room were hidden so the room is in frame; the phone chrome and scene keys are real.
+- Source: /tmp/invphone3-bookshelf.png
+- Doc: `components/Inventory/README.md`
+## 2026-12-05 · `14-agents-bench.png`
+**Agents** — Agents → Agent bench
+Agent bench: the Models panel, Variants to run (Code keywords), the fifteen test lines with their expected tool labels, the Run key, and the no-runs-yet panel.
+- Appearance: First stored frame of /lab/agents. The Agents desk is a different frame.
+- Source: /tmp/p0-agent-bench.png
+- Doc: `components/Lab/Agents/README.md`
+## 2026-12-05 · `06-scheduler-week.png`
+**Scheduler** — Scheduler → Funnel → Week
+Scheduler Funnel Week: the week's day buckets and the available / scheduled status bar.
+- Appearance: First stored frame of the Week board.
+- Source: /tmp/p0-scheduler-week.png
+- Doc: `components/Scheduler/README.md`
+## 2026-12-05 · `06-scheduler-month.png`
+**Scheduler** — Scheduler → Funnel → Month
+Scheduler Funnel Month: the month's day buckets and the available / scheduled status bar.
+- Appearance: First stored frame of the Month board.
+- Source: /tmp/p0-scheduler-month.png
+- Doc: `components/Scheduler/README.md`
+## 2026-12-05 · `06-scheduler-season.png`
+**Scheduler** — Scheduler → Funnel → Season
+Scheduler Funnel Season: Quarter 2026 Q4 (Winter) with its three month buckets and the reserved-bucket count.
+- Appearance: First stored frame of the Season board.
+- Source: /tmp/p0-scheduler-season.png
+- Doc: `components/Scheduler/README.md`
+## 2026-12-05 · `06-scheduler-year.png`
+**Scheduler** — Scheduler → Funnel → Year
+Scheduler Funnel Year 2026: twelve month buckets, December marked current, and the available / scheduled status bar.
+- Appearance: First stored frame of the Year board. The manifest named only Always and Day.
+- Source: /tmp/p0-scheduler-year.png
+- Doc: `components/Scheduler/README.md`
+## 2026-12-05 · `05-lists-list-settings-views.png`
+**Lists** — Lists → List Settings → Views
+Views tab: the display options offered for this list (Default / Checklist / Icons / Details / Spreadsheet) with their lamps, plus the per-display settings below.
+- Appearance: First stored frame of the Views tab. It also records that Photos and Documents are only offered for Photo and Document lists, so a normal list shows five keys.
+- Source: /tmp/p1-list-settings-views.png
+- Doc: `components/Lists/README.md`
+## 2026-12-05 · `05-lists-list-settings.png`
+**Lists** — Lists → List Settings → General
+Example List — List Settings: icon preview, list name and id, copy, keeper, description, singular item name, color, and the General / Places / Items / Rules / Views / Bulk edit / Behavior tabs.
+- Appearance: First stored frame of List Settings. The README said list dialogs shared the 05-lists chrome; they do not.
+- Source: /tmp/p1-list-settings.png
+- Doc: `components/Lists/README.md`
+## 2026-12-05 · `05-lists-search.png`
+**Lists** — Lists → Search results
+Lists search: searching moon across folders, lists, and items, with the result count and Clear in the header.
+- Appearance: First stored frame of Lists search results. The manifest only listed the search field in prose.
+- Source: /tmp/p0-lists-search.png
+- Doc: `components/Lists/README.md`
+## 2026-12-05 · `30-ios-from-notes.png`
+**iPhone** — iPhone → From Notes
+From Notes over the shell: the Apple Notes ingest panel and its source keys.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-p54V1U/30-ios-from-notes.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-bulk-add.png`
+**iPhone** — iPhone → Bulk Add
+The Bulk Add sheet over the shell: the bulk field, list headers, and the add key.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-p54V1U/30-ios-bulk-add.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-inbox.png`
+**iPhone** — iPhone → Inbox
+The Inbox sheet over the shell, listing unclarified captures for triage.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-p54V1U/30-ios-inbox.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-quick-add.png`
+**iPhone** — iPhone → Quick Add
+Quick Add over the shell with the keycap keyboard up: Add Idea, the idea field, Send to Inbox, Bulk and Plain, Shorthand, and Add to Inbox.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-p54V1U/30-ios-quick-add.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-plan.png`
+**iPhone** — iPhone → Plan
+Plan (the Plan BIMBY) on the phone: Right now / Today / This week / Season and the send bar.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-p54V1U/30-ios-plan.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-bim.png`
+**iPhone** — iPhone → BIM Chat
+BIM Chat on the phone: the terminal welcome, LLM lamp, Clear, chats, new, and the numbered choice keys.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-p54V1U/30-ios-bim.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-inventory.png`
+**iPhone** — iPhone → Inventory
+Inventory on the phone: the scene keys (Bookshelf, Closet, Kitchen, Shopping, Gems, Pharmacy) above the shelf.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-p54V1U/30-ios-inventory.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-lists.png`
+**iPhone** — iPhone → Lists
+Lists on the phone: the file manager title, Up / New List / New Folder / Settings, the Address and quick-access rows, and the folder tree.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-p54V1U/30-ios-lists.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-home-tracking-activity.png`
+**iPhone** — iPhone → Home → Tracking → Activity Log
+Tracking Activity Log: the day's activity rows and gaps on the phone.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-p54V1U/30-ios-home-tracking-activity.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-home-tracking.png`
+**iPhone** — iPhone → Home → Tracking → Time Grid
+Tracking Time Grid on the phone: the painted day surface, pen keys, and the Time Grid / Activity Log / Day Log / Tracking log tabs.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-p54V1U/30-ios-home-tracking.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-home-goals.png`
+**iPhone** — iPhone → Home → Goals
+Goals on the phone: prioritized objectives with period badges, All objectives, and the goal rings and direction blocks below.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-p54V1U/30-ios-home-goals.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-home-todo-week.png`
+**iPhone** — iPhone → Home → To Do → Week
+To Do Week: the week's tasks grouped by day with the same row keys.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-p54V1U/30-ios-home-todo-week.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-home-todo.png`
+**iPhone** — iPhone → Home → To Do → Day
+To Do Day on the phone: morning priorities, Required and Assigned rows with estimate and grade, the add bar, and Log done.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-p54V1U/30-ios-home-todo.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-home-plan-day.png`
+**iPhone** — iPhone → Home → Plan → Day
+Plan Day: the day's agenda and plan text on the phone.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-p54V1U/30-ios-home-plan-day.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-home-plan.png`
+**iPhone** — iPhone → Home → Plan → Month
+Plan Month on the phone: the month grid, the day list under it, and the Season / Month / Week / Day keys.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-p54V1U/30-ios-home-plan.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-home-habits-monthly.png`
+**iPhone** — iPhone → Home → Habits → Monthly
+Habits Monthly: the month sheet of habit rows, counts, and grades.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-p54V1U/30-ios-home-habits-monthly.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-home-habits-weekly.png`
+**iPhone** — iPhone → Home → Habits → Weekly
+Habits Weekly: the seven-week grid with per-week counts and the week footer.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-p54V1U/30-ios-home-habits-weekly.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-home-habits-daily.png`
+**iPhone** — iPhone → Home → Habits → Daily
+Habits Daily on the phone: date nav, Daily / Weekly / Monthly / Season / All keys, week grade and perfect output, then the habit rows with the completion footer.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-p54V1U/30-ios-home-habits-daily.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-home.png`
+**iPhone** — iPhone → Home
+Shell top: the topbar keys (Quick Add, Inbox, Bulk Add, From Notes, Phone Notes, Rituals, Mac, Log out), the Mac window line, the seven section keys, and the Desktop data and Health cards above the Home dashboard.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-p54V1U/30-ios-home.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-rituals.png`
+**iPhone** — iPhone → Rituals
+The Rituals menu over the shell: day and week review keys.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /tmp/30-ios-rituals.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-rituals.png`
+**iPhone** — iPhone → Rituals
+The Rituals menu over the shell: day and week review keys.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /tmp/30-ios-rituals.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-phone-notes.png`
+**iPhone** — iPhone → Phone Notes
+Phone Notes over the shell: the Telegram Shortcut queue of dumped notes.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-cbZsfQ/30-ios-phone-notes.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-from-notes.png`
+**iPhone** — iPhone → From Notes
+From Notes over the shell: the Apple Notes ingest panel and its source keys.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-cbZsfQ/30-ios-from-notes.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-inbox.png`
+**iPhone** — iPhone → Inbox
+The Inbox sheet over the shell, listing unclarified captures for triage.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-cbZsfQ/30-ios-inbox.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-quick-add.png`
+**iPhone** — iPhone → Quick Add
+Quick Add over the shell with the keycap keyboard up: Add Idea, the idea field, Send to Inbox, Bulk and Plain, Shorthand, and Add to Inbox.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-cbZsfQ/30-ios-quick-add.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-plan.png`
+**iPhone** — iPhone → Plan
+Plan (the Plan BIMBY) on the phone: Right now / Today / This week / Season and the send bar.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-cbZsfQ/30-ios-plan.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-bim.png`
+**iPhone** — iPhone → BIM Chat
+BIM Chat on the phone: the terminal welcome, LLM lamp, Clear, chats, new, and the numbered choice keys.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-cbZsfQ/30-ios-bim.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-inventory.png`
+**iPhone** — iPhone → Inventory
+Inventory on the phone: the scene keys (Bookshelf, Closet, Kitchen, Shopping, Gems, Pharmacy) above the shelf.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-cbZsfQ/30-ios-inventory.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-lists.png`
+**iPhone** — iPhone → Lists
+Lists on the phone: the file manager title, Up / New List / New Folder / Settings, the Address and quick-access rows, and the folder tree.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-cbZsfQ/30-ios-lists.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-home-tracking-activity.png`
+**iPhone** — iPhone → Home → Tracking → Activity Log
+Tracking Activity Log: the day's activity rows and gaps on the phone.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-cbZsfQ/30-ios-home-tracking-activity.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-home-tracking.png`
+**iPhone** — iPhone → Home → Tracking → Time Grid
+Tracking Time Grid on the phone: the painted day surface, pen keys, and the Time Grid / Activity Log / Day Log / Tracking log tabs.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-cbZsfQ/30-ios-home-tracking.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-home-goals.png`
+**iPhone** — iPhone → Home → Goals
+Goals on the phone: prioritized objectives with period badges, All objectives, and the goal rings and direction blocks below.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-cbZsfQ/30-ios-home-goals.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-home-todo-week.png`
+**iPhone** — iPhone → Home → To Do → Week
+To Do Week: the week's tasks grouped by day with the same row keys.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-cbZsfQ/30-ios-home-todo-week.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-home-todo.png`
+**iPhone** — iPhone → Home → To Do → Day
+To Do Day on the phone: morning priorities, Required and Assigned rows with estimate and grade, the add bar, and Log done.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-cbZsfQ/30-ios-home-todo.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-home-plan-day.png`
+**iPhone** — iPhone → Home → Plan → Day
+Plan Day: the day's agenda and plan text on the phone.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-cbZsfQ/30-ios-home-plan-day.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-home-plan.png`
+**iPhone** — iPhone → Home → Plan → Month
+Plan Month on the phone: the month grid, the day list under it, and the Season / Month / Week / Day keys.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-cbZsfQ/30-ios-home-plan.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-home-habits-monthly.png`
+**iPhone** — iPhone → Home → Habits → Monthly
+Habits Monthly: the month sheet of habit rows, counts, and grades.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-cbZsfQ/30-ios-home-habits-monthly.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-home-habits-weekly.png`
+**iPhone** — iPhone → Home → Habits → Weekly
+Habits Weekly: the seven-week grid with per-week counts and the week footer.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-cbZsfQ/30-ios-home-habits-weekly.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-home-habits-daily.png`
+**iPhone** — iPhone → Home → Habits → Daily
+Habits Daily on the phone: date nav, Daily / Weekly / Monthly / Season / All keys, week grade and perfect output, then the habit rows with the completion footer.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-cbZsfQ/30-ios-home-habits-daily.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-home.png`
+**iPhone** — iPhone → Home
+Shell top: the topbar keys (Quick Add, Inbox, Bulk Add, From Notes, Phone Notes, Rituals, Mac, Log out), the Mac window line, the seven section keys, and the Desktop data and Health cards above the Home dashboard.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-cbZsfQ/30-ios-home.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-home.png`
+**iPhone** — iPhone → Home
+Shell top: the topbar keys (Quick Add, Inbox, Bulk Add, From Notes, Phone Notes, Rituals, Mac, Log out), the Mac window line, the seven section keys, and the Desktop data and Health cards above the Home dashboard.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-Ga5Mqt/30-ios-home.png
+- Doc: `components/Mobile/README.md`
+## 2026-12-05 · `30-ios-home.png`
+**iPhone** — iPhone → Home
+Shell top: the topbar keys (Quick Add, Inbox, Bulk Add, From Notes, Phone Notes, Rituals, Mac, Log out), the Mac window line, the seven section keys, and the Desktop data and Health cards above the Home dashboard.
+- Appearance: First iPhone capture of this screen; the phone set starts with this run.
+- Source: /var/folders/dm/nkgdx3wn1p35lt4zyj99y_bh0000gn/T/brain2-ios-hfnQcG/30-ios-home.png
+- Doc: `components/Mobile/README.md`
 ## 2026-12-05 · `08-home-tracking-log.png`
 **Home → Tracking** — Home → Tracking → Tracking log
 Tracking log: Day / Week switch, Spent / Intake / Events / Notes / Thoughts counters, the Event / Switch / Intake / Spent / Note / Thought process composer, the Spent / Food / Drink / Drugs / Events / Notes / Outfits / Telegram shelves, and the day summary.
