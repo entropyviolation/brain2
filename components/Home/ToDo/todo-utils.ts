@@ -28,7 +28,7 @@ import type { CompletionStatus, PriorityWeights, Task, TaskCompletionReview, Fol
 import { isAvailableNow } from "@/lib/available-tasks"
 import { computePriorityScore } from "@/lib/priority"
 import { unlockContextFor, urgencyFloorForDue } from "@/lib/unlock-value"
-import { effectiveStatus, getTaskCompletionDate, isAvailable, isClearedFromWork, isMissed, isOpen, isPartial } from "@/lib/completion-status"
+import { effectiveStatus, getTaskCompletionDate, isClearedFromWork, isMissed, isOpen, isPartial } from "@/lib/completion-status"
 import { tasksCompletedInPeriod, tasksUndoneForPeriod } from "@/lib/period-ledger"
 import {
   isPastFunnelPeriod,
@@ -109,7 +109,7 @@ export function filterTodosByStatus(
       case "open":
         return isOpen(task)
       case "available":
-        return isAvailable(task, byId)
+        return isOpen(task) && isAvailableNow(task, tasks)
       default:
         return effectiveStatus(task) === filter
     }

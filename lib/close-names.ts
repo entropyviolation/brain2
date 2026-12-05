@@ -10,6 +10,10 @@
  *
  * Tests set stand-ins from the approved example list in `vitest.config.ts`. Examples in code and docs use that
  * list too (`.cursor/rules/example-people.mdc`).
+ *
+ * Planned (2026-12-05): Brain2 is meant for more than one person now. A `NEXT_PUBLIC_` value is baked into the
+ * build and is the same for every user of it, so these should come from each person's own People rows.
+ * `docs/PEOPLE_AND_KEYS.md` → Trusted circle first.
  */
 
 const split = (raw: string | undefined, sep: string) =>

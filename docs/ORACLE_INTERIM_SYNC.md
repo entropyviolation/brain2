@@ -102,7 +102,7 @@ Electron needs no relay. When the coding Mac is the hub, the desktop and the hub
 - The plaintext vault, the private key, and every other secret except the bot token ([`ORACLE_CAPTURE_BOX.md`](ORACLE_CAPTURE_BOX.md) → What Oracle can and cannot see).
 - The message archive (`data/phone-sync/messages.jsonl`, about 302k texts), recovery backups, photos, audio, and PDFs. Files travel as Telegram `file_id`s and the device downloads them.
 - Language models. A CPU-only ARM VM runs a 7–8B model at a few tokens a second. Small models are possible, but they are a different product.
-- Other people's data. The relay seals to one public key, so it serves one person. A second person needs their own key, vault, and account: a home server job. Not planned here.
+- Other people's data. The relay seals to one public key, so it serves one person. A second person needs their own key, vault, and account: a home server job, not this relay. More people (a trusted circle first) is the intent as of 2026-12-05 ([`PEOPLE_AND_KEYS.md`](PEOPLE_AND_KEYS.md)).
 
 Disk: the Always Free tier gives a limited amount of block storage (about 200 GB across volumes as of this writing; check the console). The queue is tens of megabytes at most. The box reports `/fail` when its cap fills.
 

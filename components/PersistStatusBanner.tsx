@@ -10,12 +10,13 @@
  */
 "use client"
 
-import { useCallback, useState, useSyncExternalStore } from "react"
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react"
 import { AlertTriangle } from "lucide-react"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   getPersistStatus,
+  recordHubSeedSkipped,
   subscribePersistStatus,
   type PersistStatus,
 } from "@/lib/persist-storage"
@@ -44,6 +45,13 @@ export function PersistStatusBanner() {
   const [dismissedError, setDismissedError] = useState<string | null>(null)
   const [exporting, setExporting] = useState(false)
   const [exportMessage, setExportMessage] = useState<string | null>(null)
+
+  // The desktop shell may have skipped hub keys at launch (storage full). Say so once.
+  useEffect(() => {
+    const desktop = (window as unknown as { desktop?: { hubSeedSkipped?: () => string[] } }).desktop
+    const skipped = desktop?.hubSeedSkipped?.() ?? []
+    recordHubSeedSkipped(skipped)
+  }, [])
 
   const handleExport = useCallback(async () => {
     setExporting(true)

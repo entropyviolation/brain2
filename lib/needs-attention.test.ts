@@ -79,10 +79,10 @@ describe("getNeedsAttention — reasons", () => {
     expect(reasonsFor(entries, "unblocked-late")).toEqual([])
   })
 
-  it("flags blocked when a dependency id cannot be resolved", () => {
+  it("does not flag blocked when a dependency id cannot be resolved (one rule with Scheduler)", () => {
     const task = makeTask({ id: "blocked-missing", dependencies: ["ghost"] })
     const entries = getNeedsAttention([task], { now: NOW })
-    expect(reasonsFor(entries, "blocked-missing")).toEqual(["blocked"])
+    expect(reasonsFor(entries, "blocked-missing")).toEqual([])
   })
 
   it("flags stale: unscheduled and older than the threshold", () => {

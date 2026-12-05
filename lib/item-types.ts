@@ -860,7 +860,11 @@ function setField(item: ItemLike, field: string, value: AttributeValue) {
   }
 }
 
-/** Convenience: collect validation errors for an item (the "validate" trigger). */
+/**
+ * Collect messages from the item's "validate" rules. Advisory only: no save
+ * path calls this, so a rule never blocks a write. Items stay free to grow new
+ * shapes; a soft hint on the card is the planned use.
+ */
 export function validateItem(
   item: ItemLike,
   type: ItemTypeDefinition | undefined,

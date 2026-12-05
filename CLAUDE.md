@@ -12,6 +12,10 @@ When you map a module in depth, write the findings back. Label unbuilt intent **
 
 AMAP means do as much as possible, in parallel. Extend what already works: the smallest true shape, one named idea, a seam the next person can grow.
 
+## Build for more than one person
+
+Brain2 is meant for more people now, starting with a trusted circle. Keep it adaptable, not bespoke. No name, phrasing, place, or number from one life goes in code or env. It belongs in that person's data or settings. A router rule names a class of line, not one sentence. A new room composes items, lists, and types before it gets its own store. Type rules suggest and never block a save. Full list: `docs/PEOPLE_AND_KEYS.md` → Trusted circle first.
+
 Design language is `docs/DESIGN_STYLE.md`. Redesign plans are `docs/*_REDESIGN.md`. A slant in `docs/mockups/slants/` applies only when asked by name.
 
 The iOS / mobile app follows `docs/MOBILE_STYLE.md` and does not follow the desktop style.

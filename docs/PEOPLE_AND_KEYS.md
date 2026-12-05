@@ -1,15 +1,41 @@
 # People and keys — auth and more than one kind of user
 
-_Last mapped: 2026-10-20_
+_Last mapped: 2026-12-05_
 
-**Planned. Not a wave.** Nothing here is built except the seams named in
-"What already exists". Build only when an open wave in
-[`PLAN_OF_ACTION.md`](PLAN_OF_ACTION.md) says so.
+**Planned.** Nothing here is built except the seams named in
+"What already exists".
 
 Brain2 is open-source software: a philosophy multitool and a brain
-experiment. Today it serves one person on one origin. One day it will
-need sign-in and more than one kind of user. This file says how to get
-there without breaking the house.
+experiment. It started as one person's instrument. **As of 2026-12-05 the
+intent is more people**, starting with people the owner trusts, each with
+a vault of their own. This file says how to get there without breaking
+the house.
+
+## Trusted circle first (2026-12-05)
+
+The first other users are friends and family of the owner, not strangers.
+They get their own vault (an `owner` of their own, in the table below), not
+a window into the owner's. That changes how every room is built:
+
+- **Nothing personal in code.** Names, phrasings, places, activities, and
+  thresholds come from the person's data or settings. A build or env value
+  is the same for everyone who runs that build, so it is the wrong home for
+  one life (`lib/close-names.ts` is the open case, **Planned**: read close
+  names from each person's own People rows).
+- **A rule names a class, not a sentence.** A router or parser rule must
+  cover a kind of line. Add its golden turn with a name from the approved
+  example list, and check a second phrasing.
+- **Compose before you build.** A new room is a module over items, lists,
+  and types (`docs/MODULE_PLATFORM.md`), so another person can bend it. A
+  private store per room is the exception and says why.
+- **Defaults are settings.** A number tuned on one life is a default the
+  person can change, and learned from their data where it can be
+  (`docs/BIM_SIGNALS_PLAYBOOK.md`).
+- **An empty vault works.** Every screen and BIMBY must make sense on day
+  one with no history. The `testpilot` account (`docs/TEST_ACCOUNT.md`) is
+  the check.
+- **Items stay free.** Type rules shape and suggest. They do not reject a
+  save: `validate` rules are advisory (`lib/item-types.ts`).
 
 ## The stance
 
@@ -45,6 +71,9 @@ permission code.
 
 ## What already exists
 
+- **A vault per user on one Mac.** `lib/user-scope.ts` (since 2026-11-30)
+  maps every storage key, IndexedDB name, and hub call to the signed-in
+  user. The hub keeps each user's files under `data/users/<id>/`.
 - **Vault scoping by prefix.** Live (`brain2-*`) vs Demo (`brain2-demo-*`)
   in `lib/storage-keys.ts`. This is already one vault per profile. A vault
   per person generalizes it: `brain2-v:<vaultId>-*`, with Live as the

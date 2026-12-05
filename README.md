@@ -60,6 +60,14 @@ The name is one word. **BRAIN2** is the all-caps mark in the header (beside toda
 
 ## What this is trying to be
 
+**Who it is for (2026-12-05).** Brain2 is no longer built for one person. The
+intent is more people, starting with a trusted circle close to the owner, each
+with their own vault. So nothing should be too bespoke: a name, a phrasing, a
+place, or a number from one life belongs in that person's data or settings,
+never in code. A new room should be a composition over items, lists, and
+types that anyone can bend to their own life. How:
+[`docs/PEOPLE_AND_KEYS.md`](docs/PEOPLE_AND_KEYS.md) → Trusted circle first.
+
 What exists in this repository today is an **early, working version** of that
 ambition — already usable, already dense, already not finished. The destination
 is a **revolutionary personal knowledgebase and time-management instrument**:
@@ -455,6 +463,10 @@ See [`components/Home/Tracking/README.md`](components/Home/Tracking/README.md).
 
 Brain2 is **offline-first and stays that way**. Highlights:
 
+- **More people, trusted circle first.** Each person gets a vault of their own
+  (`lib/user-scope.ts` already scopes storage per user). Getting a trusted
+  friend onto their own vault, off the owner's Mac, is the next audience step
+  (**Planned**: [`docs/PEOPLE_AND_KEYS.md`](docs/PEOPLE_AND_KEYS.md)).
 - **Offline-first.** The web and desktop renderer keep a complete local store
   (Zustand + `persist`). The app does not require the network for vault data.
 - **The sync that exists** is the manual phone hub: Settings → Mobile Sync and

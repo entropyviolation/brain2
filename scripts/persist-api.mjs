@@ -1033,7 +1033,9 @@ export function journalVaultSnapshot(name, previous, reason, dir = recoveryDir()
     const file = safeRecoveryBackupPath(autoRecoveryName(name, at), dir)
     if (!file) return null
     if (fs.existsSync(file)) return file
-    const body = { app: "brain2", exportedAt: at.toISOString(), reason, vault: name, stores: { [name]: previous } }
+    // `version` and `planText` are what Settings → Restore requires (`backupSchema`). A snapshot without
+    // them listed in Settings and then failed to load. `planText` stays empty, so Restore leaves plan text alone.
+    const body = { app: "brain2", version: 1, exportedAt: at.toISOString(), reason, vault: name, stores: { [name]: previous }, planText: {} }
     fs.writeFileSync(file, JSON.stringify(body), "utf8")
     pruneAutoRecoveryBackups(dir)
     return file

@@ -186,6 +186,23 @@ export function recordPersistFailure(error: unknown, name?: string): void {
   emit()
 }
 
+/**
+ * Hub keys the desktop shell could not copy in at launch because storage was
+ * full (`electron/preload.js`). Those vaults run on an older local copy, so the
+ * banner says so until each one saves again.
+ */
+export function recordHubSeedSkipped(names: string[]): void {
+  if (names.length === 0) return
+  for (const name of names) failedKeys.add(persistKey(name))
+  status = {
+    ok: false,
+    lastOkAt: status.lastOkAt,
+    error: `Storage is full, so ${names.length} saved ${names.length === 1 ? "store" : "stores"} did not load from the Mac copy at launch (${names.join(", ")}). Those screens show an older copy. Export a backup now.`,
+    quotaExceeded: true,
+  }
+  emit()
+}
+
 /** True while this vault's last write failed. Another vault saving cannot clear it. */
 export function persistKeyFailed(name: string): boolean {
   return failedKeys.has(persistKey(name))

@@ -18,8 +18,7 @@ import {
   isOpen,
   isResolved,
   isClearedFromWork,
-  isBlocked,
-  isAvailable,
+  dependencyBlocks,
   STATUS_TRANSITIONS,
   allowedTransitions,
   canTransition,
@@ -203,44 +202,13 @@ describe("classification predicates", () => {
   })
 })
 
-describe("dependency-aware availability", () => {
-  it("a task with no dependencies is never blocked", () => {
-    expect(isBlocked(task(), [])).toBe(false)
-    expect(isAvailable(task({ status: "active" }), [])).toBe(true)
-  })
-
-  it("is blocked while a dependency is still open", () => {
-    const dep = task({ id: "dep", status: "active" })
-    const t = task({ id: "t", status: "active", dependencies: ["dep"] })
-    expect(isBlocked(t, [dep, t])).toBe(true)
-    expect(isAvailable(t, [dep, t])).toBe(false)
-  })
-
-  it("is unblocked once the dependency is done or cancelled", () => {
-    const t = task({ id: "t", status: "active", dependencies: ["dep"] })
-    expect(isAvailable(t, [task({ id: "dep", status: "done", completed: true }), t])).toBe(true)
-    expect(isAvailable(t, [task({ id: "dep", status: "cancelled" }), t])).toBe(true)
-  })
-
-  it("treats a missing dependency as satisfied", () => {
-    const t = task({ id: "t", status: "active", dependencies: ["ghost"] })
-    expect(isBlocked(t, [t])).toBe(false)
-    expect(isAvailable(t, [t])).toBe(true)
-  })
-
-  it("a non-open task is never available even if unblocked", () => {
-    expect(isAvailable(task({ status: "deferred" }), [])).toBe(false)
-    expect(isAvailable(task({ status: "done", completed: true }), [])).toBe(false)
-  })
-
-  it("accepts a Map as well as an array", () => {
-    const dep = task({ id: "dep", status: "active" })
-    const t = task({ id: "t", status: "active", dependencies: ["dep"] })
-    const map = new Map([
-      ["dep", dep],
-      ["t", t],
-    ])
-    expect(isBlocked(t, map)).toBe(true)
+describe("dependencyBlocks", () => {
+  it("open work blocks; missing, done, cancelled, and missed do not", () => {
+    expect(dependencyBlocks(task({ status: "active" }))).toBe(true)
+    expect(dependencyBlocks(undefined)).toBe(false)
+    expect(dependencyBlocks(task({ status: "done", completed: true }))).toBe(false)
+    expect(dependencyBlocks(task({ status: "cancelled" }))).toBe(false)
+    expect(dependencyBlocks(task({ status: "missed" }))).toBe(false)
   })
 })
 

@@ -277,6 +277,14 @@ function rememberHubSeed(rev, snapshot) {
   }
 }
 
+/**
+ * Hub keys that could not be copied in at launch because storage was full.
+ * The profile keeps its older copy (or none). `window.desktop.hubSeedSkipped()`
+ * hands the names to the renderer, which shows the save banner instead of a
+ * green light (`recordHubSeedSkipped` in `lib/persist-storage.ts`).
+ */
+const skippedHubSeedKeys = []
+
 function applyHubSnapshot(snapshot) {
   const items = snapshot && snapshot.items
   if (!items || typeof items !== "object") return
@@ -306,7 +314,8 @@ function applyHubSnapshot(snapshot) {
       try {
         localStorage.setItem(name, chosen)
       } catch {
-        /* quota: skip this hub key; live keys already in the profile stay */
+        /* quota: skip this hub key; live keys already in the profile stay. Say so. */
+        if (!skippedHubSeedKeys.includes(name)) skippedHubSeedKeys.push(name)
       }
     }
   }
@@ -521,6 +530,8 @@ try {
 } catch {
   /* storage unreadable: keep the bridges for user 1 */
 }
+
+desktopApi.hubSeedSkipped = () => skippedHubSeedKeys.slice()
 
 contextBridge.exposeInMainWorld("desktop", desktopApi)
 

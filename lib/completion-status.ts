@@ -247,34 +247,12 @@ export function getTaskCompletionDate(task: Task): Date | null {
 }
 
 // ---- Availability (dependency-aware) --------------------------------------
+// One rule for "blocked" lives in `lib/available-tasks.ts` (`hasUnmetDependencies`).
+// A copy here disagreed with it and with Needs Attention, so it was removed (2026-12-05).
 
-function toTaskMap(tasks: Iterable<Task> | Map<string, Task>): Map<string, Task> {
-  if (tasks instanceof Map) return tasks
-  const map = new Map<string, Task>()
-  for (const t of tasks) map.set(t.id, t)
-  return map
-}
-
-/**
- * Is this task blocked by an unresolved dependency? A dependency is considered
- * satisfied when it is resolved (done or cancelled) or no longer present.
- */
-export function isBlocked(task: Task, tasks: Iterable<Task> | Map<string, Task>): boolean {
-  const deps = task.dependencies ?? []
-  if (deps.length === 0) return false
-  const byId = toTaskMap(tasks)
-  return deps.some((depId) => {
-    const dep = byId.get(depId)
-    return dep ? !isResolved(dep) : false
-  })
-}
-
-/**
- * "Active & available": an open task (active/partial) with every dependency
- * satisfied. This is the headline filter for "what can I actually do right now".
- */
-export function isAvailable(task: Task, tasks: Iterable<Task> | Map<string, Task>): boolean {
-  return isOpen(task) && !isBlocked(task, tasks)
+/** Does this dependency still hold up its parent? Missing, done, cancelled, and missed do not. */
+export function dependencyBlocks(dep: Pick<Task, "status" | "completed"> | undefined): boolean {
+  return dep ? !isResolved(dep) : false
 }
 
 // ---- Transitions -----------------------------------------------------------

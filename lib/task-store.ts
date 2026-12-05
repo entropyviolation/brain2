@@ -479,6 +479,17 @@ export const useTaskStore = create<TaskState>()(
               usePointsStore
                 .getState()
                 .addPoints(updatedTask.id, basePoints, itemTitleOrUntitled(updatedTask, "Task"), completedDate ?? new Date())
+            } else if (justReopened) {
+              // Reopening takes back what the finish paid, on the day it paid. Only the Completion dialog's
+              // Undo used to, so complete → uncheck → complete from any other screen paid twice.
+              const paidOn = prev.completedDate
+                ? prev.completedDate instanceof Date
+                  ? prev.completedDate
+                  : new Date(prev.completedDate)
+                : new Date()
+              const points = usePointsStore.getState()
+              points.removePointsForTask(updatedTask.id, paidOn)
+              points.removePointsForTask(reviewPointsTaskId(updatedTask.id), paidOn)
             } else if (prev.completed && updatedTask.completed && prev.completedDate && completedDate) {
               const previousFinish =
                 prev.completedDate instanceof Date ? prev.completedDate : new Date(prev.completedDate)

@@ -15,6 +15,10 @@ When you map a module in depth (by reading it or through a subagent), write back
 - If changes are planned for the module, say so in its README and link the plan doc (for example `docs/archive/TODO_REDESIGN.md`).
 - Keep the house voice: short, plain sentences, file paths in backticks, and approximate line numbers (`~123`) only where they save a search.
 
+## Build for more than one person
+
+Brain2 is meant for more people now, starting with a trusted circle. Keep it adaptable, not bespoke. No name, phrasing, place, or number from one life goes in code or env. It belongs in that person's data or settings. A router rule names a class of line, not one sentence. A new room composes items, lists, and types before it gets its own store. Type rules suggest and never block a save. Full list: `docs/PEOPLE_AND_KEYS.md` → Trusted circle first.
+
 Design language is in `docs/DESIGN_STYLE.md`. Redesign plans live in `docs/*_REDESIGN.md`.
 
 The iOS / mobile app follows `docs/MOBILE_STYLE.md` and does not follow the desktop style.

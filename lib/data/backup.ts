@@ -1290,7 +1290,22 @@ export async function loadRecoveryBackup(name: string): Promise<Backup> {
   const res = await fetch(recoveryBackupsUrl(name), { headers: { Accept: "application/json" } })
   if (!res.ok) throw new Error("Recovery backup not found")
   const text = await res.text()
-  return parseBackup(text)
+  return parseRecoverySnapshot(text)
+}
+
+/**
+ * Parse a hub recovery snapshot. Snapshots written before 2026-12-05 lack
+ * `version` and `planText`, so `parseBackup` rejected every one of them and the
+ * disaster path could not restore. Fill those two in, then validate as usual.
+ * An empty `planText` means a restore leaves plan text alone.
+ */
+export function parseRecoverySnapshot(json: string): Backup {
+  const data = JSON.parse(json) as Record<string, unknown>
+  if (data && typeof data === "object" && !Array.isArray(data)) {
+    if (data.version == null) data.version = BACKUP_VERSION
+    if (data.planText == null) data.planText = {}
+  }
+  return backupSchema.parse(data)
 }
 
 // ---------------------------------------------------------------------------

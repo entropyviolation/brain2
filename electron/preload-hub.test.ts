@@ -51,7 +51,7 @@ function loadPreload(snapshot: { items: Record<string, string>; source?: string 
   try {
     delete nodeRequire.cache[preloadPath]
     const api = nodeRequire(preloadPath) as PreloadApi
-    return { api, sendSync, invoke }
+    return { api, sendSync, invoke, expose: electron.contextBridge.exposeInMainWorld }
   } finally {
     Module.prototype.require = originalRequire
   }
@@ -201,5 +201,21 @@ describe("preload hub seed", () => {
     )
     expect(sendSync).toHaveBeenCalledTimes(1)
     expect(localStorage.getItem("brain2-task-storage")).toBe("local-vault")
+  })
+
+  it("names hub keys it could not copy in because storage was full", () => {
+    setHubRev("rev-full")
+    const real = localStorage.setItem.bind(localStorage)
+    const spy = vi.spyOn(localStorage, "setItem").mockImplementation((key: string, value: string) => {
+      if (key === "brain2-task-storage") throw new DOMException("full", "QuotaExceededError")
+      return real(key, value)
+    })
+    try {
+      const { expose } = loadPreload({ items: { "brain2-task-storage": '{"state":{"tasks":[]}}', "brain2-lists-ui": '{"state":{}}' } })
+      const desktop = expose.mock.calls.find((call: unknown[]) => call[0] === "desktop")?.[1] as { hubSeedSkipped: () => string[] }
+      expect(desktop.hubSeedSkipped()).toEqual(["brain2-task-storage"])
+    } finally {
+      spy.mockRestore()
+    }
   })
 })

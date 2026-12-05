@@ -480,3 +480,23 @@ describe("per-category export/import", () => {
     expect(() => parseCategoryExport(JSON.stringify({ nope: true }))).toThrow()
   })
 })
+
+describe("parseRecoverySnapshot", () => {
+  it("reads a hub snapshot written before version and planText were added", async () => {
+    const { parseRecoverySnapshot, previewBackup } = await import("@/lib/data/backup")
+    const old = {
+      app: "brain2",
+      exportedAt: "2026-12-04T11:00:00.000Z",
+      reason: "shrunk",
+      vault: "brain2-task-storage",
+      stores: { "brain2-task-storage": '{"state":{"tasks":[]},"version":0}' },
+    }
+    expect(() => parseBackup(JSON.stringify(old))).toThrow()
+    const backup = parseRecoverySnapshot(JSON.stringify(old))
+    expect(backup.version).toBe(1)
+    expect(backup.planText).toEqual({})
+    const preview = previewBackup(backup)
+    expect(preview.planText.present).toBe(false)
+    expect(preview.stores.find((s) => s.key === "brain2-task-storage")?.present).toBe(true)
+  })
+})

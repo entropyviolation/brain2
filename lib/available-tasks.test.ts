@@ -59,3 +59,9 @@ describe("hasUnmetDependencies / isAvailableNow", () => {
     ).toBe(true)
   })
 })
+
+describe("one blocked rule", () => {
+  it("a cancelled dependency no longer blocks", () => {
+    expect(hasUnmetDependencies({ dependencies: ["c"] }, [{ id: "c", completed: false, status: "cancelled" }])).toBe(false)
+  })
+})

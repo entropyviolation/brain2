@@ -13,8 +13,8 @@
  *                  before today; a deadline with a clock time is overdue once that
  *                  instant has passed; done and missed stay excluded by the caller.
  *   - unclarified: `stage === "inbox"` and not Monkey brain (the revisit pile).
- *   - blocked:     has `dependencies` where at least one referenced task (resolved
- *                  against the passed `tasks`) is still open work.
+ *   - blocked:     `hasUnmetDependencies` from `lib/available-tasks.ts`, the same
+ *                  rule Scheduler and To Do use. A missing id does not block.
  *   - stale:       not scheduled and `createdAt` is older than `opts.staleDays`.
  *   - neglected:   a goal / operation / list item with no recent linked work.
  *                  Reuses `goalsNeedingAttention` and operation tree + time-log
@@ -46,6 +46,7 @@ import {
 } from "@/lib/operations"
 import { OPERATION_ATTR } from "@/lib/operation-types"
 import { isClearedFromWork } from "@/lib/completion-status"
+import { hasUnmetDependencies } from "@/lib/available-tasks"
 
 /** A single machine-readable reason a task is surfaced in the queue. */
 export type NeedsAttentionReason =
@@ -142,12 +143,6 @@ function isUnclarified(task: Task): boolean {
   return task.stage === "inbox" && task.monkeyBrain !== true && task.savedLink == null
 }
 
-function isBlocked(task: Task, clearedById: Map<string, boolean>): boolean {
-  const deps = task.dependencies
-  if (!deps || deps.length === 0) return false
-  // Blocked when at least one dependency is unknown or still open work.
-  return deps.some((depId) => clearedById.get(depId) !== true)
-}
 
 function isStale(task: Task, now: Date, staleDays: number): boolean {
   if (!taskHasNoSchedule(task)) return false
@@ -328,9 +323,6 @@ export function getNeedsAttention(
   const now = opts.now ?? new Date()
   const enabled = new Set(opts.reasons ?? ALL_REASONS)
 
-  const clearedById = new Map<string, boolean>()
-  for (const t of tasks) clearedById.set(t.id, isClearedFromWork(t))
-
   const actions = enabled.has("neglected") ? tasksToActionRecords(tasks) : []
   const linkedWork = linkedWorkDates(actions)
   const byId = new Map<string, NeedsAttentionEntry>()
@@ -351,7 +343,7 @@ export function getNeedsAttention(
 
     if (enabled.has("overdue") && isOverdue(task, now)) push(task, "overdue")
     if (enabled.has("unclarified") && isUnclarified(task)) push(task, "unclarified")
-    if (enabled.has("blocked") && isBlocked(task, clearedById)) push(task, "blocked")
+    if (enabled.has("blocked") && hasUnmetDependencies(task, tasks)) push(task, "blocked")
     if (enabled.has("stale") && isStale(task, now, staleDays)) push(task, "stale")
     if (enabled.has("neglected") && isNeglectedStructure(task, tasks, linkedWork, now, neglectDays)) {
       push(task, "neglected")

@@ -3,6 +3,7 @@ import { mkdtempSync, writeFileSync, rmSync, readFileSync, existsSync, statSync,
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { backupSchema } from "@/lib/data/backup"
 import {
   shouldRejectVaultShrink,
   vaultRecordCount,
@@ -99,6 +100,8 @@ describe("auto recovery journal (isolated tmp dir)", () => {
       const listing = listRecoveryBackupsFromDir(dir)
       expect(listing.exists).toBe(true)
       expect(listing.backups[0].storeKeys).toEqual(["brain2-timegrid-store"])
+      // Written in the Settings → Restore shape, so the app that wrote it can load it.
+      expect(backupSchema.safeParse(JSON.parse(readFileSync(file as string, "utf8"))).success).toBe(true)
       // One file per vault per hour: the first copy of the hour is pre-damage.
       const again = journalVaultSnapshot("brain2-timegrid-store", timegrid(2), "shrunk", dir)
       expect(again).toBe(file)
