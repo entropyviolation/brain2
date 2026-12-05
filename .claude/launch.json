@@ -51,6 +51,15 @@
         "PORT=3020 BRAIN2_ALLOW_SECOND_SERVER=1 exec npm run dev"
       ],
       "port": 3020
+    },
+    {
+      "name": "dev-3010-nologin",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "PORT=3010 BRAIN2_ALLOW_SECOND_SERVER=1 NEXT_PUBLIC_BRAIN2_SKIP_LOGIN=1 exec npm run dev"
+      ],
+      "port": 3010
     }
   ]
 }

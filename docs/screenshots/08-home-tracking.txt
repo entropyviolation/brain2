@@ -4,19 +4,19 @@ VIEW: Home tab → Tracking → Time Grid
 AREA: Home → Tracking → Time Grid
 SOURCE FILES:
   - components/Home/Tracking/time-grid.tsx
-  - components/Home/Tracking/cell-size-keys.tsx
-  - components/Home/Tracking/week-grid.tsx
-  - components/Home/Tracking/infinite-strip.tsx
+  - components/Home/Tracking/grids/cell-size-keys.tsx
+  - components/Home/Tracking/grids/week-grid.tsx
+  - components/Home/Tracking/grids/infinite-strip.tsx
   - components/Home/Tracking/pen-palette.tsx
-  - components/Home/Tracking/pen-swatches.tsx
+  - components/Home/Tracking/cabinet/pen-swatches.tsx
   - components/Home/Tracking/tracking-chrome.css
-  - components/Home/Tracking/tracking-view-settings-dialog.tsx
+  - components/Home/Tracking/settings/tracking-view-settings-dialog.tsx
   - components/Home/Tracking/log-activity-dialog.tsx
   - lib/pen-sort.ts
   - components/Home/Tracking/entry-dialog.tsx
   - components/Home/Tracking/variant-chips.tsx
-  - components/Home/Tracking/pen-settings-dialog.tsx
-  - components/Home/Tracking/tracking-tags-panel.tsx
+  - components/Home/Tracking/pen-settings/pen-settings-dialog.tsx
+  - components/Home/Tracking/tags/tracking-tags-panel.tsx
   - components/Home/Tracking/working-now-strip.tsx
   - components/Home/Tracking/pen-color-now-strip.tsx
   - lib/pen-color-session.ts
@@ -31,7 +31,7 @@ SOURCE FILES:
 
 GLOBAL CHROME (all screens)
   Pinned full-width mill title bar (`AppHeader`, sticky top, z-40): navy BRAIN2 caption with Tek POWER lamp + today's-friend jewel (64px chrome + black-mirror well; click for a Stardew Next Action bubble; Esc / × / outside to close) and Friend / Rituals / System / Capture as Win95 groupboxes of pale silver keycaps. Names is the question mark in System and latches (sunk keycap, aria-pressed); tooltip Names help mode while on. Phosphor counts on Rituals and Inbox. Capture is Now, Inbox, and Quick Add (Quick Add is the primary cap); Bulk is a checkbox inside Quick Add. Metrics opens from Now → Current moment. Ingest, From Notes, and Phone Notes live in Settings.
-  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink — Home · Lists · Docs · Scheduler · Operations · Modules · Data.
+  Tabs: Go well, pale silver keycaps at rest. The current tab and a focused key are the black CRT with a green legend, sunk 1px. A press is the old milled sink. Home · Lists · Docs · Scheduler · Operations · Modules · Data.
   Shortcuts: Cmd/Ctrl+K search · capture hotkey → Quick Add.
 
 VIEW-SPECIFIC

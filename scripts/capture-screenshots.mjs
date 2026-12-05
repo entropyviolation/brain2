@@ -409,7 +409,7 @@ async function captureOperations(page) {
   await page.keyboard.press("Escape")
   await wait(300)
 
-  await ops.getByRole("button", { name: "Board" }).click()
+  await ops.getByRole("button", { name: "Back", exact: true }).click()
   await wait(400)
 }
 
@@ -567,7 +567,8 @@ async function captureDialogs(page) {
     await wait(300)
   }
 
-  // Bulk lives inside Quick Add now (checkbox under Bulk & shorthand). The header no longer has a Bulk Add key.
+  // Bulk is a checkbox inside Quick Add now. The header no longer has a Bulk Add key,
+  // and there is no "Bulk & shorthand" disclosure to open first.
   if (wantShot("20-dialog-quick-add.png") || wantShot("20-dialog-bulk-add.png")) {
     await page.getByRole("button", { name: "Quick Add" }).click()
     await wait(500)
@@ -575,9 +576,7 @@ async function captureDialogs(page) {
       await screenshot(page, "20-dialog-quick-add.png")
     }
     if (wantShot("20-dialog-bulk-add.png")) {
-      // Bulk sits inside the Bulk & shorthand disclosure.
-      await page.getByText("Bulk & shorthand", { exact: true }).click()
-      await wait(200)
+      // Bulk sits beside Plain in Quick Add's mode keys.
       await page.getByRole("checkbox", { name: "Bulk" }).click()
       await wait(400)
       await screenshot(page, "20-dialog-bulk-add.png")
@@ -1532,8 +1531,16 @@ async function main() {
   page.on("pageerror", (err) => console.warn("  pageerror:", err.message.split("\n")[0]))
 
   console.log("Loading", BASE)
-  await page.goto(BASE, { waitUntil: "networkidle", timeout: 120_000 })
+  // The app polls `/api/persist/health` for as long as it is open, so
+  // `networkidle` never settles. Wait for paint, then for the shell.
+  await page.goto(BASE, { waitUntil: "domcontentloaded", timeout: 120_000 })
   await wait(2500)
+  if (await page.locator('[data-testid="login-screen"]').count()) {
+    throw new Error(
+      "The app is showing the login screen. Start the dev server with NEXT_PUBLIC_BRAIN2_SKIP_LOGIN=1 and capture again.",
+    )
+  }
+  await page.getByRole("tab", { name: "Home", exact: true }).waitFor({ timeout: 120_000 })
 
   // One section with a drifted selector must not abandon the rest of the run,
   // or the `.txt` sidecars (written at the end) never refresh either.
