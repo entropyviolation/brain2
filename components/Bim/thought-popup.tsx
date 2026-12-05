@@ -6,6 +6,9 @@
  * stages in order with how each ended, then every event nested under the one it ran inside, with its timing
  * bar. A model call opens to its system prompt, its input and its output (kept since 2026-11-24, clipped to
  * 4000 / 4000 / 3000 characters). The reply and its evidence close the sheet. Writes nothing.
+ *
+ * `trace` passes one in for a turn whose Trace is not on this device (the BIM chat test page rebuilds a rerun's
+ * saved steps as a Trace, `rerunTrace` in `lib/bim-chat-test/view.ts`); the line's `traceId` is used otherwise.
  */
 "use client"
 
@@ -114,12 +117,12 @@ function EventRow({ event, kids, depth, span, open, toggle }: { event: TraceEven
   )
 }
 
-export function ThoughtPopup({ line: asWritten, said: saidRaw, onClose }: { line: BimLine; said?: string; onClose: () => void }) {
+export function ThoughtPopup({ line: asWritten, said: saidRaw, trace: given, onClose }: { line: BimLine; said?: string; trace?: Trace; onClose: () => void }) {
   // Locked, the sheet draws no `\secret` span anywhere: the line, what you said, every step, every prompt (`docs/SECRETS.md`).
   const shown = useSecretsShown("chat")
   const line = useMemo(() => maskSecrets(asWritten, shown), [asWritten, shown])
   const said = saidRaw === undefined ? undefined : maskSecrets(saidRaw, shown)
-  const trace = useMemo(() => (line.traceId ? maskSecrets(getTrace(line.traceId), shown) : undefined), [line.traceId, shown])
+  const trace = useMemo(() => (given ? maskSecrets(given, shown) : line.traceId ? maskSecrets(getTrace(line.traceId), shown) : undefined), [given, line.traceId, shown])
   const [open, setOpen] = useState<Set<string>>(new Set())
   const [copied, setCopied] = useState(false)
 

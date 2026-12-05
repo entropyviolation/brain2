@@ -65,6 +65,7 @@ import { brain2IdeaDuplicate, chatIsAboutBrain2, isBrain2IdeaLine } from "./brai
 import { answerQuickAsk, readQuickAsk, shownQuickKeys, useQuickKeysStore } from "@/lib/bim-quick-keys"
 import { tryReport } from "@/lib/report-bimby/run"
 import { tryCommands } from "@/lib/commands-bimby/run"
+import { askNotes, tryNotes, type NotesReply } from "@/lib/notes-bimby/run"
 import { liveSessionDeps, trySocial } from "@/lib/social-bimby/run"
 import { trySocialFollow } from "@/lib/social-bimby/session"
 import { tryStream } from "@/lib/stream-bimby/run"
@@ -75,6 +76,7 @@ import { fileListAdd, readFromStore as readListAddFromStore } from "@/lib/list-a
 import { tryListBuild } from "@/lib/list-build-bimby/run"
 import { tryGraphTell, tryPersonTell } from "@/lib/graph-bimby/run"
 import { tryOwed } from "./bim-owed-run"
+import { asksBeforeOrOwed } from "./bim-question-owner"
 import { parsePatternAsk, patternSummaryText, summarize, useThoughtPatternStore } from "@/lib/thought-patterns/store"
 import { tryWire } from "@/lib/wire-bimby/run"
 import { tryDay } from "@/lib/plan-bimby/day/run"
@@ -82,7 +84,9 @@ import { tryToday } from "@/lib/today-bimby/run"
 import { answerWeb, looksLikeWebQuestion, takeHome } from "@/lib/bim-flow/web-ask"
 import { splitAside } from "@/lib/bim-flow/web-lane"
 import { answerSelf, asksAttributeDemo, ATTRIBUTE_DEMO_REPLY } from "./bim-self"
-import { answerClock, clockRows } from "@/lib/clock-math"
+import { answerKeyQuestion } from "@/lib/key-help"
+import { habitsAnswer, readHabitsAsk } from "./bim-chat-habits"
+import { answerClock, answerDuration, clockRows } from "@/lib/clock-math"
 import { useEventStore } from "@/lib/event-store"
 import { tryCoach, tryRemind } from "@/lib/coach-bimby/apply"
 import { stripSecretSpans } from "@/lib/secrets"
@@ -98,6 +102,18 @@ import { mem } from "./bim-chat-memory"
 import { answerAskBack, keepFact, tryFact, tryTell, useBimFactsStore } from "./bim-chat-asks"
 import { WEB_TURNS, followWithWeb, ladderLane, resistanceLine, webLine, withBefore, withTodo } from "./bim-chat-ladder"
 import { grammarLine, keepTodos, matchActivityPen, tidyTodos } from "./bim-chat-filing"
+
+/** A Notes BIMBY reply as a chat line: its card (the kept doc), tap answers and the paragraphs it used. */
+function notesLine(said: NotesReply | null): BimLine | null {
+  if (!said) return null
+  return bimLine(said.text, {
+    route: said.route,
+    kind: "tell",
+    ...(said.show ? { listShow: said.show } : {}),
+    ...(said.choices?.length ? { choices: said.choices } : {}),
+    ...(said.evidence?.length ? { evidence: said.evidence } : {}),
+  })
+}
 
 /**
  * A pasted flight confirmation (the Flight BIMBY, `lib/flight-bimby/`): every flight in it becomes a
@@ -295,6 +311,10 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
     const said = tryCommands(text, now)
     return said ? bimLine(said.text, { route: said.route, kind: "tell" }) : null
   },
+  notes: async ({ text, now, opts }) => {
+    if (opts.photos?.length) return null
+    return notesLine(await tryNotes(text, now, { llm: !!opts.llm, isVerb: (t) => looksLikeVerb(t, now), notPaste: (t) => looksLikeFlightConfirmation(t, now) }))
+  },
   song: async ({ text, now }) => {
     if (!claimsPeriodSongFollowUp({ source: BIM_CHAT_SOURCE }, text, now)) return null
     const result = await ingestIncomingAsync({ source: BIM_CHAT_SOURCE, text, receivedAt: now.toISOString() }, now)
@@ -346,6 +366,10 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
     const a = askNutrients(text, now)
     return a ? bimLine(a.text, { route: `NUTRIENTS · code · ${a.plates} entr${a.plates === 1 ? "y" : "ies"}`, kind: "tell", evidence: a.evidence }) : null
   },
+  habits: ({ text, now }) => {
+    const scope = readHabitsAsk(text)
+    return scope ? bimLine(habitsAnswer(now, scope), { route: `HABITS · ${scope} · board · code`, kind: "tell", go: [{ page: "habits" }] }) : null
+  },
   "follow-through": ({ text, now, opts }) => {
     const followed = tryFollowAnswer(text, now, opts.lastBim) ?? tryFollowCommand(text, now, mineSources)
     return followed ? bimLine(followed.text, { route: followed.route, ...(followed.choices.length ? { choices: followed.choices } : {}) }) : null
@@ -387,6 +411,12 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
     const said = answerClock(text, now, clockRows(pruneFacts(useBimFactsStore.getState().facts, now), useEventStore.getState().events))
     return said ? withBefore(bimLine(said.text, { route: said.route, kind: "tell" }), text, now) : null
   },
+  // How long a named item takes (`lib/clock-math/duration.ts`): its estimate, or your usual time on it.
+  duration: ({ text }) => {
+    const said = answerDuration(text, visibleTasks())
+    return said ? bimLine(said.text, { route: said.route, kind: "tell" }) : null
+  },
+  "notes-ask": async ({ text, now, opts }) => (opts.photos?.length ? null : notesLine(await askNotes(text, now, { llm: !!opts.llm }))),
   "list-show": ({ text, now }) => {
     const shown = tryListShow(text, now)
     return shown ? bimLine(shown.text, { route: shown.route, kind: "tell", listShow: shown.show }) : null
@@ -461,6 +491,11 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
     // The executor's `undo` takes back a write only when this chat named it.
     if (k.undoLabel) notePhoneWrite(BIM_CHAT_SOURCE.channel, BIM_CHAT_SOURCE.chatId, k.undoLabel)
     return bimLine(k.text, { route: k.route, kind: k.kind, ...(k.show ? { listShow: k.show } : {}), ...(k.choices?.length ? { choices: k.choices } : {}) })
+  },
+  // The app's own keys, answered from one sheet (`lib/key-help.ts`): never filed (`bim-lanes.ts`, 2026-12-04).
+  keys: ({ text }) => {
+    const answer = answerKeyQuestion(text)
+    return answer ? bimLine(answer.text, { route: answer.route, kind: "tell" }) : null
   },
   "brain2-idea": async ({ text, now }) => {
     const st = chatStore().getState()
@@ -572,6 +607,10 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
     return flown ? bimLine(flown, { kind: "tell" }) : null
   },
   today: ({ text, now, opts }) => {
+    // `before` and `owed` sit after this lane. A before/owed question taken here reads as a plan line
+    // ("Added: before marilyn gets home") or a time question ("the day runs to 23:00") whenever the
+    // day's clock or texts are gone (2026-12-04 S1). Leave those shapes to their lanes.
+    if (asksBeforeOrOwed(text)) return null
     const today = tryToday(text, now, { llm: !!opts.llm, lastBim: opts.lastBim })
     return today ? bimLine(today.text, { route: today.route, ...(today.dayId ? { dayId: today.dayId } : {}), ...(today.choices?.length ? { choices: today.choices } : {}) }) : null
   },

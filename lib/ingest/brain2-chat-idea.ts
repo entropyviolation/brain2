@@ -10,6 +10,8 @@ const ABOUT =
 const IDEA =
   /\b(?:bug|broken|crash|fix|feature|idea|wish|should(?:n't| not)|keyboard|button|ui\b|ux\b|glitch|regression)\b/i
 const FEELING = /\b(?:feeling|feel\s+(?:so|really|kind)|mood:|lonely|anxious|depressed|sad|tired\s+of\s+life)\b/i
+/** A question about the app is answered by the `keys` or `self` lane, never filed as an idea (2026-12-04). */
+const QUESTION = /\?\s*$|^(?:what|whats|what'?s|where|how|which|who|when|why|is there|are there|can you tell|do you know)\b/i
 
 const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ").replace(/[?.!]+$/, "")
 
@@ -25,6 +27,8 @@ export function isBrain2IdeaLine(text: string): boolean {
   if (t.length < 8 || t.length > 320 || t.includes("\n\n")) return false
   if (FEELING.test(t) || /^(log:|inbox:)/i.test(t)) return false
   if (/^brain2:/i.test(t)) return false
+  // "what's the hotkey to pull up bim chat" matched on “keyboard” and became an Inbox item (2026-12-04).
+  if (QUESTION.test(t)) return false
   return IDEA.test(t)
 }
 

@@ -96,6 +96,12 @@ const TOPICS: Topic[] = [
     say: () => "Yes. A line about money (spent, owes, paid back, a discount, regret over a purchase) goes to the Financial BIMBY, which files it and says what your history shows.",
   },
   {
+    id: "time",
+    words: /\b(?:time|clock|timers?|date|calendar|hours?|minutes?|until|countdown|how (?:long|many (?:days?|hours?|minutes?)))\b/i,
+    say: () =>
+      "Yes. Time questions are counted in code, no model: “how many minutes until 3:27?”, “how many hours until Sunday 8am?”, “how many days are left in 2026?”, “how many days until Christmas?”, “what time is it?” and “what day is it?”. “How long will the laundry take?” comes from that item's estimate, else what you usually take on it.",
+  },
+  {
     id: "plan",
     words: /\b(?:plan(?:ning)?|schedule|my day)\b/i,
     say: () => "Yes. A list of the rest of the day becomes a plan card you can edit; “help me plan the rest of my day” makes me ask for the list.",
@@ -155,6 +161,7 @@ const OVERVIEW = [
   "• File what you tell me: To Dos, logs, habits, money, people, flights, facts.",
   "• Turn a list of the rest of your day into a plan card.",
   "• Keep shell commands and say them back.",
+  "• Count time in code: hours until Sunday 8am, days left in 2026, the clock and the date, and how long an item usually takes.",
   "• Remember who you are and your goals, text you reminders and a daily brief on Telegram, and coach you to the next step.",
   "• Set Brain2 up with you (“setup”) and give tours of its pages (“tour habits”, “take me to goals”).",
   "Ask “can you …?” about any of these for more.",

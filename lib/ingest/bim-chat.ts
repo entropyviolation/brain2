@@ -35,6 +35,8 @@ import { ingestIncomingAsync } from "./executor"
 import { useIngestStore } from "./ingest-store"
 import { trySetup, type SetupReply } from "@/lib/onboard-bimby/run"
 import { createChatQueue } from "./chat-queue"
+import { emptyPrefixReply, readLinePrefix } from "./bim-chat-prefix"
+import { PAGE_ID, beat, claim, quiet, release } from "./bim-chat-resume"
 import { isFastBimCommand } from "./bim-fast-command"
 import { matchResend, resetRecentSendsForTests, type RecentBimSend } from "./bim-resend-verdict"
 import { askConvoTitle, cleanTitle, RETITLE_AT, yourLineCount } from "./bim-chat-title"
@@ -83,6 +85,8 @@ export function setBimTurnDelayForTests(ms: number): void {
 }
 export { resetRecentSendsForTests }
 const TRANSCRIPT_KEY = "bimchat-transcript"
+/** After load, how long before lines queued when BIM closed run again. */
+const RESUME_AFTER_MS = 5000
 
 /**
  * The thread (`bim-thread.ts`): a short follow-up to the last question ("and last week?", "what about
@@ -298,7 +302,14 @@ async function routeToBim(
   priorResend: RecentBimSend | null,
 ): Promise<BimLine> {
   const { rec } = opts
-  if (!opts.photos?.length) {
+  // A prefix says where the words go, so it is read before the correction lane and the router. On 2026-12-04 three
+  // prefixed lines were answered “that reads as a fix to my last reply” and nothing was filed.
+  const prefix = opts.photos?.length ? null : readLinePrefix(text)
+  if (prefix?.empty) {
+    rec.add({ kind: "decision", actor: "prefix", status: "ok", note: prefix.name })
+    return bimLine(emptyPrefixReply(prefix), { kind: "tell", route: "PREFIX · code" })
+  }
+  if (!opts.photos?.length && !prefix) {
     const t0 = rec.clock()
     const fixed = await tryCorrect(text, now, opts, sendLine).catch(() => null)
     rec.add({ kind: "decision", actor: "correct", status: fixed ? "ok" : "pass", t0, ...(fixed?.route ? { note: fixed.route } : {}) })
@@ -408,9 +419,64 @@ function titleConvo(id: string, opts: { background?: boolean; force?: boolean } 
   return job
 }
 
-type BimChatActions = Pick<BimChatState, "send" | "checkIn" | "clear" | "newConvo" | "openConvo" | "dropConvo" | "archiveConvo" | "renameConvo" | "nameUntitled" | "makeSecret" | "dropLine">
+type BimChatActions = Pick<BimChatState, "send" | "checkIn" | "clear" | "newConvo" | "openConvo" | "dropConvo" | "archiveConvo" | "renameConvo" | "nameUntitled" | "makeSecret" | "dropLine" | "resumeQueued">
+
+type QueuedTurn = { text: string; photos: IncomingAttachment[]; about?: CardRef; line?: LineRef; lookup?: { query: string }; convo: string; sentAt: Date; mine: BimLine; slot: BimLine; fast: boolean }
 
 function bimChatActions(set: StoreApi<BimChatState>["setState"], get: StoreApi<BimChatState>["getState"]): BimChatActions {
+  /** One line's turn, in the serial queue (beside it for a fast command). Resolves when its reply is in. */
+  const queueTurn = async ({ text, photos, about, line, lookup, convo, sentAt, mine, slot, fast }: QueuedTurn) => {
+    beat()
+    // The slot may be in a past conversation by the time it runs or is answered; find it by its id.
+    const hasSlot = (ls: BimLine[]) => ls.some((l) => l.id === slot.id)
+    const runTurn = async () => {
+      if (!fast) set({ busy: true })
+      useMemoryOf(convo)
+      // Started: from here on a closed page saves it as cut short, never runs it twice (`unwaited`).
+      set((s) => inConvo(s, hasSlot, (ls) => ls.map((l) => (l.id === slot.id ? { ...l, text: "…", ...(l.resume ? { resume: { ...l.resume, started: true } } : {}) } : l))))
+      let reply: BimLine
+      try {
+        // BIM's last reply before this line, finished ones only: what this line answers.
+        const own = convoLinesWhere(hasSlot)
+        const at = own.findIndex((l) => l.id === slot.id)
+        const lastBim = own.slice(0, at < 0 ? undefined : at).reverse().find((l) => l.who === "bim" && !l.waiting)?.text
+        // A turn that never ends must not hold every line sent after it: past TURN_LIMIT_MS this line is marked
+        // failed (with "try again") and the next one runs.
+        reply = await Promise.race([
+          sendToBim(text, sentAt, { llm: useBimLlmMode.getState().on, lastBim, photos, chatId: convo, lineId: mine.id, ...(lookup ? { learned: lookup } : {}), ...(about ? { about } : line ? { line: { ...line, pair: pairOf(line, own) } } : {}) }),
+          new Promise<BimLine>((done) => setTimeout(() => done(bimLine(`No answer after ${TURN_LIMIT_MS / 1000}s, so I moved on to your next line.`, { status: "error" })), TURN_LIMIT_MS)),
+        ])
+      } catch (error) {
+        reply = bimLine(`Error: ${error instanceof Error ? error.message : String(error)}`, { status: "error" })
+      }
+      // A failed turn marks only this line, and offers to send it again.
+      if (replyFailed(reply) && text && !photos.length) reply = { ...reply, retry: text, choices: [...(reply.choices ?? []), { label: "try again", text }] }
+      const { more, ...rest } = reply
+      const done: BimLine = { ...rest, id: slot.id, replyTo: mine.id }
+      // A fanned-out turn's parts with cards of their own land right under it (`fanoutLane`).
+      const after = (more ?? []).map((l): BimLine => ({ ...l, replyTo: mine.id }))
+      const place = (ls: BimLine[]) => ls.flatMap((l) => (l.id === slot.id ? [done, ...after] : [l]))
+      // The slot is gone when its chat was cleared (the reply joins it again, if it is open) or deleted (dropped,
+      // so it never lands in another chat).
+      const home = (st: BimChatState) => hasSlot(st.lines) || st.past.some((c) => hasSlot(c.lines)) || st.openId === convo
+      set((s) => ({
+        busy: fast ? s.busy : false,
+        queued: Math.max(0, s.queued - 1),
+        ...(home(s) ? inConvo(s, hasSlot, (ls) => (hasSlot(ls) ? place(ls) : [...ls, done, ...after]).slice(-TRANSCRIPT_CAP)) : {}),
+      }))
+      release(slot.id)
+      if (!get().queued) quiet()
+      // Idle again: the open chat's memory is the one screens read (its open question, check-ins).
+      if (!get().queued && !get().busy) useMemoryOf(get().openId)
+      // The reply is in: the Title BIMBY names the chat it landed in (after the first reply, again at RETITLE_AT).
+      const owner = hasSlot(get().lines) ? get().openId : get().past.find((c) => hasSlot(c.lines))?.id
+      if (owner) void titleConvo(owner)
+    }
+    // Serial queue: writes and model turns, in send order (`chat-queue.ts`). Fast commands run beside it.
+    if (fast) await runTurn()
+    else await bimTurns(BIM_CHAT_ID, runTurn)
+  }
+
   return {
       send: async (raw, photos = [], about, line, lookup) => {
         const text = raw.trim()
@@ -430,54 +496,24 @@ function bimChatActions(set: StoreApi<BimChatState>["setState"], get: StoreApi<B
         const ahead = get().queued
         // The conversation this line belongs to, even after you switch away: its turn runs with that chat's memory.
         const convo = get().openId
-        const slot: BimLine = { id: lineId(), at: sentAt.toISOString(), who: "bim", text: ahead ? `queued · ${ahead} ahead` : "…", waiting: true, replyTo: mine.id }
+        // A plain text line can run again if BIM closes before its turn starts (`unwaited`, `resumeQueued`).
+        const plain = !!text && !photos.length && !about && !line && !lookup
+        const slot: BimLine = { id: lineId(), at: sentAt.toISOString(), who: "bim", text: ahead ? `queued · ${ahead} ahead` : "…", waiting: true, replyTo: mine.id, ...(plain ? { resume: { convo, page: PAGE_ID } } : {}) }
         set((s) => ({ queued: s.queued + 1, lines: [...s.lines, mine, slot].slice(-TRANSCRIPT_CAP), openStartedAt: s.openStartedAt || sentAt.toISOString() }))
-        // The slot may be in a past conversation by the time it runs or is answered; find it by its id.
-        const hasSlot = (ls: BimLine[]) => ls.some((l) => l.id === slot.id)
-        const fast = isFastBimCommand(text, sentAt) && !photos.length
-        const runTurn = async () => {
-          if (!fast) set({ busy: true })
-          useMemoryOf(convo)
-          set((s) => inConvo(s, hasSlot, (ls) => ls.map((l) => (l.id === slot.id ? { ...l, text: "…" } : l))))
-          let reply: BimLine
-          try {
-            // BIM's last reply before this line, finished ones only: what this line answers.
-            const own = convoLinesWhere(hasSlot)
-            const at = own.findIndex((l) => l.id === slot.id)
-            const lastBim = own.slice(0, at < 0 ? undefined : at).reverse().find((l) => l.who === "bim" && !l.waiting)?.text
-            // A turn that never ends must not hold every line sent after it: past TURN_LIMIT_MS this line is marked
-            // failed (with "try again") and the next one runs.
-            reply = await Promise.race([
-              sendToBim(text, sentAt, { llm: useBimLlmMode.getState().on, lastBim, photos, chatId: convo, lineId: mine.id, ...(lookup ? { learned: lookup } : {}), ...(about ? { about } : line ? { line: { ...line, pair: pairOf(line, own) } } : {}) }),
-              new Promise<BimLine>((done) => setTimeout(() => done(bimLine(`No answer after ${TURN_LIMIT_MS / 1000}s, so I moved on to your next line.`, { status: "error" })), TURN_LIMIT_MS)),
-            ])
-          } catch (error) {
-            reply = bimLine(`Error: ${error instanceof Error ? error.message : String(error)}`, { status: "error" })
-          }
-          // A failed turn marks only this line, and offers to send it again.
-          if (replyFailed(reply) && text && !photos.length) reply = { ...reply, retry: text, choices: [...(reply.choices ?? []), { label: "try again", text }] }
-          const { more, ...rest } = reply
-          const done: BimLine = { ...rest, id: slot.id, replyTo: mine.id }
-          // A fanned-out turn's parts with cards of their own land right under it (`fanoutLane`).
-          const after = (more ?? []).map((l): BimLine => ({ ...l, replyTo: mine.id }))
-          const place = (ls: BimLine[]) => ls.flatMap((l) => (l.id === slot.id ? [done, ...after] : [l]))
-          // The slot is gone when its chat was cleared (the reply joins it again, if it is open) or deleted (dropped,
-          // so it never lands in another chat).
-          const home = (st: BimChatState) => hasSlot(st.lines) || st.past.some((c) => hasSlot(c.lines)) || st.openId === convo
-          set((s) => ({
-            busy: fast ? s.busy : false,
-            queued: Math.max(0, s.queued - 1),
-            ...(home(s) ? inConvo(s, hasSlot, (ls) => (hasSlot(ls) ? place(ls) : [...ls, done, ...after]).slice(-TRANSCRIPT_CAP)) : {}),
-          }))
-          // Idle again: the open chat's memory is the one screens read (its open question, check-ins).
-          if (!get().queued && !get().busy) useMemoryOf(get().openId)
-          // The reply is in: the Title BIMBY names the chat it landed in (after the first reply, again at RETITLE_AT).
-          const owner = hasSlot(get().lines) ? get().openId : get().past.find((c) => hasSlot(c.lines))?.id
-          if (owner) void titleConvo(owner)
+        await queueTurn({ text, photos, about, line, lookup, convo, sentAt, mine, slot, fast: isFastBimCommand(text, sentAt) && !photos.length })
+      },
+      resumeQueued: () => {
+        const s = get()
+        const all = [...s.lines, ...s.past.flatMap((c) => c.lines)]
+        const slots = all.filter((l) => l.waiting && l.resume && !l.resume.started).sort((a, b) => a.at.localeCompare(b.at))
+        for (const slot of slots) {
+          const mine = all.find((l) => l.id === slot.replyTo && l.who === "you")
+          if (!mine || !slot.resume || !claim(slot.id, slot.resume.page)) continue
+          const owned: BimLine = { ...slot, resume: { ...slot.resume, page: PAGE_ID } }
+          set((st) => ({ queued: st.queued + 1, ...inConvo(st, (ls) => ls.some((l) => l.id === slot.id), (ls) => ls.map((l) => (l.id === slot.id ? owned : l))) }))
+          // Its own send time: "tonight", "at 2pm" and "yesterday" mean what they meant when it was sent.
+          void queueTurn({ text: mine.text, photos: [], convo: slot.resume.convo, sentAt: new Date(mine.at), mine, slot: owned, fast: false })
         }
-        // Serial queue: writes and model turns, in send order (`chat-queue.ts`). Fast commands run beside it.
-        if (fast) await runTurn()
-        else await bimTurns(BIM_CHAT_ID, runTurn)
       },
       checkIn: (kind) => {
         if (get().busy || get().queued) return
@@ -610,8 +646,13 @@ function makeBimChatStore() {
     {
       name: TRANSCRIPT_KEY,
       storage: createJSONStorage(() => localStorage),
-      // A reply slot still waiting when the app closed never finishes: it is kept as a line that says so.
+      // A reply slot still waiting when the app closed: a plain text line not yet started stays queued and runs
+      // again after load; any other is saved as failed with "try again" (`unwaited`). The 5 s wait lets the
+      // stores a turn writes to finish loading first.
       // A saved transcript from before conversations has `lines` alone: it becomes the open conversation.
+      onRehydrateStorage: () => (state) => {
+        if (state && typeof window !== "undefined" && [...state.lines, ...state.past.flatMap((c) => c.lines)].some((l) => l.waiting)) setTimeout(() => useBimChatStore.getState().resumeQueued(), RESUME_AFTER_MS)
+      },
       partialize: (s) => ({ lines: unwaited(s.lines), openId: s.openId, openStartedAt: s.openStartedAt, openMeta: s.openMeta, past: s.past.map((c) => ({ ...c, lines: unwaited(c.lines) })) }),
     },
   ),

@@ -58,7 +58,10 @@ const RULES: { pattern: PatternId; test: (s: string) => boolean }[] = [
   { pattern: "permission", test: (s) => /\b(?:allowing myself|let(?:ting)? myself|i'?m allowed|giving myself permission|excuse to)\b/i.test(s) },
   { pattern: "substance-credit", test: (s) => DRUG.test(s) && /\b(?:effect|because|makes me|thanks to|on (?:my )?(?:advil|ibuprofen)|only reason)\b/i.test(s) },
   { pattern: "scarcity", test: (s) => /\b(?:one of my last|my last (?:one|ones|pill)|only \d+ left|running (?:low|out)|almost out)\b/i.test(s) },
-  { pattern: "deferral", test: (s) => /\b(?:figure out|whatever|at some point|someday|eventually)\b/i.test(s) },
+  // "or whatever you set it as" is a filler, not a deferral: on 2026-12-04 it labeled a habits redesign brief
+  // "Deferral". The word counts only at the end of a clause ("figure out timing tulsa whatever"), where it means
+  // "and the rest later".
+  { pattern: "deferral", test: (s) => /\b(?:figure out|at some point|someday|eventually|put (?:it|that) off|do (?:it|that) later|when i get (?:a )?chance)\b|\b(?!or\b)\w+\s+whatever\b\s*[.!?]?$/i.test(s) },
   { pattern: "money-gate", test: (s) => /\bneed\s+\$?\d[\d.,]*k?\b|\b(?:less|more) cash\b|\bcan'?t afford\b|\bonce i (?:get|have) (?:the )?money\b/i.test(s) },
   { pattern: "yearning", test: (s) => YEARN.test(s) || (WISHFUL.test(s) && STRETCH.test(s)) },
   { pattern: "self-kindness", test: (s) => /<3|\bproud of (?:my ?self|me)\b|\bbe gentle\b|\bgo easy on\b/i.test(s) },

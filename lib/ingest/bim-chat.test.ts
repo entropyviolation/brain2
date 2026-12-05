@@ -886,3 +886,20 @@ describe("BIM Ask reads a house question", () => {
     expect(prompt).not.toMatch(/soup/)
   })
 })
+
+describe("BIM Chat: before/owed questions are not the today lane", () => {
+  beforeEach(() => {
+    resetAllStores()
+    useBimChatStore.setState({ lines: [], busy: false })
+  })
+
+  it.each([
+    "what do i have to do before marilyn gets home",
+    "how long do I have until marilyn gets home?",
+    "who do i need to text back?",
+  ])("leaves %s to before/owed", async (text) => {
+    const line = await sendToBim(text, new Date("2026-11-24T18:22:00.000Z"), { llm: false })
+    const today = getTrace(line.traceId!)?.events.find((e) => e.kind === "decision" && e.actor === "today")
+    expect(today?.status).toBe("pass")
+  })
+})

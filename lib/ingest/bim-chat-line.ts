@@ -73,6 +73,12 @@ export type BimLine = {
   traceId?: string
   /** A reply slot whose turn has not finished: the line is queued or running. The finished reply takes its place. */
   waiting?: boolean
+  /**
+   * On a waiting slot whose line is plain text (no photo, card, quote or lookup): it may run again if BIM closes
+   * before its turn starts (`resumeQueued`). `convo` is the chat it belongs to; `page` the page that queued it
+   * (`bim-chat-resume.ts`); `started` is set when the turn begins, and a started turn never runs twice.
+   */
+  resume?: { convo: string; page: string; started?: boolean }
   /** On a reply: the id of the line of yours it answers. */
   replyTo?: string
   /** On a line of yours: the card change it replies to ("BIRTHDAY · Nico's birthday", `lib/report-bimby/reply-target.ts`). */

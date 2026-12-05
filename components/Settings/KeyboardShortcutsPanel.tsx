@@ -3,7 +3,8 @@
  *
  * A static list. Chords come from `hooks/useQuickCaptureHotkey.ts`,
  * `hooks/useUndoHotkey.ts`, `components/Search/useGlobalSearchHotkey.ts`,
- * `lib/inbox-batch.ts` (INBOX_CHORDS) and `components/Focus/JustStartMode.tsx`.
+ * `components/Bim/bim-key.tsx`, `lib/inbox-batch.ts` (INBOX_CHORDS) and
+ * `components/Focus/JustStartMode.tsx`.
  */
 
 type Shortcut = { keys: string; does: string }
@@ -15,6 +16,7 @@ const GROUPS: readonly { title: string; rows: readonly Shortcut[] }[] = [
     title: "Anywhere",
     rows: [
       { keys: `${MOD}-K`, does: "Search" },
+      { keys: `${MOD}-J`, does: "Open or close BIM Chat" },
       { keys: `${MOD}-Shift-A`, does: "Quick Add" },
       { keys: `${MOD}-Z`, does: "Undo last Home/Tracking action" },
       { keys: `${MOD}-Shift-Z or ${MOD}-Y`, does: "Redo" },

@@ -23,6 +23,7 @@ Read first: `docs/BIM_CHAT_USAGE.md` (what the real logs show), then
 | 3 | Fix the biggest failures, Telegram on the LLM path, many messages at once, learning loop | In progress |
 | 3.7 | Many messages at once: fast commands skip the model queue | Done on `bim/chat-hub` |
 | 3.8 | Learning loop: resend at send time (3 h) → route verdict | Done on `bim/chat-hub` |
+| 3.9 | The seven golden turns: one evening's real lines, and the handling each one must get | **Partial**: turns 2, 3, 4, 5, 6, 7 built; turn 1's deadline card and turn 6's amend are open. [`BIM_CHAT_GOLDEN_TURNS.md`](BIM_CHAT_GOLDEN_TURNS.md) |
 | 4 | Widen the scenarios and the replies | **Planned** |
 | 5 | Add the tools and BIMBIES the logs call for | **Planned** |
 
@@ -64,6 +65,29 @@ public: paraphrase every example, no real names, places or private details.
 - The NYC social line passes 0 of 6 social checks and finds 1 of 17 people.
 - Slow turns come from model swapping. On a 32 GB Mac, the Stream BIMBY and Ask load
   `qwen3:30b-a3b`, which pushes the 3B and 14B out, and the next turn reloads them.
+
+_2026-12-04 re-run,_ code only on the same 509 lines: **47% right lane, 98% no invented write**, 180 silent
+drops, mood 0/26, intake 9/29, 660 s and no model calls (card `data/bim-scorecards/2026-12-05-06-27-12-code.json`).
+The default set is still the Nov 21 export, so it scores none of the lanes added since (Stats, Nutrients, Notes,
+Reframe); their only effect on that card is a cross-claim on an old line.
+
+The newer `data/bim-test-sets/2026-12-04-since-nov-21.jsonl` (192 lines, Nov 22 – Dec 5, 180 fine chat-lane labels
+and 75 write expectations) is the set that scores them. It is **not** part of the default run; run it with
+`--file`. Clean result: **34% lane, 33% chat lane, 79% store diff, 57 silent drops**. The new lanes are mixed:
+nutrients 5/5, commands 4/4, food 11/13, but `brain2-idea` 0/30 (all logged by the ladder), `list-show` 1/8,
+`kitchen` 1/7, `today` 2/7, `keep` 4/15, `grammar` 2/15. Its labels are model-proposed (0.8), so treat it as a
+diagnostic. The confirmed S1 set is 44% lane / 58% chat lane / 78% store diff, and lost five priority lines since
+2026-12-02. Only three were code: `today` caught "what do I have to do before X gets home", "who do I need to
+text back?" and "how long until X" as `TODAY · ask fixed/matters/dread` before `before`/`owed`. Fixed 2026-12-04:
+`asksBeforeOrOwed` (`lib/ingest/bim-question-owner.ts`) makes the lane pass those shapes; S1 gained 2 lines and lost
+none (`2026-12-05-07-13-20-code.json`). The other two are
+time-dependent: the lines are from Nov 24 and `before` reads the clock said that day (`anchorClock`), not the
+calendar; the Dec 2 card still had "you said 2 PM at 9:25 AM" and "To do before marilyn gets home: 3 items", and
+the Dec 4 vault does not. The latest "Marilyn gets home" event is Sept 27. Replay those against a vault as of their
+day, or mark them. The replay now gives each line its own chat id
+and resets recap/notes/reframe; the 509 card above predates that. The LLM-on row has not been re-run since
+2026-11-22 (32.5% in 70 min); the default scorecard is code only. Details and caveats:
+`lib/bim-scorecard/README.md`, "Full run" and "The new line sets".
 
 ## Step 3: fix the biggest failures
 

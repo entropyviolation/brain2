@@ -1,6 +1,6 @@
 # Thought patterns
 
-_Last mapped: 2026-12-03_
+_Last mapped: 2026-12-04_
 
 A thought pattern is a shape that recurs in how you think and say things. BIM reads them from what you write, keeps every read in a ledger, and asks you to confirm each one. The counts over time are the point: they are the data later screens and BIMBIES read. A pattern is an observation, never a diagnosis.
 
@@ -14,7 +14,7 @@ A thought pattern is a shape that recurs in how you think and say things. BIM re
 | `permission` | Permission | "allowing myself", "letting myself", "I'm allowed" |
 | `substance-credit` | Substance credit | a drug or caffeine word with "effect", "because", "makes me" |
 | `scarcity` | Scarcity | "one of my last", "only 3 left", "running low" |
-| `deferral` | Deferral | "figure out", "whatever", "at some point" |
+| `deferral` | Deferral | "figure out", "at some point", or a clause that ends in "whatever" ("figure out timing tulsa whatever"). `_2026-12-04:_ a filler "or whatever you set it as" is not a deferral; it labeled a habits redesign brief "Deferral" |
 | `money-gate` | Money gate | "need 2.5", "less cash", "can't afford" |
 | `self-kindness` | Self-kindness | "<3", "proud of myself", "go easy on" |
 | `recurring-intention` | Recurring intention | a plan said on two or more earlier days (`lib/dump-bimby/match.ts`) |

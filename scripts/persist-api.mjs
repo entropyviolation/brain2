@@ -1592,7 +1592,7 @@ export async function handlePersistApi(req, res, pathname) {
     return handleBimTestReplay(req, res, { root: ROOT, archiveDir: bimFlowRunsDir(), sendJson, readBody })
   }
   // The BIM chat test page: reads chats, reruns in a sealed worker, writes only its own file.
-  if (pathname === "/api/bim-chat-test") {
+  if (pathname === "/api/bim-chat-test" || pathname === "/api/bim-chat-test/") {
     if (!guardBrowserOrigin(req, res)) return true
     if (refuseUnlessOwner(res)) return true
     return handleBimChatTest(req, res, {

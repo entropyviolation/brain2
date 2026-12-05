@@ -94,6 +94,20 @@ describe("BIM Chat screens", () => {
     await waitFor(() => expect(screen.getByText(BIM_PING)).toBeTruthy())
   })
 
+  it("Cmd/Ctrl-J opens BIM Chat and closes it again; Shift, Alt and key repeat stay free", async () => {
+    render(<BimKey />)
+    fireEvent.keyDown(window, { key: "j", metaKey: true, repeat: true })
+    fireEvent.keyDown(window, { key: "j", metaKey: true, shiftKey: true })
+    fireEvent.keyDown(window, { key: "j", ctrlKey: true, altKey: true })
+    expect(screen.queryByLabelText("Message BIM")).toBeNull()
+
+    fireEvent.keyDown(window, { key: "j", metaKey: true })
+    await waitFor(() => expect(screen.getByLabelText("Message BIM")).toBeTruthy())
+
+    fireEvent.keyDown(window, { key: "J", ctrlKey: true })
+    await waitFor(() => expect(screen.queryByLabelText("Message BIM")).toBeNull())
+  })
+
   it("phone bar key comes back open after a relaunch, until it is closed", async () => {
     localStorage.removeItem(BIM_CHAT_OPEN_KEY)
     vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }))

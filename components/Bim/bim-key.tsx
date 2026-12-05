@@ -2,11 +2,11 @@
  * components/Bim/bim-key.tsx — header key for the BIM Chat console
  *
  * Sits with Capture on the pin bar. The console chunk loads on the first
- * press, like the other header doors.
+ * press (or on a graph request another page left: `takeBimGraphRequest`), like the other header doors.
  */
 "use client"
 
-import { BIM_GRAPH_OPEN_EVENT } from "@/lib/memory-graph/open"
+import { BIM_GRAPH_OPEN_EVENT, takeBimGraphRequest, useBimGraphFocus } from "@/lib/memory-graph/open"
 import { useCallback, useEffect, useRef, useState, type ComponentType } from "react"
 import { SquareTerminal } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -62,6 +62,16 @@ export function BimKey({ word, phoneBar }: { word?: string; phoneBar?: string } 
       /* stays closed */
     }
   }, [phoneBar])
+
+  // A graph request left by a page with no BIM key of its own (the BIM chat test page): open on GRAPH, centered.
+  useEffect(() => {
+    const narrow = typeof window.matchMedia === "function" && window.matchMedia("(max-width: 767px)").matches
+    if (narrow !== (phoneBar !== undefined)) return
+    const center = takeBimGraphRequest()
+    if (center === undefined) return
+    useBimGraphFocus.setState((s) => ({ centerId: center, asked: s.asked + 1 }))
+    setOpen(true)
+  }, [phoneBar, setOpen])
 
   // Once per device: file flights that were pasted into BIM Chat before the Flight BIMBY could read them.
   useEffect(() => {
@@ -158,7 +168,7 @@ export function BimKey({ word, phoneBar }: { word?: string; phoneBar?: string } 
   return (
     <>
       {phoneBar ? (
-        <button type="button" className={phoneBar} title="BIM Chat" aria-label="BIM Chat" onClick={() => setOpen(true)}>
+        <button type="button" className={phoneBar} title="BIM Chat" aria-label="BIM Chat" aria-keyshortcuts="Meta+J Control+J" onClick={() => setOpen(true)}>
           <SquareTerminal aria-hidden="true" />
         </button>
       ) : (
@@ -168,6 +178,7 @@ export function BimKey({ word, phoneBar }: { word?: string; phoneBar?: string } 
         className={word ? undefined : "b2-shell-icon"}
         title="BIM Chat (⌘J)"
         aria-label="BIM Chat"
+        aria-keyshortcuts="Meta+J Control+J"
         data-ui-name="BIM Chat"
         onClick={() => setOpen(true)}
       >

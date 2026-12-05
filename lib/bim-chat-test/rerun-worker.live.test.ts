@@ -96,9 +96,13 @@ export function stepsOf(trace: Trace | undefined): TestStep[] {
   return [...trace.events]
     .sort((a, b) => a.t0 - b.t0)
     .map((e) => ({
+      id: e.id,
+      ...(e.parent ? { parent: e.parent } : {}),
       actor: e.actor,
       kind: e.kind,
       status: e.status,
+      t0: e.t0,
+      t1: e.t1,
       ms: Math.max(0, Math.round(e.t1 - e.t0)),
       depth: depth(e.parent),
       ...(e.note ? { note: e.note } : {}),

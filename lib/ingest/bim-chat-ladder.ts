@@ -20,6 +20,7 @@ import { BIM_CHAT_ID, BIM_CHAT_SOURCE, type BimLine, type LaneCtx, TRANSCRIPT_CA
 import { type BimChatState, chatStore, earlierTurns, inConvo } from "./bim-chat-convos"
 import { mem } from "./bim-chat-memory"
 import { SKIP, askLine } from "./bim-chat-asks"
+import { readLinePrefix } from "./bim-chat-prefix"
 
 /** Clarify kinds that are the ladder failing to read a line, not a name to pick or a ritual in progress. */
 export const RESCUABLE = new Set<string>(["start", "mood", "location"])
@@ -233,6 +234,9 @@ export async function ladderLane({ text, now, opts }: LaneCtx): Promise<BimLine>
 export function askWhichReading(board: SwitchboardResult, text: string): BimLine | null {
   if (!board.passThrough || board.answer || board.chat || board.failed) return null
   if (board.intent !== "correct" && board.intent !== "unclear") return null
+  // A prefixed line, or a long one, is not a fix to the last reply: it has its own place and the lanes below must
+  // read it. On 2026-12-04 “brain2: much to do before the first multiuser rollout…” was asked as a fix and dropped.
+  if (board.intent === "correct" && (readLinePrefix(text) || text.trim().length > 120)) return null
   const words = text.trim().replace(/[?.!]+$/, "")
   // A "fix it" key would correct this question, not the reply before it, so a correction is asked for in words.
   const choices =

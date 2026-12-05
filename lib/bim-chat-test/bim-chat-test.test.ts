@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest"
 import { chatPairs } from "./pairs.mjs"
 import { exportJson, exportMarkdown } from "./export"
-import { casesOf, filterPairs, rangeIds, rerunChanged } from "./view"
+import { allTags, buildLabel, byBuild, casesOf, filterPairs, rangeIds, rerunChanged, rerunTrace, splitTags, visiblePairs } from "./view"
 import type { TestPair, TestRerun } from "./types"
 
 const hub = {
@@ -128,6 +128,34 @@ describe("view", () => {
   const other: TestPair = { ...pair, id: "y2", at: "2026-11-02T09:00:00.000Z", text: "what did Carl Jung say", replies: [] }
   const pairs = [pair, other]
 
+  it("shows the lines not deleted from the page", () => {
+    expect(visiblePairs(pairs, []).map((p) => p.id)).toEqual(["y1", "y2"])
+    expect(visiblePairs(pairs, ["y1"]).map((p) => p.id)).toEqual(["y2"])
+    expect(visiblePairs(pairs, undefined)).toBe(pairs)
+  })
+
+  it("rebuilds a rerun's saved steps as a Trace for the Thought sheet", () => {
+    const steps = [
+      { id: "a", actor: "router", kind: "decision", status: "ok", t0: 0, t1: 10, ms: 10, depth: 0 },
+      { id: "b", parent: "a", actor: "todo", kind: "tool-call", status: "ok", t0: 10, t1: 40, ms: 30, depth: 1 },
+      // An older rerun kept no ids or times: a running clock fills them in.
+      { actor: "hello", kind: "lane", status: "pass", ms: 5, depth: 0 },
+    ]
+    const trace = rerunTrace({ ...rerun("Added: call Ada Lovelace", { calls: 2 }), steps }, "call Ada Lovelace tomorrow")
+    expect(trace.run.input).toBe("call Ada Lovelace tomorrow")
+    expect(trace.run.origin).toBe("test")
+    expect(trace.events.map((e) => [e.id, e.parent])).toEqual([
+      ["a", undefined],
+      ["b", "a"],
+      ["step-2", undefined],
+    ])
+    expect(trace.events[2]!.t0).toBe(40)
+    expect(trace.cost.calls).toBe(2)
+    expect(trace.result.wrote).toEqual(["task: call Ada Lovelace"])
+    expect(trace.stop).toBe("done")
+    expect(rerunTrace(rerun("", { error: "worker down", reply: undefined }), "x").stop).toBe("error")
+  })
+
   it("tells a rerun that changed the reply", () => {
     expect(rerunChanged(pair, [rerun("Added: call Ada Lovelace")])).toBe(false)
     expect(rerunChanged(pair, [rerun("Added:   call Ada  Lovelace")])).toBe(false)
@@ -155,5 +183,76 @@ describe("view", () => {
     expect(cases.map((c) => c.pair.id)).toEqual(["y1", "y2"])
     expect(cases[0]!.reruns).toHaveLength(1)
     expect(cases[1]!.note?.optimal).toBe("o")
+  })
+})
+
+describe("tags", () => {
+  const typed: TestPair = { ...pair, id: "t1", at: "2026-12-04T09:00:00.000Z", text: "log 2 eggs", chatId: "typed", chatTitle: "typed here", source: "typed", replies: [] }
+  const other: TestPair = { ...pair, id: "y2", at: "2026-11-02T09:00:00.000Z", text: "what did Carl Jung say", replies: [] }
+  const pairs = [pair, other, typed]
+  const tags = { y1: ["Simple", "tracking"], t1: ["food", "simple"], y2: ["complex"] }
+
+  it("counts tags case-blind, most used first", () => {
+    expect(allTags(tags)).toEqual([
+      { tag: "Simple", n: 2 },
+      { tag: "complex", n: 1 },
+      { tag: "food", n: 1 },
+      { tag: "tracking", n: 1 },
+    ])
+  })
+
+  it("filters by any or all of the chosen tags, and finds tags as words", () => {
+    expect(filterPairs(pairs, { tags, withTags: ["simple"] }).map((p) => p.id)).toEqual(["y1", "t1"])
+    expect(filterPairs(pairs, { tags, withTags: ["food", "complex"] }).map((p) => p.id)).toEqual(["y2", "t1"])
+    expect(filterPairs(pairs, { tags, withTags: ["simple", "food"], tagMode: "all" }).map((p) => p.id)).toEqual(["t1"])
+    expect(filterPairs(pairs, { tags, q: "tracking" }).map((p) => p.id)).toEqual(["y1"])
+  })
+
+  it("splits a tag box on commas", () => {
+    expect(splitTags(" food,  simple  tracking ,,")).toEqual(["food", "simple tracking"])
+  })
+
+  it("keeps typed lines out of No reply, and shows them under Typed", () => {
+    expect(filterPairs(pairs, { filter: "no-reply" }).map((p) => p.id)).toEqual(["y2"])
+    expect(filterPairs(pairs, { filter: "typed" }).map((p) => p.id)).toEqual(["t1"])
+  })
+
+  it("exports tags with each case and a count up top", () => {
+    const cases = casesOf(["t1", "y1"], pairs, {}, {}, tags)
+    expect(cases.map((c) => c.tags)).toEqual([["Simple", "tracking"], ["food", "simple"]])
+    const md = exportMarkdown(cases)
+    expect(md).toContain("Tags in this export: Simple (1), tracking (1), food (1), simple (1)")
+    expect(md).toContain("- Tags: food, simple")
+    expect(md).toContain("Typed on the test page")
+    expect(JSON.parse(exportJson(cases)).cases[1]).toMatchObject({ line: "log 2 eggs", tags: ["food", "simple"], typedOnTestPage: true })
+  })
+})
+
+describe("builds", () => {
+  const a = { id: "aaa1111", code: "aaa1111", commit: "c6e604ca" }
+  const b = { id: "bbb2222", code: "bbb2222" }
+
+  it("names a build by its code and commit", () => {
+    expect(buildLabel(a)).toBe("aaa1111 on c6e604ca")
+    expect(buildLabel(b)).toBe("bbb2222")
+    expect(buildLabel(undefined)).toBe("before builds")
+  })
+
+  it("groups reruns of a line by build: runs, routes, distinct answers, median time", () => {
+    const rows = byBuild([
+      rerun("one", { ms: 1000 }),
+      rerun("x", { build: a, ms: 1000 }),
+      rerun("x", { build: a, ms: 3000 }),
+      rerun("y", { build: a, ms: 2000, reply: { id: "x", at: "", text: "y", route: "LOG · code" } }),
+      rerun("z", { build: b, error: "worker down" }),
+    ])
+    expect(rows.map((r) => r.id)).toEqual(["", "aaa1111", "bbb2222"])
+    expect(rows[1]).toMatchObject({ runs: 3, failed: 0, replies: 2, medianS: 2, last: "y", routes: [{ route: "TODO · code", n: 2 }, { route: "LOG · code", n: 1 }] })
+    expect(rows[2]).toMatchObject({ runs: 1, failed: 1, replies: 0, medianS: 0 })
+  })
+
+  it("puts the build in the export", () => {
+    const md = exportMarkdown([{ pair, reruns: [rerun("x", { build: a })] }])
+    expect(md).toContain("build aaa1111 on c6e604ca")
   })
 })

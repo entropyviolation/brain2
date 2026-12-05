@@ -190,6 +190,8 @@ export type BimChatState = {
   makeSecret: (id: string) => void
   /** Right-click → Delete: that one line leaves this chat. What it already filed stays. The other device drops it too. */
   dropLine: (id: string) => void
+  /** Run again the lines still queued when BIM last closed, in send order, each with its own send time. Called once after load. */
+  resumeQueued: () => void
 }
 
 /** The other side of an exchange: your line's reply, or the line of yours a BIM reply answered. */
@@ -199,8 +201,24 @@ export function pairOf(line: LineRef, lines: BimLine[]): string | undefined {
   return at?.replyTo ? lines.find((l) => l.id === at.replyTo)?.text : undefined
 }
 
+export const LOST_TEXT = "Not answered: BIM was closed before this line's turn ran. Send it again."
+export const CUT_TEXT = "Not finished: BIM was closed while this line's turn ran. Part of it may be saved; look before you send it again."
+const PHOTO_TAG = /^(?:Photo|\d+ photos) · /
+
+/**
+ * What is saved for a reply slot still waiting. A plain text line whose turn has not started stays queued: it runs
+ * when BIM opens again (`resumeQueued`). Any other waiting slot is saved as failed, with a "try again" key when the
+ * line is plain text. A turn that had started says so: it may already have written something.
+ */
 export const unwaited = (lines: BimLine[]): BimLine[] =>
-  lines.map((l) => (l.waiting ? { ...l, waiting: undefined, status: "error" as const, text: "Not answered: BIM was closed before this line's turn ran. Send it again." } : l))
+  lines.map((l) => {
+    if (!l.waiting) return l
+    if (l.resume && !l.resume.started) return l
+    const mine = lines.find((x) => x.id === l.replyTo && x.who === "you")
+    const again = mine && !PHOTO_TAG.test(mine.text) ? mine.text : ""
+    const { waiting: _w, resume, ...rest } = l
+    return { ...rest, status: "error" as const, text: resume?.started ? CUT_TEXT : LOST_TEXT, ...(again ? { retry: again, choices: [{ label: "try again", text: again }] } : {}) }
+  })
 
 // ---------------------------------------------------------------- the chat around a line
 
