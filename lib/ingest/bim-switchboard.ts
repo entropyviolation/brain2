@@ -20,7 +20,7 @@ import { groundLine, looksGeneral, runChatLane, type ChatLaneReply, type ChatTur
 import { hiddenTexts, secretsMayAnswer } from "@/lib/secrets"
 import { useSecretsStore } from "@/lib/secrets-store"
 import { chatCrew } from "@/lib/bim-flow/chat-models"
-import { routeChat, type ChatRoute } from "@/lib/bim-flow/chat-router"
+import { routeByCode, routeChat, type ChatRoute } from "@/lib/bim-flow/chat-router"
 import { crewModelPlan, type Crew } from "@/lib/bim-flow/crew"
 import { taughtExamples, taughtRoute } from "@/lib/bim-flow/route-verdicts"
 import { FLOW_REV, flowDef, FLOWS, type FlowId } from "@/lib/bim-flow/flows"
@@ -275,6 +275,24 @@ async function chatLane(text: string, crew: Crew, now: Date, turns: ChatTurn[] |
 }
 
 /**
+ * No model is reachable (Ollama down, or the phone cannot see the Mac hub). A line code can tell is a question is
+ * still not handed to the ladder, which used to log it as an event (2026-12-03): code looks in your data, and says
+ * plainly what it found, or that the model could not be reached. Any other line goes to the executor as before.
+ */
+export const NO_MODEL_REACHABLE = "no model reachable"
+
+async function noModelReply(text: string, now: Date): Promise<SwitchboardResult | null> {
+  const hint = routeByCode(text)
+  if (!(hint?.intent === "ask" && hint.sure)) return null
+  const why = NO_MODEL_REACHABLE
+  const route = `ASK · code · ${why}`
+  const secrets = secretsFor(text)
+  const found = foundAnswer(why, await codeLook(text, askSnapshot(secrets, now), now))
+  if (found) return { route: `${route} · code look`, answer: found, passThrough: false, intent: "ask", sure: true }
+  return { route, failed: why, passThrough: false, intent: "ask", sure: true }
+}
+
+/**
  * Route one line and run the lane it needs. Null means LLM mode has nothing to
  * add (not routable, or no model reachable): the executor runs as before.
  */
@@ -301,7 +319,7 @@ export async function runSwitchboard(
   const ok = opts.force ? !!text.trim() && text.length <= 400 && !text.includes("\n") : routable(text, pending, now)
   if (!ok) return null
   const crew = await timed("crew", () => chatCrew())
-  if (!crew) return null
+  if (!crew) return noModelReply(text, now)
   const secrets = secretsFor(text)
   const t0 = Date.now()
   // A busy daemon must not leave chat waiting: past this, the line goes to the executor as before.

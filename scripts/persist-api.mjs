@@ -69,6 +69,7 @@ import { deviceOwnerId } from "./accounts.mjs"
 import { currentUser, refuseUnlessOwner, runAsUser, userDataDir, userScopedFile } from "./user-scope.mjs"
 import { handleTestRuns } from "./test-runs-api.mjs"
 import { handleBimLaneCoverage, handleBimTestReplay } from "./bim-tests-replay-api.mjs"
+import { handleBimChatTest } from "./bim-chat-test-api.mjs"
 import { openVaultStore, closeVaultStore, loadAll, writeKeys, replaceAll, storeRev, storeIsEmpty } from "./vault-store.mjs"
 import { TASK_VAULT, openRowStore, closeRowStore, mirrorTaskVault, changesSince, rowOrder, patchApplied, recordPatch, rowSeqs } from "./row-store.mjs"
 
@@ -1416,7 +1417,7 @@ const OLLAMA_PATHS = new Set(["/api/ollama/api/chat", "/api/ollama/api/tags", "/
 
 /**
  * Model calls in flight in this process: the proxy's, and the Mac's own through `modelFetch`
- * (`lib/bim-flow/ollama.ts` keeps the same `globalThis` key). The iPhone's LLM LED reads it.
+ * (`lib/bim-flow/ollama.ts` keeps the same `globalThis` key). The llm lamp in the iPhone's BIM Chat reads it.
  */
 function modelActivity() {
   return (globalThis.__brain2ModelActivity ??= { inFlight: 0, lastAt: 0 })
@@ -1589,6 +1590,20 @@ export async function handlePersistApi(req, res, pathname) {
     if (!guardBrowserOrigin(req, res)) return true
     if (refuseUnlessOwner(res)) return true
     return handleBimTestReplay(req, res, { root: ROOT, archiveDir: bimFlowRunsDir(), sendJson, readBody })
+  }
+  // The BIM chat test page: reads chats, reruns in a sealed worker, writes only its own file.
+  if (pathname === "/api/bim-chat-test") {
+    if (!guardBrowserOrigin(req, res)) return true
+    if (refuseUnlessOwner(res)) return true
+    return handleBimChatTest(req, res, {
+      root: ROOT,
+      vaultFile: () => {
+        exportJsonSync()
+        return sharedPersistPath()
+      },
+      sendJson,
+      readBody,
+    })
   }
   if (pathname === "/api/bim-lane-coverage") {
     if (!guardBrowserOrigin(req, res)) return true

@@ -17,6 +17,8 @@ export type TestReply = {
   general?: boolean
   readAs?: string
   traceId?: string
+  /** The card the reply drew ("report card", "list card: Groceries"); only its name was kept. */
+  cardKind?: string
 }
 
 export type TestPair = {
@@ -54,7 +56,15 @@ export type TestRerun = {
   /** The turn's clock: the time the line was first sent, so "yesterday" means the same day. */
   now: string
   ms: number
-  reply?: TestReply & { choices?: string[]; writes?: string[] }
+  reply?: TestReply & {
+    choices?: string[]
+    /** What it would have written to the vault (the sandbox threw it away). */
+    writes?: string[]
+    /** More replies the same turn put under this one (Fan-out parts). */
+    more?: string[]
+    /** The card the reply draws (report, day plan, list…), as JSON text. */
+    card?: { kind: string; data: string }
+  }
   steps?: TestStep[]
   calls?: number
   error?: string

@@ -25,6 +25,7 @@ import { looksLikeListDump, parseDueBeforeHeader } from "./parse-bulk"
 import { parsePathHeader } from "@/lib/smart-parse"
 import type { IntakeClass } from "@/lib/time-entries"
 import type { IngestIntent, IngestIntentKind } from "./types"
+import { asksAboutSelf, stripStrayTail } from "./question-shape"
 
 interface VerbSpec {
   kind: IngestIntentKind
@@ -106,12 +107,14 @@ export function parseMessage(raw: string, now = new Date()): IngestIntent {
 const QUESTION_LEAD = /^(what|whats|when|where|who|why|how|did|do|does|is|are|was|were|can|could|should|have|has|am)\b/i
 
 /**
- * One short line that opens with a question word and ends in `?`. The ladder
- * will not file it as a log line: it is asking BIM something, not telling it.
+ * One short line that opens with a question word and ends in `?` (a stray key after the `?` is forgiven), or a
+ * question about you with no `?` ("what does my sleep say"). The ladder will not file it as a log line: it is
+ * asking BIM something, not telling it.
  */
 export function looksLikeQuestion(text: string): boolean {
-  const t = text.trim()
-  return t.length <= 140 && !t.includes("\n") && t.endsWith("?") && QUESTION_LEAD.test(t)
+  const t = stripStrayTail(text)
+  if (t.length > 140 || t.includes("\n")) return false
+  return (t.endsWith("?") && QUESTION_LEAD.test(t)) || asksAboutSelf(t)
 }
 
 /** True only when the first line actually used a known verb (not prefix-less capture). */

@@ -1,5 +1,5 @@
 /**
- * lib/mobile/llm-led.ts — The iPhone's LLM LED: is the Mac's Ollama up, and is a model call running?
+ * lib/mobile/llm-led.ts — The iPhone's llm lamp in BIM Chat (`useLlmLamp`): is the Mac's Ollama up, and is a model call running?
  *
  * The phone has no model of its own. It asks the Mac it syncs with, through
  * `GET /api/ollama/status` (`scripts/persist-api.mjs`) and the hub token. That

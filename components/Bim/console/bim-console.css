@@ -2952,3 +2952,29 @@ html body [role="dialog"].ui-dialog-content.bim-crt.bim-dark {
 .ui-dialog-content.bim-crt.bim-dark .bim-win .keycap-close .keycap-close-lip {
   stroke: rgba(0, 0, 0, 0.55);
 }
+
+/* The llm lamp is the model's LED (`useLlmLamp`): grey when the models cannot be reached, a quiet
+   flicker while a call runs. The word stays lit, since the mode is still LLM. Last in the file and
+   four classes deep, so it outranks every look's lit lamp. */
+.bim-crt .bim-sw-word.is-lit.is-dead::before {
+  background: radial-gradient(circle at 35% 35%, #8f9896, #2f3735);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.45),
+    0 1px 0 1px rgba(255, 255, 255, 0.55);
+}
+
+.bim-crt .bim-sw-word.is-lit.is-busy::before {
+  animation: bim-llm-lamp-busy 0.42s steps(1, end) infinite;
+}
+
+@keyframes bim-llm-lamp-busy {
+  50% {
+    filter: brightness(0.62) saturate(0.7);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bim-crt .bim-sw-word.is-lit.is-busy::before {
+    animation-duration: 1.4s;
+  }
+}

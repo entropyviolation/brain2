@@ -9,6 +9,7 @@
 
 import { escalate, type Hop } from "./crew"
 import type { ModelCall } from "./ollama"
+import { asksAboutSelf, stripStrayTail } from "@/lib/ingest/question-shape"
 
 export const CHAT_INTENTS = ["ask", "log", "tell", "build", "correct", "chat", "unclear"] as const
 export type ChatIntent = (typeof CHAT_INTENTS)[number]
@@ -41,7 +42,8 @@ export function looksLikeQuestion(text: string): boolean {
 
 /** A sure label from the words alone, or a hint the model must agree with, or nothing. */
 export function routeByCode(text: string): { intent: ChatIntent; sure: boolean; why: string } | null {
-  const t = text.trim()
+  // "what does my health data say? a": a stray key after the `?` hid the question mark and the line was logged.
+  const t = stripStrayTail(text)
   const lower = t.toLowerCase()
   if (/\?\s*$/.test(t) && WH.test(lower)) return { intent: "ask", sure: true, why: "a question word and a question mark" }
   if (REQUEST_OPENER.test(lower)) return { intent: "ask", sure: true, why: "a request (give me, list all, show, pull up)" }
@@ -57,6 +59,9 @@ export function routeByCode(text: string): { intent: ChatIntent; sure: boolean; 
   if (WH.test(lower) && /\b(on average|average|usually|typically|normally|how often)\b/.test(lower)) return { intent: "ask", sure: true, why: "an average or usual question" }
   // "what is the cmd for running stem sampler" had no "?"; the model called it a correction and it was logged.
   if (/^(what|whats|what's|where|which)\s+(is|are|was|were)\b/.test(lower)) return { intent: "ask", sure: true, why: "a what or where question" }
+  // "what does my recent health data say": a question word, a helper verb and you. The models were not reachable and
+  // it was logged; code alone can tell it is asked.
+  if (asksAboutSelf(lower)) return { intent: "ask", sure: true, why: "a question about you" }
   if (/^(make|create|add|build|set up)\s+(me\s+)?(a|an|new)\s+.*\b(habit|list|widget|countdown|folder|rule|tracker)\b/.test(lower)) {
     return { intent: "build", sure: true, why: "asks to make a habit, list, or widget" }
   }

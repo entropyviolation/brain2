@@ -105,13 +105,14 @@ export interface Sheet {
   read: string
 }
 
-/** Paragraphs in page order, with "…" where a run was skipped. */
-function render(facts: readonly DocFact[], kept: ReadonlyMap<number, number>): string[] {
+/** Paragraphs in page order, with "…" where a run was skipped. `best` ones are marked so a small model starts there. */
+function render(facts: readonly DocFact[], kept: ReadonlyMap<number, number>, best: ReadonlySet<number> = new Set()): string[] {
   const out: string[] = []
   let prev = -1
   for (const i of [...kept.keys()].sort((a, b) => a - b)) {
     if (prev >= 0 && i > prev + 1) out.push("…")
-    out.push(line(facts[i], kept.get(i)))
+    const l = line(facts[i], kept.get(i))
+    out.push(best.has(i) ? l.replace("] ", "] (best match) ") : l)
     prev = i
   }
   return out
@@ -229,7 +230,7 @@ function searchSheet(facts: readonly DocFact[], budget: number, said: string, pl
     const skim = skimSheet(facts, budget)
     return { text: skim.text, read: `No paragraph shares a topic word with the question. ${skim.read}` }
   }
-  const out = render(facts, kept)
+  const out = render(facts, kept, new Set(hits.slice(0, 3).map((h) => h.i).filter((i) => kept.has(i))))
   out.push(`(${count(n - kept.size)} of ${count(n)} paragraphs left out for space. These were picked for this question.)`)
   const words = [...query.keys()].slice(0, 8).join(" ")
   const best = hits.slice(0, 5).map((h) => facts[h.i].id)
@@ -284,7 +285,8 @@ export function docAskPrompt(
     "Never talk about the document from outside: no \"The document discusses\", \"The text mentions\", \"It explores\". Explain the ideas directly.",
     "Put the id of every paragraph you used in `cites` (for example P3, P12). Cite only ids that appear. Do not write ids in the answer.",
     "Paragraphs marked left out for space were not shown to you. Never say the document lacks something; say it may be in the part not shown.",
-    "If you add something from general knowledge, say so plainly: \"Not in this document:\".",
+    "Paragraphs marked (best match) fit the question most: read them first and build the answer on them.",
+    "Examples, names and claims come from the paragraphs. Anything you add from general knowledge starts with \"Not in this document:\". Never use that phrase to say what the document lacks.",
     "If the paragraphs shown do not answer it, say what they do cover and suggest a sharper question. Never invent what the document says.",
     "To quote, quote exactly.",
     "Plain sentences. No emoji. No markdown headings.",

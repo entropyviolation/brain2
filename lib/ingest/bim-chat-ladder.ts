@@ -7,7 +7,7 @@
 import { snapshotFromStores } from "@/lib/bim-flow/store-snapshot"
 import { groundLine } from "@/lib/bim-flow/chat-lane"
 import type { ResistanceReply } from "./bim-resistance"
-import { runSwitchboard, type SwitchboardResult } from "./bim-switchboard"
+import { NO_MODEL_REACHABLE, runSwitchboard, type SwitchboardResult } from "./bim-switchboard"
 import { ingestIncomingAsync } from "./executor"
 import { useIngestStore } from "./ingest-store"
 import { catchPlan } from "@/lib/stream-bimby/catches"
@@ -118,14 +118,15 @@ export function resistanceLine(r: ResistanceReply, tag = false): BimLine {
 
 /** The Ask lane ran and failed: say so plainly instead of handing the question to the ladder. */
 export function failedLine(board: SwitchboardResult): BimLine {
-  return askLine(`I tried to look that up in your data, but the model run failed (${board.failed}). Ask again in a minute.`, {
+  const text = board.failed === NO_MODEL_REACHABLE ? NO_MODELS : `I tried to look that up in your data, but the model run failed (${board.failed}). Ask again in a minute.`
+  return askLine(text, {
     status: "error",
     route: board.route,
   })
 }
 
 export const NO_MODELS =
-  "I can't reach the local models (Ollama on the Mac), so I can't look that up right now. Turn LLM off to use plain routing, or send log: and the line to file it."
+  "I can't reach the local models (Ollama on the Mac), so I can't look that up right now, and nothing was logged. Turn LLM off to use plain routing, or send log: and the line to file it."
 
 export const webLine = (a: WebAnswer): BimLine => bimLine(a.text, { route: a.route, kind: "tell", ...(a.evidence.length ? { evidence: a.evidence } : {}) })
 /**

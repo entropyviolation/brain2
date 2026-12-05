@@ -51,6 +51,15 @@ describe("routeByCode", () => {
     expect(routeByCode("garlic confit tonight?")).toMatchObject({ intent: "ask", sure: false })
     expect(routeByCode("making garlic confit now")).toBeNull()
   })
+
+  it("asks when a stray key follows the question mark, or a question about you has none", () => {
+    expect(routeByCode("what does my sleep data say? a")).toMatchObject({ intent: "ask", sure: true })
+    expect(routeByCode("did Ada Lovelace text me back?.")).toMatchObject({ intent: "ask", sure: true })
+    expect(routeByCode("what does my step count say")).toMatchObject({ intent: "ask", sure: true })
+    expect(routeByCode("how was my week")).toMatchObject({ intent: "ask", sure: true })
+    expect(routeByCode("what do you think of jazz")).toBeNull()
+    expect(routeByCode("what a day")).toBeNull()
+  })
 })
 
 describe("routeChat", () => {

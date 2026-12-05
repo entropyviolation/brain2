@@ -38,7 +38,10 @@ vi.mock("@/lib/bim-flow/web-ask", async (original) => ({
 }))
 
 vi.mock("@/lib/bim-flow/chat-models", () => ({ chatCrew: async () => state.crew }))
-vi.mock("@/lib/bim-flow/chat-router", () => ({ routeChat: async () => state.route }))
+vi.mock("@/lib/bim-flow/chat-router", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/bim-flow/chat-router")>()),
+  routeChat: async () => state.route,
+}))
 // `state.run` may be a function, so one test can fail the first run and answer the second.
 vi.mock("@/lib/bim-flow/run-flow", () => ({
   runFlow: async () => {
@@ -208,11 +211,19 @@ describe("BIM chat LLM mode", () => {
     expect(useIngestStore.getState().events).toHaveLength(1)
   })
 
-  it("on, but no model reachable: the old chat", async () => {
+  it("on, but no model reachable: a statement goes to the old chat", async () => {
     state.crew = null
-    const line = await sendToBim("when did I last shower?", new Date(), { llm: true })
+    const line = await sendToBim("showered after the walk", new Date(), { llm: true })
     expect(line.route).toBeUndefined()
     expect(useIngestStore.getState().events).toHaveLength(1)
+  })
+
+  it("on, but no model reachable: a question is never logged, even with a stray key after the ?", async () => {
+    state.crew = null
+    const line = await sendToBim("what does my sleep data say? a", new Date(), { llm: true })
+    expect(line.text).not.toMatch(/^Logged:/)
+    expect(line.route).toMatch(/^ASK · code · no model reachable/)
+    expect(useIngestStore.getState().events).toHaveLength(0)
   })
 
   it("on, but the Ask flow fails: BIM says the lookup failed and why, and files nothing", async () => {

@@ -13,7 +13,7 @@
  *   "down", so no write can leave and no search runs (a web question answers as it does offline).
  *
  * `GET /health` → `{ ok, vaultAt }`. `POST /rerun` `{ text, now, lastBim?, llm }` → `{ ok, reply, steps, calls, ms }`.
- * Lines run one at a time.
+ * Lines run one at a time. It stops on `/quit`, or when the hub process (`BIM_CHAT_TEST_PARENT`) is gone.
  */
 import fs from "node:fs"
 import http from "node:http"
@@ -21,7 +21,7 @@ import { describe, it, vi } from "vitest"
 import { resetAllStores } from "@/tests/test-utils"
 import { getTrace } from "@/lib/agents/trace-store"
 import type { Trace } from "@/lib/agents/trace"
-import { sendToBim, useBimChatStore } from "@/lib/ingest/bim-chat"
+import { type BimLine, sendToBim, useBimChatStore } from "@/lib/ingest/bim-chat"
 import { useIngestStore } from "@/lib/ingest/ingest-store"
 import { isWriteKind } from "@/lib/ingest/phone-undo"
 import { resetLaneMemory } from "@/lib/bim-scorecard/replay"
@@ -107,6 +107,30 @@ export function stepsOf(trace: Trace | undefined): TestStep[] {
     }))
 }
 
+/**
+ * The card a reply draws, as plain data: the line only keeps the card's id, and the card lives in its BIMBY's store.
+ * Cut to 4000 characters. Without it a brain dump rerun would show its words but not the rows it proposed.
+ */
+async function cardOf(line: BimLine): Promise<{ kind: string; data: string } | undefined> {
+  const pick = async (kind: string, read: () => Promise<unknown>) => {
+    const v = await read()
+    return v === undefined || v === null ? undefined : { kind, data: clip(v, 4000)! }
+  }
+  if (line.reportId) return pick("report", async () => (await import("@/lib/report-bimby/store")).useReportStore.getState().plans[line.reportId!])
+  if (line.wireId) return pick("wire", async () => (await import("@/lib/wire-bimby/store")).useWireStore.getState().plans[line.wireId!])
+  if (line.dayId) return pick("day plan", async () => (await import("@/lib/plan-bimby/day/store")).useDayPlanStore.getState().plans[line.dayId!])
+  if (line.onboardId) return pick("setup", async () => (await import("@/lib/onboard-bimby/store")).useSetupStore.getState().proposals[line.onboardId!])
+  if (line.habitLineId) return pick("habits", async () => (await import("@/lib/habit-helper/store")).useHabitsBimby.getState().lines.find((l) => l.id === line.habitLineId))
+  if (line.listShow) {
+    const show = line.listShow
+    return pick("list", async () => {
+      const [{ showItems }, { useTaskStore }] = await Promise.all([import("@/lib/list-show-bimby/run"), import("@/lib/task-store")])
+      return { title: show.title, items: showItems(show, useTaskStore.getState().tasks).map((t) => t.title ?? t.id) }
+    })
+  }
+  return undefined
+}
+
 type RerunBody = { text: string; now?: string; lastBim?: string; llm?: boolean }
 
 async function rerun(body: RerunBody) {
@@ -122,6 +146,7 @@ async function rerun(body: RerunBody) {
   const wrote = (cut < 0 ? [] : events.slice(0, cut)).filter((e) => e.status === "applied" && isWriteKind(e.kind)).map((e) => `${e.kind}: ${e.summary ?? e.raw ?? ""}`.slice(0, 200))
   const diff = summarizeDiff(diffSnapshots(was, readStores()))
   const trace = line.traceId ? getTrace(line.traceId) : undefined
+  const card = await cardOf(line)
   return {
     ok: true,
     ms,
@@ -139,6 +164,8 @@ async function rerun(body: RerunBody) {
       ...(line.general ? { general: true } : {}),
       ...(line.readAs ? { readAs: line.readAs } : {}),
       ...(line.choices?.length ? { choices: line.choices.map((c) => c.label) } : {}),
+      ...(line.more?.length ? { more: line.more.map((m) => m.text) } : {}),
+      ...(card ? { card } : {}),
       writes: [...new Set([...wrote, ...diff])],
     },
   }
@@ -198,12 +225,19 @@ describe.skipIf(!on)("BIM chat test rerun worker", () => {
         const addr = server.address()
         process.stdout.write(`\nBIM_CHAT_TEST_READY ${typeof addr === "object" && addr ? addr.port : PORT}\n`)
       })
-      // The hub going away closes stdin: stop with it.
-      process.stdin.on("end", () => {
-        server.close()
-        stop()
-      })
-      process.stdin.resume()
+      // Stop with the hub: vitest runs this in a fork, so watch the hub's pid, not stdin.
+      const parent = Number(process.env.BIM_CHAT_TEST_PARENT || 0)
+      if (parent) {
+        const watch = setInterval(() => {
+          try {
+            process.kill(parent, 0)
+          } catch {
+            clearInterval(watch)
+            server.close()
+            stop()
+          }
+        }, 5000)
+      }
     })
     vi.unstubAllGlobals()
   }, 7 * 24 * 60 * 60 * 1000)

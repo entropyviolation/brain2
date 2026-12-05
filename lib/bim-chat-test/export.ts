@@ -36,6 +36,7 @@ export function exportMarkdown(cases: ExportCase[], at = new Date()): string {
     if (!pair.replies.length) out.push("", "**BIM then:** (no reply kept)")
     for (const r of pair.replies) {
       out.push("", `**BIM then**${r.route ? ` (\`${r.route}\`)` : ""}:`, fence(r.text))
+      if (r.cardKind) out.push(`Drew a ${r.cardKind} (card not kept)`)
       if (r.evidence?.length) out.push(`Evidence: ${r.evidence.slice(0, 8).join(" · ")}`)
     }
     for (const r of reruns) {
@@ -45,6 +46,9 @@ export function exportMarkdown(cases: ExportCase[], at = new Date()): string {
         continue
       }
       out.push("", `${head}:`, fence(r.reply?.text ?? ""))
+      for (const m of r.reply?.more ?? []) out.push("", "**BIM now, same turn:**", fence(m))
+      if (r.reply?.card) out.push("", `Card (${r.reply.card.kind}):`, fence(r.reply.card.data))
+      if (r.reply?.choices?.length) out.push(`Choices: ${r.reply.choices.join(" · ")}`)
       if (r.reply?.writes?.length) out.push(`Would have written: ${r.reply.writes.join(", ")}`)
       const took = (r.steps ?? []).filter((s) => s.depth === 0 && s.status === "ok").map((s) => s.actor)
       if (took.length) out.push(`Steps that took it: ${took.join(" → ")}`)
@@ -65,8 +69,8 @@ export function exportJson(cases: ExportCase[], at = new Date()): string {
         chat: pair.chatTitle,
         ...(pair.device ? { device: pair.device } : {}),
         ...(pair.lastBim ? { lastBim: pair.lastBim } : {}),
-        then: pair.replies.map((r) => ({ text: r.text, ...(r.route ? { route: r.route } : {}), ...(r.evidence?.length ? { evidence: r.evidence } : {}) })),
-        now: reruns.map((r) => ({ at: r.at, llm: r.llm, ms: r.ms, ...(r.error ? { error: r.error } : { text: r.reply?.text ?? "", route: r.reply?.route, writes: r.reply?.writes, steps: r.steps?.filter((s) => s.depth === 0).map((s) => `${s.actor}:${s.status}`) }) })),
+        then: pair.replies.map((r) => ({ text: r.text, ...(r.route ? { route: r.route } : {}), ...(r.cardKind ? { card: r.cardKind } : {}), ...(r.evidence?.length ? { evidence: r.evidence } : {}) })),
+        now: reruns.map((r) => ({ at: r.at, llm: r.llm, ms: r.ms, ...(r.error ? { error: r.error } : { text: r.reply?.text ?? "", route: r.reply?.route, more: r.reply?.more, card: r.reply?.card, choices: r.reply?.choices, writes: r.reply?.writes, steps: r.steps?.filter((s) => s.depth === 0).map((s) => `${s.actor}:${s.status}`) }) })),
         ...(note?.optimal.trim() ? { optimal: note.optimal } : {}),
       })),
     },

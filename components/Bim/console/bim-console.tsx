@@ -40,7 +40,9 @@ import { jumpToLine, sentText, useLineMenu } from "@/components/Bim/line-menu"
 import { quoteOf } from "@/lib/ingest/line-reply"
 import { startLookup } from "@/lib/learn-bimby/lookup"
 import { BimBlob } from "@/components/Bim/bim-blob"
-import { listOllamaModels } from "@/lib/bim-flow/ollama"
+import { listOllamaModels, modelActivity, watchModelActivity } from "@/lib/bim-flow/ollama"
+import { BLINK_HOLD_MS, llmLedState, llmLedWords, watchLlmLed, type LlmLedState } from "@/lib/mobile/llm-led"
+import { isIosApp } from "@/components/Mobile/phone-desk-keys"
 import { LlmSuggestions } from "./llm-suggestions"
 import { useSuggestionRun } from "./suggestion-run"
 import { appendDictated, useDesktopDictation } from "@/lib/desktop-dictation"
@@ -498,6 +500,11 @@ function ChatPane({ onThought }: { onThought: (line: BimLine) => void }) {
  * from your data, and an answer it cannot find becomes a question back to you.
  */
 function ModeSwitch({ llm, setLlm }: { llm: boolean; setLlm: (on: boolean) => void }) {
+  // The lamp beside "llm" is the model's own LED: green when the models answer, a soft flicker while a call
+  // runs, grey when they cannot be reached. Off (grey) in router mode, as before.
+  const [lamp, lampCheck] = useLlmLamp(llm)
+  const dead = llm && (lamp === "off" || lamp === "down")
+  const lampWords = llm && lamp ? llmLedWords(lamp) : undefined
   return (
     <div className="bim-mode">
       <span className="bim-mode-label">MODE</span>
@@ -518,7 +525,12 @@ function ModeSwitch({ llm, setLlm }: { llm: boolean; setLlm: (on: boolean) => vo
         >
           <span className="bim-sw-knob" aria-hidden="true" />
         </button>
-        <span className={`bim-sw-word${llm ? " is-lit" : ""}`} aria-hidden="true" title="Local models answer questions from your data, and ask you when they don't know." onClick={() => !llm && (switchClack(), setLlm(true))}>
+        <span
+          className={`bim-sw-word${llm ? " is-lit" : ""}${dead ? " is-dead" : ""}${llm && lamp === "busy" ? " is-busy" : ""}`}
+          aria-hidden="true"
+          title={lampWords ?? "Local models answer questions from your data, and ask you when they don't know."}
+          onClick={() => (llm ? lampCheck() : (switchClack(), setLlm(true)))}
+        >
           llm
         </span>
       </div>
@@ -584,6 +596,53 @@ function CommandsPane() {
       </div>
     </div>
   )
+}
+
+/**
+ * The llm lamp's state while LLM mode is on; `null` until the first answer or with LLM off. The iPhone app has
+ * no model of its own, so it reads the Mac's Ollama through the hub (`lib/mobile/llm-led.ts`). Elsewhere the
+ * models are this machine's: Ollama's model list each minute, and this process's own calls for the flicker.
+ * The second value checks again at once (a tap on the lit lamp).
+ */
+function useLlmLamp(on: boolean): [LlmLedState | null, () => void] {
+  const ios = useMemo(() => isIosApp(), [])
+  const [phone, setPhone] = useState<LlmLedState | null>(null)
+  const watch = useRef<ReturnType<typeof watchLlmLed> | null>(null)
+  useEffect(() => {
+    if (!on || !ios) return
+    watch.current = watchLlmLed((s) => setPhone(llmLedState(s)))
+    return () => {
+      watch.current?.stop()
+      watch.current = null
+      setPhone(null)
+    }
+  }, [on, ios])
+
+  const up = useModelsUp(on && !ios)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    if (!on || ios) return
+    let hold: ReturnType<typeof setTimeout> | undefined
+    const read = () => {
+      const a = modelActivity()
+      const recent = a.lastAt ? Date.now() - a.lastAt < BLINK_HOLD_MS : false
+      setBusy(a.inFlight > 0 || recent)
+      clearTimeout(hold)
+      if (a.inFlight === 0 && recent) hold = setTimeout(read, BLINK_HOLD_MS)
+    }
+    const off = watchModelActivity(read)
+    return () => {
+      off()
+      clearTimeout(hold)
+      setBusy(false)
+    }
+  }, [on, ios])
+
+  const check = useCallback(() => watch.current?.now(), [])
+  if (!on) return [null, check]
+  if (ios) return [phone, check]
+  if (up === null) return [null, check]
+  return [up ? (busy ? "busy" : "idle") : "down", check]
 }
 
 /** With LLM on, asks Ollama for its models now and every minute. `null` until the first answer. */

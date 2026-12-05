@@ -88,7 +88,7 @@ function failed(why: string, now = Date.now()): void {
 /**
  * Model calls in flight in this process, and when one last started or ended. Kept on `globalThis` under one key, so
  * the Mac's server (`scripts/persist-api.mjs`, plain JS) reads the same count for `GET /api/ollama/status`, and the
- * iPhone's LLM LED (`components/Mobile/llm-led.tsx`) blinks the moment its own call leaves.
+ * llm lamp in BIM Chat (`useLlmLamp`, `components/Bim/console/bim-console.tsx`) flickers the moment its own call leaves.
  */
 export interface ModelActivity {
   inFlight: number
