@@ -14,7 +14,7 @@
  * Nothing said is lost: a title that drops words keeps the piece whole as the item's note.
  */
 
-import { CLOSE_NAME_LEAD } from "@/lib/close-names"
+import { closeNameLead } from "@/lib/close-names"
 import { looksLikeVerb } from "@/lib/ingest/parse-message"
 
 export type ShopTarget = { kind: "grocery" } | { kind: "store"; store: string } | { kind: "online"; header: string }
@@ -398,7 +398,7 @@ const KITCHEN_OUT =
 const NOT_FOOD =
   /^(?:dressed|ready|up|out|in|home|going|started|back|done|over|it|this|that|them|him|her|me|you|us|mom|dad|a ride|gas|the kids?|kids|mail|the mail|laundry|a package|the package|money|cash|paid|a job|sleep|some sleep|rest|a nap|nap|a break|break|a shower|shower|help|a hug|a minute|a sec|space|groceries|food|stuff|things|everything|something|time|energy|patience|my|his|their)\b|\bat\s+\d|\d{1,2}(?::\d{2})?\s*(?:am|pm)\b|\b(?:tomorrow|tonight|today|appointment|meeting|doctor)\b/i
 /** Not food, or a close person's name (`lib/close-names.ts`): "pick up Carl at 5". */
-const notFood = (s: string) => NOT_FOOD.test(s) || CLOSE_NAME_LEAD.test(s)
+const notFood = (s: string) => NOT_FOOD.test(s) || closeNameLead().test(s)
 /** In a kitchen chat: "want to make bao buns this week", "gonna cook short ribs", "try making mochi". */
 const KITCHEN_MAKE =
   /^(?:(?:i|we|also|and|so|maybe|ok(?:ay)?|really)\s+)*(?:(?:want|wanna|would like|'d like|need|gonna|going|plan|planning)\s+(?:to\s+)?|should\s+|could\s+|try\s+)(?:make|cook|bake|making|cooking|baking|try\s+making)\s+\S/i

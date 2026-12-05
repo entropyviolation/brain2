@@ -13,7 +13,7 @@
 "use client"
 
 import { chatCrew } from "@/lib/bim-flow/chat-models"
-import { CLOSE_NAMES } from "@/lib/close-names"
+import { closeNames } from "@/lib/close-names"
 import { itemTitle } from "@/lib/item-utils"
 import { useHabitsStore } from "@/lib/habits-store"
 import { useReportStore } from "@/lib/report-bimby/store"
@@ -56,7 +56,7 @@ export function vaultContext(now: Date, model: FilingContext["model"]): FilingCo
     if (t.personProfile || t.type === "person") people.push(title)
     else if (t.type === "project" || parents.has(t.id) || (t.lists ?? []).some((l) => projectLists.has(l))) items.push({ title, id: t.id })
   }
-  for (const c of CLOSE_NAMES) if (!people.some((p) => p.toLowerCase().startsWith(c))) people.push(titleCase(c))
+  for (const c of closeNames()) if (!people.some((p) => p.toLowerCase().startsWith(c))) people.push(titleCase(c))
   return {
     now,
     people,

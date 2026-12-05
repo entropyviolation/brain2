@@ -4,12 +4,12 @@
  * Pure code, no model. Presence is strong, absence is weak (`docs/BIM_SIGNALS_PLAYBOOK.md`):
  * a declared app, a folder the person named, a place whose history is one activity, or the
  * person's own timed words, become a proposal. A text, a browser session, or silence does not.
- * App rules beyond Cursor and YouTube come from this install's env (`APP_ACTIVITIES`).
+ * App rules beyond Cursor and YouTube are the person's own (`appActivities`, `lib/close-names.ts`).
  * A block from one of those rules carries an Assumed note. Notes list every overlapping
  * source so Accept writes what the data actually showed.
  */
 
-import { DECLARED_FOLDERS, type FileEvent } from "@/lib/bim-flow/file-activity"
+import { declaredFolders, type FileEvent } from "@/lib/bim-flow/file-activity"
 import { ruleForApp, runs as joinRuns } from "@/lib/bim-flow/screen-presence"
 import { clock, untrackedRuns, MINUTES_PER_DAY } from "@/lib/day-log-bimby/gather"
 import type { Evidence } from "@/lib/day-log-bimby/types"
@@ -227,7 +227,7 @@ function fileClaims(input: FillDayInput): FillClaim[] {
   const activityPens = pensOf(input.scopes, "activity")
   const out: FillClaim[] = []
   const norm = (p: string) => p.toLowerCase().replace(/:/g, "/")
-  for (const rule of DECLARED_FOLDERS) {
+  for (const rule of declaredFolders()) {
     const activity = pickPen(rule.activity, activityPens)
     if (!activity) continue
     const hits = input.files.map((f) => ({ min: inDay(f.at, input.date), f })).filter((x): x is { min: number; f: FileEvent } => x.min !== null && norm(x.f.p).includes(rule.needle))

@@ -24,7 +24,7 @@ import { useHabitsStore } from "@/lib/habits-store"
 import { createListItem, itemTitleOrUntitled } from "@/lib/item-utils"
 import { matchTask } from "@/lib/dump-bimby/match"
 import { personNamed, personRecords } from "@/lib/people-i-know"
-import { APP_ACTIVITIES } from "@/lib/close-names"
+import { appActivities } from "@/lib/close-names"
 import { DECLARED_APPS } from "@/lib/bim-flow/screen-presence"
 import { useTaskStore } from "@/lib/task-store"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
@@ -43,7 +43,7 @@ export interface YieldApplied {
 }
 
 const rules = (): AppRule[] => [
-  ...APP_ACTIVITIES.map((r) => ({ needle: r.needle, activity: r.activity })),
+  ...appActivities().map((r) => ({ needle: r.needle, activity: r.activity })),
   ...DECLARED_APPS.map((r) => ({ needle: r.app, activity: r.activity })),
 ]
 

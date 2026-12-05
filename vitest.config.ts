@@ -12,7 +12,7 @@ export default defineConfig({
     // tests run in a fixed negative-offset zone rather than the machine's.
     env: {
       TZ: "America/Los_Angeles",
-      // Stand-ins from the approved example list; the real names live in `.env.local` (`lib/close-names.ts`).
+      // Stand-ins from the approved example list. The app reads each user's own People rows; env is the owner's fallback (`lib/close-names.ts`).
       NEXT_PUBLIC_BRAIN2_CLOSE_NAMES: "carl",
       NEXT_PUBLIC_BRAIN2_FOLDER_ACTIVITIES: "carl/foxtide=Foxtide work",
       NEXT_PUBLIC_BRAIN2_APP_ACTIVITIES: "instagram=scrolling;photoshop=Foxtide work",

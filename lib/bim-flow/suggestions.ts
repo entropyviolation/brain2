@@ -14,7 +14,7 @@
  * caller can keep the whole pass as a BIM flow run (`run-history.ts`).
  */
 
-import { dayOf, runsOf, DECLARED_FOLDERS, type FileEvent } from "./file-activity"
+import { dayOf, runsOf, declaredFolders, type FileEvent } from "./file-activity"
 import { assembleBlocks, fitToUnknown } from "./blocks"
 import { localDateKey, type Span } from "./day-context"
 import { withPrior } from "./inputs"
@@ -167,7 +167,7 @@ export function ruleBlocks(snap: VaultSnapshot, files: FileEvent[], now: Date): 
       }
     }
     const day = files.filter((x) => dayOf(x.at) === date)
-    for (const rule of DECLARED_FOLDERS) {
+    for (const rule of declaredFolders()) {
       for (const [a, b, n] of runsOf(day.filter((x) => x.p.toLowerCase().replace(/:/g, "/").includes(rule.needle)), 20)) {
         if (n < 3 || b - a < 15) continue
         out.push({ activity: rule.activity, start: at(a), end: at(b), estimated: true, why: `${n} files saved in ${rule.label} (your rule)`, evidence: [`Files: ${n} saved or changed in ${rule.label}, ${date}`] })

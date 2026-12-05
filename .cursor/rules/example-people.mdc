@@ -12,5 +12,5 @@ Ada Lovelace, Erwin Schrödinger, David Bohm, Max Tegmark, Carl Jung, Douglas Ho
 - First names alone are fine ("called carl", "Ada's birthday").
 - Two people with one first name: Carl Jung / Carl Sagan / Carl Gauss, Alan Watts / Alan Turing, David Bohm / David Lynch.
 - Stand-ins already in use: Carl Jung is the partner (nickname CJ), Lynn Margulis is his mother, Ada Lovelace is the new friend.
-- Code that must know a real close person's name reads it from `.env.local` through `lib/close-names.ts`. Never write the name in source.
+- Code that must know a real close person's name reads it through `lib/close-names.ts`, from the signed-in person's Close People rows (env is the owner's fallback). Never write the name in source.
 - A public figure cited as themselves (an author, a band, a book like *Emma*) is not an example person.

@@ -6,7 +6,7 @@
  * line names or means, and how hard it pushes.
  */
 
-import { CLOSE_NAMES } from "@/lib/close-names"
+import { closeNames } from "@/lib/close-names"
 import { holidaysForYears } from "@/lib/holidays"
 import type { Choice, Filing, FilingContext } from "./types"
 import { clausesOf, destretch, mendWords, pushOf, titleCase, unshort } from "./words"
@@ -65,7 +65,7 @@ const STOP_NAMES = new Set(["will", "may", "june", "april", "august", "mark", "b
 export function knownPeople(ctx: FilingContext): string[] {
   const out = new Set<string>()
   for (const p of ctx.people) if (p.trim()) out.add(p.trim())
-  for (const c of CLOSE_NAMES) out.add(titleCase(c))
+  for (const c of closeNames()) out.add(titleCase(c))
   return [...out]
 }
 

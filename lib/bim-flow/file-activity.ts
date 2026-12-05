@@ -5,7 +5,7 @@
  * with its path under the home folder. Two kinds of fact:
  *
  * 1. A rule the person stated: a folder whose files always mean an activity
- *    (`DECLARED_FOLDERS`: carl/foxtide is Foxtide work). Said as their rule.
+ *    (`declaredFolders`: carl/foxtide is Foxtide work). Said as their rule.
  * 2. Learned on their confirmed Activity blocks (20 min or more), Sept–Oct 2026:
  *    3+ files in a block meant a work activity in 59 of 82 blocks, and none
  *    meant not work in 196 of 206. Which pens count as work is learned (pens
@@ -15,7 +15,7 @@
  */
 
 import type { HistoryEntry } from "./vault-search"
-import { FOLDER_ACTIVITIES } from "@/lib/close-names"
+import { folderActivities, type FolderActivity } from "@/lib/close-names"
 
 export interface FileEvent {
   /** Epoch ms. */
@@ -25,9 +25,12 @@ export interface FileEvent {
   p: string
 }
 
-/** Folders the person said always mean an activity. `needle` is matched against the lowercased path with ":" read as "/". */
-/** Set in `.env.local` (`NEXT_PUBLIC_BRAIN2_FOLDER_ACTIVITIES`), since a folder path can name a real person. */
-export const DECLARED_FOLDERS: { label: string; needle: string; activity: string }[] = FOLDER_ACTIVITIES
+/**
+ * Folders the person said always mean an activity. `needle` is matched against the lowercased path with ":" read
+ * as "/". Read from the signed-in person's own settings (`lib/close-names.ts`), since a folder path can name a
+ * real person and each user has their own.
+ */
+export const declaredFolders = (): readonly FolderActivity[] => folderActivities()
 
 const MIN = 60_000
 const MIN_BLOCK = 20
@@ -134,7 +137,7 @@ export function runsOf(events: FileEvent[], gap: number): [number, number, numbe
 export function fileFacts(events: FileEvent[], entries: HistoryEntry[], date: string): string[] {
   const day = events.filter((x) => dayOf(x.at) === date)
   const out: string[] = []
-  for (const rule of DECLARED_FOLDERS) {
+  for (const rule of declaredFolders()) {
     const r = runsOf(day.filter((x) => norm(x.p).includes(rule.needle)), 20)
     if (r.length) out.push(`Files: saved or changed in ${rule.label} ${r.map(([a, b, n]) => `${hhmm(a)}–${hhmm(Math.max(b, a + 1))} (${n} ${n === 1 ? "file" : "files"})`).join(", ")}. By the person's own rule, files in ${rule.label} are evidence for "${rule.activity}".`)
   }

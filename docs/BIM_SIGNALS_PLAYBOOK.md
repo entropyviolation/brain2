@@ -79,10 +79,10 @@ method for finding those facts and the record of what has been found.
 | Home vs out (Mac) | Mac cover of a Location block | 38 blocks, 19 Home | Home 84% any use, 26% half-covered; the 4 away blocks had none | **Too thin** (4 away blocks) | same |
 
 Numbers are one person's, one season. The code re-learns them; it does not
-embed them. Two further app rules are this install's only, in `.env.local`
-(`NEXT_PUBLIC_BRAIN2_APP_ACTIVITIES`): a pen whose name contains `instagram`
-is scrolling, and one that contains `photoshop` is Foxtide work. The block
-note says Assumed. They are not in `DECLARED_APPS`, so another install does
+embed them. Two further app rules are this person's own (Settings → Activity
+rules, `appActivities()` in `lib/close-names.ts`): a pen whose name contains
+`instagram` is scrolling, and one that contains `photoshop` is Foxtide work. The
+block note says Assumed. They are not in `DECLARED_APPS`, so another user does
 not get them.
 
 ## Next signals to try (each is a question for the data, not a promise)

@@ -8,11 +8,11 @@
  * picked out the scrolling blocks with about 84% precision. Chrome-history
  * blocks did not beat the baseline and are left out. The pens are learned at
  * run time, never named here. Cursor and YouTube are exact pen names. Further
- * needles for this install only come from `.env.local` (`APP_ACTIVITIES`).
+ * needles are the signed-in person's own app rules (`appActivities`, `lib/close-names.ts`).
  * Pure; no model. Record: docs/BIM_SIGNALS_PLAYBOOK.md.
  */
 
-import { APP_ACTIVITIES } from "@/lib/close-names"
+import { appActivities } from "@/lib/close-names"
 import type { HistoryEntry } from "./vault-search"
 
 const MIN_BLOCK = 20
@@ -93,9 +93,9 @@ export function phoneScroll(entries: HistoryEntry[]): PhoneScroll | null {
 }
 
 /**
- * Rules stated in source, matched by the whole pen name. Further rules for this
- * install only live in `.env.local` (`APP_ACTIVITIES`): a needle inside the pen
- * name, so Photoshop's year does not matter, and another install does not get them.
+ * Rules stated in source, matched by the whole pen name. Further rules are the
+ * signed-in person's own (`appActivities`, `lib/close-names.ts`): a needle inside
+ * the pen name, so Photoshop's year does not matter, and another user does not get them.
  */
 export const DECLARED_APPS: { app: string; activity: string }[] = [
   { app: "Cursor", activity: "Computer Work" },
@@ -108,7 +108,7 @@ const SCREEN_SCOPES = new Set(["screentime", "iphone-screentime"])
 export function ruleForApp(pen: string): { activity: string } | null {
   const hay = pen.trim().toLowerCase()
   if (!hay) return null
-  const fromEnv = APP_ACTIVITIES.filter((r) => hay.includes(r.needle)).sort((a, b) => b.needle.length - a.needle.length)[0]
+  const fromEnv = appActivities().filter((r) => hay.includes(r.needle)).sort((a, b) => b.needle.length - a.needle.length)[0]
   if (fromEnv) return { activity: fromEnv.activity }
   const exact = DECLARED_APPS.find((r) => r.app.toLowerCase() === hay)
   return exact ? { activity: exact.activity } : null

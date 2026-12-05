@@ -20,8 +20,8 @@ a window into the owner's. That changes how every room is built:
 - **Nothing personal in code.** Names, phrasings, places, activities, and
   thresholds come from the person's data or settings. A build or env value
   is the same for everyone who runs that build, so it is the wrong home for
-  one life (`lib/close-names.ts` is the open case, **Planned**: read close
-  names from each person's own People rows).
+  one life. `lib/close-names.ts` shows the shape: close names come from each
+  person's own Close People rows, and env is only the owner's fallback.
 - **A rule names a class, not a sentence.** A router or parser rule must
   cover a kind of line. Add its golden turn with a name from the approved
   example list, and check a second phrasing.

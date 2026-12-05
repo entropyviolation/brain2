@@ -178,12 +178,12 @@ much better. This bench is that shape, made visible and editable.
   the person's own confirmed blocks. Which pens they match is learned at run time;
   it says nothing under 8 Mac days or 10 phone days. Chrome-history blocks are
   left out (no gain over the baseline). Apps the person declared as evidence for an
-  activity (`DECLARED_APPS`: Cursor means Computer Work, YouTube means youtube; further needles from `.env.local` via `APP_ACTIVITIES`, this install only) are stated as their rule, not as a rate. The note on a block from one of those rules says Assumed.
+  activity (`DECLARED_APPS`: Cursor means Computer Work, YouTube means youtube; further needles are the person's own app rules, `appActivities()` in `lib/close-names.ts`) are stated as their rule, not as a rate. The note on a block from one of those rules says Assumed.
   File facts (`file-activity.ts`, loaded by `file-activity-client.ts` from the hub's
   `/api/file-activity`, a read-only walk of `~` cached ten minutes; the first call takes
   several seconds): files saved or changed in a declared folder are stated as the person's
-  rule for that activity (`DECLARED_FOLDERS`, read from `.env.local` through
-  `lib/close-names.ts` since a folder path can name a real person); busy and quiet stretches are learned on
+  rule for that activity (`declaredFolders()`, the person's own folder rules through
+  `lib/close-names.ts`, since a folder path can name a real person); busy and quiet stretches are learned on
   their confirmed blocks, with noisy folders (like `websites`) dropped. It says nothing
   learned under 8 days with events or 40 blocks.
 - **Pan**: drag the empty board to scroll it. A click without a drag clears the

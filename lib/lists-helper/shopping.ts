@@ -18,7 +18,7 @@ import type { List, Task } from "@/lib/types"
 import { normalizeTitle } from "./duplicates"
 import { titleOf } from "./resolve"
 import type { ItemChange, Plan, ToolCall, ToolResult, World } from "./types"
-import { CLOSE_NAME_WORD } from "@/lib/close-names"
+import { closeNameWord } from "@/lib/close-names"
 
 export type ShoppingCall = Extract<ToolCall, { tool: "shopping-list" }>
 
@@ -70,7 +70,7 @@ export function findBuyLists(w: World, skip: string[] = [], destId?: string): Bu
     }
     if (l.id === destId || skip.includes(l.id)) continue
     if (isNaSmartCategoryId(l.id) || isFolderAllItemsCategoryId(l.id)) continue
-    if (!name || name.length > LONG_NAME || NOT_BUY.test(name) || CLOSE_NAME_WORD.test(name)) continue
+    if (!name || name.length > LONG_NAME || NOT_BUY.test(name) || closeNameWord().test(name)) continue
     const pins = typeId && (l.itemTypeId === typeId || (l.itemTypeIds ?? []).includes(typeId))
     const why = BUY_NAME.test(name) ? "name" : folder && BUY_FOLDER.test(folder.name) ? `folder "${folder.name}"` : pins ? "pins the shopping type" : null
     if (why) lists.push({ list: l, why })

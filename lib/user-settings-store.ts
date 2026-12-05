@@ -19,6 +19,10 @@
  * Ritual points and the goal-focus multiplier stay their own fields and are
  * not copied into the map.
  *
+ * `folderActivities` and `appActivities` are this person's own activity rules
+ * (`lib/close-names.ts`): `path=Activity` and `needle=Activity` pairs joined by
+ * ";". Empty means none (env fills in for the install's owner only).
+ *
  * Storage: localStorage today. Persist v5.
  */
 "use client"
@@ -43,6 +47,7 @@ import {
   type PointsRuleId,
 } from "@/lib/points-rules"
 import { bindUserPointsRules } from "@/lib/points-rules-live"
+import { bindActivityRules } from "@/lib/close-names"
 
 export const DEFAULT_HOME_CITY = "San Diego, California"
 
@@ -71,6 +76,12 @@ interface UserSettingsState {
   pointsRules: Partial<Record<PointsRuleId, number>>
   setPointsRule: (id: PointsRuleId, value: number) => void
   clearPointsRule: (id: PointsRuleId) => void
+  /** Folder rules, `path=Activity;path=Activity`. Empty means none. */
+  folderActivities: string
+  setFolderActivities: (raw: string) => void
+  /** App rules, `needle=Activity;needle=Activity`. Empty means none. */
+  appActivities: string
+  setAppActivities: (raw: string) => void
 }
 
 export const useUserSettingsStore = create<UserSettingsState>()(
@@ -91,6 +102,10 @@ export const useUserSettingsStore = create<UserSettingsState>()(
       setGoalFocusMultiplier: (multiplier) => set({ goalFocusMultiplier: clampFocusMultiplier(multiplier) }),
       birthday: "",
       pointsRules: {},
+      folderActivities: "",
+      setFolderActivities: (raw) => set({ folderActivities: raw.trim() }),
+      appActivities: "",
+      setAppActivities: (raw) => set({ appActivities: raw.trim() }),
       setPointsRule: (id, value) => {
         if (!isPointsRuleId(id) || pointsRuleDef(id).home !== "pointsRules") return
         const next = clampPointsRule(id, value)
@@ -162,3 +177,5 @@ bindUserPointsRules({
   setRitualCompletionBonus: (value) => useUserSettingsStore.getState().setRitualCompletionBonus(value),
   setGoalFocusMultiplier: (value) => useUserSettingsStore.getState().setGoalFocusMultiplier(value),
 })
+
+bindActivityRules(() => useUserSettingsStore.getState())

@@ -86,6 +86,7 @@ import { keptCreatedAt } from "@/lib/date-utils"
 import { keptCaptureOrigin } from "@/lib/capture-origin"
 import { noteTaskEstimate } from "@/lib/task-card"
 import { withModifiedStamp } from "@/lib/task-modified"
+import { bindCloseNamesVault } from "@/lib/close-names"
 
 // Date-typed fields on persisted Task / List objects. The persist reviver
 // only resurrects Dates for these keys so it never converts unrelated strings
@@ -1047,6 +1048,9 @@ export const useTaskStore = create<TaskState>()(
 )
 
 registerPersistRehydrator(persistKey("task-storage"), () => useTaskStore.persist.rehydrate())
+
+// Close names are read from this user's own People rows (`lib/close-names.ts`).
+bindCloseNamesVault(() => useTaskStore.getState().tasks)
 
 /**
  * Best-effort diff of the flexible `attributes` record between two task

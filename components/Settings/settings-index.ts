@@ -57,6 +57,12 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     keywords: "assumed finish time bedtime sleep day anchor evening",
   },
   {
+    id: "settings-activity-rules",
+    groupId: "you",
+    title: "Activity rules",
+    keywords: "folder app activity rule tracking screen time pen needle",
+  },
+  {
     id: "settings-secrets",
     groupId: "you",
     title: "Secrets",
