@@ -15,6 +15,7 @@
 
 import { archive } from "./archive"
 import { stripSecretSpans } from "@/lib/secrets"
+import { askCloud, isCloudModel } from "./cloud"
 
 export const OLLAMA_URL = "http://127.0.0.1:11434"
 
@@ -35,6 +36,12 @@ export function setModelEndpoint(next: ModelEndpoint | null): void {
 }
 /** Where calls go now (the Mac's daemon, or the hub's proxy on the phone). */
 export const modelEndpoint = (): ModelEndpoint => endpoint
+
+/** Where cloud calls go: this window's own `/api` on the Mac, the hub on the phone. */
+function cloudHub(): { hub: string; headers?: Record<string, string> } {
+  const hub = endpoint.base.endsWith("/api/ollama") ? endpoint.base.slice(0, -"/api/ollama".length) : ""
+  return { hub, ...(endpoint.headers ? { headers: endpoint.headers } : {}) }
+}
 
 // ---------------------------------------------------------------- resilience
 
@@ -384,11 +391,13 @@ async function asBackground<T>(run: (signal: AbortSignal) => Promise<T>, signal?
  * one gate every model call goes through, so a new caller is secret-free until it opts in.
  */
 export function ollamaCall(bound: string, signal?: AbortSignal, opts: { fresh?: boolean; background?: boolean; secrets?: "included" } = {}): ModelCall {
-  const keep = opts.secrets === "included" && !opts.background
   return async ({ model: only, system: rawSystem, user: rawUser, schema, maxTokens = 200, temperature = 0 }) => {
+    const model = only || bound
+    const cloud = isCloudModel(model)
+    // Secrets never leave this device, even on a line that unlocked them.
+    const keep = opts.secrets === "included" && !opts.background && !cloud
     const system = keep ? rawSystem : stripSecretSpans(rawSystem)
     const user = keep ? rawUser : stripSecretSpans(rawUser)
-    const model = only || bound
     const key = JSON.stringify([model, system, user, schema, temperature])
     const startedAt = Date.now()
     if (!opts.fresh && cache.has(key)) {
@@ -396,8 +405,14 @@ export function ollamaCall(bound: string, signal?: AbortSignal, opts: { fresh?: 
       return cache.get(key)
     }
     try {
+      // A cloud model (`lib/bim-flow/cloud.ts`) skips Ollama's one-at-a-time lanes, and never runs a background job.
+      if (cloud && opts.background) throw new Error("cloud models only answer the line you are waiting on")
       const ask = (s?: AbortSignal) => askOllama(model, system, user, schema, maxTokens, temperature, s)
-      const { parsed, times } = opts.background ? await asBackground(ask, signal) : await asForeground(() => ask(signal))
+      const { parsed, times } = cloud
+        ? { parsed: await askCloud({ model, system, user, schema, maxTokens, temperature }, cloudHub(), signal), times: {} }
+        : opts.background
+          ? await asBackground(ask, signal)
+          : await asForeground(() => ask(signal))
       cache.set(key, parsed)
       const ms = Date.now() - startedAt
       tell({ model, task: taskOf(system), startedAt, ms, ok: true, ...times, system, user, output: parsed })

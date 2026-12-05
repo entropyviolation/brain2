@@ -63,6 +63,7 @@ import { fileURLToPath } from "node:url"
 import { guardBrowserOrigin } from "../lib/ingest/request-origin.mjs"
 import { guardVaultRequest, readHubToken, vaultRequestAllowed } from "../lib/ingest/lan-gate.mjs"
 import { webSearch } from "../lib/bim-flow/web-search.mjs"
+import { cloudChat, cloudProviders, listCloudModels } from "../lib/bim-flow/cloud-llm.mjs"
 import { AMBIENT_MAX_BODY, ambientFile, appendHeard, readHeard } from "../lib/ambient/store.mjs"
 import { phoneFeedFile, pushNotice, readSince as readPhoneFeedSince } from "../lib/phone-feed/store.mjs"
 import { applyVaultPatch } from "../lib/vault-guard.js"
@@ -1600,6 +1601,53 @@ function ollamaProxyAuthorized(req) {
 }
 
 /**
+ * Free-tier cloud models (`lib/bim-flow/cloud-llm.mjs`). The keys stay in this Mac's `.env.local`.
+ * `GET /api/cloud-llm/models` lists the keyed providers' chat models; `POST /api/cloud-llm/chat` runs one
+ * structured call. Same guard as the Ollama proxy: this Mac, or a remote caller with the hub token.
+ */
+async function handleCloudLlm(req, res, pathname) {
+  if (req.method === "OPTIONS") {
+    sendJson(res, 204, {})
+    return true
+  }
+  if (!ollamaProxyAuthorized(req)) {
+    sendJson(res, 401, { ok: false, error: "hub token required" })
+    return true
+  }
+  if (pathname === "/api/cloud-llm/models") {
+    if (req.method !== "GET") {
+      sendJson(res, 405, { ok: false, error: "Method not allowed" })
+      return true
+    }
+    const models = await listCloudModels({ fresh: persistQuery(req).get("fresh") === "1" })
+    sendJson(res, 200, { ok: true, providers: cloudProviders(), models })
+    return true
+  }
+  if (req.method !== "POST") {
+    sendJson(res, 405, { ok: false, error: "Method not allowed" })
+    return true
+  }
+  const raw = await readBody(req)
+  if (raw.length > 256 * 1024) {
+    sendJson(res, 413, { ok: false, error: "body too large" })
+    return true
+  }
+  modelActivity().inFlight += 1
+  modelActivity().lastAt = Date.now()
+  try {
+    const out = await cloudChat(JSON.parse(raw || "{}"))
+    sendJson(res, 200, { ok: true, ...out })
+  } catch (error) {
+    const status = typeof error?.status === "number" && error.status >= 400 ? error.status : 502
+    sendJson(res, status, { ok: false, error: error instanceof Error ? error.message : String(error) })
+  } finally {
+    modelActivity().inFlight = Math.max(0, modelActivity().inFlight - 1)
+    modelActivity().lastAt = Date.now()
+  }
+  return true
+}
+
+/**
  * BIM chat on the iPhone runs its flows on the phone and sends only model calls
  * here, to this Mac's Ollama. Two paths, no streaming, a body cap. Not used by Telegram.
  */
@@ -1712,6 +1760,7 @@ function persistRoute(name, paths, methods, auth, handle, match = "exact") {
  */
 export const PERSIST_ROUTES = [
   persistRoute("ollama", [...OLLAMA_PATHS], ["GET", "POST"], "user", handleOllamaProxy),
+  persistRoute("cloud-llm", ["/api/cloud-llm/models", "/api/cloud-llm/chat"], ["GET", "POST"], "user", handleCloudLlm),
   persistRoute("phone-texts", ["/api/phone-texts"], ["GET"], "owner", handlePhoneTexts),
   persistRoute("ambient", ["/api/ambient"], ["GET", "POST"], "owner", handleAmbient),
   persistRoute("phone-feed", ["/api/phone-feed"], ["GET", "POST"], "owner", handlePhoneFeed),

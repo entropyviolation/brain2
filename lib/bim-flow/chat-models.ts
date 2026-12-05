@@ -8,6 +8,7 @@
  */
 
 import { isPhoneWebStorage } from "@/lib/phone-device"
+import { withCloudRung } from "./cloud"
 import { crewFor, type Crew } from "./crew"
 import { listOllamaModels, setModelEndpoint } from "./ollama"
 
@@ -43,8 +44,15 @@ export function residentCrew(crew: Crew | null): Crew | null {
   return out
 }
 
-/** The crew for this device, checked at most once a minute. */
+/**
+ * The crew for this device, checked at most once a minute. The BIG setting's cloud rung is laid on each time
+ * (`withCloudRung`, `lib/bim-flow/cloud.ts`), so a turn sent with `big:` gets it at once.
+ */
 export async function chatCrew(): Promise<Crew | null> {
+  return withCloudRung(await localCrew())
+}
+
+async function localCrew(): Promise<Crew | null> {
   if (cached && Date.now() - cached.at < TTL_MS) return cached.crew
   if (isPhoneWebStorage()) {
     const { phoneHubRoute } = await import("@/lib/phone-window")
