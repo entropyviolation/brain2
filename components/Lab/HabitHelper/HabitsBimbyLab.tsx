@@ -36,6 +36,10 @@ const TRY = [
   "I didn't go outside today because I woke up too late and it was dark",
   "yesterday I read 20 pages",
   "I read for a while this morning",
+  "which habits do I complete the most/least?",
+  "use my bim chat logs to see if there are any completed habits this week that got looked over or not logged.",
+  "propose new BIM chat keyword connections for my habits",
+  "mark all daily habits done today",
   "Give relevant shorthand names to all of my daily habits that don't already have them",
 ]
 

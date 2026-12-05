@@ -5,8 +5,8 @@
  * keys in a column on the right when the card is wide and under it when narrow (a container query, so BIM chat
  * stacks). Stacked, not a table, so nothing squeezes to one letter wide in BIM chat. After Accept a
  * card opens what it wrote: **Open day** (the habit day detail with its change log) and **Open book** (the Book's
- * item detail). The new value, a miss reason and a
- * shorthand name are editable before Accept. A clause two habits fit shows one key per habit; picking one
+ * item detail). The new value, a miss reason, a shorthand name and a BIM keyword are editable before Accept. A
+ * clause two habits fit shows one key per habit; picking one
  * computes its row; "Other" searches every daily habit. Every part of a row is editable before Accept: habit, day,
  * done/undone, amount, note, reason, start and end time. Accept writes that row; Accept all writes every open row. Decided rows stay, greyed.
  */
@@ -65,6 +65,7 @@ function OtherPicker({ habits, onPick }: { habits: { id: string; name: string }[
 
 /** The part of a proposal the person may retype: the value, the reason, or the name. */
 function editValue(p: Proposal): { value: string; label: string } {
+  if (p.kind === "keyword") return { value: p.keyword?.keyword ?? p.to, label: "BIM keyword" }
   if (p.kind === "shorthand") return { value: p.to, label: "shorthand name" }
   if (p.kind === "missed" || p.kind === "reason") return { value: p.write?.missReason ?? "", label: "reason" }
   if (p.write?.text !== undefined) return { value: p.write.text, label: "note" }
@@ -85,7 +86,7 @@ function Value({ p, state, habits, lineId }: { p: Proposal; state?: string; habi
       </>
     )
   }
-  if (p.kind === "shorthand" || p.kind === "reason" || p.write?.text !== undefined) {
+  if (p.kind === "shorthand" || p.kind === "reason" || p.kind === "keyword" || p.write?.text !== undefined) {
     const ed = editValue(p)
     return <Editable value={ed.value} label={ed.label} onCommit={(v) => edit(lineId, p.id, v)} />
   }
@@ -174,14 +175,16 @@ export function ProposalTable({ line, onReasons }: { line: BimbyLine; onReasons:
                         </select>
                       )}
                     </div>
-                    <div className="hh-field hh-field-day">
-                      <span className="hh-label">Day</span>
-                      {state || !p.day ? (
-                        <span className="hh-day">{p.day ? dayLabel(p.day) : "—"}</span>
-                      ) : (
-                        <input type="date" className="hh-inline-input hh-date" aria-label="Day" value={p.day} onChange={(e) => e.target.value && revise(line.id, p.id, { day: e.target.value })} />
-                      )}
-                    </div>
+                    {p.kind === "keyword" ? null : (
+                      <div className="hh-field hh-field-day">
+                        <span className="hh-label">Day</span>
+                        {state || !p.day ? (
+                          <span className="hh-day">{p.day ? dayLabel(p.day) : "—"}</span>
+                        ) : (
+                          <input type="date" className="hh-inline-input hh-date" aria-label="Day" value={p.day} onChange={(e) => e.target.value && revise(line.id, p.id, { day: e.target.value })} />
+                        )}
+                      </div>
+                    )}
                     {state ? <span className="hh-state">{state}{line.grades?.[p.id] === "ok" ? " · neutral" : ""}</span> : null}
                   </div>
 

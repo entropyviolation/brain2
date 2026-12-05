@@ -16,7 +16,7 @@ import type { HabitBrief, BimbyContext, Matching, Proposal } from "./types"
 
 /** One proposal or ask as a comparable line. */
 export interface ExpectRow {
-  kind: "set" | "missed" | "reason" | "shorthand" | "rule" | "ask"
+  kind: "set" | "missed" | "reason" | "shorthand" | "rule" | "keyword" | "ask"
   habit: string
   day?: string
   /** `on`, `10 pages`, a shorthand, or for an ask the habit ids joined by `|`. */

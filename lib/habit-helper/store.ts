@@ -170,8 +170,10 @@ export const useHabitsBimby = create<BimbyState>()(
           const ctx = buildContext()
           // Words handed over from BIM chat are a message of their own, never the answer to a question open here.
           const fromBim = !!opts?.fromBim
+          // An audit should not offer a row that is already waiting for Accept.
+          const knownUnlogged = get().lines.flatMap((l) => openProposals(l).filter((p) => p.day).map((p) => `${p.habitId}:${p.day}`))
           // A bulk delete's yes may come from BIM chat too (`lib/ingest/bimby-handoff.ts`), so it is offered either way.
-          const run = await runHabitsBimby({ text, flow, ctx, call: crew ? ollamaCall(crew.main) : null, ladder, pending: fromBim ? null : get().pending, pendingSpan: fromBim ? null : get().pendingSpan, logs: bimLogs(), memory: loadSubjectMemory(), purge: purgeData(), pendingPurge: get().pendingPurge })
+          const run = await runHabitsBimby({ text, flow, ctx, call: crew ? ollamaCall(crew.main) : null, ladder, pending: fromBim ? null : get().pending, pendingSpan: fromBim ? null : get().pendingSpan, logs: bimLogs(), memory: loadSubjectMemory(), purge: purgeData(), pendingPurge: get().pendingPurge, knownUnlogged })
           // Only a typed yes to "are you sure?" deletes, and only the habits named in the question.
           if (run.purgeConfirmed) {
             const names = applyPurge(run.purgeConfirmed.ids)

@@ -25,7 +25,10 @@ flow it edits is the one the chat reads (`habithelper-flow-v1`), so a change sav
 | PROPOSE | today's open habits with their nudges |
 
 **Run on the test habits** (on by default) uses `FIXTURE`; off, it runs on your own daily habits, still writing
-nothing. **Run rules only** shows the BIMBY with Ollama off.
+nothing. **Run rules only** shows the BIMBY with Ollama off. The run panel's samples include the two data
+questions ("which habits do I complete the most/least?", the BIM log audit), a keyword-connection request and a
+bulk mark; those routes are code (`lib/habit-helper/insight.ts`, `connections.ts`, `bulk.ts`), so they answer the
+same with Ollama off.
 
 ## Tests
 

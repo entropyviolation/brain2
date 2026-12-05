@@ -91,6 +91,42 @@ describe("Habits BIMBY dialog", () => {
     fireEvent.click(screen.getByText("Accept all 3"))
     expect(useHabitsStore.getState().tasks.map((t) => t.shorthandName)).toEqual(["water", "read", "outside"])
   })
+
+  it("adds a BIM keyword connection after approval, through the same habit fields the form writes", async () => {
+    const iso = (daysAgo: number) => new Date(Date.now() - daysAgo * 86_400_000).toISOString()
+    const logs = [
+      { text: "drank water", at: iso(2) },
+      { text: "drank water", at: iso(1) },
+      // "read" is already the name preset for Read 5 pages, so it is not proposed again.
+      { text: "read", at: iso(2) },
+      { text: "read", at: iso(1) },
+      { text: "did read", at: iso(2) },
+      { text: "did read", at: iso(1) },
+    ]
+    const run = await runHabitsBimby({ text: "propose new bim chat keyword connections for my existing habits", flow: starterFlow(), ctx: buildContext(), call: null, ladder: [], logs })
+    expect(run.route).toBe("connections")
+    expect(run.proposals.map((p) => p.habitId)).toEqual(["water", "read"])
+    expect(run.proposals[0]).toMatchObject({ kind: "keyword", habitId: "water", to: "“drank water”" })
+    expect(run.proposals.find((p) => p.habitId === "read")?.from).toContain("“read”")
+    useHabitsBimby.setState({
+      busy: false,
+      pending: null,
+      greetedOn: formatLocalDateKey(new Date()),
+      lines: [
+        { id: "u", who: "you", text: "propose new bim chat keyword connections for my existing habits", at: new Date().toISOString() },
+        { id: "h", who: "bimby", text: run.reply, at: new Date().toISOString(), route: run.route, proposals: run.proposals, decided: {}, asks: [], chosen: {} },
+      ],
+    })
+    render(<HabitsBimbyDialog open onOpenChange={() => {}} />)
+    fireEvent.click(screen.getByText("Accept all 2"))
+    const water = useHabitsStore.getState().tasks.find((t) => t.id === "water")!
+    expect(water.textTriggers?.[0]).toMatchObject({ keyword: "drank water", mode: "done" })
+    expect(water.completionSources).toContain("keywords")
+    expect(water.completionPipelines?.find((row) => row.kind === "keywords")?.keyword?.use).toBe("received")
+    // The stored phrase sits beside the name preset; adding it does not drop "read".
+    const read = useHabitsStore.getState().tasks.find((t) => t.id === "read")!
+    expect(read.textTriggers?.map((t) => t.keyword)).toEqual(expect.arrayContaining(["read", "did read"]))
+  })
 })
 
 describe("handed over from BIM chat", () => {

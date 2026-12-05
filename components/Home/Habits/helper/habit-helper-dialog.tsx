@@ -20,8 +20,11 @@ import { ReasonsView } from "./reasons-view"
 const TRY = [
   "daily habits completed - drank water, read 10 pages, stretched",
   "I didn't go outside today because I woke up too late and it was dark",
+  "which habits do I complete the most/least?",
+  "check my BIM chat logs for habits I looked over this week",
+  "propose new BIM chat keyword connections for my habits",
+  "mark all daily habits done today",
   "Give relevant shorthand names to all of my daily habits that don't already have them",
-  "what's left today?",
 ]
 
 const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })

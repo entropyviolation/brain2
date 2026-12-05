@@ -162,6 +162,10 @@ export function stateText(h: HabitBrief, cell: HabitBrief["days"][string] | unde
 /** A card edited by hand: the new value, reason or name typed into it. Code re-derives the write. */
 export function editProposal(p: Proposal, raw: string): Proposal {
   const text = raw
+  if (p.kind === "keyword" && p.keyword) {
+    const keyword = text.trim()
+    return { ...p, keyword: { ...p.keyword, keyword }, to: `“${keyword}”` }
+  }
   if (p.kind === "shorthand") return { ...p, to: text.trim(), shorthand: text.trim() }
   if (p.kind === "missed" || p.kind === "reason") return { ...p, ...(p.kind === "reason" ? { to: `“${text}”` } : {}), write: { ...p.write, missedOpportunity: true, missReason: text } }
   if (p.write?.text !== undefined) return { ...p, to: `“${text}”`, write: { text } }
@@ -214,6 +218,12 @@ export interface ProposalPatch {
  * would change is read again so "old" stays true, and a goal habit with a span keeps minutes = end − start.
  */
 export function reviseProposal(p: Proposal, patch: ProposalPatch, ctx: BimbyContext): Proposal {
+  if (p.kind === "keyword") {
+    const to = patch.habitId ? ctx.habits.find((x) => x.id === patch.habitId) : undefined
+    if (!to) return p
+    const existing = to.keywords ?? []
+    return { ...p, habitId: to.id, habit: displayName(to), from: existing.length ? existing.slice(0, 2).map((keyword) => `“${keyword}”`).join(", ") : "no BIM keywords" }
+  }
   let h = ctx.habits.find((x) => x.id === p.habitId)
   let next: Proposal = { ...p }
   if (patch.habitId && patch.habitId !== p.habitId) {

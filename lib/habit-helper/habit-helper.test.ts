@@ -107,6 +107,18 @@ describe("route", () => {
     expect(routeOf("drank water, read 10 pages", flow, pending, fixtureCtx(TEST_NOW))).toBe("log")
     expect(routeOf("I didn't go outside, it was too cold", flow, pending, fixtureCtx(TEST_NOW))).toBe("answer")
   })
+  it("never saves a question as a miss reason, and routes data questions and bulk marks to code", () => {
+    const pending = { habitId: "outside", day: "2026-10-31" }
+    const ctx = fixtureCtx(TEST_NOW)
+    expect(routeOf("which habits do complete the most/least?", flow, pending, ctx)).toBe("insight")
+    expect(routeOf("use my bim chat logs to see if there are any completed habits this week that got looked over or not logged.", flow, pending, ctx)).toBe("insight")
+    expect(routeOf("did I drink water yesterday?", flow, null, ctx)).toBe("question")
+    expect(routeOf("mark all daily habits done today", flow, pending, ctx)).toBe("bulk")
+    expect(routeOf("propose new bim chat keyword connections for my existing habits", flow, pending, ctx)).toBe("connections")
+    expect(routeOf("I didn't go outside because it was too cold", flow, pending, ctx)).toBe("answer")
+    // "best" in a plain sentence is not a stats request.
+    expect(routeOf("I did my best today", flow, null, ctx)).toBe("log")
+  })
   it("records an answer word for word", async () => {
     const run = await runHabitsBimby({ text: "it was pouring, honestly", flow, ctx: fixtureCtx(TEST_NOW), call: null, ladder: [], pending: { habitId: "outside", day: "2026-10-31" } })
     expect(run.proposals[0]!.write).toEqual({ missedOpportunity: true, missReason: "it was pouring, honestly" })

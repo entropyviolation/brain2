@@ -21,6 +21,10 @@ Named a BIMBY (BIM + baby: a small, single-job sub-agent; see `CLAUDE.md`). Code
 | "Give relevant shorthand names to all of my daily habits that don't already have them" | A table: habit → `shorthandName` ("read 5 pages" → read, "clean for 15 minutes" → clean, "go outside" → outside), unique, editable |
 | "what's left today?" | Each open habit with one nudge from its own record |
 | "show my reasons for go outside" | A count of reasons and themes, and a **Reasons** view |
+| "which habits do I complete the most/least?" | A ranked rate over this week, last week, this month, the last N days, or the last 30 days: `Most:` three habits, `Least:` three, each `met/eligible (rate)`, plus today so far |
+| "use my BIM chat logs to see if there are completed habits this week that got looked over or not logged" | The lines read, then one row per completion the cells do not have, on the day the line was sent, for Accept |
+| "propose new BIM chat keyword connections for my existing habits" | One row per repeated BIM line a habit does not listen for yet: habit ← “drank water”, said 14 times on 9 days. Accept adds the whole-message keyword and turns the BIM Keywords source on |
+| "mark all daily habits done today" / "mark water and stretch missed yesterday because I was sick" | One row per habit, from the same code a log line uses |
 
 | "delete all existing habits" | A list of every habit (all frequencies) and "Are you sure?". Only "yes, delete them" deletes them, with every cell |
 | "delete all built-in habits" | The same, for the stock habits Brain2 started with (`task-*` ids) |
@@ -31,7 +35,8 @@ test run.
 
 **Asking why.** On open, and after each answer, the BIMBY may ask why a habit was missed: first a cell marked
 missed with no reason, then a habit missed 3 of the last 7 days. One habit at a time, at most 3 a day. The
-answer is saved word for word as the cell's `missReason` (after approval). "skip" passes.
+answer is saved word for word as the cell's `missReason` (after approval). "skip" passes. A message that is a
+question, a request for the record, or a bulk mark is answered instead of saved, and the why-question stays open.
 
 **Encouraging.** On open, once a day, it lists today's open habits with one nudge each, most specific first:
 the time it is usually done ("You usually do this before 11 am; it's 9:40 am", from when met cells were written),
@@ -52,6 +57,44 @@ the reason. So the model does only what code cannot: **decide which clause is ab
 
 Matching words come from the habit's name, its shorthand, its keyword phrases (`lib/habit-keyword-source.ts`)
 and the names of the Tracking tags that fill it (`trackingLink`, `lib/habit-tracking.ts`).
+
+## An expert on the record
+
+_Last mapped: 2026-12-04_
+
+The BIMBY also answers from the person's own cells and BIM lines, in code and with no model. **Stats** rank
+daily habits by completion rate over a window the words name (this week, last week, this month, last month, the
+last N days, all 60 days it can see, else 30). Only ended days count; today is a separate "so far" line. The reply
+gives `Most:` and `Least:` with `met/eligible (rate)`, and the habit the question names gets its rate, streak and
+last done.
+
+**The BIM log audit** reads the person's own lines in the window (the BIM chat transcript and the ingest log). A
+line is placed on the day it was sent and read with the same tags and lexicon as a log line. A clause counts only
+when it says it was done — a done verb ("did", "finished", "drank", "walked", "started") or an amount in a real
+unit — and one habit's words win outright. A bare mention is not a completion, so a values list ("honesty, kindness,
+health"), a shopping note ending "add to christmas list", a task dump, a link, a question or a want ("bought
+water", "need to") is left alone. A short message that is only a yes/no habit's own word ("skincare") is taken;
+a goal habit needs a cue. A cell already met is not proposed again, and neither is a row already waiting for
+Accept. What is left becomes an ordinary row on its own day, so a reading line still logs its Book. The reply says
+how many lines it read and lists what looks unlogged.
+
+**Bulk marking** reads "mark all daily habits done today", "mark water and stretch missed yesterday because I was
+sick" and "mark read and clean undone". The status, the `all` or the list, and the day come from code; each habit
+becomes the same row `computeItem` builds for a log line. Nothing writes until Accept.
+
+**Keyword connections** (`lib/habit-helper/connections.ts`) read the person's BIM lines and find short whole
+messages they sent at least twice, on two different days, that one habit's words clearly name and the habit does
+not already listen for. "drank water" for Drink water, "skincare" for Skin care. A line with a number ("read 10
+pages"), a want ("bought water"), a command or a question is left alone. The row says habit ← phrase and how often
+it was said. Accept adds the phrase to the habit's BIM Keywords (`textTriggers`), turns the `keywords` source on,
+and adds the BIM Keywords pipeline row with "true if received" — the same fields the habit form writes. Edit the
+phrase on the card first if the words should be different. A habit whose BIM Keywords row is a logged pattern or a
+count is skipped, because one row has one use.
+
+A question is never an answer. `looksLikeQuestion` (`lib/habit-helper/insight.ts`) runs before the why-question
+branch, so "which habits do I miss most?" asked while a why-question is open is answered, not saved as that
+habit's miss reason. The why-question stays open, and one line at the end says so. The same guard keeps a
+question with no why-question open out of the model's `log` route, where it could have been read as a completion.
 
 ## Where things are
 
@@ -81,7 +124,11 @@ does the yes (see `lib/habit-helper/README.md`).
 ## Limits and Planned
 
 - Daily habits only. Exemptions are not read when counting misses.
-- While a why-question is open, a message is its answer unless it reads as a log.
+- While a why-question is open, a statement is its answer unless it reads as a log. A question or a data request
+  is answered, and the why-question stays open.
+- The BIM log audit is code-only and reads only the person's own lines; a doubtful line is left alone.
+- **Planned:** mass edit a habit's definition (goal, name, frequency); weekly, monthly and season habits in the
+  stats and the audit.
 - **Planned:** BIM hands a habit message to the BIMBY.
 - **Planned:** push or notification reminders for open habits.
 - **Planned:** the phone shell; weekly, monthly and season habits.

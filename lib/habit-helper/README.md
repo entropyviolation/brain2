@@ -5,8 +5,12 @@ _Last mapped: 2026-11-30_
 Named a BIMBY (BIM + baby: a small, single-job sub-agent; see `CLAUDE.md`). Code names say BIMBY (`useHabitsBimby`, `HabitsBimbyFlow`, `habitsBimbyBlueprint`). The paths the brief fixed keep `habit-helper`: `lib/habit-helper/`, `/lab/habit-helper`, the Blueprint id and surface, and the `habithelper-*` storage keys.
 
 A BIMBY for daily habits, built the way the Tracking Helper was. It reads what was done or missed from
-plain words, asks why habits get missed, nudges about open ones, and suggests shorthand names. Every change
-is a proposal; nothing is written until the person accepts it. The one exception is a bulk delete ("delete all existing habits"), which asks "are you sure?" and waits for a typed yes. Reasoning and examples:
+plain words, asks why habits get missed, nudges about open ones, and suggests shorthand names. It is also the
+expert on the person's own habit record: it can rank what is completed most and least, audit the person's BIM
+chat lines for completions that were never logged, propose BIM keyword connections the habits do not listen for
+yet, and mark many habits in one message. Every change is a proposal; nothing is written until the person accepts
+it. The one exception is a bulk delete ("delete all existing habits"), which asks "are you sure?" and waits for a
+typed yes. Reasoning and examples:
 [`docs/HABIT_HELPER.md`](../../docs/HABIT_HELPER.md). The chat is
 [`components/Home/Habits/helper/`](../../components/Home/Habits/helper/README.md). The bench is
 [`components/Lab/HabitHelper/`](../../components/Lab/HabitHelper/README.md); its Blueprint is
@@ -16,9 +20,14 @@ is a proposal; nothing is written until the person accepts it. The one exception
 
 `ROUTE (code) → TAG (code) → MATCH (one model call) → COMPUTE (code) → PROPOSE (code)`
 
-1. **ROUTE** (`run.ts` `routeOf`). `shorthand`, `reasons`, `nudge`, `question` by editable regexes; `answer`
-   when a why-question is open (unless the message reads as a log: two habits named, or an amount); else `log`.
-   A **word rule** (`rule.ts`, route `rule`) is checked first; see below. Only `log` reaches a model. Quotes around a message are stripped before routing. An `answer` that says the habit was done ("i did do that", `claimsDone`, no negation or "because") is not stored as a miss reason: it proposes the habit done on the day asked about, and the chat moves to the next question.
+1. **ROUTE** (`run.ts` `routeOf`). `shorthand`, `reasons`, `nudge`, `insight`, `connections` and `bulk` by
+   editable regexes and code readers (`flow.route`, `insight.ts`, `connections.ts`, `bulk.ts`); `question` when it
+   is a question; `answer` when a why-question is open (unless the message reads as a log: two habits named, or an
+   amount); else `log`. A question is never an `answer`: `looksLikeQuestion` (`insight.ts`) keeps "which habits do
+   I miss most?" out of the reason slot. A **word rule** (`rule.ts`, route `rule`) is checked first; see below.
+   Only `log` reaches a model. Quotes around a message are stripped before routing. An `answer` that says the habit
+   was done ("i did do that", `claimsDone`, no negation or "because") is not stored as a miss reason: it proposes
+   the habit done on the day asked about, and the chat moves to the next question.
 2. **TAG** (`tags.ts`). Clauses (comma, "and", "then", dash), each led by `[C1]`. Amounts `10 pages[N1]`
    (hours become minutes; word numbers only with a unit; clocks skipped), days `yesterday[D1]` (resolved by
    the Tracking Helper's `resolveDay`, carried forward), negations `didn't[X1]`, reasons `because …[B1]`. A
@@ -75,6 +84,9 @@ _2026-11-11:_ `accept(lineId, ids, "ok")` is the **Neutral** accept (Habits chat
 | `evidence.ts` | `findEvidence`, `readSpanAnswer`, `spanQuestion`, `PendingSpan` |
 | `logs.ts` | `bimLogs`: the person's BIM lines with times |
 | `history.ts` | `missDays`, `whyQueue`, `nudges`, `usualMinute`, `reasonsOf`, `pausedOn` |
+| `insight.ts` | `readInsight`, `windowOf`, `looksLikeQuestion`, `completionStats`, `statsReply`, `auditLogs`, `auditReply`: questions about the record and the BIM log, in code |
+| `connections.ts` | `readConnections`, `proposeKeywordConnections`, `connectionsReply`: repeated whole BIM lines a habit does not listen for yet |
+| `bulk.ts` | `readBulk`, `bulkProposals`, `bulkReply`: mark many habits done, missed or undone in one message |
 | `shorthand.ts` | `candidates`, `suggestShorthands` |
 | `flow.ts` | `HabitsBimbyFlow`, `starterFlow`, `loadFlow`/`saveFlow` (`habithelper-flow-v1`), `HABITS_BIMBY_REV` |
 | `run.ts` | `runHabitsBimby`, `routeOf`, `looksLikeLog`, `livePurge` |
@@ -85,6 +97,8 @@ _2026-11-11:_ `accept(lineId, ids, "ok")` is the **Neutral** accept (Habits chat
 | `subject.ts`, `subject.test.ts` | The reading lens: `readSubjects` (titles, pages, notes, liking; blanked before TAG), `attachBooks`, `bookLine`, `SubjectMemory` (`habithelper-subjects-v1`: `learnAlias`, `learnNotTitle`) |
 | `rule.ts` | `looksLikeWordRule`, `parseWordRule`, `pickHabitForRule`, `ruleText`: the words-in-a-document rule |
 | `purge.ts`, `purge.test.ts` | `readPurge`, `pickPurge`, `purgeQuestion`, `isPurgeYes`, `isPurgeNo`, `PendingPurge`, `PURGE_TTL_MS`: "delete all … habits", asked "are you sure?" first |
+| `insight.test.ts` | Stats, the BIM log audit, the question guard, and bulk marking |
+| `connections.test.ts` | Keyword connections: what is proposed, what is left alone, the ask, and the phrase edit |
 | `habit-helper.test.ts` | Every shipped case by replay and by rules, plus tags, compute, routes, history, shorthand |
 
 ## Goals, notes, and the reading lens
@@ -127,6 +141,66 @@ BIM chat hands a plain line to this BIMBY without being told to when the line re
 
 The lane is `habit-auto` in `lib/ingest/bim-lanes.ts`, after the wire lane and before the report lane; `tryHabitAuto` (`lib/ingest/bimby-handoff.ts`) runs it. BIM's own `did <habit>` command keeps a one-habit line; `did` with two or more habits comes here. A busy BIMBY takes nothing. BIM chat draws the proposals under its reply (`components/Bim/habit-card.tsx`), so they can be accepted there. The rows live only in this store; the Habits chat shows the same line in the same state.
 
+## Questions about the record, and an audit of the BIM log
+
+_Last mapped: 2026-12-04_
+
+`insight` (`insight.ts`) answers from the cells and the log, and proposes nothing for a stat. **"Which habits do I
+complete the most/least?"** ranks daily habits by completion rate over the window the words name: this week
+(Monday to today), last week, this month, last month, the last N days, or the last 30 days (60 for "all time").
+Only ended days are counted; today is a separate "so far" line so it is never read as a miss. A habit created
+after the window starts is not counted. The reply names the top three and bottom three (`Most: … · …`, `Least: …`)
+and the habit the question names, with its rate, streak and last done.
+
+**"Use my BIM chat logs to see if there are completed habits this week that got looked over or not logged"** is an
+audit. It reads the person's own lines in the window (`logs.ts`: the BIM chat transcript and the ingest log),
+puts each line on its own calendar day, and reads it with the same TAG and rules reader as a log line. A clause
+counts when it says the thing was **done** (a done verb like “did”, “finished”, “drank”, “walked”, or an amount in
+a real unit) **and** one habit's words win outright and cover the clause, or the clause is short and names one
+clearly ("went for a run after work"). A bare mention is not a completion: a values list ("honesty, kindness,
+health"), a shopping note ending "add to christmas list", a task dump, or an Instagram link is left alone. The
+one exception is a short, whole message that is only a yes/no habit's own word ("skincare"); a goal habit still
+needs a cue. So is a line that is a question, a command, or a want ("bought water", "need to", "remind me"). If
+the habit's cell is already met, or the same `habitId:day` row is already waiting for Accept, nothing is proposed.
+Every other completion becomes an ordinary `set` row on the day the line was sent, so Accept logs it there, and a
+reading line keeps its Book. The reply says how many lines were read and lists the rows; if everything is already
+logged, it says so.
+
+While a why-question is open, an `insight` route answers the question and leaves the why-question open, with one
+line at the end saying it still waits. The store clears `pending` only on `answer`.
+
+## BIM keyword connections
+
+_Last mapped: 2026-12-04_
+
+`connections` (`connections.ts`) answers "propose new BIM chat keyword connections for my existing habits". It
+reads the person's whole BIM lines from the last 60 days and keeps a short line (2–60 characters, at most six
+words) that they sent at least twice, on two different days, that one habit's words clearly name, and that the
+habit does not already listen for. A number ("read 10 pages"), a want ("bought water", "need to"), a command, a
+question, a link, or a note habit's words is left alone. A habit whose BIM Keywords row is `logged` or `after` is
+skipped: one row has one use, and a whole-message phrase cannot share it.
+
+Each accepted row adds the phrase to `textTriggers` (mode `done`), turns the `keywords` source on, and adds the
+BIM Keywords pipeline row with `use: "received"`. Those are the fields the habit form writes, so the phrase shows
+in **BIM Keywords** and the habit checks itself from then on. A phrase already on the habit, including the name
+presets (`read`, `exercise`, `hemisync`, `chess`), is not proposed again. The phrase is editable on the card
+before Accept; Accept all adds every open row.
+
+**Planned:** propose a logged pattern for amounts ("read {n} pages"), and a counted connection ("after 3").
+
+## Marking many habits in one message
+
+_Last mapped: 2026-12-04_
+
+`bulk` (`bulk.ts`) reads "mark all daily habits done today", "mark water and stretch missed yesterday because I was
+sick", "mark read and clean undone". Code only: the status word picks done, missed or undone, the target is `all`
+or a list split on commas / "and", each part is scored like a log line, and the day comes from TAG (else today).
+Each habit becomes the same row `computeItem` builds for a log line, so a goal habit takes the day's goal and asks
+for an amount when none is said, and a miss keeps the reason word for word. `undone` takes a yes/no cell back to
+undone, a goal to 0 and a note to empty. An amount is used only when the message names one habit, since a list has
+no way to say which amount is whose. Nothing is written until Accept; a wrong row is one dismissed card. Mass
+editing a habit's definition (goal, name, frequency) is **Planned**; shorthand names already have their own route.
+
 ## Deleting habits in bulk
 
 _Last mapped: 2026-12-01_
@@ -154,10 +228,23 @@ change note once session A's store takes a source (contract `HabitCellChange`). 
 Edit `starterFlow` / `MATCH_SYSTEM` / `MATCH_EXAMPLES` in `flow.ts` and bump `HABITS_BIMBY_REV`. A browser
 with an older saved copy gets the new one; its own is kept under `habithelper-flow-v1:backup:<old rev>`.
 
+## Limits
+
+_Last mapped: 2026-12-04_
+
+- Daily habits only. Exemptions are not read when counting misses or rates.
+- While a why-question is open, a statement is its answer unless it reads as a log. A question, a stats request
+  or a bulk mark is answered instead, and the why-question stays open.
+- The BIM log audit is code-only: a doubtful line is left alone, and it reads only the person's own lines.
+- Keyword connections are whole-message `done` phrases from repeated lines. A logged amount or a counted row is
+  **Planned**; the habit form can make one by hand now.
+- The stats count ended days only, so a Monday "this week" answer says the week has barely started.
+
 ## Planned
 
+- **Planned:** mass edit a habit's definition (goal, name, frequency); weekly, monthly and season habits in the
+  stats and the audit.
 - **Planned:** ask which log line when several fit; read a clock typed in the question itself.
-- **Planned:** ask which log line when several fit.
 - **Planned:** the automatic hand-off below also takes a lone miss ("didn't go outside because it was dark") and a lone yes/no habit ("stretched"); "that wasn't a habit" in BIM chat teaches it; a switch to turn it off.
 - **Planned:** push or notification reminders for open habits.
 - **Planned:** weekly, monthly and season habits; exemptions read when counting misses.

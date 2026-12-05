@@ -10,6 +10,7 @@
 "use client"
 
 import { formatLocalDateKey, parseLocalDate } from "@/lib/date-utils"
+import { defaultTriggersForHabit } from "@/lib/ingest/text-triggers"
 import { keywordPhrases } from "@/lib/habit-keyword-source"
 import { activeTrackingLink } from "@/lib/habit-tracking"
 import { isHabitGoalMet, isGoalType, normalizeTaskType } from "@/lib/habit-utils"
@@ -28,6 +29,8 @@ import { useTaskStore } from "@/lib/task-store"
 import { incrementalDataForTask, incrementalGoalOn } from "@/lib/incremental-habits"
 import { taskRepository } from "@/lib/data/task-repository"
 import { applyModuleOutput } from "@/lib/module-output-apply"
+import { makeHabitTriggerId } from "@/lib/ingest/text-triggers"
+import { makePipeline, pipelinesFromSources } from "@/lib/habit-completion-pipeline"
 import { BOOK_ATTR, BOOK_TYPE_ID } from "@/lib/book-types"
 import type { ItemNoteEntry, ItemRecord } from "@/lib/types"
 import type { PurgeData } from "./purge"
@@ -80,6 +83,10 @@ export function briefOf(task: WeeklyTask, data: WeeklyData, tagName: (id: string
   }
   const link = activeTrackingLink(task)
   const tagWords = (link?.tagIds ?? []).map(tagName).filter((x): x is string => !!x)
+  const keywords = [...new Set(defaultTriggersForHabit({ name: task.name, textTriggers: task.textTriggers }).map((t) => t.keyword.trim()).filter(Boolean))]
+  const keywordUse = task.completionSources?.includes("keywords")
+    ? task.completionPipelines?.find((row) => row.kind === "keywords")?.keyword?.use
+    : undefined
   return {
     id: task.id,
     name: task.name,
@@ -89,6 +96,8 @@ export function briefOf(task: WeeklyTask, data: WeeklyData, tagName: (id: string
     ...(Object.keys(goals).length ? { goals } : {}),
     ...unitOfHabit(task),
     words: [...new Set([...keywordPhrases(task), ...tagWords])],
+    ...(keywords.length ? { keywords } : {}),
+    ...(keywordUse ? { keywordUse } : {}),
     ...(task.createdAt ? { since: task.createdAt.slice(0, 10) } : {}),
     ...(task.pauses?.length ? { pauses: task.pauses } : {}),
     days,
@@ -145,6 +154,32 @@ export function applyProposals(list: Proposal[], opts: ApplyOptions = {}): Apply
       if (!task || !name) continue
       // TODO(A): pass `source: "llm-suggestion"` once session A's store takes a source.
       store.updateTask({ ...task, shorthandName: name })
+      wrote.push(p.id)
+      continue
+    }
+    if (p.kind === "keyword" && p.keyword) {
+      const task = store.tasks.find((t) => t.id === p.habitId)
+      const phrase = p.keyword.keyword.trim()
+      if (!task || !phrase) continue
+      // Seed the name presets first, so adding a stored phrase does not silently drop "read" or "exercise".
+      const triggers = task.textTriggers?.length ? [...task.textTriggers] : defaultTriggersForHabit({ name: task.name, textTriggers: task.textTriggers })
+      if (!triggers.some((t) => t.keyword.trim().toLowerCase() === phrase.toLowerCase())) {
+        triggers.push({
+          id: makeHabitTriggerId(),
+          keyword: phrase,
+          mode: p.keyword.mode,
+          ...(p.keyword.unitWords?.length ? { unitWords: p.keyword.unitWords } : {}),
+          ...(p.keyword.connector ? { connector: p.keyword.connector } : {}),
+        })
+      }
+      const rows = task.completionPipelines?.length ? task.completionPipelines : pipelinesFromSources(task.completionSources ?? [])
+      const use = p.keyword.use
+      // One BIM Keywords row holds every phrase, so an existing row keeps its own use.
+      const completionPipelines = rows.some((row) => row.kind === "keywords")
+        ? rows.map((row) => (row.kind === "keywords" ? { ...row, keyword: row.keyword ?? { use } } : row))
+        : [...rows, { ...makePipeline("keywords"), keyword: { use } }]
+      const completionSources = [...new Set([...(task.completionSources ?? []), "keywords" as const])]
+      store.updateTask({ ...task, textTriggers: triggers, completionPipelines, completionSources })
       wrote.push(p.id)
       continue
     }

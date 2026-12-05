@@ -63,6 +63,10 @@ export interface HabitBrief {
   per?: number
   /** Extra words that count for this habit: keyword phrases and Tracking tag names. */
   words: string[]
+  /** BIM keyword phrases this habit already listens for (`textTriggers`, plus the name presets). */
+  keywords?: string[]
+  /** How the BIM Keywords row uses a count. Absent: no keywords source. */
+  keywordUse?: "received" | "after" | "logged"
   /** `YYYY-MM-DD` the habit was made, so older days are not misses. */
   since?: string
   /** Paused spans (contract field from session A). */
@@ -114,7 +118,7 @@ export interface Matching {
   items: MatchItem[]
 }
 
-export type ProposalKind = "set" | "missed" | "reason" | "shorthand" | "rule"
+export type ProposalKind = "set" | "missed" | "reason" | "shorthand" | "rule" | "keyword"
 
 /** The write a proposal makes when approved. */
 export interface CellWrite {
@@ -150,6 +154,20 @@ export interface Proposal {
   shorthand?: string
   /** For a `rule`: the document-words feed to save on the habit when approved. */
   rule?: { docTitle: string; wordsPer: number; amount: number }
+  /** For a `keyword`: the whole-message BIM trigger to add, and how its count is used. */
+  keyword?: {
+    keyword: string
+    mode: "done" | "quantity" | "score"
+    use: "received" | "after" | "logged"
+    /** `after`: messages required. */
+    count?: number
+    /** `logged`: the whole-message pattern. */
+    pattern?: string
+    /** `quantity`: unit words after the number. */
+    unitWords?: string[]
+    /** `score`: the word between the keyword and the number. */
+    connector?: string
+  }
   /** Also paint this session (a walk found in the BIM log). */
   span?: SpanWrite
   /** Also log these pages on a Book item (the reading lens, `subject.ts`). */
@@ -200,4 +218,4 @@ export interface TraceStage {
   model?: string
 }
 
-export type HabitRoute = "rule" | "log" | "answer" | "span" | "shorthand" | "reasons" | "nudge" | "question" | "purge" | "purge-reply"
+export type HabitRoute = "rule" | "log" | "answer" | "span" | "shorthand" | "reasons" | "nudge" | "question" | "insight" | "connections" | "bulk" | "purge" | "purge-reply"

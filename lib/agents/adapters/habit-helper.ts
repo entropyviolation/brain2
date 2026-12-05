@@ -10,7 +10,7 @@ import { starterFlow, type HabitsBimbyFlow } from "@/lib/habit-helper/flow"
 import type { Blueprint, PipelineStage } from "../blueprint"
 
 export const HABITS_BIMBY_STAGES: PipelineStage[] = [
-  { id: "route", label: "Route", cost: "code", does: "Decides whether a message logs habits, answers a why-question, asks for shorthand names, reasons or nudges, asks to delete habits in bulk, or is a question." },
+  { id: "route", label: "Route", cost: "code", does: "Decides whether a message logs habits, answers a why-question, asks for shorthand names, reasons or nudges, asks about the record or the BIM log, proposes BIM keyword connections, marks many habits, asks to delete habits in bulk, or is a question. A question is never saved as a miss reason." },
   { id: "tag", label: "Tag", cost: "code", does: "Cuts the message into clauses and tags amounts, days, negations and “because” reasons." },
   { id: "match", label: "Match", cost: "local-model", does: "One model call points each clause at a habit id and its tags. It cannot name a habit or a number that is not there." },
   { id: "compute", label: "Compute", cost: "code", does: "Converts units to the habit's own, resolves the day, keeps a reason word for word, and asks when two habits fit." },
@@ -24,7 +24,7 @@ export function habitsBimbyBlueprint(flow: HabitsBimbyFlow = starterFlow()): Blu
     name: "Habits BIMBY",
     owner: "house",
     rev: flow.rev,
-    purpose: "Reads what was done or missed today from plain words, asks why habits get missed, nudges about open ones, and suggests shorthand names. Every change is a proposal. It can also delete habits in bulk to start fresh, only after you say yes to “are you sure?”.",
+    purpose: "Reads what was done or missed today from plain words, asks why habits get missed, nudges about open ones, and suggests shorthand names. It answers questions about the habit record (most and least completed, an audit of the person's BIM chat logs for completions never logged), proposes new BIM chat keyword connections for existing habits, marks many habits at once, and can delete habits in bulk to start fresh, only after you say yes to “are you sure?”. Every change is a proposal.",
     senses: ["text"],
     memory: { reads: ["episodic", "semantic"], writes: [] },
     tools: [
@@ -32,6 +32,9 @@ export function habitsBimbyBlueprint(flow: HabitsBimbyFlow = starterFlow()): Blu
       { name: "match-habits", writes: false },
       { name: "compute-cells", writes: false },
       { name: "read-habit-history", writes: false },
+      { name: "read-bim-log", writes: false },
+      { name: "propose-bim-keywords", writes: false },
+      { name: "mark-many-habits", writes: false },
       { name: "delete-habits", writes: true },
     ],
     skills: [],
