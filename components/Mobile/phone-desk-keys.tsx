@@ -28,7 +28,8 @@ export function macKeyLabel(status: string): string {
   return "Mac ?"
 }
 
-function isIosApp(): boolean {
+/** True in the iPhone app only (Capacitor), not Mobile Safari or a desktop browser. */
+export function isIosApp(): boolean {
   if (typeof window === "undefined") return false
   if (window.location.protocol === "capacitor:") return true
   const cap = (window as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor

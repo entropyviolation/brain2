@@ -20,7 +20,8 @@
  * mill gives way to a phone bar: Back/Forward sit on the far left, then
  * BRAIN2, then a Quick Add keycap (+) and Menu. Go is the section switcher.
  * Friend, Rituals, System, and Capture open in a sheet. In the iOS app a Phone
- * group follows Capture (`PhoneDeskKeys`). Refresh is the left key of
+ * group follows Capture (`PhoneDeskKeys`), and an **LLM** LED sits after BRAIN2
+ * (`components/Mobile/llm-led.tsx`: dark, red, green, blinking green). Refresh is the left key of
  * that sheet and reloads the page; Close stays on the right. A live now well stays on
  * the bar so a running clock is still on screen. A wider window keeps the
  * one-row mill. Keys do not flex-shrink, and phosphor
@@ -49,6 +50,7 @@ import { InboxKey, QuickAddKey, RitualsKey, SettingsKey } from "@/components/hea
 import { HeaderNowBox } from "@/components/header-now-box"
 import { BimKey } from "@/components/Bim/bim-key"
 import { PhoneDeskKeys, PhoneKeyboard } from "@/components/Mobile/phone-desk-keys"
+import { LlmLed } from "@/components/Mobile/llm-led"
 import { HeaderNavButtons } from "@/components/header-nav-buttons"
 import { HeaderReminderBell } from "@/components/header-reminder-bell"
 import { Button } from "@/components/ui/button"
@@ -258,6 +260,7 @@ export function AppHeader({
       <div className="b2-shell-caption">
         <span className="b2-shell-power" title="Power" aria-hidden="true" />
         <h1 className="brain2-mark">{APP_NAME}</h1>
+        <LlmLed />
         <span className="b2-shell-caption-mill" aria-hidden="true" />
       </div>
       <div className="b2-shell-body">

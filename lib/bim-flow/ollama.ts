@@ -83,6 +83,45 @@ function failed(why: string, now = Date.now()): void {
   circuit.trial = false
 }
 
+// ---------------------------------------------------------------- activity
+
+/**
+ * Model calls in flight in this process, and when one last started or ended. Kept on `globalThis` under one key, so
+ * the Mac's server (`scripts/persist-api.mjs`, plain JS) reads the same count for `GET /api/ollama/status`, and the
+ * iPhone's LLM LED (`components/Mobile/llm-led.tsx`) blinks the moment its own call leaves.
+ */
+export interface ModelActivity {
+  inFlight: number
+  lastAt: number
+}
+
+const ACTIVITY_KEY = "__brain2ModelActivity"
+const activityWatchers = new Set<() => void>()
+
+function activity(): ModelActivity {
+  const g = globalThis as unknown as Record<string, ModelActivity | undefined>
+  return (g[ACTIVITY_KEY] ??= { inFlight: 0, lastAt: 0 })
+}
+
+/** A copy of the count, for the LED or a test. */
+export const modelActivity = (): ModelActivity => ({ ...activity() })
+
+/** Hear each call start and end, until the returned function is called. */
+export function watchModelActivity(fn: () => void): () => void {
+  activityWatchers.add(fn)
+  return () => void activityWatchers.delete(fn)
+}
+
+function markModelBusy(delta: 1 | -1): void {
+  const a = activity()
+  a.inFlight = Math.max(0, a.inFlight + delta)
+  a.lastAt = Date.now()
+  for (const fn of activityWatchers)
+    try {
+      fn()
+    } catch {}
+}
+
 const isTimeout = (e: unknown) => e instanceof Error && e.name === "TimeoutError"
 const reasonOf = (signal?: AbortSignal) => (signal?.aborted ? signal.reason : undefined)
 
@@ -114,6 +153,16 @@ const pause = (ms: number, signal?: AbortSignal) =>
  * request's fault, not the daemon's: it is returned as is and counts as an answer.
  */
 export async function modelFetch(url: string, init: RequestInit & { signal?: AbortSignal }, opts: { timeoutMs?: number; retries?: number } = {}): Promise<Response> {
+  if (modelDown()) throw new ModelDownError(circuit.openUntil)
+  markModelBusy(1)
+  try {
+    return await fetchWithRetries(url, init, opts)
+  } finally {
+    markModelBusy(-1)
+  }
+}
+
+async function fetchWithRetries(url: string, init: RequestInit & { signal?: AbortSignal }, opts: { timeoutMs?: number; retries?: number }): Promise<Response> {
   const now = Date.now()
   if (modelDown(now)) throw new ModelDownError(circuit.openUntil)
   if (circuit.openUntil) circuit.trial = true
@@ -205,11 +254,12 @@ function tell(call: ModelCallSeen): void {
 }
 
 /**
- * How long Ollama keeps a model loaded after a call. The 3B router stays for good (-1): it is 2 GB and every chat
- * turn asks it first, so a reload there is pure wait. Everything else stays 15 minutes.
+ * How long Ollama keeps a model loaded after a call. The 3B router and the 14B stay for good (-1): every chat turn
+ * asks the 3B first and the router climbs to the 14B, so a reload there is pure wait (3–80 s on lines that ended
+ * "Logged", 2026-12-04 review). Everything else stays 15 minutes.
  */
 export function keepAliveFor(model: string): string | number {
-  return /:3b\b|3b-instruct/.test(model) ? -1 : "15m"
+  return /:(3b|14b)\b|(3b|14b)-instruct/.test(model) ? -1 : "15m"
 }
 
 const nsToMs = (ns: unknown) => (typeof ns === "number" && ns > 0 ? Math.round(ns / 1e6) : undefined)

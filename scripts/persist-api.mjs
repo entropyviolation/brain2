@@ -1412,7 +1412,49 @@ async function handleFileActivity(req, res) {
 }
 
 const OLLAMA_DAEMON = "http://127.0.0.1:11434"
-const OLLAMA_PATHS = new Set(["/api/ollama/api/chat", "/api/ollama/api/tags"])
+const OLLAMA_PATHS = new Set(["/api/ollama/api/chat", "/api/ollama/api/tags", "/api/ollama/status"])
+
+/**
+ * Model calls in flight in this process: the proxy's, and the Mac's own through `modelFetch`
+ * (`lib/bim-flow/ollama.ts` keeps the same `globalThis` key). The iPhone's LLM LED reads it.
+ */
+function modelActivity() {
+  return (globalThis.__brain2ModelActivity ??= { inFlight: 0, lastAt: 0 })
+}
+
+let ollamaUpSeen = { at: 0, up: false, models: 0, error: "" }
+
+/**
+ * Is the daemon answering? One `/api/tags` with a 5 s cap, kept 2 s so several phones do not stack checks.
+ * A busy Mac can take over 2 s to answer, so a timeout while a model call runs still counts as up.
+ */
+async function ollamaUp() {
+  if (Date.now() - ollamaUpSeen.at < 2000) return ollamaUpSeen
+  try {
+    const res = await fetch(`${OLLAMA_DAEMON}/api/tags`, { signal: AbortSignal.timeout(5000) })
+    const body = res.ok ? await res.json().catch(() => ({})) : {}
+    ollamaUpSeen = { at: Date.now(), up: res.ok, models: Array.isArray(body?.models) ? body.models.length : 0, error: res.ok ? "" : `Ollama ${res.status}` }
+  } catch (error) {
+    const busy = modelActivity().inFlight > 0
+    ollamaUpSeen = { at: Date.now(), up: busy, models: busy ? ollamaUpSeen.models : 0, error: busy ? "" : error instanceof Error ? error.message : String(error) }
+  }
+  return ollamaUpSeen
+}
+
+/** `GET /api/ollama/status`: is Ollama up on this Mac, and how many model calls are running now. */
+async function sendOllamaStatus(res) {
+  const seen = await ollamaUp()
+  const a = modelActivity()
+  const now = Date.now()
+  sendJson(res, 200, {
+    ok: true,
+    up: seen.up,
+    models: seen.models,
+    busy: a.inFlight,
+    idleMs: a.lastAt ? now - a.lastAt : null,
+    ...(seen.error ? { error: seen.error.slice(0, 120) } : {}),
+  })
+}
 
 /** Read once at load: the env, or the gitignored `.env.local`. Tests pass their own. */
 let HUB_TOKEN = readHubToken()
@@ -1440,7 +1482,20 @@ async function handleOllamaProxy(req, res, pathname) {
     sendJson(res, 401, { ok: false, error: "hub token required" })
     return true
   }
+  if (pathname === "/api/ollama/status") {
+    if (req.method !== "GET") {
+      sendJson(res, 405, { ok: false, error: "Method not allowed" })
+      return true
+    }
+    await sendOllamaStatus(res)
+    return true
+  }
   const target = `${OLLAMA_DAEMON}${pathname.slice("/api/ollama".length)}`
+  const counted = pathname.endsWith("/chat")
+  if (counted) {
+    modelActivity().inFlight += 1
+    modelActivity().lastAt = Date.now()
+  }
   try {
     let upstream
     if (pathname.endsWith("/tags")) {
@@ -1476,6 +1531,12 @@ async function handleOllamaProxy(req, res, pathname) {
     sendJson(res, upstream.status, parsed)
   } catch (error) {
     sendJson(res, 502, { ok: false, error: `Ollama: ${error instanceof Error ? error.message : String(error)}` })
+  } finally {
+    if (counted) {
+      const a = modelActivity()
+      a.inFlight = Math.max(0, a.inFlight - 1)
+      a.lastAt = Date.now()
+    }
   }
   return true
 }
