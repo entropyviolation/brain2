@@ -8,6 +8,7 @@
  */
 "use client"
 
+import { DropSign } from "../drop-sign"
 import { Camera } from "lucide-react"
 import { Fragment, memo, useCallback, useLayoutEffect, useRef, useState } from "react"
 import { BIM_FULL, BIM_SHORT } from "@/lib/ingest/bim"
@@ -101,7 +102,7 @@ const PhoneLog = memo(function PhoneLog({ lines, onRetry, onReply, onAnswer }: {
 })
 
 export function BimPhoneScreen() {
-  const { lines, draft, setDraft, submit, onKeyDown, clear, logRef, llm, setLlm, photos, addPhotos, removePhoto, photoError, replyTarget, clearReplyTarget, lineTarget, replyToLine, lookup, clearLookup } = useBimChat()
+  const { lines, draft, setDraft, submit, onKeyDown, clear, logRef, llm, setLlm, photos, addPhotos, dropProps, dragging, removePhoto, photoError, replyTarget, clearReplyTarget, lineTarget, replyToLine, lookup, clearLookup } = useBimChat()
   const onReplyLine = useCallback((line: BimLine) => replyToLine({ id: line.id, who: line.who, text: line.text }), [replyToLine])
   const fileInput = useRef<HTMLInputElement>(null)
   const box = useRef<HTMLTextAreaElement>(null)
@@ -120,7 +121,8 @@ export function BimPhoneScreen() {
   useFitTextarea(box, draft)
 
   return (
-    <section className="bim-phone bim-ink" aria-label="BIM Chat" data-ui-name="BIM Chat">
+    <section className={`bim-phone bim-ink${dragging ? " is-dropping" : ""}`} aria-label="BIM Chat" data-ui-name="BIM Chat" {...dropProps}>
+      {dragging ? <DropSign /> : null}
       <header className="bim-phone-head">
         <span className="bim-phone-title">{BIM_SHORT} CHAT</span>
         <span className="bim-phone-sub">{BIM_FULL}</span>
@@ -156,11 +158,11 @@ export function BimPhoneScreen() {
         }}
       >
         {photos.length ? (
-          <div className="bim-phone-photos" aria-label="Photos to send">
+          <div className="bim-phone-photos" aria-label="Files to send">
             {photos.map((photo, i) => (
               <span key={i} className="bim-phone-photo">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={photo.dataUrl} alt={photo.name} />
+                {photo.kind === "photo" ? <img src={photo.dataUrl} alt={photo.name} /> : <span className="bim-doc-tile" title={photo.name}><b>PDF</b>{photo.name}</span>}
                 <button type="button" aria-label={`Remove ${photo.name}`} onClick={() => removePhoto(i)}>
                   ✕
                 </button>
@@ -187,8 +189,8 @@ export function BimPhoneScreen() {
             <button type="button" aria-label="Stop replying to that line" onClick={() => replyToLine(null)}>✕</button>
           </p>
         ) : null}
-        <input ref={fileInput} type="file" accept="image/*" multiple hidden aria-label="Attach photos" onChange={addPhotos} />
-        <button type="button" className="m-keycap bim-phone-attach" aria-label="Attach photo" onClick={() => fileInput.current?.click()}>
+        <input ref={fileInput} type="file" accept="image/*,application/pdf,.pdf,text/*,.txt,.md,.csv,.tsv,.json" multiple hidden aria-label="Attach photos or documents" onChange={addPhotos} />
+        <button type="button" className="m-keycap bim-phone-attach" aria-label="Attach photo or document" onClick={() => fileInput.current?.click()}>
           <Camera size="1.1em" aria-hidden />
         </button>
         <textarea

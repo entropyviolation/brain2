@@ -5,7 +5,8 @@
  * minute, and when the window becomes visible, moon-night reminders are
  * ensured and `deliverDueReminders` copies due Reminders into the Inbox and
  * texts the paired Telegram chat. A closed app does not fire; the next open
- * catches up once per reminder.
+ * catches up once per reminder. The iPhone app rings anyway: `hooks/use-phone-notify.ts` hands iOS each
+ * reminder time as a local notification.
  *
  * While the always-on hub answers and says `remindersByHub`, this tick stands down: the hub delivers Reminders
  * (and the Coach BIMBY's brief) every minute with the app closed, and two senders would text twice.

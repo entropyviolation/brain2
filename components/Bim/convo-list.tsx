@@ -4,8 +4,9 @@
  * `ConvoKeys` is the "＋ new" key and the "chats" key that shows the list. `ConvoList` is that list, drawn
  * inside the chat glass in place of the log: every chat, the open one too, by last message, newest first.
  * A chat is "New chat" until the Title BIMBY names it (`lib/ingest/bim-chat-title.ts`); "rename" (or a
- * double-click on the title) lets you name it yourself. ✕ asks before a chat goes: archive (still found
- * by the search box, and opening it brings it back) or delete (gone from your chats; the hub keeps a copy).
+ * double-click on the title) lets you name it yourself. ✕ asks before a chat goes: archive (hidden from the
+ * list, kept under "archived", still found by search; restore or opening it brings it back) or delete (gone from
+ * your chats on every device; the hub keeps a copy for the admin dashboard's deleted chats).
  *
  * Chats are shared with the other device (`lib/bim-chat-sync/`): `ConvoKeys` is on screen whenever BIM is, so it
  * runs the sync (pull on open, on focus, every 20 s). Each row says where the chat began (MAC or IPHONE), and the
@@ -15,7 +16,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useShallow } from "zustand/react/shallow"
-import { convoLabel, convoLastAt, searchConvos, useBimChatStore, type BimConvo } from "@/lib/ingest/bim-chat"
+import { archivedConvos, convoLabel, convoLastAt, searchConvos, useBimChatStore, type BimConvo } from "@/lib/ingest/bim-chat"
 import { TITLE_MAX } from "@/lib/ingest/bim-chat-title"
 import { useBimChatSync, useBimSyncStatus } from "@/lib/bim-chat-sync/sync"
 import { originLabel, useBimChatSyncStore, type ChatOrigin } from "@/lib/bim-chat-sync/store"
@@ -120,8 +121,8 @@ function SyncLine() {
   )
 }
 
-/** Are you sure, then archive (still in search) or delete (gone from your chats). */
-function Confirm({ label, onArchive, onDelete, onCancel }: { label: string; onArchive: () => void; onDelete: () => void; onCancel: () => void }) {
+/** Are you sure, then archive (kept under "archived") or delete (gone from your chats). An archived chat is only asked about delete. */
+function Confirm({ label, onArchive, onDelete, onCancel }: { label: string; onArchive?: () => void; onDelete: () => void; onCancel: () => void }) {
   const first = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     first.current?.focus()
@@ -138,17 +139,19 @@ function Confirm({ label, onArchive, onDelete, onCancel }: { label: string; onAr
       <p className="bim-convo-ask-title">Are you sure?</p>
       <p className="bim-convo-title">{label}</p>
       <span className="bim-convo-ask-keys">
-        <button data-no95 ref={first} type="button" className="bim-convo-ask-key" aria-label="Archive this chat" title="Hide it from this list. Search still finds it, and opening it brings it back." onClick={onArchive}>
-          archive
-        </button>
-        <button data-no95 type="button" className="bim-convo-ask-key" aria-label="Delete this chat" title="Remove it from your chats." onClick={onDelete}>
+        {onArchive ? (
+          <button data-no95 ref={first} type="button" className="bim-convo-ask-key" aria-label="Archive this chat" title="Hide it from this list. It stays under archived and in search; restore brings it back." onClick={onArchive}>
+            archive
+          </button>
+        ) : null}
+        <button data-no95 ref={onArchive ? undefined : first} type="button" className="bim-convo-ask-key" aria-label="Delete this chat" title="Remove it from your chats on every device." onClick={onDelete}>
           delete
         </button>
         <button data-no95 type="button" className="bim-convo-ask-key" aria-label="Cancel" onClick={onCancel}>
           cancel
         </button>
       </span>
-      <p className="bim-convo-meta">Archive keeps it in search. Delete removes it from your chats.</p>
+      <p className="bim-convo-meta">{onArchive ? "Archive hides it; you can bring it back. Delete removes it from your chats." : "Delete removes it from your chats. It cannot be brought back here."}</p>
     </div>
   )
 }
@@ -158,11 +161,16 @@ export function ConvoList({ onDone }: { onDone: () => void }) {
   const parts = useBimChatStore(useShallow((s) => ({ lines: s.lines, openId: s.openId, openStartedAt: s.openStartedAt, openMeta: s.openMeta, past: s.past })))
   const [query, setQuery] = useState("")
   const [asking, setAsking] = useState<string | null>(null)
-  const entries = useMemo(() => searchConvos(parts, query), [parts, query])
+  // "archived": the shelf of archived chats, each with restore. Search still finds them from the main list too.
+  const [shelf, setShelf] = useState<"chats" | "archived">("chats")
+  const archivedCount = useMemo(() => archivedConvos(parts).length, [parts])
+  const onShelf = shelf === "archived" && archivedCount > 0
+  const entries = useMemo(() => (onShelf ? archivedConvos(parts, query) : searchConvos(parts, query)), [parts, query, onShelf])
   const openId = useBimChatStore((s) => s.openId)
   const openConvo = useBimChatStore((s) => s.openConvo)
   const dropConvo = useBimChatStore((s) => s.dropConvo)
   const archiveConvo = useBimChatStore((s) => s.archiveConvo)
+  const unarchiveConvo = useBimChatStore((s) => s.unarchiveConvo)
   const nameUntitled = useBimChatStore((s) => s.nameUntitled)
   const [editing, setEditing] = useState<string | null>(null)
   const origins = useBimChatSyncStore((s) => s.chats)
@@ -181,10 +189,14 @@ export function ConvoList({ onDone }: { onDone: () => void }) {
       {asked ? (
         <Confirm
           label={convoLabel(asked)}
-          onArchive={() => {
-            archiveConvo(asked.id)
-            setAsking(null)
-          }}
+          onArchive={
+            "archived" in asked && asked.archived
+              ? undefined
+              : () => {
+                  archiveConvo(asked.id)
+                  setAsking(null)
+                }
+          }
           onDelete={() => {
             dropConvo(asked.id)
             setAsking(null)
@@ -196,11 +208,21 @@ export function ConvoList({ onDone }: { onDone: () => void }) {
         className="bim-convo-find"
         type="search"
         value={query}
-        placeholder="Search chats"
-        aria-label="Search chats"
+        placeholder={onShelf ? "Search archived chats" : "Search chats"}
+        aria-label={onShelf ? "Search archived chats" : "Search chats"}
         onChange={(e) => setQuery(e.target.value)}
       />
-      <ul className="bim-convo-list" aria-label="Chats">
+      {archivedCount ? (
+        <span className="bim-convo-shelf" role="group" aria-label="Which chats">
+          <button data-no95 type="button" className={`bim-convo-shelf-key${onShelf ? "" : " is-on"}`} aria-pressed={!onShelf} onClick={() => setShelf("chats")}>
+            chats
+          </button>
+          <button data-no95 type="button" className={`bim-convo-shelf-key${onShelf ? " is-on" : ""}`} aria-pressed={onShelf} title="Chats you archived. Restore one, or open it to bring it back." onClick={() => setShelf("archived")}>
+            archived {archivedCount}
+          </button>
+        </span>
+      ) : null}
+      <ul className="bim-convo-list" aria-label={onShelf ? "Archived chats" : "Chats"}>
         {entries.map((c) => {
           const label = convoLabel(c)
           const isOpen = c.id === openId
@@ -240,20 +262,25 @@ export function ConvoList({ onDone }: { onDone: () => void }) {
                   </span>
                 </button>
               )}
-              {c.lines.length && editing !== c.id ? (
+              {c.archived && editing !== c.id ? (
+                <button data-no95 type="button" className="bim-convo-name bim-convo-restore" aria-label={`Restore "${label}"`} title="Bring it back to your chats." onClick={() => unarchiveConvo(c.id)}>
+                  restore
+                </button>
+              ) : null}
+              {c.lines.length && editing !== c.id && !c.archived ? (
                 <button data-no95 type="button" className="bim-convo-name" aria-label={`Rename "${label}"`} title="Name this chat yourself. A blank name hands it back." onClick={() => setEditing(c.id)}>
                   rename
                 </button>
               ) : null}
               {c.lines.length ? (
-                <button data-no95 type="button" className="bim-convo-drop" aria-label={`Delete "${label}"`} title="Archive or delete this chat." onClick={() => setAsking(c.id)}>
+                <button data-no95 type="button" className="bim-convo-drop" aria-label={`Delete "${label}"`} title={c.archived ? "Delete this chat." : "Archive or delete this chat."} onClick={() => setAsking(c.id)}>
                   ✕
                 </button>
               ) : null}
             </li>
           )
         })}
-        {query.trim() && !entries.length ? <li className="bim-convo-none">No chat matches.</li> : null}
+        {query.trim() && !entries.length ? <li className="bim-convo-none">{onShelf ? "No archived chat matches." : "No chat matches."}</li> : null}
         <SyncLine />
       </ul>
     </div>

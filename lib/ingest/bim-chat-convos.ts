@@ -13,6 +13,7 @@ import type { KeptConvo } from "@/lib/bim-chat-sync/store"
 import type { CardRef } from "@/lib/report-bimby/reply-target"
 import { stripSecretSpans, stripSecretsDeep } from "@/lib/secrets"
 import type { IncomingAttachment } from "./types"
+import { ATTACH_TAG } from "./chat-drop"
 import { type BimLine, CONVO_CAP } from "./bim-chat-line"
 import type { BimMark } from "@/lib/bim-feedback"
 
@@ -65,6 +66,12 @@ export function convoEntries(s: Pick<BimChatState, "lines" | "openId" | "openSta
   const rest = s.past.filter((c) => !c.archived).sort(byLastAt)
   if (!open.lines.length) return [open, ...rest]
   return [open, ...rest].sort(byLastAt)
+}
+
+/** Archived chats, by last message, newest first: the list's "archived" section. */
+export function archivedConvos(s: Pick<BimChatState, "past">, query = ""): BimConvo[] {
+  const q = query.trim().toLowerCase()
+  return s.past.filter((c) => c.archived && c.lines.length && (!q || convoHit(c, q))).sort(byLastAt)
 }
 
 /** True when `q` is in the chat's name or in a line, with secret spans left out. */
@@ -183,6 +190,8 @@ export type BimChatState = {
   dropConvo: (id: string) => void
   /** Hide a conversation from the chats list. Search still finds it, and opening it brings it back. */
   archiveConvo: (id: string) => void
+  /** Bring an archived conversation back to the chats list without opening it. */
+  unarchiveConvo: (id: string) => void
   /** Name a conversation yourself. A blank name hands it back to the Title BIMBY. */
   renameConvo: (id: string, title: string) => void
   /** Ask the Title BIMBY to name every kept chat that has no name yet (chats from before it), one at a time, quietly. */
@@ -210,7 +219,7 @@ export function pairOf(line: LineRef, lines: BimLine[]): string | undefined {
 
 export const LOST_TEXT = "Not answered: BIM was closed before this line's turn ran. Send it again."
 export const CUT_TEXT = "Not finished: BIM was closed while this line's turn ran. Part of it may be saved; look before you send it again."
-const PHOTO_TAG = /^(?:Photo|\d+ photos) · /
+
 
 /**
  * What is saved for a reply slot still waiting. A plain text line whose turn has not started stays queued: it runs
@@ -222,7 +231,7 @@ export const unwaited = (lines: BimLine[]): BimLine[] =>
     if (!l.waiting) return l
     if (l.resume && !l.resume.started) return l
     const mine = lines.find((x) => x.id === l.replyTo && x.who === "you")
-    const again = mine && !PHOTO_TAG.test(mine.text) ? mine.text : ""
+    const again = mine && !ATTACH_TAG.test(mine.text) ? mine.text : ""
     const { waiting: _w, resume, ...rest } = l
     return { ...rest, status: "error" as const, text: resume?.started ? CUT_TEXT : LOST_TEXT, ...(again ? { retry: again, choices: [{ label: "try again", text: again }] } : {}) }
   })

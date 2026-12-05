@@ -18,6 +18,17 @@ export const BIM_CHAT_ID = "bim-chat"
 
 /** The longest one turn may hold the queue: well past every lane's own cap (Stream's long reads included). */
 export const TURN_LIMIT_MS = 180_000
+
+/**
+ * The reason a timed-out turn's signal carries. A turn past `TURN_LIMIT_MS` was already answered "moved on", so
+ * whatever it would still do (a lane, a write, `mem`) must not happen while the next line runs (2026-12-05).
+ */
+export class TurnCancelled extends Error {
+  constructor() {
+    super(`turn cancelled after ${TURN_LIMIT_MS / 1000}s`)
+    this.name = "TurnCancelled"
+  }
+}
 export const BIM_CHAT_SOURCE: IngestSource = { channel: "simulate", chatId: BIM_CHAT_ID }
 /** Lines kept per chat on the device. The hub keeps every line (`lib/bim-chat-sync/`). */
 export const TRANSCRIPT_CAP = 400
@@ -160,5 +171,7 @@ export type SendOpts = {
   raw?: { seen: string; said: string }
   /** This line is one part of a fanned-out line: the `fanout` lane does not read it again. */
   inFanout?: boolean
+  /** Aborted when the turn passes `TURN_LIMIT_MS`: every stage, lane and executor write after that is refused. */
+  signal?: AbortSignal
 }
 export type LaneCtx = { text: string; now: Date; opts: SendOpts }

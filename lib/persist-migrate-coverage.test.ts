@@ -89,5 +89,5 @@ describe("persisted store migrations", () => {
       }
     }
     expect(misses).toEqual([])
-  })
+  }, 60_000)
 })

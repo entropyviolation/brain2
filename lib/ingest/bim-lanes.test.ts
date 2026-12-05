@@ -56,11 +56,35 @@ describe("runLanes", () => {
     expect(validateTrace(trace)).toEqual([])
   })
 
-  it("records a throw and lets it go on to the caller", async () => {
+  it("records a throw and offers the line to the next lane", async () => {
     const rec = recorder({ blueprint: { id: "bim-chat", rev: "1" }, input: "hi", origin: "test" })
-    const run = runLanes(LANES, { a: () => null, b: () => Promise.reject(new Error("model down")), c: () => "c" }, {}, { is: none, rec })
-    await expect(run).rejects.toThrow("model down")
-    expect(rec.finish("error").events.at(-1)).toMatchObject({ actor: "b", kind: "error", status: "error", note: "model down" })
+    const hit = await runLanes(LANES, { a: () => null, b: () => Promise.reject(new Error("model down")), c: () => "c" }, {}, { is: none, rec })
+    expect(hit).toEqual({ lane: "c", line: "c" })
+    expect(rec.finish("done").events.slice(-2)).toMatchObject([
+      { actor: "b", kind: "error", status: "error", note: "model down" },
+      { actor: "c", kind: "decision", status: "ok" },
+    ])
+  })
+
+  it("stops before the next lane once the turn is cancelled", async () => {
+    const stop = new AbortController()
+    const ran: string[] = []
+    const run = runLanes(
+      LANES,
+      {
+        a: () => {
+          ran.push("a")
+          stop.abort(new Error("cut"))
+          return null
+        },
+        b: () => (ran.push("b"), "b"),
+        c: () => (ran.push("c"), "c"),
+      },
+      {},
+      { is: none, signal: stop.signal },
+    )
+    await expect(run).rejects.toThrow("cut")
+    expect(ran).toEqual(["a"])
   })
 
   it("skips a lane the gate keeps out, with the note gate, and offers the rest in order", async () => {
@@ -130,6 +154,7 @@ describe("CHAT_LANES", () => {
       "item-attrs",
       "kitchen",
       "list-build",
+      "filing",
       "fanout",
       "keys",
       "brain2-idea",

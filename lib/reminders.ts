@@ -27,7 +27,8 @@
  * dismiss they advance to the next lunation.
  *
  * The tick lives in `hooks/use-reminder-tick.ts` and only runs while the app
- * is open.
+ * is open. The always-on hub delivers with the app closed, and the iPhone app
+ * schedules each upcoming time as an iOS notification (`upcomingReminderFires`).
  */
 import { reminderCaptureOrigin } from "@/lib/capture-origin"
 import { formatLocalDateKey, parseLocalDate, safeDateFormat, startOfLocalDay } from "@/lib/date-utils"

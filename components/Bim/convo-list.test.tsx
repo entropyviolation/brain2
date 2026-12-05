@@ -66,12 +66,31 @@ describe("BIM chat list", () => {
     expect(useBimChatStore.getState().past.find((c) => c.id === "old")?.archived).toBe(true)
     fireEvent.change(screen.getByRole("searchbox", { name: "Search chats" }), { target: { value: "store" } })
     expect(screen.getByText("Store run")).toBeTruthy()
-    expect(screen.getByText(/archived/)).toBeTruthy()
+    expect(screen.getByText(/· archived/)).toBeTruthy()
 
     fireEvent.click(screen.getByRole("button", { name: 'Delete "Store run"' }))
     fireEvent.click(screen.getByRole("button", { name: "Delete this chat" }))
     fireEvent.change(screen.getByRole("searchbox", { name: "Search chats" }), { target: { value: "store" } })
     expect(screen.queryByText("Store run")).toBeNull()
     expect(useBimChatStore.getState().past.find((c) => c.id === "old")).toBeUndefined()
+  })
+
+  it("archived chats sit under their own shelf; restore brings one back without opening it", () => {
+    useBimChatStore.getState().archiveConvo("old")
+    render(<ConvoList onDone={() => {}} />)
+    expect(screen.queryByText("Store run")).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "archived 1" }))
+    expect(screen.getByText("Store run")).toBeTruthy()
+    expect(screen.queryByText("My name")).toBeNull()
+    // An archived chat is only asked about delete.
+    fireEvent.click(screen.getByRole("button", { name: 'Delete "Store run"' }))
+    expect(screen.queryByRole("button", { name: "Archive this chat" })).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }))
+    fireEvent.click(screen.getByRole("button", { name: 'Restore "Store run"' }))
+    expect(useBimChatStore.getState().past.find((c) => c.id === "old")?.archived).toBeUndefined()
+    expect(useBimChatStore.getState().openId).toBe("open")
+    // The shelf is empty, so the list is back with the chat in it.
+    expect(screen.queryByRole("button", { name: /^archived/ })).toBeNull()
+    expect(screen.getByText("Store run")).toBeTruthy()
   })
 })

@@ -19,6 +19,7 @@ import { useReportStore } from "@/lib/report-bimby/store"
 import { BIM_CHAT_ID, BIM_CHAT_SOURCE, type BimLine, type LaneCtx, TRANSCRIPT_CAP, bimChoices, bimLine, bimReplyText, executorHolds, lineId } from "./bim-chat-line"
 import { type BimChatState, chatStore, earlierTurns, inConvo } from "./bim-chat-convos"
 import { mem } from "./bim-chat-memory"
+import { contextScope, WIDE_TURNS } from "@/lib/context-bimby/run"
 import { SKIP, askLine } from "./bim-chat-asks"
 import { readLinePrefix } from "./bim-chat-prefix"
 
@@ -182,12 +183,13 @@ export async function ladderLane({ text, now, opts }: LaneCtx): Promise<BimLine>
   const switchboard = (force: boolean) =>
     timed(
       "switchboard",
-      () => runSwitchboard(text, now, BIM_CHAT_SOURCE, opts.lastBim, { ...(force ? { force } : {}), turns: earlierTurns(opts.raw?.said ?? text, !!opts.secrets), stage, rec: opts.rec }),
+      () => runSwitchboard(text, now, BIM_CHAT_SOURCE, opts.lastBim, { ...(force ? { force } : {}), turns: earlierTurns(opts.raw?.said ?? text, !!opts.secrets, contextScope(text) === "wide" ? WIDE_TURNS : 8), stage, rec: opts.rec }),
       (b) => b?.route ?? "not routed",
     )
   // Your exact words, spans and all, are what gets filed; every read above saw them stripped.
   const asWritten = (said: string) => (opts.raw && said === opts.raw.seen ? opts.raw.said : said)
-  const execute = (said: string) => timed("executor", () => ingestIncomingAsync({ source: BIM_CHAT_SOURCE, text: said, receivedAt: now.toISOString() }, now), (r) => `${r.status} · ${r.kind}`)
+  // A turn past its time limit never writes (`TurnCancelled`): the router may answer late, the executor still refuses.
+  const execute = (said: string) => timed("executor", () => (opts.signal?.throwIfAborted(), ingestIncomingAsync({ source: BIM_CHAT_SOURCE, text: said, receivedAt: now.toISOString() }, now)), (r) => `${r.status} · ${r.kind}`)
   let board = opts.llm ? await switchboard(false) : null
   if (board?.chat && !board.passThrough) return chatLine(board, text, now)
   if (board?.answer && !board.passThrough) return (await webInstead(board, text, now, !!opts.secrets)) ?? withBefore(answerLine(board, text, !!opts.secrets), text, now)

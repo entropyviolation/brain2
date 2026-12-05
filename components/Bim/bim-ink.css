@@ -236,6 +236,35 @@
   }
 }
 
+/* chats / archived N: which shelf the list shows (`convo-list.tsx`). */
+.bim-convo-shelf {
+  display: flex;
+  gap: 12px;
+  margin: 0 0 8px;
+}
+
+.bim-convo-shelf .bim-convo-shelf-key {
+  padding: 0 0 2px;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--bim-legend, #7f9aa6);
+  font: 11px/1.3 var(--bim-mono, ui-monospace);
+  cursor: pointer;
+}
+
+.bim-convo-shelf .bim-convo-shelf-key.is-on {
+  color: var(--bim-ink);
+  border-bottom-color: var(--bim-ink);
+}
+
+/* restore on an archived row is always shown: it is the row's point. */
+.bim-convo-list .bim-convo-name.bim-convo-restore {
+  opacity: 1;
+}
+
 .bim-convo-ask {
   position: sticky;
   top: 0;

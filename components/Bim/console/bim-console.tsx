@@ -13,6 +13,7 @@
  */
 "use client"
 
+import { DropSign } from "../drop-sign"
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react"
 import { FeedbackBelow, FeedbackIcons } from "@/components/Bim/feedback-keys"
 import { ArrowUp, Mic, Paperclip, RotateCcw, Search, Settings, Volume2, VolumeX } from "lucide-react"
@@ -26,6 +27,8 @@ import { ConvoKeys, ConvoList } from "../convo-list"
 import { ALL_COMMANDS } from "@/lib/ingest/command-glossary"
 import { useIngestStore } from "@/lib/ingest/ingest-store"
 import { useBimLlmMode } from "@/lib/ingest/bim-switchboard"
+import { TALK_DIALS, useBimTalkDial } from "@/lib/filing-bimby/dial"
+import { CLOUD_FALLBACK_MODELS, CLOUD_MODE_HINT, CLOUD_MODES, listCloudChatModels, useCloudModels } from "@/lib/bim-flow/cloud"
 import { SecretsToggle } from "@/components/Secrets/SecretsToggle"
 import { useBimChat, useFirstRunIntro } from "@/components/Bim/use-bim-chat"
 import { quickTip, useQuickKeys } from "@/lib/bim-quick-keys"
@@ -305,7 +308,7 @@ function EvidenceFold({ line, onThought }: { line: BimLine; onThought: (line: Bi
 }
 
 function ChatPane({ onThought }: { onThought: (line: BimLine) => void }) {
-  const { lines, busy, draft, setDraft, submit, onKeyDown, clear, checkIn, logRef, llm, setLlm, photos, addPhotos, removePhoto, photoError, replyTarget, clearReplyTarget, lineTarget, replyToLine, lookup, clearLookup } = useBimChat()
+  const { lines, busy, draft, setDraft, submit, onKeyDown, clear, checkIn, logRef, llm, setLlm, photos, addPhotos, dropProps, dragging, removePhoto, photoError, replyTarget, clearReplyTarget, lineTarget, replyToLine, lookup, clearLookup } = useBimChat()
   const box = useRef<HTMLTextAreaElement>(null)
   useFirstRunIntro()
   // Built-in keys plus the ones you asked BIM for, the same on the Mac and the iPhone (`lib/bim-quick-keys.ts`).
@@ -364,7 +367,8 @@ function ChatPane({ onThought }: { onThought: (line: BimLine) => void }) {
   )
 
   return (
-    <div className="bim-crt-pane">
+    <div className={`bim-crt-pane${dragging ? " is-dropping" : ""}`} {...dropProps}>
+      {dragging ? <DropSign /> : null}
       <div className="bim-chat-top bim-tray">
         <ModeSwitch llm={llm} setLlm={setLlm} />
         <ConvoKeys showing={showPast} setShowing={setShowPast} onNew={() => setTimeout(() => box.current?.focus({ preventScroll: true }), 0)} />
@@ -381,11 +385,11 @@ function ChatPane({ onThought }: { onThought: (line: BimLine) => void }) {
       <div className="bim-compose">
         <div className={editing || draft ? "bim-glass bim-well is-editing" : "bim-glass bim-well"}>
           {photos.length ? (
-            <div className="bim-photos" aria-label="Photos to send">
+            <div className="bim-photos" aria-label="Files to send">
               {photos.map((photo, i) => (
                 <span key={i} className="bim-photo">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={photo.dataUrl} alt={photo.name} />
+                  {photo.kind === "photo" ? <img src={photo.dataUrl} alt={photo.name} /> : <span className="bim-doc-tile" title={photo.name}><b>PDF</b>{photo.name}</span>}
                   <button data-no95 type="button" aria-label={`Remove ${photo.name}`} title={`Remove ${photo.name}`} onClick={() => removePhoto(i)}>
                     ✕
                   </button>
@@ -437,10 +441,10 @@ function ChatPane({ onThought }: { onThought: (line: BimLine) => void }) {
           />
         </div>
         <div className="bim-send">
-          <input ref={fileInput} type="file" accept="image/*" multiple hidden aria-label="Attach photos" onChange={addPhotos} />
+          <input ref={fileInput} type="file" accept="image/*,application/pdf,.pdf,text/*,.txt,.md,.csv,.tsv,.json" multiple hidden aria-label="Attach photos or documents" onChange={addPhotos} />
           {/* Attach and dictate share one row above SEND, each about half its width. Icons only. */}
           <div className="bim-send-row">
-            <button data-no95 type="button" className="is-mod" aria-label="Attach photo" title="Attach a photo. Words you send become its name. With none, it keeps the file’s name." onClick={() => fileInput.current?.click()}>
+            <button data-no95 type="button" className="is-mod" aria-label="Attach photo or document" title="Attach photos, PDFs or text files, or drag them onto the chat. Words you send become a photo’s name." onClick={() => fileInput.current?.click()}>
               <Paperclip className="bim-key-icon" aria-hidden="true" />
             </button>
             {dictate.available ? (
@@ -665,11 +669,60 @@ function useModelsUp(on: boolean): boolean | null {
   return on ? up : null
 }
 
+/**
+ * BIG: when BIM may ask a free cloud model (`lib/bim-flow/cloud.ts`), and which one. The list comes from the
+ * providers keyed in this Mac's `.env.local`; with none keyed it says so.
+ */
+function BigModelDial() {
+  const { mode, model, setMode, setModel } = useCloudModels()
+  const [models, setModels] = useState<string[] | null>(null)
+  const [keyed, setKeyed] = useState<string[]>([])
+  useEffect(() => {
+    if (mode === "off" || models) return
+    let live = true
+    void listCloudChatModels().then((got) => {
+      if (!live) return
+      setKeyed(got.providers)
+      setModels(got.models.length ? got.models : CLOUD_FALLBACK_MODELS)
+    })
+    return () => {
+      live = false
+    }
+  }, [mode, models])
+  const options = models ?? CLOUD_FALLBACK_MODELS
+  return (
+    <dd className="bim-big-model">
+      <span className="bim-talk-dial" role="radiogroup" aria-label="When BIM may ask a big cloud model">
+        {CLOUD_MODES.map((m) => (
+          <button key={m} type="button" role="radio" aria-checked={mode === m} className={mode === m ? "is-lit" : undefined} onClick={() => setMode(m)} title={CLOUD_MODE_HINT[m]}>
+            {m}
+          </button>
+        ))}
+      </span>
+      {mode !== "off" ? (
+        <>
+          <select value={options.includes(model) ? model : ""} onChange={(e) => setModel(e.target.value)} aria-label="Big cloud model">
+            {options.includes(model) ? null : <option value="">{model || "pick a model"}</option>}
+            {options.map((m) => (
+              <option key={m} value={m}>
+                {m}
+              </option>
+            ))}
+          </select>
+          {models && !keyed.length ? <small>No key yet: add GROQ_API_KEY, CEREBRAS_API_KEY or OPENROUTER_API_KEY to .env.local.</small> : <small>Free tiers may log what they read. Secrets never go.</small>}
+        </>
+      ) : null}
+    </dd>
+  )
+}
+
 function Dossier() {
   const pending = useIngestStore((s) => s.pendingByChat[`simulate:${BIM_CHAT_ID}`])
   const count = useIngestStore((s) => s.events.filter((e) => e.chatId === BIM_CHAT_ID).length)
   const busy = useBimChatStore((s) => s.busy)
   const llm = useBimLlmMode((s) => s.on)
+  const talk = useBimTalkDial((s) => s.dial)
+  const setTalk = useBimTalkDial((s) => s.setDial)
   const up = useModelsUp(llm)
   // The blob holds still when no model is in the loop: LLM off (plain routing) or Ollama not answering.
   const still = !llm || up === false
@@ -688,6 +741,16 @@ function Dossier() {
           <dd>{BIM_HANDLE}</dd>
           <dt>MODE</dt>
           <dd>{llm ? (up === false ? "LLM · models not answering" : "LLM · local models") : "router · no models"}</dd>
+          <dt>TALK</dt>
+          <dd className="bim-talk-dial" role="radiogroup" aria-label="How much BIM says back when it files a line">
+            {TALK_DIALS.map((d) => (
+              <button key={d} type="button" role="radio" aria-checked={talk === d} className={talk === d ? "is-lit" : undefined} onClick={() => setTalk(d)} title={d === "log" ? "File quietly, one line back" : d === "chat" ? "Say why each thing went where it went" : "File quietly, talk when you ask or it's urgent"}>
+                {d}
+              </button>
+            ))}
+          </dd>
+          <dt>BIG</dt>
+          <BigModelDial />
           <dt>OPEN THREAD</dt>
           <dd>{pending ? (pending.ritual?.flow ?? pending.kind) : "none"}</dd>
           <dt>LOGGED</dt>

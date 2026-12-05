@@ -27,6 +27,7 @@ import { liveFocus, resolveFollowUp, useBimThread } from "./bim-thread"
 import { contextScope, readInContext } from "@/lib/context-bimby/run"
 import { chatCrew } from "@/lib/bim-flow/chat-models"
 import { ollamaCall } from "@/lib/bim-flow/ollama"
+import { BIG_RETRY_LABEL, bigRetryText, cloudReady, readBigAsk, withBigModel } from "@/lib/bim-flow/cloud"
 import { fireCues } from "./bim-keep"
 import { tryMoneyPhoto } from "@/lib/finance-bimby/run"
 import { isDayStory } from "@/lib/recap-bimby/story"
@@ -60,9 +61,10 @@ import { openAskBudget, type AskBudget } from "./ask-budget"
 import { observeLine } from "@/lib/follow-through/run"
 import { followLedger } from "@/lib/follow-through/store"
 import type { IncomingAttachment } from "./types"
-import { BIM_CHAT_ID, BIM_CHAT_SOURCE, type BimLine, CONVO_CAP, type LaneCtx, type SendOpts, TRANSCRIPT_CAP, TURN_LIMIT_MS, type TurnStage, bimChoices, bimLine, bimReplyText, executorSend, lineId, replyFailed } from "./bim-chat-line"
+import { BIM_CHAT_ID, BIM_CHAT_SOURCE, type BimLine, CONVO_CAP, type LaneCtx, type SendOpts, TRANSCRIPT_CAP, TURN_LIMIT_MS, TurnCancelled, type TurnStage, bimChoices, bimLine, bimReplyText, executorSend, lineId, replyFailed } from "./bim-chat-line"
+import { attachmentTag } from "./chat-drop"
 import { type BimChatState, type BimConvo, type ConvoMeta, NEW_META, allBimLines, earlierTurns, byLastAt, convoEntries, convoId, convoLinesWhere, convoRecord, convoTitle, inConvo, metaOf, openEntry, pairOf, shelve, unwaited, withMeta } from "./bim-chat-convos"
-import { forgetConvo, mem, useMemoryOf } from "./bim-chat-memory"
+import { forgetConvo, mem, memoryOwnerId, useMemoryOf } from "./bim-chat-memory"
 import { checkInLine, rememberLearned } from "./bim-chat-asks"
 import { noteTurn, tryCorrect, writesSince } from "./bim-chat-correct-run"
 import { cueGate, learnModelRead, learnQuietly, modelEvent, resolveGate } from "./bim-chat-models"
@@ -73,7 +75,7 @@ import { dropObservations } from "./bim-observations"
 // Everything screens and tests import from here. The parts live in the `bim-chat-*.ts` files beside this one.
 export { BIM_CHAT_ID, BIM_CHAT_SOURCE, TURN_LIMIT_MS, TRANSCRIPT_CAP, CONVO_CAP, replyFailed, bimChoices, bimReplyText } from "./bim-chat-line"
 export type { BimChoice, BimLine } from "./bim-chat-line"
-export { convoLabel, convoLastAt, convoEntries, searchConvos, convoTitle, allBimLines } from "./bim-chat-convos"
+export { convoLabel, convoLastAt, convoEntries, searchConvos, archivedConvos, convoTitle, allBimLines } from "./bim-chat-convos"
 export type { ConvoMeta, BimConvo } from "./bim-chat-convos"
 export { openTellQuestion, openAskBack } from "./bim-chat-memory"
 export type { AskBack } from "./bim-chat-memory"
@@ -109,7 +111,7 @@ function followUp(text: string, now: Date) {
  * "the first one", "like you said earlier") is rewritten whole from the turns before it. Same guards as the thread:
  * an open question owns the line. A reply-to line already says what it answers; a line with secrets keeps its words.
  */
-async function inContext(text: string, now: Date, opts: SendOpts) {
+async function inContext(text: string, now: Date, opts: SendOpts & { line?: unknown }) {
   if (!opts.llm || opts.line || opts.raw || !contextScope(text)) return null
   if (mem.tell || mem.fact || mem.ask) return null
   if (useIngestStore.getState().getPending(BIM_CHAT_SOURCE.channel, BIM_CHAT_ID)) return null
@@ -125,12 +127,19 @@ async function inContext(text: string, now: Date, opts: SendOpts) {
 export async function sendToBim(
   text: string,
   now = new Date(),
-  opts: { llm?: boolean; lastBim?: string; photos?: IncomingAttachment[]; origin?: TraceOrigin; about?: CardRef; line?: LineRef & { pair?: string }; search?: WebSearch; chatId?: string; learned?: { query: string }; lineId?: string } = {},
+  opts: { llm?: boolean; lastBim?: string; photos?: IncomingAttachment[]; origin?: TraceOrigin; about?: CardRef; line?: LineRef & { pair?: string }; search?: WebSearch; chatId?: string; learned?: { query: string }; lineId?: string; signal?: AbortSignal } = {},
 ): Promise<BimLine> {
   // Secret spans (`docs/SECRETS.md`): unless this line EXPLICITLY includes secrets (passphrase typed), every reader
   // of the turn — router, lanes, patterns, cues, follow-through, learning, the Trace — gets the line with its
   // `\secret` spans cut out. Only the executor's write keeps your exact words (`raw`), so the span stays in the
   // vault for a later unlocked read and the covert tallies.
+  // `big: …` runs this one turn on the big cloud model (`lib/bim-flow/cloud.ts`), when BIG is on.
+  const big = opts.photos?.length ? null : readBigAsk(text)
+  if (big) {
+    if (!big.body) return bimLine("Nothing after “big:”. What should the big model read?")
+    if (!opts.llm || !cloudReady()) return bimLine("Big models are off. Turn on BIG in BIM's side panel and pick a model, then send it again.", { status: "error" })
+    return withBigModel(() => sendToBim(big.body, now, opts))
+  }
   const raw = text
   if (raw.trim() || opts.photos?.length) {
     awardCapturePoints("capture.messagePoints", `bim-msg:${now.toISOString()}:${Math.random().toString(36).slice(2, 8)}`, (raw.trim() || "Photo to BIM").slice(0, 80), now)
@@ -146,6 +155,8 @@ export async function sendToBim(
   const rec = recorder({ blueprint: { id: BIM_CHAT_AGENT_ID, rev: BIM_CHAT_REV }, input: text, origin: opts.origin ?? "app" })
   const turn: TurnStage = { stage: "correct" }
   const unwatch = watchModelCalls((call) => rec.add(modelEvent(call, turn.stage, rec.clock())))
+  // A cancelled turn stops counting model calls at once: a call it still makes is not the next turn's (2026-12-05).
+  opts.signal?.addEventListener("abort", unwatch, { once: true })
   const newestBefore = useIngestStore.getState().events[0]?.id
   const fastTurn = !opts.photos?.length && isFastBimCommand(text, now)
   if (bimTurnDelayMs && !fastTurn) await new Promise<void>((done) => setTimeout(done, bimTurnDelayMs))
@@ -167,8 +178,9 @@ export async function sendToBim(
     if (learned) {
       turn.stage = "learn"
       const t0 = rec.clock()
-      const kept = await learnFrom(learned.body, learned.query, now, { remember: rememberLearned, ...(opts.llm ? { modelRead: learnModelRead } : {}) }).catch(() => null)
-      rec.add({ kind: "tool-call", actor: "learn", status: kept ? "ok" : "pass", t0 })
+      const step = await prep(() => learnFrom(learned.body, learned.query, now, { remember: rememberLearned, ...(opts.llm ? { modelRead: learnModelRead } : {}) }))
+      const kept = step.got
+      rec.add({ kind: "tool-call", actor: "learn", status: prepStatus(step), t0, ...prepNote(step) })
       if (kept) return close(bimLine(kept.text, { route: kept.route, kind: "tell" as BimLine["kind"] }))
       turn.stage = "correct"
     }
@@ -176,8 +188,9 @@ export async function sendToBim(
     if (opts.about) {
       turn.stage = "card-reply"
       const t0 = rec.clock()
-      const replied = await replyToCard(text, opts.about, now, { search: opts.search }).catch(() => null)
-      rec.add({ kind: "tool-call", actor: "card-reply", status: replied ? "ok" : "pass", t0 })
+      const step = await prep(() => replyToCard(text, opts.about!, now, { search: opts.search }))
+      const replied = step.got
+      rec.add({ kind: "tool-call", actor: "card-reply", status: prepStatus(step), t0, ...prepNote(step) })
       if (replied) return close(bimLine(replied.text, { route: replied.route, ...(replied.reportId ? { reportId: replied.reportId } : {}), ...(replied.evidence?.length ? { evidence: replied.evidence } : {}) }))
       turn.stage = "correct"
     }
@@ -186,8 +199,9 @@ export async function sendToBim(
     if (opts.line) {
       turn.stage = "line-reply"
       const t0 = rec.clock()
-      const replied = await replyToLine(text, opts.line, now, opts.llm ? resolveGate : undefined).catch(() => null)
-      rec.add({ kind: "tool-call", actor: "line-reply", status: replied ? "ok" : "pass", t0 })
+      const step = await prep(() => replyToLine(text, opts.line!, now, opts.llm ? resolveGate : undefined))
+      const replied = step.got
+      rec.add({ kind: "tool-call", actor: "line-reply", status: prepStatus(step), t0, ...prepNote(step) })
       if (replied) return close(bimLine(replied.text, { route: replied.route, kind: "todo-today" as BimLine["kind"] }))
       opts = { ...opts, lastBim: opts.line.who === "bim" ? opts.line.text : opts.line.pair ?? opts.lastBim }
       turn.stage = "correct"
@@ -196,8 +210,9 @@ export async function sendToBim(
     if (!opts.line && opts.lastBim && readTodoAmend(text)) {
       turn.stage = "line-reply"
       const t0 = rec.clock()
-      const replied = await replyToLine(text, { id: "last-bim", who: "bim", text: opts.lastBim }, now).catch(() => null)
-      rec.add({ kind: "tool-call", actor: "line-reply", status: replied ? "ok" : "pass", t0, note: "last-bim" })
+      const step = await prep(() => replyToLine(text, { id: "last-bim", who: "bim", text: opts.lastBim! }, now))
+      const replied = step.got
+      rec.add({ kind: "tool-call", actor: "line-reply", status: prepStatus(step), t0, note: step.failed ? `last-bim · ${step.failed}` : "last-bim" })
       if (replied) return close(bimLine(replied.text, { route: replied.route, kind: "todo-today" as BimLine["kind"] }))
       turn.stage = "correct"
     }
@@ -213,7 +228,10 @@ export async function sendToBim(
       }
       turn.stage = "correct"
     }
+    opts.signal?.throwIfAborted()
     const routed = await routeToBim(text, now, { ...opts, ...kept, rec, turn }, newestBefore)
+    // Past the time limit nothing more is written: no follow-through, no passing notes, no cues.
+    opts.signal?.throwIfAborted()
     // One question per turn, granted by the switchboard: the reply's own question spends it, and none is granted on a
     // filing or an urgent line (`ask-budget.ts`, `docs/AGENT_LAB_TEST_PROPOSAL.md` Architecture 2).
     const budget = openAskBudget(routed, text)
@@ -229,6 +247,7 @@ export async function sendToBim(
     // Things said in passing ("spent a few hrs building playlists", "Carl gets home 2pm") go on today's Tracking
     // notes (`lib/passing-bimby/`), unless this turn already filed tracking or the stream card is proposing it.
     turn.stage = "passing"
+    opts.signal?.throwIfAborted()
     t0 = rec.clock()
     const filedTracking = writesSince(newestBefore).some((e) => TRACKING_KINDS.has(String(e.kind)))
     // A card about a person (PERSON, GRAPH) is about who they are, not what you did today: "been dating ever since" is no activity.
@@ -248,9 +267,15 @@ export async function sendToBim(
       rec.add({ kind: "tool-call", actor: "cues", status: "error", t0 })
       return close(said)
     }
+  } catch (error) {
+    // A turn that throws (or is cancelled at its time limit) still closes and saves its Trace, so the thought strip
+    // shows where it stopped. Before 2026-12-05 only `close` saved it, and a thrown turn kept none.
+    const cut = !!opts.signal?.aborted
+    rec.add({ kind: "error", actor: turn.stage, status: "error", note: cut ? `cancelled after ${TURN_LIMIT_MS / 1000}s` : error instanceof Error ? error.message : String(error) })
+    return close(bimLine(cut ? `No answer after ${TURN_LIMIT_MS / 1000}s, so I stopped.` : `Error: ${error instanceof Error ? error.message : String(error)}`, { status: "error" }))
   } finally {
     unwatch()
-    if (learn) void learnQuietly(text, now)
+    if (learn && !opts.signal?.aborted) void learnQuietly(text, now)
     // Every line, read by every code reader after the reply, off the turn: one observation row, and an `observe`
     // event on this turn's Trace (`bim-chat-observe.ts`). Lanes still decide the reply and the filing.
     observeQuietly({ raw, lineId: opts.lineId ?? rec.id, traceId: rec.id, at: now, ...(route ? { route } : {}) })
@@ -282,6 +307,20 @@ async function keepSecretOnly(raw: string, now: Date): Promise<BimLine> {
     return bimLine(`Error: ${error instanceof Error ? error.message : String(error)}`, { status: "error" })
   }
 }
+
+/**
+ * A prep stage's answer, or null. A throw is kept, so the Trace says `error` and names it. These stages used to
+ * `.catch(() => null)` and record `pass`, which reads as "not mine" (2026-12-05).
+ */
+async function prep<T>(run: () => Promise<T | null> | T | null): Promise<{ got: T | null; failed?: string }> {
+  try {
+    return { got: await run() }
+  } catch (error) {
+    return { got: null, failed: error instanceof Error ? error.message : String(error) }
+  }
+}
+const prepStatus = (step: { got: unknown; failed?: string }) => (step.got ? "ok" : step.failed ? "error" : "pass")
+const prepNote = (step: { failed?: string }) => (step.failed ? { note: step.failed } : {})
 
 /** The follow-through ledger's read of a plain line, and its one-tap question. */
 async function followed(line: BimLine, text: string, now: Date, opts: { photos?: IncomingAttachment[] }, budget: AskBudget = openAskBudget(line, text)): Promise<BimLine> {
@@ -325,8 +364,9 @@ async function routeToBim(
   }
   if (!opts.photos?.length && !prefix) {
     const t0 = rec.clock()
-    const fixed = await tryCorrect(text, now, opts, sendLine).catch(() => null)
-    rec.add({ kind: "decision", actor: "correct", status: fixed ? "ok" : "pass", t0, ...(fixed?.route ? { note: fixed.route } : {}) })
+    const step = await prep(() => tryCorrect(text, now, opts, sendLine))
+    const fixed = step.got
+    rec.add({ kind: "decision", actor: "correct", status: prepStatus(step), t0, ...(fixed?.route ? { note: fixed.route } : prepNote(step)) })
     if (fixed) return fixed
   }
   let read: { text: string } | null = null
@@ -346,6 +386,8 @@ async function routeToBim(
   }
   const asked = read?.text ?? text
   const line = await sendLine(asked, now, opts)
+  // A cancelled turn leaves the thread and the correction memory alone: they belong to the line running now.
+  opts.signal?.throwIfAborted()
   if (!opts.photos?.length && line.status !== "error" && looksLikeFactQuestion(asked)) {
     useBimThread.getState().setFocus({ question: asked.trim(), at: now.getTime() })
   }
@@ -380,6 +422,7 @@ async function sendLine(text: string, now = new Date(), opts: SendOpts = {}): Pr
     const ctx: LaneCtx = { text, now, opts }
     const hit = await runLanes(CHAT_LANES, LANE_BODIES, ctx, {
       ...(evalLaneFilter ? { allow: evalLaneFilter } : {}),
+      ...(opts.signal ? { signal: opts.signal } : {}),
       is: (guard) => guardHolds(guard, ctx),
       rec: opts.rec,
       note: (line) => line.route ?? line.kind,
@@ -452,11 +495,13 @@ function titleConvo(id: string, opts: { background?: boolean; force?: boolean } 
   return job
 }
 
-type BimChatActions = Pick<BimChatState, "send" | "checkIn" | "clear" | "newConvo" | "openConvo" | "dropConvo" | "archiveConvo" | "renameConvo" | "nameUntitled" | "makeSecret" | "dropLine" | "markLine" | "commentLine" | "dropLineComment" | "resumeQueued">
+type BimChatActions = Pick<BimChatState, "send" | "checkIn" | "clear" | "newConvo" | "openConvo" | "dropConvo" | "archiveConvo" | "unarchiveConvo" | "renameConvo" | "nameUntitled" | "makeSecret" | "dropLine" | "markLine" | "commentLine" | "dropLineComment" | "resumeQueued">
 
 type QueuedTurn = { text: string; photos: IncomingAttachment[]; about?: CardRef; line?: LineRef; lookup?: { query: string }; convo: string; sentAt: Date; mine: BimLine; slot: BimLine; fast: boolean }
 
 function bimChatActions(set: StoreApi<BimChatState>["setState"], get: StoreApi<BimChatState>["getState"]): BimChatActions {
+  /** Fast commands running beside the queue; a slow turn waits for them before it swaps `mem`. */
+  const fastInFlight = new Set<Promise<void>>()
   /** Changes one finished reply's feedback, in whichever chat holds it. A new line object, so sync sends it. */
   const patchFeedback = (id: string, change: (fb: BimFeedback | undefined) => BimFeedback | undefined) => {
     const has = (ls: BimLine[]) => ls.some((l) => l.id === id && l.who === "bim" && !l.waiting)
@@ -473,17 +518,52 @@ function bimChatActions(set: StoreApi<BimChatState>["setState"], get: StoreApi<B
       ),
     )
   }
+  /**
+   * A reply marked down, while BIG is on, offers to send your line again on the big cloud model. Taking the
+   * mark off takes the offer away. Only a plain text line of yours is offered (no photo, card or quoted line).
+   */
+  const offerBigRetry = (id: string) => {
+    const has = (ls: BimLine[]) => ls.some((l) => l.id === id && l.who === "bim")
+    const lines = convoLinesWhere(has)
+    const reply = lines.find((l) => l.id === id)
+    const mine = reply && lines.find((l) => l.id === reply.replyTo && l.who === "you")
+    if (!reply || !mine) return
+    const plain = !!mine.text.trim() && !mine.aboutCard && !mine.aboutLine && !mine.aboutLookup && !/^(?:\d+ )?photos? · /i.test(mine.text)
+    const want = plain && cloudReady() && reply.feedback?.mark === "down"
+    const had = (reply.choices ?? []).some((c) => c.label === BIG_RETRY_LABEL)
+    if (want === had) return
+    const rest = (reply.choices ?? []).filter((c) => c.label !== BIG_RETRY_LABEL)
+    const choices = want ? [...rest, { label: BIG_RETRY_LABEL, text: bigRetryText(mine.text) }] : rest
+    set((st) =>
+      inConvo(st, has, (ls) =>
+        ls.map((l) => {
+          if (l.id !== id) return l
+          const { choices: _old, ...bare } = l
+          return choices.length ? { ...bare, choices } : bare
+        }),
+      ),
+    )
+  }
   /** One line's turn, in the serial queue (beside it for a fast command). Resolves when its reply is in. */
-  const queueTurn = async ({ text, photos, about, line, lookup, convo, sentAt, mine, slot, fast }: QueuedTurn) => {
+  const queueTurn = async ({ text, photos, about, line, lookup, convo, sentAt, mine, slot, fast: fastCommand }: QueuedTurn) => {
     beat()
+    // A fast command runs beside a slow turn only in the chat whose memory that turn holds. In another chat it
+    // waits its turn, so it never swaps `mem` under the running turn (2026-12-05).
+    const fast = fastCommand && (!get().busy || memoryOwnerId() === convo)
     // The slot may be in a past conversation by the time it runs or is answered; find it by its id.
     const hasSlot = (ls: BimLine[]) => ls.some((l) => l.id === slot.id)
     const runTurn = async () => {
-      if (!fast) set({ busy: true })
+      if (!fast) {
+        set({ busy: true })
+        // And a slow turn waits for fast commands still running, so it never swaps `mem` under them either.
+        while (fastInFlight.size) await Promise.all([...fastInFlight])
+      }
       useMemoryOf(convo)
       // Started: from here on a closed page saves it as cut short, never runs it twice (`unwaited`).
       set((s) => inConvo(s, hasSlot, (ls) => ls.map((l) => (l.id === slot.id ? { ...l, text: "…", ...(l.resume ? { resume: { ...l.resume, started: true } } : {}) } : l))))
       let reply: BimLine
+      const stop = new AbortController()
+      let timer: ReturnType<typeof setTimeout> | undefined
       try {
         // BIM's last reply before this line, finished ones only: what this line answers.
         const own = convoLinesWhere(hasSlot)
@@ -491,12 +571,21 @@ function bimChatActions(set: StoreApi<BimChatState>["setState"], get: StoreApi<B
         const lastBim = own.slice(0, at < 0 ? undefined : at).reverse().find((l) => l.who === "bim" && !l.waiting)?.text
         // A turn that never ends must not hold every line sent after it: past TURN_LIMIT_MS this line is marked
         // failed (with "try again") and the next one runs.
+        // The timer also aborts the turn's signal: every later stage, lane and ladder write is refused, so a late
+        // turn never writes or touches `mem` while the next line runs (2026-12-05).
         reply = await Promise.race([
-          sendToBim(text, sentAt, { llm: useBimLlmMode.getState().on, lastBim, photos, chatId: convo, lineId: mine.id, ...(lookup ? { learned: lookup } : {}), ...(about ? { about } : line ? { line: { ...line, pair: pairOf(line, own) } } : {}) }),
-          new Promise<BimLine>((done) => setTimeout(() => done(bimLine(`No answer after ${TURN_LIMIT_MS / 1000}s, so I moved on to your next line.`, { status: "error" })), TURN_LIMIT_MS)),
+          sendToBim(text, sentAt, { llm: useBimLlmMode.getState().on, lastBim, photos, chatId: convo, lineId: mine.id, signal: stop.signal, ...(lookup ? { learned: lookup } : {}), ...(about ? { about } : line ? { line: { ...line, pair: pairOf(line, own) } } : {}) }),
+          new Promise<BimLine>((done) => {
+            timer = setTimeout(() => {
+              stop.abort(new TurnCancelled())
+              done(bimLine(`No answer after ${TURN_LIMIT_MS / 1000}s, so I moved on to your next line.`, { status: "error" }))
+            }, TURN_LIMIT_MS)
+          }),
         ])
       } catch (error) {
         reply = bimLine(`Error: ${error instanceof Error ? error.message : String(error)}`, { status: "error" })
+      } finally {
+        clearTimeout(timer)
       }
       // A failed turn marks only this line, and offers to send it again.
       if (replyFailed(reply) && text && !photos.length) reply = { ...reply, retry: text, choices: [...(reply.choices ?? []), { label: "try again", text }] }
@@ -522,8 +611,14 @@ function bimChatActions(set: StoreApi<BimChatState>["setState"], get: StoreApi<B
       if (owner) void titleConvo(owner)
     }
     // Serial queue: writes and model turns, in send order (`chat-queue.ts`). Fast commands run beside it.
-    if (fast) await runTurn()
-    else await bimTurns(BIM_CHAT_ID, runTurn)
+    if (!fast) return void (await bimTurns(BIM_CHAT_ID, runTurn))
+    const job = runTurn()
+    fastInFlight.add(job)
+    try {
+      await job
+    } finally {
+      fastInFlight.delete(job)
+    }
   }
 
   return {
@@ -539,7 +634,7 @@ function bimChatActions(set: StoreApi<BimChatState>["setState"], get: StoreApi<B
           if (!get().busy) useMemoryOf(id)
           return
         }
-        const tag = photos.length ? `${photos.length === 1 ? "Photo" : `${photos.length} photos`}` : ""
+        const tag = attachmentTag(photos)
         const sentAt = new Date()
         const mine: BimLine = { id: lineId(), at: sentAt.toISOString(), who: "you", text: [tag, text].filter(Boolean).join(" · "), ...(about ? { aboutCard: about.label } : {}), ...(line && !about ? { aboutLine: { ...line, text: quoteOf(line.text) } } : {}), ...(lookup ? { aboutLookup: quoteOf(lookup.query) } : {}) }
         const ahead = get().queued
@@ -603,7 +698,8 @@ function bimChatActions(set: StoreApi<BimChatState>["setState"], get: StoreApi<B
         const target = id === cur.openId ? openEntry(cur) : cur.past.find((c) => c.id === id)
         // Deleted on the other device too, and never sent back. The copy goes to the hub's kept file.
         noteChatGone(id, target?.lines.length ? convoRecord(target) : undefined)
-        forgetConvo(id, true)
+        // Forgotten now unless a turn is running in it; that turn keeps the memory it is using.
+        forgetConvo(id, get().busy)
         // The open chat is in the list too: deleting it leaves a fresh "New chat" open. A turn still running in it
         // drops its reply (its chat id is gone), as for a past chat.
         if (id === get().openId) return set({ lines: [], openId: convoId(), openStartedAt: "", openMeta: NEW_META })
@@ -623,6 +719,13 @@ function bimChatActions(set: StoreApi<BimChatState>["setState"], get: StoreApi<B
           return
         }
         set((s) => ({ past: s.past.map((c) => (c.id === id ? archived : c)) }))
+      },
+      unarchiveConvo: (id) => {
+        const target = get().past.find((c) => c.id === id && c.archived)
+        if (!target) return
+        const { archived: _a, ...back } = target
+        // Back in the list by its last message; the cap applies again at the next shelve.
+        set((s) => ({ past: s.past.map((c) => (c.id === id ? back : c)) }))
       },
       renameConvo: (id, raw) => {
         const title = cleanTitle(raw)
@@ -659,7 +762,10 @@ function bimChatActions(set: StoreApi<BimChatState>["setState"], get: StoreApi<B
         // A line made secret keeps no plain reading of itself.
         if (mine) dropObservations([mine.id])
       },
-      markLine: (id, mark) => patchFeedback(id, (fb) => toggleMark(fb, mark, new Date())),
+      markLine: (id, mark) => {
+        patchFeedback(id, (fb) => toggleMark(fb, mark, new Date()))
+        offerBigRetry(id)
+      },
       commentLine: (id, text) => patchFeedback(id, (fb) => addComment(fb, text, new Date())),
       dropLineComment: (id, at) => patchFeedback(id, (fb) => dropComment(fb, at)),
       dropLine: (id) => {

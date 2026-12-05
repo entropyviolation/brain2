@@ -102,8 +102,19 @@ export function useMemoryOf(id: string): void {
   useBimThread.getState().setFocus(m.focus)
 }
 
-/** Drop one conversation's memory. A turn running in it keeps the memory it is using. */
+/** The conversation whose memory `mem` holds now. */
+export function memoryOwnerId(): string {
+  return memoryOwner ?? chatStore().getState().openId
+}
+
+/**
+ * Drop one conversation's memory. A turn running in it keeps the memory it is using. When `mem` was this chat's,
+ * it is emptied and has no owner, so the next swap takes it as the open chat's and never files it under the gone id.
+ */
 export function forgetConvo(id: string, running: boolean): void {
   convoMemory.delete(id)
-  if ((memoryOwner ?? chatStore().getState().openId) === id && !running) forgetBetweenTurns()
+  if (memoryOwnerId() === id && !running) {
+    forgetBetweenTurns()
+    memoryOwner = null
+  }
 }

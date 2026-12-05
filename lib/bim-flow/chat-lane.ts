@@ -33,6 +33,7 @@ import { retrieve } from "./retrieve"
 import type { Evidence } from "./types"
 import { contentWords, type VaultSnapshot } from "./vault-search"
 import { appPartsBlock } from "./app-parts"
+import { contextScope, WIDE_TURNS } from "@/lib/context-bimby/run"
 import { freshCue, tidyQuery, webLines, type WebLines, type WebSearch } from "./web-lane"
 
 export const CHAT_TOOLS = ["count", "last", "day", "person-days", "search", "texts-day", "none"] as const
@@ -60,6 +61,8 @@ const POINTS_BACK = /\b(it|that|this|those|them|they|he|she|same|again|instead)\
  * back at them ("it", "that", "also"). A cooking line got a reply about an unrelated earlier task. Pure.
  */
 export function threadFor(turns: ChatTurn[], text: string, now: Date): ChatTurn[] {
+  // "what did you say earlier about sleep?" reaches past the half hour: the whole chat, up to `WIDE_TURNS`.
+  if (contextScope(text) === "wide") return turns.slice(-WIDE_TURNS)
   const fresh = turns.filter((t) => !t.at || now.getTime() - new Date(t.at).getTime() <= THREAD_FRESH_MS)
   if (!fresh.length) return []
   if (POINTS_BACK.test(text)) return fresh
@@ -406,7 +409,7 @@ export async function runChatLane(input: ChatLaneInput): Promise<ChatLaneReply> 
     }
   }
 
-  const turns = threadFor(input.turns ?? [], text, now).slice(-THREAD_TURNS)
+  const turns = threadFor(input.turns ?? [], text, now).slice(contextScope(text) === "wide" ? -WIDE_TURNS : -THREAD_TURNS)
   const pages = personPages(snap, g)
   const searched = webTry as { query: string; got: WebLines | null } | null
   const webGot = searched?.got ?? null

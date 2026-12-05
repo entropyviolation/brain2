@@ -282,6 +282,10 @@ describe("thread and save claims (2026-12-04 review)", () => {
     expect(threadFor(turns, "actually do it tomorrow", now)).toHaveLength(2)
     expect(threadFor([{ who: "you", text: "landlord stuff", at: ago(90) }], "landlord again", now)).toEqual([])
   })
+  it("reads the whole chat when the line reaches back", async () => {
+    const { threadFor } = await import("./chat-lane")
+    expect(threadFor([{ who: "you", text: "landlord stuff", at: ago(300) }], "what did I say earlier?", now)).toHaveLength(1)
+  })
   it("cuts a save the lane never made", async () => {
     const { dropSaveClaim } = await import("./chat-lane")
     expect(dropSaveClaim("Noted, that song sounds great.")).toBe("That song sounds great.")

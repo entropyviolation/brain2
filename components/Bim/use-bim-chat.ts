@@ -7,7 +7,7 @@
  */
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent, type KeyboardEvent } from "react"
 import { BIM_CHAT_DRAFT_KEY, readDraft, writeTextDraft } from "@/lib/draft-store"
 import { BIM_CHAT_ADD_EVENT } from "@/lib/doc-selection/doc-selection-bus"
 import { setupLine, useBimChatStore, type BimLine } from "@/lib/ingest/bim-chat"
@@ -16,7 +16,7 @@ import { maskSecrets, useSecretsShown } from "@/lib/secrets-store"
 import { useBimLlmMode } from "@/lib/ingest/bim-switchboard"
 import { useReplyTarget } from "@/lib/report-bimby/reply-target"
 import { useLineReply } from "@/lib/ingest/line-reply"
-import { chatPhotoFromFile } from "@/lib/ingest/chat-photo"
+import { ATTACH_MAX, dragHasFiles, readChatFiles } from "@/lib/ingest/chat-drop"
 import { isLearnPaste, liveLookup, useLookup } from "@/lib/learn-bimby/lookup"
 import type { IncomingAttachment } from "@/lib/ingest/types"
 
@@ -52,6 +52,8 @@ export function useBimChat() {
   const [draft, setDraftState] = useState("")
   const [photos, setPhotos] = useState<IncomingAttachment[]>([])
   const [photoError, setPhotoError] = useState("")
+  const photosRef = useRef(photos)
+  photosRef.current = photos
   const logRef = useRef<HTMLDivElement>(null)
   // The card change the next line answers (tap a change on a card). Only your typed line carries it, not a tapped answer.
   const replyTarget = useReplyTarget((s) => s.target)
@@ -126,19 +128,67 @@ export function useBimChat() {
     }
   }, [])
 
-  /** Pick or shoot photos; they wait in the compose well with the caption until sent. */
+  /**
+   * Photos and PDFs wait in the compose well with the caption until sent. A text document's words join the draft,
+   * so you see what BIM will read. Anything else is named and left out (`lib/ingest/chat-drop.ts`).
+   */
+  const addFiles = useCallback(
+    async (files: File[]) => {
+      if (!files.length) return
+      const got = await readChatFiles(files)
+      const over = Math.max(0, photosRef.current.length + got.attachments.length - ATTACH_MAX)
+      if (got.attachments.length) setPhotos((prev) => [...prev, ...got.attachments].slice(0, ATTACH_MAX))
+      if (got.texts.length) {
+        const now = readDraft<{ text?: string }>(BIM_CHAT_DRAFT_KEY)?.text ?? ""
+        setDraft([now.trim(), ...got.texts].filter(Boolean).join("\n\n"))
+      }
+      const notes = [got.refused.length ? `BIM takes photos, PDFs and text files. Left out: ${got.refused.join(", ")}.` : "", over ? `Up to ${ATTACH_MAX} files a line; ${over} left out.` : ""]
+      setPhotoError(notes.filter(Boolean).join(" "))
+    },
+    [setDraft],
+  )
+
+  /** The attach key: pick or shoot photos, or pick PDFs and text files. */
   const addPhotos = async (event: ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(event.target.files ?? []).filter((file) => file.type.startsWith("image/") || /\.(heic|heif)$/i.test(file.name))
+    const files = Array.from(event.target.files ?? [])
     event.target.value = ""
-    if (!files.length) return
-    try {
-      const made = await Promise.all(files.map(chatPhotoFromFile))
-      setPhotos((prev) => [...prev, ...made].slice(0, 10))
-      setPhotoError("")
-    } catch {
-      setPhotoError("Could not read that photo.")
-    }
+    await addFiles(files)
   }
+
+  /**
+   * Drag files onto the open chat to attach them. `dragging` is on while files hover, for the drop sign.
+   * A depth count, because dragenter and dragleave fire for every child the drag crosses.
+   */
+  const [dragging, setDragging] = useState(false)
+  const depth = useRef(0)
+  const dropProps = useMemo(
+    () => ({
+      onDragEnter: (e: DragEvent<HTMLElement>) => {
+        if (!dragHasFiles(e.dataTransfer?.types)) return
+        e.preventDefault()
+        depth.current += 1
+        setDragging(true)
+      },
+      onDragOver: (e: DragEvent<HTMLElement>) => {
+        if (!dragHasFiles(e.dataTransfer?.types)) return
+        e.preventDefault()
+        e.dataTransfer.dropEffect = "copy"
+      },
+      onDragLeave: (e: DragEvent<HTMLElement>) => {
+        if (!dragHasFiles(e.dataTransfer?.types)) return
+        depth.current = Math.max(0, depth.current - 1)
+        if (!depth.current) setDragging(false)
+      },
+      onDrop: (e: DragEvent<HTMLElement>) => {
+        if (!dragHasFiles(e.dataTransfer?.types)) return
+        e.preventDefault()
+        depth.current = 0
+        setDragging(false)
+        void addFiles(Array.from(e.dataTransfer.files ?? []))
+      },
+    }),
+    [addFiles],
+  )
 
   const removePhoto = (index: number) => setPhotos((prev) => prev.filter((_, i) => i !== index))
 
@@ -159,6 +209,7 @@ export function useBimChat() {
     if (own) {
       setDraft("")
       setPhotos([])
+      setPhotoError("")
       if (replyTarget) setReplyTarget(null)
       if (lineTarget) setLineTarget(null)
     }
@@ -172,7 +223,7 @@ export function useBimChat() {
     }
   }
 
-  return { lines, busy, draft, setDraft, submit, onKeyDown, clear, checkIn, logRef, llm, setLlm, photos, addPhotos, removePhoto, photoError, replyTarget, clearReplyTarget: () => setReplyTarget(null), lineTarget, replyToLine: setLineTarget, lookup, clearLookup: () => setLookup(null) }
+  return { lines, busy, draft, setDraft, submit, onKeyDown, clear, checkIn, logRef, llm, setLlm, photos, addPhotos, addFiles, dropProps, dragging, removePhoto, photoError, replyTarget, clearReplyTarget: () => setReplyTarget(null), lineTarget, replyToLine: setLineTarget, lookup, clearLookup: () => setLookup(null) }
 }
 
 /** Last BIM line, when it still carries tap answers. */

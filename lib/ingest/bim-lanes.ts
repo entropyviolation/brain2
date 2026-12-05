@@ -122,8 +122,8 @@ export const CHAT_LANES = [
   { id: "list-build", cost: "code", skipWhen: ["verb"], does: "“Create a list called X with 10 items (new item type Y), titles A 1 – A 10, and a text attribute called Z” makes that list, that type, those items and that attribute. The same for a list alone, an item type alone, items added to a list you have, and an attribute on a type or a list. One undo step. Saying it again adds only what is missing. A habit, a widget, a countdown, or “add this to …” is left to the lane that already does it." },
   // The Filing BIMBY (2026-12-05): one line fans out into Tracking, Items, Lists and Inbox as one card, with a reply
   // that answers first, a date check, and links back to today's earlier lines (`lib/filing-bimby/`). Before fanout,
-  // keep and money: "elijah gave me 1 adderall" was "Earned $1", and "To do: a, b, c" was one to-do (2026-12-04).
-  { id: "filing", agent: "filing-bimby", cost: "code", skipWhen: OPEN, does: "One line is read by every lane at once: Tracking (wake times inferred, medicine, starts, places in order, mood, company), Lists (a “To do:” line split into its to-dos, a must flagged for today, errands, trips), Items (projects, products to try, Brain2 ideas and bugs, joining what you already have) and a reply that answers any question in it and checks the date. It links back to earlier lines today (cart → THCV, flights → winter trip), keeps it all as one card to accept, and says “day card” at night." },
+  // keep and money: a medicine count was read as money, and "To do: a, b, c" was one to-do (2026-12-04).
+  { id: "filing", cost: "code", skipWhen: OPEN, does: "One line is read by every lane at once: Tracking (wake times inferred, medicine, starts, places in order, mood, company), Lists (a “To do:” line split into its to-dos, a must flagged for today, errands, trips), Items (projects, products to try, Brain2 ideas and bugs, joining what you already have) and a reply that answers any question in it and checks the date. It links back to earlier lines today (an errand closed by a later purchase, flights → a trip), keeps it all as one card to accept, and says “day card” at night." },
   // Before every lane that takes a long line whole (dump, food, stream, report, the ladder): a line with two or more
   // kinds of thing in it is read by several readers and each part goes on to its own lane (`bim-fanout.ts`).
   // After kitchen and list-build, whose headers and shapes keep a line whole. Before brain2-idea and list-add: in a
@@ -221,7 +221,8 @@ export interface LaneHit<Id extends string, Line> {
 /**
  * Offers `ctx` to each lane in order and returns the first reply. A lane whose guard holds is skipped. Each
  * lane leaves one `decision` event on `rec`: `skip` with the guard, `pass`, or `ok` with `note(line)`. A lane
- * that throws leaves an `error` event and the throw goes on to the caller, as before the list existed.
+ * that throws leaves an `error` event and the next lane is offered the line (2026-12-05: a throw used to end the
+ * whole turn as `Error: …`). An aborted `signal` stops the run before the next lane, and its reason is thrown.
  */
 export async function runLanes<Id extends string, Ctx, Line>(
   lanes: readonly LaneDef<Id>[],
@@ -234,10 +235,13 @@ export async function runLanes<Id extends string, Ctx, Line>(
     onLane?: (lane: Id) => void
     /** Lanes the learned gate keeps out of this line (scorecard replays only, `lib/bim-gate/`). Skipped with note `gate`. */
     allow?: (lane: Id) => boolean
+    /** The turn's time limit (`TurnCancelled`): once aborted, no further lane runs and a lane's throw is not swallowed. */
+    signal?: AbortSignal
   },
 ): Promise<LaneHit<Id, Line> | null> {
   const { rec } = opts
   for (const lane of lanes) {
+    opts.signal?.throwIfAborted()
     const agent = lane.agent ? { agent: lane.agent } : {}
     if (opts.allow && !opts.allow(lane.id)) {
       rec?.add({ kind: "decision", actor: lane.id, status: "skip", note: "gate", ...agent })
@@ -254,8 +258,9 @@ export async function runLanes<Id extends string, Ctx, Line>(
     try {
       line = await bodies[lane.id](ctx)
     } catch (error) {
+      if (opts.signal?.aborted) throw opts.signal.reason
       rec?.add({ kind: "error", actor: lane.id, status: "error", t0, note: error instanceof Error ? error.message : String(error), ...agent })
-      throw error
+      continue
     }
     if (line === null) {
       rec?.add({ kind: "decision", actor: lane.id, status: "pass", t0, ...agent })

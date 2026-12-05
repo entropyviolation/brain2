@@ -59,6 +59,17 @@ describe("bim chat merge", () => {
     expect(readSince(hub, 0).convos).toEqual([])
   })
 
+  it("a deleted chat is kept with when and where it was deleted, and whether it was archived, for the admin dashboard", () => {
+    const hub = emptyHub()
+    mergePush(hub, { convos: [{ id: "c3", archived: true, archivedAt: 5, lines: [you("a", T(1), "Carl Jung")] }] }, "mac")
+    mergePush(hub, { gone: { convos: ["c3"] } }, "iphone")
+    expect(hub.kept.c3.archived).toBe(true)
+    expect(hub.kept.c3.deletedOn).toBe("iphone")
+    expect(Number.isFinite(Date.parse(hub.kept.c3.deletedAt))).toBe(true)
+    // Never sent back to a device.
+    expect(JSON.stringify(readSince(hub, 0))).not.toContain("Carl Jung")
+  })
+
   it("archive is its own stamp, so a later rename does not unhide the chat", () => {
     const hub = emptyHub()
     mergePush(hub, { convos: [{ id: "c1", title: "Errands", titleBy: "ai", namedAt: 0, metaAt: 100, lines: [you("a", T(1), "x")] }] }, "mac")

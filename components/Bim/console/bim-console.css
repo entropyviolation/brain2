@@ -1633,6 +1633,18 @@ body.win95-app .bim-well.is-editing textarea:focus,
   color: var(--bim-legend, #7f9aa6);
 }
 
+.ui-dialog-content.bim-crt .bim-convo-shelf button.bim-convo-shelf-key {
+  padding: 0 0 2px;
+  border-bottom: 1px solid transparent;
+  color: var(--bim-legend, #7f9aa6);
+  font: 11px/1.3 var(--bim-mono) !important;
+}
+
+.ui-dialog-content.bim-crt .bim-convo-shelf button.bim-convo-shelf-key.is-on {
+  border-bottom-color: var(--bim-ink);
+  color: var(--bim-ink);
+}
+
 /* ---- Recessed trays (2026-11-24) ----
    Controls sit in shallow pockets pressed into the silver: a darker floor, a shadow under the top lip and a
    lit bottom lip. The tray is the grouping; the keys inside are unchanged. Taken from the BIM mockup. */
@@ -3070,4 +3082,74 @@ html body [role="dialog"].ui-dialog-content.bim-crt.bim-dark {
   .bim-fb-fold button.bim-fb-drop {
     opacity: 0.6;
   }
+}
+
+/* TALK: the log ↔ chat dial (`lib/filing-bimby/dial.ts`). Three lamp words, like the mode switch. */
+.bim-talk-dial {
+  display: flex;
+  gap: 10px;
+}
+
+.bim-talk-dial button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 10px/1 var(--bim-pixel);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #6a7075;
+  cursor: pointer;
+}
+
+.bim-talk-dial button::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #9aa3a1, #3a4341);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+
+.bim-talk-dial button.is-lit {
+  color: #12171a;
+}
+
+.bim-talk-dial button.is-lit::before {
+  background: radial-gradient(circle at 35% 35%, #f4fff8, #74c695 55%, #0b4a32);
+  box-shadow: 0 0 6px #74c695;
+}
+
+.bim-talk-dial button:focus-visible {
+  outline: 1px dotted currentColor;
+  outline-offset: 2px;
+}
+
+/* BIG: the cloud model dial and its pick (`BigModelDial`). */
+.bim-big-model {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bim-big-model .bim-talk-dial {
+  flex-wrap: wrap;
+}
+
+.bim-big-model select {
+  max-width: 100%;
+  padding: 3px 4px;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.55);
+  font: 11px/1.2 var(--bim-mono, ui-monospace, monospace);
+  color: #12171a;
+}
+
+.bim-big-model small {
+  font-size: 10px;
+  line-height: 1.3;
+  color: #6a7075;
 }

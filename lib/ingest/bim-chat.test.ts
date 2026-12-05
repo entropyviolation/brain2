@@ -7,6 +7,8 @@ afterEach(() => {
 import { HOME_ASK, resetWebAsk, useHomeStore } from "@/lib/bim-flow/web-ask"
 import { resetAllStores } from "@/tests/test-utils"
 import { useIngestStore } from "./ingest-store"
+import { mem, useMemoryOf } from "./bim-chat-memory"
+import { TURN_LIMIT_MS } from "./bim-chat-line"
 import { getTrace } from "@/lib/agents/trace-store"
 import {
   BIM_CHAT_ID,
@@ -896,5 +898,80 @@ describe("BIM Chat: before/owed questions are not the today lane", () => {
     const line = await sendToBim(text, new Date("2026-11-24T18:22:00.000Z"), { llm: false })
     const today = getTrace(line.traceId!)?.events.find((e) => e.kind === "decision" && e.actor === "today")
     expect(today?.status).toBe("pass")
+  })
+})
+
+describe("BIM Chat: a turn past its time limit", () => {
+  beforeEach(() => {
+    resetAllStores()
+    setBimTurnDelayForTests(0)
+    useBimChatStore.setState({ lines: [], past: [], busy: false, queued: 0 })
+  })
+  afterEach(() => {
+    setBimTurnDelayForTests(0)
+    vi.useRealTimers()
+  })
+
+  const filed = () => useIngestStore.getState().events.filter((e) => e.chatId === BIM_CHAT_ID && e.status === "applied").map((e) => e.raw)
+
+  it("a cancelled turn writes nothing and still keeps its Trace", async () => {
+    vi.useFakeTimers()
+    setBimTurnDelayForTests(5_000)
+    const stop = new AbortController()
+    const turn = sendToBim("inbox: written too late", new Date(), { llm: false, signal: stop.signal })
+    await vi.advanceTimersByTimeAsync(100)
+    stop.abort(new Error("cut"))
+    await vi.advanceTimersByTimeAsync(10_000)
+    const line = await turn
+    expect(line).toMatchObject({ status: "error", text: expect.stringContaining("so I stopped") })
+    expect(filed()).toEqual([])
+    const trace = getTrace(line.traceId!)
+    expect(trace?.events.some((e) => e.kind === "error" && /cancelled/.test(e.note ?? ""))).toBe(true)
+  })
+
+  it("the store moves on at the limit, and the late turn never files", async () => {
+    vi.useFakeTimers()
+    setBimTurnDelayForTests(TURN_LIMIT_MS + 60_000)
+    const sent = useBimChatStore.getState().send("inbox: slow line")
+    await vi.advanceTimersByTimeAsync(TURN_LIMIT_MS + 10)
+    await sent
+    expect(useBimChatStore.getState().lines.at(-1)).toMatchObject({ status: "error", text: expect.stringContaining("moved on") })
+    await vi.advanceTimersByTimeAsync(120_000)
+    expect(filed()).toEqual([])
+    setBimTurnDelayForTests(0)
+    await useBimChatStore.getState().send("inbox: next line")
+    expect(filed()).toEqual(["inbox: next line"])
+  })
+
+  it("a fast command in another chat waits for the running turn instead of swapping its memory", async () => {
+    vi.useFakeTimers()
+    setBimTurnDelayForTests(5_000)
+    const slow = useBimChatStore.getState().send("inbox: in chat A")
+    await vi.advanceTimersByTimeAsync(10)
+    useBimChatStore.getState().newConvo()
+    const fast = useBimChatStore.getState().send("status")
+    await vi.advanceTimersByTimeAsync(50)
+    // Same chat it would run beside the turn; here it is queued behind it.
+    expect(useBimChatStore.getState().lines.at(-1)!.waiting).toBe(true)
+    await vi.advanceTimersByTimeAsync(10_000)
+    await Promise.all([slow, fast])
+    expect(useBimChatStore.getState().lines.at(-1)!.waiting).toBeFalsy()
+  })
+})
+
+describe("BIM Chat: deleting the open chat while idle", () => {
+  beforeEach(() => {
+    resetAllStores()
+    useBimChatStore.setState({ lines: [], past: [], openId: `convo-drop-${Math.random()}`, busy: false, queued: 0 })
+  })
+
+  it("drops its open question, so the fresh chat does not show it", async () => {
+    await useBimChatStore.getState().send("ping")
+    const id = useBimChatStore.getState().openId
+    useMemoryOf(id)
+    mem.ask = { kind: "doing", question: "What are you doing right now?" }
+    useBimChatStore.getState().dropConvo(id)
+    expect(useBimChatStore.getState().openId).not.toBe(id)
+    expect(openAskBack()).toBeNull()
   })
 })
