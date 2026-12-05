@@ -7,6 +7,8 @@
  * - `POST /api/auth/login`   `{ login, password, device }` (login = email or username)
  * - `GET  /api/auth/me`      → the signed-in account, or 401
  * - `POST /api/auth/logout`
+ * - `POST /api/auth/ledger-sync` `{ ledgerSync }` (refused off once terms are agreed)
+ * - `POST /api/auth/accept-terms` `{ version }` (an account from before the terms agrees now)
  *
  * Sign up and log in answer `{ token, account }` and also set an HttpOnly
  * `brain2_session` cookie for same-origin pages (beacons carry it). The app
@@ -24,7 +26,7 @@
 import { guardBrowserOrigin } from "../lib/ingest/request-origin.mjs"
 import { timingSafeEqual } from "node:crypto"
 import { isLoopbackAddress, readHubToken, vaultRequestAllowed } from "../lib/ingest/lan-gate.mjs"
-import { accountsStatus, logIn, logOut, sessionAccount, signUp } from "./accounts.mjs"
+import { acceptTerms, accountsStatus, logIn, logOut, sessionAccount, setLedgerSync, signUp } from "./accounts.mjs"
 import { readBody } from "./local-api-json.mjs"
 import { OWNER_ONLY_API, SESSION_COOKIE, refuseUnlessOwner, resolveRequestUser, runAsUser, sessionTokenOf } from "./user-scope.mjs"
 
@@ -122,6 +124,40 @@ export async function handleAuthApi(req, res, pathname) {
     send(res, 200, { ok: true }, { "Set-Cookie": sessionCookie("") })
     return true
   }
+  if (pathname === "/api/auth/accept-terms" && req.method === "POST") {
+    const account = sessionAccount(sessionTokenOf(req))
+    if (!account) {
+      send(res, 401, { ok: false, error: "Not logged in." })
+      return true
+    }
+    let body
+    try {
+      body = JSON.parse((await readBody(req)) || "{}")
+    } catch {
+      send(res, 400, { ok: false, error: "Expected JSON." })
+      return true
+    }
+    const result = acceptTerms(account.id, body.version)
+    send(res, result.ok ? 200 : 400, result)
+    return true
+  }
+  if (pathname === "/api/auth/ledger-sync" && req.method === "POST") {
+    const account = sessionAccount(sessionTokenOf(req))
+    if (!account) {
+      send(res, 401, { ok: false, error: "Not logged in." })
+      return true
+    }
+    let body
+    try {
+      body = JSON.parse((await readBody(req)) || "{}")
+    } catch {
+      send(res, 400, { ok: false, error: "Expected JSON." })
+      return true
+    }
+    const result = setLedgerSync(account.id, body.ledgerSync === true)
+    send(res, result.ok ? 200 : 400, result)
+    return true
+  }
   if ((pathname === "/api/auth/signup" || pathname === "/api/auth/login") && req.method === "POST") {
     if (tooManyTries(req)) {
       send(res, 429, { ok: false, error: "Too many tries. Wait a minute." })
@@ -142,7 +178,7 @@ export async function handleAuthApi(req, res, pathname) {
         return true
       }
       const keepExisting = body.keepExisting === true && !owner && deviceTrusted(req)
-      result = signUp({ email: body.email, username: body.username, password: body.password, device: body.device, owner, keepExisting })
+      result = signUp({ email: body.email, username: body.username, password: body.password, device: body.device, owner, keepExisting, acceptTerms: typeof body.acceptTerms === "string" ? body.acceptTerms : "" })
     } else {
       result = logIn({ login: body.login, password: body.password, device: body.device })
     }

@@ -27,6 +27,7 @@ import crypto from "node:crypto"
 import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
+import { TERMS_VERSION } from "../lib/terms.mjs"
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const DEFAULT_FILE = path.join(ROOT, "data", "accounts.json")
@@ -90,7 +91,10 @@ function passwordMatches(account, password) {
 }
 
 export function publicAccount(a) {
-  return a ? { id: a.id, email: a.email, username: a.username, createdAt: a.createdAt } : null
+  if (!a) return null
+  const out = { id: a.id, email: a.email, username: a.username, createdAt: a.createdAt, ledgerSync: a.ledgerSync === true }
+  if (a.termsVersion) Object.assign(out, { termsVersion: a.termsVersion, termsAcceptedAt: a.termsAcceptedAt })
+  return out
 }
 
 function findByLogin(login) {
@@ -160,11 +164,14 @@ function authPayload(account, token) {
 /**
  * `owner: true` claims user 1 (the existing vault). The sign-in page never
  * sends it. A script on this Mac, or the hub token, may.
+ * `acceptTerms` must name the current `TERMS_VERSION` (`lib/terms.mjs`) for
+ * every account but user 1, who is the admin. Agreeing turns ledger sync on:
+ * sharing data with the admin is a condition of the account, not a choice.
  * `keepExisting: true` is that same caller saying "I am a new person and the
  * data already on this Mac is mine." Honored only for the first account, and
  * only when a vault is already there. Files stay put.
  */
-export function signUp({ email, username, password, device, owner = false, keepExisting = false }) {
+export function signUp({ email, username, password, device, owner = false, keepExisting = false, acceptTerms = "" }) {
   const e = String(email || "").trim().toLowerCase()
   const u = String(username || "").trim().toLowerCase()
   const p = String(password || "")
@@ -175,14 +182,54 @@ export function signUp({ email, username, password, device, owner = false, keepE
   if (db.accounts.some((a) => a.email === e)) return { ok: false, error: "That email already has an account." }
   if (db.accounts.some((a) => a.username === u)) return { ok: false, error: "That username is taken." }
   if (owner && db.accounts.some((a) => a.id === OWNER_ID)) return { ok: false, error: "User 1 already has an account." }
+  if (!owner && acceptTerms !== TERMS_VERSION) return { ok: false, error: "Agree to the Terms and Conditions to create an account." }
   const first = db.accounts.length === 0
   const id = owner ? OWNER_ID : nextUserId()
   if (keepExisting && !owner && first && legacyVaultEntries().length > 0) db.deviceOwnerId = id
   const { salt, hash } = hashPassword(p)
-  const account = { id, email: e, username: u, salt, hash, createdAt: new Date().toISOString() }
+  const now = new Date().toISOString()
+  const account = { id, email: e, username: u, salt, hash, createdAt: now, ledgerSync: !owner }
+  if (!owner) Object.assign(account, { termsVersion: TERMS_VERSION, termsAcceptedAt: now })
   db.accounts.push(account)
   save()
   return authPayload(account, issueSession(id, device))
+}
+
+/**
+ * Turn the admin-ledger sync on or off for one account. While off, the
+ * scheduled snapshot in `data/private/admin-dashboard.mjs` leaves this
+ * account and its records out of anything it sends to another machine.
+ * Only an account made before the Terms and Conditions (opt-in, off by
+ * default) can turn it off. One that agreed to the terms shares as a
+ * condition of the account: it cannot turn sharing off, only leave.
+ */
+export function setLedgerSync(id, value) {
+  const db = load()
+  const account = db.accounts.find((a) => String(a.id) === String(id))
+  if (!account) return { ok: false, error: "No such account." }
+  if (value !== true && account.termsVersion) {
+    return { ok: false, error: "Sharing is part of the Terms and Conditions. To stop, ask the hub's admin to remove your account." }
+  }
+  account.ledgerSync = value === true
+  save()
+  return { ok: true, account: publicAccount(account) }
+}
+
+/**
+ * The logged-in account agrees to the current Terms and Conditions. For an
+ * account made under the old opt-in, this is the moment sharing becomes a
+ * condition: ledger sync turns on and can no longer be turned off.
+ */
+export function acceptTerms(id, version) {
+  if (version !== TERMS_VERSION) return { ok: false, error: "Those terms are out of date. Reload and read them again." }
+  const db = load()
+  const account = db.accounts.find((a) => String(a.id) === String(id))
+  if (!account) return { ok: false, error: "No such account." }
+  account.termsVersion = TERMS_VERSION
+  account.termsAcceptedAt = new Date().toISOString()
+  account.ledgerSync = true
+  save()
+  return { ok: true, account: publicAccount(account) }
 }
 
 export function logIn({ login, password, device }) {

@@ -109,3 +109,25 @@
   line-height: 1.35;
   color: #8d2b2b;
 }
+
+.login-terms {
+  max-height: 14rem;
+  overflow: auto;
+  padding: 8px;
+  border-radius: var(--r-2, 2px);
+  background: #fff;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.login-link {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  color: var(--plate-ink);
+  text-decoration: underline;
+  cursor: pointer;
+}

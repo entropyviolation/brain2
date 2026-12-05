@@ -55,7 +55,7 @@ export const USER_QUERY = "brain2User"
 
 const USER_ID_RE = /^[a-z0-9-]{1,32}$/
 
-export type Brain2Account = { id: string; email: string; username: string }
+export type Brain2Account = { id: string; email: string; username: string; ledgerSync?: boolean; termsVersion?: string; termsAcceptedAt?: string }
 
 /**
  * Must run before every other script that touches storage. Kept as a plain

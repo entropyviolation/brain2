@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { _setAccountsFileForTests } from "@/scripts/accounts.mjs"
 import { _resetAuthTriesForTests, withRequestUser } from "@/scripts/auth-api.mjs"
 import { currentUser } from "@/scripts/user-scope.mjs"
+import { TERMS_VERSION } from "@/lib/terms.mjs"
 
 const BROWSER = "Mozilla/5.0 (Macintosh) AppleWebKit Chrome"
 
@@ -58,8 +59,9 @@ afterEach(() => {
   _setAccountsFileForTests()
 })
 
+/** Agrees to the current terms unless the body says otherwise. */
 const signup = (body: Record<string, unknown>, ip = "127.0.0.1", ua = BROWSER) =>
-  hit({ method: "POST", url: "/api/auth/signup", body, ip, headers: { "user-agent": ua } })
+  hit({ method: "POST", url: "/api/auth/signup", body: { acceptTerms: TERMS_VERSION, ...body }, ip, headers: { "user-agent": ua } })
 
 describe("accounts", () => {
   it("lets a script on the Mac claim user 1 once, and never from the sign-in page or another address", async () => {
@@ -182,5 +184,58 @@ describe("who a request runs as", () => {
   it("lets anyone load the page itself", async () => {
     const r = await hit({ url: "/", ip: "192.168.1.9", headers: { "user-agent": BROWSER } })
     expect(r.ran).toBe("anon")
+  })
+})
+
+describe("terms and admin-ledger sharing", () => {
+  const ledgerSync = (token: string, value: unknown) =>
+    hit({ method: "POST", url: "/api/auth/ledger-sync", body: { ledgerSync: value }, headers: { "x-brain2-session": token, "user-agent": BROWSER } })
+  const accept = (token: string, version: unknown) =>
+    hit({ method: "POST", url: "/api/auth/accept-terms", body: { version }, headers: { "x-brain2-session": token, "user-agent": BROWSER } })
+  const disk = () => JSON.parse(readFileSync(path.join(dir, "accounts.json"), "utf8"))
+
+  it("refuses a sign up that did not agree to the current terms", async () => {
+    const none = await signup({ email: "ada@x.io", username: "ada", password: "password1", acceptTerms: undefined }, "192.168.1.9")
+    expect(none.status).toBe(400)
+    const stale = await signup({ email: "ada@x.io", username: "ada", password: "password1", acceptTerms: "2020-01-01" }, "192.168.1.9")
+    expect(stale.status).toBe(400)
+    expect(existsSync(path.join(dir, "accounts.json")) ? disk().accounts : []).toHaveLength(0)
+  })
+
+  it("turns sharing on and records the terms when a sign up agrees", async () => {
+    const r = await signup({ email: "ada@x.io", username: "ada", password: "password1" }, "192.168.1.9")
+    expect(r.json.account.ledgerSync).toBe(true)
+    expect(r.json.account.termsVersion).toBe(TERMS_VERSION)
+    expect(disk().accounts[0]).toMatchObject({ ledgerSync: true, termsVersion: TERMS_VERSION })
+  })
+
+  it("will not let an account that agreed turn sharing off", async () => {
+    const r = await signup({ email: "ada@x.io", username: "ada", password: "password1" }, "192.168.1.9")
+    const off = await ledgerSync(r.json.token, false)
+    expect(off.status).toBe(400)
+    expect(disk().accounts[0].ledgerSync).toBe(true)
+  })
+
+  it("lets an account from before the terms keep its opt-in until it agrees", async () => {
+    const r = await signup({ email: "ada@x.io", username: "ada", password: "password1" }, "192.168.1.9")
+    const db = disk()
+    delete db.accounts[0].termsVersion
+    delete db.accounts[0].termsAcceptedAt
+    db.accounts[0].ledgerSync = false
+    writeFileSync(path.join(dir, "accounts.json"), JSON.stringify(db))
+    _setAccountsFileForTests(path.join(dir, "accounts.json"))
+    const token = r.json.token
+    expect((await ledgerSync(token, true)).json.account.ledgerSync).toBe(true)
+    expect((await ledgerSync(token, false)).json.account.ledgerSync).toBe(false)
+    expect((await accept(token, "2020-01-01")).status).toBe(400)
+    const ok = await accept(token, TERMS_VERSION)
+    expect(ok.status).toBe(200)
+    expect(ok.json.account).toMatchObject({ ledgerSync: true, termsVersion: TERMS_VERSION })
+    expect((await ledgerSync(token, false)).status).toBe(400)
+  })
+
+  it("refuses a sync or terms change from someone not logged in", async () => {
+    expect((await ledgerSync("x".repeat(43), true)).status).toBe(401)
+    expect((await accept("x".repeat(43), TERMS_VERSION)).status).toBe(401)
   })
 })

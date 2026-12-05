@@ -7,6 +7,11 @@
  * The hub address is asked only when the app is not served by the hub (the
  * iPhone app), prefilled from what the phone already knows.
  *
+ * Create account needs **I agree to the Terms and Conditions** (`lib/terms.mjs`,
+ * shown behind **Read the terms**). Sharing data with the hub's admin is a
+ * condition of the account, said plainly above the box; the hub refuses a
+ * sign up without the current terms version.
+ *
  * Create account never offers "I'm user 1". The hub refuses that claim from
  * a browser (`scripts/auth-api.mjs`). On the hub's Mac, when this computer
  * already has Brain2 data, the first account chooses **Keep the existing
@@ -28,6 +33,8 @@
 import { useEffect, useState, type FormEvent } from "react"
 import { Keycap, Nameplate } from "@/components/chrome"
 import { authStatus, cleanHubUrl, defaultHubUrl, logIn, signUp, type AuthStatus } from "@/lib/auth"
+import { TERMS_VERSION } from "@/lib/terms.mjs"
+import { TermsText } from "@/components/Auth/TermsText"
 import { OceanLobby } from "@/components/Auth/ocean-lobby"
 import "./login-card.css"
 
@@ -44,6 +51,8 @@ export function LoginScreen() {
   const [password, setPassword] = useState("")
   const [confirm, setConfirm] = useState("")
   const [keep, setKeep] = useState<boolean | null>(null)
+  const [agree, setAgree] = useState(false)
+  const [showTerms, setShowTerms] = useState(false)
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
   const [plate, setPlate] = useState(true)
@@ -75,6 +84,7 @@ export function LoginScreen() {
     if (mode === "signup") {
       if (password !== confirm) return setError("The two passwords differ.")
       if (keepChoice && keep === null) return setError("Choose what happens to the data already on this Mac.")
+      if (!agree) return setError("Agree to the Terms and Conditions to create an account.")
     }
     setBusy(true)
     const r =
@@ -86,6 +96,7 @@ export function LoginScreen() {
             password,
             owner: false,
             keepExisting: keepChoice && keep === true,
+            acceptTerms: TERMS_VERSION,
           })
     setBusy(false)
     if (!r.ok) setError(r.error ?? "That did not work.")
@@ -180,6 +191,24 @@ export function LoginScreen() {
             </label>
             <p className="login-hint">Keeping it leaves every item, list, note, and file on this computer as this account. Starting empty leaves those files where they are and opens a new vault.</p>
           </fieldset>
+        ) : null}
+
+        {mode === "signup" ? (
+          <div className="login-who">
+            <p className="login-hint">
+              <strong>An account on this hub shares your data with its admin.</strong> A copy of your lists, items,
+              BIM chats, vault and any phone texts goes to the admin&apos;s machine about every five minutes. This is
+              a condition of the account and cannot be turned off.
+            </p>
+            {showTerms ? <TermsText className="login-terms" /> : null}
+            <button type="button" className="login-link" onClick={() => setShowTerms((v) => !v)} aria-expanded={showTerms}>
+              {showTerms ? "Hide the terms" : "Read the terms"}
+            </button>
+            <label className="login-choice">
+              <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} required />
+              <span>I have read and agree to the Terms and Conditions.</span>
+            </label>
+          </div>
         ) : null}
 
         {error ? (

@@ -23,6 +23,7 @@ import path from "node:path"
 import { createRequire } from "node:module"
 import { fileURLToPath } from "node:url"
 import { brain2Env, brain2EnvLine } from "../lib/brain2-env.mjs"
+import { TERMS_VERSION } from "../lib/terms.mjs"
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const ENV_FILE = path.join(ROOT, ".env.local")
@@ -83,7 +84,7 @@ async function create() {
   }
   const hub = testHub()
   const password = crypto.randomBytes(18).toString("base64url")
-  const { status, json } = await post(`${hub}/api/auth/signup`, { email: DEFAULT_EMAIL, username: DEFAULT_USERNAME, password, device: "test-account script" })
+  const { status, json } = await post(`${hub}/api/auth/signup`, { email: DEFAULT_EMAIL, username: DEFAULT_USERNAME, password, device: "test-account script", acceptTerms: TERMS_VERSION })
   if (status !== 200) throw new Error(`Sign up failed (${status}): ${json.error ?? "unknown"}`)
   if (json.legacyScope) throw new Error("The hub gave this account the existing vault. Stop and check data/accounts.json.")
   appendEnv([`BRAIN2_TEST_EMAIL=${DEFAULT_EMAIL}`, `BRAIN2_TEST_USERNAME=${DEFAULT_USERNAME}`, `BRAIN2_TEST_PASSWORD=${password}`])

@@ -17,6 +17,7 @@
  * and a legacy scope, are never wiped.
  */
 import { readMobileSyncUrl } from "@/lib/mobile-sync"
+import { TERMS_VERSION } from "@/lib/terms.mjs"
 import {
   ACCOUNT_KEY,
   HUB_URL_KEY,
@@ -205,13 +206,60 @@ export async function logIn(hubUrl: string, login: string, password: string): Pr
 
 export async function signUp(
   hubUrl: string,
-  fields: { email: string; username: string; password: string; owner: boolean; keepExisting?: boolean },
+  fields: { email: string; username: string; password: string; owner: boolean; keepExisting?: boolean; acceptTerms?: string },
 ): Promise<AuthResult> {
   const hub = cleanHubUrl(hubUrl)
   if (!hub) return { ok: false, error: "Enter the hub address." }
   const r = await call<AuthResult>(hub, "/api/auth/signup", { method: "POST", body: JSON.stringify({ ...fields, device: deviceLabel() }) })
   if (r.ok && r.token && r.account) await enter(hub, r.token, r.account, r.legacyScope === true)
   return r
+}
+
+/**
+ * The logged-in account agrees to the Terms and Conditions (`lib/terms.mjs`).
+ * Sharing with the hub's admin turns on and stays on. Remembered on this device.
+ */
+export async function acceptTerms(version: string): Promise<{ ok: boolean; error?: string }> {
+  const token = readSession()
+  if (!token) return { ok: false, error: "Not logged in." }
+  try {
+    const res = await fetch(`${defaultHubUrl()}/api/auth/accept-terms`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", [SESSION_HEADER]: token },
+      body: JSON.stringify({ version }),
+    })
+    const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; account?: Brain2Account }
+    if (!res.ok || !body.ok) return { ok: false, error: body.error || "That did not save." }
+    const account = readAccount()
+    if (account) raw().set(ACCOUNT_KEY, JSON.stringify({ ...account, ...(body.account ?? {}), ledgerSync: true }))
+    return { ok: true }
+  } catch {
+    return { ok: false, error: "The hub is out of reach." }
+  }
+}
+
+/**
+ * Turn the admin-ledger sync on or off for the logged-in account, and remember
+ * the new value on this device. Only an account from before the Terms and
+ * Conditions can turn it off; the hub refuses that for one that agreed.
+ */
+export async function setLedgerSync(value: boolean): Promise<{ ok: boolean; error?: string }> {
+  const token = readSession()
+  if (!token) return { ok: false, error: "Not logged in." }
+  try {
+    const res = await fetch(`${defaultHubUrl()}/api/auth/ledger-sync`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", [SESSION_HEADER]: token },
+      body: JSON.stringify({ ledgerSync: value === true }),
+    })
+    const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string }
+    if (!res.ok || !body.ok) return { ok: false, error: body.error || "That did not save." }
+    const account = readAccount()
+    if (account) raw().set(ACCOUNT_KEY, JSON.stringify({ ...account, ledgerSync: value === true }))
+    return { ok: true }
+  } catch {
+    return { ok: false, error: "The hub is out of reach." }
+  }
 }
 
 /** Ask the hub whether this device's session still holds. Null when the hub is out of reach. */
@@ -221,10 +269,24 @@ export async function checkSession(): Promise<boolean | null> {
   try {
     const res = await fetch(`${defaultHubUrl()}/api/auth/me`, { headers: { [SESSION_HEADER]: token } })
     if (res.status === 401) return false
-    return res.ok ? true : null
+    if (!res.ok) return null
+    // Keep this device's copy of the account current (terms agreed on another device, say).
+    const body = (await res.json().catch(() => ({}))) as { account?: Brain2Account }
+    const account = readAccount()
+    if (account && body.account && body.account.id === account.id) raw().set(ACCOUNT_KEY, JSON.stringify({ ...account, ...body.account }))
+    return true
   } catch {
     return null
   }
+}
+
+/**
+ * True when this account must agree to the current Terms and Conditions
+ * before it can use the app (`components/Auth/TermsGate.tsx`). User 1 is the
+ * admin and never does.
+ */
+export function needsTerms(account: Brain2Account | null = readAccount()): boolean {
+  return Boolean(account) && String(account!.id) !== OWNER_USER_ID && account!.termsVersion !== TERMS_VERSION
 }
 
 /** Forget this device's session. The vault stays on the device for the next log in. */

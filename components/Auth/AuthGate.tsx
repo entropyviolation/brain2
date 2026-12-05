@@ -11,18 +11,23 @@
  * after mount. The hub refuses every call from a device without a session,
  * so nothing loads or saves during that first tick (`scripts/auth-api.mjs`).
  *
+ * An account that has not agreed to the current Terms and Conditions sees
+ * `TermsGate` instead of the app: at once from this device's copy of the
+ * account, and again when the background check brings a fresher copy.
+ *
  * `NEXT_PUBLIC_BRAIN2_SKIP_LOGIN=1` turns the gate off for automated tests.
  */
 "use client"
 
 import { useEffect, useState, type ReactNode } from "react"
-import { checkSession, forgetSession, readSession } from "@/lib/auth"
+import { checkSession, forgetSession, needsTerms, readSession } from "@/lib/auth"
 import { LoginScreen } from "@/components/Auth/LoginScreen"
+import { TermsGate } from "@/components/Auth/TermsGate"
 
 const SKIP = process.env.NEXT_PUBLIC_BRAIN2_SKIP_LOGIN === "1"
 
 export function AuthGate({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<"boot" | "in" | "out">(SKIP ? "in" : "boot")
+  const [state, setState] = useState<"boot" | "in" | "out" | "terms">(SKIP ? "in" : "boot")
 
   useEffect(() => {
     if (SKIP) return
@@ -30,12 +35,16 @@ export function AuthGate({ children }: { children: ReactNode }) {
       setState("out")
       return
     }
-    setState("in")
+    setState(needsTerms() ? "terms" : "in")
     let live = true
     void checkSession().then((ok) => {
-      if (!live || ok !== false) return
-      forgetSession()
-      setState("out")
+      if (!live) return
+      if (ok === false) {
+        forgetSession()
+        setState("out")
+        return
+      }
+      if (ok) setState(needsTerms() ? "terms" : "in")
     })
     return () => {
       live = false
@@ -43,5 +52,6 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }, [])
 
   if (state === "out") return <LoginScreen />
+  if (state === "terms") return <TermsGate onAgreed={() => setState("in")} />
   return <>{children}</>
 }
