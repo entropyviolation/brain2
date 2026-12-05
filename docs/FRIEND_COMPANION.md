@@ -1,6 +1,6 @@
 # Today's friend — companion + suggestion engine (plan)
 
-_Last mapped: 2026-11-24_
+_Last mapped: 2026-12-04_
 
 **Where this goes next:** [`GENIUSES.md`](GENIUSES.md). Each friend can become a **genius**: an advocate for one area of your life (habits, money, a project) with its own bindings, memory and relationship, and, later, model replies to your reasons. That page changes two rules here, and says so: the "LLM (maybe never)" section and "Do not store chat transcripts." The pixel game is no longer part of Brain2 (it is `~/baby-animal-game`).
 
@@ -27,7 +27,8 @@ Shipped now (keep these; extend them):
   Next Actions, species bias, title-loves, optional “I love you” / whims).
   A second click asks for another line and logs the previous offer as
   “Asked for another” (an accepted mission stays accepted).
-- **Click the bubble** for the mission sheet. The heading is **Mission from
+- **Click the bubble** for the mission sheet, a mission letter on the friend
+  hull (the line in the cream bubble, the task on a CRT card). The heading is **Mission from
   {name}:** and the task row opens **item detail on top of the sheet** (To Do
   / Next Action). **Accept mission** starts a same-day window: finish before
   local midnight for friend points, then a small cheer. **Decline mission**

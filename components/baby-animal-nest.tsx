@@ -231,7 +231,7 @@ export function BabyAnimalNest() {
     }
   }, [])
 
-  const speak = () => {
+  const speak = (options?: { openSheet?: boolean }) => {
     const items = useTaskStore.getState()
     const friend = useBabyAnimalsStore.getState()
     const habits = useHabitsStore.getState()
@@ -270,8 +270,8 @@ export function BabyAnimalNest() {
         ...(speaker ? { geniusId: speaker.id } : {}),
       })
     }
-    setMissionOpen(false)
     setNudge(next)
+    setMissionOpen(Boolean(options?.openSheet))
   }
 
   const finishSheet = (done: FriendMission | null) => {
@@ -309,7 +309,7 @@ export function BabyAnimalNest() {
           <span className="baby-nest-ring" aria-hidden="true" />
         </span>
       </button>
-      {nudge ? (
+      {nudge && !missionOpen ? (
         <FriendSpeechBubble
           effect={nudge.effect}
           name={who}
@@ -326,7 +326,7 @@ export function BabyAnimalNest() {
           {genius?.name || displayName || (busy ? "Finding…" : "today's friend")}
         </span>
         <span className="baby-nest-controls">
-          <button type="button" className="baby-nest-chat-hit" onClick={speak} aria-label={chatLabel} title={chatLabel} disabled={busy}>
+          <button type="button" className="baby-nest-chat-hit" onClick={() => speak()} aria-label={chatLabel} title={chatLabel} disabled={busy}>
             <ChatMark />
           </button>
           <button type="button" className="baby-nest-gallery-hit" onClick={() => setGalleryOpen(true)}>
@@ -380,6 +380,10 @@ export function BabyAnimalNest() {
               if (!photo) return
               useBabyAnimalsStore.getState().removePhoto(photo.id)
               setDetailsOpen(false)
+            }}
+            onAskMission={() => {
+              setDetailsOpen(false)
+              speak({ openSheet: true })
             }}
           />
         </DialogContent>

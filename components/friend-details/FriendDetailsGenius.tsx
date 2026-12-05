@@ -21,6 +21,7 @@ import { useBabyAnimalsStore } from "@/lib/baby-animals-store"
 import { KEEP_KIND_LABEL, KEEP_KINDS, keepChoices, keepsOf, type KeepChoice } from "@/lib/geniuses/keeper"
 import { GENIUS_STATUSES, type Genius } from "@/lib/geniuses/types"
 import { GeniusVisit } from "@/components/genius-visit"
+import { PixelIcon } from "@/components/friend-details/PixelIcon"
 
 /** Pick one thing to keep, grouped by kind. Things this genius already keeps are left out. */
 function KeepPicker({ label, except, onPick }: { label: string; except: KeepChoice[]; onPick: (c: KeepChoice) => void }) {
@@ -73,11 +74,25 @@ function GeniusEditor({ g, faceName }: { g: Genius; faceName: string }) {
 
   return (
     <div className="friend-genius">
-      <div className="friend-genius-visit">
+      <section className="friend-genius-block is-visit">
+        <div className="friend-section-head">
+          <h3>
+            <PixelIcon name="signpost" size={14} />
+            Drop by
+          </h3>
+          <span className="friend-count">No task on the table</span>
+        </div>
         <GeniusVisit genius={g} />
-      </div>
-      <div className="friend-tray">
-        <span className="friend-tray-label">{g.name} keeps</span>
+      </section>
+
+      <section className="friend-genius-block">
+        <div className="friend-section-head">
+          <h3>
+            <PixelIcon name="gem" size={14} />
+            What {g.name} keeps
+          </h3>
+          <span className="friend-count">{kept.length}</span>
+        </div>
         <ul className="friend-beads">
           {kept.length ? (
             kept.map((k) => (
@@ -93,45 +108,68 @@ function GeniusEditor({ g, faceName }: { g: Genius; faceName: string }) {
           )}
         </ul>
         <KeepPicker label="Keep another…" except={kept} onPick={(c) => store().makeKeeper({ animalId: g.animalId, faceName: faceName || g.name, target: c, title: c.title })} />
-      </div>
-      <label className="friend-genius-field">
-        <span className="friend-tray-label">Keeper of</span>
-        <select className="native-select friend-bead-input" value={keeperKind} onChange={(e) => store().updateGenius(g.id, { origin: e.target.value as Genius["origin"] })}>
-          <option value="project">A project: it has a finish line</option>
-          <option value="operation">An operation: it keeps running</option>
-        </select>
-      </label>
-      <label className="friend-genius-field">
-        <span className="friend-tray-label">Name</span>
-        <input className="friend-bead-input" value={g.name} maxLength={40} onChange={(e) => e.target.value.trim() && store().updateGenius(g.id, { name: e.target.value })} />
-      </label>
-      <label className="friend-genius-field">
-        <span className="friend-tray-label">Area</span>
-        <input className="friend-bead-input" value={g.area} maxLength={80} placeholder="Budget and making money" onChange={(e) => store().updateGenius(g.id, { area: e.target.value })} />
-      </label>
-      <label className="friend-genius-field is-wide">
-        <span className="friend-tray-label">
-          What it wants for you, in your words · {g.charter.length}/{CHARTER_MAX}
-        </span>
-        <textarea className="friend-bead-input" rows={2} maxLength={CHARTER_MAX} value={g.charter} onChange={(e) => store().updateGenius(g.id, { charter: e.target.value })} />
-      </label>
-      <label className="friend-genius-field">
-        <span className="friend-tray-label">Status</span>
-        <select className="native-select friend-bead-input" value={g.status} onChange={(e) => setRefused(!store().setStatus(g.id, e.target.value as Genius["status"]))}>
-          {GENIUS_STATUSES.map((s) => (
-            <option key={s} value={s}>{s}</option>
-          ))}
-        </select>
-      </label>
-      {refused ? <p className="friend-tray-note">At most {MAX_ACTIVE} geniuses are active. Rest or retire one first.</p> : null}
-      <details className="friend-genius-sees">
-        <summary className="friend-tray-label">What {g.name} sees</summary>
-        <pre>{sees}</pre>
-      </details>
-      <p className="friend-tray-note">
-        {g.notes.length} notes kept. Talks, councils, memory and prompts: <a href="/lab/geniuses">the geniuses lab</a>.
-      </p>
-      <div className="friend-key-row">
+      </section>
+
+      <section className="friend-genius-block">
+        <div className="friend-section-head">
+          <h3>
+            <PixelIcon name="heart" size={14} />
+            Its charter
+          </h3>
+          <span className="friend-count">Saves as you type</span>
+        </div>
+        <div className="friend-genius-fields">
+          <label className="friend-genius-field">
+            <span className="friend-tray-label">Keeper of</span>
+            <select className="native-select friend-bead-input" value={keeperKind} onChange={(e) => store().updateGenius(g.id, { origin: e.target.value as Genius["origin"] })}>
+              <option value="project">A project: it has a finish line</option>
+              <option value="operation">An operation: it keeps running</option>
+            </select>
+          </label>
+          <label className="friend-genius-field">
+            <span className="friend-tray-label">Name</span>
+            <input className="friend-bead-input" value={g.name} maxLength={40} onChange={(e) => e.target.value.trim() && store().updateGenius(g.id, { name: e.target.value })} />
+          </label>
+          <label className="friend-genius-field">
+            <span className="friend-tray-label">Area</span>
+            <input className="friend-bead-input" value={g.area} maxLength={80} placeholder="Budget and making money" onChange={(e) => store().updateGenius(g.id, { area: e.target.value })} />
+          </label>
+          <label className="friend-genius-field">
+            <span className="friend-tray-label">Status</span>
+            <select className="native-select friend-bead-input" value={g.status} onChange={(e) => setRefused(!store().setStatus(g.id, e.target.value as Genius["status"]))}>
+              {GENIUS_STATUSES.map((s) => (
+                <option key={s} value={s}>{s[0].toUpperCase() + s.slice(1)}</option>
+              ))}
+            </select>
+          </label>
+          <label className="friend-genius-field is-wide">
+            <span className="friend-tray-label">
+              What it wants for you, in your words · {g.charter.length}/{CHARTER_MAX}
+            </span>
+            <textarea className="friend-bead-input" rows={2} maxLength={CHARTER_MAX} value={g.charter} onChange={(e) => store().updateGenius(g.id, { charter: e.target.value })} />
+          </label>
+        </div>
+        {refused ? <p className="friend-tray-note">At most {MAX_ACTIVE} geniuses are active. Rest or retire one first.</p> : null}
+      </section>
+
+      <section className="friend-genius-block">
+        <div className="friend-section-head">
+          <h3>
+            <PixelIcon name="book" size={14} />
+            Memory
+          </h3>
+          <span className="friend-count">{g.notes.length} notes</span>
+        </div>
+        <details className="friend-genius-sees">
+          <summary className="friend-tray-label">What {g.name} sees</summary>
+          <pre>{sees}</pre>
+        </details>
+        <p className="friend-tray-note">
+          Talks, councils, memory and prompts: <a href="/lab/geniuses">the geniuses lab</a>.
+        </p>
+      </section>
+
+      <div className="friend-genius-foot">
         <button type="button" className="friend-key" data-no95="" onClick={() => store().updateGenius(g.id, { animalId: "" })}>
           Stop being {g.name}
         </button>
@@ -150,36 +188,57 @@ export function FriendDetailsGenius({ animalId, displayName }: { animalId: strin
   if (mine) return <GeniusEditor g={mine} faceName={name} />
   return (
     <div className="friend-genius">
-      <p className="friend-tray-note">
-        {name || "This card"} is not a genius yet. A genius is a friend who cares about one area of your life: it gives
-        assignments only from that area, answers your reasons, and remembers. Pick one for {name || "this card"} to be, or
-        start a new one.
-      </p>
-      <div className="friend-tray">
-        <span className="friend-tray-label">Make {name || "this card"} a keeper</span>
+      <section className="friend-genius-intro">
+        <PixelIcon name="signpost" size={30} />
+        <div>
+          <span className="friend-brief-kicker">Not a genius yet</span>
+          <h3>{name || "This card"} is a friend.</h3>
+          <p>
+            A genius is a friend who cares about one area of your life. It gives assignments only from that area,
+            answers your reasons, and remembers what you said.
+          </p>
+        </div>
+      </section>
+
+      <section className="friend-genius-block">
+        <div className="friend-section-head">
+          <h3>
+            <PixelIcon name="signpost" size={14} />
+            Make {name || "this card"} a keeper
+          </h3>
+        </div>
+        <p className="friend-tray-note">Point it at one operation or project. It takes the thing&rsquo;s name, and you can write its charter next.</p>
         <KeepPicker
           label="Pick an operation or a project…"
           except={[]}
           onPick={(c) => store().makeKeeper({ animalId, faceName: name || "Keeper", target: c, title: c.title })}
         />
-      </div>
-      <p className="friend-tray-note">Or be one of the geniuses you have:</p>
-      <div className="friend-key-row is-wrap">
-        {geniuses.map((g) => (
-          <button key={g.id} type="button" className="friend-key" data-no95="" onClick={() => store().updateGenius(g.id, { animalId })} title={g.area}>
-            Be {g.name}{wornElsewhere(g) ? " (moves from its other card)" : ""}
+      </section>
+
+      <section className="friend-genius-block">
+        <div className="friend-section-head">
+          <h3>
+            <PixelIcon name="heart" size={14} />
+            Or take a genius you have
+          </h3>
+        </div>
+        <div className="friend-genius-keys">
+          {geniuses.map((g) => (
+            <button key={g.id} type="button" className="friend-key" data-no95="" onClick={() => store().updateGenius(g.id, { animalId })} title={g.area}>
+              Be {g.name}{wornElsewhere(g) ? " (moves from its other card)" : ""}
+            </button>
+          ))}
+          <button
+            type="button"
+            className="friend-key is-primary"
+            data-no95=""
+            disabled={!animalId}
+            onClick={() => store().addGenius({ name: displayName.trim().slice(0, 40) || "New genius", animalId, area: "", charter: "", origin: "goal" })}
+          >
+            New genius
           </button>
-        ))}
-        <button
-          type="button"
-          className="friend-key is-primary"
-          data-no95=""
-          disabled={!animalId}
-          onClick={() => store().addGenius({ name: displayName.trim().slice(0, 40) || "New genius", animalId, area: "", charter: "", origin: "goal" })}
-        >
-          New genius
-        </button>
-      </div>
+        </div>
+      </section>
     </div>
   )
 }

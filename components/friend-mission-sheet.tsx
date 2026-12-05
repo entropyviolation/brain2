@@ -21,6 +21,7 @@ import { ensureFriendFirstStep, splitFriendTask } from "@/lib/friend-mission-ste
 import { useBabyAnimalsStore } from "@/lib/baby-animals-store"
 import { useGeniusesStore } from "@/lib/geniuses/store"
 import { closeGeniusTalk, GeniusTalkBack } from "@/components/genius-talk-back"
+import { PixelIcon } from "@/components/friend-details/PixelIcon"
 
 type Phase = "offer" | "breakdown" | "first" | "why" | "accepted"
 
@@ -65,6 +66,7 @@ export function FriendMissionSheet({
   const who = friendName.trim() || "your friend"
   const itemId = friendMissionItemId(nudge.taskId)
   const actionable = isActionableFriendKind(nudge.kind)
+  const letterhead = `${genius ? "A genius" : "A friend"} ${actionable ? "asks" : "says"}`
   const holdOutside = (event: Event) => {
     if (openItemId) event.preventDefault()
   }
@@ -84,8 +86,15 @@ export function FriendMissionSheet({
         onInteractOutside={holdOutside}
         onEscapeKeyDown={holdOutside}
       >
+        <span className={`baby-friend-mission-stamp${genius ? " is-genius" : ""}`} aria-hidden="true">
+          <PixelIcon name={genius ? "signpost" : "letter"} size={24} />
+        </span>
         <div className="baby-friend-mission-body">
           <DialogHeader className="baby-friend-mission-head">
+            <span className="baby-friend-mission-kicker">
+              <PixelIcon name={genius ? "signpost" : "letter"} size={14} />
+              {letterhead}
+            </span>
             <DialogTitle className="baby-friend-mission-title">
               {actionable ? `Mission from ${who}:` : `${who} says:`}
             </DialogTitle>
@@ -108,7 +117,7 @@ export function FriendMissionSheet({
                 <span className="baby-friend-mission-task-title">{splitNote || nudge.title}</span>
               </button>
             ) : (
-              <p className="baby-friend-mission-ask">{splitNote || nudge.title}</p>
+              <p className="baby-friend-mission-ask is-task">{splitNote || nudge.title}</p>
             )
           ) : null}
           {phase === "offer" && actionable && genius ? (

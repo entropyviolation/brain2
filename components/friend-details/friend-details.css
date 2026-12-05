@@ -2699,3 +2699,531 @@ p.friend-mission-title {
   text-transform: uppercase;
   opacity: 0.7;
 }
+
+/* ── Today page and the friend/genius identity (2026-12-04) ─────────────────
+   The first page is a small readout: who this is, what it wants, what it keeps,
+   and the two newest missions. The dark CRT card holds the identity; the pale
+   plate keeps the list. */
+
+.friend-name-block {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.friend-instrument .friend-name-block .friend-name {
+  flex: none;
+}
+
+.friend-name-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  min-width: 0;
+  color: #4a5864;
+  font-size: var(--friend-caption, 11px);
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+}
+
+.friend-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.friend-instrument .friend-actions .friend-say {
+  margin-top: 0;
+}
+
+.friend-status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px 2px 6px;
+  border: 1px solid #b5c0c8;
+  border-radius: 999px;
+  background: #eef2f4;
+  color: #34424e;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.friend-status-lamp {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f4fff8, #74c695 45%, #0b4a32);
+  box-shadow: 0 0 5px rgba(116, 198, 149, 0.8);
+}
+
+.friend-status-chip.is-resting .friend-status-lamp {
+  background: radial-gradient(circle at 35% 30%, #f4fbff, #9fd4ff 45%, #1d3a6a);
+  box-shadow: 0 0 5px rgba(159, 212, 255, 0.8);
+}
+
+.friend-status-chip.is-retired .friend-status-lamp {
+  background: #9299a0;
+  box-shadow: none;
+}
+
+.friend-brief .friend-status-chip {
+  border-color: rgba(116, 198, 149, 0.42);
+  background: rgba(116, 198, 149, 0.12);
+  color: #d7ffe9;
+}
+
+.friend-today {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.friend-brief {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid #05080d;
+  border-radius: 8px;
+  color: #d7ffe9;
+  background:
+    radial-gradient(120% 90% at 0% 110%, rgba(62, 207, 142, 0.16), transparent 55%),
+    linear-gradient(180deg, #0b1a14 0%, #07140f 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(116, 198, 149, 0.32),
+    0 2px 0 rgba(0, 0, 0, 0.35);
+}
+
+.friend-brief.is-genius {
+  background:
+    radial-gradient(100% 100% at 100% 0%, rgba(159, 212, 255, 0.12), transparent 55%),
+    radial-gradient(120% 90% at 0% 110%, rgba(62, 207, 142, 0.18), transparent 55%),
+    linear-gradient(180deg, #0b1a14 0%, #07140f 100%);
+}
+
+.friend-brief-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.friend-brief-kicker,
+.friend-section-head h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: #8fd3b2;
+  font-size: var(--friend-caption, 11px);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.friend-brief-title {
+  margin: 0;
+  color: #eafff6;
+  font-family: var(--font-pixel, inherit);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+}
+
+.friend-brief-line {
+  margin: 0;
+  color: #bcd9c9;
+  font-size: var(--friend-text, 13px);
+  line-height: 1.45;
+}
+
+.friend-keeps-line {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.friend-keeps-line .friend-field-label {
+  color: #8fd3b2 !important;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+}
+
+.friend-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.friend-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  max-width: 100%;
+  padding: 2px 8px;
+  border: 1px solid rgba(116, 198, 149, 0.35);
+  border-radius: 3px;
+  background: rgba(116, 198, 149, 0.1);
+  color: #d7ffe9;
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.friend-chip span {
+  color: #8fd3b2;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.friend-chip.is-count {
+  color: #8fd3b2;
+  border-style: dashed;
+  background: transparent;
+}
+
+.friend-brief-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.friend-recent {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.friend-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 20px;
+}
+
+.friend-recent .friend-section-head h3 {
+  color: #2f4a3d;
+}
+
+.friend-link-key {
+  margin: 0;
+  padding: 2px 2px 1px;
+  border: 0;
+  border-bottom: 1px dotted #4a5864;
+  border-radius: 0;
+  background: transparent;
+  color: #2f4a3d;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: none !important;
+}
+
+.friend-link-key:hover,
+.friend-link-key:focus-visible {
+  color: #121266;
+  border-bottom-color: #121266;
+}
+
+.friend-link-key:focus-visible {
+  outline: 1px dotted #121266;
+  outline-offset: 2px;
+}
+
+.friend-empty {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px dashed rgba(44, 55, 67, 0.3);
+  border-radius: 6px;
+  color: #4a5864;
+  font-size: var(--friend-text, 13px);
+  line-height: 1.45;
+}
+
+/* ── Genius page, read as sections (2026-12-04) ────────────────────────────
+   Visit first, then what it keeps, then the charter, then its memory. */
+
+.friend-genius {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0;
+}
+
+.friend-genius-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.5);
+  box-shadow:
+    inset 0 0 0 1px rgba(44, 55, 67, 0.16),
+    inset 0 0 0 2px rgba(255, 255, 255, 0.55);
+}
+
+.friend-genius-block > .friend-tray-note {
+  margin: 0;
+}
+
+.friend-genius-block.is-visit {
+  border: 1px solid #05080d;
+  background:
+    radial-gradient(120% 90% at 0% 110%, rgba(62, 207, 142, 0.16), transparent 58%),
+    linear-gradient(180deg, #0b1a14 0%, #07140f 100%);
+  box-shadow: inset 0 0 0 1px rgba(116, 198, 149, 0.32);
+  color: #d7ffe9;
+}
+
+.friend-genius-block.is-visit .friend-section-head h3,
+.friend-genius-block.is-visit .friend-count {
+  color: #8fd3b2;
+}
+
+.friend-genius-block.is-visit .genius-visit {
+  margin: 0;
+}
+
+.friend-genius-block.is-visit .genius-talk-lines {
+  max-height: 210px;
+  padding: 2px;
+}
+
+.friend-genius-block.is-visit .genius-talk-line {
+  padding: 6px 9px;
+  border-radius: 4px;
+  background: rgba(116, 198, 149, 0.1);
+  color: #d7ffe9;
+  box-shadow: inset 2px 0 0 rgba(116, 198, 149, 0.55);
+}
+
+.friend-genius-block.is-visit .genius-talk-line b {
+  display: block;
+  margin-bottom: 2px;
+  color: #8fd3b2;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.friend-genius-block.is-visit .genius-talk-line.is-you {
+  background: rgba(159, 212, 255, 0.1);
+  color: #d9e6ee;
+  box-shadow: inset -2px 0 0 rgba(159, 212, 255, 0.45);
+  text-align: right;
+}
+
+.friend-genius-block.is-visit .genius-talk-meta {
+  color: #8fa9b7;
+  opacity: 1;
+}
+
+.friend-genius-block.is-visit .baby-friend-mission-ask {
+  color: #bcd9c9;
+}
+
+.friend-genius-block.is-visit .baby-friend-decline-why {
+  min-height: 3.5rem;
+  background: #f4f7f5;
+  color: #17202a;
+}
+
+.friend-count {
+  flex: none;
+  color: #4a5864;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.friend-genius-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+}
+
+.friend-genius-field {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.friend-genius-field.is-wide {
+  grid-column: 1 / -1;
+}
+
+.friend-genius-keys {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.friend-genius-intro {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #eef4f0;
+  box-shadow:
+    inset 0 0 0 1px rgba(44, 55, 67, 0.2),
+    inset 3px 0 0 #74c695;
+}
+
+.friend-genius-intro .friend-pixel {
+  flex: none;
+  margin-top: 2px;
+}
+
+.friend-genius-intro > div {
+  min-width: 0;
+}
+
+.friend-genius-intro h3 {
+  margin: 4px 0 4px;
+  color: #17202a;
+  font-family: var(--font-pixel, inherit);
+  font-size: 17px;
+  line-height: 1.3;
+}
+
+.friend-genius-intro p {
+  margin: 0;
+  color: #3d4a54;
+  font-size: var(--friend-text, 13px);
+  line-height: 1.5;
+}
+
+.friend-genius-intro .friend-brief-kicker {
+  color: #1f6e4e;
+}
+
+.friend-genius-foot {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 2px;
+}
+
+@media (max-width: 560px) {
+  .friend-genius-fields,
+  .friend-genius-keys,
+  .friend-brief-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* A desktop instrument fills its window, so the page keeps the same size while
+   tabs change and the Genius sections have room to breathe. The phone sheet
+   already owns the whole viewport (media query above). */
+@media (min-width: 768px) {
+  .friend-instrument.fm98-dialog {
+    height: min(86vh, 860px);
+  }
+}
+
+/* Keep the Today brief short: the charter is read in full on the Genius page. */
+.friend-brief {
+  gap: 6px;
+  padding: 10px 12px;
+}
+
+.friend-brief-title {
+  font-size: 18px;
+}
+
+.friend-brief-line.is-charter {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.friend-brief-actions {
+  margin-top: 2px;
+}
+
+.friend-keeps-line {
+  gap: 4px;
+}
+
+/* The footer is the instrument's bottom rail, not a loose key under the plate. */
+.friend-instrument.fm98-dialog .friend-footer {
+  padding-top: 8px;
+  border-top: 1px solid rgba(58, 70, 86, 0.8);
+}
+
+/* Phone: the instrument is one scrolling page. The stage scrolls away, the tab
+   bay sticks to the top, and the footer key stays at the bottom. Before this,
+   the fixed stage ate the whole sheet and left only a strip for the page. */
+@media (max-width: 767px) {
+  .friend-instrument.fm98-dialog {
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+  }
+
+  .friend-body {
+    flex: none;
+  }
+
+  .friend-scroll {
+    flex: none;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .friend-tabs {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    padding: 6px 0;
+    background: var(--friend-hull, #121a26);
+    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.28);
+  }
+
+  .friend-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    padding: 8px 0 max(8px, env(safe-area-inset-bottom, 0px));
+    background: var(--friend-hull, #121a26);
+  }
+
+  .friend-actions.is-pair {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Small caps on the dark identity card read phosphor, not plate ink. */
+.friend-brief .friend-count {
+  color: #8fd3b2;
+}

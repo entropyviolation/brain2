@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { FriendDetailsPanel } from "@/components/friend-details"
 import { useBabyAnimalsStore } from "@/lib/baby-animals-store"
+import { useGeniusesStore } from "@/lib/geniuses/store"
 import { useTaskStore } from "@/lib/task-store"
 import { resetLocalStorage } from "@/tests/test-utils"
 import type { BabyAnimalPhoto } from "@/lib/baby-animal-photos"
@@ -21,6 +22,8 @@ const photo: BabyAnimalPhoto = {
 describe("FriendDetailsPanel", () => {
   beforeEach(() => {
     resetLocalStorage()
+    // Starter geniuses wear species ids as placeholder faces; this suite is about a plain friend card.
+    useGeniusesStore.setState({ geniuses: [], talks: [], meetings: [] })
     useBabyAnimalsStore.getState().resetGallery()
     useTaskStore.getState().clearAllData()
     useTaskStore.getState().setLists([
@@ -104,4 +107,31 @@ describe("FriendDetailsPanel", () => {
     expect(onClose).toHaveBeenCalledOnce()
     confirm.mockRestore()
   })
+  it("puts a genius's area, status and visit on the Today page", () => {
+    useGeniusesStore.setState({
+      geniuses: [
+        {
+          id: "g-pip",
+          name: "Pip",
+          animalId: "hedgehog",
+          area: "Garden and rest",
+          charter: "A garden that feeds us.",
+          bindings: { objectiveIds: [], goalIds: [], listIds: [], habitIds: [], rootItemIds: [] },
+          notes: [],
+          origin: "goal",
+          status: "active",
+          createdAt: "2026-12-04T12:00:00.000Z",
+        },
+      ],
+      talks: [],
+      meetings: [],
+    })
+    render(<FriendDetailsPanel photo={photo} onClose={vi.fn()} />)
+
+    expect(screen.getByRole("heading", { name: "Pip" })).toBeInTheDocument()
+    expect(screen.getAllByText("Genius of Garden and rest").length).toBeGreaterThan(0)
+    expect(screen.getByText("A garden that feeds us.")).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Visit Pip" })).toBeInTheDocument()
+  })
+
 })

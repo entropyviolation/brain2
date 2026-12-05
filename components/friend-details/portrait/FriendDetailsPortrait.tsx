@@ -67,6 +67,9 @@ export function FriendDetailsPortrait({
   pictureBusy,
   firstSeenAt,
   levelPulse,
+  subtitle,
+  geniusStatus,
+  onAskMission,
 }: {
   name: string
   src: string
@@ -89,6 +92,11 @@ export function FriendDetailsPortrait({
   finished: number
   lamp: TodayLamp
   levelPulse: boolean
+  /** "Genius of ..." or "Today's friend", under the name. */
+  subtitle?: string
+  geniusStatus?: "active" | "resting" | "retired"
+  /** Ask the header for a fresh mission from inside the instrument. */
+  onAskMission?: () => void
 }) {
   const bond = bondProgress(points, wearCount)
   const streak = friendStreak(missions, now)
@@ -132,11 +140,25 @@ export function FriendDetailsPortrait({
         </figure>
         <div className="friend-side">
           <div className="friend-side-head">
-            <h2 className="friend-name">
-              <PixelIcon name="heart" size={18} />
-              {name}
-              {levelPulse ? <span className="friend-level-flash"> LV {bond.level}</span> : null}
-            </h2>
+            <div className="friend-name-block">
+              <h2 className="friend-name">
+                <PixelIcon name="heart" size={18} />
+                {name}
+                {levelPulse ? <span className="friend-level-flash"> LV {bond.level}</span> : null}
+              </h2>
+              {subtitle ? (
+                <p className="friend-name-sub">
+                  <PixelIcon name={geniusStatus ? "signpost" : "heart"} size={13} />
+                  {subtitle}
+                  {geniusStatus ? (
+                    <span className={`friend-status-chip is-${geniusStatus}`}>
+                      <span className="friend-status-lamp" aria-hidden="true" />
+                      {geniusStatus === "active" ? "Active" : geniusStatus === "resting" ? "Resting" : "Retired"}
+                    </span>
+                  ) : null}
+                </p>
+              ) : null}
+            </div>
             <button type="button" className="friend-key friend-dismiss" data-no95="" aria-label="Dismiss friend details" onClick={onDismiss}>
               Close
             </button>
@@ -184,16 +206,23 @@ export function FriendDetailsPortrait({
               ) : null}
             </div>
           ) : null}
-          <button
-            type="button"
-            className={`friend-key friend-say${bloom ? " is-down" : ""}`}
-            data-no95=""
-            onClick={chat}
-            title="Preview a line with these settings. Nothing is logged."
-          >
-            <PixelIcon name="chat" />
-            Chat
-          </button>
+          <div className={`friend-actions${onAskMission ? " is-pair" : ""}`}>
+            {onAskMission ? (
+              <button type="button" className="friend-key is-primary friend-ask" data-no95="" onClick={onAskMission}>
+                Ask for a mission
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className={`friend-key friend-say${bloom ? " is-down" : ""}`}
+              data-no95=""
+              onClick={chat}
+              title="Preview a line with these settings. Nothing is logged."
+            >
+              <PixelIcon name="chat" />
+              Chat
+            </button>
+          </div>
         </div>
       </div>
       <FriendMissionStrip

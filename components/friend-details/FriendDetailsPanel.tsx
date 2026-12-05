@@ -26,6 +26,8 @@ import { FriendMissionDetail } from "@/components/friend-details/FriendMissionDe
 import { FriendDetailsJournal } from "@/components/friend-details/FriendDetailsJournal"
 import { FriendDetailsKeepsakes } from "@/components/friend-details/FriendDetailsKeepsakes"
 import { FriendDetailsGenius } from "@/components/friend-details/FriendDetailsGenius"
+import { FriendDetailsToday } from "@/components/friend-details/FriendDetailsToday"
+import { useGeniusesStore } from "@/lib/geniuses/store"
 import { FriendDetailsPortrait } from "@/components/friend-details/portrait/FriendDetailsPortrait"
 import { FriendDetailsVoice } from "@/components/friend-details/personality/FriendDetailsVoice"
 import { confirmDiscard, useFriendDraft } from "@/components/friend-details/useFriendDraft"
@@ -62,6 +64,7 @@ export function FriendDetailsPanel({
   onReplacePicture,
   onRemove,
   pictureBusy,
+  onAskMission,
 }: {
   photo: BabyAnimalPhoto | null
   onClose: () => void
@@ -72,13 +75,17 @@ export function FriendDetailsPanel({
   onReplacePicture?: (file: File) => void
   onRemove?: () => void
   pictureBusy?: boolean
+  /** Present when the header nest can roll and open a mission from here. */
+  onAskMission?: () => void
 }) {
   const friendHistory = useBabyAnimalsStore((s) => s.friendHistory)
   const friendMissions = useBabyAnimalsStore((s) => s.friendMissions)
   const tasks = useTaskStore((s) => s.tasks)
   const lists = useTaskStore((s) => s.lists)
+  const geniuses = useGeniusesStore((s) => s.geniuses)
   const animalId = photo?.animalId ?? ""
   const displayName = photo?.displayName ?? ""
+  const genius = geniuses.find((g) => g.animalId === animalId && animalId) ?? null
   const { draft, dirty, savedLamp, patch, applyPreset, revert, save } = useFriendDraft(animalId, displayName)
   const src = useAttachmentSrc(photo?.uri, photo?.sourceUrl)
   const [now, setNow] = useState(() => new Date())
@@ -115,6 +122,12 @@ export function FriendDetailsPanel({
     onClose()
   }
 
+  /** Ask from inside the page without losing an unsaved voice draft. */
+  const askMission = () => {
+    if (!confirmDiscard(dirty)) return
+    onAskMission?.()
+  }
+
   const requestClose = () => {
     if (missionId) {
       setMissionId(null)
@@ -146,7 +159,12 @@ export function FriendDetailsPanel({
 
   if (!photo || !animalId) return null
 
-  const who = displayName.trim() || "unnamed friend"
+  const who = (genius?.name || displayName).trim() || "unnamed friend"
+  const subtitle = genius
+    ? genius.origin === "operation"
+      ? "Operation keeper"
+      : "Project keeper"
+    : "Today\u2019s friend"
   const history = friendHistory.find((row) => row.animalId === animalId)
   const missions = missionsForAnimal(friendMissions, animalId)
   const titles = tasks.filter((task) => !isClearedFromWork(task)).map((task) => itemTitle(task)).filter(Boolean)
@@ -216,6 +234,9 @@ export function FriendDetailsPanel({
         finished={finishedMissionCount(missions)}
         lamp={todayLamp(missions, now)}
         levelPulse={levelPulse}
+        subtitle={subtitle}
+        geniusStatus={genius?.status}
+        onAskMission={onAskMission ? askMission : undefined}
       />
       <div className="friend-body">
       <div className="friend-tabs b2-keycap-tab" role="tablist" aria-label="Friend pages">
@@ -256,7 +277,15 @@ export function FriendDetailsPanel({
         ) : (
           <>
             {tab === "today" ? (
-              <FriendDetailsJournal rows={missions.slice(-2).reverse()} now={now} onOpen={setMissionId} compact />
+              <FriendDetailsToday
+                who={who}
+                genius={genius}
+                draft={draft}
+                missions={missions}
+                now={now}
+                onOpenMission={setMissionId}
+                onChooseTab={chooseTab}
+              />
             ) : null}
             {tab === "personality" ? (
               <div id="friend-personality-body">
@@ -268,7 +297,7 @@ export function FriendDetailsPanel({
                 <FriendDetailsEqualizer draft={draft} titles={titles} lists={lists} onChange={patch} onPreset={applyPreset} />
               </div>
             ) : null}
-            {tab === "genius" ? <FriendDetailsGenius animalId={animalId} displayName={displayName} /> : null}
+            {tab === "genius" ? <FriendDetailsGenius animalId={animalId} displayName={genius?.name || displayName} /> : null}
             {tab === "keepsakes" ? (
               <FriendDetailsKeepsakes
                 missions={missions}

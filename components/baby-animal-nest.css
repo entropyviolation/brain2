@@ -937,3 +937,185 @@ body.win95-app .baby-friend-dialog:has(.friend-instrument) > button.keycap-close
   font-size: 11px;
   opacity: 0.6;
 }
+
+/* ── Mission letter, 2026-12-04 ────────────────────────────────────────────
+   The same hull and steel plate as the friend instrument, so the ask does not
+   look like a system alert. The line is the Stardew cream bubble; the task is
+   a CRT card; the stamp is the friend's seal. */
+
+.ui-dialog-content.baby-friend-mission {
+  gap: 12px !important;
+  padding: 14px !important;
+  border: 4px solid #05080d !important;
+  border-radius: 10px !important;
+  background:
+    radial-gradient(1px 1px at 16% 14%, rgba(220, 236, 255, 0.5), transparent 60%),
+    radial-gradient(1px 1px at 82% 22%, rgba(220, 236, 255, 0.35), transparent 60%),
+    radial-gradient(120% 70% at 0% 112%, rgba(62, 207, 142, 0.2), transparent 55%),
+    linear-gradient(180deg, #121a26 0%, #0a0f18 100%) !important;
+  box-shadow:
+    inset 0 0 0 2px #3a4656,
+    inset 0 0 0 4px #1c2533,
+    0 6px 0 #05080d,
+    0 18px 40px rgba(0, 0, 0, 0.5) !important;
+  color: #d9e6ee;
+}
+
+.baby-friend-mission-stamp {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 2px dashed #8fd3b2;
+  border-radius: 50%;
+  background: #07140f;
+  transform: rotate(-6deg);
+  box-shadow: 0 0 0 1px #05080d;
+  opacity: 0.92;
+  pointer-events: none;
+}
+
+.baby-friend-mission-stamp.is-genius {
+  border-color: #9fd4ff;
+}
+
+.ui-dialog-content.baby-friend-mission .baby-friend-mission-body {
+  padding: 12px 14px;
+  border: 3px solid #2c3743;
+  border-radius: 8px;
+  background:
+    radial-gradient(circle at 8px 8px, #fff 0 1px, #7d8892 1.5px 3px, transparent 3.5px),
+    radial-gradient(circle at calc(100% - 8px) 8px, #fff 0 1px, #7d8892 1.5px 3px, transparent 3.5px),
+    radial-gradient(circle at 8px calc(100% - 8px), #fff 0 1px, #7d8892 1.5px 3px, transparent 3.5px),
+    radial-gradient(circle at calc(100% - 8px) calc(100% - 8px), #fff 0 1px, #7d8892 1.5px 3px, transparent 3.5px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.18) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #edf2f5 0%, #dfe6ea 40%, #c7d0d6 100%);
+  color: #17202a;
+  box-shadow:
+    inset 0 0 0 2px #f8fbfd,
+    inset 0 0 0 4px #9aa6b0,
+    0 3px 0 #05080d;
+}
+
+.ui-dialog-content.baby-friend-mission .baby-friend-mission-head {
+  padding-right: 52px;
+}
+
+.baby-friend-mission-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: #1f6e4e;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.baby-friend-mission.fm98-dialog h2.baby-friend-mission-title {
+  color: #17202a !important;
+  font-family: var(--font-pixel, inherit);
+  font-size: 21px !important;
+  line-height: 1.25;
+}
+
+.baby-friend-mission-said {
+  padding: 9px 12px;
+  border: 3px solid #3c2817;
+  border-radius: 3px;
+  background: #fffef2;
+  color: #3c2817;
+  box-shadow: 3px 3px 0 #1a120c;
+  font-size: 14px;
+  line-height: 1.5;
+  font-style: italic;
+}
+
+.baby-friend-mission-task {
+  padding: 10px 14px;
+  border: 2px solid #05080d;
+  background: #07140f;
+  color: #d7ffe9;
+  box-shadow:
+    inset 0 0 0 1px #2f5a47,
+    0 2px 0 #05080d;
+}
+
+.baby-friend-mission-task:hover,
+.baby-friend-mission-task:focus-visible {
+  background: #0d2a1e;
+  color: #eafff6;
+}
+
+.baby-friend-mission-task-title {
+  font-family: var(--font-pixel, inherit);
+  color: #d7ffe9;
+  text-shadow: 0 0 6px rgba(116, 198, 149, 0.35);
+}
+
+.baby-friend-mission-task:hover .baby-friend-mission-task-title,
+.baby-friend-mission-task:focus-visible .baby-friend-mission-task-title {
+  color: #eafff6;
+}
+
+.baby-friend-mission-pay {
+  color: #8fd3b2;
+}
+
+.baby-friend-mission-foot {
+  color: #d9e6ee;
+}
+
+.ui-dialog-content.baby-friend-mission .baby-friend-decline-why {
+  background: #f4f7f5;
+  color: #17202a;
+}
+
+/* The little genius reply box on the letter: keep it on the plate, not the hull. */
+.baby-friend-mission .genius-talk {
+  margin-top: 4px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(44, 55, 67, 0.18);
+}
+
+.baby-friend-mission .genius-talk-lines {
+  max-height: 150px;
+}
+
+.baby-friend-mission .genius-talk-line b {
+  color: #1f6e4e;
+}
+
+@media (max-width: 767px) {
+  .ui-dialog-content.baby-friend-mission {
+    padding: 12px !important;
+  }
+
+  .ui-dialog-content.baby-friend-mission .baby-friend-mission-body {
+    padding: 10px 12px;
+  }
+}
+
+/* A habit mission has no item to open, so its title is still a dark task card,
+   not a lost line under the letter. */
+.baby-friend-mission-ask.is-task {
+  padding: 9px 12px;
+  border: 2px solid #05080d;
+  border-radius: 4px;
+  background: #07140f;
+  color: #d7ffe9;
+  box-shadow:
+    inset 0 0 0 1px #2f5a47,
+    0 2px 0 #05080d;
+  font-family: var(--font-pixel, inherit);
+  font-size: 16px;
+  line-height: 1.3;
+}
