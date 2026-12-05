@@ -10,9 +10,36 @@
 
 .ih-dialog.hh-dialog { width: min(820px, 96vw) !important; }
 
+/* ---- The mill header: the three doors are 26px icon caps in one recessed tray ---- */
+.ih-dialog .hh-head { padding-right: 16px; }
+.ih-dialog .ih-doors {
+  gap: 5px;
+  padding: 3px 4px 4px;
+  border-radius: 7px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.075), rgba(0, 0, 0, 0.035));
+  box-shadow:
+    inset 0 2px 3px rgba(0, 0, 0, 0.16),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.45),
+    0 1px 0 rgba(255, 255, 255, 0.75);
+}
+.ih-dialog .ih-icon-key {
+  box-sizing: border-box;
+  width: 26px;
+  min-width: 26px;
+  height: 26px;
+  min-height: 26px;
+  padding: 0 0 3px;
+  line-height: 0;
+}
+.ih-dialog .ih-icon-key svg { display: block; width: 12px; height: 12px; stroke-width: 2; }
+.ih-dialog .ih-icon-key:disabled { opacity: 0.55; }
+.ih-dialog .ih-doors .keycap-close { flex: none; }
+
 /* The glass holds the log and, at its foot, the pass strip. */
 .ih-dialog .hh-log { gap: 14px; }
 .ih-command { display: flex; flex-direction: column; gap: 12px; }
+/* The reply is a readout: a phosphor rail holds it under its label. */
+.ih-command .hh-line[data-who="bimby"] .hh-bubble { padding-left: 12px; border-left: 2px solid color-mix(in srgb, var(--hh-ink) 55%, transparent); }
 .ih-choices { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .ih-done { margin: 0; font-size: 13px; color: var(--hh-ink); text-shadow: var(--hh-ink-glow); }
 
@@ -52,27 +79,159 @@
 .ih-plan-where[data-out="1"] { color: var(--hh-ink); }
 .ih-keys { display: flex; gap: 8px; padding-top: 4px; }
 
-/* ---- Idea cards: one best pick, two chips, Clarify and Skip ---- */
+/* ---- Idea cards: a lit card per idea, its best pick, two chips, Clarify and Skip ---- */
 .ih-ideas { display: grid; gap: 8px; }
-.ih-keys-legend { font: 10px/1 var(--hh-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--hh-dim); opacity: 0.75; }
-.ih-group { margin: 8px 0 4px; }
-.ih-card-wrap { display: grid; }
-.ih-idea { cursor: default; }
-.ih-idea[data-focus="1"] { border-color: color-mix(in srgb, var(--hh-ink) 55%, transparent); box-shadow: 0 0 0 1px var(--hh-line), 0 0 12px rgba(92, 242, 214, 0.08); }
-.ih-idea[data-reading="1"] { border-left-color: var(--hh-ink-2); }
-.ih-idea-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.ih-idea-head .hh-habit-name { flex: 1 1 auto; min-width: 0; }
-.ih-reading { margin: 0; white-space: nowrap; color: var(--hh-ink); opacity: 1; animation: hh-pulse 0.9s ease-in-out infinite; }
-.ih-sure { display: inline-flex; gap: 2px; flex: none; }
-.ih-sure i { width: 6px; height: 10px; background: color-mix(in srgb, var(--hh-ink) 14%, transparent); }
-.ih-sure i[data-on="1"] { background: var(--hh-ink); box-shadow: var(--hh-ink-glow); }
+.ih-keys-legend { padding-bottom: 2px; font: 10px/1 var(--hh-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--hh-dim); opacity: 0.75; }
+
+/* A group is a chapter: a lit mark, the name, a count in a well, then a rule to the edge. */
+.ih-ideas .ih-group {
+  --grp: var(--hh-ink);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 6px;
+  padding: 0 0 5px;
+  border-bottom: 1px solid color-mix(in srgb, var(--grp) 16%, transparent);
+  color: var(--grp);
+  opacity: 1;
+}
+.ih-ideas .ih-group[data-group="Past reminders"],
+.ih-ideas .ih-group[data-group="Close matches"] { --grp: var(--hh-ink-2); }
+.ih-ideas .ih-group[data-group="Needs clarifying"] { --grp: var(--hh-violet); }
+.ih-ideas .ih-group::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 1px;
+  background: var(--grp);
+  box-shadow: 0 0 7px color-mix(in srgb, var(--grp) 65%, transparent);
+}
+.ih-ideas .ih-group b {
+  font: 10px/1 var(--hh-mono);
+  font-weight: 400;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--grp);
+  text-shadow: 0 0 1px color-mix(in srgb, var(--grp) 85%, transparent), 0 0 7px color-mix(in srgb, var(--grp) 35%, transparent);
+}
+.ih-ideas .ih-group em {
+  padding: 1px 5px 2px;
+  border: 1px solid color-mix(in srgb, var(--grp) 42%, transparent);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--grp) 10%, transparent);
+  font: 9px/1 var(--hh-mono);
+  font-style: normal;
+  letter-spacing: 0.08em;
+  color: var(--grp);
+}
+.ih-ideas .ih-group::after {
+  content: "";
+  flex: 1 1 auto;
+  height: 1px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--grp) 30%, transparent), transparent);
+}
+
+.ih-card-wrap { display: grid; min-width: 0; }
+
+/* The card is the door: the whole face opens the item. The accent carries the group's meaning. */
+.ih-dialog .ih-idea {
+  --ih-accent: var(--hh-ink);
+  cursor: pointer;
+  padding: 10px 12px;
+  border-left-width: 3px;
+  border-left-color: var(--ih-accent);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--ih-accent) 5%, transparent), transparent 46%),
+    color-mix(in srgb, var(--hh-glass-2) 92%, #000);
+  transition: border-color 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
+}
+.ih-dialog .ih-idea[data-group="Past reminders"],
+.ih-dialog .ih-idea[data-group="Close matches"] { --ih-accent: var(--hh-ink-2); }
+.ih-dialog .ih-idea[data-group="Needs clarifying"] { --ih-accent: var(--hh-violet); }
+.ih-dialog .ih-idea:hover {
+  border-left-color: color-mix(in srgb, var(--ih-accent) 78%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ih-accent) 18%, transparent), 0 8px 22px rgba(0, 0, 0, 0.3);
+}
+.ih-dialog .ih-idea[data-focus="1"] {
+  border-left-color: var(--ih-accent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ih-accent) 34%, transparent), 0 0 20px color-mix(in srgb, var(--ih-accent) 22%, transparent);
+}
+.ih-dialog .ih-idea[data-reading="1"] { border-left-color: var(--hh-ink-2); }
+.ih-idea-head { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.ih-lamp {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(120, 140, 146, 0.35);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.45);
+}
+.ih-lamp[data-on="1"] {
+  background: radial-gradient(circle at 35% 30%, #f4fff8, var(--ih-accent) 46%, color-mix(in srgb, var(--ih-accent) 35%, #000));
+  box-shadow: 0 0 7px color-mix(in srgb, var(--ih-accent) 70%, transparent);
+}
+.ih-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  appearance: none;
+  text-align: left;
+  color: #fff;
+  font-family: inherit;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.ih-title:hover { text-shadow: var(--hh-glow), 0 0 12px color-mix(in srgb, var(--ih-accent) 50%, transparent); }
+/* The global Win95 button skin sets the pixel face; the card title stays on the console's mono. */
+.ih-dialog .ih-title { font-family: var(--hh-mono); }
+.ih-title::after {
+  content: "↗";
+  float: right;
+  margin-left: 6px;
+  font: 11px/1 var(--hh-mono);
+  opacity: 0;
+  transform: translateX(-2px);
+  transition: opacity 120ms ease, transform 120ms ease;
+}
+.ih-idea:hover .ih-title::after,
+.ih-title:focus-visible::after { opacity: 0.7; transform: none; }
+.ih-title:focus-visible { outline: 1px solid color-mix(in srgb, var(--ih-accent) 65%, transparent); outline-offset: 3px; border-radius: 2px; }
+
+.ih-reading {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  white-space: nowrap;
+  color: var(--hh-ink);
+  opacity: 1;
+  animation: none;
+}
+.ih-reading::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--hh-ink-2);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--hh-ink-2) 70%, transparent);
+  animation: hh-pulse 0.9s ease-in-out infinite;
+}
+.ih-sure { display: inline-flex; align-items: center; gap: 2px; flex: none; }
+.ih-sure i { width: 5px; height: 10px; border-radius: 1px; background: color-mix(in srgb, var(--hh-ink) 14%, transparent); }
+.ih-sure i[data-on="1"] { background: var(--ih-accent); box-shadow: 0 0 6px color-mix(in srgb, var(--ih-accent) 55%, transparent); }
+.ih-sure b { margin-left: 4px; font: 10px/1 var(--hh-mono); font-weight: 400; letter-spacing: 0.04em; color: var(--hh-dim); }
+.ih-sure small { margin-left: 1px; font-size: 8px; opacity: 0.6; }
 .ih-best { display: flex; align-items: center; gap: 12px; min-width: 0; flex-wrap: wrap; }
 .ih-best .hh-cap { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .ih-best .hh-why { flex: 1 1 18ch; min-width: 0; margin: 0; }
 .ih-more { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .ih-alt { padding: 4px 9px; font-size: 12px; }
-.ih-more-keys { margin-left: auto; display: inline-flex; gap: 6px; }
-.ih-more-keys .hh-cap { min-height: 26px; padding: 2px 9px 5px; }
+.ih-needs { max-width: 64ch; }
+.ih-idea-keys { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
+.ih-idea-keys .hh-cap { min-height: 26px; padding: 2px 9px 5px; }
 .ih-dialog kbd {
   font: 9px/1 var(--hh-mono);
   padding: 1px 3px;
@@ -83,6 +242,20 @@
 }
 .ih-empty-note { flex-basis: 100%; margin: 6px 0 0; }
 
+/* Wide glass: Clarify and Skip sit in their own slim column, so a card is as tall as its decision. */
+@media (min-width: 760px) {
+  .ih-dialog .ih-idea { grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; }
+  .ih-idea-keys { flex-direction: column; align-items: stretch; justify-content: flex-start; min-width: 104px; }
+}
+
+/* Narrow glass: the two keys are a footer under the decision. */
+@media (max-width: 759px) {
+  .ih-idea-keys {
+    padding-top: 8px;
+    border-top: 1px solid color-mix(in srgb, var(--ih-accent) 16%, transparent);
+  }
+}
+
 /* ---- The pass strip ---- */
 .ih-status {
   display: flex;
@@ -90,11 +263,31 @@
   gap: 12px;
   padding: 8px 12px 8px 18px;
   border-top: 1px solid var(--hh-line);
-  background: rgba(0, 0, 0, 0.3);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.34), rgba(0, 0, 0, 0.24));
   min-height: 44px;
 }
+.ih-status::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--hh-ink);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--hh-ink) 60%, transparent);
+  opacity: 0.5;
+}
+.ih-status[data-busy="1"]::before { opacity: 1; animation: hh-pulse 0.9s ease-in-out infinite; }
 .ih-status-text { font: 11px/1 var(--hh-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--hh-ink); text-shadow: var(--hh-ink-glow); white-space: nowrap; }
-.ih-status-model { font: 10px/1 var(--hh-mono); letter-spacing: 0.08em; color: var(--hh-dim); white-space: nowrap; }
+.ih-status-model {
+  font: 10px/1 var(--hh-mono);
+  letter-spacing: 0.08em;
+  color: var(--hh-dim);
+  white-space: nowrap;
+  padding: 3px 6px;
+  border: 1px solid var(--hh-line);
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.28);
+}
 .ih-status .hh-cap { margin-left: auto; }
 .ih-gauge { display: flex; gap: 2px; flex: 1 1 auto; min-width: 0; max-width: 320px; }
 .ih-gauge i { flex: 1 1 0; height: 8px; background: color-mix(in srgb, var(--hh-ink) 12%, transparent); }
@@ -123,6 +316,8 @@
   right: 18px;
   bottom: 18px;
   z-index: 60;
+  /* A dialog open behind it sets `pointer-events: none` on the body; the dock is still a live key. */
+  pointer-events: auto;
   display: grid;
   grid-template-columns: auto auto;
   align-items: center;
@@ -158,7 +353,10 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ih-gauge i[data-on="now"],
-  .ih-reading { animation: none; }
+  .ih-reading::before,
+  .ih-status[data-busy="1"]::before { animation: none; }
+  .ih-dialog .ih-idea,
+  .ih-title::after { transition: none; }
 }
 
 @media (max-width: 640px) {

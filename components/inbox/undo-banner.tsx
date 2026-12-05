@@ -16,6 +16,8 @@ export function InboxUndoBanner({ undoLabel, handleUndo }: { undoLabel: string; 
             ? "Deleted. Cmd/Ctrl-Z undoes."
               : undoLabel === "inbox mark clarified" || undoLabel === "inbox apply and clarify"
               ? "Filed onto their lists, or All Items. Cmd/Ctrl-Z undoes."
+              : undoLabel === "inbox mark completed"
+                ? "Marked completed. Cmd/Ctrl-Z undoes."
               : undoLabel === "inbox to monkey brain"
                 ? "Sent to Monkey brain. Cmd/Ctrl-Z undoes."
                 : undoLabel === "monkey brain to inbox"

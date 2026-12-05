@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import {
   AlertTriangle,
   Award,
+  Check,
   ChevronDown,
   Clock,
   Edit,
@@ -43,6 +44,7 @@ export function TaskClarificationDialog({
   onClose,
   onSkip,
   onDiscard,
+  onComplete,
   onSave,
 }: {
   task: Task
@@ -54,6 +56,7 @@ export function TaskClarificationDialog({
   onClose: () => void
   onSkip?: () => void
   onDiscard: () => void
+  onComplete: () => void
   onSave: (updatedTask: Task) => void
 }) {
   const categories = useTaskStore((state) => state.lists)
@@ -347,10 +350,20 @@ export function TaskClarificationDialog({
         </div>
 
         <div className="inbox-walk-foot">
-          <Button variant="outline" onClick={onDiscard} title="Delete this idea and credit 1 point">
-            <Trash className="h-4 w-4 mr-2" />
-            Discard idea
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={onDiscard} title="Delete this idea and credit 1 point">
+              <Trash className="h-4 w-4 mr-2" />
+              Discard idea
+            </Button>
+            <Button
+              variant="outline"
+              onClick={onComplete}
+              title="Mark this idea completed and take it out of the Inbox"
+            >
+              <Check className="h-4 w-4 mr-2" />
+              Mark completed
+            </Button>
+          </div>
           <div className="inbox-walk-foot-end">
             {walking && onSkip && (
               <Button variant="outline" onClick={onSkip}>

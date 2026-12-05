@@ -33,6 +33,7 @@ export function useInboxChords({
   setPendingDeleteIds,
   applyClarifySelection,
   applyTransferToLog,
+  completeSelection,
   movePartition,
   openBulkEdit,
   pileTasks,
@@ -58,6 +59,7 @@ export function useInboxChords({
   setPendingDeleteIds: Dispatch<SetStateAction<string[]>>
   applyClarifySelection: () => void
   applyTransferToLog: () => void
+  completeSelection: () => void
   movePartition: (toMonkey: boolean) => void
   openBulkEdit: () => void
   pileTasks: Task[]
@@ -130,6 +132,9 @@ export function useInboxChords({
       } else if (go(INBOX_CHORDS.markClarified)) {
         e.preventDefault()
         if (selectedIds.length > 0) applyClarifySelection()
+      } else if (go(INBOX_CHORDS.complete)) {
+        e.preventDefault()
+        if (selectedIds.length > 0) completeSelection()
       } else if (go(INBOX_CHORDS.transferLog)) {
         e.preventDefault()
         if (selectedIds.length > 0) applyTransferToLog()

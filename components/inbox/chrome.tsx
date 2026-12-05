@@ -21,6 +21,7 @@ const CHORDS: [string, string][] = [
   ["/", "slice"],
   ["↵", "clarify"],
   ["y", "file"],
+  ["f", "done"],
   ["t", "log"],
   ["w", "walk"],
   ["l", "list"],

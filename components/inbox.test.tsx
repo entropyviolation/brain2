@@ -157,6 +157,64 @@ describe("Inbox", () => {
     expect(usePointsStore.getState().pointsHistory.some((row) => row.points === INBOX_HANDLE_POINTS)).toBe(true)
   })
 
+  it("marks the checked ideas completed in one undoable step", async () => {
+    useTaskStore.getState().addTask(inboxTask("inbox-2", "Second idea"))
+    const user = userEvent.setup()
+    render(<Inbox onTaskSelect={vi.fn()} />)
+    await user.click(screen.getByRole("button", { name: /Inbox/i }))
+    expect(screen.queryByRole("button", { name: /Mark completed/i })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole("checkbox", { name: /Select Untitled idea/i }))
+    await user.click(screen.getByRole("checkbox", { name: /Select Second idea/i }))
+    await user.click(screen.getByRole("button", { name: /Mark completed/i }))
+
+    const done = useTaskStore.getState().tasks.filter((task) => task.completed)
+    expect(done.map((task) => task.id).sort()).toEqual(["inbox-1", "inbox-2"])
+    expect(done.every((task) => task.stage === "completed")).toBe(true)
+    expect(done.every((task) => task.completedDate instanceof Date)).toBe(true)
+    expect(screen.getByText("Nothing waiting to revisit.")).toBeInTheDocument()
+    expect(screen.getByText("Marked completed. Cmd/Ctrl-Z undoes.")).toBeInTheDocument()
+    expect(
+      usePointsStore.getState().pointsHistory.filter((row) => row.taskDescription.startsWith("Inbox handled:")),
+    ).toHaveLength(2)
+
+    await user.click(screen.getByRole("button", { name: /^Undo$/i }))
+    const back = useTaskStore.getState().tasks
+    expect(back.every((task) => !task.completed)).toBe(true)
+    expect(back.every((task) => task.stage === "inbox")).toBe(true)
+    expect(usePointsStore.getState().pointsHistory).toHaveLength(0)
+  })
+
+  it("marks one idea completed from the clarify sheet", async () => {
+    const user = userEvent.setup()
+    render(<Inbox onTaskSelect={vi.fn()} />)
+    await user.click(screen.getByRole("button", { name: /Inbox/i }))
+    await user.click(screen.getByTitle("Clarify this idea"))
+    await user.click(screen.getByRole("button", { name: /Mark completed/i }))
+
+    const task = useTaskStore.getState().tasks.find((t) => t.id === "inbox-1")
+    expect(task?.completed).toBe(true)
+    expect(task?.stage).toBe("completed")
+    expect(screen.queryByLabelText("Idea name")).not.toBeInTheDocument()
+    expect(screen.queryByText("Untitled idea")).not.toBeInTheDocument()
+  })
+
+  it("marks the walked idea completed and moves to the next", async () => {
+    useTaskStore.getState().addTask(inboxTask("inbox-2", "Second idea"))
+    const user = userEvent.setup()
+    render(<Inbox onTaskSelect={vi.fn()} />)
+    await user.click(screen.getByRole("button", { name: /Inbox/i }))
+    await user.click(screen.getByRole("checkbox", { name: /Select Untitled idea/i }))
+    await user.click(screen.getByRole("checkbox", { name: /Select Second idea/i }))
+    await user.click(screen.getByRole("button", { name: /Walk selected/i }))
+    expect(screen.getByLabelText("Idea name")).toHaveValue("Second idea")
+
+    await user.click(screen.getByRole("button", { name: /Mark completed/i }))
+    expect(useTaskStore.getState().tasks.find((t) => t.id === "inbox-2")?.completed).toBe(true)
+    expect(screen.getByText(/2 of 2/)).toBeInTheDocument()
+    expect(screen.getByLabelText("Idea name")).toHaveValue("Untitled idea")
+  })
+
   it("renames the idea during the walk", async () => {
     const user = userEvent.setup()
     render(<Inbox onTaskSelect={vi.fn()} />)

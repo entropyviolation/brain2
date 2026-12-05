@@ -48,6 +48,7 @@ export const INBOX_CHORDS = {
   merge: ["m"],
   deleteSelection: ["#", "Backspace", "Delete"],
   markClarified: ["y"],
+  complete: ["f"],
   toMonkey: ["b"],
   toInbox: ["i"],
   bulkEdit: ["e"],

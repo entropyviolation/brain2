@@ -19,7 +19,10 @@
  * Apply list search `folder: all` or `all folder` selects that folder's All Items
  * (a folder plate and All). Applying adds `__all-items__{folderId}` and keeps other lists.
  * Pencil and trash show on row hover, and stay on the caret row.
- * A check reveals Apply list, Due, File, Transfer to log, Monkey brain, Bulk edit, and Delete. Merge needs two.
+ * A check reveals Apply list, Due, File, Transfer to log, Monkey brain, Bulk edit,
+ * Mark completed, and Delete. Merge needs two.
+ * Mark completed (F on a check, or the clarify sheet's key) finishes the ideas
+ * through the store's completion path, one undo, popup down.
  * Transfer to log drops the selected rows on the click, then writes one Tracking
  * log instant per idea at that idea's createdAt after the click returns.
  * The idea list keeps its scroll offset across that drop and the later write.
@@ -27,8 +30,9 @@
  * Clarify, file, and bulk edit do not move it later, and they leave `captureOrigin`.
  * Walk shows that door under the subtitle when the idea stored one.
  * Walk with nothing checked starts at the caret; with checks it walks the selection.
- * Delete, including one row’s trash, asks first. Clarifying or filing awards 1 point;
- * emptying the revisit Inbox awards 50. The foot counts this sitting.
+ * Delete, including one row’s trash, asks first. Clarifying, filing, or completing
+ * awards 1 point, and emptying the revisit Inbox awards 50. Completing also pays
+ * the item’s own points through the store. The foot counts this sitting.
  * Recent lists are the first keys on the clarify sheet.
  * Assigned lists sit under the folders they are filed in. Double-click a chip
  * to preview that list; the × removes it. Unfiled lists have no folder plate.
@@ -51,7 +55,9 @@ import { ensureFolderAllListsForIds } from "@/lib/folder-all-items"
 import { MergeItemsConfirmDialog } from "@/components/Lists/dialogs/MergeItemsConfirmDialog"
 import { MergeItemsDialog } from "@/components/Lists/dialogs/MergeItemsDialog"
 import { applyItemMerge, itemMergeLabel, type ItemMergePlan } from "@/lib/item-merge"
-import { rememberWorld, undoLastAction } from "@/lib/action-history"
+import { rememberWorld, runAsAction, undoLastAction } from "@/lib/action-history"
+import { runWithoutCompletionPopup } from "@/lib/completion-events"
+import { completeTask } from "@/lib/services/completion-service"
 import { creditInboxLogTransfer, handOffInboxLogTransfers } from "@/lib/inbox-transfer-queue"
 import { prepareInboxLogTransfers } from "@/lib/inbox-transfer-log"
 import {
@@ -435,6 +441,44 @@ export function Inbox({
     setSelectedIds([])
   }
 
+  const completeInboxSelection = (ids: string[]) => {
+    const tasksNow = useTaskStore.getState().tasks
+    const openBefore = openRevisitInboxIds(tasksNow).size
+    const targets = ids
+      .map((id) => tasksNow.find((task) => task.id === id))
+      .filter((task): task is Task => !!task && task.stage === "inbox" && !task.completed)
+    if (targets.length === 0) return 0
+    // The store's completion path stamps the day, awards the item's points, and
+    // files it under Done. The popup stays down so the pile keeps the screen;
+    // the Inbox still credits the handle. One undo step for the whole batch.
+    runWithoutCompletionPopup(() => {
+      runAsAction("inbox mark completed", () => {
+        for (const task of targets) completeTask(task.id)
+      })
+    })
+    const openAfter = openRevisitInboxIds(useTaskStore.getState().tasks).size
+    creditInboxBatchHandling(
+      targets.map((task) => ({ taskId: task.id, title: itemTitle(task) })),
+      openBefore,
+      openAfter,
+    )
+    noteSitting(targets.length, openBefore, openAfter)
+    setSelectedIds((ids) => ids.filter((id) => !targets.some((task) => task.id === id)))
+    setUndoLabel("inbox mark completed")
+    return targets.length
+  }
+
+  const completeSelection = () => {
+    completeInboxSelection(selectedIds)
+  }
+
+  /** The clarify sheet finishes one idea: walk on, or close when the pile is at rest. */
+  const completeClarifiedIdea = (task: Task) => {
+    if (completeInboxSelection([task.id]) === 0) return
+    if (walking) advanceWalk(task.id)
+    else setClarificationTask(null)
+  }
+
   const applyTransferToLog = () => {
     const ids = selectedIds.filter((id) => inboxIdList.includes(id))
     if (ids.length === 0) return
@@ -695,6 +739,7 @@ export function Inbox({
     setPendingDeleteIds,
     applyClarifySelection,
     applyTransferToLog,
+    completeSelection,
     movePartition,
     openBulkEdit,
     pileTasks,
@@ -719,7 +764,16 @@ export function Inbox({
         {hideTrigger ? null : (
           <InboxTrigger revisitTasks={revisitTasks} monkeyTasks={monkeyTasks} />
         )}
-        <DialogContent className={`inbox-dialog fm98-dialog sm:max-w-4xl max-h-[80vh] overflow-hidden flex flex-col`} data-ui-name="Inbox" data-ui-docs="components/README.md">
+        <DialogContent
+          className={`inbox-dialog fm98-dialog sm:max-w-4xl max-h-[80vh] overflow-hidden flex flex-col`}
+          data-ui-name="Inbox"
+          data-ui-docs="components/README.md"
+          onPointerDownOutside={(e) => {
+            // The minimized helper's dock sits over this dialog; pressing it brings the helper back
+            // and leaves the Inbox where it was.
+            if (e.target instanceof HTMLElement && e.target.closest(".ih-dock")) e.preventDefault()
+          }}
+        >
           <InboxChrome
             partition={partition}
             showPartition={showPartition}
@@ -777,6 +831,7 @@ export function Inbox({
               openApplyList={openApplyList}
               applyClarifySelection={applyClarifySelection}
               applyTransferToLog={applyTransferToLog}
+              completeSelection={completeSelection}
               movePartition={movePartition}
               openBulkEdit={openBulkEdit}
               setPendingDeleteIds={setPendingDeleteIds}
@@ -802,6 +857,7 @@ export function Inbox({
           onClose={handleClarificationClose}
           onSkip={walking ? handleSkip : undefined}
           onDiscard={handleDiscard}
+          onComplete={() => completeClarifiedIdea(clarificationTask)}
           onSave={handleClarificationSave}
         />
       )}

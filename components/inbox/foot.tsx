@@ -43,6 +43,7 @@ export function InboxFoot({
   openApplyList,
   applyClarifySelection,
   applyTransferToLog,
+  completeSelection,
   movePartition,
   openBulkEdit,
   setPendingDeleteIds,
@@ -67,6 +68,7 @@ export function InboxFoot({
   openApplyList: () => void
   applyClarifySelection: () => void
   applyTransferToLog: () => void
+  completeSelection: () => void
   movePartition: (toMonkey: boolean) => void
   openBulkEdit: () => void
   setPendingDeleteIds: Dispatch<SetStateAction<string[]>>
@@ -176,6 +178,13 @@ export function InboxFoot({
             </Button>
             <Button variant="outline" onClick={openBulkEdit} title="Edit the selection as bulk-add text (E)">
               <i className="inbox-keycap">E</i>Bulk edit
+            </Button>
+            <Button
+              variant="outline"
+              onClick={completeSelection}
+              title="Mark the selected ideas completed (F)"
+            >
+              <i className="inbox-keycap">F</i>Mark completed
             </Button>
             <Button
               variant="outline"
