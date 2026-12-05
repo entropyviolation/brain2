@@ -254,3 +254,35 @@ html.m-keyboard-open .bim-phone .bim-phone-screen {
 html.m-keyboard-open .bim-phone .bim-phone-quick {
   display: none;
 }
+
+/* Feedback on a reply (`components/Bim/feedback-keys.tsx`): three quiet line icons under BIM's line. No hover on a
+   phone, so they sit at low ink; a set thumb is lit. */
+.bim-phone-screen .bim-fb {
+  display: flex;
+  gap: 10px;
+  margin: -6px 0 10px;
+  color: var(--bim-route);
+}
+
+.bim-phone-screen button.bim-line-icon {
+  all: unset;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  opacity: 0.4;
+  cursor: pointer;
+}
+
+.bim-phone-screen button.bim-line-icon.is-set {
+  opacity: 0.95;
+}
+
+.bim-phone-screen button.bim-line-icon.is-set svg {
+  fill: currentColor;
+  fill-opacity: 0.35;
+}
+
+.bim-phone-screen .bim-fb-below {
+  margin: -4px 0 10px;
+}

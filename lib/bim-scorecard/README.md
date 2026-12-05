@@ -50,6 +50,7 @@ before (a bare "2", "skip") are scored without it. Photo lines are left out; a t
 |---|---|
 | `score.ts` | `observedLane`, `observedChatLane`, `ACCEPTS`, `scoreLine`, `stagesOf`. Pure |
 | `replay.ts` | `replayLine` (one line through `sendToBim`, origin `eval`, the store diff around it), `replayLines` (all of them as bench scorecards: lane, action, clean, and chat lane and store diff over the lines that name them), `resetLaneMemory`. Runs in vitest (jsdom) |
+| `vault.ts` | `vaultReset`: loads the hub's vault copy (`data/shared-persist.json`) into the stores once and returns a reset to it. Moved out of `real-lines.live.test.ts` on 2026-12-05 so the learned gate's replay (`lib/bim-gate/`) shares it. Runs in vitest (jsdom) |
 | `store-diff.ts` | `readStores`: every store a lane writes to as flat records (`lists`, `todo`, `list-defs`, `log`, `tracking`, `habits`, `kitchen`, `timers`, `events`, `chats`). `fieldTagsOf`: the field tags of a Tracking block (`mood`, `company`, `place`, `intake`, `link`, `text-log`) |
 | `fields.ts` | `FIELDS`, `expectedFields`, `fieldsCaught`, `isPlainLogOnly`, `isSilentDrop`, `scoreFields`, `fieldTable`. Pure |
 | `gate.test.ts` | CI gate: both committed sets, LLM off and LLM on. LLM on must not score below LLM off on any printed score; silent drops must stay within `gate-baseline.ts` |
@@ -57,6 +58,7 @@ before (a bare "2", "skip") are scored without it. Photo lines are left out; a t
 | `snapshot.ts` | `diffSnapshots`, `parseWriteExpect`, `gradeDiff`, `summarizeDiff`, `diffNeurons` (one `kind: "check"` neuron per changed or expected store, `actor: "store · lists"`, `ok` or `fail`). Pure |
 | `card.ts` | `summarize` (the saved record, with `totals.fields` and `totals.silentDrops`), `chatLaneTable` (per chat lane: n, right, store diff, where the misses went), `diffRuns` (gained / lost per check, by `compareCards`), `formatCard` (the printout, with the chat lane table and the store diff misses). Each row keeps the whole reply, the writes, the cards, a card's proposed changes and its **neurons** (`neuronsOf`: every Trace step, data cut to 4000 chars). Pure |
 | `contents.ts` | `testContents`: every test line (labelled, sets, drafts, line checks, conversations, committed fixtures) as one `TestLine` with its expectation and its newest scorecard row. `filterContents`, `contentTotals`, `isToday`. Pure. Read by the Test contents tab |
+| `comments.ts` | The person's comments on a test line: `newComment`, `commentsFor`, `commentCounts`, `isComment`, `COMMENT_ON` (general, the line, expected, reply, as stored). Keyed by the line's text. Pure. Kept by `/api/bim-test-comments` in `data/bim-test-comments/comments.jsonl` |
 | `contents.test.ts` | Rows per kind, the last-run join, the filters and totals |
 | `neurons.ts` | `neuronMap` (per actor over a run: fired, took, pass, skip, errors, model calls, time, firings on misses), `lineChanges` (gained / lost by case id), `neuronTree` (a line's steps nested in time order). Pure. Read by the Test runs page |
 | `fixture.ts` | 40 paraphrased lines in the shape of the real ones, for CI. No names, places or private details |

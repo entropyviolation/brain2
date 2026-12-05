@@ -26,6 +26,7 @@ Read first: `docs/BIM_CHAT_USAGE.md` (what the real logs show), then
 | 3.9 | The seven golden turns: one evening's real lines, and the handling each one must get | **Partial**: turns 2, 3, 4, 5, 6, 7 built; turn 1's deadline card and turn 6's amend are open. [`BIM_CHAT_GOLDEN_TURNS.md`](BIM_CHAT_GOLDEN_TURNS.md) |
 | 4 | Widen the scenarios and the replies | **Planned** |
 | 5 | Add the tools and BIMBIES the logs call for | **Planned** |
+| Gate | Lanes bid, a small learned gate picks, corrections train it | **Partial**: G0–G1 offline, coarse lanes pass. [`BIM_LEARNED_GATE_PLAN.md`](BIM_LEARNED_GATE_PLAN.md) |
 
 ## Where the data lives
 

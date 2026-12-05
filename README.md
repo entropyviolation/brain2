@@ -24,16 +24,18 @@ Two laws hold the house together:
    a filing cabinet. What already ships, and what is still planned, is
    [`components/Analytics/README.md`](components/Analytics/README.md).
 
-A record is a **map**, not the life it describes. The miss between an order
-and what came back is the **next input**. What lines up without a cause is
-shown as **meaning**, and never sold as a reason. How those three ideas
-perfect the house — and the laws that keep them from eating each other — is
-[`docs/MAP_LOOP_MEANING.md`](docs/MAP_LOOP_MEANING.md). The work orders stay
-the work orders: map
-[`docs/ScienceandSanityBrain2.md`](docs/ScienceandSanityBrain2.md), meaning
-[`docs/JungBrain2.md`](docs/JungBrain2.md) (essay
-[`docs/jungideas.md`](docs/jungideas.md)), loop
-[`docs/cyberneticsbrain2.md`](docs/cyberneticsbrain2.md). Not built yet.
+Four books are read as rules for BIM and the BIMBIES: every reply says what
+it read and how sure it is (**map**), the agents are steered gently (**loop**),
+what recurs in a person's words is shown and they decide if it matters
+(**meaning**), and nobody is made to file anything (**grain**). The short
+version is [`docs/MAP_LOOP_MEANING.md`](docs/MAP_LOOP_MEANING.md). Each book
+has its own doc: map
+[`docs/ScienceandSanityBrain2.md`](docs/ScienceandSanityBrain2.md), loop
+[`docs/cyberneticsbrain2.md`](docs/cyberneticsbrain2.md), meaning
+[`docs/JungBrain2.md`](docs/JungBrain2.md) (notes
+[`docs/jungideas.md`](docs/jungideas.md)), grain
+[`docs/brain2taoism.md`](docs/brain2taoism.md). They are source notes, not a
+build queue.
 
 It captures the full range of a person's working thoughts (reminders, to-dos,
 ideas, plans, activity/feeling logs, and reflections) and organizes them into a
@@ -272,10 +274,7 @@ because correcting it is cheap and nothing pretends to be observed.
 > The iOS / mobile app follows [`docs/MOBILE_STYLE.md`](docs/MOBILE_STYLE.md) and does not follow the desktop style.
 > [The screen stays pleasing](docs/DESIGN_STYLE.md#the-screen-stays-pleasing) wins when a local note would make the screen ugly.
 > Next work (screens first, mechanics kept): [`docs/PLAN_OF_ACTION.md`](docs/PLAN_OF_ACTION.md).
-> How map, loop, and meaning join: [`docs/MAP_LOOP_MEANING.md`](docs/MAP_LOOP_MEANING.md).
-> Map, orders of abstraction, and the ten-slice build: [`docs/ScienceandSanityBrain2.md`](docs/ScienceandSanityBrain2.md).
-> Meaning beside the average (not built): [`docs/JungBrain2.md`](docs/JungBrain2.md).
-> The miss as the next input (not built): [`docs/cyberneticsbrain2.md`](docs/cyberneticsbrain2.md) Part 3.
+> Map, loop, meaning and grain as rules for the BIMBIES: [`docs/MAP_LOOP_MEANING.md`](docs/MAP_LOOP_MEANING.md).
 > For reusable components and how to thin the UI without flattening skins,
 > [`docs/archive/ARCHITECTURE_MODULARITY.md`](docs/archive/ARCHITECTURE_MODULARITY.md).
 
@@ -520,7 +519,7 @@ so Ctrl-C kills it instead of orphaning a listener on port 3000. It also sets
 `BRAIN2_STRICT_PORT=1`: the server stays on `http://localhost:3000` (Electron never
 follows a fallback port). If a leftover **Node** process is still listening after
 a crash (heap OOM / SIGABRT), the next `electron:dev` SIGTERMs that listener and
-binds 3000 itself. _Last mapped: 2026-10-25_ One dev stack at a time: if a healthy brain2 server already answers `/api/health` (on 3000, or 3000–3014 without strict port), a second `dev` / `electron:dev` prints "reusing it" and starts no second Next. It stays alive as a light watcher so `concurrently -k` keeps Electron up, and it exits when the first server stops. A hung server fails the probe, so the OOM reclaim above still applies. Set `BRAIN2_ALLOW_SECOND_SERVER=1` to opt out. A dev server on any port but 3000 builds into its own gitignored `.next-<port>` folder (with its own `tsconfig.json` there), so it never overwrites the `.next` that Electron's server on 3000 uses. Two servers sharing `.next` stalled Electron (fixed 2026-12-02). A non-Node occupant still errors — then
+binds 3000 itself. _Last mapped: 2026-10-25_ One dev stack at a time: if a healthy brain2 server already answers `/api/health` (on 3000, or without strict port on 3000–3014 and the 15 ports from `PORT`), a second `dev` / `electron:dev` prints "reusing it" and starts no second Next. It stays alive as a light watcher so `concurrently -k` keeps Electron up, and it exits when the first server stops. A hung server fails the probe, so the OOM reclaim above still applies. A `PORT=3005 npm run dev` start also checks 3000, so it reuses the Electron server (fixed 2026-12-05; before, it only scanned from its own port and built a second 4 GB stack). Set `BRAIN2_ALLOW_SECOND_SERVER=1` to opt out. A dev server on any port but 3000 builds into its own gitignored `.next-<port>` folder (with its own `tsconfig.json` there), so it never overwrites the `.next` that Electron's server on 3000 uses. Two servers sharing `.next` stalled Electron (fixed 2026-12-02). A non-Node occupant still errors — then
 `kill $(lsof -t -nP -iTCP:3000 -sTCP:LISTEN)`. Both `dev` and `electron:dev`
 raise the Node heap to 8 GB (`--max-old-space-size=8192`); webpack’s compiler
 cache is on disk in dev so a long Fast Refresh session is less likely to abort. The desktop vault is **pinned** to

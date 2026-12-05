@@ -128,7 +128,10 @@ async function pickPort(start, maxTries = 15) {
  * The process stays alive as a watcher: `concurrently -k` would otherwise tear Electron down.
  */
 async function reuseRunningServer() {
-  const ports = strictPort ? [preferredPort] : Array.from({ length: 15 }, (_, i) => preferredPort + i)
+  // A non-strict start also checks 3000-3014: a tool that runs `PORT=3005 npm run dev`
+  // must find the Electron server on 3000 instead of building a second stack beside it.
+  const span = (start) => Array.from({ length: 15 }, (_, i) => start + i)
+  const ports = strictPort ? [preferredPort] : [...new Set([...span(3000), ...span(preferredPort)])]
   const running = await findRunningCogsPort(ports)
   if (running === null) return
   console.log("")

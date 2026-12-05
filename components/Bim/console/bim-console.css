@@ -2978,3 +2978,96 @@ html body [role="dialog"].ui-dialog-content.bim-crt.bim-dark {
     animation-duration: 1.4s;
   }
 }
+
+/* ---- 2026-12-05, feedback on a reply (`components/Bim/feedback-keys.tsx`) ----
+   Thumbs up, thumbs down and a comment bubble beside BIM's stamp: the same hover-revealed line icons as send-again
+   and Google on your lines. A set thumb (or a reply with comments) stays faintly lit so the mark is seen. */
+.bim-crt .bim-msg-who .bim-fb {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: 4px;
+  vertical-align: middle;
+}
+
+.bim-crt .bim-msg-who button.bim-line-icon.bim-fb-key {
+  color: inherit;
+}
+
+.bim-crt .bim-msg-who button.bim-line-icon.bim-fb-key.is-set {
+  opacity: 0.8;
+}
+
+.bim-crt .bim-msg-who button.bim-line-icon.bim-fb-key.is-set svg {
+  fill: currentColor;
+  fill-opacity: 0.35;
+}
+
+.bim-fb-below {
+  margin-top: 4px;
+  font: 11px/1.45 var(--bim-mono);
+  color: var(--bim-route);
+}
+
+.bim-fb-box {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.bim-fb-box input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  color: var(--bim-lcd);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  padding: 2px 0;
+  outline: none;
+}
+
+.bim-crt .bim-fb-box button,
+.bim-fb-box button {
+  all: unset;
+  cursor: pointer;
+  font: inherit;
+  opacity: 0.8;
+}
+
+.bim-fb-box button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.bim-fb-fold summary {
+  cursor: pointer;
+  opacity: 0.75;
+}
+
+.bim-fb-fold ul {
+  margin: 2px 0 0;
+  padding: 0 0 0 12px;
+}
+
+.bim-fb-fold li {
+  white-space: pre-wrap;
+}
+
+.bim-crt .bim-fb-fold button.bim-fb-drop,
+.bim-fb-fold button.bim-fb-drop {
+  all: unset;
+  cursor: pointer;
+  margin-left: 6px;
+  opacity: 0;
+}
+
+.bim-fb-fold li:hover button.bim-fb-drop,
+.bim-fb-fold button.bim-fb-drop:focus-visible {
+  opacity: 0.6;
+}
+
+@media (hover: none) {
+  .bim-fb-fold button.bim-fb-drop {
+    opacity: 0.6;
+  }
+}

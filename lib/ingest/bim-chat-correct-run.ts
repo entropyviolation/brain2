@@ -12,7 +12,6 @@ import { openMoneyQuestion, tryMoney } from "@/lib/finance-bimby/run"
 import { undoLastFood } from "@/lib/food-bimby/apply"
 import { useIngestStore } from "./ingest-store"
 import { isWriteKind } from "./phone-undo"
-import { noteRecentSend, recordResendVerdict, type RecentBimSend } from "./bim-resend-verdict"
 import { BIM_CHAT_ID, BIM_CHAT_SOURCE, type BimLine, type SendOpts, bimReplyText, executorSend, lineId } from "./bim-chat-line"
 import { type LastTurn, mem } from "./bim-chat-memory"
 
@@ -124,21 +123,11 @@ export function writesSince(newestBefore: string | undefined) {
 }
 
 /** Remember this turn for the `correct` lane: the executor line it filed is the newest applied event the send added. */
-export function noteTurn(
-  typed: string,
-  asked: string,
-  now: Date,
-  line: BimLine,
-  newestBefore: string | undefined,
-  priorResend: RecentBimSend | null,
-): void {
+export function noteTurn(asked: string, now: Date, line: BimLine, newestBefore: string | undefined): void {
   if (line.status === "error" || line.status === "needs_clarify" || line.reportId || line.wireId || line.dayId || line.habitLineId || /^DAY/.test(line.route ?? "")) {
     mem.last = null
-    noteRecentSend(typed, line.route, now)
     return
   }
   const wrote = writesSince(newestBefore)[0]
   mem.last = { said: asked, sentAt: now, at: now, ...(line.route ? { route: line.route } : {}), ...(wrote ? { filed: wrote.raw, filedAs: wrote.kind } : {}) }
-  noteRecentSend(typed, line.route, now)
-  if (priorResend) recordResendVerdict(priorResend, line.route, now)
 }

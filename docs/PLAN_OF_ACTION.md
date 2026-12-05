@@ -219,11 +219,11 @@ Order: 1 and 7, then 2, 5, 8, 6, 3 with 4, 9, 10, 11. Sections 1 and 2 share the
 
 ## Below — essays, not assigned
 
-**Do not start.** Waves 13, 14, and 15 are below the plan. The essays are source material, not the build queue. Slice names live in the essays. They are not work, and nothing above waits on them. Product chrome does not name the books.
+**Do not start.** Waves 13, 14, and 15 are below the plan. The essays are source material, not the build queue. _2026-12-05:_ the essays were rewritten for the chat-first app. Each now lists a few Suggested ideas, each tested against the person's data first, and a table saying what every old slice id means now. Nothing above waits on them. Product chrome does not name the books.
 
-- **Wave 13 — do not start.** [`ScienceandSanityBrain2.md`](ScienceandSanityBrain2.md) Part 3. Slices GS-1 through GS-10.
-- **Wave 14 — do not start.** [`JungBrain2.md`](JungBrain2.md). Slices JG-1 through JG-10. Calendar quarters in `lib/seasons.ts` (Spring / Summer / Fall / Winter) are a shipped period. They are not JG-9.
-- **Wave 15 — do not start.** [`cyberneticsbrain2.md`](cyberneticsbrain2.md) Part 3. Slices CY-1 through CY-11, and CY-13 (verdicts teach, Part 4). The other Part 4 slices (CY-12, CY-14 to CY-16) are Suggested, not Planned.
+- **Wave 13 — do not start.** [`ScienceandSanityBrain2.md`](ScienceandSanityBrain2.md). Ideas K1–K5. Old slices GS-1 to GS-10 are mapped in its id table.
+- **Wave 14 — do not start.** [`JungBrain2.md`](JungBrain2.md). Ideas M1–M4. Old slices JG-1 to JG-10 are mapped in its id table; the scanner and the season slices are dropped. Calendar quarters in `lib/seasons.ts` (Spring / Summer / Fall / Winter) are a shipped period. They are not JG-9.
+- **Wave 15 — do not start.** [`cyberneticsbrain2.md`](cyberneticsbrain2.md). Ideas L1–L8, on steering the agents. Old slices CY-1 to CY-16 are mapped in its id table; CY-6, CY-7 and CY-11 are dropped.
 
 ---
 

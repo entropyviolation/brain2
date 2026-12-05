@@ -22,7 +22,7 @@ const PREAMBLE = [
   "",
   "BIM chat is the chat in Brain2 that files what I tell it (to-dos, logs, lists, tracking) and answers questions from my own data.",
   "Each case below is a line I sent, what BIM replied at the time, any reruns through BIM chat as it is now (in a sandbox: nothing was written), and, when I wrote one, **Optimal**: what BIM should have done.",
-  "Use the cases to find where BIM chat goes wrong and what to change. The route chip names the lane that took the line.",
+  "A thumbs up or down on a reply is my verdict on that output, and a feedback comment is my note on it. Accepting or rejecting a card is not a verdict. Use the cases to find where BIM chat goes wrong and what to change. The route chip names the lane that took the line.",
   "Tags are my own labels for a line (\"simple\", \"food\", \"tracking\"), to group the cases.",
   "Each rerun names its build (a hash of BIM chat's code, and the commit it sat on), so reruns of one line show how a change moved the answer. Some lines were typed on the test page to try BIM chat; they have reruns only.",
 ].join("\n")
@@ -48,6 +48,8 @@ export function exportMarkdown(cases: ExportCase[], at = new Date()): string {
       out.push("", `**BIM then**${r.route ? ` (\`${r.route}\`)` : ""}:`, fence(r.text))
       if (r.cardKind) out.push(`Drew a ${r.cardKind} (card not kept)`)
       if (r.evidence?.length) out.push(`Evidence: ${r.evidence.slice(0, 8).join(" · ")}`)
+      if (r.feedback?.mark) out.push(`I marked this reply: ${r.feedback.mark === "up" ? "thumbs up (good output)" : "thumbs down (bad output)"}`)
+      for (const c of r.feedback?.comments ?? []) out.push(`My feedback comment: ${c.text}`)
     }
     for (const r of reruns) {
       const build = r.build ? `, build ${r.build.code}${r.build.commit ? ` on ${r.build.commit}` : ""}` : ""
@@ -81,7 +83,7 @@ export function exportJson(cases: ExportCase[], at = new Date()): string {
         chat: pair.chatTitle,
         ...(pair.device ? { device: pair.device } : {}),
         ...(pair.lastBim ? { lastBim: pair.lastBim } : {}),
-        then: pair.replies.map((r) => ({ text: r.text, ...(r.route ? { route: r.route } : {}), ...(r.cardKind ? { card: r.cardKind } : {}), ...(r.evidence?.length ? { evidence: r.evidence } : {}) })),
+        then: pair.replies.map((r) => ({ text: r.text, ...(r.route ? { route: r.route } : {}), ...(r.cardKind ? { card: r.cardKind } : {}), ...(r.evidence?.length ? { evidence: r.evidence } : {}), ...(r.feedback?.mark ? { marked: r.feedback.mark === "up" ? "good" : "bad" } : {}), ...(r.feedback?.comments?.length ? { comments: r.feedback.comments.map((c) => c.text) } : {}) })),
         ...(pair.source === "typed" ? { typedOnTestPage: true } : {}),
         now: reruns.map((r) => ({ at: r.at, llm: r.llm, ms: r.ms, ...(r.build ? { build: r.build } : {}), ...(r.error ? { error: r.error } : { text: r.reply?.text ?? "", route: r.reply?.route, more: r.reply?.more, card: r.reply?.card, choices: r.reply?.choices, writes: r.reply?.writes, steps: r.steps?.filter((s) => s.depth === 0).map((s) => `${s.actor}:${s.status}`) }) })),
         ...(note?.optimal.trim() ? { optimal: note.optimal } : {}),

@@ -70,7 +70,7 @@ import { readBody } from "./local-api-json.mjs"
 import { deviceOwnerId } from "./accounts.mjs"
 import { currentUser, refuseUnlessOwner, runAsUser, userDataDir, userScopedFile } from "./user-scope.mjs"
 import { handleTestRuns } from "./test-runs-api.mjs"
-import { handleBimLaneCoverage, handleBimTestReplay } from "./bim-tests-replay-api.mjs"
+import { handleBimLaneCoverage, handleBimTestComments, handleBimTestReplay } from "./bim-tests-replay-api.mjs"
 import { handleBimChatTest } from "./bim-chat-test-api.mjs"
 import { dispatchRoutes } from "./api/route-match.mjs"
 import { openVaultStore, closeVaultStore, loadAll, writeKeys, replaceAll, storeRev, storeIsEmpty } from "./vault-store.mjs"
@@ -1738,6 +1738,9 @@ export const PERSIST_ROUTES = [
       sendJson,
       readBody,
     }),
+  ),
+  persistRoute("bim-test-comments", ["/api/bim-test-comments"], ["GET", "POST"], "owner", (req, res) =>
+    handleBimTestComments(req, res, { root: ROOT, sendJson, readBody }),
   ),
   persistRoute("bim-lane-coverage", ["/api/bim-lane-coverage"], ["GET"], "owner", (req, res) =>
     handleBimLaneCoverage(req, res, { root: ROOT, scorecardDir: SCORECARDS_DIR, testSetsDir: TEST_SETS_DIR, sendJson }),

@@ -17,7 +17,7 @@ const bank = (...skills: Skill[]): SkillBank => ({ agentId: "a", skills })
 let n = 0
 const exp = (over: Partial<Experience> = {}): Experience => ({ id: `e${n++}`, agentId: "a", at: n, category: "c", input: "walked from 4 until 5", outcome: "failure", severity: 1, chose: "walking", should: "a walk", skillsUsed: [], ...over })
 
-describe("Neutral accepts (lib/accept-grade.ts)", () => {
+describe("Neutral reactions: an accept or dismiss is no verdict (lib/bim-feedback.ts)", () => {
   it("are kept as neutral, credit no skill, and stay out of the success rate and distill", () => {
     const st = store()
     saveBank(bank(skill({ uses: 2, wins: 1 })), st)
@@ -28,7 +28,7 @@ describe("Neutral accepts (lib/accept-grade.ts)", () => {
     const stats = statsByCategory([exp({ outcome: "neutral" }), exp({ outcome: "neutral" }), exp({ outcome: "success", severity: 1 })])
     expect(stats[0]).toMatchObject({ n: 1, success: 1, rate: 1 })
   })
-  it("a correction stays a failure even when the key was Neutral", () => {
+  it("a correction stays a failure even on a neutral reaction", () => {
     expect(makeExperience({ agentId: "a", category: "c", input: "x", chose: "y", skillsUsed: [], neutral: true, severity: 1, should: "z" }).outcome).toBe("failure")
   })
 })

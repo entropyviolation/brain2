@@ -17,7 +17,6 @@
 import { useEffect, useMemo, useState } from "react"
 import { formatLocalDateKey } from "@/lib/date-utils"
 import { acceptSuggestion, llmOverlaps } from "@/lib/bim-flow/accept"
-import { NEUTRAL_HINT, NEUTRAL_LABEL, type AcceptGrade } from "@/lib/accept-grade"
 import { decidedIds, loadVerdicts, recordVerdict, type Verdict } from "@/lib/bim-flow/suggestion-verdicts"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import { SUGGESTION_KINDS, type Suggestion } from "@/lib/bim-flow/suggestions"
@@ -132,23 +131,21 @@ export function LlmSuggestions() {
     hydrateSuggestionRun()
   }, [])
 
-  const decide = (s: Suggestion, verdict: Verdict["verdict"], grade?: AcceptGrade) => {
-    const next = recordVerdict({ suggestionId: s.id, verdict, reason: (words[s.id] ?? "").trim(), at: new Date().toISOString(), runId, suggestion: s, ...(grade === "ok" ? { grade } : {}) })
+  const decide = (s: Suggestion, verdict: Verdict["verdict"]) => {
+    const next = recordVerdict({ suggestionId: s.id, verdict, reason: (words[s.id] ?? "").trim(), at: new Date().toISOString(), runId, suggestion: s })
     setVerdicts(next)
     setDecided((d) => new Set(d).add(s.id))
     setRejecting(null)
   }
 
-  /** `grade` "ok" is the Neutral key: the same write, kept as a verdict that is never a good example. */
-  const accept = (s: Suggestion, grade: AcceptGrade = "good") => {
+  const accept = (s: Suggestion) => {
     const r = acceptSuggestion(s, words[s.id] ?? "")
-    setNote(`${r.ok ? "" : "Not saved: "}${r.message}${r.ok && grade === "ok" ? " (neutral: not learned from)" : ""}`)
-    if (r.ok) decide(s, "accepted", grade)
+    setNote(`${r.ok ? "" : "Not saved: "}${r.message}`)
+    if (r.ok) decide(s, "accepted")
   }
 
   const shown = useMemo(() => suggestions.filter((s) => !decided.has(s.id)), [suggestions, decided])
   const rejectedCount = verdicts.filter((v) => v.verdict === "rejected").length
-  const neutralCount = verdicts.filter((v) => v.verdict === "accepted" && v.grade === "ok").length
   const busy = phase === "loading" || phase === "running"
   const today = formatLocalDateKey(new Date())
 
@@ -172,7 +169,7 @@ export function LlmSuggestions() {
       {progress && phase !== "no-ollama" ? <p className="bim-dim">{progress}</p> : null}
       {verdicts.length || runId ? (
         <p className="bim-dim">
-          {verdicts.length} verdicts kept ({rejectedCount} rejected with reasons{neutralCount ? `, ${neutralCount} neutral` : ""}){runId ? " · this pass is kept as a run" : ""} · review and annotate in Flow bench → Runs
+          {verdicts.length} verdicts kept ({rejectedCount} rejected with reasons){runId ? " · this pass is kept as a run" : ""} · review and annotate in Flow bench → Runs
         </p>
       ) : null}
       {phase === "idle" ? null : SUGGESTION_KINDS.map(({ kind, label, empty }) => {
@@ -196,10 +193,7 @@ export function LlmSuggestions() {
                 <button data-no95 type="button" className="bim-act bim-yes" aria-label={`Accept ${s.title}`} title={`Save “${s.title}” into Brain2. Undo takes it back.`} onClick={() => accept(s)}>
                   Accept
                 </button>
-                <button data-no95 type="button" className="bim-act" aria-label={`Accept ${s.title} neutrally`} title={NEUTRAL_HINT} onClick={() => accept(s, "ok")}>
-                  {NEUTRAL_LABEL}
-                </button>
-                <button data-no95 type="button" className="bim-act" aria-label={`Reject ${s.title}`} title={`Reject “${s.title}” and say why, so a later pass can learn.`} onClick={() => { setRejecting(s.id); setOpen(s.id) }}>
+                <button data-no95 type="button" className="bim-act" aria-label={`Reject ${s.title}`} title={`Reject “${s.title}”, with a reason if you like. A reject is not a verdict on the suggestion.`} onClick={() => { setRejecting(s.id); setOpen(s.id) }}>
                   Reject
                 </button>
                 {open === s.id ? (

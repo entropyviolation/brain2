@@ -6,7 +6,7 @@
  * table, the stage times, the neuron map (each lane, router, model and write, summed over the run), and every
  * line. Pick a line to see its reply, writes, proposed changes and its neuron timeline with each step's data.
  * Pick a second run to compare: lines gained and lost on the lane check. Runs nothing, writes nothing.
- * Three more views on the same page: the resend finder (`ResendFinder.tsx`), the lane coverage board
+ * Three more views on the same page: Feedback, your thumbs and comments (`ResendFinder.tsx`), the lane coverage board
  * (`CoverageBoard.tsx`) and every test line with its expectation (`TestContents.tsx`).
  */
 "use client"
@@ -52,7 +52,7 @@ async function getJson<T>(q: string): Promise<T> {
 type View = "runs" | "resends" | "coverage" | "contents"
 const VIEWS: { id: View; label: string; note: string }[] = [
   { id: "runs", label: "Runs", note: "BIM chat replayed on labelled lines: every run, every line, every neuron." },
-  { id: "resends", label: "Resends", note: "Lines the person corrected by sending again, skipping, undoing or rejecting: each one a case." },
+  { id: "resends", label: "Feedback", note: "Your thumbs and comments on BIM chat replies. A thumbs down is a case; accepting, rejecting and sending again are not verdicts." },
   { id: "coverage", label: "Coverage", note: "Every BIM chat lane: its real lines, unit tests, vote cases and last pass. Red has no real line." },
   { id: "contents", label: "Test contents", note: "Every test line: what it expects (lane, chat lane, action, store change, fields) and what BIM last said." },
 ]

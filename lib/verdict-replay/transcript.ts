@@ -24,6 +24,10 @@ export interface ChatMsg {
   kind?: string
   /** `bim{status}`: `error`, `needs_clarify` … */
   status?: string
+  /** On a BIM reply from the synced chats: the person's thumb (`lib/bim-feedback.ts`). */
+  mark?: "up" | "down"
+  /** On a BIM reply from the synced chats: the person's feedback comments, oldest first. */
+  comments?: string[]
 }
 
 const HEAD = /^===\s+(.*?)\s*(\d{4}-\d{2}-\d{2}T[\d:.]+Z)?\s*$/
@@ -64,6 +68,7 @@ interface SyncedLine {
   text?: string
   kind?: string
   status?: string
+  feedback?: { mark?: string; comments?: { text?: string }[] }
 }
 
 /**
@@ -91,10 +96,19 @@ export function fromSyncedChats(store: unknown): ChatMsg[] {
         text: l.text!,
         ...(role === "bim" && typeof l.kind === "string" ? { kind: l.kind } : {}),
         ...(role === "bim" && typeof l.status === "string" && l.status !== "ok" && l.status !== "done" ? { status: l.status } : {}),
+        ...(role === "bim" ? feedbackOf(l) : {}),
       })
     }
   }
   return out
+}
+
+/** A reply's thumb and comments, as plain fields. */
+function feedbackOf(l: SyncedLine): Pick<ChatMsg, "mark" | "comments"> {
+  const fb = l.feedback
+  const mark = fb?.mark === "up" || fb?.mark === "down" ? fb.mark : undefined
+  const comments = Array.isArray(fb?.comments) ? fb.comments.map((c) => String(c?.text ?? "").trim()).filter(Boolean) : []
+  return { ...(mark ? { mark } : {}), ...(comments.length ? { comments } : {}) }
 }
 
 const firstAt = (lines?: Record<string, SyncedLine>) => Math.min(...Object.values(lines ?? {}).map((l) => Date.parse(String(l.at ?? "")) || Infinity))

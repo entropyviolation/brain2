@@ -81,19 +81,76 @@ export function countTaggedDoneTasks(
   return count
 }
 
+type Catalog = readonly Pick<TrackTag, "id" | "name">[]
+
+// The store keeps one catalog array until a tag changes, so its normalized
+// names are built once, not once per block per tag.
+const namesByCatalog = new WeakMap<Catalog, Map<string, string>>()
+
+function catalogNames(catalog: Catalog): Map<string, string> {
+  let names = namesByCatalog.get(catalog)
+  if (!names) {
+    names = new Map(catalog.map((item) => [item.id, normalizeTag(item.name)]))
+    namesByCatalog.set(catalog, names)
+  }
+  return names
+}
+
+/** The normalized tags in `wanted` that a block carries, by tag id or tag name. */
+function blockTags(
+  entry: Pick<TimeEntry, "penId" | "secondaryPenIds" | "tagIds">,
+  scopes: TrackScope[],
+  catalog: Catalog,
+  wanted: readonly string[],
+): string[] {
+  if (!wanted.length) return []
+  const names = catalogNames(catalog)
+  const carried = new Set<string>()
+  for (const id of effectiveTagIds(entry, scopes)) {
+    carried.add(normalizeTag(id))
+    const name = names.get(id)
+    if (name) carried.add(name)
+  }
+  return wanted.filter((tag) => carried.has(tag))
+}
+
 export function blockCarriesTag(
   entry: Pick<TimeEntry, "penId" | "secondaryPenIds" | "tagIds">,
   scopes: TrackScope[],
-  catalog: readonly Pick<TrackTag, "id" | "name">[],
+  catalog: Catalog,
   tag: string,
 ): boolean {
   const want = normalizeTag(tag)
   if (!want) return false
-  const nameById = new Map(catalog.map((item) => [item.id, normalizeTag(item.name)]))
-  for (const id of effectiveTagIds(entry, scopes)) {
-    if (normalizeTag(id) === want || nameById.get(id) === want) return true
+  return blockTags(entry, scopes, catalog, [want]).length > 0
+}
+
+/**
+ * One pass over the tasks. `perDay` holds, per wanted tag, how many Done tasks
+ * fall on each day, by the same rules as `countTaggedDoneTasks`. `days` is every
+ * day a Done task with a wanted tag touches, a habit's own Done line included.
+ */
+function tallyTaggedDone(
+  tasks: readonly { id?: string; tags?: string[]; completed?: boolean; completedDate?: Date | string }[],
+  wanted: readonly string[],
+): { perDay: Map<string, Map<string, number>>; days: Set<string> } {
+  const perDay = new Map<string, Map<string, number>>(wanted.map((tag) => [tag, new Map()]))
+  const days = new Set<string>()
+  for (const task of tasks) {
+    if (task.completed !== true || !task.tags?.length) continue
+    const tags = new Set(task.tags.map(normalizeTag))
+    const hits = wanted.filter((tag) => tags.has(tag))
+    if (!hits.length) continue
+    const key = doneTaskDateKey(task)
+    if (!key) continue
+    days.add(key)
+    if (task.id?.startsWith("habit-done-")) continue
+    for (const tag of hits) {
+      const byDay = perDay.get(tag)!
+      byDay.set(key, (byDay.get(key) ?? 0) + 1)
+    }
   }
-  return false
+  return { perDay, days }
 }
 
 function listens(task: WeeklyTask): boolean {
@@ -147,17 +204,11 @@ function sameTags(a: string[] | undefined, b: string[]): boolean {
  * The id is the block id, so a second log updates the same row.
  */
 function reconcileTrackedDoneLines(
-  entries: TimeEntry[],
+  carried: ReadonlyMap<TimeEntry, string[]>,
   scopes: TrackScope[],
-  catalog: TrackTag[],
-  wanted: string[],
-  todayKey: string,
 ): void {
   const wantedIds = new Set<string>()
-  for (const entry of entries) {
-    if (entry.date > todayKey) continue
-    const tags = wanted.filter((tag) => blockCarriesTag(entry, scopes, catalog, tag))
-    if (!tags.length) continue
+  for (const [entry, tags] of carried) {
     const id = taggedTaskLogId(entry.id)
     wantedIds.add(id)
     const pen = findPen(scopes, entry.penId)
@@ -233,27 +284,30 @@ export function syncTaggedTaskCounts(now = new Date()): void {
     const todayKey = formatLocalDateKey(now)
     const tracking = useTimeTrackingStore.getState()
     const wanted = [...new Set(habits.map((habit) => normalizeTag(habit.taggedTaskTag ?? "")).filter(Boolean))]
-    reconcileTrackedDoneLines(tracking.entries ?? [], tracking.scopes, tracking.tags, wanted, todayKey)
-
-    const tasks = taskRepository.getAll()
-    const seed = new Set<string>([todayKey])
-    for (const task of tasks) {
-      if (task.completed !== true) continue
-      if (!wanted.some((tag) => taskCarriesTag(task, tag))) continue
-      const key = doneTaskDateKey(task)
-      if (key && key <= todayKey) seed.add(key)
-    }
+    // Each block's tags are read once and serve both the Done lines and the seed days.
+    const carried = new Map<TimeEntry, string[]>()
     for (const entry of tracking.entries ?? []) {
       if (entry.date > todayKey) continue
-      if (wanted.some((tag) => blockCarriesTag(entry, tracking.scopes, tracking.tags, tag))) seed.add(entry.date)
+      const tags = blockTags(entry, tracking.scopes, tracking.tags, wanted)
+      if (tags.length) carried.set(entry, tags)
     }
+    reconcileTrackedDoneLines(carried, tracking.scopes)
+
+    const tasks = taskRepository.getAll()
+    const { perDay, days } = tallyTaggedDone(tasks, wanted)
+    const seed = new Set<string>([todayKey])
+    for (const key of days) if (key <= todayKey) seed.add(key)
+    for (const entry of carried.keys()) seed.add(entry.date)
+    const seedKeys = [...seed]
 
     withoutUndo(() => {
       const state = useHabitsStore.getState()
       for (const habit of habits) {
         const tag = normalizeTag(habit.taggedTaskTag ?? "")
-        for (const window of periodWindowsForFrequency(habit.frequency, [...seed])) {
-          const count = countTaggedDoneTasks(tasks, tag, window.keys, todayKey)
+        const byDay = perDay.get(tag)
+        for (const window of periodWindowsForFrequency(habit.frequency, seedKeys)) {
+          let count = 0
+          for (const key of new Set(window.keys)) if (key <= todayKey) count += byDay?.get(key) ?? 0
           const previous = bucketFor(habit, state)[window.periodKey]?.[habit.id]
           const next = applyTaggedTaskCount(habit, previous, count)
           if (!next) continue

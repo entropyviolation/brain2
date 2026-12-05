@@ -14,6 +14,7 @@ import type { CardRef } from "@/lib/report-bimby/reply-target"
 import { stripSecretSpans, stripSecretsDeep } from "@/lib/secrets"
 import type { IncomingAttachment } from "./types"
 import { type BimLine, CONVO_CAP } from "./bim-chat-line"
+import type { BimMark } from "@/lib/bim-feedback"
 
 /** The page's one chat store (`bim-chat.ts` makes it and keeps it on `globalThis` across hot reloads). */
 export type BimChatStoreApi = Pick<StoreApi<BimChatState>, "getState" | "setState" | "subscribe">
@@ -190,6 +191,12 @@ export type BimChatState = {
   makeSecret: (id: string) => void
   /** Right-click → Delete: that one line leaves this chat. What it already filed stays. The other device drops it too. */
   dropLine: (id: string) => void
+  /** Thumbs up or down on a reply; the same thumb again clears it (`lib/bim-feedback.ts`). */
+  markLine: (id: string, mark: BimMark) => void
+  /** A feedback comment on a reply, for improving BIM chat. */
+  commentLine: (id: string, text: string) => void
+  /** Takes out the comment written at `at`. */
+  dropLineComment: (id: string, at: string) => void
   /** Run again the lines still queued when BIM last closed, in send order, each with its own send time. Called once after load. */
   resumeQueued: () => void
 }

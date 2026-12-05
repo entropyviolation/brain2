@@ -81,10 +81,19 @@ describe("BimTestsLab", () => {
   it("lists every test line with its expectation and last reply on Test contents", async () => {
     const contents = {
       ok: true,
-      files: [{ file: "bim-test-sets/2026-12-01-s1.jsonl", group: "set", rows: [{ text: "add miso to the grocery list", expectedLane: "kitchen", expectedChatLane: "kitchen", expectedAction: "grocery: miso", expectWrites: ["lists +1 grocery 'miso'"] }] }],
+      files: [{ file: "bim-test-sets/2026-12-01-s1.jsonl", group: "set", rows: [{ text: "add miso to the grocery list", expectedLane: "kitchen", expectedChatLane: "kitchen", expectedAction: "grocery: miso", expectWrites: ["lists +1 grocery 'miso'"] }, { text: "g oat milk", expectedLane: "shopping" }] }],
       last: { "add miso to the grocery list": { run: "x-code.json", observed: "log", laneRight: false, reply: "Logged it.", runs: 2, right: 0 } },
     }
-    vi.stubGlobal("fetch", async (url: string) => new Response(JSON.stringify(url.includes("contents=1") ? contents : { ok: true, runs: [], sets: [] }), { status: 200 }))
+    const old = { id: "c-1", line: "add miso to the grocery list", file: "bim-test-sets/2026-12-01-s1.jsonl", on: "expected", body: "the lane should be kitchen", at: "2026-12-02T10:00:00.000Z" }
+    const posts: string[] = []
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      if (url.startsWith("/api/bim-test-comments")) {
+        if (init?.method === "POST") posts.push(String(init.body))
+        const added = posts.map((p) => JSON.parse(p).comment).filter(Boolean)
+        return new Response(JSON.stringify({ ok: true, comments: [old, ...added] }), { status: 200 })
+      }
+      return new Response(JSON.stringify(url.includes("contents=1") ? contents : { ok: true, runs: [], sets: [] }), { status: 200 })
+    })
     render(<BimTestsLab />)
     fireEvent.click(screen.getByRole("tab", { name: "Test contents" }))
     await waitFor(() => expect(screen.getByText("add miso to the grocery list")).toBeTruthy())
@@ -93,5 +102,17 @@ describe("BimTestsLab", () => {
     const dialog = await screen.findByRole("dialog")
     expect(dialog.textContent).toContain("lists +1 grocery 'miso'")
     expect(dialog.textContent).toContain("Logged it.")
+    expect(dialog.textContent).toContain("the lane should be kitchen")
+    fireEvent.click(screen.getByRole("button", { name: "reply" }))
+    fireEvent.change(screen.getByLabelText("comment"), { target: { value: "reply should name the list" } })
+    fireEvent.click(screen.getByRole("button", { name: "Add comment" }))
+    await waitFor(() => expect(dialog.textContent).toContain("reply should name the list"))
+    expect(JSON.parse(posts[0]!).comment).toMatchObject({ line: "add miso to the grocery list", on: "reply", body: "reply should name the list" })
+    expect(screen.getByRole("button", { name: "previous line" }).hasAttribute("disabled")).toBe(true)
+    fireEvent.click(screen.getByRole("button", { name: "next line" }))
+    await waitFor(() => expect(screen.getByRole("dialog").textContent).toContain("g oat milk"))
+    expect(screen.getByRole("dialog").textContent).not.toContain("reply should name the list")
+    fireEvent.keyDown(window, { key: "ArrowLeft" })
+    await waitFor(() => expect(screen.getByRole("dialog").textContent).toContain("reply should name the list"))
   })
 })

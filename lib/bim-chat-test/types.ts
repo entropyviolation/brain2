@@ -6,6 +6,8 @@
  * BIM should have done, in your words, for later fixes. Nothing here is ever written to the vault.
  */
 
+import type { BimFeedback } from "@/lib/bim-feedback"
+
 export type TestReply = {
   id: string
   at: string
@@ -19,6 +21,8 @@ export type TestReply = {
   traceId?: string
   /** The card the reply drew ("report card", "list card: Groceries"); only its name was kept. */
   cardKind?: string
+  /** Your thumbs and comments on this reply in BIM chat (`lib/bim-feedback.ts`). */
+  feedback?: BimFeedback
 }
 
 export type TestPair = {

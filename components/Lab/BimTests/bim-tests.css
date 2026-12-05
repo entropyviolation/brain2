@@ -114,3 +114,14 @@
 .bt-contents td:nth-child(3) { min-width: 200px; }
 .bt-kv th { width: 120px; text-align: left; vertical-align: top; color: var(--ink-3); font-weight: 400; }
 .bt-kv tbody tr { cursor: default; }
+
+/* Test contents: the comments under a line's sheet. */
+.bt-comments { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
+.bt-comments li { padding: 6px 8px; background: #f4f5f7; border: 1px solid var(--rule-soft); border-radius: 3px; }
+.bt-comment-head { margin: 0 0 3px; }
+.bt-comment-body { margin: 0; white-space: pre-wrap; font-size: 13px; }
+.bt-comment-box { margin-top: 6px; resize: vertical; min-height: 60px; }
+
+/* The line sheet's header: previous, where it sits, next, close. */
+.bt-nav { display: inline-flex; align-items: center; gap: 6px; }
+.bt-nav .lf-key { min-width: 26px; padding-inline: 6px; font-size: 15px; line-height: 1; }

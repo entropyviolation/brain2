@@ -5,12 +5,14 @@
  * the real conversations, and each line's newest scorecard row) and adds the committed fixtures. `testContents`
  * (`lib/bim-scorecard/contents.ts`) makes one row per line or conversation turn. Pick a row for everything about it:
  * the expected lane, chat lane, action, store change, fields, the reply saved with it, the last run's reply, writes,
- * diff and checks, and the row as stored. Renders only.
+ * diff and checks, and the row as stored. Under the row, the person's comments on the line: what they are about (the
+ * line, what it expects, the reply, the row as stored) and what they say, kept by `/api/bim-test-comments`.
  */
 "use client"
 
 import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { contentTotals, filterContents, GROUP_WORD, isToday, testContents, unlabelled, type ContentFile, type ContentShow, type LastRun, type TestLine } from "@/lib/bim-scorecard/contents"
+import { COMMENT_ON, commentCounts, commentsFor, newComment, type CommentOn, type TestComment } from "@/lib/bim-scorecard/comments"
 import { FIXTURE_LINES } from "@/lib/bim-scorecard/fixture"
 import { S1_FIXTURE_LINES } from "@/lib/bim-scorecard/fixture-s1"
 import { FIXTURE_CONVOS } from "@/lib/bim-scorecard/fixture-convos"
@@ -34,6 +36,19 @@ const SHOWS: { id: ContentShow; label: string }[] = [
 const when = (iso?: string) => (iso ? new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "")
 const lamp = (v?: boolean) => (v === undefined ? "dim" : v ? "on" : "off")
 
+/** The comments route's answer. A page instead of JSON means the hub started before the route existed. */
+async function commentsBody(res: Response): Promise<{ comments?: TestComment[] }> {
+  const raw = await res.text()
+  let b: { ok?: boolean; error?: string; comments?: TestComment[] }
+  try {
+    b = JSON.parse(raw)
+  } catch {
+    throw new Error("The hub has no comments route yet. Restart npm run dev.")
+  }
+  if (!res.ok || b.ok === false) throw new Error(b.error ?? `HTTP ${res.status}`)
+  return b
+}
+
 export function TestContents() {
   const [body, setBody] = useState<{ files: ContentFile[]; last: Record<string, LastRun> } | null>(null)
   const [err, setErr] = useState<string | null>(null)
@@ -44,6 +59,8 @@ export function TestContents() {
   const [q, setQ] = useState("")
   const [limit, setLimit] = useState(PAGE)
   const [open, setOpen] = useState<string | null>(null)
+  const [comments, setComments] = useState<TestComment[]>([])
+  const [commentErr, setCommentErr] = useState<string | null>(null)
 
   useEffect(() => {
     fetch("/api/bim-test-runs?contents=1")
@@ -53,7 +70,27 @@ export function TestContents() {
         setBody(b)
       })
       .catch((e: Error) => setErr(e.message))
+    fetch("/api/bim-test-comments")
+      .then(async (res) => {
+        const b = await commentsBody(res)
+        setComments(b.comments ?? [])
+      })
+      .catch((e: Error) => setCommentErr(e.message))
   }, [])
+
+  /** Adds a comment, or with an id takes one out. The hub answers with the whole list. */
+  async function postComment(body: { comment: TestComment } | { uncomment: string }): Promise<boolean> {
+    try {
+      const res = await fetch("/api/bim-test-comments", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      const b = await commentsBody(res)
+      setComments(b.comments ?? [])
+      setCommentErr(null)
+      return true
+    } catch (e) {
+      setCommentErr((e as Error).message)
+      return false
+    }
+  }
 
   const lines = useMemo(() => (body ? testContents(body.files, body.last, FIXTURES) : []), [body])
   const shown = useMemo(() => filterContents(lines, { q, file, lane, chatLane, show }), [lines, q, file, lane, chatLane, show])
@@ -72,6 +109,29 @@ export function TestContents() {
   const chatLanes = useMemo(() => [...new Set(lines.map((l) => l.expectedChatLane).filter(Boolean) as string[])].sort(), [lines])
   useEffect(() => setLimit(PAGE), [q, file, lane, chatLane, show])
   const line = lines.find((l) => l.key === open) ?? null
+  const counts = useMemo(() => commentCounts(comments), [comments])
+  const at = line ? shown.findIndex((l) => l.key === line.key) : -1
+  /** Steps the open sheet to the line before or after it in the shown list, and keeps the page showing it. */
+  const step = (by: -1 | 1) => {
+    const next = shown[at + by]
+    if (!next) return
+    if (at + by >= limit) setLimit(limit + PAGE)
+    setOpen(next.key)
+  }
+  useEffect(() => {
+    if (!line) return
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return
+      if (e.key === "ArrowLeft") step(-1)
+      else if (e.key === "ArrowRight") step(1)
+      else if (e.key === "Escape") setOpen(null)
+      else return
+      e.preventDefault()
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  })
 
   if (!body) return <p className="lf-empty">{err ? <span className="lf-error">{err}</span> : "Reading every test line…"}</p>
 
@@ -179,6 +239,7 @@ export function TestContents() {
                     {l.ts ? ` · ${when(l.ts)}` : ""}
                     {l.flags?.length ? ` · ${l.flags.join(", ")}` : ""}
                     {isToday(l) ? " · today" : ""}
+                    {counts.get(l.text) ? ` · ${counts.get(l.text)} comment${counts.get(l.text) === 1 ? "" : "s"}` : ""}
                   </small>
                 </td>
                 <td className="lf-small">
@@ -216,7 +277,20 @@ export function TestContents() {
           </p>
         ) : null}
       </Sheet>
-      {line ? <ContentDetail l={line} onClose={() => setOpen(null)} /> : null}
+      {line ? (
+        <ContentDetail
+          l={line}
+          onClose={() => setOpen(null)}
+          nav={{ at, of: shown.length, prev: at > 0 ? () => step(-1) : undefined, next: at >= 0 && at < shown.length - 1 ? () => step(1) : undefined }}
+          comments={commentsFor(comments, line.text)}
+          commentErr={commentErr}
+          onComment={(on, text) => {
+            const c = newComment(line, on, text, new Date().toISOString())
+            return c ? postComment({ comment: c }) : Promise.resolve(false)
+          }}
+          onUncomment={(id) => void postComment({ uncomment: id })}
+        />
+      ) : null}
     </LabCols>
   )
 }
@@ -241,11 +315,42 @@ function Kv({ rows }: { rows: [string, ReactNode][] }) {
 const list = (v?: string[]) => (v?.length ? v.join(" ; ") : undefined)
 const json = (v: unknown) => (v === undefined ? undefined : <pre className="bt-pre">{JSON.stringify(v, null, 2)}</pre>)
 
-function ContentDetail({ l, onClose }: { l: TestLine; onClose: () => void }) {
+interface CommentProps {
+  comments: TestComment[]
+  commentErr: string | null
+  onComment: (on: CommentOn, text: string) => Promise<boolean>
+  onUncomment: (id: string) => void
+}
+
+interface SheetNav {
+  /** Where the line sits in the shown list (-1 when the filter hides it), and the list's length. */
+  at: number
+  of: number
+  prev?: () => void
+  next?: () => void
+}
+
+function ContentDetail({ l, onClose, nav, ...c }: { l: TestLine; onClose: () => void; nav: SheetNav } & CommentProps) {
   const r = l.last
   return (
     <div className="bt-detail" role="dialog" aria-label="Test line">
-      <Sheet k="Line" aside={<button type="button" className="bt-link" onClick={onClose}>close</button>}>
+      <Sheet
+        k="Line"
+        aside={
+          <span className="bt-nav">
+            <button type="button" className="lf-key is-small" aria-label="previous line" title="previous line (left arrow)" disabled={!nav.prev} onClick={nav.prev}>
+              &lsaquo;
+            </button>
+            <span className="lf-small lf-num">{nav.at >= 0 ? `${nav.at + 1} / ${nav.of}` : `– / ${nav.of}`}</span>
+            <button type="button" className="lf-key is-small" aria-label="next line" title="next line (right arrow)" disabled={!nav.next} onClick={nav.next}>
+              &rsaquo;
+            </button>
+            <button type="button" className="bt-link" onClick={onClose}>
+              close
+            </button>
+          </span>
+        }
+      >
         <p className="lf-wrap bt-said">{l.text}</p>
         <Kv
           rows={[
@@ -319,6 +424,69 @@ function ContentDetail({ l, onClose }: { l: TestLine; onClose: () => void }) {
         )}
       </Sheet>
       <Sheet k="As stored">{json(l.raw)}</Sheet>
+      <Comments key={l.key} {...c} />
     </div>
+  )
+}
+
+const ON_WORD = Object.fromEntries(COMMENT_ON.map((o) => [o.id, o.label])) as Record<CommentOn, string>
+
+/** The line's comments, oldest first, and a box to add one: pick what it is about, write, add. */
+function Comments({ comments, commentErr, onComment, onUncomment }: CommentProps) {
+  const [on, setOn] = useState<CommentOn>("general")
+  const [text, setText] = useState("")
+  const [busy, setBusy] = useState(false)
+  async function add() {
+    if (!text.trim() || busy) return
+    setBusy(true)
+    if (await onComment(on, text)) setText("")
+    setBusy(false)
+  }
+  return (
+    <Sheet k="Comments" aside={comments.length ? `${comments.length}` : "none yet"}>
+      {comments.length ? (
+        <ul className="bt-comments">
+          {comments.map((c) => (
+            <li key={c.id}>
+              <p className="lf-small bt-comment-head">
+                <span className="lf-chip">{ON_WORD[c.on] ?? c.on}</span> <span className="lf-dim">{when(c.at)}</span>{" "}
+                <button type="button" className="bt-link" onClick={() => onUncomment(c.id)}>
+                  delete
+                </button>
+              </p>
+              <p className="lf-wrap bt-comment-body">{c.body}</p>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <div className="bt-seg" role="group" aria-label="comment on">
+        {COMMENT_ON.map((o) => (
+          <button key={o.id} type="button" className={`lf-key is-small${on === o.id ? " is-on" : ""}`} onClick={() => setOn(o.id)}>
+            {o.label}
+          </button>
+        ))}
+      </div>
+      <textarea
+        className="bt-input bt-comment-box"
+        aria-label="comment"
+        placeholder={`a comment on ${on === "general" ? "this test line" : ON_WORD[on]}`}
+        rows={3}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+            e.preventDefault()
+            void add()
+          }
+        }}
+      />
+      <div className="lf-row">
+        <button type="button" className="lf-key is-small" disabled={!text.trim() || busy} onClick={() => void add()}>
+          Add comment
+        </button>
+        <span className="lf-dim lf-small">cmd+enter adds it · kept in a gitignored file on the hub</span>
+      </div>
+      {commentErr ? <p className="lf-error lf-small">{commentErr}</p> : null}
+    </Sheet>
   )
 }

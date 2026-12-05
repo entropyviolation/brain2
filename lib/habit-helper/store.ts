@@ -15,7 +15,6 @@ import { createJSONStorage, persist } from "zustand/middleware"
 import { chatCrew } from "@/lib/bim-flow/chat-models"
 import { ollamaCall } from "@/lib/bim-flow/ollama"
 import { dateKey } from "@/lib/tracking-helper/clock"
-import type { AcceptGrade } from "@/lib/accept-grade"
 import { applyProposals, applyPurge, buildContext, purgeData } from "./accept"
 import type { PendingPurge } from "./purge"
 import { computeItem, editProposal, reviseProposal, type ProposalPatch } from "./compute"
@@ -40,8 +39,6 @@ export interface BimbyLine {
   route?: HabitRoute
   proposals?: Proposal[]
   decided?: Record<string, Decision>
-  /** Rows accepted with the Neutral key (`lib/accept-grade.ts`): written, never a good example. */
-  grades?: Record<string, AcceptGrade>
   asks?: Ask[]
   /** Ask id → the habit picked. */
   chosen?: Record<string, string>
@@ -78,8 +75,7 @@ interface BimbyState {
   edit: (lineId: string, proposalId: string, raw: string) => void
   /** Change any part of a row (habit, day, state, amount, text, reason, times) before Accept. */
   revise: (lineId: string, proposalId: string, patch: ProposalPatch) => void
-  /** `grade` "ok" is the Neutral accept: the same write, marked so it is never learned from as right. */
-  accept: (lineId: string, ids?: string[], grade?: AcceptGrade) => string
+  accept: (lineId: string, ids?: string[]) => string
   dismiss: (lineId: string, proposalId: string) => void
   /** These words were not a book: the row logs no pages on a Book, and the words are never read as a title again. */
   notABook: (lineId: string, proposalId: string) => void
@@ -104,13 +100,12 @@ const usDate = (iso: string) => {
  * The cell's change note: how it was accepted, where, and the person's whole message word for word, with the day
  * it was said. "Accepted from BIM chat, in your own words: “…” on 11/30/2026".
  */
-export function acceptNote(lines: BimbyLine[], lineId: string, grade: AcceptGrade): string | undefined {
+export function acceptNote(lines: BimbyLine[], lineId: string): string | undefined {
   const i = lines.findIndex((l) => l.id === lineId)
   if (i < 0) return undefined
   const said = lines.slice(0, i).reverse().find((l) => l.who === "you")
   const where = lines[i]!.fromBim ? "BIM chat" : "the Habits chat"
-  const how = grade === "ok" ? "Neutrally accepted" : "Accepted"
-  return said ? `${how} from ${where}, in your own words: “${said.text}” on ${usDate(said.at)}` : `${how} from ${where}`
+  return said ? `Accepted from ${where}, in your own words: “${said.text}” on ${usDate(said.at)}` : `Accepted from ${where}`
 }
 
 export const openProposals = (l: BimbyLine) => (l.proposals ?? []).filter((p) => !l.decided?.[p.id])
@@ -224,13 +219,13 @@ export const useHabitsBimby = create<BimbyState>()(
         set((s) => ({ lines: s.lines.map((l) => (l.id === lineId ? { ...l, proposals: l.proposals?.map((p) => (p.id === proposalId ? reviseProposal(p, patch, ctx) : p)) } : l)) }))
       },
 
-      accept: (lineId, ids, grade = "good") => {
+      accept: (lineId, ids) => {
         const line = get().lines.find((l) => l.id === lineId)
         if (!line) return ""
         const pick = openProposals(line).filter((p) => !ids || ids.includes(p.id))
-        const note = acceptNote(get().lines, lineId, grade)
+        const note = acceptNote(get().lines, lineId)
         const result = applyProposals(pick, { lineId, noteOf: () => note })
-        set((s) => ({ lines: s.lines.map((l) => (l.id === lineId ? { ...l, decided: { ...l.decided, ...Object.fromEntries(result.wrote.map((id) => [id, "accepted" as const])) }, ...(grade === "ok" ? { grades: { ...l.grades, ...Object.fromEntries(result.wrote.map((id) => [id, grade])) } } : {}), ...(result.books ? { books: { ...l.books, ...result.books } } : {}) } : l)) }))
+        set((s) => ({ lines: s.lines.map((l) => (l.id === lineId ? { ...l, decided: { ...l.decided, ...Object.fromEntries(result.wrote.map((id) => [id, "accepted" as const])) }, ...(result.books ? { books: { ...l.books, ...result.books } } : {}) } : l)) }))
         return result.message
       },
 

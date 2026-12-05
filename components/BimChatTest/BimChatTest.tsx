@@ -136,7 +136,22 @@ function ThenBubble({ r, said, onGraph }: { r: TestReply; said: string; onGraph:
         {r.general ? <span className="bct-chip">general, not from your data</span> : null}
         {r.readAs ? <span className="bct-chip">read as: {r.readAs}</span> : null}
         {r.cardKind ? <span className="bct-chip">drew a {r.cardKind}</span> : null}
+        {r.feedback?.mark ? <span className={`bct-chip bct-chip--${r.feedback.mark === "up" ? "good" : "bad"}`}>{r.feedback.mark === "up" ? "thumbs up" : "thumbs down"}</span> : null}
       </div>
+      {r.feedback?.comments?.length ? (
+        <details className="bct-fb">
+          <summary>
+            feedback comment{r.feedback.comments.length === 1 ? "" : "s"} ({r.feedback.comments.length})
+          </summary>
+          <ul>
+            {r.feedback.comments.map((c) => (
+              <li key={c.at}>
+                <span className="bct-time">{stamp(c.at)}</span> {c.text}
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
       <ThoughtLine id={r.id} at={r.at} said={said} reply={r.text} route={r.route} readAs={r.readAs} evidence={r.evidence} traceId={r.traceId} onGraph={onGraph} />
     </div>
   )

@@ -15,7 +15,6 @@ import {
   convoLabel,
   convoTitlesSettled,
   openAskBack,
-  resetRecentSendsForTests,
   searchConvos,
   sendToBim,
   setBimTurnDelayForTests,
@@ -709,24 +708,20 @@ describe("Coach BIMBY lanes in BIM chat", () => {
   })
 })
 
-describe("BIM Chat: resend verdict at send time", () => {
+describe("BIM Chat: a resend is not a verdict", () => {
   beforeEach(() => {
     resetAllStores()
-    resetRecentSendsForTests()
     localStorage.setItem("bimroute-verdicts-v1", "[]")
   })
 
-  it("keeps both turns and marks the first reply wrong on a near-same resend", async () => {
+  it("keeps both turns and records no route verdict: a line sent again is usually the Wi-Fi, not BIM", async () => {
     const t0 = new Date("2026-12-02T10:00:00Z")
     const said = "inbox: ada lovelace punch-card note"
     const first = await sendToBim(said, t0, { llm: false })
-    const t1 = new Date(t0.getTime() + 60_000)
-    const second = await sendToBim(said, t1, { llm: false })
+    const second = await sendToBim(said, new Date(t0.getTime() + 60_000), { llm: false })
     expect(first.text).toBeTruthy()
     expect(second.text).toBeTruthy()
-    const verdicts = loadRouteVerdicts()
-    expect(verdicts.some((v) => v.text === said)).toBe(true)
-    expect(verdicts[0]!.shouldBe).toBe("log")
+    expect(loadRouteVerdicts()).toEqual([])
   })
 })
 

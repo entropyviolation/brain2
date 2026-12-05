@@ -1,12 +1,14 @@
 /**
- * components/Lab/BimTests/ResendFinder.tsx — Resend finder: the lines the person corrected, one click to keep
+ * components/Lab/BimTests/ResendFinder.tsx — Feedback: your thumbs and comments on BIM chat replies, one click to keep
  *
- * Reads `/api/bim-test-replay` (the transcripts and stored verdicts, raw) and runs `lib/verdict-replay/` here:
- * resends within 30 minutes, "skip all", undo, rejected cards, corrected routes. Each is a case whose `expected`
- * is what the person did next. Keep puts one case in `data/verdict-replay/kept.jsonl`; "Store as a test run" sends
- * the whole `verdict-replay` run to the archive the Tests page reads. A case's sheet turns it into a test line: the
- * person says what BIM should have done, and it goes to `data/bim-test-sets/regressions.jsonl`, which every
- * scorecard run adds (`lib/bim-scorecard/regressions.ts`). Renders only; the counting is in the lib.
+ * Reads `/api/bim-test-replay` (the chats and stored verdicts, raw) and runs `lib/verdict-replay/` here. A reply you
+ * marked thumbs down is a case, with your comments as its note; a corrected route is one too. Sending again, skip,
+ * undo and a rejected card are not verdicts and make no case (2026-12-05). Every thumb and comment, thumbs up
+ * included, is listed under the cases. Keep puts one case in `data/verdict-replay/kept.jsonl`; "Store as a test run"
+ * sends the whole `verdict-replay` run to the archive the Tests page reads. A case's sheet turns it into a test line:
+ * the person says what BIM should have done, and it goes to `data/bim-test-sets/regressions.jsonl`, which every
+ * scorecard run adds (`lib/bim-scorecard/regressions.ts`). Renders only; the counting is in the lib. The file keeps
+ * its old name.
  */
 "use client"
 
@@ -14,7 +16,7 @@ import { useEffect, useMemo, useState } from "react"
 import { CHAT_LANES } from "@/lib/ingest/bim-lanes"
 import { LABEL_LANES, REGRESSIONS_FILE, draftLabel, labelProblems, regressionLine, type RegressionLabel } from "@/lib/bim-scorecard/regressions"
 import { recordTestRun } from "@/lib/test-runs/record"
-import { findCorrections, type Correction, type CorrectionWhy, type RouteVerdictIn, type SuggestionVerdictIn } from "@/lib/verdict-replay/find"
+import { FOUND_WHYS, feedbackRows, findCorrections, type Correction, type CorrectionWhy, type FeedbackRow, type RouteVerdictIn, type SuggestionVerdictIn } from "@/lib/verdict-replay/find"
 import { KEPT_FILE, WHY_LABEL, keptRow, mergeTranscripts, toReplayRun } from "@/lib/verdict-replay/run"
 import { fromChatRows, fromSyncedChats, mergeSources, parseTranscriptText } from "@/lib/verdict-replay/transcript"
 import { Lamp, LabCols, Plate, RailStep, Sheet } from "../LabFrame"
@@ -31,7 +33,7 @@ interface ReplayBody {
   confirmed?: string[]
 }
 
-const WHYS: CorrectionWhy[] = ["resend", "skip", "undo", "reject", "route"]
+const WHYS: CorrectionWhy[] = FOUND_WHYS
 const when = (ms: number) =>
   ms
     ? new Date(ms).toLocaleString(undefined, {
@@ -47,16 +49,21 @@ const when = (ms: number) =>
  * The year of a header-less chat comes from the file name.
  */
 export function correctionsOf(body: ReplayBody): Correction[] {
+  return findCorrections({ msgs: messagesOf(body), routeVerdicts: body.routeVerdicts })
+}
+
+function messagesOf(body: ReplayBody) {
   const text = body.transcripts.flatMap((t) =>
     parseTranscriptText(t.text, {
       fallbackYear: Number(/(\d{4})-\d{2}-\d{2}/.exec(t.file)?.[1]) || undefined,
     }),
   )
-  return findCorrections({
-    msgs: mergeSources(fromSyncedChats(body.synced ?? null), mergeTranscripts(text, fromChatRows(body.chatRows))),
-    suggestionVerdicts: body.suggestionVerdicts,
-    routeVerdicts: body.routeVerdicts,
-  })
+  return mergeSources(fromSyncedChats(body.synced ?? null), mergeTranscripts(text, fromChatRows(body.chatRows)))
+}
+
+/** Pure: every reply with a thumb or a comment, thumbs up included. */
+export function feedbackOf(body: ReplayBody): FeedbackRow[] {
+  return feedbackRows(messagesOf(body))
 }
 
 export function ResendFinder() {
@@ -86,6 +93,7 @@ export function ResendFinder() {
   }, [])
 
   const all = useMemo(() => (body ? correctionsOf(body) : []), [body])
+  const marks = useMemo(() => (body ? feedbackOf(body) : []), [body])
   const counts = useMemo(() => {
     const c: Record<string, number> = {}
     for (const x of all) c[x.why] = (c[x.why] ?? 0) + 1
@@ -169,7 +177,7 @@ export function ResendFinder() {
           ))}
         </ul>
         <p className="lf-dim lf-small">
-          A line sent again within 30 minutes marks the first reply wrong. Skip all, undo and a rejected card mark that card wrong.
+          A thumbs down on a reply in BIM chat makes it a case, with your comments as the note. Sending again, skipping, undoing and rejecting a card are not verdicts: a resend is usually the Wi-Fi.
         </p>
       </RailStep>
       <RailStep n={2} title="Filter" em={`${shown.length}/${all.length}`}>
@@ -203,9 +211,7 @@ export function ResendFinder() {
             </li>
           ) : null}
           {body ? (
-            <li>
-              {body.suggestionVerdicts.length} card verdicts · {body.routeVerdicts.length} route verdicts
-            </li>
+            <li>{body.routeVerdicts.length} route verdicts</li>
           ) : null}
         </ul>
       </RailStep>
@@ -215,12 +221,12 @@ export function ResendFinder() {
   return (
     <LabCols rail={rail}>
       {!body ? (
-        <p className="lf-empty">{err ? "Could not read the transcripts." : "Reading the transcripts…"}</p>
+        <p className="lf-empty">{err ? "Could not read the chats." : "Reading the chats…"}</p>
       ) : (
         <>
           <Plate
             lamp={all.length ? "split" : "on"}
-            word={`${all.length} corrected`}
+            word={`${all.length} marked bad`}
             sub={`verdict-replay · ${WHYS.map((w) => `${WHY_LABEL[w]} ${counts[w] ?? 0}`).join(" · ")}`}
             right={
               <span>
@@ -228,14 +234,14 @@ export function ResendFinder() {
               </span>
             }
           />
-          <Sheet k="Corrected lines" aside={`${shown.length} shown · newest first`}>
+          <Sheet k="Marked bad" aside={`${shown.length} shown · newest first`}>
             {shown.length ? (
               <table className="lf-table bt-rows">
                 <thead>
                   <tr>
                     <th />
                     <th>Line and what BIM did</th>
-                    <th>Expected, from what came next</th>
+                    <th>What you said</th>
                     <th>When</th>
                     <th />
                   </tr>
@@ -276,6 +282,35 @@ export function ResendFinder() {
               </table>
             ) : (
               <p className="lf-dim">Nothing here.</p>
+            )}
+          </Sheet>
+          <Sheet k="Every thumb and comment" aside={`${marks.length} replies · newest first`}>
+            {marks.length ? (
+              <table className="lf-table bt-rows">
+                <thead>
+                  <tr>
+                    <th />
+                    <th>Your line and BIM's reply</th>
+                    <th>Comments</th>
+                    <th>When</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {marks.map((m) => (
+                    <tr key={m.id}>
+                      <td className="bt-lamps">{m.mark ? <span className="lf-chip">{m.mark === "up" ? "thumbs up" : "thumbs down"}</span> : null}</td>
+                      <td className="lf-wrap bt-clip">
+                        {m.line}
+                        <small>{m.reply.slice(0, 160)}</small>
+                      </td>
+                      <td className="lf-small lf-wrap">{m.comments.join(" · ")}</td>
+                      <td className="lf-small lf-num">{when(m.at)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <p className="lf-dim">No thumbs or comments yet. Hover a reply in BIM chat for the three icons.</p>
             )}
           </Sheet>
         </>

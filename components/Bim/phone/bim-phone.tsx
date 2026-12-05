@@ -27,6 +27,7 @@ import { GoKeys, GoNow, OpenItemNow } from "@/components/Bim/go-keys"
 import { jumpToLine, useLineMenu } from "@/components/Bim/line-menu"
 import { quoteOf } from "@/lib/ingest/line-reply"
 import { ConvoKeys, ConvoList } from "@/components/Bim/convo-list"
+import { FeedbackBelow, FeedbackIcons } from "@/components/Bim/feedback-keys"
 import "@/components/Bim/bim-ink.css"
 import "./bim-phone.css"
 // Last, so BIM's cards on a phone outrank the keycap skin and the card files (`../card-touch.css`).
@@ -54,6 +55,7 @@ const PhoneLog = memo(function PhoneLog({ lines, onRetry, onReply, onAnswer }: {
             <p className={`bim-phone-line is-${line.who}${line.status === "error" ? " is-error" : ""}`} {...lineProps(line)}>
               <b>{line.who === "you" ? "YOU" : "BIM"}</b> {line.waiting ? (line.text === "…" ? "▮▮▮" : `▮▮▮ ${line.text}`) : line.text}
             </p>
+            <FeedbackIcons line={line} size={14} />
             {line.aboutCard ? <span className="bim-about">↳ re: {line.aboutCard}</span> : null}
             {line.aboutLookup ? <span className="bim-about">↳ learned from Google: {line.aboutLookup}</span> : null}
             {line.readAs ? <span className="bim-phone-route">read as: {line.readAs}</span> : null}
@@ -90,6 +92,7 @@ const PhoneLog = memo(function PhoneLog({ lines, onRetry, onReply, onAnswer }: {
                 {line.evidence.map((row, i) => <p key={i}>{row}</p>)}
               </details>
             ) : null}
+            <FeedbackBelow line={line} />
           </Fragment>
         ))
       )}

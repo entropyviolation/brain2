@@ -14,6 +14,7 @@
 "use client"
 
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react"
+import { FeedbackBelow, FeedbackIcons } from "@/components/Bim/feedback-keys"
 import { ArrowUp, Mic, Paperclip, RotateCcw, Search, Settings, Volume2, VolumeX } from "lucide-react"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { KeycapClose } from "@/components/keycap-close"
@@ -156,6 +157,7 @@ const ChatLog = memo(function ChatLog({ lines, onTry, onThought, onRetry, onRepl
           <div key={line.id} className={`bim-msg is-${line.who}${line.status === "error" ? " is-error" : ""}`} {...lineProps(line)}>
             <span className="bim-msg-who">
               {line.who === "you" ? "YOU" : "BIM"} {clock(line.at)}
+              <FeedbackIcons line={line} />
               {line.who === "you" && line.text.trim() ? (
                 <>
                   <button data-no95 type="button" className="bim-line-icon" title="Send this again" aria-label="Send this again" onClick={() => onRetry(sentText(line))}>
@@ -213,6 +215,7 @@ const ChatLog = memo(function ChatLog({ lines, onTry, onThought, onRetry, onRepl
             {line.goNow && !line.waiting ? <GoNow lineId={line.id} page={line.goNow} at={line.at} /> : null}
             {line.openItemId && !line.waiting ? <OpenItemNow lineId={line.id} itemId={line.openItemId} at={line.at} keyed={line.listShow?.itemIds?.length !== 1} /> : null}
             {line.evidence?.length ? <EvidenceFold line={line} onThought={onThought} /> : null}
+            <FeedbackBelow line={line} />
           </div>
         ))
       )}

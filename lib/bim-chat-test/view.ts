@@ -10,7 +10,7 @@ import type { Trace, TraceEvent, TraceEventKind, TraceStatus } from "@/lib/agent
 import type { ExportCase } from "./export"
 import type { TestBuild, TestNote, TestPair, TestRerun } from "./types"
 
-export type PairFilter = "all" | "typed" | "reruns" | "notes" | "changed" | "no-reply"
+export type PairFilter = "all" | "typed" | "reruns" | "notes" | "changed" | "no-reply" | "good" | "bad" | "comments"
 
 export const FILTERS: { id: PairFilter; label: string }[] = [
   { id: "all", label: "All" },
@@ -19,6 +19,9 @@ export const FILTERS: { id: PairFilter; label: string }[] = [
   { id: "changed", label: "Changed" },
   { id: "notes", label: "Optimal" },
   { id: "no-reply", label: "No reply" },
+  { id: "good", label: "Thumbs up" },
+  { id: "bad", label: "Thumbs down" },
+  { id: "comments", label: "Comments" },
 ]
 
 const squash = (s: string) => s.replace(/\s+/g, " ").trim().toLowerCase()
@@ -99,9 +102,18 @@ export function filterPairs(
       case "no-reply":
         if (p.replies.length || p.source === "typed") return false
         break
+      case "good":
+        if (!p.replies.some((r) => r.feedback?.mark === "up")) return false
+        break
+      case "bad":
+        if (!p.replies.some((r) => r.feedback?.mark === "down")) return false
+        break
+      case "comments":
+        if (!p.replies.some((r) => r.feedback?.comments?.length)) return false
+        break
     }
     if (!q) return true
-    const hay = [p.text, p.chatTitle, ...(tags[p.id] ?? []), ...p.replies.map((r) => `${r.text} ${r.route ?? ""}`), ...(reruns[p.id] ?? []).map((r) => r.reply?.text ?? ""), notes[p.id]?.optimal ?? ""]
+    const hay = [p.text, p.chatTitle, ...(tags[p.id] ?? []), ...p.replies.map((r) => `${r.text} ${r.route ?? ""} ${(r.feedback?.comments ?? []).map((c) => c.text).join(" ")}`), ...(reruns[p.id] ?? []).map((r) => r.reply?.text ?? ""), notes[p.id]?.optimal ?? ""]
     return hay.some((s) => squash(s).includes(q))
   })
 }

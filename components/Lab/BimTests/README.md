@@ -78,22 +78,30 @@ changes. The page adds the committed fixtures (`fixture.ts`, `fixture-s1.ts`, `f
 - **Line sheet** (click a line): the source and time, everything it expects (conversation turns add route, reply
   must / must not hold, status and the judge's rubric; line checks add their parts), the reply saved with the line,
   the last run (observed lane, chat lane, route, store diff and checks, writes, proposals, fields caught, silent
-  drop, the judge), its full reply, and the row as stored.
+  drop, the judge), its full reply, and the row as stored. **‹ ›** in its header (or the left and right arrow keys,
+  when no box has focus) step to the line before or after it in the shown list; Escape closes it.
+- **Comments** (under As stored): the person's notes on the line, oldest first. Each says what it is about: general,
+  the line, expected, the reply, or as stored. Add one (cmd+enter), delete one. A comment hangs on the line's text, so
+  it follows a draft into a set. A row with comments says how many. Why: the person wanted to mark what is wrong with an
+  example or its expected output while reading, without editing the set. `lib/bim-scorecard/comments.ts` makes them;
+  `/api/bim-test-comments` (`handleBimTestComments` in `scripts/bim-tests-replay-api.mjs`, owner only) keeps them in
+  `data/bim-test-comments/comments.jsonl` (gitignored). A hub started before the route existed answers with a page;
+  the sheet then says to restart `npm run dev`.
 
 ## Files
 
 | File | Role |
 |---|---|
 | `BimTestsLab.tsx` | The page and its four views. Runs reads `/api/bim-test-runs` |
-| `TestContents.tsx` | Test contents. Reads `/api/bim-test-runs?contents=1`, adds the committed fixtures, renders `testContents` |
+| `TestContents.tsx` | Test contents. Reads `/api/bim-test-runs?contents=1`, adds the committed fixtures, renders `testContents`; reads and writes `/api/bim-test-comments` for a line's comments |
 | `ResendFinder.tsx` | Resends. Reads and writes `/api/bim-test-replay`; `correctionsOf` turns the payload (synced chats first) into corrections; `TestLineForm` confirms a case into the regressions set |
 | `CoverageBoard.tsx` | Coverage. Reads `/api/bim-lane-coverage` and renders `laneCoverage` |
 | `bim-tests.css` | What `../lab-frame.css` does not already give |
-| `BimTestsLab.test.tsx` | Renders a stubbed run: the plate, the neuron map, a line's timeline and one step's data. Switches to Resends (a resend found, Keep posts the case), Coverage, and Test contents (a line, its store change and its last reply) |
+| `BimTestsLab.test.tsx` | Renders a stubbed run: the plate, the neuron map, a line's timeline and one step's data. Switches to Resends (a resend found, Keep posts the case), Coverage, and Test contents (a line, its store change, its last reply, a comment added, ‹ › and the arrow keys) |
 
 The data side is `lib/bim-scorecard/` (`card.ts` keeps the neurons per row, `neurons.ts` adds them up). The route is
-`handleBimTestRuns` in `scripts/persist-api.mjs`, read only and owner only; Resends and Coverage use
-`scripts/bim-tests-replay-api.mjs`, owner only, which hands over raw inputs so the counting stays in the tested libs. Cards made before 2026-12-01 have no
+`handleBimTestRuns` in `scripts/persist-api.mjs`, read only and owner only; Resends, Coverage and the
+comments use `scripts/bim-tests-replay-api.mjs`, owner only, which hands over raw inputs so the counting stays in the tested libs. Cards made before 2026-12-01 have no
 neurons. The map says so.
 
 **Planned:** a run key on the page (it needs a hub job that runs the scorecard); charts over time per lane; labels

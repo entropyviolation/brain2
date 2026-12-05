@@ -1463,3 +1463,32 @@
     right: 30px;
   }
 }
+
+/* Your thumbs and comments on a reply in BIM chat (`lib/bim-feedback.ts`). Plain ink, no fill: a label, not a key. */
+.bct-chip--good {
+  color: var(--bim-ink);
+}
+
+.bct-chip--bad {
+  color: var(--bim-violet);
+}
+
+.bct-fb {
+  margin-top: 6px;
+  font: 12px/1.5 var(--bct-key-face);
+  opacity: 0.9;
+}
+
+.bct-fb summary {
+  cursor: pointer;
+  opacity: 0.75;
+}
+
+.bct-fb ul {
+  margin: 4px 0 0;
+  padding: 0 0 0 14px;
+}
+
+.bct-fb li {
+  white-space: pre-wrap;
+}

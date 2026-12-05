@@ -12,6 +12,7 @@
  * does. The transcript is a per-device convenience in `localStorage`
  * (`bimchat-transcript`, no `brain2-` prefix, so it never joins the vault).
  */
+import { addComment, dropComment, toggleMark, type BimFeedback } from "@/lib/bim-feedback"
 import { buildCardsDemo, cardsDemoId, CARDS_DEMO_TITLE, isCardsDemo } from "@/lib/bim-demo/cards"
 import { create, type StoreApi } from "zustand"
 import { createJSONStorage, persist } from "zustand/middleware"
@@ -29,7 +30,7 @@ import { ollamaCall } from "@/lib/bim-flow/ollama"
 import { fireCues } from "./bim-keep"
 import { tryMoneyPhoto } from "@/lib/finance-bimby/run"
 import { isDayStory } from "@/lib/recap-bimby/story"
-import { CHAT_LANES, runLanes } from "./bim-lanes"
+import { CHAT_LANES, runLanes, type ChatLaneId } from "./bim-lanes"
 import { BIM_CHAT_AGENT_ID, BIM_CHAT_REV } from "@/lib/agents/adapters/bim-chat"
 import { recorder, type StopReason, type TraceOrigin, type TraceRecorder } from "@/lib/agents/trace"
 import { saveTrace } from "@/lib/agents/trace-store"
@@ -41,7 +42,6 @@ import { createChatQueue } from "./chat-queue"
 import { emptyPrefixReply, readLinePrefix } from "./bim-chat-prefix"
 import { PAGE_ID, beat, claim, quiet, release } from "./bim-chat-resume"
 import { isFastBimCommand } from "./bim-fast-command"
-import { matchResend, resetRecentSendsForTests, type RecentBimSend } from "./bim-resend-verdict"
 import { askConvoTitle, cleanTitle, RETITLE_AT, yourLineCount } from "./bim-chat-title"
 import { notePassing } from "@/lib/passing-bimby/run"
 import type { WebSearch } from "@/lib/bim-flow/web-lane"
@@ -86,7 +86,6 @@ let bimTurnDelayMs = 0
 export function setBimTurnDelayForTests(ms: number): void {
   bimTurnDelayMs = Math.max(0, ms)
 }
-export { resetRecentSendsForTests }
 const TRANSCRIPT_KEY = "bimchat-transcript"
 /** After load, how long before lines queued when BIM closed run again. */
 const RESUME_AFTER_MS = 5000
@@ -148,7 +147,6 @@ export async function sendToBim(
   const turn: TurnStage = { stage: "correct" }
   const unwatch = watchModelCalls((call) => rec.add(modelEvent(call, turn.stage, rec.clock())))
   const newestBefore = useIngestStore.getState().events[0]?.id
-  const pendingResend = !opts.photos?.length ? matchResend(text, now) : null
   const fastTurn = !opts.photos?.length && isFastBimCommand(text, now)
   if (bimTurnDelayMs && !fastTurn) await new Promise<void>((done) => setTimeout(done, bimTurnDelayMs))
   let learn = false
@@ -215,7 +213,7 @@ export async function sendToBim(
       }
       turn.stage = "correct"
     }
-    const routed = await routeToBim(text, now, { ...opts, ...kept, rec, turn }, newestBefore, pendingResend)
+    const routed = await routeToBim(text, now, { ...opts, ...kept, rec, turn }, newestBefore)
     // One question per turn, granted by the switchboard: the reply's own question spends it, and none is granted on a
     // filing or an urgent line (`ask-budget.ts`, `docs/AGENT_LAB_TEST_PROPOSAL.md` Architecture 2).
     const budget = openAskBudget(routed, text)
@@ -316,7 +314,6 @@ async function routeToBim(
   now: Date,
   opts: SendOpts & { rec: TraceRecorder; turn: TurnStage },
   newestBefore: string | undefined,
-  priorResend: RecentBimSend | null,
 ): Promise<BimLine> {
   const { rec } = opts
   // A prefix says where the words go, so it is read before the correction lane and the router. On 2026-12-04 three
@@ -352,7 +349,7 @@ async function routeToBim(
   if (!opts.photos?.length && line.status !== "error" && looksLikeFactQuestion(asked)) {
     useBimThread.getState().setFocus({ question: asked.trim(), at: now.getTime() })
   }
-  if (!opts.photos?.length) noteTurn(text, asked, now, line, newestBefore, priorResend)
+  if (!opts.photos?.length) noteTurn(asked, now, line, newestBefore)
   return read ? { ...line, readAs: read.text } : line
 }
 
@@ -382,6 +379,7 @@ async function sendLine(text: string, now = new Date(), opts: SendOpts = {}): Pr
     }
     const ctx: LaneCtx = { text, now, opts }
     const hit = await runLanes(CHAT_LANES, LANE_BODIES, ctx, {
+      ...(evalLaneFilter ? { allow: evalLaneFilter } : {}),
       is: (guard) => guardHolds(guard, ctx),
       rec: opts.rec,
       note: (line) => line.route ?? line.kind,
@@ -394,6 +392,16 @@ async function sendLine(text: string, now = new Date(), opts: SendOpts = {}): Pr
   } catch (error) {
     return bimLine(`Error: ${error instanceof Error ? error.message : String(error)}`, { status: "error" })
   }
+}
+
+let evalLaneFilter: ((lane: ChatLaneId) => boolean) | null = null
+
+/**
+ * Scorecard replays only: keep some lanes out of the next turns (the learned gate's G1.5 test, `lib/bim-gate/`).
+ * The app never sets it, so a real turn offers every lane. Pass null to clear.
+ */
+export function setEvalLaneFilter(filter: ((lane: ChatLaneId) => boolean) | null): void {
+  evalLaneFilter = filter
 }
 
 /** Whether the Title BIMBY should (re)name a conversation now. Your own name is final. */
@@ -444,11 +452,27 @@ function titleConvo(id: string, opts: { background?: boolean; force?: boolean } 
   return job
 }
 
-type BimChatActions = Pick<BimChatState, "send" | "checkIn" | "clear" | "newConvo" | "openConvo" | "dropConvo" | "archiveConvo" | "renameConvo" | "nameUntitled" | "makeSecret" | "dropLine" | "resumeQueued">
+type BimChatActions = Pick<BimChatState, "send" | "checkIn" | "clear" | "newConvo" | "openConvo" | "dropConvo" | "archiveConvo" | "renameConvo" | "nameUntitled" | "makeSecret" | "dropLine" | "markLine" | "commentLine" | "dropLineComment" | "resumeQueued">
 
 type QueuedTurn = { text: string; photos: IncomingAttachment[]; about?: CardRef; line?: LineRef; lookup?: { query: string }; convo: string; sentAt: Date; mine: BimLine; slot: BimLine; fast: boolean }
 
 function bimChatActions(set: StoreApi<BimChatState>["setState"], get: StoreApi<BimChatState>["getState"]): BimChatActions {
+  /** Changes one finished reply's feedback, in whichever chat holds it. A new line object, so sync sends it. */
+  const patchFeedback = (id: string, change: (fb: BimFeedback | undefined) => BimFeedback | undefined) => {
+    const has = (ls: BimLine[]) => ls.some((l) => l.id === id && l.who === "bim" && !l.waiting)
+    if (!has(get().lines) && !get().past.some((c) => has(c.lines))) return
+    set((s) =>
+      inConvo(s, has, (ls) =>
+        ls.map((l) => {
+          if (l.id !== id) return l
+          const feedback = change(l.feedback)
+          if (feedback === l.feedback) return l
+          const { feedback: _old, ...rest } = l
+          return feedback ? { ...rest, feedback } : rest
+        }),
+      ),
+    )
+  }
   /** One line's turn, in the serial queue (beside it for a fast command). Resolves when its reply is in. */
   const queueTurn = async ({ text, photos, about, line, lookup, convo, sentAt, mine, slot, fast }: QueuedTurn) => {
     beat()
@@ -635,6 +659,9 @@ function bimChatActions(set: StoreApi<BimChatState>["setState"], get: StoreApi<B
         // A line made secret keeps no plain reading of itself.
         if (mine) dropObservations([mine.id])
       },
+      markLine: (id, mark) => patchFeedback(id, (fb) => toggleMark(fb, mark, new Date())),
+      commentLine: (id, text) => patchFeedback(id, (fb) => addComment(fb, text, new Date())),
+      dropLineComment: (id, at) => patchFeedback(id, (fb) => dropComment(fb, at)),
       dropLine: (id) => {
         const has = (ls: BimLine[]) => ls.some((l) => l.id === id)
         const s = get()

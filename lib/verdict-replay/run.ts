@@ -1,8 +1,8 @@
 /**
  * lib/verdict-replay/run.ts — Corrections as a `verdict-replay` TestRun, and the kept-case row (pure)
  *
- * One case per corrected line. `expected` is what the person's next act says; `got` is what BIM showed; the status
- * is `fail`, because the person said so. A resend keeps one neuron per send, so the Tests page shows the eight
+ * One case per corrected line. `expected` is what the person said (a thumbs down and its comments, or a route);
+ * `got` is what BIM showed; the status is `fail`, because the person said so. An older kept resend keeps one neuron per send, so the Tests page shows the eight
  * sends of one line in time order. Kept cases go to `data/verdict-replay/kept.jsonl` (gitignored), one
  * `KeptCase` per line, through `/api/bim-test-replay`.
  */
@@ -15,6 +15,7 @@ export const REPLAY_SET = "verdict-replay:bim-chat"
 export const KEPT_FILE = "data/verdict-replay/kept.jsonl"
 
 export const WHY_LABEL: Record<Correction["why"], string> = {
+  down: "thumbs down",
   resend: "sent again",
   skip: "skipped",
   undo: "undone",

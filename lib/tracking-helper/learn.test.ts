@@ -10,9 +10,9 @@ const block = (over: Partial<ProposedBlock> = {}): ProposedBlock => ({ id: "b1",
 const base = { input: "walked 4:30 to 5:10", skillsUsed: ["s1"] }
 
 describe("reactionsOfAdd", () => {
-  it("is a success on every aspect when the block went in as proposed", () => {
+  it("is neutral on every aspect when the block went in as proposed: adding is not a thumbs up", () => {
     const r = reactionsOfAdd(block(), block(), base)
-    expect(r.map((x) => [x.category, !!x.severity])).toEqual([["wire:activity-name", false], ["wire:time-edge", false]])
+    expect(r.map((x) => [x.category, !!x.severity, !!x.neutral])).toEqual([["wire:activity-name", false, true], ["wire:time-edge", false, true]])
   })
   it("is a failure with the corrected value for each aspect the person changed", () => {
     const r = reactionsOfAdd(block({ place: { name: "Park", source: "stated", isNew: false } }), block({ activity: "hiking", endMin: 330 }), base)
@@ -24,9 +24,9 @@ describe("reactionsOfAdd", () => {
   })
 })
 
-describe("reactionsOfAdd, Neutral", () => {
+describe("reactionsOfAdd, mixed", () => {
   it("an untouched aspect is neutral, not a success; a changed one is still a failure", () => {
-    const r = reactionsOfAdd(block(), block({ endMin: 330 }), base, "ok")
+    const r = reactionsOfAdd(block(), block({ endMin: 330 }), base)
     expect(r.map((x) => [x.category, !!x.neutral, x.severity ?? null])).toEqual([
       ["wire:activity-name", true, null],
       ["wire:time-edge", true, 1],
@@ -35,8 +35,9 @@ describe("reactionsOfAdd, Neutral", () => {
 })
 
 describe("dismiss and correction", () => {
-  it("a dismissal is a failure with no better move, a correction carries the new words", () => {
-    expect(reactionOfDismiss(block(), base)).toMatchObject({ category: "wire:extra-entry", severity: 2 })
+  it("a dismissal is neutral, not a failure; a correction carries the new words", () => {
+    expect(reactionOfDismiss(block(), base)).toMatchObject({ category: "wire:extra-entry", neutral: true })
+    expect(reactionOfDismiss(block(), base).severity).toBeUndefined()
     expect(reactionOfDismiss(block(), base).should).toBeUndefined()
     expect(reactionOfCorrection(block(), "actually it was a run", base)).toMatchObject({ category: "wire:correction", should: "actually it was a run" })
   })

@@ -227,11 +227,22 @@ export async function runLanes<Id extends string, Ctx, Line>(
   lanes: readonly LaneDef<Id>[],
   bodies: Record<Id, LaneBody<Ctx, Line>>,
   ctx: Ctx,
-  opts: { is: (guard: LaneGuard) => boolean; rec?: TraceRecorder; note?: (line: Line) => string | undefined; onLane?: (lane: Id) => void },
+  opts: {
+    is: (guard: LaneGuard) => boolean
+    rec?: TraceRecorder
+    note?: (line: Line) => string | undefined
+    onLane?: (lane: Id) => void
+    /** Lanes the learned gate keeps out of this line (scorecard replays only, `lib/bim-gate/`). Skipped with note `gate`. */
+    allow?: (lane: Id) => boolean
+  },
 ): Promise<LaneHit<Id, Line> | null> {
   const { rec } = opts
   for (const lane of lanes) {
     const agent = lane.agent ? { agent: lane.agent } : {}
+    if (opts.allow && !opts.allow(lane.id)) {
+      rec?.add({ kind: "decision", actor: lane.id, status: "skip", note: "gate", ...agent })
+      continue
+    }
     const guard = lane.skipWhen?.find(opts.is)
     if (guard) {
       rec?.add({ kind: "decision", actor: lane.id, status: "skip", note: guard, ...agent })

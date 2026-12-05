@@ -63,6 +63,15 @@ describe("runLanes", () => {
     expect(rec.finish("error").events.at(-1)).toMatchObject({ actor: "b", kind: "error", status: "error", note: "model down" })
   })
 
+  it("skips a lane the gate keeps out, with the note gate, and offers the rest in order", async () => {
+    const rec = recorder({ blueprint: { id: "bim-chat", rev: "1" }, input: "x", origin: "test" })
+    const ran: string[] = []
+    const hit = await runLanes(LANES, { a: () => (ran.push("a"), "a"), b: () => (ran.push("b"), "b"), c: () => "c" }, {}, { is: none, rec, allow: (lane) => lane !== "a" })
+    expect(hit).toEqual({ lane: "b", line: "b" })
+    expect(ran).toEqual(["b"])
+    expect(rec.finish("done").events[0]).toMatchObject({ actor: "a", kind: "decision", status: "skip", note: "gate" })
+  })
+
   it("returns null when no lane answers", async () => {
     expect(await runLanes(LANES, { a: () => null, b: () => null, c: () => null }, {}, { is: none })).toBeNull()
   })

@@ -5,7 +5,7 @@
  * the counting is done in the page by `lib/verdict-replay/` and `lib/lane-coverage/`, which are unit tested.
  *
  * `GET /api/bim-test-replay`: the hub's synced BIM chats (`<userDataDir>/private/bim-chats.json`, Mac and iPhone,
- * cut to who, when, words, kind and status), the older transcripts (`data/bim-log-export/*transcript*.txt` whole,
+ * cut to who, when, words, kind, status and your thumbs and comments), the older transcripts (`data/bim-log-export/*transcript*.txt` whole,
  * and the `bim-chat.jsonl` rows), the stored verdicts (archive kinds `suggestion-verdict` and `route-verdict`, plus
  * the `bimsuggest-verdicts-v1` rows of `bimby-chats.jsonl`), the ids already kept and the ids already confirmed.
  * `POST /api/bim-test-replay` `{ keep: KeptCase }` appends one case to `data/verdict-replay/kept.jsonl` (gitignored)
@@ -49,7 +49,7 @@ function syncedChats(file) {
   const convos = {}
   for (const [id, c] of Object.entries(store.convos ?? {})) {
     const lines = {}
-    for (const [lid, l] of Object.entries(c.lines ?? {})) lines[lid] = { at: l.at, who: l.who, text: l.text, kind: l.kind, status: l.status }
+    for (const [lid, l] of Object.entries(c.lines ?? {})) lines[lid] = { at: l.at, who: l.who, text: l.text, kind: l.kind, status: l.status, ...(l.feedback ? { feedback: l.feedback } : {}) }
     convos[id] = { id, title: c.title, lines }
   }
   return { convos }
@@ -229,6 +229,42 @@ export function handleBimLaneCoverage(req, res, { root, scorecardDir, testSetsDi
       ok: false,
       error: err instanceof Error ? err.message : String(err),
     })
+  }
+  return true
+}
+
+const COMMENT_ON = new Set(["line", "expected", "reply", "stored", "general"])
+
+/**
+ * `GET /api/bim-test-comments`: every comment left on a test line, from `data/bim-test-comments/comments.jsonl`
+ * (gitignored). `POST { comment }` appends one (`lib/bim-scorecard/comments.ts` makes it); `POST { uncomment: id }`
+ * takes one out. Each answer is the whole list. Owner only: comments sit beside the person's own lines.
+ */
+export async function handleBimTestComments(req, res, { root, sendJson, readBody }) {
+  const file = path.join(root, "data", "bim-test-comments", "comments.jsonl")
+  try {
+    if (req.method === "POST") {
+      const body = JSON.parse((await readBody(req)) || "{}")
+      const c = body.comment
+      if (c && typeof c.id === "string" && typeof c.line === "string" && c.line && typeof c.body === "string" && c.body.trim() && COMMENT_ON.has(c.on) && typeof c.at === "string") {
+        const row = { id: c.id, line: c.line, file: String(c.file ?? ""), on: c.on, body: c.body.trim().slice(0, 4000), at: c.at }
+        writeLines(file, [...readLines(file).filter((r) => r.id !== row.id), row])
+      } else if (typeof body.uncomment === "string") {
+        writeLines(
+          file,
+          readLines(file).filter((r) => r.id !== body.uncomment),
+        )
+      } else {
+        sendJson(res, 400, { ok: false, error: "a comment or uncomment is required" })
+        return true
+      }
+    } else if (req.method !== "GET") {
+      sendJson(res, 405, { ok: false, error: "Method not allowed" })
+      return true
+    }
+    sendJson(res, 200, { ok: true, comments: readLines(file) })
+  } catch (err) {
+    sendJson(res, 500, { ok: false, error: err instanceof Error ? err.message : String(err) })
   }
   return true
 }

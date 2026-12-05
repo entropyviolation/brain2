@@ -9,6 +9,7 @@ import type { TraceRecorder } from "@/lib/agents/trace"
 import { ingestIncomingAsync } from "./executor"
 import { useIngestStore } from "./ingest-store"
 import type { BimGo, BimPageId } from "@/lib/bim-go"
+import type { BimFeedback } from "@/lib/bim-feedback"
 import type { LineRef } from "./line-reply"
 import { choiceTextFromCallback, inlineKeyboardForResult } from "./telegram-ui.mjs"
 import type { ApplyResult, IncomingAttachment, IngestIntentKind, IngestSource } from "./types"
@@ -89,6 +90,11 @@ export type BimLine = {
   aboutLookup?: string
   /** On a reply that failed or timed out: your line, sent again by the Retry key on the reply. */
   retry?: string
+  /**
+   * On a reply: your thumbs up or down and your comments (`lib/bim-feedback.ts`). The only good/bad label a reply
+   * gets; accepting, rejecting or sending again never sets it. Syncs with the line; BIM Tests → Feedback reads it.
+   */
+  feedback?: BimFeedback
   /**
    * More replies this turn puts under this one: a Fan-out part (`bim-fanout.ts`) that carries its own card. Only on
    * the reply `sendToBim` returns; the store lays them out as lines of their own and never keeps this field.

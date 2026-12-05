@@ -11,7 +11,6 @@
 
 import { useLayoutEffect, useMemo, useRef, useState } from "react"
 import { knownInstagrams, suggestInstagrams } from "@/lib/known-instagrams"
-import { NEUTRAL_HINT, NEUTRAL_LABEL } from "@/lib/accept-grade"
 import { acceptAll, acceptEffect, reconsiderEffect, rejectAll, rejectEffect } from "@/lib/report-bimby/decide"
 import { useReportStore } from "@/lib/report-bimby/store"
 import { useReplyTarget } from "@/lib/report-bimby/reply-target"
@@ -177,7 +176,7 @@ function EffectBlock({ planId, effect, sealed = false }: { planId: string; effec
       <header className="rc-head" role="button" tabIndex={0} title="Reply to this in chat" aria-pressed={reply.on} onClick={reply.toggle} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), reply.toggle())}>
         <span className="rc-kind">{KIND_LABEL[effect.kind]}</span>
         <b>{effect.title}</b>
-        <span className="rc-status">{STATUS_LABEL[effect.status]}{effect.grade === "ok" ? " · NEUTRAL" : ""}</span>
+        <span className="rc-status">{STATUS_LABEL[effect.status]}</span>
       </header>
       <details open={effect.status === "pending"}>
         <summary>why ({effect.reasoning.length}){effect.evidence.length ? ` · evidence (${effect.evidence.length})` : ""}</summary>
@@ -193,7 +192,6 @@ function EffectBlock({ planId, effect, sealed = false }: { planId: string; effec
         {effect.status === "pending" || effect.status === "failed" ? (
           <>
             <button type="button" data-no95 className="rc-accept" onClick={() => acceptEffect(planId, effect.id)}>{effect.status === "failed" ? "Try again" : "Accept"}</button>
-            <button type="button" data-no95 title={NEUTRAL_HINT} onClick={() => acceptEffect(planId, effect.id, "ok")}>{NEUTRAL_LABEL}</button>
             <button type="button" data-no95 onClick={() => rejectEffect(planId, effect.id)}>Reject</button>
           </>
         ) : null}
@@ -222,7 +220,6 @@ export function ReportCard({ reportId }: { reportId: string }) {
       {pending > 1 && !saving ? (
         <div className="rc-actions rc-all">
           <button type="button" data-no95 className="rc-accept" onClick={() => acceptAll(plan.id)}>Accept all {pending}</button>
-          <button type="button" data-no95 title={NEUTRAL_HINT} onClick={() => acceptAll(plan.id, "ok")}>{NEUTRAL_LABEL} all</button>
           <button type="button" data-no95 onClick={() => rejectAll(plan.id)}>Reject all</button>
         </div>
       ) : null}

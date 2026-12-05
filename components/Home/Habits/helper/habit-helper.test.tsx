@@ -53,17 +53,11 @@ describe("Habits BIMBY dialog", () => {
     expect(useHabitsStore.getState().weeklyData[today]?.water).toBeUndefined()
   })
 
-  it("Neutral writes the row the same way and marks it, so it is never a good example", async () => {
+  it("has no Neutral key: accepting is not a verdict on the row", async () => {
     await seed("drank water, read 10 pages")
     render(<HabitsBimbyDialog open onOpenChange={() => {}} />)
-    fireEvent.click(screen.getAllByText("Neutral")[1]!)
-    const today = formatLocalDateKey(new Date())
-    expect(useHabitsStore.getState().weeklyData[today]?.read?.value).toBe(10)
-    const line = useHabitsBimby.getState().lines.find((l) => l.id === "h")!
-    const id = Object.keys(line.decided ?? {})[0]!
-    expect(line.decided?.[id]).toBe("accepted")
-    expect(line.grades?.[id]).toBe("ok")
-    expect(screen.getByText("accepted · neutral")).toBeTruthy()
+    expect(screen.queryByText("Neutral")).toBeNull()
+    expect(screen.queryByText("Neutral all")).toBeNull()
   })
 
   it("after Accept, Open day shows the habit's day with its change log", async () => {

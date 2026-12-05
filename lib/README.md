@@ -57,7 +57,7 @@ _Split 2026-12-02 to save agent tokens._ This README is an index. The rest lives
 - [`readme/pure-helpers-rows-habit-accomplishment-ts-ha.md`](readme/pure-helpers-rows-habit-accomplishment-ts-ha.md) (32 KB): Pure helpers (no store) — rows `habit-accomplishment.ts` … `habit-keyword-source.ts`
 - [`readme/pure-helpers-rows-habit-logged-span-ts-graph.md`](readme/pure-helpers-rows-habit-logged-span-ts-graph.md) (32 KB): Pure helpers (no store) — rows `habit-logged-span.ts` … `graph/relation-schematic-layout.ts`
 - [`readme/pure-helpers-rows-graph-proposal-schema-ts-s.md`](readme/pure-helpers-rows-graph-proposal-schema-ts-s.md) (31 KB): Pure helpers (no store) — rows `graph/proposal-schema.ts` … `spotify-accounts.ts`
-- [`readme/pure-helpers-rows-instagram-lists-ts-command.md`](readme/pure-helpers-rows-instagram-lists-ts-command.md) (32 KB): Pure helpers (no store) — rows `instagram-lists.ts` … `commands-bimby/`
+- [`readme/pure-helpers-rows-instagram-lists-ts-command.md`](readme/pure-helpers-rows-instagram-lists-ts-command.md) (34 KB): Pure helpers (no store) — rows `instagram-lists.ts` … `commands-bimby/`
 - [`readme/pure-helpers-rows-coach-bimby-mic-blow-ts.md`](readme/pure-helpers-rows-coach-bimby-mic-blow-ts.md) (32 KB): Pure helpers (no store) — rows `coach-bimby/` … `mic-blow.ts`
 - [`readme/pure-helpers-second-brain-helpers.md`](readme/pure-helpers-second-brain-helpers.md) (6 KB): Pure helpers (no store) — Second-brain helpers
 - [`readme/pure-helpers-operations-helpers.md`](readme/pure-helpers-operations-helpers.md) (17 KB): Pure helpers (no store) — Operations helpers

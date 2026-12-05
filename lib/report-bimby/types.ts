@@ -8,7 +8,6 @@
  * person accepts an effect, and an accept reads the fields as they are then.
  */
 
-import type { AcceptGrade } from "@/lib/accept-grade"
 
 /** `line`: one command the executor already runs (Stream BIMBY). Accept sends the field to the executor. */
 /** `verdict` and `feeling`: a plan-to-outcome link and a feeling on its scales (`lib/follow-through/`). Accept confirms the record. */
@@ -87,8 +86,6 @@ export interface Effect {
   about?: string[]
   /** What happened on accept: the writer's reply, or why it failed. */
   result?: string
-  /** `ok`: accepted with the Neutral key (`lib/accept-grade.ts`). Applied the same, never a good example. */
-  grade?: AcceptGrade
 }
 
 export interface ReportPlan {
