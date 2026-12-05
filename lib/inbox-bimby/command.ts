@@ -203,6 +203,8 @@ function mentions(text: string, world: World): Mention[] {
         if (LIST_BEFORE.test(before)) score += 2
         if (LIST_AFTER.test(after)) score += 2
         if (TYPE_AFTER.test(after) && !LIST_AFTER.test(after)) score -= 1
+        // "to do" and "To do" can both be lists: the exact spelling breaks a tie, so a key that sends it reads back.
+        if (m[0] === key) score += 0.5
       } else {
         if (TYPE_BEFORE.test(before)) score += 2
         if (TYPE_AFTER.test(after)) score += 2

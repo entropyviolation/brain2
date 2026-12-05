@@ -66,7 +66,8 @@ export function dayCard(thread: ThreadEntry[], now: Date): { text: string; choic
   const must = [...rows].reverse().find(({ f }) => f.file?.as === "todo" && f.file.priority && /^Finish\b/i.test(f.file.title))
   const choices: { label: string; text: string }[] = []
   if (must) {
-    const what = must.f.file!.title.replace(/^Finish\s+/i, "").replace(/\s+stuff$/i, "")
+    const said = must.f.file!.title.replace(/^Finish\s+/i, "").replace(/\s+stuff$/i, "")
+    const what = said[0]!.toUpperCase() + said.slice(1)
     lines.push("", `${what} was the day's must (${atSay(must.e.at)}). Is it done?`)
     choices.push({ label: `Yes, ${what} is done`, text: `done: ${must.f.file!.title}` }, { label: "Not yet", text: `${must.f.file!.title} tomorrow` })
   }

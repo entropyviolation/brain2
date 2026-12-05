@@ -1,12 +1,12 @@
 /**
  * lib/filing-bimby/words.ts — Small word tools the Filing BIMBY's readers share (pure)
  *
- * Stretched words ("mustttttt", "reallllyyyy"), the clause cut, title case, the short forms people type
- * ("prac", "fig out", "eur"), and a one-letter-off match so "giftd" finds "gifts" and "eliah" finds a
- * person named today. No store, no model.
+ * Stretched words ("sooooo", "reallllly"), the clause cut, title case, the short forms people type
+ * ("prac", "fig out", "nyc"), and a one-letter-off match so a typo finds a word filed today or a
+ * person's name. No store, no model.
  */
 
-/** "mustttttt" → "must", "reallllyyyy" → "really", "anddd" → "and". Runs of three or more letters become one, then two where the word wants it. */
+/** "sooooo" → "so", "reallllly" → "really", "anddd" → "and". Runs of three or more letters become one, then two where the word wants it. */
 export function destretch(text: string): string {
   return text
     .replace(/([a-z])\1{2,}/gi, "$1")
@@ -70,10 +70,10 @@ export function clausesOf(raw: string): string[] {
   return final
 }
 
-/** "foxtide stuff" → "Foxtide stuff". Only the first letter of the phrase. */
+/** "garden stuff" → "Garden stuff". Only the first letter of the phrase. */
 export const capFirst = (s: string): string => (s ? s[0]!.toUpperCase() + s.slice(1) : s)
 
-/** Every word capitalised: "golden state greens" → "Golden State Greens". */
+/** Every word capitalised: "pine street market" → "Pine Street Market". */
 export const titleCase = (s: string): string => s.replace(/\b([a-z])([a-z']*)/g, (_, a: string, b: string) => a.toUpperCase() + b)
 
 /** The short forms typed fast, read whole. Only whole words. */
@@ -94,7 +94,6 @@ const SHORT: [RegExp, string][] = [
   [/\babt\b/gi, "about"],
   [/\bwanna\b/gi, "want to"],
   [/\bgotta\b/gi, "have to"],
-  [/\bmedi-?cal\b/gi, "Medi-Cal"],
 ]
 
 export function unshort(text: string): string {
@@ -121,7 +120,7 @@ export function editDistance(a: string, b: string): number {
 }
 
 /**
- * Mend a word one letter off a known word ("giftd" → "gifts", "eliah" → "Elijah", "hannuka" → "Hanukkah").
+ * Mend a word one letter off a known word ("recipt" → "receipt" when "receipt" was filed today, "adaa" → "Ada").
  * Only words of four letters or more, and only to a word the person or the calendar already uses.
  */
 export function mendWords(text: string, known: string[]): { text: string; fixed: [string, string][] } {

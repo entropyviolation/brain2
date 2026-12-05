@@ -4,18 +4,18 @@
  * - A "To do:" line with several things is several to-dos. Commas, "...", "and" before a new verb ("and make a
  *   little case for them"), and a run-on verb ("figure out christmas gifts reach out to everyone") cut it.
  *   "them" is the thing the to-do before named, and that to-do comes first.
- * - A must said in prose ("i mustttttt finish my foxtide stuff today") is a to-do for today, flagged.
- * - "he can't log into his brain2 account … gonna fix that" is "Fix Elijah's Brain2 login".
- * - "need a new cart … gonna get one today" is an errand for today.
+ * - A must said in prose ("i musttt finish my garden stuff today") is a to-do for today, flagged.
+ * - "he can't log into his email account … gonna fix that" is "Fix Carl's email login".
+ * - "need a new charger … gonna get one today" is an errand for today.
  * - A bare imperative ("Go thrifting for christmas gifts") is a to-do, under the project an earlier line made.
- * - "plan matt spring york and eur 4" is one trip to-do with a step per place, and one question about the 4.
+ * - "plan ada spring nyc and rome 3" is one trip to-do with a step per place, and one question about the 4.
  * Each to-do is checked against the calendar (`calendar.ts`): an order for a holiday that starts before it can
  * ship is said in the reply, with a local errand offered.
  */
 
 import { dayKey, dayNamed, daySay, holidayOf, nextHoliday, SHIP_DAYS, seasonYear, whenSaid } from "./calendar"
 import { atSay, file, itemAsKnown, nameAsKnown, namesUp, personMeant, type Scan } from "./scan"
-import { findFiled, peopleToday } from "./thread"
+import { filedToday, findFiled, peopleToday } from "./thread"
 import { capFirst, titleCase } from "./words"
 
 /** Verbs a to-do starts with. */
@@ -30,14 +30,14 @@ const IMPERATIVE = new RegExp(`^(?:also\\s+)?(?:gotta\\s+|have\\s+to\\s+|need\\s
 
 const today = (scan: Scan) => dayKey(scan.ctx.now)
 
-/** "the oracle cards" from "cut out Elijah's oracle cards". */
+/** "the birthday cards" from "print Carl's birthday cards". */
 function objectOf(title: string): string {
   const m = /^\w+(?:\s+(?:out|up|off))?\s+(.+)$/i.exec(title)
   const obj = (m?.[1] ?? title).replace(/^(?:a|an|the|my|some)\s+/i, "")
   return `the ${obj.replace(/^[A-Z][a-z]+'s\s+/, "")}`
 }
 
-/** "cut out elijah oracle cards" → "Cut out Elijah's oracle cards"; drops "my", "today". */
+/** "print carl birthday cards" → "Print Carl's birthday cards"; drops "my", "today". */
 function tidy(scan: Scan, s: string): string {
   let t = s
     .replace(/\b(?:today|tonight|tn+|real\s+quick|asap|rn|now|first)\b/gi, "")
@@ -46,7 +46,7 @@ function tidy(scan: Scan, s: string): string {
     .replace(/[\s,.;!?-]+$/, "")
     .trim()
   t = namesUp(scan, t)
-  // A name before a noun is whose it is: "Elijah oracle cards" → "Elijah's oracle cards".
+  // A name before a noun is whose it is: "Carl birthday cards" → "Carl's birthday cards".
   for (const p of scan.people) {
     const first = p.split(/\s+/)[0]!
     t = t.replace(new RegExp(`\\b${first}\\s+(?!and\\b|or\\b|with\\b|to\\b|for\\b|is\\b|was\\b)([a-z])`, "g"), `${first}'s $1`)
@@ -62,7 +62,7 @@ export function splitTodoList(payload: string): string[] {
     // "X and make Y": a new verb after "and" is a new to-do.
     const andCut = part.split(new RegExp(`\\s+and\\s+(?=${VERB}\\b)`, "i"))
     for (const a of andCut) {
-      // "order a menorah and other amazon stuff": the same verb, another thing.
+      // "order a lamp and other amazon stuff": the same verb, another thing.
       const verb = /^(order|buy|get|book|pick up|grab)\s+/i.exec(a)
       const other = verb ? a.split(/\s+and\s+(?=(?:other|some|more|the)\b)/i) : [a]
       for (const [i, o] of other.entries()) {
@@ -114,7 +114,7 @@ function readHeader(scan: Scan): boolean {
   const m = HEADER.exec(scan.text.trim())
   if (!m) return false
   const payload = scan.text.trim().slice(m[0].length)
-  // "plan matt spring york and eur 4" is one trip plan, read below.
+  // "plan ada spring nyc and rome 3" is one trip plan, read below.
   if (readTripPlan(scan, payload)) return true
   const parts = splitTodoList(payload)
   const todos: Todo[] = []
@@ -168,7 +168,7 @@ function readHeader(scan: Scan): boolean {
   return true
 }
 
-/** "plan matt spring york and eur 4": one trip plan with a person, a season, places, and a number to ask about. */
+/** "plan ada spring nyc and rome 3": one trip plan with a person, a season, places, and a number to ask about. */
 function readTripPlan(scan: Scan, payload: string): boolean {
   const m = /^plan\s+(?:a\s+)?(?:trip\s+(?:with\s+)?)?([a-z]+)\s+(spring|summer|fall|autumn|winter)\s+(.+?)(?:\s+(\d+))?\s*$/i.exec(payload.trim())
   if (!m) return false
@@ -194,18 +194,18 @@ function readTripPlan(scan: Scan, payload: string): boolean {
 /** A must, a fix, a need, a maybe, said in prose. */
 function readProse(scan: Scan): void {
   scan.clauses.forEach((c, i) => {
-    // "i must finish foxtide stuff today", "have to figure out the Medi-Cal".
+    // "i must finish the garden stuff today", "have to figure out the insurance".
     const must = new RegExp(`\\b(must|have\\s+to|need\\s+to|got\\s+to)\\s+(${VERB}(?:\\s+out|\\s+up)?)\\s+(.+)$`, "i").exec(c)
     if (must && !/\b(?:add|log)\b/i.test(must[3]!)) {
       const strong = /must/i.test(must[1]!) || scan.push >= 2
-      const title = tidy(scan, `${must[2]} ${must[3]}`).replace(/\bthe Medi-Cal\b/, "Medi-Cal")
+      const title = tidy(scan, `${must[2]} ${must[3]}`)
       const due = /\b(?:today|tonight|tn+)\b/i.test(c) || strong ? today(scan) : undefined
       const known = itemAsKnown(scan, must[3]!.replace(/\b(?:my|stuff|today)\b/gi, "").trim())
       if (strong) scan.facts.must = known ?? title.replace(/^\w+\s+/, "")
       pushTodo(scan, { title, ...(due ? { due } : {}), ...(strong ? { priority: true } : {}), ...(known ? { links: [known] } : {}), why: strong ? `"${must[1]}" said hard: the day's priority.` : `"${must[1]} ${must[2]}" is a to-do.`, source: c }, i)
       return
     }
-    // "maybe get disability?"
+    // "maybe get a new phone plan?"
     const maybe = /^(?:also\s+)?maybe\s+(?:get|apply\s+for|try|look\s+into)\s+(.+?)\??$/i.exec(c)
     if (maybe) {
       pushTodo(scan, { title: `Look into ${maybe[1]}`, why: '"maybe get …" is a thing to look into, not a question to answer.', source: c }, i)
@@ -221,7 +221,7 @@ function readProse(scan: Scan): void {
       }
       return
     }
-    // "need a new cart really bad like gonna get one today"
+    // "need a new charger really bad, gonna get one today"
     const need = /\bneed\s+(?:a\s+)?(new\s+)?([a-z]+(?:\s+[a-z]+)?)\s+(?:really|so|super|bad|asap|like|today|tn)\b/i.exec(c) ?? /^(?:i\s+)?need\s+(?:a\s+)?(new\s+)?([a-z]+)\s*$/i.exec(c)
     if (need && !/^(?:to|some|more)$/i.test(need[2]!)) {
       const thing = need[2]!.replace(/\s+(?:really|like)$/i, "")
@@ -260,13 +260,13 @@ function problemBefore(scan: Scan, i: number): Problem | null {
   return null
 }
 
-/** "Go thrifting for christmas gifts", "Go shopping for hanukkah dinner with elijah family monday". */
+/** "Go thrifting for christmas gifts", "Go shopping for thanksgiving dinner with carl family thursday". */
 function readImperative(scan: Scan): void {
   const line = scan.text.trim().replace(/[.!]+$/, "")
   if (!IMPERATIVE.test(line) || line.split(/\s+/).length > 16 || /\b(?:i|i'm|we)\b/i.test(line.replace(/^also\s+/i, ""))) return
   let body = line.replace(/^also\s+/i, "")
   const when = dayNamed(body, scan.ctx.now)
-  // "with elijah family monday": an event with that person's family, on that day.
+  // "with carl family thursday": an event with that person's family, on that day.
   const withFam = /\s+with\s+([a-z]+)(?:'s)?\s+(family|parents|fam)\b/i.exec(body)
   const person = withFam ? nameAsKnown(scan, withFam[1]!) : null
   body = body
@@ -283,7 +283,6 @@ function readImperative(scan: Scan): void {
     scan.facts.under = under
     scan.facts.backs = [...(scan.facts.backs ?? []), `under ${under} (${atSay(project!.entry.at)})`]
   }
-  title = title.replace(/\bgiftd\b/i, "gifts")
   pushTodo(scan, { title, ...(due ? { due } : {}), ...(under ? { under } : {}), why: `A line that starts with "${body.split(/\s+/)[0]}" is a to-do${due ? `, on ${daySay(when!.day)}` : ""}.`, source: scan.text }, 0)
   if (!due && under) scan.choices.push({ label: "Today", text: `${title} today` }, { label: "This weekend", text: `${title} this weekend` })
   if (event && person && when) {
@@ -294,16 +293,18 @@ function readImperative(scan: Scan): void {
     file(scan, { lane: "items", title: `Event: ${evTitle}, ${daySay(when.day)}`, file: { as: "event", title: evTitle, due: dayKey(when.day), links: [person], ...(holiday ? { note: `${holiday} ${when.day.getFullYear()}.` } : {}) }, why: `"${when.word}" is ${daySay(when.day)}.`, source: scan.text })
     const listName = `${what} shopping`
     file(scan, { lane: "lists", title: `List: ${listName}`, file: { as: "item", title: listName, list: "Shopping lists", links: [title] }, why: "Shopping for a meal starts a shopping list.", source: scan.text })
-    const menorah = findFiled(scan.ctx.thread, /\bmenorah\b/i, ["todo"])
-    if (menorah?.file && holiday && holidayOf(menorah.file.title) === holiday) {
-      file(scan, { lane: "lists", title: `On it: Menorah (from your ${atSay(menorah.entry.at)} to-do)`, file: { as: "item", title: "Menorah", under: listName, links: [menorah.file.title] }, why: `The menorah to-do is for ${holiday} too.`, source: menorah.file.title }, undefined)
-      scan.facts.backs = [...(scan.facts.backs ?? []), "menorah joins the shopping list"]
+    // An earlier to-do tied to the same holiday (an order, a pickup) joins the list as the thing to get.
+    const same = holiday ? filedToday(scan.ctx.thread).filter(({ filing }) => filing.file?.as === "todo" && /^(?:order|buy|get|pick up)\b/i.test(filing.file.title) && holidayOf(filing.file.title) === holiday).map(({ entry, filing }) => ({ ...filing, entry }))[0] : null
+    if (same?.file) {
+      const thing = capFirst(same.file.title.replace(/^(?:order|buy|get|pick up)\s+(?:a|an|the|some)?\s*/i, "").replace(/\s+locally$/i, ""))
+      file(scan, { lane: "lists", title: `On it: ${thing} (from your ${atSay(same.entry.at)} to-do)`, file: { as: "item", title: thing, under: listName, links: [same.file.title] }, why: `That to-do is for ${holiday} too.`, source: same.file.title })
+      scan.facts.backs = [...(scan.facts.backs ?? []), `${thing.toLowerCase()} joins the shopping list`]
     }
     scan.choices.push({ label: "Make the list", text: `list: ${listName}` })
   }
 }
 
-/** "Winter trip: somewhere warm": an item with what it needs, before "book flights". */
+/** "Summer trip: somewhere cold": an item with what it needs, before "book flights". */
 function readItemColon(scan: Scan): void {
   const m = /^([a-z][a-z' ]{2,30}?)\s*:\s*(.+)$/i.exec(scan.text.trim())
   if (!m || HEADER.test(scan.text)) return

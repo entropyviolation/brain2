@@ -1,8 +1,7 @@
 /**
  * lib/filing-bimby/calendar.ts — The date check the Filing BIMBY runs before it replies (pure)
  *
- * "order a menorah" on Dec 4, 2026 is late: Hanukkah starts at sundown that night, so a package will not
- * come in time. Holidays come from `lib/holidays.ts`. A Jewish holiday starts at sundown the evening before
+ * An order for a holiday that starts tonight is late: a package will not come in time. Holidays come from `lib/holidays.ts`. A Jewish holiday starts at sundown the evening before
  * its first day, so the eve is when it "starts". A weekday word ("monday") is the next such day.
  */
 

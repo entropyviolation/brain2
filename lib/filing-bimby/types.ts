@@ -40,7 +40,7 @@ export interface Filing {
   why: string
   /** The words it came from. */
   source: string
-  /** A link back to an earlier line today ("cart → THCV"). */
+  /** A link back to an earlier line today ("an errand → the thing bought later"). */
   back?: string
 }
 
@@ -55,12 +55,14 @@ export interface FilingRead {
   filings: Filing[]
   reply: string[]
   choices: Choice[]
-  /** Spelling mended without comment ("giftd" → "gifts"). Kept for the evidence fold. */
+  /** Spelling mended without comment (a one-letter typo). Kept for the evidence fold. */
   mended: [string, string][]
   /** Every step, for the trace. */
   trace: string[]
   /** The line is a question this BIMBY answered. */
   answered?: boolean
+  /** The read adds something one lane alone would not: several lanes or to-dos, a link back, a date check, a shape of its own. */
+  rich?: boolean
   /** The line asks who to text back: the Text-back BIMBY answers, this adds the links. */
   owed?: boolean
 }
@@ -90,6 +92,6 @@ export interface ThreadEntry {
   people: string[]
   /** Filed by code while LLM was on but no model answered: re-read when one is back. */
   offline?: boolean
-  /** Asks left open on that line ("which cart?"). */
+  /** Asks left open on that line ("which charger?"). */
   open?: string[]
 }

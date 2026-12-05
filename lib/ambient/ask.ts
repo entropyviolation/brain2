@@ -1,5 +1,5 @@
 /**
- * lib/ambient/ask.ts — The Ambient BIMBY: "what did I talk about with Becca last Saturday?"
+ * lib/ambient/ask.ts — The Ambient BIMBY: "what did I talk about with Ada last Saturday?"
  *
  * Answered from what the iPhone heard (`types.ts`), grouped into conversations (`conversations.ts`), and from
  * Tracking: iPhone Calls says a talk was on the phone and with whom; a Company block says who was there in person.
@@ -15,7 +15,7 @@ import { groupConversations, voiceWord, type Conversation, type PersonSpan } fro
 import type { HeardRow, SongRow, SoundRow } from "./types"
 
 const DAY_MS = 86_400_000
-/** With no day named, "with Becca" looks this far back for the latest talk. */
+/** With no day named, "with Ada" looks this far back for the latest talk. */
 export const HEARD_LOOKBACK_DAYS = 30
 
 type Person = NonNullable<VaultSnapshot["people"]>[number]
@@ -42,7 +42,7 @@ const TALK = new RegExp(
 )
 const ASKS = /^(what|whats|what's|who|when|did|do|how|tell me|remind me|recap|summari[sz]e|give me|read me|show me|can you|could you)\b|\?\s*$/i
 /** Texts and messages belong to the Texts BIMBY; a hello or a plan is not a question about the past. */
-const NOT_HERE = /\b(texts?|texted|texting|messages?|messaged|imessages?|dms?|emails?|tell (?:her|him|them|becca|bim)\b|should i)\b/i
+const NOT_HERE = /\b(texts?|texted|texting|messages?|messaged|imessages?|dms?|emails?|tell (?:her|him|them|bim)\b|should i)\b/i
 const SONGS = /\b(songs?|music|track|what was playing|was playing|listen(?:ed|ing)? to|shazam)\b/i
 const VERBATIM = /\b(verbatim|word for word|exact(?:ly)?|exact words|quote|transcript|read (?:it|me))\b/i
 const NOT_A_NAME = new Set(["me", "my", "you", "him", "her", "them", "someone", "anyone", "people", "everyone", "friends", "the", "a", "on", "in", "about", "last", "this", "yesterday", "today"])
@@ -63,9 +63,9 @@ export function parseHeardAsk(text: string, now: Date, people: readonly Person[]
     return { kind: "songs", from, to, dayNamed: !!day }
   }
   if (!TALK.test(t)) return null
-  // "what did I talk about", "what did Becca and I talk about", "what was said at dinner": the talk is mine to hear.
-  if (!/\b(i|me|we|us|my)\b/i.test(t) && !/\bwhat was (?:said|discussed)\b/i.test(t)) return null
   const named = namedPeople([...people], t)
+  // "what did I talk about", "what did Ada say", "what was said at dinner": a talk you were in, or a person you know.
+  if (!/\b(i|me|we|us|my)\b/i.test(t) && !/\bwhat was (?:said|discussed)\b/i.test(t) && !named.length) return null
   let who: { name: string; names: string[] } | null = named[0] ? { name: named[0].names[0] ?? named[0].title, names: [named[0].title, ...named[0].names] } : null
   if (!who) {
     const m = /\b(?:with|to|and)\s+([A-Za-z][\w'-]{1,30})(?:\s+([A-Z][\w'-]{1,30}))?/.exec(t)
@@ -124,7 +124,7 @@ export function personSpans(entries: readonly SpanEntry[], scopes: readonly Span
 // ------------------------------------------------------------------ matching
 
 const lower = (s: string) => s.toLowerCase().replace(/[’']/g, "'")
-/** Name words worth matching: "Becca", "Rebecca Ellis" → becca, rebecca, ellis. */
+/** Name words worth matching: "Ada", "Ada Lovelace" → ada, lovelace. */
 const nameWords = (names: readonly string[]) => [...new Set(names.flatMap((n) => lower(n).split(/[^\p{L}\p{N}']+/u)).filter((w) => w.length >= 3 && !NOT_A_NAME.has(w)))]
 const spanIsWho = (span: PersonSpan, words: readonly string[]) => lower(span.name).split(/[^\p{L}\p{N}']+/u).some((w) => words.includes(w))
 const saysName = (c: Conversation, words: readonly string[]) => c.lines.some((l) => words.some((w) => new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(l.text)))

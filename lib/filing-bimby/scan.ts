@@ -14,13 +14,13 @@ import { peopleToday, wordsToday } from "./thread"
 
 export interface Facts {
   wake?: { from: Date; to: Date }
-  /** The day's must ("Foxtide"). */
+  /** The day's must ("Garden"). */
   must?: string
-  /** A quick fix said to come first ("Elijah's login"). */
+  /** A quick fix said to come first ("Carl's login"). */
   fixFirst?: string
   /** An activity started now. `first`: said to come before the day's must. */
   start?: { activity: string; first: boolean }
-  /** An errand needed today ("cart"). */
+  /** An errand needed today ("charger"). */
   need?: string
   todoCount?: number
   /** A holiday warning for an order, said in the reply. */
@@ -76,7 +76,7 @@ function holidayWords(now: Date): string[] {
 export function scanLine(raw: string, ctx: FilingContext): Scan {
   const people = knownPeople(ctx)
   const firstNames = people.map((p) => p.split(/\s+/)[0]!)
-  // "hannuka", "hannukah", "chanukah" are all Hanukkah; the one-letter mend below is too strict for them.
+  // Common spellings of Hanukkah are one word; the one-letter mend below is too strict for them.
   const pre = unshort(destretch(raw)).replace(/\b(?:hann?ukk?ah?|hann?uka|chanukk?ah?)\b/gi, "Hanukkah")
   const known = [...firstNames, ...holidayWords(ctx.now), ...wordsToday(ctx.thread).filter((w) => w.length >= 5), ...ctx.items.flatMap((i) => i.title.split(/\s+/)), "gifts", "Christmas", "Hanukkah", "dinner", "family"]
   const { text, fixed } = mendWords(pre, known)
@@ -103,20 +103,20 @@ export function personMeant(scan: Scan, before: number): string | null {
   return scan.people[0] ?? peopleToday(scan.ctx.thread)[0] ?? null
 }
 
-/** The vault's spelling of a name said on the line ("elijah" → "Elijah"), or the word title-cased. */
+/** The vault's spelling of a name said on the line ("carl" → "Carl"), or the word title-cased. */
 export function nameAsKnown(scan: Scan, word: string): string {
   const hit = knownPeople(scan.ctx).find((p) => p.split(/\s+/)[0]!.toLowerCase() === word.toLowerCase())
   return hit ? hit.split(/\s+/)[0]! : titleCase(word)
 }
 
-/** The vault's spelling of an item named on the line ("foxtide" → "Foxtide"). */
+/** The vault's spelling of an item named on the line ("garden" → "Garden"). */
 export function itemAsKnown(scan: Scan, words: string): string | null {
   const w = words.toLowerCase()
   const hit = scan.ctx.items.find((i) => i.title.toLowerCase() === w) ?? scan.ctx.items.find((i) => new RegExp(`\\b${i.title.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(w))
   return hit?.title ?? null
 }
 
-/** Capitalise every name and known item in a title ("cut out elijah oracle cards" → "cut out Elijah oracle cards"). */
+/** Capitalise every name and known item in a title ("bake carl a cake" → "bake Carl a cake"). */
 export function namesUp(scan: Scan, s: string): string {
   let out = s
   for (const p of knownPeople(scan.ctx)) {

@@ -1,8 +1,8 @@
 /**
  * lib/filing-bimby/thread.ts — Today's lines, kept so a later line can link back to an earlier one
  *
- * "Got this new thcv thing" at 4:02 can close "need a new cart" from 1:45; "Winter trip" at 3:47 links to "book
- * flights" from 3:22. The Filing BIMBY keeps each line it read here, by day, on this device (`localStorage`
+ * A thing bought in the afternoon can close an errand from the morning; a trip named later links to "book
+ * flights" from earlier. The Filing BIMBY keeps each line it read here, by day, on this device (`localStorage`
  * `filing-thread-v1`, the last 3 days). Pure helpers find what an earlier line filed.
  */
 
@@ -81,7 +81,7 @@ export function peopleToday(thread: ThreadEntry[]): string[] {
   return [...n.entries()].sort((a, b) => b[1] - a[1]).map(([p]) => p)
 }
 
-/** The words of today's filings, for mending a word one letter off ("giftd" → "gifts"). */
+/** The words of today's filings, for mending a word one letter off (a one-letter typo). */
 export function wordsToday(thread: ThreadEntry[]): string[] {
   // Only what was filed as a to-do or item: a card title ("Blank 1:44 PM…") is BIM's words, not yours.
   return thread.flatMap((e) => e.filings.flatMap((f) => (f.file?.title ?? "").split(/[^A-Za-z'-]+/))).filter(Boolean)

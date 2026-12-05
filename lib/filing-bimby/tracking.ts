@@ -3,10 +3,10 @@
  *
  * Every filing here is an executor line, so it lands where a typed command would.
  * - "woke up a bit ago" is a wake time 12–27 minutes before the line, marked est.
- * - "elijah gave me 1 adderall" is a drug intake, one tablet, from that person. Never money.
- * - "gonna prac guitar rn first" starts guitar practice now; a habit named guitar is checked for today.
- * - "did a little doodle in the car" is drawing a few minutes back, in the car.
- * - "went to staples and then golden state greens prior … was in grocery outlet … got back to the car" is a
+ * - "carl gave me 1 tylenol" is a drug intake, one tablet, from that person. Never money.
+ * - "gonna prac piano rn first" starts piano practice now; a habit with that name is checked for today.
+ * - "did a little sketch in the car" is drawing a few minutes back, in the car.
+ * - "went to the post office and then the pharmacy prior … was in the market … got back to the car" is a
  *   trail of places, oldest first, spread over the hour before the line.
  * - Mood is read from force and a few words; company from people present.
  * - A blank of over an hour after an open activity is offered as its end, with what came next to pick.
@@ -51,7 +51,7 @@ function readDrug(scan: Scan): void {
     if (!drug) return
     const n = /\b(\d+(?:\.\d+)?|a|an|one|two|three|half)\s+(?:of\s+)?(?:my\s+|an?\s+)?(?:\w+\s+)?$/i.exec(c.slice(0, drug.index))
     const count = n ? (COUNT[n[1]!.toLowerCase()] ?? Number(n[1])) : 1
-    const giver = /\b([a-z]+)\s+gave\s+me\b/i.exec(c)
+    const giver = /\b([a-z]+)\s+(?:gave|handed|gives|brought)\s+me\b/i.exec(c)
     const from = giver ? (/^(?:he|she|they)$/i.test(giver[1]!) ? personMeant(scan, i) : scan.people.find((p) => p.toLowerCase().startsWith(giver[1]!.toLowerCase())) ?? titleCase(giver[1]!)) : null
     const name = titleCase(drug[1]!.toLowerCase())
     const at = minutesBefore(scan.ctx.now, 2)
@@ -96,14 +96,14 @@ function readDid(scan: Scan): void {
   })
 }
 
-/** A trail of places: "went to staples and then golden state greens prior", "X was in grocery outlet". */
+/** A trail of places: "went to the bank and then the pharmacy prior", "X was in the corner market". */
 function readTrail(scan: Scan): void {
   const stops: { name: string; at: number }[] = []
   let now: string | null = null
   scan.clauses.forEach((c, i) => {
     const wasIn = /\b(?:was|were)\s+(?:in|at)\s+((?:[a-z]+\s+){0,3}?(?:outlet|market|store|mart|greens|target|costco|walmart|staples|cvs|walgreens|ralphs|vons|sprouts|trader\s+joe'?s|whole\s+foods|mall|pharmacy|dispensary))\b/i.exec(c)
     if (wasIn) {
-      now = titleCase(wasIn[1]!.trim())
+      now = titleCase(wasIn[1]!.trim().replace(/^the\s+/i, ""))
       scan.taken.add(i)
     }
     const went = /\bwent\s+to\s+(.+?)(?:\s+prior|\s+before(?:\s+that)?|\s*$)/i.exec(c)
@@ -146,7 +146,7 @@ function readOutfit(scan: Scan): void {
     const origin = /\b(?:the\s+one\s+)?i\s+got\s+(?:it\s+)?in\s+([a-z]+)\b(.*?)(?:\((\d{4})\)|\b(\d{4})\b)/i.exec(scan.text)
     const year = origin?.[3] ?? origin?.[4]
     const place = origin ? titleCase(origin[1]!) : null
-    const story = origin ? origin[2]!.replace(/^\s*when\s+/i, "").replace(/\bi\b/g, "you").replace(/\bwent\b/, "flew").trim() : ""
+    const story = origin ? origin[2]!.replace(/^\s*when\s+/i, "").replace(/\bi\b/g, "you").replace(/\bmy\b/g, "your").replace(/\bwent\b/, "flew").trim() : ""
     file(scan, { lane: "items", title: `Item: ${titleCase(name)}${place ? `, bought in ${place}${year ? ` in ${year}` : ""}` : ""}`, file: { as: "item", title: titleCase(name), list: "Wardrobe", note: [/flattering/i.test(c) ? "Flattering cut." : "", place ? `Bought in ${place}${year ? ` in ${year}` : ""}${story ? `, when ${story}` : ""}.` : ""].filter(Boolean).join(" "), ...(place && year ? { links: [`${place} trip ${year}`] } : {}) }, why: "A piece of clothing you named and like.", source: c })
     if (place && year) file(scan, { lane: "items", title: `Trip: ${place} trip ${year}, linked to the dress`, file: { as: "item", title: `${place} trip ${year}`, list: "Trips", note: story ? `${capStory(story)}.` : "" }, why: "The story names a trip.", source: c })
   })
@@ -173,7 +173,7 @@ function readMood(scan: Scan): void {
 function readCompany(scan: Scan): void {
   const present = scan.people.filter((p) => {
     const first = p.split(/\s+/)[0]!
-    return new RegExp(`\\b${first}\\s+(?:gave|was|is|took|got|came|drove)\\b|\\bwith\\s+${first}\\b|\\bme\\s+and\\s+${first}\\b`, "i").test(scan.text)
+    return new RegExp(`\\b${first}\\s+(?:gave|handed|was|is|took|got|came|drove)\\b|\\bwith\\s+${first}\\b|\\bme\\s+and\\s+${first}\\b`, "i").test(scan.text)
   })
   if (!present.length || /\bfamily\b/i.test(scan.text)) return
   file(scan, { lane: "tracking", title: `Company: ${present.join(", ")}`, line: `switch: company ${present.join(", ")} ${clock12(scan.ctx.now)}`, why: `${present.join(", ")} ${present.length === 1 ? "is" : "are"} with you on this line.`, source: present.join(", ") })

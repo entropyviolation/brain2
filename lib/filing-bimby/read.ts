@@ -32,7 +32,12 @@ export function readFiling(text: string, ctx: FilingContext, dial: TalkDial = "b
   readItems(scan)
   keepRest(scan)
   const reply = replyFor(scan, dial)
-  return { clauses: scan.clauses, filings: scan.filings, reply, choices: dedupeChoices(scan.choices).slice(0, 4), mended: scan.mended, trace: scan.trace, answered: !!scan.facts.answer?.length, owed: OWED.test(scan.text) }
+  const f = scan.facts
+  const lanes = new Set(scan.filings.filter((x) => !/^(?:Mood|Company|Kept as a log):/.test(x.title)).map((x) => x.lane))
+  const todos = scan.filings.filter((x) => x.file?.as === "todo").length
+  const rich = lanes.size >= 2 || todos >= 2 || !!(f.backs?.length || f.late || f.trip || f.plannedTrip || f.event || f.must || f.fixFirst || f.start || f.need || f.wake || f.did || f.bug || f.ideas?.length) || scan.filings.some((x) => x.habit || x.back)
+  return {
+    rich, clauses: scan.clauses, filings: scan.filings, reply, choices: dedupeChoices(scan.choices).slice(0, 4), mended: scan.mended, trace: scan.trace, answered: !!scan.facts.answer?.length, owed: OWED.test(scan.text) }
 }
 
 function dedupeChoices(cs: FilingRead["choices"]): FilingRead["choices"] {
@@ -59,6 +64,6 @@ export function claims(text: string, read: FilingRead): boolean {
   const t = text.trim()
   if (!t || OWNED.test(t) || /https?:\/\//i.test(t) || t.split("\n").length > 6) return false
   if (read.answered || read.owed) return true
-  const strong = read.filings.filter((f) => !/^(?:Mood|Company|Kept as a log):/.test(f.title))
-  return strong.length > 0
+  // One plain to-do or note is the grammar's, the keep lane's or the executor's: they file it at once.
+  return !!read.rich
 }

@@ -105,6 +105,17 @@ describe("Inbox Helper command: names that collide", () => {
     const c = r(`clarify everything on Book club picks`)
     expect(c.ok && c.command.typeId).toBeFalsy()
   })
+
+  it("two lists that differ only in case: the exact spelling wins, and every key reads back", () => {
+    const w3: World = { ...world, lists: [...lists, list("L-td1", "to do"), list("L-td2", "To do")] }
+    expect(readInboxCommand(`clarify all on to do list`, w3)).toMatchObject({ ok: true, command: { listId: "L-td1", clarify: true } })
+    expect(readInboxCommand(`clarify all on To do list`, w3)).toMatchObject({ ok: true, command: { listId: "L-td2" } })
+    const tie = readInboxCommand(`clarify all on TO DO list`, w3)
+    expect(tie.ok).toBe(false)
+    if (tie.ok) return
+    expect(tie.choices).toHaveLength(2)
+    for (const k of tie.choices!) expect(readInboxCommand(k.text, w3)).toMatchObject({ ok: true, command: { listName: k.label } })
+  })
 })
 
 describe("Inbox Helper command: plan and apply", () => {

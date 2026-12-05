@@ -84,7 +84,7 @@ function evidenceOf(filings: Filing[], mended: [string, string][], trace: string
   ]
 }
 
-/** "done: Get a new cart": the to-do checked off, made first from its waiting card when it was never accepted. */
+/** "done: Get a new charger": the to-do checked off, made first from its waiting card when it was never accepted. */
 async function tryDone(text: string, now: Date): Promise<FilingReply | null> {
   const m = /^done:\s*(.+)$/i.exec(text.trim())
   if (!m) return null
@@ -94,7 +94,7 @@ async function tryDone(text: string, now: Date): Promise<FilingReply | null> {
     // Still waiting on a card: accept that filing first.
     const store = useReportStore.getState()
     for (const plan of Object.values(store.plans).filter((p) => p.id.startsWith("filing_")).reverse()) {
-      const e = plan.effects.find((x) => x.kind === "file" && x.status === "pending" && x.fields.find((f) => f.key === "title")?.value.toLowerCase() === title.toLowerCase())
+      const e = plan.effects.find((x) => x.kind === "file" && x.status === "pending" && x.fields.find((f) => f.key === "as")?.value !== "close" && x.fields.find((f) => f.key === "title")?.value.toLowerCase() === title.toLowerCase())
       if (!e) continue
       const made = applyFilingEffect(e, now)
       store.setStatus(plan.id, e.id, made.ok ? "applied" : "failed", made.message)
