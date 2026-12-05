@@ -1,7 +1,7 @@
 # BIM chat: the golden turns
 
 status: open
-_Last mapped: 2026-12-04_
+_Last mapped: 2026-12-05_
 
 Seven lines from one evening (2026-12-04), what BIM did, and what the right handling is.
 This is the acceptance test for “BIM chat actually works” — the rollout blocker in
@@ -13,6 +13,11 @@ paraphrased: the repo is public. The lane order they must satisfy is [`lib/inges
 **Status 2026-12-04:** turns 2, 3 and 4 are built and pinned in `lib/ingest/bim-chat-golden.test.ts`.
 Turns 1, 5, 6 and 7 no longer end in "0 plans" or "that reads as a fix", but the card is not yet the
 one written below. Each turn says what is still open.
+
+**Status 2026-12-05:** the same file now also runs every turn at full length (`the full lines of
+2026-12-04`). The trimmed lines had hidden a live bug: the full turn 1 says “the ios app … phone”,
+and the Commands lane answers the whole plan with the iPhone reinstall command. It is pinned as
+`it.fails` until fixed. Each open item below is an `it.todo` there.
 
 ## The turns
 
@@ -266,6 +271,9 @@ Built on 2026-12-04, each with a test:
 
 Still open, in the order that pays:
 
+0. **Turn 1 is a command recall** (found 2026-12-05): “ios app” and “phone” in a long plan match
+   the reinstall command's words. `readCommandAsk` (`lib/commands-bimby/read.ts`) must need a
+   question about a command, not a plan that names a device. Then drop `.fails` in the golden test.
 1. **The deadline card** (turn 1): a single goal with a clock and a “done when”, as a required
    To Do today.
 2. **A brief that amends instead of twinning** (turn 6): the prefix line files, but it does not

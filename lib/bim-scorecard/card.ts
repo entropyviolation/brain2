@@ -12,6 +12,7 @@ import type { Trace } from "@/lib/agents/trace"
 import { writeExpects, type Observed, type PlannedEffect, type SocialScore, type Stages } from "./score"
 import { diffNeurons, summarizeDiff, type WriteCheck } from "./snapshot"
 import { FIELDS, fieldTable, type Field, type FieldStat } from "./fields"
+import type { JudgeVerdict } from "./judge"
 
 export interface LaneStat {
   n: number
@@ -64,7 +65,23 @@ export interface SavedCard {
   /** The bench scorecards, whole. */
   cards: { lane: Scorecard; action: Scorecard; clean: Scorecard; chatLane?: Scorecard; write?: Scorecard }
   /** One line per case: what was said, meant and done. */
-  rows: { id: string; text: string; expected: string; expectedAction?: string; observed: string; laneRight: boolean; actionRight: boolean; invented: string[]; route?: string; reply: string; ms: number; stages: Stages; priority?: boolean; social?: SocialScore; status?: string; kind?: string; writes?: Observed["writes"]; cards?: string[]; plan?: PlannedEffect[]; neurons?: Neuron[]; expectedChatLane?: string; chatLane?: string; chatLaneRight?: boolean; writeRight?: boolean; writeChecks?: WriteCheck[]; diff?: string[]; missedAs?: string; fieldsExpected?: Field[]; fieldsCaught?: Field[]; silentDrop?: boolean }[]
+  rows: { id: string; text: string; expected: string; expectedAction?: string; observed: string; laneRight: boolean; actionRight: boolean; invented: string[]; route?: string; reply: string; ms: number; stages: Stages; priority?: boolean; social?: SocialScore; status?: string; kind?: string; writes?: Observed["writes"]; cards?: string[]; plan?: PlannedEffect[]; neurons?: Neuron[]; expectedChatLane?: string; chatLane?: string; chatLaneRight?: boolean; writeRight?: boolean; writeChecks?: WriteCheck[]; diff?: string[]; missedAs?: string; fieldsExpected?: Field[]; fieldsCaught?: Field[]; silentDrop?: boolean; convo?: ConvoRef; checks?: { name: string; ok: boolean; want: string; got: string }[]; judge?: JudgeVerdict }[]
+  /** `convo` for a conversation run (`convo.ts`): one row per scored turn. Absent for a line run. */
+  kind?: "convo"
+  /** Conversations whose every scored turn was right. Conversation runs only. */
+  convos?: { right: number; of: number }
+  /** The judge's grades over the rows it read (`judge.ts`). Absent when the run did not ask for it. */
+  judged?: { pass: number; partial: number; fail: number; model: string }
+}
+
+/** Where a conversation row sits: its conversation, turn number, skills and the turns said before it. */
+export interface ConvoRef {
+  id: string
+  title: string
+  turn: number
+  of: number
+  tags: string[]
+  before: string[]
 }
 
 /**

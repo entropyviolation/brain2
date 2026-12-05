@@ -23,6 +23,9 @@ import { looksLikeFactQuestion } from "./bim-facts"
 import { useBimLlmMode } from "./bim-switchboard"
 import { daysBack } from "./log-relative-day"
 import { liveFocus, resolveFollowUp, useBimThread } from "./bim-thread"
+import { contextScope, readInContext } from "@/lib/context-bimby/run"
+import { chatCrew } from "@/lib/bim-flow/chat-models"
+import { ollamaCall } from "@/lib/bim-flow/ollama"
 import { fireCues } from "./bim-keep"
 import { tryMoneyPhoto } from "@/lib/finance-bimby/run"
 import { isDayStory } from "@/lib/recap-bimby/story"
@@ -58,7 +61,7 @@ import { observeLine } from "@/lib/follow-through/run"
 import { followLedger } from "@/lib/follow-through/store"
 import type { IncomingAttachment } from "./types"
 import { BIM_CHAT_ID, BIM_CHAT_SOURCE, type BimLine, CONVO_CAP, type LaneCtx, type SendOpts, TRANSCRIPT_CAP, TURN_LIMIT_MS, type TurnStage, bimChoices, bimLine, bimReplyText, executorSend, lineId, replyFailed } from "./bim-chat-line"
-import { type BimChatState, type BimConvo, type ConvoMeta, NEW_META, allBimLines, byLastAt, convoEntries, convoId, convoLinesWhere, convoRecord, convoTitle, inConvo, metaOf, openEntry, pairOf, shelve, unwaited, withMeta } from "./bim-chat-convos"
+import { type BimChatState, type BimConvo, type ConvoMeta, NEW_META, allBimLines, earlierTurns, byLastAt, convoEntries, convoId, convoLinesWhere, convoRecord, convoTitle, inConvo, metaOf, openEntry, pairOf, shelve, unwaited, withMeta } from "./bim-chat-convos"
 import { forgetConvo, mem, useMemoryOf } from "./bim-chat-memory"
 import { checkInLine, rememberLearned } from "./bim-chat-asks"
 import { noteTurn, tryCorrect, writesSince } from "./bim-chat-correct-run"
@@ -100,6 +103,20 @@ function followUp(text: string, now: Date) {
   if (useIngestStore.getState().getPending(BIM_CHAT_SOURCE.channel, BIM_CHAT_ID)) return null
   let snap: ReturnType<typeof snapshotFromStores> | null = null
   return resolveFollowUp(text, focus, (t) => linkText((snap ??= snapshotFromStores()), t, { kind: "person" }))
+}
+
+/**
+ * The Context BIMBY (`lib/context-bimby/run.ts`): with LLM on, a line that points back at the chat ("log that",
+ * "the first one", "like you said earlier") is rewritten whole from the turns before it. Same guards as the thread:
+ * an open question owns the line. A reply-to line already says what it answers; a line with secrets keeps its words.
+ */
+async function inContext(text: string, now: Date, opts: SendOpts) {
+  if (!opts.llm || opts.line || opts.raw || !contextScope(text)) return null
+  if (mem.tell || mem.fact || mem.ask) return null
+  if (useIngestStore.getState().getPending(BIM_CHAT_SOURCE.channel, BIM_CHAT_ID)) return null
+  const crew = await chatCrew().catch(() => null)
+  if (!crew) return null
+  return readInContext(text, earlierTurns(text, !!opts.secrets, 40), now, { call: ollamaCall(crew.main, AbortSignal.timeout(20_000)), crew })
 }
 
 /**
@@ -315,13 +332,21 @@ async function routeToBim(
     rec.add({ kind: "decision", actor: "correct", status: fixed ? "ok" : "pass", t0, ...(fixed?.route ? { note: fixed.route } : {}) })
     if (fixed) return fixed
   }
-  let read: ReturnType<typeof followUp> = null
+  let read: { text: string } | null = null
   try {
     read = opts.photos?.length ? null : followUp(text, now)
   } catch {
     read = null
   }
   if (read) rec.add({ kind: "decision", actor: "thread", status: "pass", note: `read as: ${read.text}` })
+  if (!read && !opts.photos?.length && !prefix) {
+    const t0 = rec.clock()
+    opts.turn.stage = "context"
+    const whole = await inContext(text, now, opts)
+    opts.turn.stage = "correct"
+    rec.add({ kind: "decision", actor: "context", status: whole ? "ok" : "pass", t0, ...(whole ? { note: `read as (${whole.scope}, ${whole.turns} turns): ${whole.text}` } : {}) })
+    if (whole) read = { text: whole.text }
+  }
   const asked = read?.text ?? text
   const line = await sendLine(asked, now, opts)
   if (!opts.photos?.length && line.status !== "error" && looksLikeFactQuestion(asked)) {

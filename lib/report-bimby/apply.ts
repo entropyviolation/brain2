@@ -26,6 +26,7 @@ import type { Task } from "@/lib/types"
 import { acceptSuggestion } from "@/lib/bim-flow/accept"
 import type { Suggestion } from "@/lib/bim-flow/suggestions"
 import { applyStreamLine } from "@/lib/stream-bimby/apply"
+import { applyFilingEffect } from "@/lib/filing-bimby/apply"
 import { applyFollowEffect } from "@/lib/follow-through/run"
 import { applySocialEffect } from "@/lib/social-bimby/apply"
 import { applyDayEffect } from "@/lib/plan-bimby/day/update-apply"
@@ -219,6 +220,8 @@ export function applyEffect(effect: Effect, now = new Date()): Applied {
         return applySleep(effect, now)
       case "line":
         return fail("A line is filed through the chat, not here.")
+      case "file":
+        return applyFilingEffect(effect, now)
       case "verdict":
       case "feeling":
         return applyFollowEffect(effect)

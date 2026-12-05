@@ -108,6 +108,7 @@ describe("CHAT_LANES", () => {
       "recap",
       "screen-time",
       "place-visit",
+      "heard",
       "stats",
       "nutrients",
       "habits",

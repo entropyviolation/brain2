@@ -19,7 +19,8 @@ import { useTaskStore } from "@/lib/task-store"
 import { finishTodo } from "./apply-todos"
 import { OWED_DAYS, owedRows, owedText, parseOwedAsk, parseTextedBack, samePerson, todoName } from "./bim-owed"
 
-const LIST_KEY = "bimchat-owed"
+export const OWED_LIST_KEY = "bimchat-owed"
+const LIST_KEY = OWED_LIST_KEY
 const ANSWERED_KEY = "bimchat-texted-back"
 /** A "texted X" reads against the last list for this long. */
 const LIST_FRESH_MS = 24 * 3_600_000

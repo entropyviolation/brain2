@@ -17,7 +17,7 @@ import type { TextRow } from "@/lib/bim-flow/texts"
 export const OWED_DAYS = 14
 
 const ASK =
-  /\b(?:who\s+(?:do|should|must)\s+i\s+(?:need\s+to\s+|have\s+to\s+|still\s+)?(?:text|reply|respond|write|get back)|who(?:'s|\s+is|\s+are)?\s+(?:still\s+)?waiting\s+on\s+(?:a\s+)?(?:text|reply|message|me)|who\s+(?:haven'?t|have\s+i\s+not|didn'?t)\s+i?\s*(?:texted|replied|responded|written)|do\s+i\s+owe\s+(?:anyone|anybody|someone)\s+(?:a\s+)?(?:text|reply|message)|(?:texts?|messages?)\s+(?:i\s+)?(?:owe|need\s+to\s+(?:answer|reply\s+to|return))|who\s+am\s+i\s+(?:ignoring|leaving\s+on\s+read)|unanswered\s+texts?)\b/i
+  /\b(?:who(?:\s+all)?\s+(?:do|should|must)\s+i\s+(?:need\s+to\s+|have\s+to\s+|still\s+)?(?:text|reply|respond|write|get back)|who(?:'s|\s+is|\s+are)?\s+(?:still\s+)?waiting\s+on\s+(?:a\s+)?(?:text|reply|message|me)|who(?:\s+all)?\s+(?:haven'?t|have\s+i\s+not|didn'?t)\s+i?\s*(?:texted|replied|responded|written)|do\s+i\s+owe\s+(?:anyone|anybody|someone)\s+(?:a\s+)?(?:text|reply|message)|(?:texts?|messages?)\s+(?:i\s+)?(?:owe|need\s+to\s+(?:answer|reply\s+to|return))|who\s+am\s+i\s+(?:ignoring|leaving\s+on\s+read)|unanswered\s+texts?)\b/i
 
 /** "who do I need to text back?" and the like. */
 export const parseOwedAsk = (text: string): boolean => ASK.test(text.trim())

@@ -17,6 +17,7 @@ import { askWhichReading } from "./bim-chat-ladder"
 import { emptyPrefixReply, readLinePrefix } from "./bim-chat-prefix"
 import { habitsAnswer, readHabitsAsk } from "./bim-chat-habits"
 import { readKeyAsk } from "@/lib/key-help"
+import { readPatterns } from "@/lib/thought-patterns/patterns"
 import type { SwitchboardResult } from "./bim-switchboard"
 
 const NOW = new Date(2026, 11, 4, 21, 20)
@@ -142,4 +143,59 @@ describe("turns 1 and 5: a brief is kept whole, never “0 plans”", () => {
     expect(line.text).toContain("briefs kept whole")
     expect(useTaskStore.getState().tasks).toHaveLength(0)
   })
+})
+
+/**
+ * The same evening, at full length. The pins above use trimmed lines; these keep every clause the person said
+ * (paraphrased, example names only), because the trimmed lines hid the misroutes. Added 2026-12-05.
+ * `it.fails` marks a known open bug: it passes while the bug is there and goes red once it is fixed,
+ * so drop the `.fails` in the fixing change. `it.todo` is the handling in `docs/BIM_CHAT_GOLDEN_TURNS.md` not yet built.
+ */
+describe("the full lines of 2026-12-04", () => {
+  const TURN_1 = "Ada just left a little bit ago to go to Carl's to record with the band. I hit the model limit on both of my accounts. So I'm going to be forced to work on the CD art until at least midnight. My goals are to fully finish and ship the CDs, including the 3D CD file that anybody can open just by double-clicking it. Then at 12:10 once the limit resets, i want to 1. implement always listening phone that serves as a mic to record all conversations. and make it so the ios app records phone calls by default. 2. continue improving bim chat. I can start by doing some daily habits maybe like cleaning for 30 min, use speedreader to read 5 pages, work req... what are my other habits?"
+  const TURN_5 = "brain2: need to fix habits habit settings for surreeeeeeee need to simplify it way way way wayyy down and fix and improve the ui (dont like the leds ) for some reason i feel like it may have even been better in the past. also add more to double clicking habit box button for more info, like info on those completions or for derived completions like in weekly/monthly when it's daily habit completion above 50% or whatever you set it as. Now im getting reallllly pumped on that particular redesign. I have so many freaking texts to send. ugh. But yeah habits redesign for sure and making sure to work with the starter example data shown for new users."
+  const TURN_6 = "brain2: much to do prior to first multiuser rollout, like make bim chat actually totallyyyyy work like for real because bim chat makes setup maintenance and input so so so so easy for brain2 overall and also would theoretically be the dispenser of advice if desired"
+  const TURN_7 = "also premultiuser want to bring back the tutorial work and have optional guiding tutorial that shows all around app and how to use it w cartoon bim in the corner saying all that. need to first make sure that bim consistently works for the types of inputs theyd be doing and ideally for me as well. AND find some way to get it to work for others on other devices and wifi networks. i guess that's really the big other part of the rollout is finding out how to host the whole thing and have the server and the llms available 24/7 for many users"
+
+  // Open bug: "ios app … phone" inside a long plan matches the iPhone reinstall command's words, and the
+  // Commands lane answers the whole evening plan with a shell command. Seam: `readCommandAsk` must need a question about a command.
+  it.fails("turn 1: an evening plan that mentions the ios app is not a command recall", async () => {
+    const line = await sendToBim(TURN_1, NOW, { llm: false })
+    expect(line.route ?? "").not.toMatch(/^COMMANDS/)
+    expect(line.text).not.toContain("ios:reinstall")
+  })
+  it.todo("turn 1: the question at the end (“what are my other habits?”) is answered from the board inside the dump reply")
+  it.todo("turn 1: the CDs goal is a required To Do due 11:59 PM, done when the 3D CD file opens on a double-click")
+  it.todo("turn 1: “at 12:10 once the limit resets” becomes a reminder at 12:10 AM holding the after-reset list")
+  it.todo("turn 1: company and place are logged: alone at home from about the time the bandmate left")
+
+  it("turn 5: enthusiasm and a side to-do are not a Deferral", () => {
+    expect(readPatterns(TURN_5).map((h) => h.pattern)).not.toContain("deferral")
+  })
+  it("turn 5: the full brief is a dump of briefs, nothing written until Accept", async () => {
+    const line = await sendToBim(TURN_5, NOW, { llm: false })
+    expect(line.route).toContain("DUMP")
+    expect(line.text).toContain("briefs kept whole")
+    expect(line.text).not.toMatch(/\b0 plans\b/)
+    expect(useTaskStore.getState().tasks).toHaveLength(0)
+  })
+  it.todo("turn 5: “so many texts to send” files as its own inbox task, not as part of the log line")
+  it.todo("turn 5: the card splits into the five items, the double-click one after the settings one")
+
+  it("turn 6: through the whole chat, a prefixed requirement is never a correction", async () => {
+    const line = await sendToBim(TURN_6, NOW, { llm: false })
+    expect(line.route ?? "").not.toMatch(/CORRECT/)
+    expect(line.text).not.toContain("reads as a fix")
+    expect(line.status).not.toBe("needs_clarify")
+  })
+  it.todo("turn 6: said before, it amends the rollout goal instead of adding a twin")
+
+  it("turn 7: tutorial and hosting are a dump with briefs, never “0 plans”", async () => {
+    const line = await sendToBim(TURN_7, NOW, { llm: false })
+    expect(line.route).toContain("DUMP")
+    expect(line.text).toContain("briefs kept whole")
+    expect(line.text).not.toMatch(/\b0 plans\b/)
+    expect(useTaskStore.getState().tasks).toHaveLength(0)
+  })
+  it.todo("turn 7: “need to first” puts BIM consistency first on the card, and hosting is its own item")
 })

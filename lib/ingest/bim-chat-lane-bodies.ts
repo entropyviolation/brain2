@@ -21,6 +21,8 @@ import { fanoutOpener, fanoutReplyByModel, gatheredLines, recordGathered } from 
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import { appUse, appUseText, asksScreenTime, namedApps } from "@/lib/screentime/app-use"
 import { answerPlaceFollowUp, answerPlaceVisit, askedPlace, trySavePlaceVisit } from "@/lib/phone-sync/place-ask"
+import { answerHeardQuestion, parseHeardAsk, personSpans } from "@/lib/ambient/ask"
+import { loadHeard } from "@/lib/ambient/client"
 import { screenTimeOngoingDates, syncScreenTime } from "@/lib/screentime/sync"
 import { parseKeepTodo, parseKeepTodos, tryCueCommand, tryKeepCue } from "./bim-keep"
 import { tryMoney } from "@/lib/finance-bimby/run"
@@ -69,6 +71,7 @@ import { askNotes, tryNotes, type NotesReply } from "@/lib/notes-bimby/run"
 import { liveSessionDeps, trySocial } from "@/lib/social-bimby/run"
 import { trySocialFollow } from "@/lib/social-bimby/session"
 import { tryStream } from "@/lib/stream-bimby/run"
+import { tryFiling } from "@/lib/filing-bimby/run"
 import { tryLinkBack } from "@/lib/stream-bimby/link-back"
 import { tryDump } from "@/lib/dump-bimby/run"
 import { tryBefore } from "@/lib/before-bimby/run"
@@ -358,6 +361,22 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
     const said = await answerPlaceVisit(text, tt.entries, pens, now)
     return said ? bimLine(said, { route: "LOCATION · code", kind: "tell" }) : null
   },
+  heard: async ({ text, now, opts }) => {
+    const snap = snapshotFromStores()
+    if (!parseHeardAsk(text, now, snap.people ?? [])) return null
+    const found = await answerHeardQuestion(text, now, {
+      snap,
+      load: loadHeard,
+      spans: (from, to) => {
+        const tt = useTimeTrackingStore.getState()
+        return personSpans(tt.entries, tt.scopes, from, to)
+      },
+      ...(opts.llm
+        ? { model: () => chatCrew().then((crew) => (crew ? { call: ollamaCall(crew.main, AbortSignal.timeout(60_000)), name: crew.main } : null)) }
+        : {}),
+    })
+    return found ? bimLine(found.text, { route: found.route, kind: "tell", ...(found.evidence.length ? { evidence: found.evidence } : {}) }) : null
+  },
   stats: ({ text, now }) => {
     const a = tryStats(text, snapshotFromStores(), now)
     return a ? bimLine(a.text, { route: `STATS · code · ${a.samples} sample${a.samples === 1 ? "" : "s"}`, kind: "tell", evidence: a.evidence }) : null
@@ -620,6 +639,10 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
     // The plan kept a question for the web ("can you find out when the laundromats close?"): answered in a line of its own.
     if (day.webQuestion) void followWithWeb(day.webQuestion, now, !!opts.llm, day.dayId)
     return bimLine(day.text, { route: day.route, ...(day.dayId ? { dayId: day.dayId } : {}), ...(day.reportId ? { reportId: day.reportId } : {}), ...(day.choices?.length ? { choices: day.choices } : {}) })
+  },
+  filing: async ({ text, now, opts }) => {
+    const filed = await tryFiling(text, now, { llm: !!opts.llm, photos: opts.photos?.length ?? 0 })
+    return filed ? bimLine(filed.text, { route: filed.route, kind: "tell", ...(filed.reportId ? { reportId: filed.reportId } : {}), ...(filed.choices?.length ? { choices: filed.choices } : {}), ...(filed.evidence?.length ? { evidence: filed.evidence } : {}) }) : null
   },
   stream: async ({ text, now, opts }) => {
     const stream = await tryStream(text, now, { llm: !!opts.llm })

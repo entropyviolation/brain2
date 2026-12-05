@@ -1,0 +1,64 @@
+/**
+ * lib/filing-bimby/read.ts — The Filing BIMBY: one line, every lane, one card (pure)
+ *
+ * Each message fans out into every lane it touches: Tracking (`tracking.ts`), Lists (`lists.ts`), Items
+ * (`items.ts`), and a reply that answers what was asked (`questions.ts`, `reply.ts`). Readers see today's
+ * earlier lines (`thread.ts`), so a later line links back to an earlier one, and the calendar (`calendar.ts`),
+ * so the reply checks the date. Words nobody claimed are kept as one log line, so nothing is dropped.
+ *
+ * `claims` says whether the line is this BIMBY's: a line with at least one filing beyond mood and company,
+ * or a question it answered. A typed command, a link or a paste is left to the lanes that own it.
+ */
+
+import { readItems } from "./items"
+import { readLists } from "./lists"
+import { readQuestions } from "./questions"
+import { replyFor, type TalkDial } from "./reply"
+import { file, scanLine, type Scan } from "./scan"
+import { readTracking } from "./tracking"
+import type { FilingContext, FilingRead } from "./types"
+import { clock12 } from "./words"
+
+/** Lines a typed command or another lane owns outright. */
+const OWNED = /^(?:log|note|n|todo\s+today|to\s+do\s+today|tdt|inbox|add|qa|idea|track|tracking|doing|intake(?:\s+\w+)?|switch|st|so|transit|sleep|slept|groc|grocery|shopping|needed|get|list|bulk|brain2|day|daynote|jot|memo|undo|recap|read|pin|status|info|today|now|done)\s*[:-]/i
+const OWED = /^(?:who\b.*\b(?:texted|text|replied|reply|respond)\b.*\bback\b|who\b.*\bwaiting\s+on\b)/i
+const FILLER = /^(?:lol|lmao|haha|ok|okay|i\s+forgot|lol\s+i\s+forgot|idk|hmm+|ya|yeah)[\s.!]*$/i
+
+export function readFiling(text: string, ctx: FilingContext, dial: TalkDial = "balanced"): FilingRead {
+  const scan = scanLine(text, ctx)
+  readQuestions(scan)
+  readTracking(scan)
+  readLists(scan)
+  readItems(scan)
+  keepRest(scan)
+  const reply = replyFor(scan, dial)
+  return { clauses: scan.clauses, filings: scan.filings, reply, choices: dedupeChoices(scan.choices).slice(0, 4), mended: scan.mended, trace: scan.trace, answered: !!scan.facts.answer?.length, owed: OWED.test(scan.text) }
+}
+
+function dedupeChoices(cs: FilingRead["choices"]): FilingRead["choices"] {
+  const seen = new Set<string>()
+  return cs.filter((c) => (seen.has(c.label) ? false : (seen.add(c.label), true)))
+}
+
+/** Clauses no reader claimed, as one log line. */
+function keepRest(scan: Scan): void {
+  if (!scan.filings.length) return
+  const claimedWords = scan.filings.map((f) => f.source.toLowerCase())
+  const rest = scan.clauses.filter((c, i) => {
+    if (scan.taken.has(i) || FILLER.test(c) || /\?\s*$/.test(c)) return false
+    const lc = c.toLowerCase()
+    return !claimedWords.some((w) => w.length > 8 && (lc.includes(w) || w.includes(lc)))
+  })
+  const words = rest.join(" ").split(/\s+/).filter(Boolean).length
+  if (words < 5) return
+  file(scan, { lane: "inbox", title: `Kept as a log: ${rest.join(" · ").slice(0, 90)}${rest.join(" · ").length > 90 ? "…" : ""}`, line: `log: ${rest.join(". ")} at ${clock12(scan.ctx.now)}`, why: "No lane claimed these words, so they are kept whole.", source: rest.join(" · ") })
+}
+
+/** True when the Filing BIMBY should take this line. */
+export function claims(text: string, read: FilingRead): boolean {
+  const t = text.trim()
+  if (!t || OWNED.test(t) || /https?:\/\//i.test(t) || t.split("\n").length > 6) return false
+  if (read.answered || read.owed) return true
+  const strong = read.filings.filter((f) => !/^(?:Mood|Company|Kept as a log):/.test(f.title))
+  return strong.length > 0
+}

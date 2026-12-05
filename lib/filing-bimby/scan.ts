@@ -1,0 +1,152 @@
+/**
+ * lib/filing-bimby/scan.ts — One line, cleaned once, shared by every lane reader (pure)
+ *
+ * Each lane BIMBY (`tracking.ts`, `items.ts`, `lists.ts`, `questions.ts`) reads the same `Scan` and adds its
+ * filings and the facts the reply needs (`Facts`). The scan holds the mended text, its clauses, the people the
+ * line names or means, and how hard it pushes.
+ */
+
+import { CLOSE_NAMES } from "@/lib/close-names"
+import { holidaysForYears } from "@/lib/holidays"
+import type { Choice, Filing, FilingContext } from "./types"
+import { clausesOf, destretch, mendWords, pushOf, titleCase, unshort } from "./words"
+import { peopleToday, wordsToday } from "./thread"
+
+export interface Facts {
+  wake?: { from: Date; to: Date }
+  /** The day's must ("Foxtide"). */
+  must?: string
+  /** A quick fix said to come first ("Elijah's login"). */
+  fixFirst?: string
+  /** An activity started now. `first`: said to come before the day's must. */
+  start?: { activity: string; first: boolean }
+  /** An errand needed today ("cart"). */
+  need?: string
+  todoCount?: number
+  /** A holiday warning for an order, said in the reply. */
+  late?: string
+  trip?: { title: string; want?: string; linked?: string }
+  plannedTrip?: { say: string }
+  did?: string
+  /** "Added under Christmas gifts." */
+  under?: string
+  event?: { title: string; day: Date }
+  bug?: string
+  ideas?: string[]
+  dial?: boolean
+  answer?: string[]
+  /** Earlier filings this line goes back to. */
+  backs?: string[]
+}
+
+export interface Scan {
+  raw: string
+  /** Destretched, short forms read whole, spelling mended. */
+  text: string
+  clauses: string[]
+  /** Clauses of the raw line, same cuts, for force. */
+  rawClauses: string[]
+  ctx: FilingContext
+  /** People named on this line, as the vault spells them. */
+  people: string[]
+  push: number
+  filings: Filing[]
+  choices: Choice[]
+  facts: Facts
+  trace: string[]
+  mended: [string, string][]
+  /** Clauses a reader claimed, by index. */
+  taken: Set<number>
+}
+
+const STOP_NAMES = new Set(["will", "may", "june", "april", "august", "mark", "bill", "grant", "rob", "pat"])
+
+/** The vault's and the close names, capitalised. */
+export function knownPeople(ctx: FilingContext): string[] {
+  const out = new Set<string>()
+  for (const p of ctx.people) if (p.trim()) out.add(p.trim())
+  for (const c of CLOSE_NAMES) out.add(titleCase(c))
+  return [...out]
+}
+
+function holidayWords(now: Date): string[] {
+  return holidaysForYears(now.getFullYear(), now.getFullYear()).flatMap((h) => h.title.split(/[^A-Za-z']+/)).filter((w) => w.length >= 4)
+}
+
+export function scanLine(raw: string, ctx: FilingContext): Scan {
+  const people = knownPeople(ctx)
+  const firstNames = people.map((p) => p.split(/\s+/)[0]!)
+  // "hannuka", "hannukah", "chanukah" are all Hanukkah; the one-letter mend below is too strict for them.
+  const pre = unshort(destretch(raw)).replace(/\b(?:hann?ukk?ah?|hann?uka|chanukk?ah?)\b/gi, "Hanukkah")
+  const known = [...firstNames, ...holidayWords(ctx.now), ...wordsToday(ctx.thread).filter((w) => w.length >= 5), ...ctx.items.flatMap((i) => i.title.split(/\s+/)), "gifts", "Christmas", "Hanukkah", "dinner", "family"]
+  const { text, fixed } = mendWords(pre, known)
+  const clauses = clausesOf(text)
+  const rawClauses = clausesOf(raw)
+  const named: string[] = []
+  for (const p of people) {
+    const first = p.split(/\s+/)[0]!
+    if (STOP_NAMES.has(first.toLowerCase()) && !/^[A-Z]/.test(first)) continue
+    if (new RegExp(`\\b${first.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(text)) named.push(p)
+  }
+  const trace = [`Read ${clauses.length} clause${clauses.length === 1 ? "" : "s"}.`]
+  if (fixed.length) trace.push(`Mended: ${fixed.map(([a, b]) => `${a} → ${b}`).join(", ")}.`)
+  if (named.length) trace.push(`People: ${named.join(", ")}.`)
+  return { raw, text, clauses, rawClauses, ctx, people: named, push: pushOf(raw), filings: [], choices: [], facts: {}, trace, mended: fixed, taken: new Set() }
+}
+
+/** The person "he", "she" or "they" means: the last person named before it on this line, else today's most named. */
+export function personMeant(scan: Scan, before: number): string | null {
+  for (let i = before; i >= 0; i--) {
+    const c = scan.clauses[i] ?? ""
+    for (const p of [...scan.people].reverse()) if (new RegExp(`\\b${p.split(/\s+/)[0]}\\b`, "i").test(c)) return p
+  }
+  return scan.people[0] ?? peopleToday(scan.ctx.thread)[0] ?? null
+}
+
+/** The vault's spelling of a name said on the line ("elijah" → "Elijah"), or the word title-cased. */
+export function nameAsKnown(scan: Scan, word: string): string {
+  const hit = knownPeople(scan.ctx).find((p) => p.split(/\s+/)[0]!.toLowerCase() === word.toLowerCase())
+  return hit ? hit.split(/\s+/)[0]! : titleCase(word)
+}
+
+/** The vault's spelling of an item named on the line ("foxtide" → "Foxtide"). */
+export function itemAsKnown(scan: Scan, words: string): string | null {
+  const w = words.toLowerCase()
+  const hit = scan.ctx.items.find((i) => i.title.toLowerCase() === w) ?? scan.ctx.items.find((i) => new RegExp(`\\b${i.title.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(w))
+  return hit?.title ?? null
+}
+
+/** Capitalise every name and known item in a title ("cut out elijah oracle cards" → "cut out Elijah oracle cards"). */
+export function namesUp(scan: Scan, s: string): string {
+  let out = s
+  for (const p of knownPeople(scan.ctx)) {
+    const first = p.split(/\s+/)[0]!
+    out = out.replace(new RegExp(`\\b${first}\\b`, "gi"), first)
+  }
+  for (const i of scan.ctx.items) {
+    if (i.title.length < 3) continue
+    out = out.replace(new RegExp(`\\b${i.title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "gi"), i.title)
+  }
+  return out
+    .replace(/\bchristmas\b/gi, "Christmas")
+    .replace(/\bhanukkah\b/gi, "Hanukkah")
+    .replace(/\bamazon\b/gi, "Amazon")
+    .replace(/\bbrain2\b/gi, "Brain2")
+    .replace(/\bbim\b/gi, "BIM")
+    .replace(/\bios\b/gi, "iOS")
+    .replace(/\bollama\b/gi, "Ollama")
+}
+
+/** "3:22 PM" for an earlier line's ISO time. */
+export const atSay = (iso: string): string => {
+  const d = new Date(iso)
+  return `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, "0")} ${d.getHours() < 12 ? "AM" : "PM"}`
+}
+
+export function file(scan: Scan, f: Filing, clause?: number): void {
+  const keyOf = (g: Filing) => `${g.lane}|${g.file?.as ?? ""}|${(g.file?.title ?? g.line ?? g.title).toLowerCase()}|${g.file?.note ?? ""}|${g.file?.under ?? ""}`
+  const key = keyOf(f)
+  if (scan.filings.some((g) => keyOf(g) === key)) return
+  scan.filings.push(f)
+  if (clause !== undefined) scan.taken.add(clause)
+}

@@ -20,6 +20,7 @@ import { FIELDS } from "./fields"
 import { FIXTURE_LINES } from "./fixture"
 import { S1_FIXTURE_LINES } from "./fixture-s1"
 import { SILENT_DROP_BASELINE } from "./gate-baseline"
+import { holdFloors } from "./floors-ci"
 import { replayLines } from "./replay"
 import type { LabelledLine } from "./score"
 
@@ -74,6 +75,9 @@ describe("BIM gate: LLM on ≥ LLM off, silent drops ≤ baseline", () => {
       const drops = (c: SavedCard) => c.rows.filter((r) => r.silentDrop).map((r) => r.text)
       process.stdout.write(`gate ${set.name}\n${table.join("\n")}\n  silent drops   off ${drops(off).length}  on ${drops(on).length}\n`)
       if (PRINT) process.stdout.write(`${formatCard(off)}\n\n${formatCard(on)}\n`)
+
+      // Every area (each lane, chat lane, field, check) keeps the lines it had right (`areas.ts`).
+      holdFloors(set.name, off)
 
       for (const [k, [right]] of Object.entries(a)) expect(b[k]?.[0] ?? 0, `${set.name}: LLM on scores below LLM off on ${k}`).toBeGreaterThanOrEqual(right)
 

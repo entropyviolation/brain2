@@ -23,7 +23,7 @@ _Last mapped: 2026-12-02._ The user's favourite part of BIM. Every change to the
 
 ## A turn, end to end
 
-_Last mapped: 2026-12-04._ Read with `lib/ingest/bim-chat.ts` open. This is the code's order, not the plan's.
+_Last mapped: 2026-12-05._ Read with `lib/ingest/bim-chat.ts` open. This is the code's order, not the plan's.
 
 1. **Send shows at once.** `useBimChatStore.send` appends your line and a waiting reply slot, then awaits one serial queue shared by every chat (`bimTurns`, `lib/ingest/chat-queue.ts`). `status`, `info`, `groc`, `today`, greetings and a bare `skip` skip that queue (`bim-fast-command.ts`). The input never waits.
 2. **Secrets are cut first.** Unless the line explicitly includes them, every reader gets the line with `\secret` spans removed; only the executor's write keeps your words.
@@ -35,9 +35,13 @@ _Last mapped: 2026-12-04._ Read with `lib/ingest/bim-chat.ts` open. This is the 
 
 **Weak seams to know before changing it:**
 
-- **The 180 s timeout does not cancel the turn.** `TURN_LIMIT_MS` races `sendToBim` with a timer (`bim-chat.ts` ~437), so a timed-out turn keeps running and can still write after the next line has started. Since `mem` is shared, it can also read or write the next chat's memory. Treat this as a correctness bug, not only a UX cap.
-- **One throwing lane loses the line.** `runLanes` rethrows (`bim-lanes.ts` ~229), so a bad regex or a lane model failure becomes `Error: …` instead of the next lane answering.
+- **The 180 s timeout does not cancel the turn.** `TURN_LIMIT_MS` races `sendToBim` with a timer (`bim-chat.ts` ~443), so a timed-out turn keeps running and can still write after the next line has started. Since `mem` is shared, it can also read or write the next chat's memory. Treat this as a correctness bug, not only a UX cap.
+- **One throwing lane loses the line.** `runLanes` rethrows (`bim-lanes.ts` ~247), so a bad regex or a lane model failure becomes `Error: …` instead of the next lane answering.
 - **Fast commands swap the same `mem`.** `queueTurn` calls `useMemoryOf` before it decides `fast`, so a fast turn beside a slow one can swap the shared memory under it.
+- **A turn that throws keeps no Trace.** `sendToBim` is `try`/`finally` with no `catch`, and only `close()` calls `rec.finish` and `saveTrace`. When a turn throws, `queueTurn` shows `Error: …` with no `traceId`, so the thought strip is missing on exactly the turns that need it. Found 2026-12-05.
+- **A timed-out turn leaks into the next turn's record.** Model calls go to every `watchModelCalls` watcher, so a late turn's calls land in the next turn's Trace. `noteTurn` takes the newest write since the turn began (`writesSince(...)[0]`), so a late write can become the next turn's `mem.last.filed`, and "no, yesterday" then moves the wrong row. Both follow from the uncancelled timeout. Found 2026-12-05.
+- **Failures are traced as passes.** Prep stages use `.catch(() => null)` and then record `status: "pass"` (learn, card-reply, line-reply, correct). A crash reads the same as "not mine". Found 2026-12-05.
+- **Deleting the open chat while idle keeps its memory.** `dropConvo` calls `forgetConvo(id, true)` always and does not call `useMemoryOf` on the new chat, so its open question stays in `mem` for the fresh chat's screens until the next turn swaps. Found 2026-12-05.
 - **69 lanes in a fixed first-come order** is the routing design's main limit. The default full code-only run (2026-12-04, 509 lines from the Nov 21 set) is 47% right lane, 98% no invented write, 180 silent drops, and mood 0/26. The newer 192-line set (Nov 22 – Dec 5, fine chat-lane labels) is **34% lane / 33% chat lane / 79% store diff**, and it is the only set that scores the lanes added since Nov 21. So 47% is the older, coarser set; the recent lines are worse. The plan's 44%/32% is the Nov 21 baseline. The Dec 4 direction is lanes that bid with confidence and a merge that picks, instead of first-come (`readme/fan-out.md`).
 - **Observe rows are written but not read.** `bim-observations-v1` keeps 500 rows per device; nothing consults them yet and they do not sync (`readme/fan-out.md`, "Observe").
 - **The store is a `globalThis` singleton** for hot reload (`bim-chat.ts` ~659). Any second store or test must respect that seam.
@@ -54,4 +58,4 @@ _Split 2026-12-02 to save agent tokens._ This README is an index. The rest lives
 - [`readme/llm-mode.md`](readme/llm-mode.md) (17 KB): LLM mode (switchboard, first slice) · Texts: what someone said · Thread: follow-ups · Chat lane: talking, grounded or plainly general · Shopping and cooking (the Kitchen BIMBY) · Questions about BIM itself (the Self BIMBY)
 - [`readme/food-eaten.md`](readme/food-eaten.md) (17 KB): Food eaten (the Food BIMBY) · Web questions (the Web BIMBY) · Corrections · Secrets in answers · BIM asks you · iOS desk sheet and the keycap deck
 - [`readme/fan-out.md`](readme/fan-out.md) (13 KB): Fan-out: one line, several readers, everything gathered (2026-12-03) · Direction from the 2026-12-04 review · Observe: every line, every reader (2026-12-04)
-- [`readme/freezes.md`](readme/freezes.md) (13 KB): Freezes (fixed 2026-11-11) · Turn timing · Sending while BIM works · Wire card · Report card · Neutral accept · Day card
+- [`readme/freezes.md`](readme/freezes.md) (14 KB): Freezes (fixed 2026-11-11) · Typing while a card files · Turn timing · Sending while BIM works · Wire card · Report card · Neutral accept · Day card

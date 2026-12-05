@@ -13,6 +13,15 @@ A send of `status` went from a 1.6 s block to about 70 ms. A focus pull still co
 
 _2026-11-22:_ typing still lagged (median 361 ms a key, one 17 s freeze). The cause was the hub pull on window focus, not the chat. It now waits until 2 s after your last key (`untilInputQuiet`, `lib/README.md` → `persist-storage.ts`). Checked in the running app: no long freeze while typing; the pull's 0.5–1.5 s blocks ran after the pause. With the Mac at load ~350 and four brain2 dev servers running, the page is still slower than it should be.
 
+## Typing while a card files (2026-12-05)
+
+_Last mapped: 2026-12-05_ Accept all on a Stream card froze the message box. Measured in the dev app (test account, 6-line card): each filing blocked the page 0.7–1.3 s, and a vault save fired between filings for another 0.2–0.9 s. Two causes, both fixed:
+
+- **The habit sync walked all history on every block.** A new block stamps its pen's `lastUsedAt`, which made a new `scopes` array, and `habit-tracking-sync.ts` read that as "the pens changed" and re-synced every habit over every day (about 1 s). It now asks `scopesChangedBeyondUse` (`lib/track-scope-change.ts`), which ignores the stamp. The People sync uses the same check.
+- **Saves fired mid-typing.** The persist timer now waits for 1.2 s without a key or tap, at most 10 s, then writes one store per task (`lib/persist-storage.ts`).
+
+After: typing straight through Accept all showed no long task while keys came in. Still true: a single filing runs on the main thread (about 0.1–0.5 s in dev), and the held saves run once you pause. **Planned:** run a filing's store work off the hot path, or row saves instead of whole-vault saves.
+
 ## Turn timing
 
 _Last mapped: 2026-11-21_ A chat turn's Trace now says where its time went. Before, a slow turn was one long `ladder` step, and its `cost.calls` was 0 even when two models ran (`docs/BIM_CHAT_USAGE.md` §3: a chip read 8.3s on a 44.6s turn).

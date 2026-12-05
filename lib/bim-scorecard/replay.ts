@@ -81,7 +81,7 @@ export function resetLaneMemory(): void {
 }
 
 /** The applied writes of this chat newer than `before` (the newest event id when the turn began), oldest first. */
-function writesAfter(before: string | undefined): Observed["writes"] {
+export function writesAfter(before: string | undefined): Observed["writes"] {
   const events = useIngestStore.getState().events
   const cut = before ? events.findIndex((e) => e.id === before) : -1
   const fresh = cut < 0 ? (before ? [] : events) : events.slice(0, cut)
