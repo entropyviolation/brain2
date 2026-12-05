@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { fireEvent, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { resetAllStores } from "@/tests/test-utils"
@@ -8,7 +8,6 @@ import { TaskType } from "@/lib/types"
 import { WeeklyTaskTracker } from "./habit-tracker"
 import { plasmaClipWidth } from "./noble-gas-tube"
 import { appendPlanEntry, getPlanEntries } from "@/lib/plan-text"
-import { APP_NAV_KEYS, writeStoredDate } from "@/lib/app-navigation"
 import { formatLocalDateKey } from "@/lib/date-utils"
 
 vi.mock("@/components/Home/Habits/sheet/task-grid", () => ({
@@ -36,7 +35,14 @@ vi.mock("@/components/Home/Habits/settings-dialog", () => ({
 }))
 
 vi.mock("@/components/Home/Habits/period/week-navigation", () => ({
-  WeekNavigation: () => <div data-testid="week-navigation">Week Navigation</div>,
+  WeekNavigation: ({ onNextWeek }: { onNextWeek: () => void }) => (
+    <div data-testid="week-navigation">
+      Week Navigation
+      <button type="button" onClick={onNextWeek}>
+        Next Week
+      </button>
+    </div>
+  ),
 }))
 
 describe("WeeklyTaskTracker", () => {
@@ -419,9 +425,10 @@ describe("WeeklyTaskTracker", () => {
     const planPast = new Date("2026-08-05T12:00:00")
     vi.useFakeTimers()
     vi.setSystemTime(new Date("2026-09-22T12:00:00"))
-    writeStoredDate(APP_NAV_KEYS.homeHabitsWeek, weekDay)
     useHabitsStore.getState().updateCompletion("d1", weekDay, { completed: true })
     render(<WeeklyTaskTracker currentDate={planPast} />)
+    // A saved lens no longer survives a mount, so page the six weeks by hand.
+    for (let i = 0; i < 6; i++) fireEvent.click(screen.getByRole("button", { name: "Next Week" }))
     const week = screen.getByRole("progressbar", { name: "Week grade" })
     const output = screen.getByRole("progressbar", { name: "Perfect output" })
     expect(parseFloat(week.style.getPropertyValue("--hab-plasma"))).toBeGreaterThan(0)

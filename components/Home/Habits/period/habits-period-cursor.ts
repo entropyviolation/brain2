@@ -49,27 +49,6 @@ export function habitsViewedQuarter(asOf: Date, stored?: Date | null): Date {
   return quarterAnchorFromDay(stored ?? asOf)
 }
 
-/**
- * Restore a stored Habits period only when it is a real lens offset — a period
- * other than the one that contains Home `asOf`. Same period → follow the day.
- */
-export function habitsLensFromStored(asOf: Date, stored: Date | null | undefined, kind: "week" | "month" | "quarter"): Date | null {
-  if (!stored) return null
-  const home =
-    kind === "week"
-      ? habitsViewedWeekStart(asOf)
-      : kind === "month"
-        ? habitsViewedMonth(asOf)
-        : habitsViewedQuarter(asOf)
-  const lens =
-    kind === "week"
-      ? habitsViewedWeekStart(asOf, stored)
-      : kind === "month"
-        ? habitsViewedMonth(asOf, stored)
-        : habitsViewedQuarter(asOf, stored)
-  return habitsCalendarKey(lens) === habitsCalendarKey(home) ? null : lens
-}
-
 /** True when the cursor already shows the period that contains today. */
 export function isOnCurrentPeriod(cursor: Date, period: "day" | "week" | "month" | "season", today: Date): boolean {
   const anchor =

@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest"
 import { formatLocalDateKey, getWeekDates } from "@/lib/date-utils"
 import { monthAnchorFromDay, quarterAnchorFromDay, weekAnchorFromDay } from "@/lib/use-current-date"
 import {
-  habitsLensFromStored,
   habitsViewedMonth,
   habitsViewedQuarter,
   habitsViewedWeekStart,
@@ -83,23 +82,6 @@ describe("habitsViewedMonth / habitsViewedQuarter", () => {
     expect(formatLocalDateKey(habitsViewedWeekStart(asOf))).toBe(formatLocalDateKey(weekAnchorFromDay(asOf)))
     expect(formatLocalDateKey(habitsViewedMonth(asOf))).toBe(formatLocalDateKey(monthAnchorFromDay(asOf)))
     expect(formatLocalDateKey(habitsViewedQuarter(asOf))).toBe(formatLocalDateKey(quarterAnchorFromDay(asOf)))
-  })
-})
-
-describe("habitsLensFromStored", () => {
-  const asOf = new Date(2026, 8, 27)
-
-  it("returns null when stored is Home day's period", () => {
-    expect(habitsLensFromStored(asOf, habitsViewedWeekStart(asOf), "week")).toBeNull()
-    expect(habitsLensFromStored(asOf, habitsViewedMonth(asOf), "month")).toBeNull()
-    expect(habitsLensFromStored(asOf, habitsViewedQuarter(asOf), "quarter")).toBeNull()
-  })
-
-  it("returns the offset when stored is another period", () => {
-    const priorWeek = new Date(2026, 8, 14)
-    const lens = habitsLensFromStored(asOf, priorWeek, "week")
-    expect(lens).not.toBeNull()
-    expect(formatLocalDateKey(lens!)).toBe("2026-09-14")
   })
 })
 

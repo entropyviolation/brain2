@@ -22,10 +22,9 @@ export const APP_NAV_KEYS = {
   homeDate: persistKey("home-date"),
   /** "1" while `homeDate` is still the wall-clock day; "0" after an explicit other day. */
   homeDateFollowsToday: persistKey("home-date-follows-today"),
+  /** Epoch ms of the last explicit `homeDate` pin. Only a fresh pin survives a launch. */
+  homeDatePinnedAt: persistKey("home-date-pinned-at"),
   homeHabitsTab: persistKey("home-habits-tab"),
-  homeHabitsWeek: persistKey("home-habits-week"),
-  homeHabitsMonth: persistKey("home-habits-month"),
-  homeHabitsQuarter: persistKey("home-habits-quarter"),
   homeGoalsPeriod: persistKey("home-goals-period"),
   homeGoalsFilter: persistKey("home-goals-filter"),
   schedulerTab: persistKey("scheduler-tab"),

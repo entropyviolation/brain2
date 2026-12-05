@@ -7,6 +7,7 @@ import { useState } from "react"
 import { APP_NAV_KEYS } from "@/lib/app-navigation"
 import { usePersistedTab } from "@/lib/use-persisted-tab"
 import { TODO_TABS, type TodoTab } from "./phone-constants"
+import { useHomeSnapToToday } from "@/lib/use-current-date"
 
 export function usePhoneFocus({
   controlledDate,
@@ -29,6 +30,13 @@ export function usePhoneFocus({
   const [monthDate, setMonthDate] = useState<Date | null>(null)
   const [seasonDate, setSeasonDate] = useState<Date | null>(null)
   const [yearDate, setYearDate] = useState<Date | null>(null)
+  // Paged periods drop back to the shared day when Home snaps to today.
+  useHomeSnapToToday(() => {
+    setWeekDate(null)
+    setMonthDate(null)
+    setSeasonDate(null)
+    setYearDate(null)
+  })
   const focusedDate =
     periodTab === "week"
       ? (weekDate ?? currentDate)

@@ -4,13 +4,13 @@
  * Day View does not read Home's day cursor. That cursor can stay pinned on a
  * past day from Plan or To Do. The shown day is the wall-clock today when the
  * viewed week holds it, else that week's Monday. Day keys step one day and
- * move the week lens with them.
+ * move the week lens with them. A snap to today drops the picked day.
  */
 "use client"
 
 import { useCallback, useState } from "react"
 import { addCalendarDays, formatLocalDateKey, getWeekStartDate, isSameLocalWeek, startOfLocalDay } from "@/lib/date-utils"
-import { useLiveToday } from "@/lib/use-current-date"
+import { useHomeSnapToToday, useLiveToday } from "@/lib/use-current-date"
 
 /** The day Day View shows for `weekStart`. A picked day wins inside its own week. */
 export function habitsDayViewDate(weekStart: Date, picked: Date | null, today: Date): Date {
@@ -22,6 +22,7 @@ export function useHabitsDayLens(currentWeekStart: Date, setWeekLens: (next: Dat
   const today = useLiveToday()
   const [picked, setPicked] = useState<Date | null>(null)
   const dayViewDate = habitsDayViewDate(currentWeekStart, picked, today)
+  useHomeSnapToToday(() => setPicked(null))
 
   const goToDay = useCallback(
     (date: Date) => {

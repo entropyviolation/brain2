@@ -7,12 +7,11 @@
  */
 "use client"
 
-import { useState, useEffect, useLayoutEffect, useMemo } from "react"
+import { useState, useEffect, useMemo } from "react"
 import { useHabitsDayLens } from "@/components/Home/Habits/period/habits-day-lens"
 import { usePersistHydrated } from "@/lib/use-persist-hydrated"
 import {
   habitsCalendarKey,
-  habitsLensFromStored,
   habitsViewedMonth,
   habitsViewedQuarter,
   habitsViewedWeekStart,
@@ -65,8 +64,8 @@ import { effectiveSortDescending, sortHabits } from "@/lib/habit-sort"
 import { exemptionKind, isHabitPeriodExempt } from "@/lib/habit-exemption"
 import { useExemptionContext } from "@/lib/sleep-store"
 import { format } from "date-fns"
-import { APP_NAV_KEYS, HABIT_FREQ_TABS, readStoredDate, writeStoredDate } from "@/lib/app-navigation"
-import { resolveHomeCursor } from "@/lib/use-current-date"
+import { APP_NAV_KEYS, HABIT_FREQ_TABS } from "@/lib/app-navigation"
+import { useHomeSnapToToday } from "@/lib/use-current-date"
 import { clearHabitSettingsReturn, habitSettingsReturnReady, peekHabitSettingsReturn, takeHabitDraft } from "@/lib/habit-list-item"
 import { subscribeNavRestore } from "@/lib/screen-location"
 import { quarterKey, quarterLabel, seasonOfDate, seasonSlug, shiftQuarter } from "@/lib/seasons"
@@ -254,42 +253,27 @@ export function HabitsPhonePage({ currentDate = new Date() }: { currentDate?: Da
   const [defaultFrequency, setDefaultFrequency] = useState<"daily" | "weekly" | "monthly" | "quarterly">("daily")
 
   // Coarser periods follow Home `currentDate` until milled nav pages a lens.
-  // First paint matches SSR: ignore localStorage (same rule as usePersistedTab).
-  // After mount, a stored cursor that is not Home day's period becomes the lens.
   const [weekLens, setWeekLens] = useState<Date | null>(null)
   const [monthLens, setMonthLens] = useState<Date | null>(null)
   const [quarterLens, setQuarterLens] = useState<Date | null>(null)
   const [weekDates, setWeekDates] = useState<Date[]>(() => getWeekDates(habitsViewedWeekStart(currentDate)))
-  const [periodCursorReady, setPeriodCursorReady] = useState(false)
 
   const currentWeekStart = weekLens ?? habitsViewedWeekStart(currentDate)
   const currentMonth = monthLens ?? habitsViewedMonth(currentDate)
   const currentQuarter = quarterLens ?? habitsViewedQuarter(currentDate)
   const dayLens = useHabitsDayLens(currentWeekStart, setWeekLens)
 
-  useLayoutEffect(() => {
-    const asOf = resolveHomeCursor(new Date())
-    setWeekLens(habitsLensFromStored(asOf, readStoredDate(APP_NAV_KEYS.homeHabitsWeek), "week"))
-    setMonthLens(habitsLensFromStored(asOf, readStoredDate(APP_NAV_KEYS.homeHabitsMonth), "month"))
-    setQuarterLens(habitsLensFromStored(asOf, readStoredDate(APP_NAV_KEYS.homeHabitsQuarter), "quarter"))
-    setPeriodCursorReady(true)
-  }, [])
-
+  // Paged lenses live only while the app is in use. A launch, a refresh, or
+  // coming back after a while away shows the period that holds today.
   useEffect(() => {
     setWeekDates((prev) => retainHabitsWeekDates(prev, currentWeekStart))
-    if (!periodCursorReady) return
-    writeStoredDate(APP_NAV_KEYS.homeHabitsWeek, currentWeekStart)
-  }, [currentWeekStart, periodCursorReady])
+  }, [currentWeekStart])
 
-  useEffect(() => {
-    if (!periodCursorReady) return
-    writeStoredDate(APP_NAV_KEYS.homeHabitsMonth, currentMonth)
-  }, [currentMonth, periodCursorReady])
-
-  useEffect(() => {
-    if (!periodCursorReady) return
-    writeStoredDate(APP_NAV_KEYS.homeHabitsQuarter, currentQuarter)
-  }, [currentQuarter, periodCursorReady])
+  useHomeSnapToToday(() => {
+    setWeekLens(null)
+    setMonthLens(null)
+    setQuarterLens(null)
+  })
 
   const handleAddTask = (task: Task) => {
     let savedId = task.id
