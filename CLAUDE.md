@@ -12,6 +12,11 @@ When you map a module in depth, write the findings back. Label unbuilt intent **
 
 AMAP means do as much as possible, in parallel. Extend what already works: the smallest true shape, one named idea, a seam the next person can grow.
 
+
+## The docs library is private
+
+Since 2026-12-05 every `.md` except this file, `AGENTS.md` and the root `README.md` is gitignored, and so are `docs/`, `readme/` folders, source art, and the big `public/` image libraries. They live only in the main checkout on this Mac. A git worktree does not get them: read them from the main checkout (`../../..` from `.claude/worktrees/<name>`). Never `git add -f` them; the pre-push hook refuses them.
+
 ## Build for more than one person
 
 Brain2 is meant for more people now, starting with a trusted circle. Keep it adaptable, not bespoke. No name, phrasing, place, or number from one life goes in code or env. It belongs in that person's data or settings. A router rule names a class of line, not one sentence. A new room composes items, lists, and types before it gets its own store. Type rules suggest and never block a save. Full list: `docs/PEOPLE_AND_KEYS.md` → Trusted circle first.

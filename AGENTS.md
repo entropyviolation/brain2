@@ -2,6 +2,11 @@
 
 For coding agents other than Claude Code. Cursor, Codex, and the rest read this file. Claude Code reads `CLAUDE.md` and skips this one. Keep them separate. Do not paste this file into `CLAUDE.md`, and do not `@import` it from there.
 
+
+## The docs library is private
+
+Since 2026-12-05 every `.md` except this file, `AGENTS.md` and the root `README.md` is gitignored, and so are `docs/`, `readme/` folders, source art, and the big `public/` image libraries. They live only in the main checkout on this Mac. A git worktree does not get them: read them from the main checkout (`../../..` from `.claude/worktrees/<name>`). Never `git add -f` them; the pre-push hook refuses them.
+
 ## Keep the room docs current
 
 Every room folder has a `README.md`, and `lib/README.md` covers `lib/`. Read those before mapping code yourself. A big README is a short index with its sections in `readme/*.md` beside it: open only the part you need.

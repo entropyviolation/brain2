@@ -84,5 +84,35 @@ docs/shortcuts/*.plist
 # Python bytecode
 __pycache__/
 *.pyc
-# Zip of homedesignref/ (the folder is committed)
-homedesignref.zip
+
+# ---------------------------------------------------------------------------
+# Private library (2026-12-05). The repo is public; the docs library is not.
+# These stay on this machine. Do not `git add -f` them.
+# ---------------------------------------------------------------------------
+/docs/
+*.md
+!/README.md
+!/CLAUDE.md
+!/AGENTS.md
+**/readme/
+/old_plans/
+/knowledge-graphs-course.html
+
+# Source art, design references and image libraries.
+/designrefs/
+/animalsrcs/
+/clockbgssrc/
+/cosmeticsandperfume/
+/gems/
+/folders/
+/homedesignref/
+/public/orbs-removebackground/
+/public/friend-pack/
+/public/folders-removebackground/
+
+# Archives never go in the repo.
+*.zip
+*.tar.gz
+*.tgz
+*.tar
+/scripts/.tmp-*
