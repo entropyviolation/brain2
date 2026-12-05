@@ -313,6 +313,8 @@ async function main() {
     })
 
     const page = await context.newPage()
+    // Lazy chunks compile on demand in dev; the box can be slow under a full capture.
+    page.setDefaultTimeout(90_000)
     page.on("pageerror", (err) => {
       pageError = true
       console.warn("  pageerror:", err.message.split("\n")[0])
@@ -372,18 +374,28 @@ async function main() {
       return true
     }
 
-    /** Wait for the shell or the account gate to settle. */
+    /**
+     * Wait for the shell behind the account session, passing a Terms bump.
+     * The first render is the app (AuthGate paints children before the session
+     * check), so a bare `.cogs-mobile-app` can be the flash before the gate.
+     * Require the Home tabs, which only exist after the gate has cleared.
+     */
     async function waitForEntry() {
-      const deadline = Date.now() + 45000
+      const deadline = Date.now() + 90000
       while (Date.now() < deadline) {
-        if (await passTermsGate()) continue
-        if (await page.locator(".cogs-mobile-app").count()) return
+        if (await passTermsGate()) {
+          await wait(1500)
+          continue
+        }
+        const app = await page.locator(".cogs-mobile-app").count()
+        const tabs = await page.locator(".cogs-mobile-body [role=tab]").count()
+        if (app && tabs) return
         if (await page.locator("[data-testid=login-screen]").count()) {
           throw new Error("The app shows the account login. The seeded test session did not take.")
         }
         await wait(500)
       }
-      throw new Error("The mobile shell did not appear within 45 s.")
+      throw new Error("The mobile shell did not appear within 90 s.")
     }
 
     /**
@@ -395,7 +407,6 @@ async function main() {
     async function resetShell() {
       await page.goto(`${BASE}/mobile/`, { waitUntil: "domcontentloaded", timeout: 240000 })
       await waitForEntry()
-      await page.locator(".cogs-mobile-app").waitFor({ timeout: 60000 })
       await wait(1200)
       await page.evaluate(() => window.scrollTo(0, 0))
     }
@@ -411,6 +422,7 @@ async function main() {
       throw new Error("The app shows the account login. Sign in as the test account first (docs/TEST_ACCOUNT.md).")
     }
     await page.locator(".cogs-mobile-app").waitFor({ timeout: 60000 })
+    await page.locator(".cogs-mobile-body").getByRole("tab", { name: "Habits", exact: true }).first().waitFor({ timeout: 120000 })
     await wait(2200)
     await page.evaluate(() => window.scrollTo(0, 0))
     await capture(page, tmpDir, SHOTS.home)

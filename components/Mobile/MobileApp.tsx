@@ -28,6 +28,7 @@ import { PersistStatusBanner } from "@/components/PersistStatusBanner"
 import { installTouchDnD } from "@/components/Mobile/install-touch-dnd"
 import { macKeyLabel } from "@/components/Mobile/phone-desk-keys"
 import { APP_NAME } from "@/lib/app-brand"
+import { usePhoneNotify } from "@/hooks/use-phone-notify"
 import { logOut } from "@/lib/auth"
 import { engagePhoneWindow, getPhoneWindowSnapshot, loadPhoneWindow, phoneWindowNote, subscribePhoneWindow } from "@/lib/phone-window"
 import { OPEN_ITEM_POPUP_EVENT } from "@/lib/points-ledger-nav"
@@ -62,6 +63,8 @@ function sectionName(tab: MobileTab): string {
 
 export function MobileApp() {
   engagePhoneWindow()
+  // Reminders and BIM's messages as iPhone notifications, with the app closed.
+  usePhoneNotify()
   const [tab, setTab] = useState<MobileTab>("home")
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null)
   const [windowSnap, setWindowSnap] = useState(getPhoneWindowSnapshot)
