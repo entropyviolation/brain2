@@ -11,6 +11,8 @@ import { iconFor } from "@/components/Icons"
 import { SchedulerKeycapX } from "../SchedulerTaskItem"
 import type { Task } from "@/lib/types"
 import { itemTitle } from "@/lib/item-utils"
+import { formatLocalDateKey } from "@/lib/date-utils"
+import { agendaTasksAt } from "../scheduler-utils"
 
 export function DayAgenda({
   currentDate,
@@ -27,16 +29,12 @@ export function DayAgenda({
   onClearTime: (taskId: string) => void
   onTaskClick: (taskId: string) => void
 }) {
+  const dayKey = formatLocalDateKey(currentDate)
   return (
     <div className="sch-agenda">
       {Array.from({ length: 24 }, (_, i) => {
         const hour = i.toString().padStart(2, "0") + ":00"
-        const scheduledTasks = allTasks.filter(
-          (task) =>
-            task.scheduledDate &&
-            new Date(task.scheduledDate).toDateString() === currentDate.toDateString() &&
-            task.scheduledTime === hour,
-        )
+        const scheduledTasks = agendaTasksAt(allTasks, dayKey, hour)
 
         return (
           <div key={hour} className="sch-hour">
@@ -60,7 +58,10 @@ export function DayAgenda({
                 >
                   <img src={iconFor(task.id, task.icon)} alt="" className="sch-gantt-orb" draggable={false} />
                   <span className="sch-task-title">{itemTitle(task)}</span>
-                  <span className="sch-task-meta">{task.estimatedDuration ?? 0}m</span>
+                  <span className="sch-task-meta">
+                    {task.scheduledTime && task.scheduledTime !== hour ? `${task.scheduledTime} · ` : ""}
+                    {task.estimatedDuration ?? 0}m
+                  </span>
                   <SchedulerKeycapX title="Clear time" onClick={() => onClearTime(task.id)} />
                 </div>
               ))}

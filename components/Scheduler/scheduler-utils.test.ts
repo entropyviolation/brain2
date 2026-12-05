@@ -18,6 +18,7 @@ import {
   assignTasksToOverviewBoxes,
   taskIdsForDragSchedule,
   isPastFunnelPeriod,
+  agendaTasksAt,
 } from "./scheduler-utils"
 import { isExplicitlyScheduleable } from "@/lib/scheduling"
 import type { Task, List } from "@/lib/types"
@@ -363,5 +364,21 @@ describe("overview boxes", () => {
     const assignments = assignTasksToOverviewBoxes([held], boxes, "na-eventually")
     expect(assignments["Eventually / Later"].map((t) => t.id)).toEqual(["later"])
     expect(assignments["Today"]).toEqual([])
+  })
+})
+
+describe("agendaTasksAt", () => {
+  const flight = task({ id: "f", type: "item", attachedDate: new Date(2026, 11, 14), scheduledTime: "07:05" })
+  const call = task({ id: "c", scheduledDate: new Date(2026, 11, 4), scheduledTime: "14:00" })
+  const dateOnly = task({ id: "d", type: "item", attachedDate: new Date(2026, 11, 14) })
+
+  it("puts a captured item with a date and a time on its hour", () => {
+    expect(agendaTasksAt([flight, call, dateOnly], "2026-12-14", "07:00").map((t) => t.id)).toEqual(["f"])
+    expect(agendaTasksAt([flight, call, dateOnly], "2026-12-14", "08:00")).toEqual([])
+  })
+
+  it("keeps scheduled tasks and leaves a date with no time off the agenda", () => {
+    expect(agendaTasksAt([flight, call, dateOnly], "2026-12-04", "14:00").map((t) => t.id)).toEqual(["c"])
+    expect(agendaTasksAt([dateOnly], "2026-12-14", "00:00")).toEqual([])
   })
 })

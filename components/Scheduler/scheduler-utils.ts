@@ -34,6 +34,7 @@ import {
 } from "@/lib/scheduling"
 import type { Task, SchedulePeriod, SchedulePlacementPeriod, List } from "@/lib/types"
 import { quarterKey, quarterLabel, quarterMonthCells, shiftQuarter } from "@/lib/seasons"
+import { dateKeyOf } from "@/lib/date-utils"
 
 export { quarterMonthCells }
 
@@ -496,4 +497,20 @@ export function assignTasksToOverviewBoxes(
       if (best) map[best.label].push(task)
     })
   return map
+}
+
+/**
+ * Rows for one hour of the Day agenda. A row is a task or item with a time on that local day: its
+ * `scheduledDate`, or, when it has a clock time, the `attachedDate` a capture found ("flight Dec 14 7:05am").
+ * A date with no time stays attached only, as before. Any minute of the hour counts (07:05 sits at 07:00).
+ */
+export function agendaTasksAt(tasks: readonly Task[], dayKey: string, hour: string): Task[] {
+  const hh = hour.slice(0, 2)
+  return tasks
+    .filter((task) => {
+      const time = task.scheduledTime?.trim()
+      if (!time || !/^\d{1,2}:\d{2}/.test(time) || time.padStart(5, "0").slice(0, 2) !== hh) return false
+      return dateKeyOf(task.scheduledDate ?? task.attachedDate) === dayKey
+    })
+    .sort((a, b) => (a.scheduledTime!.padStart(5, "0")).localeCompare(b.scheduledTime!.padStart(5, "0")))
 }

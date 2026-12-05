@@ -1,6 +1,6 @@
 # `components/Scheduler/` — Scheduler (Period Funnel)
 
-_Last mapped: 2026-10-28_
+_Last mapped: 2026-12-03_
 
 The **Scheduler** top-level tab in **Brain2**. On a phone (`max-width: 767px`) the rail stacks above the days, bucket grids become one column, and fields are 16px. Desktop chrome is unchanged. It sorts to-do lists into Always → Year → Month → Week → Day. A list that already has dates — a trip itinerary — is scheduled on its own and is not this tool unless **Send to Scheduler** is on.
 
@@ -52,7 +52,7 @@ the period/filter logic is independently testable.
 | `funnel/PeriodFunnelTab.tsx` | Generic Year/Month/Week tab (sidebar list + reserved child-period rows; Deselect / Delete / Mark complete when the shared selection is non-empty). Title opens the card; drop on the sidebar returns the task to the parent period |
 | `funnel/AlwaysTab.tsx` | Always tab: available list + two columns of drop cards (This Year … Tomorrow, Eventually / Later). Selection tools: Deselect all, Remove from Scheduler, Delete, Mark complete. Drop on Available Tasks clears the period |
 | `funnel/DayTab.tsx` | Day tab: day task sidebar + `DayAgenda`. The agenda title opens that day |
-| `funnel/DayAgenda.tsx` | 24-hour agenda; empty hours stay reserved; occupied hours hold orb rows |
+| `funnel/DayAgenda.tsx` | 24-hour agenda; empty hours stay reserved; occupied hours hold orb rows. Rows come from `agendaTasksAt` (`scheduler-utils.ts`): anything with a time on that local day, by `scheduledDate`, or by `attachedDate` when it has a `scheduledTime`. Any minute counts for its hour, shown beside the duration (07:05 sits at 07:00). Why: captured flights and calls are items with `attachedDate` and a time, and never showed (touring test, 2026-12-03). A date with no time stays attached only. |
 | `SchedulerFilters.tsx` | Collapsible "Filters & Sort" for the Always inbox |
 
 ### Scheduler views
