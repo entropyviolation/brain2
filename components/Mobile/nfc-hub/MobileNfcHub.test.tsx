@@ -32,9 +32,6 @@ const client = vi.hoisted(() => ({
   send: vi.fn(async () => ({ ok: true, status: "ok", reply: "Logged left" })),
 }))
 
-vi.mock("@/lib/mobile-auth", () => ({
-  readMobileSession: () => ({ username: "admin", loggedInAt: "2026-10-28T00:00:00.000Z" }),
-}))
 
 vi.mock("@/lib/mobile/nfc-bridge", () => ({
   isNfcPluginAvailable: () => bridge.available,

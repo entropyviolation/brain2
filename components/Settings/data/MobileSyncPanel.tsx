@@ -75,7 +75,7 @@ export function MobileSyncPanel() {
     if (!confirmed) return
     setBusy(true)
     try {
-      const result = await pullAndRestoreMobileSync(hub, "admin", "admin", !phone)
+      const result = await pullAndRestoreMobileSync(hub, "", "", !phone)
       if (!result.restored) {
         setStatus("No snapshot on the hub yet.")
         return

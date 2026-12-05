@@ -8,13 +8,12 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
-import { MobileLogin } from "@/components/Mobile/MobileLogin"
 import { MobilePullCard } from "@/components/Mobile/MobilePullCard"
 import { MobileLocationCard } from "@/components/Mobile/location/MobileLocationCard"
+import { MobileAmbientCard } from "@/components/Mobile/ambient/MobileAmbientCard"
 import { MobileHealthCard } from "@/components/Mobile/health/MobileHealthCard"
 import { MobileNfcCard } from "@/components/Mobile/nfc/MobileNfcCard"
 import { Button } from "@/components/ui/button"
-import { readMobileSession } from "@/lib/mobile-auth"
 import { fetchMobileSyncStatus, loadBundledHubUrl, readMobileSyncUrl } from "@/lib/mobile-sync"
 import { getLocationStatus, isLocationPluginAvailable, type LocationStatus } from "@/lib/mobile/location-bridge"
 import { isHealthPluginAvailable } from "@/lib/mobile/health-bridge"
@@ -56,17 +55,8 @@ async function pingHub(url: string): Promise<HubInput["ping"]> {
   }
 }
 
+/** The account login (`components/Auth/AuthGate.tsx`) already guards this page. */
 export function MobileHubScreen() {
-  const [session, setSession] = useState(false)
-  const [booted, setBooted] = useState(false)
-
-  useEffect(() => {
-    setSession(!!readMobileSession())
-    setBooted(true)
-  }, [])
-
-  if (!booted) return <div className="cogs-mobile-app" />
-  if (!session) return <MobileLogin onLoggedIn={() => setSession(!!readMobileSession())} />
   return <MobileHub />
 }
 
@@ -162,6 +152,7 @@ export function MobileHub() {
         </Button>
         <MobilePullCard />
         <MobileLocationCard />
+        <MobileAmbientCard />
         <MobileHealthCard />
         <MobileNfcCard />
       </main>

@@ -191,12 +191,14 @@ async function syncFetch(
   path: string,
   init: RequestInit & { username?: string; password?: string } = {},
 ): Promise<Response> {
-  const { username = "admin", password = "admin", headers, ...rest } = init
+  // The account session rides on every hub call (`lib/user-scope.ts`). Basic
+  // auth is sent only for a standalone sync server with its own SYNC_USER/SYNC_PASS.
+  const { username = "", password = "", headers, ...rest } = init
   const response = await fetch(`${normalizeBaseUrl(baseUrl)}${path}`, {
     ...rest,
     headers: {
       Accept: "application/json",
-      Authorization: authHeader(username, password),
+      ...(username && password ? { Authorization: authHeader(username, password) } : {}),
       ...(headers ?? {}),
     },
   })
@@ -215,8 +217,8 @@ async function syncFetch(
 
 export async function fetchMobileSyncStatus(
   baseUrl: string = readMobileSyncUrl(),
-  username = "admin",
-  password = "admin",
+  username = "",
+  password = "",
 ): Promise<MobileSyncStatusResponse> {
   const response = await syncFetch(baseUrl, "/api/sync/status", { username, password })
   return (await response.json()) as MobileSyncStatusResponse
@@ -224,8 +226,8 @@ export async function fetchMobileSyncStatus(
 
 export async function pullMobileSyncBackup(
   baseUrl: string = readMobileSyncUrl(),
-  username = "admin",
-  password = "admin",
+  username = "",
+  password = "",
   full = false,
 ): Promise<MobileSyncPullResponse> {
   const path = full ? "/api/sync/pull?full=1" : "/api/sync/pull"
@@ -240,8 +242,8 @@ export async function pullMobileSyncBackup(
 
 export async function pushMobileSyncBackup(
   baseUrl: string = readMobileSyncUrl(),
-  username = "admin",
-  password = "admin",
+  username = "",
+  password = "",
   backup: Backup,
 ): Promise<{ ok: true; updatedAt: string }> {
   const response = await syncFetch(baseUrl, "/api/sync/push", {
@@ -355,8 +357,8 @@ export function reclaimPhonePullStorage(keepNames: string[]): number {
 
 export async function pullAndRestoreMobileSync(
   baseUrl: string = readMobileSyncUrl(),
-  username = "admin",
-  password = "admin",
+  username = "",
+  password = "",
   full = false,
 ): Promise<{ restored: boolean; stores: number; planText: number; updatedAt: string | null }> {
   const phone = deviceNeedsPhoneHubPull()
@@ -389,8 +391,8 @@ export async function pullAndRestoreMobileSync(
 
 export async function pushCurrentMobileSync(
   baseUrl: string = readMobileSyncUrl(),
-  username = "admin",
-  password = "admin",
+  username = "",
+  password = "",
 ): Promise<{ ok: true; updatedAt: string }> {
   return pushMobileSyncBackup(baseUrl, username, password, await createFullBackup())
 }

@@ -4,7 +4,7 @@
  * The single page of the app. Renders the pinned full-width mill title bar
  * (`AppHeader`: BRAIN2 caption + Nav Back/Forward + today's-friend jewel +
  * grouped press keys) and the top-level tab bar (`data-ui-name="App tabs"`:
- * Home, Lists, Docs, Scheduler, Operations, Modules, Inventory, Data) as one stuck
+ * Home, Lists, Docs, Scheduler, Operations, Modules, Inventory, Data, Agents) as one stuck
  * stack (`.b2-app-pin`): the bay sits flush under the fascia and keeps the
  * desk container's width, so the keys do not grow. Each module panel
  * lazy-loads below that stack. Item detail fills the desk *below* the pin —

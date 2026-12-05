@@ -97,7 +97,7 @@ describe("mobile-sync", () => {
     expect(guessMobileSyncUrl()).toBe(MOBILE_SYNC_DEFAULT_URL)
   })
 
-  it("fetches status with basic auth", async () => {
+  it("fetches status without a default login", async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({ ok: true, hasData: false, updatedAt: null, exportedAt: null }),
@@ -106,14 +106,20 @@ describe("mobile-sync", () => {
 
     const status = await fetchMobileSyncStatus("http://example.test:3847")
     expect(status.hasData).toBe(false)
-    expect(fetchMock).toHaveBeenCalledWith(
-      "http://example.test:3847/api/sync/status",
-      expect.objectContaining({
-        headers: expect.objectContaining({
-          Authorization: `Basic ${btoa("admin:admin")}`,
-        }),
-      }),
-    )
+    expect(fetchMock).toHaveBeenCalledWith("http://example.test:3847/api/sync/status", expect.anything())
+    const headers = fetchMock.mock.calls[0][1].headers as Record<string, string>
+    expect(headers.Authorization).toBeUndefined()
+  })
+
+  it("sends basic auth only when a standalone login is given", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ ok: true, hasData: false, updatedAt: null, exportedAt: null }),
+    })
+    vi.stubGlobal("fetch", fetchMock)
+    await fetchMobileSyncStatus("http://example.test:3847", "ada", "lovelace")
+    const headers = fetchMock.mock.calls[0][1].headers as Record<string, string>
+    expect(headers.Authorization).toBe(`Basic ${btoa("ada:lovelace")}`)
   })
 
   it("pulls and validates backup payloads", async () => {
@@ -205,7 +211,7 @@ describe("mobile-sync", () => {
     vi.stubGlobal("fetch", fetchMock)
     localStorage.setItem("brain2-item-activity", "x".repeat(200))
     localStorage.setItem("brain2-nfc-chips", "{\"04\":\"door\"}")
-    const result = await pullAndRestoreMobileSync("http://example.test:3000", "admin", "admin", true)
+    const result = await pullAndRestoreMobileSync("http://example.test:3000", "", "", true)
     expect(fetchMock.mock.calls[0][0]).toBe("http://example.test:3000/api/sync/pull")
     expect(result.restored).toBe(true)
     const stored = JSON.parse(localStorage.getItem("brain2-task-storage") ?? "{}") as {
@@ -241,7 +247,7 @@ describe("mobile-sync", () => {
     })
     vi.stubGlobal("fetch", fetchMock)
     localStorage.setItem("brain2-item-activity", "keep")
-    await pullAndRestoreMobileSync("http://example.test:3000", "admin", "admin", true)
+    await pullAndRestoreMobileSync("http://example.test:3000", "", "", true)
     expect(fetchMock.mock.calls[0][0]).toBe("http://example.test:3000/api/sync/pull?full=1")
     expect(localStorage.getItem("brain2-item-activity")).toBe("keep")
   })
@@ -252,7 +258,7 @@ describe("mobile-sync", () => {
       json: async () => ({ ok: true, updatedAt: "t" }),
     })
     vi.stubGlobal("fetch", fetchMock)
-    await pushMobileSyncBackup("http://example.test:3847", "admin", "admin", sampleBackup)
+    await pushMobileSyncBackup("http://example.test:3847", "", "", sampleBackup)
     expect(fetchMock).toHaveBeenCalledWith(
       "http://example.test:3847/api/sync/push",
       expect.objectContaining({ method: "POST" }),

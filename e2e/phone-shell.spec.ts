@@ -35,11 +35,10 @@ async function mockHub(page: Page, hub: Hub) {
   })
 }
 
+/** The account login (AuthGate) is off for e2e (NEXT_PUBLIC_BRAIN2_SKIP_LOGIN=1); the phone has no login of its own. */
 async function signIn(page: Page) {
   await page.goto("/mobile/")
-  await page.getByLabel("Username").fill("admin")
-  await page.getByLabel("Password").fill("admin")
-  await page.getByRole("button", { name: "Sign in" }).tap()
+  await page.locator(".cogs-mobile-app").waitFor()
 }
 
 test.describe("phone shell", () => {
@@ -89,13 +88,4 @@ test.describe("phone shell", () => {
     expect(overflow).toBeLessThanOrEqual(0)
   })
 
-  test("inputs are at least 16px and sign-in keys at least 44px tall", async ({ page }) => {
-    await page.goto("/mobile/")
-    for (const label of ["Username", "Password"]) {
-      const size = await page.getByLabel(label).evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
-      expect(size).toBeGreaterThanOrEqual(16)
-    }
-    const box = await page.getByRole("button", { name: "Sign in" }).boundingBox()
-    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44)
-  })
 })

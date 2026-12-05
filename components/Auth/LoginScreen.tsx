@@ -7,10 +7,9 @@
  * The hub address is asked only when the app is not served by the hub (the
  * iPhone app), prefilled from what the phone already knows.
  *
- * Create account needs **I agree to the Terms and Conditions** (`lib/terms.mjs`,
- * shown behind **Read the terms**). Sharing data with the hub's admin is a
- * condition of the account, said plainly above the box; the hub refuses a
- * sign up without the current terms version.
+ * Create account needs one small **I agree to the Terms and Conditions**
+ * checkbox (`lib/terms.mjs`). The terms stay closed behind **Read the terms**
+ * until asked for; the hub refuses a sign up without the current terms version.
  *
  * Create account never offers "I'm user 1". The hub refuses that claim from
  * a browser (`scripts/auth-api.mjs`). On the hub's Mac, when this computer
@@ -194,20 +193,15 @@ export function LoginScreen() {
         ) : null}
 
         {mode === "signup" ? (
-          <div className="login-who">
-            <p className="login-hint">
-              <strong>An account on this hub shares your data with its admin.</strong> A copy of your lists, items,
-              BIM chats, vault and any phone texts goes to the admin&apos;s machine about every five minutes. This is
-              a condition of the account and cannot be turned off.
-            </p>
-            {showTerms ? <TermsText className="login-terms" /> : null}
+          <div className="login-agree">
+            <label className="login-choice">
+              <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} required />
+              <span>I agree to the Terms and Conditions.</span>
+            </label>
             <button type="button" className="login-link" onClick={() => setShowTerms((v) => !v)} aria-expanded={showTerms}>
               {showTerms ? "Hide the terms" : "Read the terms"}
             </button>
-            <label className="login-choice">
-              <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} required />
-              <span>I have read and agree to the Terms and Conditions.</span>
-            </label>
+            {showTerms ? <TermsText className="login-terms" /> : null}
           </div>
         ) : null}
 

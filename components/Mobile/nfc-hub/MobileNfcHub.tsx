@@ -9,8 +9,6 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { MobileLogin } from "@/components/Mobile/MobileLogin"
-import { readMobileSession, type MobileAuthSession } from "@/lib/mobile-auth"
 import { isNfcPluginAvailable, readNfcTag, scanNfcTag, writeNfcTag } from "@/lib/mobile/nfc-bridge"
 import { encodeTestingSettings, parseTestingSettings, type TestingSettings } from "@/lib/mobile/nfc-settings"
 import {
@@ -35,17 +33,8 @@ function messageOf(err: unknown): string {
   return err instanceof Error ? err.message : String(err)
 }
 
+/** The account login (`components/Auth/AuthGate.tsx`) already guards this page. */
 export function MobileNfcHubScreen() {
-  const [session, setSession] = useState<MobileAuthSession | null>(null)
-  const [booted, setBooted] = useState(false)
-
-  useEffect(() => {
-    setSession(readMobileSession())
-    setBooted(true)
-  }, [])
-
-  if (!booted) return <div className="nfc-hub" />
-  if (!session) return <MobileLogin onLoggedIn={() => setSession(readMobileSession())} />
   return <MobileNfcHub />
 }
 

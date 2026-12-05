@@ -151,8 +151,11 @@ export function BackupRestore() {
       })
       setStatus({
         kind: "ok",
-        message: `Restored ${result.stores} data stores, ${result.planText} plan entries, and ${result.extras} other saved keys (${mode}).`,
+        message: `Restored ${result.stores} data stores, ${result.planText} plan entries, and ${result.extras} other saved keys (${mode}).${result.extras > 0 ? " Reloading so every screen reads them." : ""}`,
       })
+      // Only the registered stores rehydrate in place. A store restored as an extra still holds its old state in
+      // memory, and its next save would write that back over the restore, so the window reloads.
+      if (result.extras > 0) window.setTimeout(() => window.location.reload(), 1500)
       setPending(null)
       setConfirming(false)
     } catch (err) {

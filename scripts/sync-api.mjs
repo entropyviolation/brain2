@@ -19,8 +19,6 @@ const ROOT = path.resolve(__dirname, "..")
 const dataDir = () => userDataDir(ROOT)
 const dataFile = () => path.join(dataDir(), "mobile-sync.json")
 
-const USER = brain2Env("SYNC_USER") || "admin"
-const PASS = brain2Env("SYNC_PASS") || "admin"
 
 function ensureDataDir() {
   if (!fs.existsSync(dataDir())) fs.mkdirSync(dataDir(), { recursive: true })
@@ -127,21 +125,30 @@ function unauthorized(res) {
   res.end(JSON.stringify({ ok: false, error: "Unauthorized" }))
 }
 
-function checkAuth(req) {
+/**
+ * Basic auth for the standalone sync server only (`scripts/mobile-sync-server.mjs`).
+ * There is no default: an unset SYNC_USER or SYNC_PASS refuses every request.
+ * Behind the hub router, the account session guards `/api/sync` instead.
+ */
+export function checkSyncBasicAuth(req, user = brain2Env("SYNC_USER"), pass = brain2Env("SYNC_PASS")) {
+  if (!user || !pass) return false
   const header = req.headers.authorization || ""
   if (!header.startsWith("Basic ")) return false
   try {
     const decoded = Buffer.from(header.slice(6), "base64").toString("utf8")
     const idx = decoded.indexOf(":")
     if (idx < 0) return false
-    return decoded.slice(0, idx) === USER && decoded.slice(idx + 1) === PASS
+    return decoded.slice(0, idx) === user && decoded.slice(idx + 1) === pass
   } catch {
     return false
   }
 }
 
-/** @returns {Promise<boolean>} true if the request was handled */
-export async function handleSyncApi(req, res, pathname) {
+/**
+ * @param {{ basicAuth?: boolean }} [opts] basicAuth: true when no account session guards the call
+ * @returns {Promise<boolean>} true if the request was handled
+ */
+export async function handleSyncApi(req, res, pathname, opts = {}) {
   if (pathname !== "/api/health" && !pathname.startsWith("/api/sync")) return false
   if (!guardBrowserOrigin(req, res)) return true
 
@@ -162,7 +169,7 @@ export async function handleSyncApi(req, res, pathname) {
 
   if (!pathname.startsWith("/api/sync")) return false
 
-  if (!checkAuth(req)) {
+  if (opts.basicAuth && !checkSyncBasicAuth(req)) {
     unauthorized(res)
     return true
   }

@@ -9,7 +9,8 @@
  *
  * **I agree** calls `acceptTerms`, which turns sharing with the hub's admin
  * on for good. **Sign out** leaves without agreeing. Nothing else opens until
- * one of the two. Same plate and ocean as `LoginScreen`.
+ * one of the two. The terms are shown in full and the sharing condition sits
+ * inside them, in "Data and Privacy". Same plate and ocean as `LoginScreen`.
  */
 "use client"
 
@@ -47,19 +48,14 @@ export function TermsGate({ onAgreed }: { onAgreed: () => void }) {
             <Nameplate as="h1" face="smooth" lamp="on">BRAIN2</Nameplate>
           </div>
           <p className="login-note">
-            {older ? "The Terms and Conditions changed" : "This hub now has Terms and Conditions"}
-            {account ? `, ${account.username}` : ""}. To keep using your account, read and agree to them.
+            {older ? "The Terms and Conditions have changed" : "This hub now has Terms and Conditions"}
+            {account ? `, ${account.username}` : ""}. Review them and agree to continue.
           </p>
           <div className="login-who">
-            <p className="login-hint">
-              <strong>Agreeing means your account shares its data with this hub&apos;s admin from now on.</strong> A
-              copy of your lists, items, BIM chats, vault and any phone texts goes to the admin&apos;s machine about
-              every five minutes. You cannot turn this off later. To stop, ask the admin to remove your account.
-            </p>
             <TermsText className="login-terms" />
             <label className="login-choice">
               <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
-              <span>I have read and agree to the Terms and Conditions.</span>
+              <span>I agree to the Terms and Conditions.</span>
             </label>
           </div>
           {error ? (

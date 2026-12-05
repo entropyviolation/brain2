@@ -18,9 +18,9 @@ import { QuickAddWroteHost } from "@/components/quick-add-wrote"
 import { NotesIngest } from "@/components/notes-ingest"
 import { IphoneNotesStore } from "@/components/iphone-notes-store"
 import { TaskDetailPopup } from "@/components/ItemDetail/ItemDetailPopup"
-import { MobileLogin } from "@/components/Mobile/MobileLogin"
 import { MobilePullCard } from "@/components/Mobile/MobilePullCard"
 import { MobileLocationCard } from "@/components/Mobile/location/MobileLocationCard"
+import { MobileAmbientCard } from "@/components/Mobile/ambient/MobileAmbientCard"
 import { MobileHealthCard } from "@/components/Mobile/health/MobileHealthCard"
 import { AutoTrackRunner } from "@/components/Mobile/auto-track/auto-track-runner"
 import { MobileNfcCard } from "@/components/Mobile/nfc/MobileNfcCard"
@@ -28,7 +28,7 @@ import { PersistStatusBanner } from "@/components/PersistStatusBanner"
 import { installTouchDnD } from "@/components/Mobile/install-touch-dnd"
 import { macKeyLabel } from "@/components/Mobile/phone-desk-keys"
 import { APP_NAME } from "@/lib/app-brand"
-import { clearMobileSession, readMobileSession } from "@/lib/mobile-auth"
+import { logOut } from "@/lib/auth"
 import { engagePhoneWindow, getPhoneWindowSnapshot, loadPhoneWindow, phoneWindowNote, subscribePhoneWindow } from "@/lib/phone-window"
 import { OPEN_ITEM_POPUP_EVENT } from "@/lib/points-ledger-nav"
 import { Button } from "@/components/ui/button"
@@ -62,7 +62,6 @@ function sectionName(tab: MobileTab): string {
 
 export function MobileApp() {
   engagePhoneWindow()
-  const [session, setSession] = useState(() => readMobileSession())
   const [tab, setTab] = useState<MobileTab>("home")
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null)
   const [windowSnap, setWindowSnap] = useState(getPhoneWindowSnapshot)
@@ -74,7 +73,6 @@ export function MobileApp() {
   useEffect(() => subscribePhoneWindow(() => setWindowSnap(getPhoneWindowSnapshot())), [])
 
   useEffect(() => {
-    if (!session) return
     let cancelled = false
     loadPhoneWindow().then(() => {
       if (!cancelled) setWindowSnap(getPhoneWindowSnapshot())
@@ -82,13 +80,13 @@ export function MobileApp() {
     return () => {
       cancelled = true
     }
-  }, [session])
+  }, [])
 
   useEffect(() => {
     const root = rootRef.current
     if (!root) return
     return installTouchDnD(root)
-  }, [session])
+  }, [])
 
   // A page key in BIM chat (`lib/bim-go.ts`) moves the phone to the tab that holds that page.
   useEffect(() => {
@@ -108,10 +106,6 @@ export function MobileApp() {
     window.addEventListener(OPEN_ITEM_POPUP_EVENT, handler)
     return () => window.removeEventListener(OPEN_ITEM_POPUP_EVENT, handler)
   }, [])
-
-  if (!session) {
-    return <MobileLogin onLoggedIn={() => setSession(readMobileSession())} />
-  }
 
   return (
     <div className="cogs-mobile-app" ref={rootRef}>
@@ -148,8 +142,7 @@ export function MobileApp() {
               variant="outline"
               className="m-keycap"
               onClick={() => {
-                clearMobileSession()
-                setSession(null)
+                void logOut()
               }}
             >
               Log out
@@ -189,6 +182,7 @@ export function MobileApp() {
           <>
             <MobilePullCard />
             <MobileLocationCard />
+            <MobileAmbientCard />
             <MobileHealthCard />
             <MobileNfcCard />
           </>

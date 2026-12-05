@@ -34,10 +34,6 @@ const hubTask = {
   version: TASK_STORE_PERSIST_VERSION,
 }
 
-vi.mock("@/lib/mobile-auth", () => ({
-  readMobileSession: () => ({ username: "admin", loggedInAt: "2026-10-27T19:00:00.000Z" }),
-  clearMobileSession: () => {},
-}))
 
 vi.mock("@/components/Home/home-dashboard", () => ({ HomeDashboard: () => <div>Home</div> }))
 vi.mock("@/components/Reviews/reviews", () => ({ Reviews: () => null }))
