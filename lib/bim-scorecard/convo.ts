@@ -15,14 +15,13 @@
  * `data/bim-test-sets/convos/*.jsonl` (gitignored, real). Run in vitest (jsdom): the stores need it.
  */
 
-import { vi } from "vitest"
 import { scorecardOf, type Row, type Scorecard } from "@/lib/agents/bench"
 import { getTrace } from "@/lib/agents/trace-store"
 import { useBimChatStore, type BimLine } from "@/lib/ingest/bim-chat"
 import { useIngestStore } from "@/lib/ingest/ingest-store"
 import { useBimLlmMode } from "@/lib/ingest/bim-switchboard"
 import { useReportStore } from "@/lib/report-bimby/store"
-import { neuronsOf, type SavedCard } from "./card"
+import { neuronsOf, stageTable, type SavedCard } from "./card"
 import { observedChatLane, observedLane, stagesOf, type Observed, type PlannedEffect, type Stages } from "./score"
 import { diffSnapshots, presentCounts, readStores } from "./store-diff"
 import { diffNeurons, gradeDiff, parseWriteExpect, summarizeDiff, type WriteCheck } from "./snapshot"
@@ -180,6 +179,8 @@ export async function replayConvo(convo: Conversation, opts: { llm: boolean; res
   useBimLlmMode.setState({ on: opts.llm })
   const times = turnTimes(convo)
   const rows: ConvoTurnRow[] = []
+  // Imported here, not at the top: the coverage map and the loop read this file's types outside vitest.
+  const { vi } = await import("vitest")
   vi.useFakeTimers({ toFake: ["Date"] })
   try {
     for (let i = 0; i < convo.turns.length; i++) {
@@ -280,8 +281,7 @@ export function summarizeConvos(rows: readonly ConvoTurnRow[], o: { variant: str
       ...(write.length ? { write: { right: write.filter((r) => r.writeChecks!.every((c) => c.ok)).length, of: write.length } } : {}),
     },
     byLane: {},
-    stages: {} as SavedCard["stages"],
-    modelCalls: { total: scored.reduce((n, r) => n + r.stages.modelCalls, 0), perTurn: 0, byStage: {} },
+    ...stageTable(scored.map((r) => r.stages)),
     cards: { lane: bench("lane", "lane and route", laneOk), action: bench("turn", "turn right", turnRight), clean: bench("clean", "no error", (r) => r.observed.status !== "error") },
     rows: scored.map((r) => ({
       id: r.id,

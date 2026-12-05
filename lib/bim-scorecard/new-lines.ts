@@ -73,3 +73,95 @@ export function newLines(msgs: readonly ChatMsg[], opts: { since: number; known:
   }
   return out
 }
+
+/**
+ * A run of turns worth scoring together: a line that leans on the one before (an answer, `undo`, a correction,
+ * "also …", a bare prefix) with up to two of the person's turns before it, in the same chat, within half an hour.
+ * Drafted each night (`new-lines.live.test.ts` → `drafts/<day>-convos.jsonl`); a labeller proposes each turn's
+ * `expect`, and confirmed ones join `data/bim-test-sets/convos/loop.jsonl` (`loop.ts` `confirmConvos`).
+ */
+export interface ConvoDraft {
+  id: string
+  title: string
+  start: string
+  chat: string
+  user?: string
+  source: string
+  /** The person's turns, each with BIM's reply as it was. */
+  turns: { text: string; at: string; was: string }[]
+  /** The skills it seems to test, guessed from the leaning line. */
+  tags: string[]
+  /** Why the leaning line was flagged, when it was. */
+  flags?: string[]
+}
+
+const LEANS: [RegExp, string][] = [
+  [/^undo\b/i, "undo"],
+  [/^(\d+|yes|no|y|n|ok|okay|the (first|second|third|last) one)$/i, "answer-question"],
+  [/^(no|nope|not|actually|wait|i meant|instead|wrong)\b/i, "correction"],
+  [/^(also|and|plus|oh and|same|another|that|it|this|those|them)\b/i, "follow-on"],
+  [/^[\w-]{2,20}\s*:\s*$/, "prefix-merge"],
+]
+
+/** The skill a line leans with, or null when it stands alone. Pure. */
+export function leanOf(text: string): string | null {
+  const t = text.trim()
+  for (const [re, tag] of LEANS) if (re.test(t)) return tag
+  return null
+}
+
+const WINDOW_MS = 30 * 60_000
+
+export function convoDrafts(msgs: readonly ChatMsg[], opts: { since: number; source: string; user?: string; flagsOf?: (m: ChatMsg) => string[] | undefined }): ConvoDraft[] {
+  const sorted = [...msgs].sort((a, b) => a.i - b.i)
+  const byChat = new Map<string, ChatMsg[]>()
+  for (const m of sorted) byChat.set(m.chat, [...(byChat.get(m.chat) ?? []), m])
+  const out: ConvoDraft[] = []
+  for (const [chat, list] of byChat) {
+    const yours = list.filter((m) => m.role === "you")
+    const replyTo = (m: ChatMsg) => {
+      const k = list.indexOf(m)
+      const r: string[] = []
+      for (let j = k + 1; j < list.length && list[j]!.role === "bim"; j++) r.push(list[j]!.text)
+      const s = r.join("\n")
+      return s.length > 400 ? `${s.slice(0, 400)}…` : s || "(no reply)"
+    }
+    let lastEnd = -1
+    for (let k = 0; k < yours.length; k++) {
+      const m = yours[k]!
+      if (m.at < opts.since) continue
+      const flags = opts.flagsOf?.(m)
+      const told = flags?.some((f) => f === "resent" || f === "corrected" || f === "undone")
+      const lean = leanOf(m.text) ?? (told ? "correction" : null)
+      if (!lean || k === 0) continue
+      let first = k
+      while (first > 0 && k - first < 2 && m.at - yours[first - 1]!.at <= WINDOW_MS) first--
+      if (first === k) continue
+      // Overlapping windows in one chat become one conversation: extend the last one.
+      const turns = yours.slice(Math.max(first, lastEnd + 1), k + 1)
+      if (turns.some((t) => /\\secret/i.test(t.text))) continue
+      const prev = out[out.length - 1]
+      const entry = turns.map((t) => ({ text: t.text, at: new Date(t.at).toISOString(), was: replyTo(t) }))
+      if (prev && prev.chat === chat && lastEnd >= first) {
+        prev.turns.push(...entry)
+        if (!prev.tags.includes(lean)) prev.tags.push(lean)
+        if (flags?.length) prev.flags = [...new Set([...(prev.flags ?? []), ...flags])]
+      } else {
+        const start = new Date(yours[first]!.at).toISOString()
+        out.push({
+          id: `${opts.user ?? "1"}-${start.slice(0, 16).replace(/[:T-]/g, "")}`,
+          title: `${lean}: ${m.text.slice(0, 40)}`,
+          start,
+          chat,
+          ...(opts.user ? { user: opts.user } : {}),
+          source: opts.source,
+          turns: yours.slice(first, k + 1).map((t) => ({ text: t.text, at: new Date(t.at).toISOString(), was: replyTo(t) })),
+          tags: [lean],
+          ...(flags?.length ? { flags } : {}),
+        })
+      }
+      lastEnd = k
+    }
+  }
+  return out
+}

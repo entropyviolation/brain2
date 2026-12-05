@@ -9,7 +9,8 @@
 
 import { labelProblems, type RegressionLabel } from "./regressions"
 import type { LabelledLine } from "./score"
-import type { DraftLine } from "./new-lines"
+import type { ConvoDraft, DraftLine } from "./new-lines"
+import { CONVO_SKILLS, type Conversation, type ConvoSkill, type TurnExpect } from "./convo"
 
 export const LOOP_SET = "data/bim-test-sets/loop.jsonl"
 export const LOOP_DIR = "data/bim-loop"
@@ -243,6 +244,96 @@ export function loopReport(x: ReportInput): string {
       if (s.failing.length > 8) out.push(`- and ${s.failing.length - 8} more`)
       out.push("")
     }
+  }
+  return out.join("\n")
+}
+
+// ── Conversations ────────────────────────────────────────────────────────────────────────────────────────────────
+// A night's conversation drafts (`convoDrafts`) take the same road as lines: a labeller proposes each turn's
+// `expect` (or `skip`), the person confirms by number, and confirmed ones join `CONVO_SET`.
+
+export const CONVO_SET = "data/bim-test-sets/convos/loop.jsonl"
+
+export type LoopConvoDraft = ConvoDraft & {
+  n?: number
+  /** One entry per turn: what it should do, or null for a context turn. `skip`: not a test. */
+  proposed?: { turns?: (TurnExpect | null)[]; skip?: boolean; why?: string }
+  proposedBy?: string
+  confirmedAt?: string
+}
+
+/** Numbers tonight's conversation drafts and carries an earlier night's proposal for the same one. Pure. */
+export function carryConvoProposals(today: readonly LoopConvoDraft[], earlier: readonly LoopConvoDraft[]): LoopConvoDraft[] {
+  const before = new Map(earlier.filter((d) => d.proposed).map((d) => [d.id, d]))
+  return today.map((d, i) => {
+    const old = d.proposed ? undefined : before.get(d.id)
+    return { ...d, n: i + 1, ...(old ? { proposed: old.proposed, proposedBy: old.proposedBy } : {}) }
+  })
+}
+
+/** What stops a conversation proposal from being saved; empty when it can be confirmed. Pure. */
+export function convoProblems(d: LoopConvoDraft): string[] {
+  if (!d.proposed) return ["No expectations proposed yet."]
+  if (d.proposed.skip) return []
+  const turns = d.proposed.turns ?? []
+  if (turns.length !== d.turns.length) return [`Proposed ${turns.length} turn expectations for ${d.turns.length} turns.`]
+  if (!turns.some((t) => t && Object.keys(t).length)) return ["No turn says what it should do."]
+  const bad = turns.flatMap((t, i) => (t?.route && !isRegex(t.route.replace(/^!/, "")) ? [`Turn ${i + 1}: route is not a pattern.`] : []))
+  return bad
+}
+
+const isRegex = (s: string) => {
+  try {
+    new RegExp(s)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** The conversations to add for the numbers picked (`"all"` = every proposed, unconfirmed one). Pure. */
+export function confirmConvos(drafts: readonly LoopConvoDraft[], pick: "all" | readonly number[], confirmedAt: string) {
+  const want = pick === "all" ? drafts.filter((d) => d.proposed && !d.confirmedAt) : drafts.filter((d) => pick.includes(d.n ?? 0))
+  const convos: (Conversation & { confirmedAt: string })[] = []
+  const refused: { n: number; problems: string[] }[] = []
+  const skipped: number[] = []
+  for (const d of want) {
+    const problems = convoProblems(d)
+    if (problems.length) {
+      refused.push({ n: d.n ?? 0, problems })
+      continue
+    }
+    if (d.proposed!.skip) {
+      skipped.push(d.n ?? 0)
+      continue
+    }
+    convos.push({
+      id: d.id,
+      title: d.title,
+      start: d.start,
+      source: d.source,
+      ...(d.user ? { user: d.user } : {}),
+      tags: d.tags.filter((t): t is ConvoSkill => t in CONVO_SKILLS),
+      turns: d.turns.map((t, i) => ({ text: t.text, at: t.at, ...(d.proposed!.turns![i] ? { expect: d.proposed!.turns![i]! } : {}) })),
+      confirmedAt,
+    })
+  }
+  return { convos, refused, skipped }
+}
+
+/** The report's conversation section, as Markdown. Pure. */
+export function convoSection(drafts: readonly LoopConvoDraft[], file: string, setSize: number): string {
+  const waiting = drafts.filter((d) => !d.confirmedAt)
+  const out = [`## 5. Conversations to confirm`, ``, `${drafts.length} drafted from lines that lean on the line before (\`${file}\`), ${waiting.filter((d) => d.proposed).length} with proposed expectations waiting. ${setSize} conversations in \`${CONVO_SET}\`.`, ``]
+  if (waiting.length) {
+    out.push("| # | user | skills | turns | proposed | problem |", "|---|---|---|---|---|---|")
+    for (const d of waiting.slice(0, 40)) {
+      const turns = d.turns.map((t) => `“${cut(t.text, 40)}” → ${cut(t.was, 30)}`).join(" / ")
+      const p = d.proposed?.skip ? "skip" : d.proposed?.turns ? d.proposed.turns.map((t) => (t ? Object.keys(t).join("+") : "ctx")).join(", ") : "(none yet)"
+      out.push(`| ${d.n} | ${d.user ?? "1"} | ${d.tags.join(", ")} | ${cut(turns, 160)} | ${p} | ${convoProblems(d).join(" ")} |`)
+    }
+    const day = /(\d{4}-\d{2}-\d{2})-convos/.exec(file)?.[1] ?? ""
+    out.push(``, "```bash", `npm run bim:loop -- --confirm-convos all${day ? ` --drafts ${day}` : ""}`, "```", ``)
   }
   return out.join("\n")
 }

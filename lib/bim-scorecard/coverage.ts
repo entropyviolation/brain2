@@ -72,7 +72,7 @@ export function usageArea(d: Pick<DraftLine, "text" | "replyKind"> & { proposed?
   if (d.proposed?.skip) return null
   if (d.proposed?.expectedLane) return d.proposed.expectedLane
   if (!d.replyKind) return "unread"
-  return laneOfWrite({ kind: d.replyKind, raw: d.text, summary: "" })
+  return laneOfWrite({ kind: d.replyKind as Parameters<typeof laneOfWrite>[0]["kind"], raw: d.text, summary: "" })
 }
 
 export function coverageMap(x: CoverageInput): CoverageMap {

@@ -6,6 +6,10 @@
  *   health turns (`BIM_LOOP_HEALTH`) and the newest two cards of the loop set, and writes
  *   `data/bim-loop/reports/<day>.md` and `data/bim-loop/latest.md`. It also merges tonight's suggestions into
  *   `data/bim-loop/suggestions.json` (`suggestions.ts`) and writes the week per user to `data/bim-loop/weekly/<day>.md`.
+ * - report also writes the coverage map (`coverage.ts`) to `data/bim-loop/coverage.json`, numbers the drafts in the
+ *   order to label them (`labelOrder`: told first, then the areas used most and tested least), and lists tonight's
+ *   conversation drafts (`<day>-convos.jsonl`).
+ * - confirm-convos: adds the picked conversation drafts (`BIM_LOOP_PICK`) to `data/bim-test-sets/convos/loop.jsonl`.
  * - confirm: adds the picked drafts (`BIM_LOOP_PICK`: `all` or `1,3,4`) to `data/bim-test-sets/loop.jsonl` and marks
  *   them confirmed in the drafts file. A pick with no label or a bad one is refused and printed.
  *
@@ -15,7 +19,12 @@
 import fs from "node:fs"
 import path from "node:path"
 import { describe, expect, it } from "vitest"
-import { carryProposals, confirmRows, laneSlips, LOOP_DIR, LOOP_SET, loopReport, mergeLoopSet, type CardRow, type HealthTurn, type LoopDraft, type LoopLine } from "./loop"
+import { carryConvoProposals, carryProposals, confirmConvos, confirmRows, CONVO_SET, convoSection, laneSlips, LOOP_DIR, LOOP_SET, loopReport, mergeLoopSet, type CardRow, type HealthTurn, type LoopConvoDraft, type LoopDraft, type LoopLine } from "./loop"
+import { coverageMap, formatCoverage, labelOrder } from "./coverage"
+import type { SavedCard } from "./card"
+import type { Conversation } from "./convo"
+import { FIXTURE_CONVOS } from "./fixture-convos"
+import { LABEL_LANES } from "./regressions"
 import { freshSuggestions, mergeSuggestions, weekByUser, weekReport, type Suggestion } from "./suggestions"
 
 const SUGGESTIONS = path.join(LOOP_DIR, "suggestions.json")
@@ -68,7 +77,52 @@ describe.skipIf(!MODE)("BIM loop (live, opt-in)", () => {
       .readdirSync(draftsDir)
       .filter((f) => f.endsWith("-new-lines.jsonl") && path.join(draftsDir, f) !== DRAFTS)
       .flatMap((f) => jsonl<LoopDraft>(path.join(draftsDir, f)))
-    let drafts = carryProposals(jsonl<LoopDraft>(DRAFTS), earlier)
+    const SETS = "data/bim-test-sets"
+    const setLines = fs.existsSync(SETS)
+      ? fs.readdirSync(SETS).filter((f) => f.endsWith(".jsonl")).flatMap((f) => jsonl<{ expectedLane: string; user?: string }>(path.join(SETS, f)))
+      : []
+    const convoDir = path.dirname(CONVO_SET)
+    const convoSets = fs.existsSync(convoDir) ? fs.readdirSync(convoDir).filter((f) => f.endsWith(".jsonl")).flatMap((f) => jsonl<Conversation>(path.join(convoDir, f))) : []
+    const newest = (pred: (c: SavedCard) => boolean) => {
+      if (!fs.existsSync(CARDS)) return null
+      for (const f of fs.readdirSync(CARDS).filter((f) => f.endsWith(".json")).sort().reverse()) {
+        try {
+          const c = JSON.parse(fs.readFileSync(path.join(CARDS, f), "utf8")) as SavedCard
+          if (pred(c)) return c
+        } catch {}
+      }
+      return null
+    }
+    const raw = jsonl<LoopDraft>(DRAFTS)
+    const coverage = coverageMap({
+      lines: setLines,
+      convos: [...FIXTURE_CONVOS, ...convoSets],
+      drafts: raw,
+      cards: [newest((c) => c.kind !== "convo" && !c.llm), newest((c) => c.kind === "convo" && !c.llm)].filter((c): c is SavedCard => !!c),
+      lanes: LABEL_LANES,
+    })
+    // Tonight's numbers follow the label order; a confirm keeps the order the report wrote.
+    let drafts = carryProposals(MODE === "report" ? labelOrder(raw, coverage) : raw, earlier)
+    const convoFile = DRAFTS.replace(/-new-lines\.jsonl$/, "-convos.jsonl")
+    const earlierConvos = fs.readdirSync(draftsDir).filter((f) => f.endsWith("-convos.jsonl") && path.join(draftsDir, f) !== convoFile).flatMap((f) => jsonl<LoopConvoDraft>(path.join(draftsDir, f)))
+    let convoDrafts = carryConvoProposals(jsonl<LoopConvoDraft>(convoFile), earlierConvos)
+
+    if (MODE === "confirm-convos") {
+      const rawPick = process.env.BIM_LOOP_PICK ?? ""
+      const pick = rawPick === "all" ? "all" : rawPick.split(/[,\s]+/).map(Number).filter((n) => n > 0)
+      const at = new Date().toISOString()
+      const { convos, refused, skipped } = confirmConvos(convoDrafts, pick, at)
+      const set = jsonl<Conversation>(CONVO_SET)
+      const have = new Set(set.map((c) => c.id))
+      writeJsonl(CONVO_SET, [...set, ...convos.filter((c) => !have.has(c.id))])
+      const done = new Set(convos.map((c) => c.id))
+      convoDrafts = convoDrafts.map((d) => (done.has(d.id) || skipped.includes(d.n ?? 0) ? { ...d, confirmedAt: at } : d))
+      process.stdout.write(`\nconfirmed ${convos.length} conversations → ${CONVO_SET}; ${skipped.length} skipped\n`)
+      for (const r of refused) process.stdout.write(`  #${r.n} not saved: ${r.problems.join(" ")}\n`)
+    }
+    if (fs.existsSync(convoFile)) writeJsonl(convoFile, convoDrafts)
+    fs.mkdirSync(LOOP_DIR, { recursive: true })
+    fs.writeFileSync(path.join(LOOP_DIR, "coverage.json"), JSON.stringify(coverage, null, 1))
 
     if (MODE === "confirm") {
       const raw = process.env.BIM_LOOP_PICK ?? ""
@@ -117,7 +171,7 @@ describe.skipIf(!MODE)("BIM loop (live, opt-in)", () => {
       card: card ? { ...card, n: card.rows.length } : null,
       slips,
       setSize: loopSet.length,
-    }) + `\n## 4. Suggestions\n\n${open.length} open in \`${SUGGESTIONS}\` (Suggestions page of the admin dashboard, http://127.0.0.1:4791/loop). The week per user: \`${path.join(LOOP_DIR, "weekly", `${DAY}.md`)}\`.\n\n${open.map((s) => `- [${s.kind} · ${s.status}] ${s.title}`).join("\n")}\n`
+    }) + `\n${convoSection(convoDrafts, convoFile, convoSets.length)}\n\n${formatCoverage(coverage)}\n` + `\n## 4. Suggestions\n\n${open.length} open in \`${SUGGESTIONS}\` (Suggestions page of the admin dashboard, http://127.0.0.1:4791/loop). The week per user: \`${path.join(LOOP_DIR, "weekly", `${DAY}.md`)}\`.\n\n${open.map((s) => `- [${s.kind} · ${s.status}] ${s.title}`).join("\n")}\n`
     const out = path.join(LOOP_DIR, "reports", `${DAY}.md`)
     fs.mkdirSync(path.dirname(out), { recursive: true })
     fs.writeFileSync(out, report)

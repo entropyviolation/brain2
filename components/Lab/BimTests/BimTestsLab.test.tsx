@@ -44,11 +44,60 @@ describe("BimTestsLab", () => {
     fireEvent.click(screen.getAllByText("switchboard:router").at(-1)!)
     expect(dialog.textContent).toContain('"route":"KEEP"')
   })
-  it("switches to the resend finder and the coverage board, each from its own route", async () => {
+  it("shows a conversation run: the turn, what came before, each check, the judge and the areas", async () => {
+    const convo = {
+      ...card,
+      kind: "convo",
+      variant: "convo-code",
+      llm: false,
+      convos: { right: 0, of: 1 },
+      judged: { pass: 0, partial: 1, fail: 0, model: "qwen2.5:14b", asked: 1 },
+      rows: [
+        {
+          ...card.rows[1],
+          id: "prefix#2",
+          text: "habit settings need to be way simpler",
+          expected: "prefix-merge",
+          reply: "No habit matches “settings”.",
+          convo: { id: "prefix", title: "A bare prefix, then the item", turn: 2, of: 2, tags: ["prefix-merge"], before: ["brain2 :"] },
+          checks: [{ name: "reply not", ok: false, want: "not “No habit matches”", got: "No habit matches “settings”." }],
+          judge: { verdict: "partial", missing: ["the brain2 prefix"], wrong: [], why: "Read as a habit, not an item.", model: "qwen2.5:14b", ms: 900 },
+        },
+      ],
+    }
+    vi.stubGlobal("fetch", async (url: string) => {
+      const body = url.includes("run=") ? { ok: true, card: convo } : { ok: true, runs: [{ file: "x-convo-code.json", variant: "convo-code", at: card.at, n: 1, llm: false, totals: card.totals, set: "convos", neurons: true }], sets: [] }
+      return new Response(JSON.stringify(body), { status: 200 })
+    })
+    render(<BimTestsLab />)
+    await waitFor(() => expect(screen.getByText(/conversations 0\/1 whole/)).toBeTruthy())
+    expect(screen.getByText("convo:prefix-merge")).toBeTruthy()
+    expect(screen.getByText("judge partial")).toBeTruthy()
+    fireEvent.click(screen.getByText("habit settings need to be way simpler"))
+    const dialog = await screen.findByRole("dialog")
+    expect(dialog.textContent).toContain("brain2 :")
+    expect(dialog.textContent).toContain("wanted not “No habit matches”")
+    expect(dialog.textContent).toContain("Read as a habit, not an item.")
+  })
+  it("switches to Feedback and the coverage board, each from its own route; a resend alone is no case", async () => {
     const t = "how many minutes until marilyn gets back?"
     const replay = {
       ok: true,
-      transcripts: [{ file: "2026-11-24-bim-chat-transcript.txt", text: `=== Waiting 2026-11-24T16:00:00.000Z\n11-24T16:38 YOU: ${t}\n11-24T16:38 bim: timed out\n11-24T16:52 YOU: ${t}\n11-24T16:54 bim: timed out\n` }],
+      synced: {
+        convos: {
+          c1: {
+            id: "c1",
+            title: "Waiting",
+            lines: {
+              a: { at: "2026-12-03T10:00:00.000Z", who: "you", text: t },
+              b: { at: "2026-12-03T10:00:05.000Z", who: "bim", text: "timed out", feedback: { mark: "down", comments: [{ at: "2026-12-03T10:01:00.000Z", text: "getting confused by the word yesterday" }] } },
+              c: { at: "2026-12-03T10:05:00.000Z", who: "you", text: "what is due today" },
+              d: { at: "2026-12-03T10:05:05.000Z", who: "bim", text: "Nothing is due.", feedback: { mark: "up" } },
+            },
+          },
+        },
+      },
+      transcripts: [{ file: "2026-11-24-bim-chat-transcript.txt", text: `=== Older 2026-11-24T16:00:00.000Z\n11-24T16:38 YOU: resent line\n11-24T16:38 bim: timed out\n11-24T16:52 YOU: resent line\n11-24T16:54 bim: timed out\n` }],
       chatRows: [],
       suggestionVerdicts: [],
       routeVerdicts: [],
@@ -68,9 +117,12 @@ describe("BimTestsLab", () => {
       return new Response(JSON.stringify(body), { status: 200 })
     })
     render(<BimTestsLab />)
-    fireEvent.click(screen.getByRole("tab", { name: "Resends" }))
-    await waitFor(() => expect(screen.getByText("1 corrected")).toBeTruthy())
-    expect(screen.getByText(t)).toBeTruthy()
+    fireEvent.click(screen.getByRole("tab", { name: "Feedback" }))
+    await waitFor(() => expect(screen.getByText("1 marked bad")).toBeTruthy())
+    expect(screen.getAllByText(t).length).toBeGreaterThan(0)
+    expect(screen.getByText("marked bad: getting confused by the word yesterday")).toBeTruthy()
+    expect(screen.getByText("thumbs up")).toBeTruthy()
+    expect(screen.queryByText("resent line")).toBeNull()
     fireEvent.click(screen.getByRole("button", { name: "Keep" }))
     await waitFor(() => expect(posts).toHaveLength(1))
     expect(JSON.parse(posts[0]!).keep.case.input).toBe(t)

@@ -223,7 +223,13 @@ export function handleBimLaneCoverage(req, res, { root, scorecardDir, testSetsDi
         })),
       }
     }
-    sendJson(res, 200, { ok: true, labelled, unitTitles, card })
+    // The area map the nightly loop writes (`lib/bim-scorecard/coverage.ts`): tests against use, per area and user.
+    let areas = null
+    const areasFile = path.join(root, "data", "bim-loop", "coverage.json")
+    try {
+      if (fs.existsSync(areasFile)) areas = JSON.parse(fs.readFileSync(areasFile, "utf8"))
+    } catch {}
+    sendJson(res, 200, { ok: true, labelled, unitTitles, card, areas })
   } catch (err) {
     sendJson(res, 500, {
       ok: false,

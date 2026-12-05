@@ -27,5 +27,5 @@ export function holdFloors(set: string, card: SavedCard): void {
   if (process.env.BIM_SCORECARD_PRINT || losses.length) process.stdout.write(`floors ${set}\n${formatAreas(card, floors, losses)}\n`)
   const hard = losses.filter((l) => !l.soft)
   expect(hard.map((l) => `${l.area}: lost ${l.lost.map((x) => `“${x.text.slice(0, 50)}”`).join(", ")}`), `${set}: an area lost a case it had passed`).toEqual([])
-  if (!floors) expect.soft(floors, `${set}: no committed floors yet, run with BIM_FLOORS_WRITE=1`).not.toBeNull()
+  if (!floors && process.env.BIM_FLOORS_WRITE !== "1") expect.soft(floors, `${set}: no committed floors yet, run with BIM_FLOORS_WRITE=1`).not.toBeNull()
 }

@@ -27,6 +27,8 @@ import { chatCrew, forgetChatCrew } from "@/lib/bim-flow/chat-models"
 import { ollamaCall, watchModelCalls, type ModelCallSeen } from "@/lib/bim-flow/ollama"
 import { vaultReset } from "./vault"
 import { diffRuns, formatCard, summarize, type SavedCard } from "./card"
+import { holdLiveFloors, judgeCard, judgeLine } from "./live-floors"
+import type { AreaLoss } from "./areas"
 import { FIXTURE_LINES } from "./fixture"
 import { REGRESSIONS_FILE, withRegressions } from "./regressions"
 import { replayLines } from "./replay"
@@ -128,6 +130,7 @@ describe.skipIf(!live)("BIM real-line scorecard (live, opt-in)", () => {
     if (process.env.BIM_SCORECARD_LLM !== "only") variants.push({ id: "code", label: "Code only", llm: false })
     if (process.env.BIM_SCORECARD_LLM === "1" || process.env.BIM_SCORECARD_LLM === "only") variants.push({ id: "llm", label: "LLM on (chat crew)", llm: true })
     const printed: string[] = []
+    const hardLosses: AreaLoss[] = []
     for (const v of variants) {
       // `BIM_SCORECARD_COLD=1` skips the warm-up, to see what a cold or swapped model costs inside a turn.
       const warm = v.llm && process.env.BIM_SCORECARD_COLD !== "1" ? await warmCrew() : []
@@ -142,14 +145,21 @@ describe.skipIf(!live)("BIM real-line scorecard (live, opt-in)", () => {
         },
       })
       const card = summarize(run, src, v.llm)
+      // `BIM_SCORECARD_JUDGE`: the judge grades every row with a written expectation (`judge.ts`), on this Mac only.
+      await judgeCard(card, (done, of) => done % 25 === 0 && process.stdout.write(`  judge: ${done}/${of}\n`))
+      // Every area keeps the lines it ever got right (`areas.ts`); a loss fails the run and names the area.
+      const floors = holdLiveFloors(card, src)
+      hardLosses.push(...floors.hard.map((l) => ({ ...l, area: `${v.id} · ${l.area}` })))
       const last = lastCard(v.id, src)
       const diff = last ? diffRuns(last, card) : null
       const file = save(card, { runMs: Date.now() - t0, file: FILE, ...(warm.length ? { warm } : {}) })
       const head = warm.length ? `model load before the run: ${warm.map((w) => `${w.model} ${(w.ms / 1000).toFixed(1)}s${w.loadMs !== undefined ? ` (load ${(w.loadMs / 1000).toFixed(1)}s)` : ""}`).join(", ")}\n` : ""
-      printed.push(`${head}${formatCard(card, diff, last)}\nrun ${(Math.round((Date.now() - t0) / 100) / 10).toFixed(1)}s · saved ${file}`)
+      const judgedLine = card.judged ? `\n${judgeLine(card.judged)}` : ""
+      printed.push(`${head}${formatCard(card, diff, last)}${judgedLine}\n\n${floors.text}\nrun ${(Math.round((Date.now() - t0) / 100) / 10).toFixed(1)}s · saved ${file}`)
       expect(card.n).toBeGreaterThan(0)
     }
     process.stdout.write(`\n${printed.join("\n\n")}\n`)
     vi.unstubAllGlobals()
+    expect(hardLosses.map((l) => `${l.area}: lost ${l.lost.length} (${l.lost.slice(0, 3).map((x) => `“${x.text.slice(0, 40)}”`).join(", ")})`), "an area lost lines it had right; fix them, or rerun with --accept-loss").toEqual([])
   }, 6 * 60 * 60 * 1000)
 })

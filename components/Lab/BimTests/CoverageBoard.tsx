@@ -11,12 +11,15 @@ import { useEffect, useMemo, useState } from "react"
 import { CHAT_LANES } from "@/lib/ingest/bim-lanes"
 import { laneCoverage, unitPaths, type CardIn, type LabelledIn, type LaneCoverage } from "@/lib/lane-coverage/coverage"
 import { VOTE_POINTS } from "@/lib/swarm-vote/points"
+import type { CoverageMap } from "@/lib/bim-scorecard/coverage"
 import { Lamp, Plate, Sheet } from "../LabFrame"
 
 interface CoverageBody {
   labelled: LabelledIn[]
   unitTitles: Record<string, string[]>
   card: (CardIn & { file: string; n?: number }) | null
+  /** `data/bim-loop/coverage.json`, written by the nightly loop. */
+  areas?: CoverageMap | null
 }
 
 const pc = (a: number, n: number) => (n ? `${Math.round((a / n) * 100)}%` : "–")
@@ -70,6 +73,7 @@ export function CoverageBoard() {
           </span>
         }
       />
+      <AreasToLabel map={body?.areas ?? null} />
       <Sheet
         k="Lanes, in the order a line meets them"
         aside={
@@ -145,5 +149,68 @@ function CoverRow({ r, open, onToggle }: { r: LaneCoverage; open: boolean; onTog
         </tr>
       ) : null}
     </>
+  )
+}
+
+/** The nightly coverage map: areas used a lot and tested little first, and users whose use differs from the tests. */
+function AreasToLabel({ map }: { map: CoverageMap | null }) {
+  const [all, setAll] = useState(false)
+  if (!map) return <p className="lf-small lf-dim">No area map yet. The nightly loop writes it (npm run bim:loop).</p>
+  const rows = all ? map.areas : map.areas.filter((a) => a.usage || a.thin).slice(0, 15)
+  return (
+    <Sheet
+      k="Areas to label next"
+      aside={
+        <>
+          {map.totals.tests} lines · {map.totals.convoTurns} conversation turns · {map.totals.usage} recent lines from {map.totals.users} users · {map.totals.thin} thin ·{" "}
+          <button type="button" className="bt-link" onClick={() => setAll(!all)}>
+            {all ? "fewer" : "all"}
+          </button>
+        </>
+      }
+    >
+      <table className="lf-table bt-cover">
+        <thead>
+          <tr>
+            <th>Area</th>
+            <th>Tests</th>
+            <th>Recent use</th>
+            <th>By user</th>
+            <th>Score</th>
+            <th>Need</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((a) => (
+            <tr key={a.area} className={a.thin && a.usage ? "is-red" : ""}>
+              <td>
+                <code>{a.area}</code>
+              </td>
+              <td className="lf-num">{a.thin ? <span className="bt-red">{a.tests}</span> : a.tests}</td>
+              <td className="lf-num">
+                {a.usage} ({pc(a.usageShare * 1000, 1000)})
+              </td>
+              <td className="lf-small">
+                {Object.entries(a.byUser)
+                  .map(([u, n]) => `${u}: ${n}`)
+                  .join(" · ")}
+              </td>
+              <td className="lf-num">{a.score ? `${a.score.right}/${a.score.of}` : ""}</td>
+              <td className="lf-num">{a.need}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {map.leans.length ? (
+        <ul className="lf-list lf-small">
+          {map.leans.map((l) => (
+            <li key={l.user}>
+              user {l.user} ({l.lines} lines) leans on {l.areas.slice(0, 4).map((a) => `${a.area} (${pc(a.userShare * 1000, 1000)} of their lines, ${pc(a.testShare * 1000, 1000)} of tests)`).join(", ")}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <p className="lf-small lf-dim">Need: recent use times misses, over the square root of the tests. The nightly report numbers the drafts in this order.</p>
+    </Sheet>
   )
 }

@@ -71,7 +71,7 @@ export interface SavedCard {
   /** Conversations whose every scored turn was right. Conversation runs only. */
   convos?: { right: number; of: number }
   /** The judge's grades over the rows it read (`judge.ts`). Absent when the run did not ask for it. */
-  judged?: { pass: number; partial: number; fail: number; model: string }
+  judged?: { pass: number; partial: number; fail: number; model: string; asked?: number }
 }
 
 /** Where a conversation row sits: its conversation, turn number, skills and the turns said before it. */
@@ -167,19 +167,25 @@ export function chatLaneTable(rows: ReplayRow[]): Record<string, ChatLaneStat> {
   return out
 }
 
-export function summarize(run: ReplayRun, source: string, llm: boolean): SavedCard {
+/** p50, p95 and max per stage, and the model calls, over a run's turns. Pure. */
+export function stageTable(list: readonly Stages[]): { stages: SavedCard["stages"]; modelCalls: SavedCard["modelCalls"] } {
   const stages = Object.fromEntries(
     STAGE_KEYS.map((k) => {
-      const v = run.rows.map((r) => r.stages[k])
+      const v = list.map((st) => st[k])
       return [k, { p50: pct(v, 0.5), p95: pct(v, 0.95), max: v.length ? Math.max(...v) : 0 }]
     }),
   ) as SavedCard["stages"]
   const byStage: Record<string, number> = {}
   let calls = 0
-  for (const r of run.rows) {
-    calls += r.stages.modelCalls
-    for (const [k, n] of Object.entries(r.stages.callsBy)) byStage[k] = (byStage[k] ?? 0) + n
+  for (const st of list) {
+    calls += st.modelCalls
+    for (const [k, n] of Object.entries(st.callsBy)) byStage[k] = (byStage[k] ?? 0) + n
   }
+  return { stages, modelCalls: { total: calls, perTurn: list.length ? Math.round((calls / list.length) * 100) / 100 : 0, byStage } }
+}
+
+export function summarize(run: ReplayRun, source: string, llm: boolean): SavedCard {
+  const { stages, modelCalls } = stageTable(run.rows.map((r) => r.stages))
   const n = run.rows.length
   const chatRows = run.rows.filter((r) => r.line.expectedChatLane)
   const writeRows = run.rows.filter((r) => r.score.write)
@@ -203,7 +209,7 @@ export function summarize(run: ReplayRun, source: string, llm: boolean): SavedCa
     byLane: laneTable(run.rows),
     ...(chatRows.length ? { byChatLane: chatLaneTable(run.rows) } : {}),
     stages,
-    modelCalls: { total: calls, perTurn: n ? Math.round((calls / n) * 100) / 100 : 0, byStage },
+    modelCalls,
     cards: { lane: run.lane, action: run.action, clean: run.clean, ...(run.chatLane ? { chatLane: run.chatLane } : {}), ...(run.write ? { write: run.write } : {}) },
     rows: run.rows.map((r) => ({
       id: r.id,
@@ -267,7 +273,7 @@ const sec = (ms: number) => `${(ms / 1000).toFixed(1)}s`
 export function formatCard(card: SavedCard, diff?: RunDiff | null, last?: SavedCard | null): string {
   const out: string[] = []
   out.push(`BIM scorecard · ${card.variant} · ${card.at.slice(0, 16)} · ${card.source}`)
-  out.push(`lines ${card.n} (photo lines left out: ${card.skipped}) · LLM ${card.llm ? "on" : "off"}`)
+  out.push(card.kind === "convo" ? `turns ${card.n} scored (${card.skipped} context only) · LLM ${card.llm ? "on" : "off"}` : `lines ${card.n} (photo lines left out: ${card.skipped}) · LLM ${card.llm ? "on" : "off"}`)
   out.push(`lane right   ${share(card.totals.lane, card.n)}`)
   out.push(`action right ${share(card.totals.action, card.n)}`)
   out.push(`no invented  ${share(card.totals.clean, card.n)}`)

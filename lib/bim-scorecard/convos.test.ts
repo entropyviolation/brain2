@@ -17,7 +17,6 @@ import { holdFloors } from "./floors-ci"
 export const CONVO_BASELINE: Record<string, string> = {
   "prefix-then-item#2": "the line after a bare “brain2:” is not merged with it; the habits lane takes “habit settings…”",
   "evening-plan#1": "“ios app … phone” in a long plan matches the iPhone reinstall command (Commands lane)",
-  "evening-plan#2": "after the evening plan, the hotkey question goes to the Heard lane, not Keys",
 }
 
 describe("BIM conversations (code only, fixture)", () => {

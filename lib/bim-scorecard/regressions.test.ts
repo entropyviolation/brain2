@@ -15,7 +15,7 @@ const synced = {
       id: "convo-a",
       title: "Errands",
       lines: {
-        l2: { at: "2026-12-03T10:00:05.000Z", who: "bim", text: "Logged: who do i owe a text", kind: "event-log", status: "ok" },
+        l2: { at: "2026-12-03T10:00:05.000Z", who: "bim", text: "Logged: who do i owe a text", kind: "event-log", status: "ok", feedback: { mark: "down" } },
         l1: { at: "2026-12-03T10:00:00.000Z", who: "you", text: "who do i owe a text" },
         l3: { at: "2026-12-03T10:02:00.000Z", who: "you", text: "who do i owe a text" },
         l4: { at: "2026-12-03T10:02:03.000Z", who: "bim", text: "Ada Lovelace is waiting on you.", kind: "tell", status: "ok" },
@@ -41,9 +41,10 @@ describe("synced chats as a transcript", () => {
     expect(fromSyncedChats(null)).toEqual([])
   })
 
-  it("finds the resend in it", () => {
-    const [c] = findCorrections({ msgs: fromSyncedChats(synced) })
-    expect(c).toMatchObject({ why: "resend", line: "who do i owe a text", gotKind: "event-log" })
+  it("finds the thumbs down in it, and no case for the line sent again", () => {
+    const found = findCorrections({ msgs: fromSyncedChats(synced) })
+    expect(found).toHaveLength(1)
+    expect(found[0]).toMatchObject({ why: "down", line: "who do i owe a text", gotKind: "event-log" })
   })
 
   it("merges an older export, dropping what the synced chats already hold", () => {
@@ -94,7 +95,7 @@ describe("regressions", () => {
       expectedChatLane: "owed",
       expectWrites: ["none"],
       priority: true,
-      missedAs: "resend",
+      missedAs: "down",
       caseId: c!.id,
     })
   })

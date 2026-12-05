@@ -9,6 +9,8 @@
  *   npm run bim:loop -- --confirm all             add every proposed label in the newest drafts file to the loop set
  *   npm run bim:loop -- --confirm 1,3 --drafts 2026-12-05   those numbers, from that day's drafts file
  *                                             (then it scores the loop set and rebuilds the report)
+ *   npm run bim:loop -- --confirm-convos 1,2 --drafts 2026-12-05   add those conversation drafts to the conversation set
+ *   npm run bim:loop -- --judge                   the night's scorecards also run the judge (a local model)
  *   npm run bim:loop -- --set "code-fix|keep" branch-ready --branch fix/bim-keep-2026-12-05 --result "6/6 right"
  *                                             set a suggestion's status (the fix task and the dashboard use this)
  *
@@ -114,6 +116,17 @@ if (args.includes("--confirm")) {
   }
   process.exit(0)
 }
+if (args.includes("--confirm-convos")) {
+  const pick = opt("--confirm-convos")
+  if (!pick) {
+    console.error("say which: --confirm-convos all, or --confirm-convos 1,3")
+    process.exit(2)
+  }
+  const c = fileStep("confirm-convos", draftsFile, { BIM_LOOP_PICK: pick })
+  if (c.status !== 0) process.exit(c.status ?? 1)
+  run("node", ["scripts/bim-scorecard.mjs", "--convos"])
+  process.exit(fileStep("report", draftsFile).status ?? 1)
+}
 if (args.includes("--report")) process.exit(fileStep("report", draftsFile).status ?? 1)
 
 // The night run.
@@ -135,7 +148,12 @@ if (!drafts || (drafts === before && fs.statSync(drafts).mtimeMs === beforeAt)) 
 const setSize = fs.existsSync(SET) ? fs.readFileSync(SET, "utf8").split("\n").filter((l) => l.trim()).length : 0
 if (setSize && !args.includes("--no-score")) {
   console.log(`[bim-loop] scorecard on ${SET} (${setSize} lines)`)
-  run("node", ["scripts/bim-scorecard.mjs", "--file", SET, "--no-regressions"])
+  run("node", ["scripts/bim-scorecard.mjs", "--file", SET, "--no-regressions", ...(args.includes("--judge") ? ["--judge"] : [])])
+}
+// Conversations, turn by turn (`data/bim-test-sets/convos/`, else the committed fixture).
+if (!args.includes("--no-score")) {
+  console.log("[bim-loop] conversation scorecard")
+  run("node", ["scripts/bim-scorecard.mjs", "--convos", ...(args.includes("--judge") ? ["--judge"] : [])])
 }
 
 const r = fileStep("report", drafts)

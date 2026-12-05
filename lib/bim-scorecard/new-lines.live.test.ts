@@ -17,7 +17,7 @@ import path from "node:path"
 import { describe, expect, it } from "vitest"
 import { fromChatRows, fromSyncedChats, mergeSources, parseTranscriptText } from "@/lib/verdict-replay/transcript"
 import { flagTurns } from "@/lib/bim-health/flags.mjs"
-import { flaggedFirst, newLines, type DraftLine } from "./new-lines"
+import { convoDrafts, flaggedFirst, newLines, type ConvoDraft, type DraftLine } from "./new-lines"
 
 const live = process.env.BIM_NEW_LINES === "1"
 const SINCE = process.env.BIM_NEW_LINES_SINCE ?? "2026-11-21"
@@ -74,6 +74,19 @@ describe.skipIf(!live)("BIM new lines (live, opt-in)", () => {
       drafts = drafts.concat(tag(mine, flagsOf(hub), id))
     }
     drafts = flaggedFirst(drafts)
+    // Conversations: a line that leans on the one before, with the turns before it (`convoDrafts`).
+    const flagIn = (flags: Map<string, string[]>) => (m: { at: number; text: string }) => flags.get(`${m.at}|${m.text}`)
+    let convos: ConvoDraft[] = convoDrafts(msgs, { since, source: "bim-chat-synced", user: "1", flagsOf: flagIn(flagsOf(ownerHub)) })
+    for (const id of fs.existsSync(usersDir) ? fs.readdirSync(usersDir).filter((n) => /^[a-z0-9-]{1,32}$/.test(n)) : []) {
+      const file = path.join(usersDir, id, "private", "bim-chats.json")
+      if (!fs.existsSync(file)) continue
+      const hub = JSON.parse(fs.readFileSync(file, "utf8"))
+      convos = convos.concat(convoDrafts(fromSyncedChats(hub), { since, source: `bim-chat-user-${id}`, user: id, flagsOf: flagIn(flagsOf(hub)) }))
+    }
+    const convoOut = path.join(SETS, "drafts", `${new Date().toISOString().slice(0, 10)}-convos.jsonl`)
+    fs.mkdirSync(path.dirname(convoOut), { recursive: true })
+    fs.writeFileSync(convoOut, convos.map((d) => JSON.stringify(d)).join("\n") + (convos.length ? "\n" : ""))
+    process.stdout.write(`${convos.length} conversations drafted → ${convoOut}\n`)
     const out = path.join(SETS, "drafts", `${new Date().toISOString().slice(0, 10)}-new-lines.jsonl`)
     fs.mkdirSync(path.dirname(out), { recursive: true })
     fs.writeFileSync(out, drafts.map((d) => JSON.stringify(d)).join("\n") + (drafts.length ? "\n" : ""))

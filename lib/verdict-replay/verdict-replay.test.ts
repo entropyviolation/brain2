@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
-import { findCorrections, normLine } from "./find"
+import { feedbackRows, findCorrections, normLine } from "./find"
 import { keptRow, mergeTranscripts, toReplayRun } from "./run"
-import { fromChatRows, parseTranscriptText } from "./transcript"
+import { fromChatRows, fromSyncedChats, parseTranscriptText } from "./transcript"
 
 // Paraphrased from the shape of the real export; the person is Marilyn Monroe.
 const TIMEOUT = "The model did not finish (timed out after 45s). What your data has on it: ⏎ • Messages and notes: 104 rows."
@@ -73,110 +73,62 @@ describe("parseTranscriptText", () => {
   })
 })
 
+const FEEDBACK = {
+  convos: {
+    c1: {
+      id: "c1",
+      title: "Errands",
+      lines: {
+        a: { at: "2026-12-03T10:00:00.000Z", who: "you", text: "what did i do yesterday" },
+        b: { at: "2026-12-03T10:00:05.000Z", who: "bim", text: "Today you logged a walk.", kind: "tell", feedback: { mark: "down", comments: [{ at: "2026-12-03T10:01:00.000Z", text: "getting confused by the word yesterday" }] } },
+        c: { at: "2026-12-03T10:05:00.000Z", who: "you", text: "what is due today" },
+        d: { at: "2026-12-03T10:05:05.000Z", who: "bim", text: "Nothing is due.", feedback: { mark: "up" } },
+        e: { at: "2026-12-03T10:06:00.000Z", who: "you", text: "add oat milk" },
+        f: { at: "2026-12-03T10:06:05.000Z", who: "bim", text: "Added oat milk.", feedback: { comments: [{ at: "2026-12-03T10:07:00.000Z", text: "should say which list" }] } },
+      },
+    },
+  },
+}
+
 describe("findCorrections", () => {
-  const found = findCorrections({ msgs: parseTranscriptText(EIGHT) })
-
-  it("folds a line sent 8 times (one with more after it) into one resend with 8 sends", () => {
-    const r = found.filter((c) => c.why === "resend")
-    expect(r).toHaveLength(1)
-    expect(r[0]!.sends).toHaveLength(8)
-    expect(r[0]!.line).toBe("how many minutes until marilyn gets back?")
-    expect(r[0]!.got).toContain("timed out")
-    expect(r[0]!.expected).toMatch(/sent 8 times in 48 min, every send got the same/)
+  it("makes no case from a resend, a skip or an undo: those are not verdicts", () => {
+    expect(findCorrections({ msgs: parseTranscriptText(EIGHT) })).toEqual([])
+    expect(findCorrections({ msgs: parseTranscriptText(SKIPS, { fallbackYear: 2026 }) })).toEqual([])
   })
 
-  it("marks the filing before an undo wrong, never the needs-clarify question as the line", () => {
-    const u = found.find((c) => c.why === "undo")!
-    expect(u.line).toBe("good")
-    expect(u.gotKind).toBe("mood")
-    expect(u.expected).toBe("no write here (undone)")
-    expect(u.note).toBe("Undid mood: good.")
+  it("makes a thumbs down a case, with the comments as what was wrong", () => {
+    const f = findCorrections({ msgs: fromSyncedChats(FEEDBACK) })
+    expect(f).toHaveLength(1)
+    expect(f[0]).toMatchObject({ why: "down", line: "what did i do yesterday", got: "Today you logged a walk.", gotKind: "tell", expected: "marked bad: getting confused by the word yesterday", note: "getting confused by the word yesterday" })
   })
 
-  it("never counts a one-off line, an undo or a skip as a resend", () => {
-    expect(found.some((c) => c.why === "resend" && /name|undo|good/.test(c.line))).toBe(false)
+  it("lists every thumb and comment, thumbs up and comment-only included", () => {
+    const rows = feedbackRows(fromSyncedChats(FEEDBACK))
+    expect(rows.map((r) => [r.line, r.mark ?? null, r.comments])).toEqual([
+      ["add oat milk", null, ["should say which list"]],
+      ["what is due today", "up", []],
+      ["what did i do yesterday", "down", ["getting confused by the word yesterday"]],
+    ])
   })
 
-  it("marks the card before skip all and the question before skip: wrong", () => {
-    const f = findCorrections({
-      msgs: parseTranscriptText(SKIPS, { fallbackYear: 2026 }),
-    })
-    const skips = f.filter((c) => c.why === "skip")
-    expect(skips.map((c) => c.line)).toEqual(["add to grocery list: sweet potato", "maybe in llm mode you should not log so much"])
-    expect(skips[1]!.expected).toBe("no card or question here (skip all)")
-    expect(skips[0]!.expected).toContain('skipped "help Marilyn with paperwork ASAP"')
-  })
-
-  it("ends a resend chain after 30 minutes, and notes the last send's different reply", () => {
-    const f = findCorrections({
-      msgs: parseTranscriptText(SKIPS, { fallbackYear: 2026 }),
-    })
-    const r = f.filter((c) => c.why === "resend")
-    expect(r).toHaveLength(1)
-    expect(r[0]!.sends).toHaveLength(2)
-    expect(r[0]!.gotKind).toBe("{error}")
-    expect(r[0]!.expected).toContain("the last send got owed")
-  })
-
-  it("reads rejected cards (latest verdict wins) and route corrections", () => {
-    const f = findCorrections({
-      suggestionVerdicts: [
-        {
-          suggestionId: "a",
-          verdict: "rejected",
-          reason: "I was not on YouTube",
-          at: "2026-10-31T07:00:00Z",
-          suggestion: {
-            kind: "timeblock",
-            title: "youtube",
-            evidence: ["Screen Time: YouTube 20 min"],
-          },
-        },
-        {
-          suggestionId: "b",
-          verdict: "rejected",
-          reason: "",
-          at: "2026-10-31T07:00:00Z",
-        },
-        {
-          suggestionId: "b",
-          verdict: "accepted",
-          reason: "",
-          at: "2026-10-31T08:00:00Z",
-        },
-      ],
-      routeVerdicts: [
-        {
-          text: "what books do i own",
-          was: "log",
-          shouldBe: "ask",
-          at: "2026-11-30T10:00:00Z",
-        },
-      ],
-    })
-    expect(f.map((c) => c.why)).toEqual(["route", "reject"])
-    expect(f[1]).toMatchObject({
-      line: "Screen Time: YouTube 20 min",
-      got: "timeblock: youtube",
-      expected: "not this card: I was not on YouTube",
-    })
+  it("reads route corrections", () => {
+    const f = findCorrections({ routeVerdicts: [{ text: "what books do i own", was: "log", shouldBe: "ask", at: "2026-11-30T10:00:00Z" }] })
+    expect(f.map((c) => c.why)).toEqual(["route"])
     expect(f[0]).toMatchObject({ got: "log", expected: "ask" })
   })
 })
 
 describe("verdict-replay run", () => {
-  it("makes one failing case per correction, sends as neurons, and a kept row", () => {
-    const f = findCorrections({ msgs: parseTranscriptText(EIGHT) })
+  it("makes one failing case per correction and a kept row", () => {
+    const f = findCorrections({ msgs: fromSyncedChats(FEEDBACK), routeVerdicts: [{ text: "what books do i own", was: "log", shouldBe: "ask", at: "2026-11-30T10:00:00Z" }] })
     const run = toReplayRun(f, {
       at: "2026-12-01T00:00:00.000Z",
       sources: ["transcript"],
     })
     expect(run.source).toBe("verdict-replay")
-    expect(run.cases).toHaveLength(f.length)
+    expect(run.cases).toHaveLength(2)
     expect(run.cases.every((c) => c.status === "fail")).toBe(true)
-    const resend = run.cases.find((c) => c.tags?.includes("resend"))!
-    expect(resend.neurons.map((n) => n.status)).toEqual([...Array(7).fill("error"), "ok"])
-    expect(run.summary).toMatchObject({ resend: 1, undo: 1 })
+    expect(run.summary).toMatchObject({ down: 1, route: 1 })
     const kept = keptRow(f[0]!, "2026-12-01T01:00:00.000Z")
     expect(kept).toMatchObject({
       v: 1,

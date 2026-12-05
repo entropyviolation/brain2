@@ -13,6 +13,7 @@
 
 import { useEffect, useMemo, useState } from "react"
 import type { SavedCard } from "@/lib/bim-scorecard/card"
+import { areaCases } from "@/lib/bim-scorecard/areas"
 import { lineChanges, neuronMap, neuronTree, type CardRow, type Change } from "@/lib/bim-scorecard/neurons"
 import { Lamp, LabCols, LabFrame, Plate, RailStep, Sheet } from "../LabFrame"
 import { CoverageBoard } from "./CoverageBoard"
@@ -264,7 +265,7 @@ export function BimTestsLab() {
             <Plate
               lamp={card.n && card.totals.lane / card.n >= 0.7 ? "on" : "split"}
               word={`${pc(card.totals.lane, card.n)} lane`}
-              sub={`${card.source} · ${card.llm ? "LLM on" : "code only"} · ${when(card.at)} · ${card.n} lines${card.skipped ? `, ${card.skipped} skipped` : ""}`}
+              sub={`${card.kind === "convo" ? `conversations ${card.convos?.right ?? 0}/${card.convos?.of ?? 0} whole · ` : ""}${card.source} · ${card.llm ? "LLM on" : "code only"} · ${when(card.at)} · ${card.n} ${card.kind === "convo" ? "turns" : "lines"}${card.skipped ? `, ${card.skipped} ${card.kind === "convo" ? "context" : "skipped"}` : ""}${card.judged ? ` · judge ${card.judged.pass} pass, ${card.judged.partial} partial, ${card.judged.fail} fail` : ""}`}
               right={
                 <>
                   <span>
@@ -279,6 +280,8 @@ export function BimTestsLab() {
                 </>
               }
             />
+
+            <AreasSheet card={card} />
 
             <div className="bt-grid">
               <Sheet k="By expected lane" aside="where the misses went">
@@ -408,8 +411,14 @@ export function BimTestsLab() {
                         <Lamp state={r.invented.length ? "split" : "dim"} title={r.invented.length ? `invented: ${r.invented.join(", ")}` : "clean"} />
                       </td>
                       <td className="lf-wrap bt-clip">
+                        {r.convo ? (
+                          <small className="lf-dim">
+                            {r.convo.title} · turn {r.convo.turn} of {r.convo.of}
+                          </small>
+                        ) : null}
                         {r.text}
                         <small>{r.reply.slice(0, 160)}</small>
+                        {r.judge ? <span className={`lf-chip${r.judge.verdict === "pass" ? " is-sea" : r.judge.verdict === "fail" ? " is-corn" : ""}`}>judge {r.judge.verdict}</span> : null}
                       </td>
                       <td>
                         <span className="lf-chip">{r.expected}</span> → <span className={`lf-chip${r.laneRight ? " is-sea" : " is-corn"}`}>{r.observed}</span>
@@ -428,6 +437,40 @@ export function BimTestsLab() {
       </LabCols>
       ) : null}
     </LabFrame>
+  )
+}
+
+/** Every area of the run (`lib/bim-scorecard/areas.ts`), worst first: what the floors hold. */
+function AreasSheet({ card }: { card: SavedCard }) {
+  const [all, setAll] = useState(false)
+  const rows = useMemo(
+    () =>
+      Object.entries(areaCases(card))
+        .map(([area, c]) => ({ area, right: c.pass.length, n: c.pass.length + c.fail.length }))
+        .sort((a, b) => a.right / Math.max(1, a.n) - b.right / Math.max(1, b.n) || b.n - a.n),
+    [card],
+  )
+  const shown = all ? rows : rows.slice(0, 12)
+  return (
+    <Sheet k="Areas" aside={<>{rows.length} areas, worst first · the floors hold every one · <button type="button" className="bt-link" onClick={() => setAll(!all)}>{all ? "fewer" : "all"}</button></>}>
+      <table className="lf-table">
+        <tbody>
+          {shown.map((a) => (
+            <tr key={a.area}>
+              <td>
+                <span className="lf-chip">{a.area}</span>
+              </td>
+              <td>
+                <Meter v={a.right} n={a.n} />
+              </td>
+              <td className="lf-num">
+                {a.right}/{a.n}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Sheet>
   )
 }
 
@@ -472,9 +515,45 @@ function LineDetail({ r, onClose }: { r: CardRow; onClose: () => void }) {
           ) : null}
         </p>
       </Sheet>
+      {r.convo?.before.length ? (
+        <Sheet k="Before this turn" aside={`${r.convo.title} · ${r.convo.tags.join(", ")}`}>
+          <ol className="lf-list">
+            {r.convo.before.map((t, i) => (
+              <li key={i} className="lf-wrap lf-small">
+                {t}
+              </li>
+            ))}
+          </ol>
+        </Sheet>
+      ) : null}
       <Sheet k="Reply">
         <pre className="bt-pre">{r.reply}</pre>
       </Sheet>
+      {r.checks?.length ? (
+        <Sheet k="Checks">
+          <ul className="lf-list">
+            {r.checks.map((c, i) => (
+              <li key={i}>
+                <Lamp state={c.ok ? "on" : "off"} title={c.ok ? "met" : "missed"} />
+                <span className="lf-chip">{c.name}</span>
+                <span className="lf-wrap lf-small">
+                  wanted {c.want}
+                  {c.ok ? null : <small> · got {c.got}</small>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Sheet>
+      ) : null}
+      {r.judge ? (
+        <Sheet k="Judge" aside={`${r.judge.model} · ${secs(r.judge.ms)}`}>
+          <p className="lf-small">
+            <span className={`lf-chip${r.judge.verdict === "pass" ? " is-sea" : r.judge.verdict === "fail" ? " is-corn" : ""}`}>{r.judge.verdict}</span> {r.judge.why}
+          </p>
+          {r.judge.missing.length ? <p className="lf-small">Missing: {r.judge.missing.join(" · ")}</p> : null}
+          {r.judge.wrong.length ? <p className="lf-small lf-error">Wrong: {r.judge.wrong.join(" · ")}</p> : null}
+        </Sheet>
+      ) : null}
       {r.writes?.length || r.cards?.length || r.plan?.length || r.invented.length ? (
         <Sheet k="Writes and proposals">
           {r.invented.length ? <p className="lf-error">Invented: {r.invented.join(", ")}</p> : null}
