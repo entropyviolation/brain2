@@ -15,7 +15,7 @@ _Last mapped: 2026-11-11_ Slice `PH-2`. One record of a run for every agent: who
 
 - `trace.ts`: the types, `recorder` (builds a Trace as a run goes), `clip`, `costOf`, `takenBy`, `validateTrace`. Pure.
 - `trace-adapters.ts`: `traceOfFlowRun` and `traceOfHelperRun` read a finished BIM flow run or Tracking BIMBY run. Neither runtime changed. Pure.
-- `trace-store.ts`: `saveTrace`, `loadTraces`, `getTrace`, `tracesOf`. The newest 150 on the device (`agent-traces-v1`, outside the vault), and every one whole on disk through `lib/bim-flow/archive.ts` (kind `trace`). _2026-12-02:_ the iPhone app sends it to the Mac hub it last reached; before, its relative post went nowhere, so no phone Trace was ever on disk.
+- `trace-store.ts`: `saveTrace`, `loadTraces`, `getTrace`, `tracesOf`, `amendTrace` (_2026-12-04:_ adds events to a kept Trace on the device only, for the BIM chat Observe step that runs after the turn closed). The newest 150 on the device (`agent-traces-v1`, outside the vault), and every one whole on disk through `lib/bim-flow/archive.ts` (kind `trace`). _2026-12-02:_ the iPhone app sends it to the Mac hub it last reached; before, its relative post went nowhere, so no phone Trace was ever on disk.
 - `trace.test.ts`.
 
 Who saves one today: a BIM chat turn (`lib/ingest/bim-chat.ts`, one event per lane tried; the id rides on the reply as `BimLine.traceId`; _2026-11-21:_ also every model call as a `model-reply` event, so `cost.calls` is the real count, and the ladder's stages, see `components/Bim/README.md` "Turn timing"), the chat's Ask flow (`lib/ingest/bim-switchboard.ts`), a flow bench run (`components/Lab/BimFlow/BimFlowLab.tsx`), and a Tracking BIMBY chat run (`lib/tracking-helper/store.ts`).

@@ -72,7 +72,7 @@ In this order. One PR, re-scored after each item.
 1. **Links are saved.** With LLM on, 42 of 72 bare reels went to the chat lane and were
    not saved. A bare link always files, whatever the router says.
 2. **Keep the small models loaded.** Keep chat-path lanes off `qwen3:30b-a3b`. Keep the
-   3B router loaded (`keep_alive`).
+   3B router loaded (`keep_alive`). _2026-12-04:_ the 14B stays loaded too (`keepAliveFor`).
 3. **Habits BIMBY with LLM off** calls no model. It took up to 33 s a turn.
 4. **Statements are not questions.** "Spent $80 on …" went to Ask: 5 calls, about 45 s,
    then "I don't know". Money and activity statements file.

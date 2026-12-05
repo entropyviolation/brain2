@@ -1,0 +1,643 @@
+/**
+ * lib/ingest/bim-chat-lane-bodies.ts — What each BIM chat lane runs
+ *
+ * Split out of `bim-chat.ts` on 2026-12-03. The order, guards and reasons live in `CHAT_LANES` (`bim-lanes.ts`);
+ * this is a body per lane (`LANE_BODIES`), what each guard means now (`guardHolds`), and the Fan-out step.
+ */
+import { snapshotFromStores } from "@/lib/bim-flow/store-snapshot"
+import { answerFlightQuestion } from "@/lib/flight-bimby/ask"
+import { addFlightFromInfo } from "@/lib/flight-bimby/file"
+import { useTaskStore } from "@/lib/task-store"
+import { looksLikeFlightConfirmation } from "@/lib/flight-bimby/extract"
+import { mediaAnswer } from "./apply-media"
+import { pruneFacts } from "./bim-facts"
+import { tryResistance, tryResistanceOutcome, tryResistanceWhy } from "./bim-resistance"
+import { routable } from "./bim-switchboard"
+import { tryHabitAuto, tryHabitPurge, tryHandoff } from "./bimby-handoff"
+import { readDayStream } from "./bim-grammar"
+import { fanoutReasons, planFanout, type FanPart } from "./bim-fanout"
+import { fanoutOpener, fanoutReplyByModel, gatheredLines, recordGathered } from "./bim-fanout-gather"
+import { useTimeTrackingStore } from "@/lib/time-tracking-store"
+import { appUse, appUseText, asksScreenTime, namedApps } from "@/lib/screentime/app-use"
+import { answerPlaceFollowUp, answerPlaceVisit, askedPlace, trySavePlaceVisit } from "@/lib/phone-sync/place-ask"
+import { screenTimeOngoingDates, syncScreenTime } from "@/lib/screentime/sync"
+import { parseKeepTodo, parseKeepTodos, tryCueCommand, tryKeepCue } from "./bim-keep"
+import { tryMoney } from "@/lib/finance-bimby/run"
+import { tryFood } from "@/lib/food-bimby/run"
+import { tryDayLog } from "@/lib/day-log-bimby/run"
+import { tryWeekLog } from "@/lib/week-log-bimby/run"
+import { tryRecap, tryRecapReply } from "@/lib/recap-bimby/run"
+import { tryFillDay } from "@/lib/tracking-helper/fill-run"
+import { tryTimer } from "@/lib/timer-bimby/run"
+import { tryStats } from "@/lib/stats-bimby/ask"
+import { askNutrients } from "@/lib/nutrient-bimby/run"
+import { tryListShow, visibleTasks } from "@/lib/list-show-bimby/run"
+import { tryItemShow } from "@/lib/item-show-bimby/run"
+import { noteItem, tryItemAttrs } from "@/lib/item-show-bimby/attrs"
+import { tryWants } from "@/lib/wants-bimby/run"
+import { readWantsAsk } from "@/lib/wants-bimby/parse"
+import { asksAbout, describeShow } from "@/lib/list-show-bimby/about"
+import { tryListButtons } from "@/lib/list-actions-bimby/run"
+import { skipListIdsFor } from "@/lib/bim-flow/vault-search"
+import { useItemTypeStore } from "@/lib/item-type-store"
+import { addReminder } from "@/lib/reminders"
+import { CHAT_LANES, runLanes, type ChatLaneId, type LaneBody, type LaneGuard } from "./bim-lanes"
+import { isBareGreeting } from "./greeting"
+import { answerTextQuestion, mentionsTexts, namedPeople, TEXTS_ASK_DAYS } from "./bim-texts"
+import { readMark } from "./bim-mark"
+import { chatCrew } from "@/lib/bim-flow/chat-models"
+import { ollamaCall } from "@/lib/bim-flow/ollama"
+import { loadTexts } from "@/lib/bim-flow/texts-client"
+import { isPhoneWebStorage } from "@/lib/phone-device"
+import { ingestIncomingAsync } from "./executor"
+import { claimsPeriodSongFollowUp } from "./apply-period-song"
+import { makeIngestEventId, useIngestStore } from "./ingest-store"
+import { looksLikeVerb, parseMessage } from "./parse-message"
+import { readYield } from "@/lib/yield-bimby/read"
+import { applyYield } from "@/lib/yield-bimby/apply"
+import { notePhoneWrite } from "./phone-undo"
+import { tryRoom } from "@/lib/room-bimby/run"
+import { readKitchen } from "@/lib/kitchen-bimby/parse"
+import { loadKeptVisits } from "@/lib/browser-history-store"
+import { cookShow, tryKitchen } from "@/lib/kitchen-bimby/run"
+import { brain2IdeaDuplicate, chatIsAboutBrain2, isBrain2IdeaLine } from "./brain2-chat-idea"
+import { answerQuickAsk, readQuickAsk, shownQuickKeys, useQuickKeysStore } from "@/lib/bim-quick-keys"
+import { tryReport } from "@/lib/report-bimby/run"
+import { tryCommands } from "@/lib/commands-bimby/run"
+import { liveSessionDeps, trySocial } from "@/lib/social-bimby/run"
+import { trySocialFollow } from "@/lib/social-bimby/session"
+import { tryStream } from "@/lib/stream-bimby/run"
+import { tryLinkBack } from "@/lib/stream-bimby/link-back"
+import { tryDump } from "@/lib/dump-bimby/run"
+import { tryBefore } from "@/lib/before-bimby/run"
+import { fileListAdd, readFromStore as readListAddFromStore } from "@/lib/list-add-bimby/run"
+import { tryListBuild } from "@/lib/list-build-bimby/run"
+import { tryGraphTell, tryPersonTell } from "@/lib/graph-bimby/run"
+import { tryOwed } from "./bim-owed-run"
+import { parsePatternAsk, patternSummaryText, summarize, useThoughtPatternStore } from "@/lib/thought-patterns/store"
+import { tryWire } from "@/lib/wire-bimby/run"
+import { tryDay } from "@/lib/plan-bimby/day/run"
+import { tryToday } from "@/lib/today-bimby/run"
+import { answerWeb, looksLikeWebQuestion, takeHome } from "@/lib/bim-flow/web-ask"
+import { splitAside } from "@/lib/bim-flow/web-lane"
+import { answerSelf, asksAttributeDemo, ATTRIBUTE_DEMO_REPLY } from "./bim-self"
+import { answerClock, clockRows } from "@/lib/clock-math"
+import { useEventStore } from "@/lib/event-store"
+import { tryCoach, tryRemind } from "@/lib/coach-bimby/apply"
+import { stripSecretSpans } from "@/lib/secrets"
+import { parseCoachAsk } from "@/lib/coach-bimby/read"
+import { tryFollowAnswer, tryFollowCommand, type MineSources } from "@/lib/follow-through/run"
+import { useOvercomeStore } from "@/lib/overcome-bimby/store"
+import { useReportStore } from "@/lib/report-bimby/store"
+import type { ApplyResult } from "./types"
+import { shortReply } from "./short-reply"
+import { BIM_CHAT_ID, BIM_CHAT_SOURCE, type BimLine, type LaneCtx, bimChoices, bimLine, bimReplyText, executorSend, lineId } from "./bim-chat-line"
+import { allBimLines, chatStore, convoOfLine, earlierTurns, kitchenContext, recentListShow } from "./bim-chat-convos"
+import { mem } from "./bim-chat-memory"
+import { answerAskBack, keepFact, tryFact, tryTell, useBimFactsStore } from "./bim-chat-asks"
+import { WEB_TURNS, followWithWeb, ladderLane, resistanceLine, webLine, withBefore, withTodo } from "./bim-chat-ladder"
+import { grammarLine, keepTodos, matchActivityPen, tidyTodos } from "./bim-chat-filing"
+
+/**
+ * A pasted flight confirmation (the Flight BIMBY, `lib/flight-bimby/`): every flight in it becomes a
+ * Flight item with its booking details and a calendar event, blanks filled from facts and never guessed.
+ * Chatter left on the last fact's line ("…now it's time to order…") goes on through the normal path.
+ */
+export async function tryFlights(text: string, now: Date): Promise<BimLine | null> {
+  if (!looksLikeFlightConfirmation(text, now)) return null
+  const done = await addFlightFromInfo(text, { now })
+  if (!done.filed.length) return null
+  let reply = done.text
+  let status: ApplyResult["status"] = "ok"
+  if (done.leftover) {
+    const rest = await ingestIncomingAsync({ source: BIM_CHAT_SOURCE, text: done.leftover, receivedAt: now.toISOString() }, now)
+    reply = `${reply}\n\n${bimReplyText(rest)}`
+    status = rest.status
+  }
+  useIngestStore.getState().appendEvent({
+    id: makeIngestEventId(),
+    at: now.toISOString(),
+    channel: BIM_CHAT_SOURCE.channel,
+    chatId: BIM_CHAT_ID,
+    raw: text,
+    kind: "tell",
+    status: "applied",
+    itemIds: done.filed.map((f) => f.taskId),
+    summary: `Flights: ${done.filed.map((f) => `${f.draft.from}→${f.draft.to} ${f.status}`).join(", ")}`,
+  })
+  return { id: lineId(), at: new Date().toISOString(), who: "bim", text: reply, status, kind: "tell" }
+}
+
+/**
+ * "What was Marilyn talking about in her last text to me?" (`bim-texts.ts`). Answered from the hub's texts, in ROUTER and
+ * LLM mode alike; the model only sums up the texts it is handed, and only with LLM on. The iPhone asks the Mac hub.
+ */
+export async function tryTexts(text: string, now: Date, llm: boolean): Promise<BimLine | null> {
+  if (!mentionsTexts(text)) return null
+  const snap = snapshotFromStores()
+  const found = await answerTextQuestion(text, now, {
+    snap,
+    load: async (people, hideHandles) => {
+      const base = isPhoneWebStorage() ? (await import("@/lib/phone-window").then((m) => m.phoneHubRoute())).url : undefined
+      if (base === "") return null
+      return loadTexts({ days: TEXTS_ASK_DAYS, people, hideHandles, ...(base ? { base } : {}) })
+    },
+    ...(llm
+      ? { model: () => chatCrew().then((crew) => (crew ? { call: ollamaCall(crew.main, AbortSignal.timeout(45_000)), name: crew.main } : null)) }
+      : {}),
+  })
+  if (!found) return null
+  return {
+    id: lineId(),
+    at: new Date().toISOString(),
+    who: "bim",
+    text: found.text,
+    status: "ok",
+    route: found.route,
+    ...(found.evidence.length ? { evidence: found.evidence } : {}),
+    ...(found.choices?.length ? { choices: found.choices } : {}),
+  }
+}
+
+/** What the app already holds that the follow-through ledger can be read from. */
+export function mineSources(): MineSources {
+  const said = allBimLines().filter((l) => l.who === "you").map((l) => ({ text: l.text, at: l.at }))
+  const plans = Object.values(useReportStore.getState().plans).map((p) => ({ text: stripSecretSpans(p.text), at: p.at }))
+  return { texts: [...plans, ...said], overcome: useOvercomeStore.getState().log }
+}
+
+/** "rename this conversation "grocery and cooking"", "call this chat cooking". */
+export const RENAME_CHAT = /^(?:please\s+)?(?:rename|retitle|name|call|title)\s+(?:this|the|our)\s+(?:conversation|chat|convo|thread)\s+(?:to\s+|as\s+)?["“'‘]?(.+?)["”'’]?\s*[.!]*$/i
+
+/** What each lane guard (`bim-lanes.ts`) means right now. Read when the lane comes up: `tell` closes the tell question as it runs. */
+export function guardHolds(guard: LaneGuard, ctx: LaneCtx): boolean {
+  switch (guard) {
+    case "tell-open":
+      return !!mem.tell
+    case "question-open": {
+      const pending = useIngestStore.getState().getPending(BIM_CHAT_SOURCE.channel, BIM_CHAT_ID)
+      if (!pending) return false
+      // A held photo only owns the line that answers it (journal, outfit, log, inbox, skip).
+      // On 2026-12-01 a photo still waiting on "periods of history europe" made
+      // "how did I make that muffin tin monkey bread…" a log line.
+      if (pending.kind === "media") return mediaAnswer(ctx.text) != null
+      return true
+    }
+    case "verb":
+      return looksLikeVerb(ctx.text, ctx.now)
+  }
+}
+
+/** A reply that draws something of its own under the text: it stays a line of its own in a fanned-out turn. */
+export const hasCard = (l: BimLine) => !!(l.reportId || l.wireId || l.dayId || l.timerId || l.listShow || l.onboardId || l.habitLineId || l.openItemId || l.goNow)
+export const FAN_LABEL: Record<FanPart["aspect"], string> = {
+  grocery: "Grocery",
+  list: "List",
+  note: "Note",
+  brain2: "Brain2",
+  money: "Money",
+  report: "Report",
+  food: "Food",
+  wish: "Wish",
+  todo: "To do",
+  want: "Want",
+  intake: "Intake",
+  activity: "Activity",
+  habit: "Habit",
+}
+
+/**
+ * The Fan-out step (`bim-fanout.ts`): several readers read the line, their claims are merged, and each part runs on
+ * its own. A part named for a lane runs that lane's body and, when it declines, the whole ladder; a command part goes
+ * to the executor as BIM's own command. Clauses nobody claimed are one `log:` line. The reply lists each part with
+ * what its lane said; a part with a card (a report, a plan) is a line of its own under it (`BimLine.more`). Every
+ * reader's reasons go in the fold and on the Trace.
+ */
+export async function fanoutLane(ctx: LaneCtx): Promise<BimLine | null> {
+  const { text, now, opts } = ctx
+  if (opts.inFanout) return null
+  const plan = planFanout(text)
+  if (!plan) return null
+  const reasons = fanoutReasons(plan)
+  for (const c of plan.claims) opts.rec?.add({ kind: "decision", actor: `fanout:${c.reader}`, status: "ok", note: `${c.why} · “${plan.clauses[c.clauses[0]!]!.slice(0, 60)}”` })
+  for (const d of plan.dropped) opts.rec?.add({ kind: "decision", actor: `fanout:${d.reader}`, status: "skip", note: d.why })
+  // A part never sees the secret words: its writes are made from the cut line (`raw` is the whole line's).
+  const sub = (send: string): LaneCtx => ({ text: send, now, opts: { ...opts, inFanout: true, raw: undefined } })
+  const runPart = async (part: Pick<FanPart, "send" | "via" | "aspect">): Promise<BimLine> => {
+    if ("command" in part.via) {
+      if (part.aspect === "brain2" && brain2IdeaDuplicate(part.send.replace(/^brain2:\s*/i, ""))) return bimLine("Already on your Brain2 list.", { route: "BRAIN2 IDEA · deduped · code" })
+      const result = await executorSend(part.send, now)
+      const choices = bimChoices(result)
+      return bimLine(bimReplyText(result), { status: result.status, kind: result.kind, route: `${part.aspect.toUpperCase()} · command · code`, ...(choices.length ? { choices } : {}) })
+    }
+    const c = sub(part.send)
+    if ("lane" in part.via) {
+      const own = await LANE_BODIES[part.via.lane](c)
+      if (own) return own
+    }
+    const hit = await runLanes(CHAT_LANES, LANE_BODIES, c, { is: (guard) => guardHolds(guard, c), rec: opts.rec, note: (l) => l.route ?? l.kind })
+    return hit?.line ?? (await LANE_BODIES.ladder(c))!
+  }
+  const done: { label: string; line: BimLine }[] = []
+  for (const part of plan.parts) done.push({ label: FAN_LABEL[part.aspect], line: await runPart(part) })
+  if (plan.rest) {
+    const result = await executorSend(plan.rest, now)
+    done.push({ label: "Kept", line: bimLine(bimReplyText(result), { status: result.status, kind: result.kind, route: "LOG · rest · code" }) })
+  }
+  // A part with a card, or a long answer of its own (the Food BIMBY's priced plates), is a line of its own below.
+  const own = (l: BimLine) => hasCard(l) || l.text.split("\n").filter(Boolean).length > 3
+  const inline = done.filter((d) => !own(d.line))
+  const cards = done.filter((d) => own(d.line))
+  const lines = done.map((d) => `• ${d.label}: ${own(d.line) ? "below." : d.line.text.split("\n").filter(Boolean).join(" ")}`)
+  // Everything no lane files: thought patterns to the ledger, the whole picture as one Day Log row.
+  const kept = recordGathered(plan, now)
+  const opener = (opts.llm ? await fanoutReplyByModel(text, plan).catch(() => null) : null) ?? fanoutOpener(plan)
+  const evidence = [...reasons, ...done.map((d) => `${d.label} → ${d.line.route ?? d.line.kind ?? "reply"}`), ...kept.evidence]
+  const choices = inline.flatMap((d) => d.line.choices ?? []).slice(0, 4)
+  const failed = done.find((d) => d.line.status === "error")
+  const route = `FAN-OUT · ${done.map((d) => d.label.toLowerCase()).join(" + ")} · code`
+  return bimLine([...(opener ? [opener] : []), `That had ${done.length} things in it, so each went its own way:`, ...lines, ...gatheredLines(plan, kept)].join("\n"), {
+    route,
+    kind: "tell",
+    evidence,
+    ...(failed ? { status: "error" as const } : {}),
+    ...(choices.length ? { choices } : {}),
+    ...(cards.length ? { more: cards.map((d) => d.line) } : {}),
+  })
+}
+
+/**
+ * A body for every lane in `CHAT_LANES`. The order, the guards and what each lane is for live in that table;
+ * this is only what each one runs. A body returns null to leave the line for the next lane.
+ */
+export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
+  hello: async ({ text }) => (isBareGreeting(text) ? bimLine("Hi.", { route: "HELLO · code" }) : null),
+  handoff: async ({ text, opts }) => {
+    // LLM off means no model anywhere in the turn, the BIMBY handed to included: it runs its rules alone.
+    const handed = await tryHandoff(text, { llm: !!opts.llm })
+    return handed ? bimLine(handed.text, { route: handed.route, ...(handed.habitLineId ? { habitLineId: handed.habitLineId } : {}), ...(handed.reportId ? { reportId: handed.reportId } : {}) }) : null
+  },
+  "habit-purge": async ({ text, now }) => {
+    const handed = await tryHabitPurge(text, now)
+    return handed ? bimLine(handed.text, { route: handed.route }) : null
+  },
+  "graph-tell": async ({ text, now, opts }) => {
+    const told = await tryGraphTell(text, now, { llm: !!opts.llm })
+    return told ? bimLine(told.text, { route: told.route, kind: "tell", ...(told.reportId ? { reportId: told.reportId } : {}) }) : null
+  },
+  commands: ({ text, now }) => {
+    const said = tryCommands(text, now)
+    return said ? bimLine(said.text, { route: said.route, kind: "tell" }) : null
+  },
+  song: async ({ text, now }) => {
+    if (!claimsPeriodSongFollowUp({ source: BIM_CHAT_SOURCE }, text, now)) return null
+    const result = await ingestIncomingAsync({ source: BIM_CHAT_SOURCE, text, receivedAt: now.toISOString() }, now)
+    return bimLine(bimReplyText(result), { status: result.status, kind: result.kind, route: "SONG · period · code" })
+  },
+  "link-back": async ({ text, now }) => {
+    const back = await tryLinkBack(text, now)
+    return back ? bimLine(back.text, { route: back.route }) : null
+  },
+  "web-home": async ({ text, now, opts }) => {
+    const took = await takeHome(text, now, { llm: !!opts.llm, lastBim: opts.lastBim })
+    if (!took) return null
+    const todo = took.askedHome ? null : mem.aside
+    if (!took.askedHome) mem.aside = null
+    return withTodo(webLine(took), todo)
+  },
+  "social-follow": async ({ text, now }) => {
+    const follow = await trySocialFollow(text, now, liveSessionDeps())
+    return follow ? bimLine(follow.text, { route: follow.route, ...(follow.reportId ? { reportId: follow.reportId } : {}) }) : null
+  },
+  "ask-back": ({ text, now }) => answerAskBack(text, now),
+  "screen-time": async ({ text, now }) => {
+    if (!asksScreenTime(text)) return null
+    const apps = namedApps(text, useTimeTrackingStore.getState().scopes)
+    if (!apps.length) return null
+    // Fresh blocks first, when the Mac's ActivityWatch answers quickly; the stored ones otherwise.
+    await Promise.race([syncScreenTime({ now, dates: screenTimeOngoingDates(now) }).catch(() => null), new Promise((r) => setTimeout(r, 4000))])
+    const entries = useTimeTrackingStore.getState().entries
+    const use = apps.map((a) => appUse(a, entries, now)).find((u) => !!u)
+    const text2 = use ? appUseText(use) : `Screen Time has nothing from ${apps[0]!.name} since yesterday noon. ActivityWatch only records while it runs on the Mac.`
+    return bimLine(text2, { route: "SCREEN TIME · code", kind: "tell" })
+  },
+  "place-visit": async ({ text, now, opts }) => {
+    const saved = await trySavePlaceVisit(text, opts.lastBim, (cmd, when) => executorSend(cmd, when), now)
+    if (saved) return bimLine(saved, { route: "LOCATION · save · code", kind: "tell" })
+    const follow = await answerPlaceFollowUp(text, opts.lastBim)
+    if (follow) return bimLine(follow, { route: "LOCATION · follow-up · code", kind: "tell" })
+    if (!askedPlace(text)) return null
+    const tt = useTimeTrackingStore.getState()
+    const pens = tt.scopes.find((s) => s.id === "location")?.pens ?? []
+    const said = await answerPlaceVisit(text, tt.entries, pens, now)
+    return said ? bimLine(said, { route: "LOCATION · code", kind: "tell" }) : null
+  },
+  stats: ({ text, now }) => {
+    const a = tryStats(text, snapshotFromStores(), now)
+    return a ? bimLine(a.text, { route: `STATS · code · ${a.samples} sample${a.samples === 1 ? "" : "s"}`, kind: "tell", evidence: a.evidence }) : null
+  },
+  nutrients: ({ text, now }) => {
+    const a = askNutrients(text, now)
+    return a ? bimLine(a.text, { route: `NUTRIENTS · code · ${a.plates} entr${a.plates === 1 ? "y" : "ies"}`, kind: "tell", evidence: a.evidence }) : null
+  },
+  "follow-through": ({ text, now, opts }) => {
+    const followed = tryFollowAnswer(text, now, opts.lastBim) ?? tryFollowCommand(text, now, mineSources)
+    return followed ? bimLine(followed.text, { route: followed.route, ...(followed.choices.length ? { choices: followed.choices } : {}) }) : null
+  },
+  timer: async ({ text, now }) => {
+    const timer = await tryTimer(text, now, {
+      send: executorSend,
+      pen: matchActivityPen,
+      remind: (what, when) => addReminder(what, when, "once"),
+      dropReminder: (id) => useTaskStore.getState().deleteTask(id),
+    })
+    return timer ? bimLine(timer.text, { route: timer.route, kind: "tell", ...(timer.timerId ? { timerId: timer.timerId } : {}) }) : null
+  },
+  "flight-file": ({ text, now }) => tryFlights(text, now),
+  owed: async ({ text, now }) => {
+    const owed = await tryOwed(text, now)
+    return owed ? bimLine(owed.text, { route: owed.route, kind: "tell", ...(owed.evidence ? { evidence: owed.evidence } : {}) }) : null
+  },
+  "list-actions": ({ text, now }) => {
+    const r = tryListButtons(text, now, recentListShow(text, now))
+    return r ? bimLine(r.text, { route: r.route, kind: "tell", ...(r.show ? { listShow: r.show } : {}), ...(r.choices?.length ? { choices: r.choices } : {}) }) : null
+  },
+  "list-about": async ({ text, now, opts }) => {
+    const lists = useTaskStore.getState().lists
+    const asked = asksAbout(text, recentListShow(text, now), lists, skipListIdsFor(lists), (bare) => cookShow(bare, lists))
+    if (!asked) return null
+    const crew = opts.llm ? await chatCrew().catch(() => null) : null
+    const name = crew ? (crew.prose[0] ?? crew.main) : null
+    const said = await describeShow(text, asked.show, {
+      lists: () => useTaskStore.getState().lists,
+      types: () => useItemTypeStore.getState().types,
+      tasks: visibleTasks,
+      model: name ? { call: ollamaCall(name, AbortSignal.timeout(90_000)), model: name } : null,
+    })
+    return bimLine(said.text, { route: said.route, kind: "tell", evidence: said.evidence, listRef: said.show })
+  },
+  // Clock math (`lib/clock-math/`): counted in code from the clock, told facts and calendar events, before any model.
+  clock: ({ text, now }) => {
+    const said = answerClock(text, now, clockRows(pruneFacts(useBimFactsStore.getState().facts, now), useEventStore.getState().events))
+    return said ? withBefore(bimLine(said.text, { route: said.route, kind: "tell" }), text, now) : null
+  },
+  "list-show": ({ text, now }) => {
+    const shown = tryListShow(text, now)
+    return shown ? bimLine(shown.text, { route: shown.route, kind: "tell", listShow: shown.show }) : null
+  },
+  "item-show": ({ text }) => {
+    const shown = tryItemShow(text)
+    if (shown?.openItemId) noteItem(shown.openItemId)
+    return shown
+      ? bimLine(shown.text, {
+          route: shown.route,
+          kind: "tell",
+          ...(shown.show ? { listShow: shown.show } : {}),
+          ...(shown.openItemId ? { openItemId: shown.openItemId } : {}),
+        })
+      : null
+  },
+  "item-attrs": ({ text, opts }) => {
+    const said = tryItemAttrs(text, opts.lastBim)
+    return said ? bimLine(said.text, { route: said.route, kind: "tell", listShow: said.show }) : null
+  },
+  wants: async ({ text, opts }) => {
+    // LLM on: the model guesses prices for "big" and "cheap" asks; LLM off, sizes are read from the names.
+    const ask = readWantsAsk(text)
+    if (!ask) return null
+    const crew = opts.llm && ask.size ? await chatCrew().catch(() => null) : null
+    const name = crew ? (crew.prose[0] ?? crew.main) : null
+    const w = await tryWants(text, {
+      lists: () => useTaskStore.getState().lists,
+      tasks: visibleTasks,
+      model: name ? { call: ollamaCall(name, AbortSignal.timeout(90_000)), model: name } : null,
+    })
+    return w ? bimLine(w.text, { route: w.route, kind: "tell", listShow: w.show }) : null
+  },
+  "list-build": ({ text }) => {
+    const built = tryListBuild(text)
+    if (!built) return null
+    if (built.undoLabel) notePhoneWrite(BIM_CHAT_SOURCE.channel, BIM_CHAT_SOURCE.chatId, built.undoLabel)
+    return bimLine(built.text, {
+      route: built.route,
+      kind: built.kind,
+      ...(built.show ? { listShow: built.show } : {}),
+    })
+  },
+  "list-add": async ({ text, now, opts }) => {
+    const ask = readListAddFromStore(text)
+    if (!ask) return null
+    const [title] = await tidyTodos([ask.title], !!opts.llm)
+    const added = fileListAdd({ ...ask, title: title || ask.title }, now, text)
+    // The executor's `undo` takes back a write only when this chat named it.
+    notePhoneWrite(BIM_CHAT_SOURCE.channel, BIM_CHAT_SOURCE.chatId, added.undoLabel)
+    return bimLine(added.text, { route: added.route, kind: added.kind })
+  },
+  rename: ({ text }) => {
+    const m = RENAME_CHAT.exec(text.trim())
+    const title = m?.[1]?.trim()
+    if (!title || title.length > 80) return null
+    const convo = convoOfLine(text)
+    chatStore().getState().renameConvo(convo.id, title)
+    return bimLine(`Renamed this chat “${title}”.`, { route: "RENAME · code", kind: "tell" })
+  },
+  "quick-keys": ({ text }) => {
+    const ask = readQuickAsk(text, shownQuickKeys(useQuickKeysStore.getState().keys))
+    if (!ask) return null
+    return bimLine(answerQuickAsk(ask), { route: "QUICK KEYS · code", kind: "tell" })
+  },
+  kitchen: async ({ text, now }) => {
+    const ctx = kitchenContext(text, now)
+    // A recipe question reads the Google searches kept on this computer (Sources → Browser). Empty when none are saved.
+    const visits = readKitchen(text, ctx)?.kind === "recipe" ? await loadKeptVisits().catch(() => []) : undefined
+    const k = tryKitchen(text, now, undefined, ctx, visits)
+    if (!k) return null
+    // The executor's `undo` takes back a write only when this chat named it.
+    if (k.undoLabel) notePhoneWrite(BIM_CHAT_SOURCE.channel, BIM_CHAT_SOURCE.chatId, k.undoLabel)
+    return bimLine(k.text, { route: k.route, kind: k.kind, ...(k.show ? { listShow: k.show } : {}), ...(k.choices?.length ? { choices: k.choices } : {}) })
+  },
+  "brain2-idea": async ({ text, now }) => {
+    const st = chatStore().getState()
+    const about = chatIsAboutBrain2(st.lines) || /\bbrain2\b/i.test(st.openMeta.title)
+    if (!about || !isBrain2IdeaLine(text)) return null
+    if (brain2IdeaDuplicate(text)) return bimLine("Already on your Brain2 list.", { route: "BRAIN2 IDEA · deduped · code" })
+    const result = await ingestIncomingAsync({ source: BIM_CHAT_SOURCE, text: `brain2: ${text.trim()}`, receivedAt: now.toISOString() }, now)
+    return bimLine(bimReplyText(result), { status: result.status, kind: result.kind, route: "BRAIN2 IDEA · code" })
+  },
+  room: ({ text, now }) => {
+    const room = tryRoom(text, now)
+    if (!room) return null
+    // The executor's `undo` takes back a write only when this chat named it.
+    if (room.undoLabel) notePhoneWrite(BIM_CHAT_SOURCE.channel, BIM_CHAT_SOURCE.chatId, room.undoLabel)
+    return bimLine(room.text, { route: room.route, kind: room.kind })
+  },
+  before: ({ text, now }) => {
+    const before = tryBefore(text, now)
+    return before ? bimLine(before.text, { route: before.route, kind: before.kind }) : null
+  },
+  fanout: fanoutLane,
+  dump: ({ text, now }) => {
+    const ask = parsePatternAsk(text)
+    if (ask) return bimLine(patternSummaryText(summarize(useThoughtPatternStore.getState().observations, now, ask.days), ask.days), { route: "PATTERNS · ledger · code", kind: "tell" })
+    const dump = tryDump(text, now)
+    return dump ? bimLine(dump.text, { route: dump.route, reportId: dump.reportId }) : null
+  },
+  food: async ({ text, now, opts }) => {
+    const food = await tryFood(text, now, { llm: !!opts.llm })
+    return food ? bimLine(food.text, { route: food.route, kind: "tell", ...(food.choices?.length ? { choices: food.choices } : {}) }) : null
+  },
+  "recap-reply": async ({ text, now, opts }) => {
+    const said = await tryRecapReply(text, now, { llm: !!opts.llm })
+    return said ? bimLine(said.text, { route: said.route, kind: "tell", ...(said.reportId ? { reportId: said.reportId } : {}), ...(said.choices ? { choices: said.choices } : {}) }) : null
+  },
+  "fill-day": async ({ text, now }) => {
+    const said = await tryFillDay(text, now)
+    return said ? bimLine(said.text, { route: said.route, kind: "tell", ...(said.reportId ? { reportId: said.reportId } : {}) }) : null
+  },
+  recap: async ({ text, now }) => {
+    const said = await tryRecap(text, now)
+    return said ? bimLine(said.text, { route: said.route, kind: "tell", ...(said.evidence ? { evidence: said.evidence } : {}) }) : null
+  },
+  "day-log": async ({ text, now, opts }) => {
+    const said = (await tryDayLog(text, now, { llm: !!opts.llm })) ?? (await tryWeekLog(text, now, { llm: !!opts.llm }))
+    return said ? bimLine(said.text, { route: said.route, kind: "tell" }) : null
+  },
+  self: async ({ text, opts }) => {
+    if (asksAttributeDemo(text)) {
+      const { ensureAttributeDemo } = await import("@/lib/attribute-demo")
+      const id = await ensureAttributeDemo()
+      noteItem(id)
+      return bimLine(ATTRIBUTE_DEMO_REPLY, { route: "SELF · attribute demo · code", kind: "tell", openItemId: id })
+    }
+    const said = answerSelf(text, { llm: !!opts.llm })
+    return said ? bimLine(said.text, { route: said.route, kind: "tell", evidence: said.evidence }) : null
+  },
+  remind: ({ text, now }) => {
+    const said = tryRemind(text, now)
+    return said ? bimLine(said.text, { route: said.route, kind: "tell" }) : null
+  },
+  coach: async ({ text, now, opts }) => {
+    // Only "coach me" / "what should I do now?" uses a model: every other line skips the crew lookup.
+    const crew = opts.llm && parseCoachAsk(text) ? await chatCrew().catch(() => null) : null
+    const model = crew ? { call: ollamaCall(crew.main, AbortSignal.timeout(60_000)), model: crew.main, turns: earlierTurns(text) } : null
+    const said = await tryCoach(text, now, model)
+    return said ? bimLine(said.text, { route: said.route, kind: "tell" }) : null
+  },
+  keep: async ({ text, now, opts }) => {
+    // "stop reminding me about …" starts with one of the executor's words, so the cue commands are read before the verb check.
+    const said = tryCueCommand(text, now) ?? (looksLikeVerb(text, now) ? null : tryKeepCue(text, now))
+    if (said) return bimLine(said.text, { route: said.route, kind: "tell" })
+    if (looksLikeVerb(text, now)) return null
+    const todos = parseKeepTodos(text)
+    if (todos) return keepTodos(todos, now, !!opts.llm)
+    const todo = parseKeepTodo(text)
+    if (!todo) return null
+    // Through the executor's own `todo today`, sent as if on that day, so `undo` and the To Do pin work as for a typed command.
+    const day = new Date(now)
+    day.setDate(day.getDate() + todo.dayOffset)
+    const result = await ingestIncomingAsync({ source: BIM_CHAT_SOURCE, text: `todo today: ${todo.what}`, receivedAt: day.toISOString() }, day)
+    const where = todo.dayOffset ? "tomorrow's To Do" : "today's To Do"
+    const reply = result.status === "ok" ? `On ${where}: ${todo.what}.` : bimReplyText(result)
+    return bimLine(reply, { status: result.status, kind: result.kind, route: "KEEP · to do · code" })
+  },
+  mark: async ({ text, now }) => {
+    // The person a recent texts question named, newest first: "that text" in the line is theirs.
+    const recent = chatStore().getState().lines.filter((l) => l.who === "you" && l.text !== text).slice(-12).reverse().map((l) => l.text)
+    let people: ReturnType<typeof snapshotFromStores>["people"] | null = null
+    const named = (line: string) => {
+      if (!mentionsTexts(line)) return null
+      const hit = namedPeople((people ??= snapshotFromStores().people ?? []), line)
+      return hit.length === 1 ? (hit[0]!.names[0] ?? hit[0]!.title) : null
+    }
+    const mark = readMark(text, recent, named)
+    if (!mark) return null
+    const result = await executorSend(`log: ${mark.body}`, now)
+    const choices = bimChoices(result)
+    return bimLine(bimReplyText(result), { status: result.status, kind: result.kind, route: `MARK · log · code${mark.person ? ` · ${mark.person}` : ""}`, ...(choices.length ? { choices } : {}) })
+  },
+  money: async ({ text, now, opts }) => {
+    // An open question of the BIMBY's is only answered by the very next line, the one under the question.
+    const answering = /Did you use it\?|keep your words with it/.test(opts.lastBim ?? "")
+    const money = await tryMoney(text, now, { llm: !!opts.llm, ...(opts.llm ? {} : { call: null }), answering })
+    return money ? bimLine(money.text, { route: money.route, kind: "tell", ...(money.choices?.length ? { choices: money.choices } : {}) }) : null
+  },
+  "flight-ask": ({ text, now }) => {
+    const flown = answerFlightQuestion(text, now, useTaskStore.getState().tasks)
+    return flown ? bimLine(flown, { kind: "tell" }) : null
+  },
+  today: ({ text, now, opts }) => {
+    const today = tryToday(text, now, { llm: !!opts.llm, lastBim: opts.lastBim })
+    return today ? bimLine(today.text, { route: today.route, ...(today.dayId ? { dayId: today.dayId } : {}), ...(today.choices?.length ? { choices: today.choices } : {}) }) : null
+  },
+  day: async ({ text, now, opts }) => {
+    const day = await tryDay(text, now, { llm: !!opts.llm, lastBim: opts.lastBim })
+    if (!day) return null
+    // The plan kept a question for the web ("can you find out when the laundromats close?"): answered in a line of its own.
+    if (day.webQuestion) void followWithWeb(day.webQuestion, now, !!opts.llm, day.dayId)
+    return bimLine(day.text, { route: day.route, ...(day.dayId ? { dayId: day.dayId } : {}), ...(day.reportId ? { reportId: day.reportId } : {}), ...(day.choices?.length ? { choices: day.choices } : {}) })
+  },
+  stream: async ({ text, now, opts }) => {
+    const stream = await tryStream(text, now, { llm: !!opts.llm })
+    return stream ? bimLine(stream.text, { route: stream.route, reportId: stream.reportId, ...(stream.choices?.length ? { choices: stream.choices } : {}) }) : null
+  },
+  "person-tell": async ({ text, now, opts }) => {
+    const told = await tryPersonTell(text, now, { llm: !!opts.llm })
+    return told ? bimLine(told.text, { route: told.route, kind: "tell", ...(told.reportId ? { reportId: told.reportId } : {}) }) : null
+  },
+  social: async ({ text, now }) => {
+    const social = await trySocial(text, now)
+    return social ? bimLine(social.text, { route: social.route, reportId: social.reportId }) : null
+  },
+  texts: ({ text, now, opts }) => tryTexts(text, now, !!opts.llm),
+  web: async ({ text, now, opts }) => {
+    if (!looksLikeWebQuestion(text)) return null
+    // Two things in one line: only the question is searched, and the thing to do is offered beside the answer.
+    const aside = splitAside(text)
+    const split = !!aside.todo && looksLikeWebQuestion(aside.question)
+    // The chat before it says what "that" means ("how much broth to put in that?" under a soup recipe).
+    const answer = await answerWeb(split ? aside.question : text, now, { llm: !!opts.llm, turns: earlierTurns(opts.raw?.said ?? text, !!opts.secrets, WEB_TURNS) })
+    mem.aside = split && answer.askedHome ? aside.todo! : null
+    return withTodo(webLine(answer), split && !answer.askedHome ? aside.todo : null)
+  },
+  fact: ({ text, now }) => tryFact(text, now),
+  tell: ({ text, now }) => tryTell(text, now),
+  wire: ({ text, now }) => {
+    const wired = tryWire(text, now)
+    return wired ? bimLine(wired.text, { route: wired.route, wireId: wired.wireId }) : null
+  },
+  "habit-auto": async ({ text, now, opts }) => {
+    const handed = await tryHabitAuto(text, now, looksLikeVerb(text, now), { llm: !!opts.llm })
+    return handed ? bimLine(handed.text, { route: handed.route, ...(handed.habitLineId ? { habitLineId: handed.habitLineId } : {}) }) : null
+  },
+  report: async ({ text, now }) => {
+    const report = await tryReport(text, now)
+    return report ? bimLine(report.text, { route: report.route, reportId: report.reportId }) : null
+  },
+  "resistance-outcome": async ({ text, now, opts }) => {
+    const outcome = tryResistanceOutcome(text) ?? (await tryResistanceWhy(text, !!opts.llm, now))
+    return outcome ? resistanceLine(outcome) : null
+  },
+  yield: ({ text, now }) => {
+    if (looksLikeVerb(text, now) && parseMessage(text, now).kind !== "now-capture") return null
+    const found = readYield(text, now)
+    if (!found) return null
+    const applied = applyYield(found, now, (draft) => {
+      keepFact(draft, now)
+    })
+    return bimLine(applied.reply, { route: "YIELD · code", kind: "tell", ...(applied.choices ? { choices: applied.choices } : {}) })
+  },
+  short: async ({ text, opts }) => {
+    const said = shortReply(text, opts.lastBim)
+    return said ? bimLine(said.text, { route: `SHORT · ${said.kind} · code`, kind: "tell" }) : null
+  },
+  grammar: async ({ text, now }) => {
+    const pieces = readDayStream(text)
+    return pieces ? grammarLine(pieces, now) : null
+  },
+  resistance: async ({ text, now, opts }) => {
+    if (!routable(text, false, now)) return null
+    const resisting = await tryResistance(text, !!opts.llm, now)
+    return resisting ? resistanceLine(resisting, true) : null
+  },
+  ladder: ladderLane,
+}

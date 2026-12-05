@@ -23,9 +23,9 @@ Search checked live from the hub code (8 results, pages read). The chat flow is 
 
 ## Corrections
 
-_Last mapped: 2026-11-10_ "no, yesterday" used to be filed as a new log line. Now a line that fixes BIM's last turn is read in code (`lib/ingest/bim-correct.ts`) and acted on first, in ROUTER and LLM mode alike (`tryCorrect` in `lib/ingest/bim-chat.ts`). No model is asked. The reply's chip is `CORRECT · code`.
+_Last mapped: 2026-12-04_ "no, yesterday" used to be filed as a new log line. Now a line that fixes BIM's last turn is read in code (`lib/ingest/bim-correct.ts`) and acted on first, in ROUTER and LLM mode alike (`tryCorrect` in `lib/ingest/bim-chat.ts`). No model is asked. The reply's chip is `CORRECT · code`.
 
-- **When:** "no, yesterday", "actually it was at 3pm", "wrong, 11/7/26 at 14:00", "no, 2 days ago", "no, on friday". The last write is undone through the executor's own `undo`, then the same executor line is sent again as if at that time. A day alone keeps the hour; a clock alone keeps the day. A second fix moves the moved write. A time that has not happened yet is refused.
+- **When:** "no, yesterday", "actually it was at 3pm", "wrong, 11/7/26 at 14:00", "no, 2 days ago", "no, on friday". _2026-12-04:_ "a few days ago" (3), "a couple days ago" (2) and "a week ago" too, and a denial of today leads like "no": "we didn't go today, it was a few days ago". That lead needs a time after it, so "didn't make it to the gym today" stays a log line. The last write is undone through the executor's own `undo`, then the same executor line is sent again as if at that time. A day alone keeps the hour; a clock alone keeps the day. A second fix moves the moved write. A time that has not happened yet is refused.
 - **Not a question:** "that wasn't a question", "I wasn't asking", "just log it" files the line BIM answered as `log:`.
 - **Was a question:** "that was a question", "I was asking" undoes the write and asks the line.
 - **Undo in words:** "scrap that", "never mind", "don't log that".
@@ -35,7 +35,7 @@ Both route fixes leave a **route verdict** (`lib/bim-flow/route-verdicts.ts`, `l
 
 Limits. The last turn is in memory only, so a reload forgets it; it also goes stale after 30 minutes and when a question is open. Cards (Report, Wire, Stream) are not corrected this way; they have their own Reject. If something else changed after the line, the undo is refused and nothing moves. A line that starts with "no" and says something else ("no coffee today") is still a log line. `ping` no longer counts as a write for `undo` (`phone-undo.ts`), so it cannot cover the last real write.
 
-**Why it left the plan:** `docs/archive/BIM_CHAT_SWITCHBOARD_PLAN.md` routes `correct` through the router and a bench flow, and links a fix to the run and node that made the mistake. Here the shapes are read in code ahead of the router, so a fix costs nothing and works with LLM off. **Planned:** corrections the code shapes miss, through the router's `correct` label; fixing a field other than the time ("no, 2 hours not 1"); the long-press on the route chip; verdicts as taught examples on the flow node; a routing score that counts them.
+**Why it left the plan:** `docs/archive/BIM_CHAT_SWITCHBOARD_PLAN.md` routes `correct` through the router and a bench flow, and links a fix to the run and node that made the mistake. Here the shapes are read in code ahead of the router, so a fix costs nothing and works with LLM off. _2026-12-04:_ a line the router labels `correct` that the code shapes missed is no longer logged: BIM asks once ("I can't tell what to change"), with **log it** and **never mind** keys (`askWhichReading`). Food undo names the foods ("Undone: 2 food entries (4 mini snickers, goat cheese)."), since three undos of three re-filed runs read as one undo said three times. **Planned:** acting on what the router's `correct` label finds, not only asking; fixing a field other than the time ("no, 2 hours not 1"); the long-press on the route chip; verdicts as taught examples on the flow node; a routing score that counts them.
 
 ## Secrets in answers
 

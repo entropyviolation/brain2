@@ -94,12 +94,17 @@ export function applyDiscreteLog(
   }
   if (parsed.shape === "start") return paintLogStart(parsed, now)
   if (parsed.shape === "end") return paintLogEnd(parsed, now)
+  // "fixing the router #brain2": the first hashtag is the pen the line goes on, not words in it (2026-12-04 review).
+  const tag = peelHashtag(parsed.title)
+  if (tag) parsed.title = tag.title
+  const pen = tag?.pen ?? DEFAULT_PEN
+  const onPen = tag ? ` · on ${tag.pen}` : ""
   if (parsed.shape === "range") {
     const id = paintSpan(
     parsed.title,
     parsed.start,
     parsed.end,
-    DEFAULT_PEN,
+    pen,
     "event-log",
     parsed.note,
     logMeta(parsed.title, parsed.clockCertainty),
@@ -111,7 +116,7 @@ export function applyDiscreteLog(
     return {
       status: "ok",
       kind: "event-log",
-      reply: `Logged: ${parsed.title} · ${clockLabel(parsed.start)}–${clockLabel(parsed.end)}${placeSuffix(parsed.location)}`,
+      reply: `Logged: ${parsed.title} · ${clockLabel(parsed.start)}–${clockLabel(parsed.end)}${placeSuffix(parsed.location)}${onPen}`,
       summary: `Event → ${parsed.title}`,
       itemIds: loggedIds(id, placeId),
     }
@@ -120,7 +125,7 @@ export function applyDiscreteLog(
     parsed.title,
     parsed.at,
     "event-log",
-    DEFAULT_PEN,
+    pen,
     parsed.note,
     ACTIVITY,
     logMeta(parsed.title, parsed.clockCertainty),
@@ -135,7 +140,7 @@ export function applyDiscreteLog(
   return {
     status: "ok",
     kind: "event-log",
-    reply: `Logged: ${parsed.title} · ${clockLabel(parsed.at)}${placeSuffix(parsed.location)}`,
+    reply: `Logged: ${parsed.title} · ${whenLabel(parsed.at, now, parsed.clockCertainty)}${placeSuffix(parsed.location)}${onPen}`,
     summary: `Event → ${parsed.title}`,
     itemIds: loggedIds(id, placeId),
   }
@@ -534,6 +539,21 @@ function paintLogEnd(parsed: BoundNote, now: Date): ApplyResult {
     summary: `Event → ${parsed.title}`,
     itemIds: loggedIds(id, placeId),
   }
+}
+
+/** The first "#tag" on a log line, as a pen name, and the title without it. A lone "#brain2" keeps "brain2" as its title. */
+export function peelHashtag(title: string): { title: string; pen: string } | null {
+  const m = /(^|\s)#([\p{L}\p{N}_-]{2,40})\b/u.exec(title)
+  if (!m) return null
+  const rest = `${title.slice(0, m.index)}${m[1]}${title.slice(m.index + m[0].length)}`.replace(/\s+/g, " ").trim()
+  return { title: rest || m[2]!, pen: m[2]! }
+}
+
+/** The clock, or on another day "Fri, Nov 27" and the clock (none when it is unknown): "yesterday" is filed there. */
+function whenLabel(at: Date, now: Date, certainty?: NoteClockCertainty): string {
+  if (formatLocalDateKey(at) === formatLocalDateKey(now)) return clockLabel(at)
+  const day = at.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })
+  return certainty === "unknown" ? `${day}, time not said` : `${day}, ${clockLabel(at)}`
 }
 
 function clockLabel(date: Date): string {

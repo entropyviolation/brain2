@@ -13,6 +13,9 @@
  * - Variants: code only, unless `BIM_SCORECARD_LLM=only`. `BIM_SCORECARD_LLM=1` adds the live run with the chat crew on this Mac's Ollama.
  *   Before it, each crew model is loaded once and that load time is reported apart from the run
  *   (`BIM_SCORECARD_COLD=1` skips that, so a cold load shows inside the turns).
+ * - Regressions: `data/bim-test-sets/regressions.jsonl` (the corrected lines the person confirmed on the Resends view,
+ *   `regressions.ts`) is added to every run's lines, after the filters, unless `BIM_SCORECARD_REGRESSIONS=0` or the
+ *   run is that file. A line already in the run is not added twice.
  * - Out: `data/bim-scorecards/<date>-<variant>.json` (gitignored), printed with what was gained and lost since the
  *   last card of the same variant and source. Nothing asserts a score here; the CI floor is `real-lines.test.ts`.
  */
@@ -26,6 +29,7 @@ import { ollamaCall, watchModelCalls, type ModelCallSeen } from "@/lib/bim-flow/
 import { useBimChatStore } from "@/lib/ingest/bim-chat"
 import { diffRuns, formatCard, summarize, type SavedCard } from "./card"
 import { FIXTURE_LINES } from "./fixture"
+import { REGRESSIONS_FILE, withRegressions } from "./regressions"
 import { replayLines } from "./replay"
 import type { LabelledLine } from "./score"
 
@@ -34,15 +38,18 @@ const FILE = process.env.BIM_SCORECARD_FILE ?? "data/bim-log-export/real-lines.l
 const VAULT = "data/shared-persist.json"
 const OUT = "data/bim-scorecards"
 
+const readJsonl = (file: string): LabelledLine[] =>
+  fs
+    .readFileSync(file, "utf8")
+    .split("\n")
+    .filter((l) => l.trim())
+    .map((l) => JSON.parse(l) as LabelledLine)
+
 function readLines(): { lines: LabelledLine[]; source: string } {
   let lines: LabelledLine[]
   let source: string
   if (fs.existsSync(FILE)) {
-    lines = fs
-      .readFileSync(FILE, "utf8")
-      .split("\n")
-      .filter((l) => l.trim())
-      .map((l) => JSON.parse(l) as LabelledLine)
+    lines = readJsonl(FILE)
     source = path.basename(FILE)
   } else {
     lines = FIXTURE_LINES
@@ -52,7 +59,14 @@ function readLines(): { lines: LabelledLine[]; source: string } {
   if (lanes?.length) lines = lines.filter((l) => lanes.includes(l.expectedLane))
   const limit = Number(process.env.BIM_SCORECARD_LIMIT ?? 0)
   if (limit > 0) lines = lines.slice(0, limit)
-  return { lines, source: `${source}${lanes?.length ? ` [${lanes.join(",")}]` : ""}${limit > 0 ? ` (first ${limit})` : ""}` }
+  let plus = ""
+  if (process.env.BIM_SCORECARD_REGRESSIONS !== "0" && path.resolve(FILE) !== path.resolve(REGRESSIONS_FILE) && fs.existsSync(REGRESSIONS_FILE)) {
+    const reg = readJsonl(REGRESSIONS_FILE)
+    const before = lines.length
+    lines = withRegressions(lines, reg)
+    if (lines.length > before) plus = " + regressions"
+  }
+  return { lines, source: `${source}${lanes?.length ? ` [${lanes.join(",")}]` : ""}${limit > 0 ? ` (first ${limit})` : ""}${plus}` }
 }
 
 /** The stores the executor and the lanes read, as the phone hub loads them (`scripts/phone-hub.ts`). */

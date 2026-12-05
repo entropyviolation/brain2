@@ -1,0 +1,76 @@
+/**
+ * lib/bim-chat-test/export.ts — Selected lines from the BIM chat test page, as one file to hand an LLM
+ *
+ * Markdown for reading and pasting, JSON for a script. Each case: the line, its chat and device, the reply then, every
+ * rerun (newest last) with its route and steps, and the optimal note when there is one. A short preamble says what
+ * the cases are so a model reading it cold knows what to do with them. Pure.
+ */
+import type { TestNote, TestPair, TestRerun } from "./types"
+
+export type ExportCase = { pair: TestPair; reruns: TestRerun[]; note?: TestNote }
+
+const fence = (s: string) => {
+  const t = s.replace(/\s+$/, "")
+  const ticks = /```/.test(t) ? "````" : "```"
+  return `${ticks}\n${t}\n${ticks}`
+}
+
+const stamp = (iso: string) => iso.replace("T", " ").slice(0, 16)
+
+const PREAMBLE = [
+  "# BIM chat cases",
+  "",
+  "BIM chat is the chat in Brain2 that files what I tell it (to-dos, logs, lists, tracking) and answers questions from my own data.",
+  "Each case below is a line I sent, what BIM replied at the time, any reruns through BIM chat as it is now (in a sandbox: nothing was written), and, when I wrote one, **Optimal**: what BIM should have done.",
+  "Use the cases to find where BIM chat goes wrong and what to change. The route chip names the lane that took the line.",
+].join("\n")
+
+export function exportMarkdown(cases: ExportCase[], at = new Date()): string {
+  const out = [PREAMBLE, "", `_${cases.length} case${cases.length === 1 ? "" : "s"} · exported ${stamp(at.toISOString())} UTC_`]
+  cases.forEach(({ pair, reruns, note }, i) => {
+    out.push("", "---", "", `## ${i + 1}. ${pair.text.split("\n")[0]!.slice(0, 80)}`, "")
+    out.push(`- When: ${stamp(pair.at)} UTC · chat "${pair.chatTitle}"${pair.device ? ` · ${pair.device}` : ""}${pair.source === "deleted" ? " · deleted chat" : ""}`)
+    if (pair.aboutCard) out.push(`- In reply to card: ${pair.aboutCard}`)
+    if (pair.lastBim) out.push(`- BIM's line before it: ${pair.lastBim.split("\n")[0]!.slice(0, 200)}`)
+    out.push("", "**Me:**", fence(pair.text))
+    if (!pair.replies.length) out.push("", "**BIM then:** (no reply kept)")
+    for (const r of pair.replies) {
+      out.push("", `**BIM then**${r.route ? ` (\`${r.route}\`)` : ""}:`, fence(r.text))
+      if (r.evidence?.length) out.push(`Evidence: ${r.evidence.slice(0, 8).join(" · ")}`)
+    }
+    for (const r of reruns) {
+      const head = `**BIM now** (rerun ${stamp(r.at)} UTC, ${r.llm ? "LLM on" : "code only"}, ${(r.ms / 1000).toFixed(1)}s${r.reply?.route ? `, \`${r.reply.route}\`` : ""})`
+      if (r.error) {
+        out.push("", `${head}: failed: ${r.error}`)
+        continue
+      }
+      out.push("", `${head}:`, fence(r.reply?.text ?? ""))
+      if (r.reply?.writes?.length) out.push(`Would have written: ${r.reply.writes.join(", ")}`)
+      const took = (r.steps ?? []).filter((s) => s.depth === 0 && s.status === "ok").map((s) => s.actor)
+      if (took.length) out.push(`Steps that took it: ${took.join(" → ")}`)
+    }
+    if (note?.optimal.trim()) out.push("", "**Optimal:**", fence(note.optimal))
+  })
+  return `${out.join("\n")}\n`
+}
+
+export function exportJson(cases: ExportCase[], at = new Date()): string {
+  return JSON.stringify(
+    {
+      what: "BIM chat cases: my line, BIM's reply then, reruns through BIM chat now (sandboxed), and what BIM should have done (optimal).",
+      exportedAt: at.toISOString(),
+      cases: cases.map(({ pair, reruns, note }) => ({
+        line: pair.text,
+        at: pair.at,
+        chat: pair.chatTitle,
+        ...(pair.device ? { device: pair.device } : {}),
+        ...(pair.lastBim ? { lastBim: pair.lastBim } : {}),
+        then: pair.replies.map((r) => ({ text: r.text, ...(r.route ? { route: r.route } : {}), ...(r.evidence?.length ? { evidence: r.evidence } : {}) })),
+        now: reruns.map((r) => ({ at: r.at, llm: r.llm, ms: r.ms, ...(r.error ? { error: r.error } : { text: r.reply?.text ?? "", route: r.reply?.route, writes: r.reply?.writes, steps: r.steps?.filter((s) => s.depth === 0).map((s) => `${s.actor}:${s.status}`) }) })),
+        ...(note?.optimal.trim() ? { optimal: note.optimal } : {}),
+      })),
+    },
+    null,
+    1,
+  )
+}

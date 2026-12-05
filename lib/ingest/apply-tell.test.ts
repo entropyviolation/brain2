@@ -95,6 +95,23 @@ describe("BIM Chat: told facts, questions, commands", () => {
     expect(fox.noteLog?.at(-1)?.text).toContain("Extremely overdue")
   })
 
+  it("a person named as late is not an overdue task, and never asks which item", async () => {
+    useTaskStore.setState({
+      tasks: [
+        ...tasks(),
+        task({ id: "p-ada", title: "Ada", type: "person" }),
+        task({ id: "t-ada1", title: "Ada and I flights" }),
+        task({ id: "t-ada2", title: "Ada paperwork stuff" }),
+      ],
+    } as never)
+    const late = await sendToBim("Ada is late", NOW)
+    expect(late.text).not.toMatch(/Which/)
+    expect(late.kind).not.toBe("tell")
+    const vent = await sendToBim("ada is reallyyyy on me about the engine notes (im multiple weeks behind) really wants the foxtide stuff done now", NOW)
+    expect(vent.text).not.toMatch(/Which/)
+    expect(vent.kind).not.toBe("tell")
+  })
+
   it("an overdue thing with no task becomes a top to do today", async () => {
     await sendToBim("taxes are extremely overdue", NOW)
     const made = tasks().find((t) => /taxes/i.test(t.description))!
@@ -174,4 +191,19 @@ describe("BIM Chat: told facts, questions, commands", () => {
     expect(line.status).toBe("needs_clarify")
     expect(line.text).toBe("I don't have a date for your cursor limit reset. Do you know when?")
   })
+
+  it("answers 'when is my flight' from a dated item in a list, with its code", async () => {
+    useTaskStore.setState((st) => ({
+      tasks: [
+        ...st.tasks,
+        task({ id: "i-flight", title: "Flight DEN to LAX 7:05am conf QX7R2B", type: "item", attachedDate: new Date(2026, 10, 14), scheduledTime: "07:05" } as never),
+        task({ id: "i-old", title: "Flight DEN to LAX", type: "item", attachedDate: new Date(2026, 5, 1), completed: true } as never),
+      ],
+    }) as never)
+    const line = await sendToBim("when is my flight to LAX and what's the confirmation number?", NOW)
+    expect(line.status).toBe("ok")
+    expect(line.text).toContain("Flight DEN to LAX 7:05am conf QX7R2B: ")
+    expect(line.text).toContain("November 14 at 07:05")
+  })
 })
+

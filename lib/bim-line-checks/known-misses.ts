@@ -18,8 +18,6 @@ export const KNOWN_MISSES: Record<string, string> = {
   "s2-with-marilyn-list": "one Inbox item holds both, not a 'with Marilyn' list",
   "s2-four-groceries": "the 'also' chain is one grocery item, or a plain log",
   // S3: the question gate (`lib/ingest/bim-chat.ts`, `lib/follow-through/`) is being patched in another branch.
-  "s3-asap-todo": "the stream card asks 'how much do you want to?' on an ASAP filing",
-  "s3-show-hungry": "the location lane asks 'Which location for the show, hungry?'",
   "s3-ghee": "'feeling that…' opens the mood picker",
   // S5
   "s5-stop-feeling": "'stop …' runs the stop command ('Nothing was running.')",

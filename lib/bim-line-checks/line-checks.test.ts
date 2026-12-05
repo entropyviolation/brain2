@@ -12,7 +12,9 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 import { resetAllStores } from "@/tests/test-utils"
 import { useBimChatStore } from "@/lib/ingest/bim-chat"
 import { scoreAsk, scoreCollision, scoreSplit } from "./checks"
+import { fieldTable, FIELDS, type Field } from "@/lib/bim-scorecard/fields"
 import { KNOWN_MISSES } from "./known-misses"
+import { SILENT_DROPS } from "./silent-drops"
 import { applySeed, resetLedger } from "./seed"
 import { ASK_CASES, COLLISION_CASES, SPLIT_CASES, type AskCase, type CollisionCase, type Seed, type SplitCase } from "./sets"
 import { runTurn, type Turn } from "./turn"
@@ -21,12 +23,17 @@ const NOW = new Date("2026-11-28T15:00:00")
 const PRINT = !!process.env.BIM_LINE_CHECKS_PRINT
 const REAL = !!process.env.BIM_LINE_CHECKS_REAL
 
-async function turn(line: string, seed: Seed | undefined): Promise<Turn> {
+/** Every committed case's turn, by id, for the silent-drop ratchet and the field catch rates at the end. */
+const TURNS = new Map<string, { turn: Turn; fields: Field[] }>()
+
+async function turn(line: string, seed: Seed | undefined, c?: { id: string; fields?: Field[] }): Promise<Turn> {
   resetAllStores()
   resetLedger()
   useBimChatStore.setState({ lines: [], busy: false })
   applySeed(seed, NOW)
-  return runTurn(line, NOW)
+  const t = await runTurn(line, NOW)
+  if (c) TURNS.set(c.id, { turn: t, fields: c.fields ?? [] })
+  return t
 }
 
 function log(s: string) {
@@ -51,7 +58,7 @@ describe("S2 multi-part: each part found, each part's write present", () => {
   let passed = 0
   for (const c of SPLIT_CASES) {
     it(c.id, async () => {
-      const r = scoreSplit(c, await turn(c.line, c.seed))
+      const r = scoreSplit(c, await turn(c.line, c.seed, c))
       if (r.pass) passed++
       rows.push(`  ${r.pass ? "pass" : "miss"} ${r.found}/${r.of} ${c.id}: ${r.parts.map((p) => `${p.lane} ${p.words.join(" ")} ${p.found}`).join("; ")}`)
       judge(c.id, r.pass, `${r.found}/${r.of} parts`)
@@ -65,7 +72,7 @@ describe("S3 ask or not: no question on a filing", () => {
   let passed = 0
   for (const c of ASK_CASES) {
     it(c.id, async () => {
-      const r = scoreAsk(c, await turn(c.line, c.seed))
+      const r = scoreAsk(c, await turn(c.line, c.seed, c))
       if (r.pass) passed++
       rows.push(`  ${r.pass ? "pass" : "miss"} ${c.id}: ${r.reason}`)
       judge(c.id, r.pass, r.reason)
@@ -79,13 +86,30 @@ describe("S5 names that collide", () => {
   let passed = 0
   for (const c of COLLISION_CASES) {
     it(c.id, async () => {
-      const r = scoreCollision(c, await turn(c.line, c.seed))
+      const r = scoreCollision(c, await turn(c.line, c.seed, c))
       if (r.pass) passed++
       rows.push(`  ${r.pass ? "pass" : "miss"} ${c.id}: ${r.reason}`)
       judge(c.id, r.pass, r.reason)
     }, 30_000)
   }
   afterAll(() => log(`S5 names: ${passed}/${COLLISION_CASES.length}\n${rows.join("\n")}`))
+})
+
+/**
+ * After every case above: the silent drops (a turn that kept only a plain Text log) against `SILENT_DROPS`, a
+ * ratchet that only shrinks, and the field catch rates over the cases that name `fields`, printed.
+ */
+describe("silent drops and fields, over every committed case", () => {
+  it("drops no line that is not on SILENT_DROPS, and every listed line still drops", () => {
+    const all = [...SPLIT_CASES, ...ASK_CASES, ...COLLISION_CASES]
+    expect(TURNS.size, "every case ran before this one").toBe(all.length)
+    const drops = [...TURNS].filter(([, t]) => t.turn.silentDrop).map(([id]) => id)
+    const stats = fieldTable([...TURNS.values()].map((t) => ({ fields: { expected: t.fields, caught: t.turn.fields } })))
+    log(`silent drops: ${drops.length}/${TURNS.size}${drops.length ? ` (${drops.join(", ")})` : ""}`)
+    log(`fields: ${FIELDS.filter((f) => stats[f]).map((f) => `${f} ${stats[f]!.caught}/${stats[f]!.of}`).join(" · ") || "none labelled"}`)
+    for (const id of drops) expect(id in SILENT_DROPS, `${id} is a new silent drop: it kept only a plain Text log`).toBe(true)
+    for (const id of Object.keys(SILENT_DROPS)) expect(drops.includes(id), `${id} no longer drops: remove it from SILENT_DROPS`).toBe(true)
+  })
 })
 
 /** Real cases, gitignored. Printed, not judged: the labels are rougher and the set grows. */

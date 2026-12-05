@@ -383,7 +383,7 @@ describe("ingestIncoming", () => {
     expect(ingestIncoming(sim("call: Hedy 12m"), NOW).status).toBe("ok")
     expect(ingestIncoming(sim("text: Hedy on my way"), NOW).status).toBe("ok")
     const date = formatLocalDateKey(NOW)
-    expect(useTimeTrackingStore.getState().entriesFor(date, "iphone-calls").some((e) => e.penId === "iphone-call-jane")).toBe(true)
+    expect(useTimeTrackingStore.getState().entriesFor(date, "iphone-calls").some((e) => e.penId === "iphone-call-hedy")).toBe(true)
     expect(useTimeTrackingStore.getState().entriesFor(date, "iphone-texts").some((e) => e.kind === "instant" && e.title === "on my way")).toBe(true)
     expect(useTimeTrackingStore.getState().entriesFor(date, "screentime")).toEqual([])
     expect(useTimeTrackingStore.getState().entriesFor(date, "activity")).toEqual([])

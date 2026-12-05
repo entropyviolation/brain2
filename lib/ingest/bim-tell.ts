@@ -212,6 +212,14 @@ function without(text: string, start: number, end: number): string {
 const URGENT = /\b(overdue|over due|past due|late|behind|urgent|urgently|asap|immediately|right away|right now|top priority|highest priority|critical)\b/i
 const EXTREME = /\b(extremely|very|so|really|way|super|incredibly|seriously|massively|badly)\s+(?:overdue|late|behind|past due)|\b(immediately|asap|right away|right now|top priority|highest priority|critical)\b/i
 
+/** What follows "is / are / needs to be" in an overdue fact: up to two softeners, maybe "done", then the urgent word. */
+const URGENT_PREDICATE = new RegExp(
+  `^(?:(?:now|getting|already|still|kind\\s+of|kinda|pretty|${"extremely|very|so|really|way|super|incredibly|seriously|massively|badly"})\\s+){0,2}` +
+    `(?:(?:done|finished|handled|sent|shipped|paid|submitted|filed)\\s+)?` +
+    `(?:overdue|over\\s+due|past\\s+due|late|behind|urgent|urgently|asap|immediately|right\\s+away|right\\s+now|top\\s+priority|highest\\s+priority|critical)\\b`,
+  "i",
+)
+
 /** A subject that is a clause ("if i were to go…", "what should i") or a bare pronoun, not a task. */
 const NOT_A_THING = /^(?:if|when|whenever|once|what|whether|should|could|would|can|do|does|did|how|why|where|who|i|you|we|they|he|she|it|this|that|there)\b/i
 
@@ -263,11 +271,15 @@ export function parseTell(raw: string, now = new Date()): Tell | null {
   // Fact: something is overdue and should go on today.
   if (URGENT.test(text)) {
     const subject = new RegExp(
-      `^(?:i\\s+(?:really\\s+)?need\\s+to\\s+(?:do|finish|get\\s+to)\\s+)?(.+?)\\s+(?:is|are|has\\s+been|have\\s+been|was|were|needs?\\s+to\\s+be|need\\s+to\\s+be|needs?)\\b`,
+      `^(?:i\\s+(?:really\\s+)?need\\s+to\\s+(?:do|finish|get\\s+to)\\s+)?(.+?)\\s+(?:is|are|has\\s+been|have\\s+been|was|were|needs?\\s+to\\s+be|need\\s+to\\s+be|needs?)\\s+(.*)$`,
       "i",
     ).exec(text)
     const what = subject ? cleanName(subject[1]!.replace(URGENT, "")) : ""
-    if (what && what.split(/\s+/).length <= 6 && !NOT_A_THING.test(what)) {
+    // The urgent word must be what is said about the subject ("X is extremely overdue"),
+    // not somewhere later in a longer line: "Ada is on me about the engine notes (I'm weeks behind)…"
+    // once read "Ada" as an overdue task and asked "Which one?" over every item with her name.
+    const saysUrgent = subject ? URGENT_PREDICATE.test(subject[2]!) : false
+    if (what && saysUrgent && what.split(/\s+/).length <= 6 && !NOT_A_THING.test(what)) {
       return { kind: "overdue", what, severity: EXTREME.test(text) ? "extreme" : "overdue" }
     }
   }

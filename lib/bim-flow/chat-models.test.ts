@@ -20,6 +20,7 @@ describe("the chat crew stays resident", () => {
 
   it("keeps the 3B router loaded for good, the rest for 15 minutes", () => {
     expect(keepAliveFor("qwen2.5:3b-instruct")).toBe(-1)
-    expect(keepAliveFor("qwen2.5:14b-instruct")).toBe("15m")
+    expect(keepAliveFor("qwen2.5:14b-instruct")).toBe(-1)
+    expect(keepAliveFor("qwen3:30b-a3b")).toBe("15m")
   })
 })

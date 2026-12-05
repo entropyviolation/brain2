@@ -119,7 +119,7 @@ describe("BIM chat LLM mode", () => {
   it("on: a question about nothing in the vault skips the Ask flow and is answered as general", async () => {
     state.chat = { text: "Around 250°F, low and slow.", general: true, hops: [], evidence: [], models: ["big"], calls: 1, catches: [] }
     const line = await sendToBim("what temp for garlic confit?", new Date(), { llm: true })
-    expect(line.text).toBe("Around 250°F, low and slow.")
+    expect(line.text).toBe("Around 250°F, low and slow.\n\nNothing saved.")
     expect(line.general).toBe(true)
     expect(line.choices).toBeUndefined()
     expect(useIngestStore.getState().events).toHaveLength(0)

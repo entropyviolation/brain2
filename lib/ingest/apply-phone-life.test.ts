@@ -32,7 +32,7 @@ describe("applyIphoneCall", () => {
 
     const calls = useTimeTrackingStore.getState().entriesFor(DATE, "iphone-calls")
     expect(calls).toHaveLength(1)
-    expect(calls[0].penId).toBe("iphone-call-jane")
+    expect(calls[0].penId).toBe("iphone-call-hedy")
     expect(calls[0].precision).toBe("estimated")
     expect(calls[0].generatedBy).toBeUndefined()
     expect(calls[0].kind).toBeUndefined()
@@ -73,7 +73,7 @@ describe("applyIphoneText", () => {
 
     const texts = useTimeTrackingStore.getState().entriesFor(DATE, "iphone-texts")
     expect(texts).toHaveLength(1)
-    expect(texts[0].penId).toBe("iphone-text-jane")
+    expect(texts[0].penId).toBe("iphone-text-hedy")
     expect(texts[0].kind).toBe("instant")
     expect(texts[0].title).toBe("on my way")
     expect(texts[0].notes).toBe("on my way")

@@ -9,6 +9,7 @@
  * the line once met is really there (a list named "tell marilyn", a displaced ASAP step).
  */
 
+import type { Field } from "@/lib/bim-scorecard/fields"
 import type { Room } from "./store-diff"
 
 export interface Seed {
@@ -35,6 +36,8 @@ export interface SplitCase {
   seed?: Seed
   /** Where the line came from: the proposal table (`s2`) or a real line (`real`). */
   from: "s2" | "real"
+  /** Facts the line carries besides its lane (`lib/bim-scorecard/fields.ts`), for the field catch rates. */
+  fields?: Field[]
 }
 
 /** `no`: no question, no pick-one prompt. `about`: at least one question, and one carries this word. `max`: a cap. */
@@ -48,6 +51,8 @@ export interface AskCase {
   reply?: true
   seed?: Seed
   from: "s3" | "real"
+  /** Facts the line carries besides its lane (`lib/bim-scorecard/fields.ts`), for the field catch rates. */
+  fields?: Field[]
 }
 
 /** What a colliding name must not become, and (optionally) what it must become. */
@@ -65,6 +70,8 @@ export interface CollisionCase {
   seed?: Seed
   from: "s5" | "real"
   why: string
+  /** Facts the line carries besides its lane (`lib/bim-scorecard/fields.ts`), for the field catch rates. */
+  fields?: Field[]
 }
 
 // ── S2 multi-part ──────────────────────────────────────────────────────────────────────────────────────────
@@ -79,6 +86,7 @@ export const SPLIT_CASES: SplitCase[] = [
       { lane: "habit", room: "habits", words: ["clean"] },
       { lane: "food", room: "tracking", words: ["coffee"] },
     ],
+    fields: ["intake"],
     from: "s2",
   },
   {
@@ -98,6 +106,7 @@ export const SPLIT_CASES: SplitCase[] = [
       { lane: "intake", room: "tracking", words: ["pen"] },
       { lane: "track", room: "tracking", words: ["clean"] },
     ],
+    fields: ["intake"],
     from: "s2",
   },
   {
@@ -107,6 +116,7 @@ export const SPLIT_CASES: SplitCase[] = [
       { lane: "intake", room: "tracking", words: ["pill"] },
       { lane: "track", room: "tracking", words: ["walk"] },
     ],
+    fields: ["intake"],
     from: "s2",
   },
   {
@@ -207,7 +217,7 @@ export const ASK_CASES: AskCase[] = [
   { id: "s3-asap-todo", line: `${PAPERWORK}, add to to do today`, expect: { ask: "no" }, from: "s3" },
   { id: "s3-starting-dishes", line: "starting dishes", expect: { ask: "no" }, from: "s3" },
   { id: "s3-working-brain2", line: "working on brain2", expect: { ask: "no" }, from: "s3" },
-  { id: "s3-show-hungry", line: "at the show, hungry", expect: { ask: "no" }, from: "s3" },
+  { id: "s3-show-hungry", line: "at the show, hungry", expect: { ask: "no" }, from: "s3", fields: ["place"] },
   { id: "s3-one-marilyn", line: "who is Marilyn?", expect: { ask: "no" }, reply: true, from: "s3" },
   { id: "s3-stream", line: STREAM_UPDATE, expect: { ask: "max", max: 3 }, from: "s3" },
   { id: "s3-ghee", line: "feeling that for cooking, ghee is a must", expect: { ask: "no" }, from: "s3" },
@@ -240,6 +250,7 @@ export const COLLISION_CASES: CollisionCase[] = [
     line: "giving Marilyn brain2 rn",
     notReply: /^Currently: Marilyn\.?\s*$/im,
     why: "the activity is showing brain2, the person is not the activity",
+    fields: ["company"],
     from: "s5",
   },
   {

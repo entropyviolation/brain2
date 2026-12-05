@@ -21,6 +21,8 @@ import { useKitchenStore } from "@/lib/kitchen-store"
 import { useTaskStore } from "@/lib/task-store"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import { useTimerStore } from "@/lib/timer-bimby/store"
+import type { TimeEntry } from "@/lib/time-entries"
+import type { TrackScope } from "@/lib/time-tracking-store"
 import type { StoreRecord, StoreSnapshot } from "./snapshot"
 
 export * from "./snapshot"
@@ -36,6 +38,32 @@ function safe(read: () => StoreRecord[]): StoreRecord[] | null {
   }
 }
 
+/** The pen every plain log line lands on (`lib/ingest/apply-discrete-event.ts`). */
+export const TEXT_LOG_PEN = "Text log"
+
+/**
+ * What one Tracking block carries, as field tags (`fields.ts`): `mood` (the Mood view or a mood reading),
+ * `company` (the Company view, people talking, or a person detail), `place` (the Location view), `intake` (an
+ * intake class or an `intake…` event kind), `link` (tied to an item), and `text-log` for a block on the plain
+ * Text log pen. Sorted, so a diff compares them as one string.
+ */
+export function fieldTagsOf(e: TimeEntry, scopes: TrackScope[]): string[] {
+  const tags = new Set<string>()
+  const scope = scopes.find((s) => s.id === e.scopeId)
+  const pen = scope?.pens.find((p) => p.id === e.penId)
+  if (e.scopeId === "mood" || e.moodReading) tags.add("mood")
+  if (e.scopeId === "company" || e.talkingPenIds?.length) tags.add("company")
+  if (e.variantIds?.length) {
+    const variants = new Map(scopes.flatMap((s) => s.pens.flatMap((p) => p.variants ?? [])).map((v) => [v.id, v]))
+    if (e.variantIds.some((id) => variants.get(id)?.scopeId === "company")) tags.add("company")
+  }
+  if (e.scopeId === "location") tags.add("place")
+  if (e.intakeClass || /^intake\b/.test(e.eventKind ?? "")) tags.add("intake")
+  if (e.taskId) tags.add("link")
+  if (pen?.name === TEXT_LOG_PEN) tags.add("text-log")
+  return [...tags].sort()
+}
+
 /**
  * Every store a BIM lane writes to, as records. The store names are the ones a case's `expectWrites` uses:
  *
@@ -44,7 +72,7 @@ function safe(read: () => StoreRecord[]): StoreRecord[] | null {
  * - `todo`: items on no list (To Do, Inbox); `where` is the stage.
  * - `list-defs`: the lists themselves (a list made).
  * - `log`: the applied ingest writes of BIM chat; `where` is the kind (`event-log`, `track`, `mood`…).
- * - `tracking`: Tracking blocks; `where` is the date.
+ * - `tracking`: Tracking blocks; `where` is the date; `tags` are the fields the block carries (`fieldTagsOf`).
  * - `habits`: daily habit cells marked; `where` is the date.
  * - `kitchen`: foods, recipes, orders, stock, plates; `where` is the collection.
  * - `timers`: BIM timers; `done` when stopped.
@@ -70,7 +98,16 @@ export function readStores(): StoreSnapshot {
         .map((e) => ({ id: e.id, label: e.summary || e.raw, where: e.kind })),
     ),
   )
-  put("tracking", safe(() => useTimeTrackingStore.getState().entries.map((e) => ({ id: e.id, label: e.title || e.penId, where: e.date, extra: `${e.startMin}-${(e as { endMin?: number }).endMin ?? ""}` }))))
+  put(
+    "tracking",
+    safe(() => {
+      const { entries, scopes } = useTimeTrackingStore.getState()
+      return entries.map((e) => {
+        const tags = fieldTagsOf(e, scopes)
+        return { id: e.id, label: e.title || e.penId, where: e.date, extra: `${e.startMin}-${e.endMin ?? ""}`, ...(tags.length ? { tags } : {}) }
+      })
+    }),
+  )
   put(
     "habits",
     safe(() => {

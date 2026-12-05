@@ -114,7 +114,8 @@ describe("in BIM chat", () => {
     } finally {
       globalThis.fetch = realFetch
     }
-  })
+    // The whole ladder runs for a long day list: about 4 s, past the 5 s default under load.
+  }, 15_000)
 
   describe("a follow-up that points back at the chat (the soup)", () => {
     const SOUP = [

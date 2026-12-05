@@ -25,10 +25,16 @@ export interface ChatRoute {
 
 const WH = /^(when|what|how|who|where|which|why|did|do|does|have|has|was|were|is|am|are|can|could|should)\b/i
 
+/**
+ * A request with no question mark: "give me a rundown of yesterday", "list all my complete recipes", "what's the
+ * plan for the day". Each was logged (2026-12-04 review). A request is asked, never filed.
+ */
+export const REQUEST_OPENER = /^(please\s+|can you\s+|could you\s+)?(give me|list all|list my|show me|show my|show all|pull up|rundown|run down|a rundown|what'?s the plan|whats the plan|what is the plan)\b/i
+
 /** True when the words can be a question: a question mark, or a question opener ("when…", "how many…", "tell me…"). */
 export function looksLikeQuestion(text: string): boolean {
   const t = text.trim()
-  if (/\?/.test(t) || WH.test(t) || /^(tell me|show me|remind me (when|what|how)|i wonder|wondering)\b/i.test(t)) return true
+  if (/\?/.test(t) || WH.test(t) || REQUEST_OPENER.test(t) || /^(tell me|show me|remind me (when|what|how)|i wonder|wondering)\b/i.test(t)) return true
   // A question after a comma or "and/but/also": "back from Alan's, did I take my meds".
   return /(,|;|\band\b|\bbut\b|\balso\b)\s*(when|what|how|who|where|which|did i|do i|have i|was i|is it|can you|could you)\b/i.test(t)
 }
@@ -38,12 +44,17 @@ export function routeByCode(text: string): { intent: ChatIntent; sure: boolean; 
   const t = text.trim()
   const lower = t.toLowerCase()
   if (/\?\s*$/.test(t) && WH.test(lower)) return { intent: "ask", sure: true, why: "a question word and a question mark" }
+  if (REQUEST_OPENER.test(lower)) return { intent: "ask", sure: true, why: "a request (give me, list all, show, pull up)" }
   if (/^(how many|how much|how long|how often|when was the last|when did i last)\b/.test(lower)) return { intent: "ask", sure: true, why: "a counting or last-time question" }
   // A question about yourself with no "?" ("who do I think about when …", "did I take my meds"): the models called
   // it unclear and it was logged. A question opener plus "I" is asked, so Ask (with secrets, when on) answers it.
   if (/^((who|what|when|where|why|how|which)\s+)?(do|did|does|am|was|have|had|should|would|will|can|could)\s+i\b/.test(lower)) {
     return { intent: "ask", sure: true, why: "a question about you" }
   }
+  // "what time do i shower on average" had no "?" and a word between "what" and "do i"; the models called it a log
+  // line (2026-12-03). One word after the opener ("what time", "which day") still asks about you.
+  if (/^(what|which|when|how)\s+\w+\s+(do|did|does|am|was|have|had)\s+i\b/.test(lower)) return { intent: "ask", sure: true, why: "a question about you" }
+  if (WH.test(lower) && /\b(on average|average|usually|typically|normally|how often)\b/.test(lower)) return { intent: "ask", sure: true, why: "an average or usual question" }
   // "what is the cmd for running stem sampler" had no "?"; the model called it a correction and it was logged.
   if (/^(what|whats|what's|where|which)\s+(is|are|was|were)\b/.test(lower)) return { intent: "ask", sure: true, why: "a what or where question" }
   if (/^(make|create|add|build|set up)\s+(me\s+)?(a|an|new)\s+.*\b(habit|list|widget|countdown|folder|rule|tracker)\b/.test(lower)) {
@@ -93,6 +104,9 @@ export async function routeChat(text: string, call: ModelCall | null, ladder: st
   const user = `${examples}${lastBim ? `BIM's last reply: ${lastBim.slice(0, 200)}\n` : ""}LINE: ${text}`
   const { out, hops } = await escalate<Raw>(call, ladder, { system: SYSTEM, user, schema: SCHEMA, maxTokens: 80 }, (r) => {
     if (!isIntent(r.intent)) return "label off the list"
+    // A climb to the 14B that ends in "log" files the same line 3–80 s later (2026-12-04 review). An unsure "log" with
+    // no code hint against it is taken: the executor files it either way.
+    if (r.intent === "log" && !hint) return null
     if (r.sure !== "high") return "unsure"
     if (hint && r.intent !== hint.intent) return `code saw ${hint.intent}`
     return null

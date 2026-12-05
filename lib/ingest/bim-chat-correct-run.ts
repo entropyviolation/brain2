@@ -1,0 +1,144 @@
+/**
+ * lib/ingest/bim-chat-correct-run.ts — The `correct` lane: a line that fixes BIM's last turn
+ *
+ * Split out of `bim-chat.ts` on 2026-12-03. Reading the fix is `bim-correct.ts`; this runs it (undo, move, refile)
+ * and keeps the last turn (`noteTurn`, in `mem.last`). "That was a question" sends the line again through `resend`.
+ */
+import { recordRouteVerdict } from "@/lib/bim-flow/route-verdicts"
+import { CORRECT_TTL_MS, parseCorrection, whenLabel, type Correction } from "./bim-correct"
+import { undoLastCue } from "./bim-keep"
+import { undoLastMoney } from "@/lib/finance-bimby/apply"
+import { openMoneyQuestion, tryMoney } from "@/lib/finance-bimby/run"
+import { undoLastFood } from "@/lib/food-bimby/apply"
+import { useIngestStore } from "./ingest-store"
+import { isWriteKind } from "./phone-undo"
+import { noteRecentSend, recordResendVerdict, type RecentBimSend } from "./bim-resend-verdict"
+import { BIM_CHAT_ID, BIM_CHAT_SOURCE, type BimLine, type SendOpts, bimReplyText, executorSend, lineId } from "./bim-chat-line"
+import { type LastTurn, mem } from "./bim-chat-memory"
+
+export const correctLine = (text: string, extra: Partial<BimLine> = {}): BimLine => ({ id: lineId(), at: new Date().toISOString(), who: "bim", text, status: "ok", route: "CORRECT · code", ...extra })
+export const tookAs = (turn: LastTurn) => (turn.route?.split(" · ")[0] ?? "ladder").toLowerCase()
+
+/** Undo the last write through the executor's own `undo`. False when something else changed since, so nothing was undone. */
+export async function undoLast(now: Date): Promise<boolean> {
+  const result = await executorSend("undo", now)
+  return /^Undid\b/.test(bimReplyText(result))
+}
+
+export const CANT_UNDO = "I could not undo it: something else changed after that line, so I left everything as it is."
+
+/**
+ * The `correct` lane (`bim-correct.ts`): the line fixes BIM's last turn. Runs first, in code, and only when there
+ * is a fresh last turn and nothing else is open. Null means the line is not a correction.
+ */
+export async function tryCorrect(
+  text: string,
+  now: Date,
+  opts: SendOpts,
+  resend: (text: string, now: Date, opts: SendOpts) => Promise<BimLine>,
+): Promise<BimLine | null> {
+  const turn = mem.last
+  if (!turn || now.getTime() - turn.sentAt.getTime() > CORRECT_TTL_MS || now.getTime() < turn.sentAt.getTime()) return null
+  if (mem.ask || mem.tell || mem.fact || openMoneyQuestion() || useIngestStore.getState().getPending(BIM_CHAT_SOURCE.channel, BIM_CHAT_ID)) return null
+  const fix: Correction | null = parseCorrection(text, turn.at)
+  if (!fix) return null
+  // A money write or a cue is not an executor line, so it is taken back by the lane that made it.
+  if (/^MONEY · (?:spend|earning|debt|settle|perk|verdict|receipt)/.test(turn.route ?? "")) {
+    if (fix.kind === "undo") {
+      mem.last = null
+      return correctLine(undoLastMoney(now) ?? "There is nothing recent of the Financial BIMBY's to undo.")
+    }
+    if (fix.kind === "when" && /^MONEY · (?:spend|earning)/.test(turn.route ?? "")) {
+      if (fix.at.getTime() > now.getTime()) return correctLine(`${whenLabel(fix.at)} has not happened yet, so I left it where it is.`)
+      if (!undoLastMoney(now)) return correctLine(CANT_UNDO, { status: "error" })
+      const again = await tryMoney(turn.said, fix.at, { call: null })
+      mem.last = { ...turn, sentAt: now, at: fix.at }
+      return correctLine(`Moved to ${whenLabel(fix.at)}.\n${again?.text ?? ""}`)
+    }
+    if (fix.kind !== "leave") return null
+  }
+  if (/^FOOD · logged/.test(turn.route ?? "") && fix.kind === "undo") {
+    mem.last = null
+    return correctLine(undoLastFood(now) ?? "There is nothing recent of the Food BIMBY's to undo.")
+  }
+  if (/^FOOD · logged/.test(turn.route ?? "") && fix.kind === "when") {
+    return correctLine("Each food entry kept the day it was eaten. To move one, open it in Tracking → Food, or say “undo that” and tell me again with the day.")
+  }
+  if (/^KEEP · cue/.test(turn.route ?? "") && fix.kind === "undo") {
+    mem.last = null
+    return correctLine(undoLastCue(now) ?? "There is no recent reminder to undo.")
+  }
+  const did = turn.filed ? `I filed "${turn.said}"${turn.filedAs ? ` (${turn.filedAs})` : ""}.` : `I did not file "${turn.said}".`
+
+  switch (fix.kind) {
+    case "leave":
+      mem.last = null
+      return correctLine("Okay, left as it is.")
+    case "unsure": {
+      const other = turn.filed ? { label: "it was a question", text: "that was a question" } : { label: "just log it", text: "just log it" }
+      const choices = [...(turn.filed ? [{ label: "undo it", text: "undo that" }] : []), other, { label: "leave it", text: "leave it" }]
+      return correctLine(`${did} What should change? You can also say when it was ("no, yesterday at 3pm").`, { status: "needs_clarify", choices })
+    }
+    case "undo": {
+      if (!turn.filed) return correctLine(`${did} There is nothing to undo.`)
+      if (!(await undoLast(now))) return correctLine(CANT_UNDO, { status: "error" })
+      mem.last = null
+      return correctLine(`Undone. "${turn.said}" is no longer filed.`)
+    }
+    case "when": {
+      if (!turn.filed) return correctLine(`${did} There is nothing to move.`)
+      if (fix.at.getTime() > now.getTime()) return correctLine(`${whenLabel(fix.at)} has not happened yet, so I left it where it is.`)
+      if (!(await undoLast(now))) return correctLine(CANT_UNDO, { status: "error" })
+      // The same executor line, sent as if at the corrected time, so every verb moves the way it files.
+      const result = await executorSend(turn.filed, fix.at)
+      if (result.status !== "ok") {
+        mem.last = null
+        return correctLine(`I undid it but could not file it again at ${whenLabel(fix.at)}: ${bimReplyText(result)}`, { status: "error" })
+      }
+      mem.last = { ...turn, sentAt: now, at: fix.at }
+      return correctLine(`Moved to ${whenLabel(fix.at)}.\n${bimReplyText(result)}`, { kind: result.kind })
+    }
+    case "is-log": {
+      if (turn.filed) return correctLine(`${did} It is already filed.`)
+      const result = await executorSend(`log: ${turn.said}`, turn.at)
+      recordRouteVerdict({ text: turn.said, was: tookAs(turn), shouldBe: "log", at: now.toISOString() })
+      mem.last = result.status === "ok" ? { ...turn, sentAt: now, filed: `log: ${turn.said}`, filedAs: result.kind } : null
+      return correctLine(`Filed it, and I will take those words as a log line from now on.\n${bimReplyText(result)}`, { status: result.status, kind: result.kind })
+    }
+    case "is-ask": {
+      if (!turn.filed) return correctLine(`${did} Ask it again and I will answer.`)
+      if (!(await undoLast(now))) return correctLine(CANT_UNDO, { status: "error" })
+      recordRouteVerdict({ text: turn.said, was: tookAs(turn), shouldBe: "ask", at: now.toISOString() })
+      mem.last = null
+      const answer = await resend(/\?\s*$/.test(turn.said) ? turn.said : `${turn.said}?`, now, opts)
+      return { ...answer, text: `Undone, and I will take those words as a question from now on.\n\n${answer.text}` }
+    }
+  }
+}
+
+/** The writes this chat's executor applied after `newestBefore`, newest first. The ingest log is newest first: everything ahead of that event is new. */
+export function writesSince(newestBefore: string | undefined) {
+  const events = useIngestStore.getState().events
+  const cut = newestBefore ? events.findIndex((e) => e.id === newestBefore) : -1
+  return (cut < 0 ? (newestBefore ? [] : events) : events.slice(0, cut)).filter((e) => e.chatId === BIM_CHAT_ID && e.status === "applied" && isWriteKind(e.kind))
+}
+
+/** Remember this turn for the `correct` lane: the executor line it filed is the newest applied event the send added. */
+export function noteTurn(
+  typed: string,
+  asked: string,
+  now: Date,
+  line: BimLine,
+  newestBefore: string | undefined,
+  priorResend: RecentBimSend | null,
+): void {
+  if (line.status === "error" || line.status === "needs_clarify" || line.reportId || line.wireId || line.dayId || line.habitLineId || /^DAY/.test(line.route ?? "")) {
+    mem.last = null
+    noteRecentSend(typed, line.route, now)
+    return
+  }
+  const wrote = writesSince(newestBefore)[0]
+  mem.last = { said: asked, sentAt: now, at: now, ...(line.route ? { route: line.route } : {}), ...(wrote ? { filed: wrote.raw, filedAs: wrote.kind } : {}) }
+  noteRecentSend(typed, line.route, now)
+  if (priorResend) recordResendVerdict(priorResend, line.route, now)
+}

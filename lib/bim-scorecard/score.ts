@@ -16,6 +16,7 @@
 import type { Trace } from "@/lib/agents/trace"
 import { CHAT_LANES, type ChatLaneId } from "@/lib/ingest/bim-lanes"
 import type { IngestEvent } from "@/lib/ingest/types"
+import { isSilentDrop, scoreFields, type Field, type FieldScore } from "./fields"
 import { gradeDiff, parseWriteExpect, type StoreDiff, type WriteExpect, type WriteGrade } from "./snapshot"
 
 /** One row of `data/bim-log-export/real-lines.labelled.jsonl`, or of the committed fixture. */
@@ -44,6 +45,11 @@ export interface LabelledLine {
   expectWrites?: (string | WriteExpect)[]
   /** Why the line is in a regression set: `log`, `timeout`, `refusal`, `lost` (S1). */
   missedAs?: string
+  /**
+   * The facts the line carries besides its lane: `mood`, `company`, `place`, `link`, `intake` (`fields.ts`). A
+   * mood or intake line expects its own field without this.
+   */
+  expectFields?: Field[]
 }
 
 /**
@@ -307,6 +313,10 @@ export interface LineScore {
   chatLaneRight?: boolean
   /** Set when the line names `expectWrites` and the stores were read. */
   write?: WriteGrade
+  /** The fields the line expects and the ones the turn caught (`fields.ts`). */
+  fields: FieldScore
+  /** Kept as a plain Text log and nothing else, on a line not meant as a plain log. */
+  silentDrop: boolean
 }
 
 export function scoreLine(want: LabelledLine, o: Observed): LineScore {
@@ -336,6 +346,8 @@ export function scoreLine(want: LabelledLine, o: Observed): LineScore {
     ...(chatLane ? { chatLane } : {}),
     ...(want.expectedChatLane ? { chatLaneRight: chatLane === want.expectedChatLane } : {}),
     ...(write ? { write } : {}),
+    fields: scoreFields(want, o),
+    silentDrop: isSilentDrop(want, o),
   }
 }
 

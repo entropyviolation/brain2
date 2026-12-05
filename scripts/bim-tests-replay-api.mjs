@@ -4,11 +4,14 @@
  * Owner only: the transcripts and labelled lines are the person's own words. Both routes hand over raw inputs;
  * the counting is done in the page by `lib/verdict-replay/` and `lib/lane-coverage/`, which are unit tested.
  *
- * `GET /api/bim-test-replay`: the BIM chat transcripts (`data/bim-log-export/*transcript*.txt` whole, and the
- * `bim-chat.jsonl` rows), the stored verdicts (archive kinds `suggestion-verdict` and `route-verdict`, plus the
- * `bimsuggest-verdicts-v1` rows of `bimby-chats.jsonl`) and the ids already kept.
+ * `GET /api/bim-test-replay`: the hub's synced BIM chats (`<userDataDir>/private/bim-chats.json`, Mac and iPhone,
+ * cut to who, when, words, kind and status), the older transcripts (`data/bim-log-export/*transcript*.txt` whole,
+ * and the `bim-chat.jsonl` rows), the stored verdicts (archive kinds `suggestion-verdict` and `route-verdict`, plus
+ * the `bimsuggest-verdicts-v1` rows of `bimby-chats.jsonl`), the ids already kept and the ids already confirmed.
  * `POST /api/bim-test-replay` `{ keep: KeptCase }` appends one case to `data/verdict-replay/kept.jsonl` (gitignored)
- * unless its id is there; `{ unkeep: id }` takes it out.
+ * unless its id is there; `{ unkeep: id }` takes it out. `{ confirm: RegressionLine }` writes that test line to
+ * `data/bim-test-sets/regressions.jsonl` (gitignored; one per `caseId`, a second confirm replaces the first), which
+ * every scorecard run adds to its lines; `{ unconfirm: caseId }` takes it out.
  *
  * `GET /api/bim-lane-coverage?units=a,b`: every labelled real line (`real-lines.labelled.jsonl` and
  * `data/bim-test-sets/*.jsonl`, wording cut to 160), the test titles in each unit path asked for, and the newest
@@ -16,6 +19,7 @@
  */
 import fs from "node:fs"
 import path from "node:path"
+import { bimChatsFile } from "./bim-chats-api.mjs"
 
 const readLines = (file) =>
   fs.existsSync(file)
@@ -33,13 +37,49 @@ const readLines = (file) =>
     : []
 const listDir = (dir, test) => (fs.existsSync(dir) ? fs.readdirSync(dir).filter(test).sort() : [])
 
+const writeLines = (file, rows) => {
+  fs.mkdirSync(path.dirname(file), { recursive: true })
+  fs.writeFileSync(file, rows.map((r) => JSON.stringify(r) + "\n").join(""))
+}
+
+/** The synced chats, cut to what the resend finder reads: no evidence, traces or ids beyond the chat's. */
+function syncedChats(file) {
+  if (!fs.existsSync(file)) return null
+  const store = JSON.parse(fs.readFileSync(file, "utf8"))
+  const convos = {}
+  for (const [id, c] of Object.entries(store.convos ?? {})) {
+    const lines = {}
+    for (const [lid, l] of Object.entries(c.lines ?? {})) lines[lid] = { at: l.at, who: l.who, text: l.text, kind: l.kind, status: l.status }
+    convos[id] = { id, title: c.title, lines }
+  }
+  return { convos }
+}
+
 export async function handleBimTestReplay(req, res, { root, archiveDir, sendJson, readBody }) {
   const exportDir = path.join(root, "data", "bim-log-export")
   const keptFile = path.join(root, "data", "verdict-replay", "kept.jsonl")
+  const regressionsFile = path.join(root, "data", "bim-test-sets", "regressions.jsonl")
+  const confirmedIds = () =>
+    readLines(regressionsFile)
+      .map((r) => r.caseId)
+      .filter(Boolean)
   try {
     if (req.method === "POST") {
       const body = JSON.parse((await readBody(req)) || "{}")
       const kept = readLines(keptFile)
+      if (body.confirm?.caseId && typeof body.confirm.text === "string" && typeof body.confirm.expectedLane === "string") {
+        writeLines(regressionsFile, [...readLines(regressionsFile).filter((r) => r.caseId !== body.confirm.caseId), body.confirm])
+        sendJson(res, 200, { ok: true, confirmed: confirmedIds() })
+        return true
+      }
+      if (typeof body.unconfirm === "string") {
+        writeLines(
+          regressionsFile,
+          readLines(regressionsFile).filter((r) => r.caseId !== body.unconfirm),
+        )
+        sendJson(res, 200, { ok: true, confirmed: confirmedIds() })
+        return true
+      }
       if (body.keep?.case?.id) {
         if (!kept.some((k) => k.case?.id === body.keep.case.id)) {
           fs.mkdirSync(path.dirname(keptFile), { recursive: true })
@@ -54,7 +94,7 @@ export async function handleBimTestReplay(req, res, { root, archiveDir, sendJson
             .join(""),
         )
       } else {
-        sendJson(res, 400, { ok: false, error: "keep or unkeep is required" })
+        sendJson(res, 400, { ok: false, error: "keep, unkeep, confirm or unconfirm is required" })
         return true
       }
       sendJson(res, 200, {
@@ -105,13 +145,19 @@ export async function handleBimTestReplay(req, res, { root, archiveDir, sendJson
     const kept = readLines(keptFile)
       .map((k) => k.case?.id)
       .filter(Boolean)
+    let synced = null
+    try {
+      synced = syncedChats(bimChatsFile())
+    } catch {}
     sendJson(res, 200, {
       ok: true,
+      synced,
       transcripts,
       chatRows,
       suggestionVerdicts,
       routeVerdicts,
       kept,
+      confirmed: confirmedIds(),
     })
   } catch (err) {
     sendJson(res, 500, {

@@ -37,11 +37,13 @@ export type GrammarPiece =
   | { kind: "rest"; what: string }
 
 /** Pills and smokes the person names, then drinks. A word here is what makes "took X" an intake and not "took a nap". */
-const DRUGS = String.raw`pills?|meds|medication|vitamins?|b\d+|chlorophyll?|melatonin|ibuprofen|advil|tylenol|caffeine`
+const DRUGS = String.raw`pills?|meds|medication|vitamins?|b\d+|chlorophyll?|melatonin|ibuprofen|advil|tylenol|caffeine|cigs?|cigarettes?|nicotine|vape`
 const DRINKS = String.raw`red ?bull|redbulls?|energy drinks?|monster|celsius|coffee|espresso|latte|cold brew|matcha|tea|yerba(?: mate)?|yerb|mate|water|beer|wine|seltzer|soda|kombucha|smoothie`
+/** "a lil bit ago", "an hour ago": when, not what. */
+const AGO_TAIL = /\s+(?:a\s+)?(?:(?:lil|little|bit|few|while|min(?:ute)?s?|hours?|an?|\d+)\s+)*(?:bit\s+)?ago$/i
 const DRUG_RE = new RegExp(String.raw`\b(?:${DRUGS})\b`, "i")
 const DRINK_RE = new RegExp(String.raw`\b(?:${DRINKS})\b`, "i")
-const INTAKE_VERB = /^(?:just\s+)?(?:took|taking|take|takin|having|had|drinking|drank|sipping|sip|hitting|hit|smoking|smoked|smokin|finishing|finished|popped|popping|another|(?:\d+)(?:st|nd|rd|th))\b/i
+const INTAKE_VERB = /^(?:(?:i|we)(?:\s+all|\s+both)?\s+)?(?:just\s+)?(?:took|taking|take|takin|having|had|drinking|drank|sipping|sip|hitting|hit|smoking|smoked|smokin|finishing|finished|popped|popping|another|(?:\d+)(?:st|nd|rd|th))\b/i
 
 /** Words at the edge of a part that carry no meaning for the filing. */
 const LEAD = /^(?:(?:als+o+|and|ok(?:ay)?|so|but|btw|plus|then|ya|yeah|lol|ugh|oh)\b[\s,:-]*)+/i
@@ -70,7 +72,7 @@ const AGO = /\s+(?:(?:a few|a couple|some|\d+)\s+(?:min(?:ute)?s?|hours?|hrs?)\s
 /** Verbs that carry a feeling, not an activity: "still feeling tired" is not a pen. */
 const NOT_ACTIVITY = String.raw`(?!(?:feeling|thinking|wondering|wanting|hoping|crying|trying|waiting|deciding|tired|sad|mad|anxious)\b)`
 const STILL = new RegExp(String.raw`^(?:i'?m\s+)?still\s+${NOT_ACTIVITY}(\p{L}+ing\b.*)$`, "iu")
-const WORKING_ON = /^(?:i'?m\s+|been\s+)?(?:just\s+)?working\s+on\s+(?!(?:it|that|this|myself|me)\b)(?:the\s+|my\s+)?(.+)$/i
+const WORKING_ON = /^(?:now\s+)?(?:i'?m\s+|been\s+)?(?:(?:just|now)\s+)?working\s+on\s+(?!(?:it|that|this|myself|me)\b)(?:the\s+|my\s+)?(.+)$/i
 const GOING = /^(?:just\s+)?(?:going|heading|headed)\s+(?:out\s+)?(?:on|for)\s+(?:a|an|my|another)\s+(.+)$/i
 const WAKE = /^(?:just\s+|finally\s+)?(?:up|awake|woke(?:\s+up)?|waking\s+up|woken\s+up)(?:\s+(?:in|during)\s+(?:the\s+)?(?:middle\s+of\s+the\s+)?night)?$/i
 const CHANGED = /^(?:just\s+)?(?:finally\s+)?(changed\s+(?:my\s+outfit|my\s+clothes|clothes|outfits?|into\s+.+))$/i
@@ -127,7 +129,7 @@ export function readPart(part: string): GrammarPiece | null {
   if (NOT_YET.test(p)) return null
   if (INTAKE_VERB.test(p)) {
     const cls: IntakeClass | null = DRUG_RE.test(p) ? "drug" : DRINK_RE.test(p) ? "drink" : null
-    if (cls) return { kind: "intake", what: p.replace(/^(?:just\s+)?(?:took|taking|take|takin|having|had|drinking|drank|sipping|sip|hitting|hit|smoking|smoked|smokin|finishing|popped|popping)\s+/i, "").trim() || p, cls }
+    if (cls) return { kind: "intake", what: p.replace(/^(?:(?:i|we)(?:\s+all|\s+both)?\s+)?(?:just\s+)?(?:took|taking|take|takin|having|had|drinking|drank|sipping|sip|hitting|hit|smoking|smoked|smokin|finishing|popped|popping)\s+/i, "").replace(AGO_TAIL, "").trim() || p, cls }
   }
   const head = TODO_HEAD.exec(p)
   if (head) return todoOf(head[1]!)

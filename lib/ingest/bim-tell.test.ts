@@ -41,6 +41,14 @@ describe("parseTell", () => {
       severity: "extreme",
     })
     expect(parseTell("taxes are overdue", NOW)).toEqual({ kind: "overdue", what: "taxes", severity: "overdue" })
+    expect(parseTell("the invoice needs to be done asap", NOW)).toEqual({ kind: "overdue", what: "invoice", severity: "extreme" })
+  })
+  it("an urgent word later in a longer line is not an overdue fact about its first noun", () => {
+    // Once read "ada" as an overdue task and asked "Which one?" over every item with her name.
+    expect(
+      parseTell("ada is reallyyyy on me about the engine notes (im multiple weeks behind) really wants the foxtide stuff done now", NOW),
+    ).toBeNull()
+    expect(parseTell("the band is mad that we are behind on the record", NOW)).toBeNull()
   })
   it("a planned event", () => {
     expect(parseTell("Carl comes home on nov 18th", NOW)).toEqual({ kind: "event", title: "Carl comes home", date: "2026-11-18" })

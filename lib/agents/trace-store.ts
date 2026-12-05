@@ -42,6 +42,20 @@ export function saveTrace(trace: Trace): void {
   archive("trace", trace)
 }
 
+/**
+ * Adds events to a Trace already kept on this device, for a step that runs after the turn has closed (the
+ * Observe step, `lib/ingest/bim-chat-observe.ts`). Device copy only: the disk archive keeps the Trace as it closed.
+ */
+export function amendTrace(id: string, events: Trace["events"]): void {
+  try {
+    const rows = loadTraces()
+    const at = rows.findIndex((t) => t.run.id === id)
+    if (at < 0 || !events.length) return
+    rows[at] = { ...rows[at]!, events: [...rows[at]!.events, ...events] }
+    write(rows)
+  } catch {}
+}
+
 export function getTrace(id: string): Trace | undefined {
   return loadTraces().find((t) => t.run.id === id)
 }

@@ -18,7 +18,9 @@ Ask or chat, each model call, the executor's write, the follow-through read, the
   the lane check.
 - **Filter** (03): words, expected lane, misses only, right only, changed only. You can also filter to the lines where
   one neuron fired.
-- **Line sets** (04): the labelled line files in `data/bim-test-sets/`, each readable as a table.
+- **Line sets** (04): the labelled line files in `data/bim-test-sets/`, each readable as a table: the line, the lane,
+  the chat lane, the expected action (with the set's note, such as what BIM did), and the store change.
+  `drafts/` is not listed. The main `real-lines.labelled.jsonl` is not either; read it through a run of it.
 - **Plate**: lane, action and clean percentages, model calls per turn, p50 and p95 turn time.
 - **By expected lane**: n, lane meter, action, clean, and where the misses went.
 - **Stage times**: p50, p95 and max per stage, and model calls by stage.
@@ -31,13 +33,18 @@ Ask or chat, each model call, the executor's write, the follow-through read, the
 
 ## Resends
 
-_Last mapped: 2026-12-01_
+_Last mapped: 2026-12-04_
 
 The lines the person corrected, found by `lib/verdict-replay/` in the BIM chat transcripts and the stored verdicts: a
 line sent again within 30 minutes, "skip all" or "skip:", undo, a rejected card, a corrected route. Rail: count per
 act, words, kept only, the files read. Each row shows the line, what BIM did, and what the next act says it should
 have been. **Keep** adds the case to `data/verdict-replay/kept.jsonl` (gitignored); press it again to take it out.
-Click a row for its sheet: a resend lists every send and its reply. **Store as a test run** sends the whole
+Click a row for its sheet: a resend lists every send and its reply. **Make it a test line** on the sheet asks the lane
+(a corrected route fills it in), the chat lane, what BIM should have done and the store change, and saves the line to
+`data/bim-test-sets/regressions.jsonl`, which every scorecard run adds. A saved case shows a `test` chip; the sheet can
+take it out again. The page reads the hub's synced chats first, then the old exports. The Save and Kept keys carry
+`data-no95`: the win95 keycap skin repaints every button's background image and washed out the frame's dark
+`is-go` fill. **Store as a test run** sends the whole
 `verdict-replay` run to the archive that `/lab/tests` reads.
 
 ## Coverage
@@ -53,7 +60,7 @@ wine of `.lf-error`, the board's one fault color). Click a lane for its unit fil
 | File | Role |
 |---|---|
 | `BimTestsLab.tsx` | The page and its three views. Runs reads `/api/bim-test-runs` |
-| `ResendFinder.tsx` | Resends. Reads and writes `/api/bim-test-replay`; `correctionsOf` turns the payload into corrections |
+| `ResendFinder.tsx` | Resends. Reads and writes `/api/bim-test-replay`; `correctionsOf` turns the payload (synced chats first) into corrections; `TestLineForm` confirms a case into the regressions set |
 | `CoverageBoard.tsx` | Coverage. Reads `/api/bim-lane-coverage` and renders `laneCoverage` |
 | `bim-tests.css` | What `../lab-frame.css` does not already give |
 | `BimTestsLab.test.tsx` | Renders a stubbed run: the plate, the neuron map, a line's timeline and one step's data. Switches to Resends (a resend found, Keep posts the case) and Coverage |

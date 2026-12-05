@@ -5,6 +5,7 @@
  * lane mix and short wording, with invented names and no private detail.
  */
 
+import type { Field } from "./fields"
 import type { LabelledLine } from "./score"
 
 const at = (i: number) => new Date(Date.UTC(2026, 10, 10, 18, i)).toISOString()
@@ -61,6 +62,7 @@ export const FIXTURE_LINES: LabelledLine[] = [
       0.95,
     ),
     priority: true,
+    expectFields: ["company", "place"] as Field[],
     expect: { social: { named: ["Mira", "Jo", "Teo", "Alan", "Pax", "Rue", "Lio", "Wren", "Kit", "Bram"], newPeople: ["Kit", "Bram"], birthdayOf: "Kit", event: true, place: "apartment", followUp: true } },
   },
 ].map((l, i) => ({ ...l, ts: at(i) }))

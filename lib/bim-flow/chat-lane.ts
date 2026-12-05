@@ -47,6 +47,34 @@ export const THREAD_TURNS = 8
 export interface ChatTurn {
   who: "you" | "bim"
   text: string
+  /** When it was said (ISO). Absent in old callers: then the turn counts as recent. */
+  at?: string
+}
+
+/** Past this, an earlier turn is another topic: "what's open near me" was answered with old to-dos (2026-12-04 review). */
+export const THREAD_FRESH_MS = 30 * 60 * 1000
+const POINTS_BACK = /\b(it|that|this|those|them|they|he|she|same|again|instead)\b|^(and|also|but|so|then|or)\b/i
+
+/**
+ * The earlier turns the reply may read: only recent ones, and only when the line shares a word with them or points
+ * back at them ("it", "that", "also"). A cooking line got a reply about an unrelated earlier task. Pure.
+ */
+export function threadFor(turns: ChatTurn[], text: string, now: Date): ChatTurn[] {
+  const fresh = turns.filter((t) => !t.at || now.getTime() - new Date(t.at).getTime() <= THREAD_FRESH_MS)
+  if (!fresh.length) return []
+  if (POINTS_BACK.test(text)) return fresh
+  const mine = new Set(contentWords(text))
+  return fresh.some((t) => contentWords(t.text).some((w) => mine.has(w))) ? fresh : []
+}
+
+/**
+ * "Noted, …" with nothing saved was the chat lane's habit: a promo code, a candy order and a song got a nice
+ * sentence and no record (2026-12-04 review). The chat lane files nothing, so a lead that claims a save is cut.
+ */
+export function dropSaveClaim(reply: string): string {
+  const cut = reply.replace(/^\s*(?:(?:ok(?:ay)?|got it|sure)[,!.]?\s+)?(?:noted|i'?ve noted (?:that|it)|i'?ll (?:note|remember|keep) (?:that|it)|saved|logged|filed|i'?ve (?:saved|logged|filed) (?:that|it))\b(?:\s*(?:that|it|down))?[\s,.:!—-]*/i, "")
+  if (cut === reply || !cut.trim()) return reply
+  return cut.charAt(0).toUpperCase() + cut.slice(1)
 }
 
 export interface ChatGround {
@@ -378,11 +406,12 @@ export async function runChatLane(input: ChatLaneInput): Promise<ChatLaneReply> 
     }
   }
 
-  const turns = (input.turns ?? []).slice(-THREAD_TURNS)
+  const turns = threadFor(input.turns ?? [], text, now).slice(-THREAD_TURNS)
   const pages = personPages(snap, g)
   const searched = webTry as { query: string; got: WebLines | null } | null
   const webGot = searched?.got ?? null
-  const catching = !talkOnly(turns, text)
+  // "just talk" earlier in the chat holds however old it is, so it reads every turn, not only the fresh thread.
+  const catching = !talkOnly(input.turns ?? [], text)
   const app = appPartsBlock(text)
   const parts = lineParts(text)
   const user = [
@@ -411,7 +440,7 @@ export async function runChatLane(input: ChatLaneInput): Promise<ChatLaneReply> 
   })) as { reply?: string; basis?: string; catches?: unknown }
   calls += 1
   models.push(input.main)
-  const reply = String(out?.reply ?? "").trim()
+  const reply = dropSaveClaim(String(out?.reply ?? "").trim())
   if (!reply) throw new Error("the chat lane gave no reply")
 
   const pageLines = pages.flatMap((p) => p.lines.map((l) => `${p.name} · person page · ${l}`))

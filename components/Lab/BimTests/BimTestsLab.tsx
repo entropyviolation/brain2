@@ -71,7 +71,7 @@ export function BimTestsLab() {
   const [only, setOnly] = useState<"all" | "miss" | "right" | "changed">("all")
   const [q, setQ] = useState("")
   const [actor, setActor] = useState<string>("")
-  const [setView, setSetView] = useState<{ file: string; lines: { text: string; expectedLane: string; expectedAction?: string }[] } | null>(null)
+  const [setView, setSetView] = useState<{ file: string; lines: { text: string; expectedLane: string; expectedAction?: string; expectedChatLane?: string; expectWrites?: unknown[]; notes?: string }[] } | null>(null)
 
   useEffect(() => {
     getJson<{ runs: RunHead[]; sets: SetHead[] }>("")
@@ -188,7 +188,7 @@ export function BimTestsLab() {
                 onClick={() =>
                   setView?.file === s.file
                     ? setSetView(null)
-                    : getJson<{ lines: { text: string; expectedLane: string; expectedAction?: string }[] }>(`?set=${encodeURIComponent(s.file)}`)
+                    : getJson<{ lines: { text: string; expectedLane: string; expectedAction?: string; expectedChatLane?: string; expectWrites?: unknown[]; notes?: string }[] }>(`?set=${encodeURIComponent(s.file)}`)
                         .then((b) => setSetView({ file: s.file, lines: b.lines }))
                         .catch((e: Error) => setErr(e.message))
                 }
@@ -225,12 +225,14 @@ export function BimTestsLab() {
       <LabCols rail={rail}>
         {setView ? (
           <Sheet k={`Line set · ${setView.file}`} aside={<button type="button" className="bt-link" onClick={() => setSetView(null)}>close</button>}>
-            <table className="lf-table">
+            <table className="lf-table bt-set">
               <thead>
                 <tr>
                   <th>Line</th>
                   <th>Lane</th>
+                  <th>Chat lane</th>
                   <th>Expected action</th>
+                  <th>Store change</th>
                 </tr>
               </thead>
               <tbody>
@@ -240,7 +242,12 @@ export function BimTestsLab() {
                     <td>
                       <span className="lf-chip">{l.expectedLane}</span>
                     </td>
-                    <td className="lf-small">{l.expectedAction}</td>
+                    <td>{l.expectedChatLane ? <span className="lf-chip">{l.expectedChatLane}</span> : null}</td>
+                    <td className="lf-small">
+                      {l.expectedAction}
+                      {l.notes ? <small className="lf-dim"> · {l.notes.slice(0, 140)}</small> : null}
+                    </td>
+                    <td className="lf-small lf-num">{(l.expectWrites ?? []).map((w) => (typeof w === "string" ? w : JSON.stringify(w))).join(" ; ")}</td>
                   </tr>
                 ))}
               </tbody>

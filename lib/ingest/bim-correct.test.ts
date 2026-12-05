@@ -55,6 +55,15 @@ describe("parseCorrection", () => {
     expect(kind("leave it")).toBe("leave")
   })
 
+  it("moves a date on 'a few days ago' and on a denial of today (2026-12-04 review)", () => {
+    expect(when("a few days ago")).toBe("2026-11-06 15:00")
+    expect(when("a week ago")).toBe("2026-11-02 15:00")
+    expect(kind("no, it was a few days ago")).toBe("when")
+    expect(iso((parseCorrection("we didn't go today, it was a few days ago", WAS) as { at: Date }).at)).toBe("2026-11-06 15:00")
+    expect(kind("didn't make it to the gym today")).toBeNull()
+    expect(kind("not going today, too tired")).toBeNull()
+  })
+
   it("leaves ordinary lines alone", () => {
     expect(kind("no coffee today")).toBeNull()
     expect(kind("actually I went to the gym")).toBeNull()

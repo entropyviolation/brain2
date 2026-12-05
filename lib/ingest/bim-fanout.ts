@@ -17,16 +17,18 @@
  *    by its rule, sends that come out the same are kept once, and every loser is kept with the reason it lost.
  * 4. Clauses nobody claimed are kept as one `log:` line, so no words are dropped.
  *
- * `planFanout` returns null unless the line really has more than one thing in it: two different readers, or one
- * reader and a real remainder. Pure: no stores, no models. `bim-chat.ts` (lane `fanout`) runs the parts.
+ * `planFanout` returns null unless the line really has more than one kind of thing in it: parts from two different
+ * readers (a to-do and a want count as one kind). A line of one kind goes down the ladder whole, as before. Pure: no stores, no models. `bim-chat.ts` (lane `fanout`) runs the parts.
  */
 
 import { looksLikeFoodLog } from "@/lib/food-bimby/read"
 import { looksLikeReport } from "@/lib/report-bimby/parse"
 import { readDayStream, type GrammarPiece } from "./bim-grammar"
+import { gatherContext, readWish, type GatherContext } from "./bim-gather"
+import { readPatterns, type PatternHit } from "@/lib/thought-patterns/patterns"
 
 /** What a part is. The grammar kinds keep their own names so a trace says "todo", not "grammar". */
-export type FanAspect = "grocery" | "list" | "note" | "brain2" | "money" | "report" | "food" | "todo" | "want" | "intake" | "activity" | "habit"
+export type FanAspect = "grocery" | "list" | "note" | "brain2" | "wish" | "money" | "report" | "food" | "todo" | "want" | "intake" | "activity" | "habit"
 
 /** Where a part goes: one lane's body (falling back to the whole ladder), the ladder itself, or one executor command. */
 export type FanVia = { lane: "kitchen" | "food" | "report" | "grammar" | "mark" | "money" } | { ladder: true } | { command: true }
@@ -72,14 +74,27 @@ export interface FanPlan {
   /** The clauses nobody claimed, as one `log:` command; null when nothing is left. */
   rest: string | null
   dropped: FanDrop[]
+  /** Who, where, what was going on, wishes and force: what no lane files (`bim-gather.ts`). */
+  context: GatherContext
+  /** Thought patterns read from the whole line, for the ledger. */
+  patterns: PatternHit[]
 }
 
 // ---------------------------------------------------------------- 1. clauses
 
 /** Where a clause may start inside a sentence: a new intention ("I need to", "really really need to", "about to", "gonna"). */
 const STARTER =
-  /(?<!\b(?:stuff|things?|what|everything|anything|something|all|that|which|who|me|you|us|them|him|her|it)\s)\b(?:(?:i|i'm|im|i am)\s+)?(?:(?:really|rea+l+y+|so|just|still|def(?:initely)?|prob(?:ably)?)\s+)*(?:needs?\s+to|have\s+to|gotta|about\s+to|gonna|going\s+to)(?=\s+[a-z])/gi
+  /(?<!\b(?:stuff|things?|what|everything|anything|something|all|that|which|who|me|you|us|them|him|her|it|i|i'm|im)\s)\b(?:(?:i|i'm|im|i am)\s+)?(?:(?:really|rea+l+y+|so|just|still|def(?:initely)?|prob(?:ably)?)\s+)*(?:needs?\s+to|have\s+to|gotta|about\s+to|gonna|going\s+to)(?=\s+[a-z])/gi
 const CONNECTOR = /\s+(?:and\s+then|and\s+also|also+|plus|then|aa+nd)\s+/gi
+const SUBJECT = String.raw`(?:i|i've|ive|i'm|im|we|we've|they|he|she|\p{L}{2,}'s)\s+\p{L}`
+/** ", and I've been …", ", we all …": a comma before a new subject. */
+const NEW_SUBJECT = new RegExp(String.raw`,\s+(?:(?:and|but|so)\s+)?(?=${SUBJECT})`, "giu")
+/** "(Ada's been over for a while …": an aside that is a sentence of its own. "($99/year)" is not cut. */
+const ASIDE = new RegExp(String.raw`\s*\((?=(?:i|i've|ive|we|they|he|she|\p{L}{2,}'s)\s+\p{L}+\s+\p{L}+\s+\p{L}+)`, "giu")
+/** "… I was scrolling now working on brain2": a mid-line "now" before what is going on now. */
+const NOW_DOING = /(?<=\S\s+\S+)\s+(?=now\s+(?:working|\p{L}+ing)\b)/giu
+/** "… and a i had a snack": "and" before a new subject with a done verb. */
+const AND_SUBJECT = /\s+and\s+(?:a\s+)?(?=(?:i|we)\s+(?:had|ate|got|was|were|went|did|made|took|smoked|drank|just|also)\b)/gi
 const LEAD_WORD = /^(?:(?:also+|plus|and|but|then|aa+nd|ok(?:ay)?|anyway)\b[\s,:-]*)+/i
 
 /** Index ranges inside a matched (…) or "…" pair. An unclosed bracket guards nothing. */
@@ -113,6 +128,13 @@ export function splitClauses(raw: string): string[] {
   for (const m of text.matchAll(CONNECTOR)) add(m.index!, m[0].length)
   for (const m of text.matchAll(/\s+AND\s+/g)) add(m.index!, m[0].length)
   for (const m of text.matchAll(STARTER)) add(m.index!, 0)
+  // A told line runs on with commas and asides: "(Ada's been over a while, and I've been in the bedroom (they're
+  // working) I was scrolling now working on brain2, we all smoked … and a i had a snack". Each new subject is a cut.
+  for (const m of text.matchAll(NEW_SUBJECT)) add(m.index!, m[0].length)
+  for (const m of text.matchAll(ASIDE)) add(m.index!, m[0].length)
+  for (const m of text.matchAll(/\)\s+(?=I\s)/g)) add(m.index! + 1, m[0].length - 1)
+  for (const m of text.matchAll(NOW_DOING)) add(m.index!, m[0].length)
+  for (const m of text.matchAll(AND_SUBJECT)) add(m.index!, m[0].length)
   cuts.sort((a, b) => a.at - b.at)
   const out: string[] = []
   let from = 0
@@ -129,6 +151,10 @@ export function splitClauses(raw: string): string[] {
 }
 
 function tidy(clause: string): string {
+  const opens = (clause.match(/\(/g) ?? []).length
+  const closes = (clause.match(/\)/g) ?? []).length
+  if (opens > closes) clause = clause.replace(/^\s*\(/, "")
+  if (closes > opens) clause = clause.replace(/\)\s*$/, "")
   return clause
     .replace(/^[\s*•^,;:-]+/, "")
     .replace(/^\d{1,2}[.)]\s+/, "")
@@ -243,6 +269,18 @@ export const FAN_READERS: readonly Reader[] = [
     build: (texts) => `brain2: ${joined(texts.map((t) => t.replace(/^.*?\bflag\s+brain2\b\s*:?\s*/i, "")))}`,
   },
   {
+    // "would really really like to go get ice cream with Ada": a wish to do something, kept as a plan so the
+    // follow-through can ask how it went. A thing to buy stays the grammar's want.
+    id: "wish",
+    join: "never",
+    via: { command: true },
+    read: (c) => {
+      const w = readWish(c)
+      return w ? { score: 0.8, item: w.what, why: `a wish to do something (“${w.what}”)` } : null
+    },
+    build: (_t, items) => `note: planned: ${items[0] ?? ""}`,
+  },
+  {
     id: "money",
     join: "never",
     via: { lane: "money" },
@@ -317,6 +355,19 @@ const shares = (a: FanAspect, b: FanAspect) => SHARES.has(`${a}+${b}`) || SHARES
 /** The Report BIMBY reads meals, drinks and blocks into its own card; a second filing of them would double them. */
 const REPORT_KEEPS = new Set<FanAspect>(["food", "intake", "activity", "habit"])
 
+/**
+ * Where a reader's filing lands. Two readers on one clause only compete when they file into the same home: a meal
+ * and its spend both stay, a beer read by the Food BIMBY and by the grammar is one intake. Different homes need no
+ * merge: each keeps its own reading of the clause.
+ */
+const HOME: Record<FanAspect, string> = {
+  grocery: "keep", list: "keep", note: "keep", brain2: "keep", wish: "keep", todo: "keep", want: "keep",
+  money: "money", report: "report", food: "intake", intake: "intake", activity: "time", habit: "time",
+}
+const sameHome = (a: FanAspect, b: FanAspect) => HOME[a] === HOME[b] && !shares(a, b)
+
+/** Kinds that count as one when deciding whether a line has more than one thing in it. */
+const FAMILY: Partial<Record<FanAspect, string>> = { want: "todo", intake: "food", habit: "activity" }
 /** How many unclaimed neighbours a reaching claim takes. */
 const REACH = 4
 const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\d]+/gu, " ").trim()
@@ -329,35 +380,52 @@ export function mergeClaims(claims: readonly FanClaim[], clauses: readonly strin
   for (let i = 0; i < clauses.length; i++) {
     const here = live.filter((c) => c.clauses.includes(i))
     if (here.length < 2) continue
-    const report = here.find((c) => c.reader === "report")
-    for (const c of here) {
-      if (report && c !== report && REPORT_KEEPS.has(c.reader)) {
-        c.clauses = c.clauses.filter((x) => x !== i)
-        dropped.push({ reader: c.reader, clause: i, lostTo: "report", why: `the Report BIMBY reads this ${c.reader} into its own card, so a second filing would double it` })
-      }
-    }
-    const left = here.filter((c) => c.clauses.includes(i)).sort((a, b) => b.score - a.score || order(a.reader) - order(b.reader))
-    const winner = left[0]!
-    for (const c of left.slice(1)) {
-      if (shares(winner.reader, c.reader)) continue
+    const lose = (c: (typeof here)[number], lostTo: FanAspect, why: string) => {
       c.clauses = c.clauses.filter((x) => x !== i)
-      dropped.push({ reader: c.reader, clause: i, lostTo: winner.reader, why: `${winner.reader} is more specific (${winner.score} over ${c.score})` })
+      dropped.push({ reader: c.reader, clause: i, lostTo, why })
+    }
+    const beats = (a: FanClaim, b: FanClaim) => a.score > b.score || (a.score === b.score && order(a.reader) < order(b.reader))
+    // The Report BIMBY keeps the meals and blocks it reads, but only where it holds the clause itself.
+    const report = here.find((c) => c.reader === "report")
+    if (report) {
+      const rival = here.filter((c) => c !== report && !REPORT_KEEPS.has(c.reader) && !shares(report.reader, c.reader) && !beats(report, c))
+      if (rival.length) lose(report, rival[0]!.reader, `${rival[0]!.reader} is more specific (${rival[0]!.score} over ${report.score})`)
+      else for (const c of here) if (REPORT_KEEPS.has(c.reader)) lose(c, "report", `the Report BIMBY reads this ${c.reader} into its own card, so a second filing would double it`)
+    }
+    const left = here.filter((c) => c.clauses.includes(i)).sort((a, b) => (beats(a, b) ? -1 : beats(b, a) ? 1 : 0))
+    if (left.length < 2) continue
+    // Strongest first; a claim loses only to a kept one with the same home.
+    const held: FanClaim[] = []
+    for (const c of left) {
+      const over = held.find((k) => sameHome(k.reader, c.reader))
+      if (over) lose(c, over.reader, `${over.reader} is more specific (${over.score} over ${c.score})`)
+      else held.push(c)
     }
   }
   const kept = live.filter((c) => c.clauses.length)
 
   // A claim that reaches back or on takes its unclaimed neighbours, up to `REACH` of them.
-  const owner = (i: number) => kept.some((c) => c.clauses.includes(i) || c.context.includes(i))
+  // Reaching back, a to-do or a want is the thing the list line adds ("need to help Carl … add this to the to do
+  // today list"): the list takes it, so it is filed once, where it was asked to go.
+  const owners = (i: number) => kept.filter((c) => c.clauses.includes(i) || c.context.includes(i))
   for (const c of kept) {
     if (!c.extend) continue
     const step = c.extend === "back" ? -1 : 1
     let i = (step < 0 ? Math.min(...c.clauses, ...c.context) : Math.max(...c.clauses)) + step
-    for (let n = 0; n < REACH && i >= 0 && i < clauses.length && !owner(i); n++, i += step) {
+    for (let n = 0; n < REACH && i >= 0 && i < clauses.length; n++, i += step) {
+      const held = owners(i)
+      const object = step < 0 && held.length > 0 && held.every((o) => FAMILY[o.reader] === "todo" || o.reader === "todo")
+      if (held.length && !object) break
+      for (const o of held) {
+        o.clauses = o.clauses.filter((x) => x !== i)
+        dropped.push({ reader: o.reader, clause: i, lostTo: c.reader, why: `is the thing the ${c.reader} line adds` })
+      }
       if (FILLER.test(clauses[i]!)) continue
       if (step < 0) c.context.unshift(i)
       else c.clauses.push(i)
     }
   }
+  for (let n = kept.length - 1; n >= 0; n--) if (!kept[n]!.clauses.length) kept.splice(n, 1)
 
   // Claims of one reader become parts by its join rule.
   const groups: { reader: Reader; claims: typeof kept }[] = []
@@ -375,7 +443,8 @@ export function mergeClaims(claims: readonly FanClaim[], clauses: readonly strin
     const owned = [...new Set(g.claims.flatMap((c) => c.clauses))].sort((a, b) => a - b)
     const read = [...new Set(g.claims.flatMap((c) => [...c.context, ...c.clauses]))].sort((a, b) => a - b)
     const send = g.reader.build(read.map((i) => clauses[i]!), g.claims.map((c) => c.item ?? "").filter(Boolean))
-    const key = `${"command" in g.reader.via ? g.reader.id : ""}:${norm(send)}`
+    // Same words to the same place: the second is dropped. A spend and a meal read from one clause go to two lanes.
+    const key = `${JSON.stringify(g.reader.via)}:${norm(send)}`
     const twin = sent.get(key)
     if (twin) {
       for (const i of owned) dropped.push({ reader: g.reader.id, clause: i, lostTo: "same", why: `sends the same words as the ${twin} part` })
@@ -400,8 +469,6 @@ function isOneThing(text: string): boolean {
   return false
 }
 
-/** Kinds that count as one when deciding whether a line has more than one thing in it. */
-const FAMILY: Partial<Record<FanAspect, string>> = { want: "todo", intake: "food" }
 const MIN_LENGTH = 50
 const MAX_LENGTH = 2000
 
@@ -421,7 +488,7 @@ export function planFanout(raw: string): FanPlan | null {
   const restWords = restClauses.reduce((n, c) => n + words(c), 0)
   // Two different kinds of thing, or the ladder keeps the line whole, as before. A to-do and a want are one kind.
   if (new Set(parts.map((p) => FAMILY[p.aspect] ?? p.aspect)).size < 2) return null
-  return { clauses, claims, parts, rest: restWords ? `log: ${joined(restClauses)}` : null, dropped }
+  return { clauses, claims, parts, rest: restWords ? `log: ${joined(restClauses)}` : null, dropped, context: gatherContext(clauses, text), patterns: readPatterns(text) }
 }
 
 /** One line per reason, for the fold under the reply and the Trace. */
@@ -437,5 +504,11 @@ export function fanoutReasons(plan: FanPlan): string[] {
   })
   for (const d of plan.dropped) out.push(`dropped ${d.reader} on ${q(d.clause)}: ${d.why}`)
   if (plan.rest) out.push(`left over, kept as a log line: ${plan.rest.slice(5, 125)}`)
+  const g = plan.context
+  if (g.people.length) out.push(`people: ${g.people.join(", ")}`)
+  if (g.places.length) out.push(`place: ${g.places.join(", ")}`)
+  for (const d of g.doing) out.push(`doing (${d.when}): ${d.what}`)
+  if (g.force) out.push(`force: ${g.force} of 3 (stretched words, “omg”, “really really”)`)
+  for (const p of plan.patterns) out.push(`thought pattern: ${p.pattern} · “${p.quote.slice(0, 60)}”`)
   return out
 }

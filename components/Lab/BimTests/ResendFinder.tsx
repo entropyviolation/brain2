@@ -4,23 +4,31 @@
  * Reads `/api/bim-test-replay` (the transcripts and stored verdicts, raw) and runs `lib/verdict-replay/` here:
  * resends within 30 minutes, "skip all", undo, rejected cards, corrected routes. Each is a case whose `expected`
  * is what the person did next. Keep puts one case in `data/verdict-replay/kept.jsonl`; "Store as a test run" sends
- * the whole `verdict-replay` run to the archive the Tests page reads. Renders only; the counting is in the lib.
+ * the whole `verdict-replay` run to the archive the Tests page reads. A case's sheet turns it into a test line: the
+ * person says what BIM should have done, and it goes to `data/bim-test-sets/regressions.jsonl`, which every
+ * scorecard run adds (`lib/bim-scorecard/regressions.ts`). Renders only; the counting is in the lib.
  */
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
+import { CHAT_LANES } from "@/lib/ingest/bim-lanes"
+import { LABEL_LANES, REGRESSIONS_FILE, draftLabel, labelProblems, regressionLine, type RegressionLabel } from "@/lib/bim-scorecard/regressions"
 import { recordTestRun } from "@/lib/test-runs/record"
 import { findCorrections, type Correction, type CorrectionWhy, type RouteVerdictIn, type SuggestionVerdictIn } from "@/lib/verdict-replay/find"
 import { KEPT_FILE, WHY_LABEL, keptRow, mergeTranscripts, toReplayRun } from "@/lib/verdict-replay/run"
-import { fromChatRows, parseTranscriptText } from "@/lib/verdict-replay/transcript"
+import { fromChatRows, fromSyncedChats, mergeSources, parseTranscriptText } from "@/lib/verdict-replay/transcript"
 import { Lamp, LabCols, Plate, RailStep, Sheet } from "../LabFrame"
 
 interface ReplayBody {
+  /** The hub's synced chats (Mac and iPhone), or null when this hub has none. */
+  synced?: unknown
   transcripts: { file: string; text: string }[]
   chatRows: unknown[]
   suggestionVerdicts: SuggestionVerdictIn[]
   routeVerdicts: RouteVerdictIn[]
   kept: string[]
+  /** Case ids already in the regressions set. */
+  confirmed?: string[]
 }
 
 const WHYS: CorrectionWhy[] = ["resend", "skip", "undo", "reject", "route"]
@@ -34,7 +42,10 @@ const when = (ms: number) =>
       })
     : ""
 
-/** Pure: the payload to corrections. The year of a header-less chat comes from the file name. */
+/**
+ * Pure: the payload to corrections. The synced chats come first; the older exports add what they alone hold.
+ * The year of a header-less chat comes from the file name.
+ */
 export function correctionsOf(body: ReplayBody): Correction[] {
   const text = body.transcripts.flatMap((t) =>
     parseTranscriptText(t.text, {
@@ -42,7 +53,7 @@ export function correctionsOf(body: ReplayBody): Correction[] {
     }),
   )
   return findCorrections({
-    msgs: mergeTranscripts(text, fromChatRows(body.chatRows)),
+    msgs: mergeSources(fromSyncedChats(body.synced ?? null), mergeTranscripts(text, fromChatRows(body.chatRows))),
     suggestionVerdicts: body.suggestionVerdicts,
     routeVerdicts: body.routeVerdicts,
   })
@@ -55,6 +66,7 @@ export function ResendFinder() {
   const [q, setQ] = useState("")
   const [keptOnly, setKeptOnly] = useState(false)
   const [kept, setKept] = useState<Set<string>>(new Set())
+  const [confirmed, setConfirmed] = useState<Set<string>>(new Set())
   const [open, setOpen] = useState<string | null>(null)
   const [stored, setStored] = useState<string | null>(null)
 
@@ -68,6 +80,7 @@ export function ResendFinder() {
         if (!res.ok || b.ok === false) throw new Error(b.error ?? `HTTP ${res.status}`)
         setBody(b)
         setKept(new Set(b.kept))
+        setConfirmed(new Set(b.confirmed ?? []))
       })
       .catch((e: Error) => setErr(e.message))
   }, [])
@@ -103,6 +116,24 @@ export function ResendFinder() {
       setKept(new Set(b.kept ?? []))
     } catch (e) {
       setErr((e as Error).message)
+    }
+  }
+
+  /** Writes (or, with no label, takes out) the case's line in the regressions set. */
+  async function saveTest(c: Correction, label: RegressionLabel | null): Promise<string | null> {
+    try {
+      const res = await fetch("/api/bim-test-replay", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(label ? { confirm: regressionLine(c, label, new Date().toISOString()) } : { unconfirm: c.id }),
+      })
+      const b = (await res.json()) as { ok?: boolean; confirmed?: string[]; error?: string }
+      if (!res.ok || b.ok === false) throw new Error(b.error ?? `HTTP ${res.status}`)
+      setConfirmed(new Set(b.confirmed ?? []))
+      if (label && !kept.has(c.id)) await toggleKeep(c)
+      return null
+    } catch (e) {
+      return (e as Error).message
     }
   }
 
@@ -147,9 +178,10 @@ export function ResendFinder() {
           <input type="checkbox" checked={keptOnly} onChange={(e) => setKeptOnly(e.target.checked)} /> kept only
         </label>
       </RailStep>
-      <RailStep n={3} title="Kept" em={kept.size}>
+      <RailStep n={3} title="Kept" em={`${kept.size} · ${confirmed.size} tests`}>
         <p className="lf-small">
-          Kept cases go to <code>{KEPT_FILE}</code>, not in git.
+          Kept cases go to <code>{KEPT_FILE}</code>, not in git. Open a case and say what BIM should have done to make it a
+          test line in <code>{REGRESSIONS_FILE}</code>. Every scorecard run adds those lines.
         </p>
         <div className="lf-row" style={{ marginTop: 8 }}>
           <button type="button" className="lf-key is-small" disabled={!all.length} onClick={storeRun}>
@@ -214,6 +246,7 @@ export function ResendFinder() {
                       <td className="bt-lamps">
                         <span className="lf-chip">{WHY_LABEL[c.why]}</span>
                         {c.sends ? <span className="lf-small lf-num"> ×{c.sends.length}</span> : null}
+                        {confirmed.has(c.id) ? <span className="lf-chip is-sea">test</span> : null}
                       </td>
                       <td className="lf-wrap bt-clip">
                         {c.line}
@@ -227,6 +260,7 @@ export function ResendFinder() {
                       <td>
                         <button
                           type="button"
+                          data-no95
                           className={`lf-key is-small${kept.has(c.id) ? " is-go" : ""}`}
                           onClick={(e) => {
                             e.stopPropagation()
@@ -246,12 +280,22 @@ export function ResendFinder() {
           </Sheet>
         </>
       )}
-      {sel ? <CorrectionDetail c={sel} onClose={() => setOpen(null)} /> : null}
+      {sel ? <CorrectionDetail key={sel.id} c={sel} isTest={confirmed.has(sel.id)} onSave={(label) => saveTest(sel, label)} onClose={() => setOpen(null)} /> : null}
     </LabCols>
   )
 }
 
-function CorrectionDetail({ c, onClose }: { c: Correction; onClose: () => void }) {
+function CorrectionDetail({
+  c,
+  isTest,
+  onSave,
+  onClose,
+}: {
+  c: Correction
+  isTest: boolean
+  onSave: (label: RegressionLabel | null) => Promise<string | null>
+  onClose: () => void
+}) {
   return (
     <div className="bt-detail" role="dialog" aria-label="Correction detail">
       <Sheet
@@ -272,6 +316,7 @@ function CorrectionDetail({ c, onClose }: { c: Correction; onClose: () => void }
         <p className="lf-wrap">{c.expected}</p>
         {c.note ? <p className="lf-small lf-dim">{c.note}</p> : null}
       </Sheet>
+      <TestLineForm c={c} isTest={isTest} onSave={onSave} />
       {c.sends ? (
         <Sheet k="Sends" aside="each send but the last was sent again">
           <div className="bt-timeline">
@@ -293,5 +338,78 @@ function CorrectionDetail({ c, onClose }: { c: Correction; onClose: () => void }
         </Sheet>
       )}
     </div>
+  )
+}
+
+/** What BIM should have done, said by the person: saved, it is a line of the regressions set. */
+function TestLineForm({ c, isTest, onSave }: { c: Correction; isTest: boolean; onSave: (label: RegressionLabel | null) => Promise<string | null> }) {
+  const [label, setLabel] = useState<RegressionLabel>(() => draftLabel(c))
+  const [writes, setWrites] = useState("")
+  const [msg, setMsg] = useState<string | null>(null)
+  const full: RegressionLabel = {
+    ...label,
+    expectWrites: writes
+      .split(/[;\n]/)
+      .map((w) => w.trim())
+      .filter(Boolean),
+  }
+  const problems = labelProblems(full)
+  async function save() {
+    const err = await onSave(full)
+    setMsg(err ?? "Saved. The next scorecard run includes this line.")
+  }
+  return (
+    <Sheet k="Make it a test line" aside={isTest ? <span className="lf-chip is-sea">in the regressions set</span> : "what BIM should have done"}>
+      <div className="bt-form">
+        <label className="lf-small">
+          Lane
+          <select className="bt-select" value={label.expectedLane} onChange={(e) => setLabel({ ...label, expectedLane: e.target.value })}>
+            <option value="">pick one</option>
+            {LABEL_LANES.map((l) => (
+              <option key={l} value={l}>
+                {l}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="lf-small">
+          Chat lane (optional)
+          <select className="bt-select" value={label.expectedChatLane ?? ""} onChange={(e) => setLabel({ ...label, expectedChatLane: e.target.value || undefined })}>
+            <option value="">any</option>
+            {CHAT_LANES.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.id}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="lf-small">
+          What it should have done
+          <input className="bt-input" placeholder="To Do: text Ada back" value={label.expectedAction} onChange={(e) => setLabel({ ...label, expectedAction: e.target.value })} />
+        </label>
+        <label className="lf-small">
+          Store change (optional, ; between)
+          <input className="bt-input" placeholder="todo +1 'ada' ; none" value={writes} onChange={(e) => setWrites(e.target.value)} />
+        </label>
+      </div>
+      {label.expectedLane && problems.length ? <p className="lf-small lf-error">{problems.join(" ")}</p> : null}
+      <div className="lf-row" style={{ marginTop: 8 }}>
+        <button type="button" data-no95 className={`lf-key is-small${problems.length ? "" : " is-go"}`} disabled={problems.length > 0} onClick={() => void save()}>
+          {isTest ? "Save again" : "Save as a test line"}
+        </button>
+        {isTest ? (
+          <button
+            type="button"
+            className="lf-key is-small"
+            onClick={() =>
+              void onSave(null).then((err) => setMsg(err ?? "Taken out of the regressions set."))
+            }
+          >
+            Take out
+          </button>
+        ) : null}
+      </div>
+      {msg ? <p className="lf-small lf-dim">{msg}</p> : null}
+    </Sheet>
   )
 }

@@ -18,6 +18,7 @@ import { escapeRegExp } from "@/lib/string-utils"
 import { LOG_CLOCK_SRC, parseLogWhen, peelLogLineWhen, peelLogRange } from "./log-line-time"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import { parseExpectedWhen } from "./times"
+import { peelSince, relativeLogDay } from "./log-relative-day"
 
 const CLOCK = LOG_CLOCK_SRC
 
@@ -278,10 +279,27 @@ export function parseLogPayload(payload: string, sent: Date, keywords: readonly 
     )
   }
 
+  // "reading since 4:46" is a block to now (`log-relative-day.ts`), read before the trailing clock.
+  const since = peelSince(text, sent)
+  if (since) {
+    return withLocation(
+      withCertainty(withNote({ shape: "range", title: since.title, start: since.start, end: since.end }, note), clockCertainty),
+      location,
+    )
+  }
   const when = peelLogLineWhen(text, sent)
   if (when) {
     return withLocation(
       withCertainty(withNote({ shape: "point", title: when.title, at: when.at }, note), clockCertainty),
+      location,
+    )
+  }
+
+  // "I think I unfollowed yesterday" is on yesterday, its clock unknown (`log-relative-day.ts`). The words stay.
+  const past = relativeLogDay(text, sent)
+  if (past) {
+    return withLocation(
+      withCertainty(withNote({ shape: "point", title: text, at: past.at }, note), preferCertainty(clockCertainty, "unknown")),
       location,
     )
   }

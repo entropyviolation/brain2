@@ -7,6 +7,7 @@
  */
 
 import { replayLine } from "@/lib/bim-scorecard/replay"
+import { FIELDS, fieldsCaught, isPlainLogOnly, type Field } from "@/lib/bim-scorecard/fields"
 import type { Observed } from "@/lib/bim-scorecard/score"
 import { diffSnapshots, snapshot, type StoreDiff } from "./store-diff"
 
@@ -23,6 +24,10 @@ export interface Turn {
   questions: string[]
   /** A pick-one prompt ("Which mood for …? 1. Great 2. Good"). */
   picker: boolean
+  /** Fields the turn wrote or proposed (`lib/bim-scorecard/fields.ts`). */
+  fields: Field[]
+  /** The turn kept only a plain Text log. Every committed case means more than that, so this is a silent drop. */
+  silentDrop: boolean
 }
 
 /**
@@ -46,6 +51,8 @@ export function isPicker(reply: string): boolean {
 
 export async function runTurn(text: string, now = new Date("2026-11-28T15:00:00")): Promise<Turn> {
   const before = snapshot()
+  // `replayLine` reads the scorecard's stores around the turn for `o.diff` (fields, silent drop); `diff` here is this
+  // folder's own record diff, which the checks read.
   const o: Observed = await replayLine({ text, ts: now.toISOString(), source: "line-checks", expectedLane: "", expectedAction: "", labelConfidence: 1 }, { llm: false, now })
   const diff = diffSnapshots(before, snapshot())
   return {
@@ -58,5 +65,7 @@ export async function runTurn(text: string, now = new Date("2026-11-28T15:00:00"
     plan: (o.plan ?? []).map((e) => ({ kind: e.kind, title: e.title })),
     questions: questionsIn(o.text),
     picker: isPicker(o.text),
+    fields: FIELDS.filter((f) => fieldsCaught(o).has(f)),
+    silentDrop: isPlainLogOnly(o),
   }
 }

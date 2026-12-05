@@ -1,0 +1,60 @@
+/**
+ * Opt-in: pull the person's BIM chat lines that no line set holds yet into a draft file to label.
+ * Run it with `npm run bim:new-lines` (`scripts/bim-new-lines.mjs`), or by hand:
+ *
+ *   BIM_NEW_LINES=1 BIM_NEW_LINES_SINCE=2026-11-21 npx vitest run lib/bim-scorecard/new-lines.live.test.ts
+ *
+ * Reads, never writes: the hub's synced chats (`data/private/bim-chats.json`, Mac and iPhone), then the older
+ * exports in `data/bim-log-export/` (the text transcripts and `bim-chat.jsonl`), the first source winning a line
+ * two of them hold. Known lines: `real-lines.labelled.jsonl` and every `data/bim-test-sets/*.jsonl`.
+ * Out: `data/bim-test-sets/drafts/<date>-new-lines.jsonl` (gitignored). A draft has BIM's reply and blank
+ * `expectedLane` / `expectedAction`; once they are filled, move the rows into a set to run them.
+ */
+
+import fs from "node:fs"
+import path from "node:path"
+import { describe, expect, it } from "vitest"
+import { fromChatRows, fromSyncedChats, mergeSources, parseTranscriptText } from "@/lib/verdict-replay/transcript"
+import { newLines } from "./new-lines"
+
+const live = process.env.BIM_NEW_LINES === "1"
+const SINCE = process.env.BIM_NEW_LINES_SINCE ?? "2026-11-21"
+const SYNCED = "data/private/bim-chats.json"
+const EXPORT = "data/bim-log-export"
+const SETS = "data/bim-test-sets"
+
+const jsonl = (file: string) =>
+  fs.existsSync(file)
+    ? fs
+        .readFileSync(file, "utf8")
+        .split("\n")
+        .filter((l) => l.trim())
+        .flatMap((l) => {
+          try {
+            return [JSON.parse(l) as Record<string, unknown>]
+          } catch {
+            return []
+          }
+        })
+    : []
+
+describe.skipIf(!live)("BIM new lines (live, opt-in)", () => {
+  it("writes the lines no set holds yet to a draft file", () => {
+    const synced = fs.existsSync(SYNCED) ? fromSyncedChats(JSON.parse(fs.readFileSync(SYNCED, "utf8"))) : []
+    const texts = fs
+      .readdirSync(EXPORT)
+      .filter((f) => /transcript.*\.txt$/.test(f))
+      .sort()
+      .flatMap((f) => parseTranscriptText(fs.readFileSync(path.join(EXPORT, f), "utf8"), { fallbackYear: Number(/(\d{4})-/.exec(f)?.[1]) || undefined }))
+    const rows = fromChatRows(jsonl(path.join(EXPORT, "bim-chat.jsonl")))
+    const msgs = mergeSources(synced, texts, rows)
+    const setFiles = fs.existsSync(SETS) ? fs.readdirSync(SETS).filter((f) => f.endsWith(".jsonl")).map((f) => path.join(SETS, f)) : []
+    const known = [path.join(EXPORT, "real-lines.labelled.jsonl"), ...setFiles].flatMap((f) => jsonl(f).map((r) => String(r.text ?? "")))
+    const drafts = newLines(msgs, { since: Date.parse(SINCE), known, source: "bim-chat-synced" })
+    const out = path.join(SETS, "drafts", `${new Date().toISOString().slice(0, 10)}-new-lines.jsonl`)
+    fs.mkdirSync(path.dirname(out), { recursive: true })
+    fs.writeFileSync(out, drafts.map((d) => JSON.stringify(d)).join("\n") + (drafts.length ? "\n" : ""))
+    process.stdout.write(`\n${drafts.length} new lines since ${SINCE} (synced ${synced.length}, text ${texts.length}, jsonl ${rows.length} messages; ${known.length} known) → ${out}\n`)
+    expect(drafts.length).toBeGreaterThanOrEqual(0)
+  })
+})

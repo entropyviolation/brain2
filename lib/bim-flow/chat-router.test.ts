@@ -31,6 +31,20 @@ describe("routeByCode", () => {
     expect(routeByCode("what did i eat yesterday")).toMatchObject({ intent: "ask", sure: true })
     expect(routeByCode("i did the dishes")).toBeNull()
     expect(routeByCode("what a day")).toBeNull()
+    // Logged on 2026-12-03 with no "?": a word sat between "what" and "do i".
+    expect(routeByCode("what time do i shower on average")).toMatchObject({ intent: "ask", sure: true })
+    expect(routeByCode("when do i usually wake up")).toMatchObject({ intent: "ask", sure: true })
+    expect(routeByCode("showered like usual")).toBeNull()
+  })
+
+  it("asks a request with no question mark (2026-12-04 review: each was logged)", () => {
+    expect(routeByCode("What's the plan for the day")).toMatchObject({ intent: "ask", sure: true })
+    expect(routeByCode("give me a rundown of all yesterday's tracking")).toMatchObject({ intent: "ask", sure: true })
+    expect(routeByCode("list all my complete recipes")).toMatchObject({ intent: "ask", sure: true })
+    expect(routeByCode("show me my week")).toMatchObject({ intent: "ask", sure: true })
+    expect(routeByCode("pull up the brain2 card")).toMatchObject({ intent: "ask", sure: true })
+    expect(routeByCode("showed Marilyn the demo")).toBeNull()
+    expect(routeByCode("gave me a headache")).toBeNull()
   })
 
   it("only hints at a bare question mark, and leaves a log line alone", () => {
@@ -107,5 +121,18 @@ describe("crew", () => {
     const r = await escalate<{ ok: boolean }>(m.call, LADDER, { system: "", user: "", schema: {} }, (o) => (o.ok ? null : "no"))
     expect(r.out).toEqual({ ok: false })
     expect(r.hops.map((h) => h.model)).toEqual(["small", "big"])
+  })
+})
+
+describe("no climb for log (2026-12-04 review)", () => {
+  it("takes an unsure log from the first model", async () => {
+    const asked: string[] = []
+    const call: ModelCall = async (req) => {
+      asked.push(req.model ?? "")
+      return { intent: "log", second: "none", sure: "low", why: "x" }
+    }
+    const route = await routeChat("made some tea with honey", call, ["small", "big"])
+    expect(route.intent).toBe("log")
+    expect(asked).toEqual(["small"])
   })
 })

@@ -108,7 +108,8 @@ describe("chat lane", () => {
   it("the reply sees only the last eight turns", async () => {
     const turns = Array.from({ length: 12 }, (_, i) => ({ who: i % 2 ? ("bim" as const) : ("you" as const), text: `turn ${i}` }))
     const m = scripted([])
-    await run("what is the boiling point of nitrogen?", m, turns)
+    // "that" points back at the thread, so the recent turns are read (`threadFor`).
+    await run("what is the boiling point of that?", m, turns)
     const user = m.replied()[0]!.user
     expect(user).not.toContain("turn 3")
     expect(user).toContain("THEM: turn 4")
@@ -264,5 +265,28 @@ describe("chat lane: parts and the person-note backstop", () => {
     expect(seen.at(-1)!.user).toMatch(/PARTS:\n1\. carl is getting ready for bed\./)
     expect(seen.at(-1)!.user).toContain("NOT BUILT: there is no Now BIMBY.")
     expect(out.catches[0]).toMatchObject({ kind: "note", text: "Carl is getting ready for bed" })
+  })
+})
+
+describe("thread and save claims (2026-12-04 review)", () => {
+  const now = new Date("2026-12-04T15:00:00")
+  const ago = (min: number) => new Date(now.getTime() - min * 60_000).toISOString()
+  it("reads only recent turns that share a word or are pointed back at", async () => {
+    const { threadFor } = await import("./chat-lane")
+    const turns = [
+      { who: "you" as const, text: "need to email the landlord", at: ago(10) },
+      { who: "bim" as const, text: "On To Do: email the landlord", at: ago(10) },
+    ]
+    expect(threadFor(turns, "making garlic confit", now)).toEqual([])
+    expect(threadFor(turns, "what should the landlord email say", now)).toHaveLength(2)
+    expect(threadFor(turns, "actually do it tomorrow", now)).toHaveLength(2)
+    expect(threadFor([{ who: "you", text: "landlord stuff", at: ago(90) }], "landlord again", now)).toEqual([])
+  })
+  it("cuts a save the lane never made", async () => {
+    const { dropSaveClaim } = await import("./chat-lane")
+    expect(dropSaveClaim("Noted, that song sounds great.")).toBe("That song sounds great.")
+    expect(dropSaveClaim("Got it, noted. Enjoy the candy!")).toBe("Enjoy the candy!")
+    expect(dropSaveClaim("Noted.")).toBe("Noted.")
+    expect(dropSaveClaim("That promo code looks good.")).toBe("That promo code looks good.")
   })
 })

@@ -17,6 +17,11 @@ export interface StoreRecord {
   done?: boolean
   /** Anything else that counts as a change (a block's minutes, a cell's value). */
   extra?: string
+  /**
+   * What a Tracking block carries besides its pen (`fieldTagsOf` in `store-diff.ts`): `mood`, `company`, `place`,
+   * `intake`, `link`, and `text-log` for a block on the plain Text log pen. Read by `fields.ts`.
+   */
+  tags?: string[]
 }
 
 export type StoreSnapshot = Record<string, StoreRecord[]>
@@ -31,7 +36,8 @@ export interface StoreChange {
 /** Only the stores that changed. */
 export type StoreDiff = Record<string, StoreChange>
 
-const same = (a: StoreRecord, b: StoreRecord) => a.label === b.label && a.where === b.where && !!a.done === !!b.done && a.extra === b.extra
+const same = (a: StoreRecord, b: StoreRecord) =>
+  a.label === b.label && a.where === b.where && !!a.done === !!b.done && a.extra === b.extra && (a.tags ?? []).join() === (b.tags ?? []).join()
 
 /**
  * Stores that drop their oldest records as new ones come (the ingest log keeps a fixed number of events). A

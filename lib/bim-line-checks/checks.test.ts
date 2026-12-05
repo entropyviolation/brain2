@@ -7,7 +7,7 @@ import { scoreAsk, scoreSplit } from "./checks"
 import { diffSnapshots, recordOf, recordsIn, wroteTo, type Snapshot } from "./store-diff"
 import { isPicker, questionsIn, type Turn } from "./turn"
 
-const turn = (over: Partial<Turn>): Turn => ({ text: "", reply: "", status: "ok", diff: {}, plan: [], questions: [], picker: false, ...over })
+const turn = (over: Partial<Turn>): Turn => ({ text: "", reply: "", status: "ok", diff: {}, plan: [], questions: [], picker: false, fields: [], silentDrop: false, ...over })
 
 describe("questionsIn", () => {
   it("counts BIM's question sentences", () => {

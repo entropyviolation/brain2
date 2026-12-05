@@ -20,6 +20,8 @@ import { parseLocalDate, taskScheduledOnDay, toLocalCalendarDate } from "@/lib/d
 import { useEventStore } from "@/lib/event-store"
 import { useHomeDaysUntilStore } from "@/lib/home-days-until-store"
 import { itemTitle } from "@/lib/item-utils"
+import { isSecret } from "@/lib/secrets"
+import { secretsShown } from "@/lib/secrets-store"
 import { COMPANY_SCOPE_ID, personTimePenIds } from "@/lib/people-i-know"
 import { lastSawSentence, lastTogetherDate } from "@/lib/person-profile"
 import { personMinuteMasks } from "@/lib/person-time"
@@ -200,6 +202,54 @@ function findLoggedDate(phrase: string, now: Date): { iso: string; title: string
   return best ? { iso: best.iso, title: best.title, loggedOn: best.loggedOn } : null
 }
 
+// ---------------------------------------------------------------- items with a date
+
+/** "my flight to LAX and what's the confirmation number" → "my flight to LAX": a second question is not the subject. */
+function subjectOf(phrase: string): string {
+  return phrase.split(/\s+(?:and|&)\s+(?:what|whats|what's|when|where|who|which|how)\b/i)[0]!.trim()
+}
+
+/** Words that ask for the item's own details, not only its day. */
+const DETAIL_ASK = /\b(?:confirmation|conf|code|number|record\s+locator|locator|booking|reference|ref|seat|gate|terminal|address|where)\b/i
+
+/**
+ * A stored item that answers "when is …": its words fit the question and it has a day (`scheduledDate`, the
+ * `attachedDate` a capture found, or a deadline). "Flight DEN to LAX Dec 14 7:05am conf QX7R2B" in a Travel list
+ * answers "when is my flight to LAX?". Upcoming first, then the latest past one. Done items and people are left out.
+ * Why: on 2026-12-03 the touring test got "I don't have a date for your flight" with that item in the vault.
+ */
+function findItemDate(phrase: string, now: Date): { task: Task; iso: string; time?: string } | null {
+  const want = askWords(titleFromPhrase(subjectOf(phrase)))
+  if (want.length === 0) return null
+  const need = want.length === 1 ? 1 : Math.max(2, Math.ceil(want.length / 2))
+  const today = isoOf(now)
+  const shown = secretsShown("chat")
+  let best: { task: Task; iso: string; time?: string; hits: number; ahead: boolean } | null = null
+  for (const t of useTaskStore.getState().tasks) {
+    if (t.completed || t.type === "person" || (!shown && isSecret(t))) continue
+    const day = parseLocalDate(t.scheduledDate ?? t.attachedDate ?? t.deadline ?? null)
+    if (!day) continue
+    const have = askWords(`${itemTitle(t)} ${t.notes ?? ""}`)
+    const hits = want.filter((w) => have.some((h) => h === w || (w.length >= 4 && (h.startsWith(w) || w.startsWith(h))))).length
+    if (hits < need) continue
+    const iso = isoOf(day)
+    const ahead = iso >= today
+    const better =
+      !best ||
+      hits > best.hits ||
+      (hits === best.hits && ahead && !best.ahead) ||
+      (hits === best.hits && ahead === best.ahead && (ahead ? iso < best.iso : iso > best.iso))
+    if (better) best = { task: t, iso, ...(t.scheduledTime ? { time: t.scheduledTime } : {}), hits, ahead }
+  }
+  return best ? { task: best.task, iso: best.iso, ...(best.time ? { time: best.time } : {}) } : null
+}
+
+/** Names of the lists an item is on, for a reply. */
+function listNamesOf(task: Task): string[] {
+  const lists = useTaskStore.getState().lists
+  return (task.lists ?? []).map((id) => lists.find((l) => l.id === id)?.name).filter((n): n is string => !!n)
+}
+
 /**
  * Your own lines in the open chat, oldest first. `bim-chat.ts` binds it (the store lives there). A fact said a
  * minute ago ("blocked until Dec 6th") answers "when does …?" even when no Tracking row holds it on this device:
@@ -308,11 +358,13 @@ function overdueNote(severity: "overdue" | "extreme", now: Date): ItemNoteEntry 
 function applyOverdue(tell: Extract<Tell, { kind: "overdue" }>, now: Date, pickId?: string): TellReply | null {
   const tasks = openTasks()
   let task: Task | undefined = pickId ? tasks.find((t) => t.id === pickId) : undefined
+  // A person is not an overdue task ("Ada is late"): let the normal ladder have the line.
+  if (!task && findPerson(tell.what).status !== "none") return null
   if (!task) {
     const res = resolveName(tell.what, tasks.map((t) => ({ id: t.id, name: itemTitle(t) })))
     if (res.status === "ambiguous") {
       const ids = new Set(res.candidates.map((c) => c.id))
-      return whichPrompt("one", tasks.filter((t) => ids.has(t.id)), tell, "task")
+      return whichPrompt(`“${tell.what}” is overdue`, tasks.filter((t) => ids.has(t.id)), tell, "task")
     }
     if (res.status === "match") task = tasks.find((t) => t.id === res.candidate.id)
   }
@@ -419,6 +471,17 @@ export function applyTell(tell: Tell, now: Date, pick: Picked = {}): TellReply |
       if (event) {
         const iso = isoOf(toLocalCalendarDate(event.date))
         return say(`${event.title}: ${dayLabel(iso, now)} (${relative(iso, now)}).`, `Event ${event.title}`)
+      }
+      const stored = findItemDate(tell.phrase, now)
+      if (stored) {
+        const title = itemTitle(stored.task)
+        const lists = listNamesOf(stored.task)
+        const parts = [`${title}: ${dayLabel(stored.iso, now)}${stored.time ? ` at ${stored.time}` : ""} (${relative(stored.iso, now)}).`]
+        if (lists.length) parts.push(`On ${lists.join(", ")}.`)
+        // Asked for a code or a seat: the item's own words are the answer, so show them whole.
+        const notes = stored.task.notes?.trim()
+        if (DETAIL_ASK.test(tell.phrase) && notes) parts.push(`Notes: ${notes.length > 300 ? `${notes.slice(0, 299)}…` : notes}`)
+        return say(parts.join(" "), `Date from item: ${title}`)
       }
       const logged = findLoggedDate(tell.phrase, now) ?? findSaidDate(tell.phrase, now)
       if (logged) {

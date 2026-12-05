@@ -11,6 +11,7 @@ import type { ReplayRow, ReplayRun } from "./replay"
 import type { Trace } from "@/lib/agents/trace"
 import { writeExpects, type Observed, type PlannedEffect, type SocialScore, type Stages } from "./score"
 import { diffNeurons, summarizeDiff, type WriteCheck } from "./snapshot"
+import { FIELDS, fieldTable, type Field, type FieldStat } from "./fields"
 
 export interface LaneStat {
   n: number
@@ -44,7 +45,17 @@ export interface SavedCard {
   llm: boolean
   n: number
   skipped: number
-  totals: { lane: number; action: number; clean: number; chatLane?: { right: number; of: number }; write?: { right: number; of: number } }
+  totals: {
+    lane: number
+    action: number
+    clean: number
+    chatLane?: { right: number; of: number }
+    write?: { right: number; of: number }
+    /** Per field, over the lines that expect it (`fields.ts`). Absent on cards from before 2026-12-04. */
+    fields?: Partial<Record<Field, FieldStat>>
+    /** Lines kept as a plain Text log and nothing else, not meant as a plain log. Absent on older cards. */
+    silentDrops?: number
+  }
   byLane: Record<string, LaneStat>
   /** Set when any line names `expectedChatLane`. */
   byChatLane?: Record<string, ChatLaneStat>
@@ -53,7 +64,7 @@ export interface SavedCard {
   /** The bench scorecards, whole. */
   cards: { lane: Scorecard; action: Scorecard; clean: Scorecard; chatLane?: Scorecard; write?: Scorecard }
   /** One line per case: what was said, meant and done. */
-  rows: { id: string; text: string; expected: string; expectedAction?: string; observed: string; laneRight: boolean; actionRight: boolean; invented: string[]; route?: string; reply: string; ms: number; stages: Stages; priority?: boolean; social?: SocialScore; status?: string; kind?: string; writes?: Observed["writes"]; cards?: string[]; plan?: PlannedEffect[]; neurons?: Neuron[]; expectedChatLane?: string; chatLane?: string; chatLaneRight?: boolean; writeRight?: boolean; writeChecks?: WriteCheck[]; diff?: string[]; missedAs?: string }[]
+  rows: { id: string; text: string; expected: string; expectedAction?: string; observed: string; laneRight: boolean; actionRight: boolean; invented: string[]; route?: string; reply: string; ms: number; stages: Stages; priority?: boolean; social?: SocialScore; status?: string; kind?: string; writes?: Observed["writes"]; cards?: string[]; plan?: PlannedEffect[]; neurons?: Neuron[]; expectedChatLane?: string; chatLane?: string; chatLaneRight?: boolean; writeRight?: boolean; writeChecks?: WriteCheck[]; diff?: string[]; missedAs?: string; fieldsExpected?: Field[]; fieldsCaught?: Field[]; silentDrop?: boolean }[]
 }
 
 /**
@@ -169,6 +180,8 @@ export function summarize(run: ReplayRun, source: string, llm: boolean): SavedCa
       clean: run.clean.passed,
       ...(chatRows.length ? { chatLane: { right: chatRows.filter((r) => r.score.chatLaneRight).length, of: chatRows.length } } : {}),
       ...(writeRows.length ? { write: { right: writeRows.filter((r) => r.score.write!.ok).length, of: writeRows.length } } : {}),
+      fields: fieldTable(run.rows.map((r) => r.score)),
+      silentDrops: run.rows.filter((r) => r.score.silentDrop).length,
     },
     byLane: laneTable(run.rows),
     ...(chatRows.length ? { byChatLane: chatLaneTable(run.rows) } : {}),
@@ -201,6 +214,9 @@ export function summarize(run: ReplayRun, source: string, llm: boolean): SavedCa
       ...(r.score.write ? { writeRight: r.score.write.ok, writeChecks: r.score.write.checks } : {}),
       ...(r.observed.diff && Object.keys(r.observed.diff).length ? { diff: summarizeDiff(r.observed.diff) } : {}),
       ...(r.line.missedAs ? { missedAs: r.line.missedAs } : {}),
+      ...(r.score.fields.expected.length ? { fieldsExpected: r.score.fields.expected } : {}),
+      ...(r.score.fields.caught.length ? { fieldsCaught: r.score.fields.caught } : {}),
+      ...(r.score.silentDrop ? { silentDrop: true } : {}),
       ...(r.line.priority ? { priority: true } : {}),
       ...(r.social ? { social: r.social } : {}),
     })),
@@ -240,6 +256,9 @@ export function formatCard(card: SavedCard, diff?: RunDiff | null, last?: SavedC
   out.push(`no invented  ${share(card.totals.clean, card.n)}`)
   if (card.totals.chatLane) out.push(`chat lane    ${share(card.totals.chatLane.right, card.totals.chatLane.of)}`)
   if (card.totals.write) out.push(`store diff   ${share(card.totals.write.right, card.totals.write.of)}`)
+  if (card.totals.silentDrops !== undefined) out.push(`silent drops ${card.totals.silentDrops} (kept as a plain Text log and nothing else)`)
+  const fields = FIELDS.filter((f) => card.totals.fields?.[f])
+  if (fields.length) out.push(`fields       ${fields.map((f) => `${f} ${share(card.totals.fields![f]!.caught, card.totals.fields![f]!.of)}`).join(" · ")}`)
   const social = card.rows.filter((r) => r.social)
   if (social.length) {
     out.push("")
@@ -280,6 +299,18 @@ export function formatCard(card: SavedCard, diff?: RunDiff | null, last?: SavedC
       const want = (r.writeChecks ?? []).filter((c) => !c.ok).map((c) => `${c.expect} (got ${c.got})`).join(", ")
       out.push(`  ${r.text.slice(0, 50).padEnd(50)} want ${want} · wrote ${(r.diff ?? []).join(" | ").slice(0, 90) || "nothing"}`)
     }
+  }
+  const drops = card.rows.filter((r) => r.silentDrop)
+  if (drops.length) {
+    out.push("")
+    out.push("silent drops:")
+    for (const r of drops.slice(0, 20)) out.push(`  ${r.expected.padEnd(10)} ${r.text.slice(0, 70)}`)
+  }
+  const fieldMisses = card.rows.filter((r) => r.fieldsExpected?.some((f) => !r.fieldsCaught?.includes(f)))
+  if (fieldMisses.length) {
+    out.push("")
+    out.push("field misses:")
+    for (const r of fieldMisses.slice(0, 20)) out.push(`  missed ${r.fieldsExpected!.filter((f) => !r.fieldsCaught?.includes(f)).join(", ").padEnd(16)} ${r.text.slice(0, 60)}`)
   }
   out.push("")
   out.push("stage        p50     p95     max")
