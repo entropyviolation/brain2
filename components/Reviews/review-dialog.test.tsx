@@ -7,6 +7,7 @@ import { resetAllStores } from "@/tests/test-utils"
 import { usePointsStore } from "@/lib/points-store"
 import { useReviewsStore } from "@/lib/reviews-store"
 import { useLifeDesignStore } from "@/lib/life-design/store"
+import { useReframeStore } from "@/lib/reframe-bimby/store"
 import { getWeekString } from "@/lib/date-utils"
 import { useTaskStore } from "@/lib/task-store"
 import type { Task } from "@/lib/types"
@@ -387,5 +388,56 @@ describe("ReviewDialog Life Design steps", () => {
     fireEvent.click(within(ask).getByRole("button", { name: "Gravity" }))
     expect(useLifeDesignStore.getState().dashboards[0]?.causes).toEqual({ play: "gravity" })
     expect(screen.getByText(/Accept it and aim around it/)).toBeInTheDocument()
+  })
+})
+
+describe("ReviewDialog anchor check", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(new Date(2026, 9, 5, 20, 0, 0))
+    resetAllStores()
+    localStorage.clear()
+    useReframeStore.setState({ reframes: [] })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  const open = (id: string, description: string, pushes: number) =>
+    useTaskStore.getState().addTask(
+      task({
+        id,
+        description,
+        daysPushed: pushes,
+        schedulePlacements: [{ period: "day", value: "2026-10-04" }],
+        scheduledDate: new Date(2026, 9, 4, 9),
+      }),
+    )
+
+  it("offers Anchor? only after three pushes and keeps the reframe on the task", () => {
+    open("garage", "Build the perfect garage", 3)
+    open("letter", "Write the letter", 1)
+    render(<ReviewDialog open period="day" periodKey="2026-10-04" onClose={() => {}} />)
+    expect(screen.getAllByRole("button", { name: "Anchor?" })).toHaveLength(1)
+    expect(screen.getByText("Pushed 3 times.")).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "Anchor?" }))
+    fireEvent.change(screen.getByRole("textbox", { name: "Real goal" }), { target: { value: "a calm place to make things" } })
+    fireEvent.click(within(screen.getByRole("group", { name: "Design or gravity" })).getByRole("button", { name: "Design" }))
+    fireEvent.change(screen.getByRole("textbox", { name: "Other routes" }), {
+      target: { value: "share Nikola Tesla's workshop\nclear one corner" },
+    })
+    fireEvent.click(screen.getByRole("button", { name: "Keep reframe" }))
+    const [kept] = useReframeStore.getState().reframes
+    expect(kept).toMatchObject({
+      taskId: "garage",
+      source: "ritual",
+      goal: "a calm place to make things",
+      kind: "design",
+      routes: ["share Nikola Tesla's workshop", "clear one corner"],
+    })
+    const note = useTaskStore.getState().tasks.find((t) => t.id === "garage")!.noteLog?.at(-1)
+    expect(note).toMatchObject({ tag: "notice", pushCount: 3 })
+    expect(screen.getByText(/goal: a calm place to make things · design/)).toBeInTheDocument()
   })
 })

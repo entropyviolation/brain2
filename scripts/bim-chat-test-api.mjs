@@ -67,7 +67,7 @@ function saveTestState(file, state) {
 let pairsCache = { sig: "", pairs: [] }
 export function loadPairs(root, chatsFile = bimChatsFile()) {
   const exportFile = path.join(root, "data", "bim-log-export", "bim-chat.jsonl")
-  const sig = [chatsFile, exportFile].map((f) => (fs.existsSync(f) ? `${fs.statSync(f).mtimeMs}:${fs.statSync(f).size}` : "-")).join("|")
+  const sig = [chatsFile, exportFile].map((f) => (fs.existsSync(f) ? `${f}:${fs.statSync(f).mtimeMs}:${fs.statSync(f).size}` : `${f}:-`)).join("|")
   if (sig !== pairsCache.sig) pairsCache = { sig, pairs: chatPairs(readJson(chatsFile, null), readRows(exportFile)) }
   return pairsCache.pairs
 }

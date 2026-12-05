@@ -48,6 +48,10 @@ export const CHAT_LANES = [
   // Right after handoff and before every shape lane: "delete all existing habits" must never be logged or read as a
   // To Do, and the "yes" that answers its "are you sure?" must reach the Habits BIMBY, not ask-back or the ladder.
   { id: "habit-purge", agent: "habit-helper", cost: "code", does: "“Delete all existing habits”, “delete all built-in habits” or “delete all habits I have never completed” goes to the Habits BIMBY, which lists them and asks “are you sure?”; the next line, “yes, delete them” or “no”, goes back to it, and only a yes deletes the habits with every cell they hold." },
+  // Right after habit-purge: an open reframe owns its next plain line ("skip", "gravity", a goal sentence), which
+  // every shape lane below would read as a log line, a fact or a plan. A line that starts with a verb goes on, so a
+  // tapped "to do today: …" route still files.
+  { id: "reframe", agent: "reframe-bimby", cost: "code", does: "“Reframe: get the perfect garage” asks three things, one at a time: the real goal, design or gravity, then two other routes (or the part you can still change). Each route is a tap to put it on today's To Do. “reframes” lists the kept ones." },
   // Right after: the GRAPH tab's "Tell BIM about Lynn: …" names its item, so no shape lane may read the words as a dump, a plan or a fact.
   { id: "graph-tell", cost: "local-model", does: "“Tell BIM about Lynn Margulis: …” (the GRAPH tab's Tell key, one node or several) becomes a card of changes to that item: the words as a note, facts, an address as a Location, relations to other people, days you saw them, To Dos or project parts, considerations, and a group list." },
   // Second: the line under "Paste the command" is kept word for word, so no lane may read it as a log line or a question.

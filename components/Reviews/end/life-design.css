@@ -72,3 +72,9 @@
 .ld-range { width: 100%; accent-color: var(--rst-accent); }
 .ld-range[data-unset="true"] { opacity: 0.45; }
 .ld-red { display: grid; gap: 6px; }
+
+/* Anchor check under an unfinished row (AnchorReframe.tsx) */
+.ld-anchor { display: grid; gap: 6px; }
+.ld-anchor-line { display: flex; align-items: center; gap: 8px; }
+.ld-anchor-count { font-size: 11.5px; color: var(--rst-quiet); }
+.ld-anchor .ld-sharpen > .rk-cap { justify-self: start; }

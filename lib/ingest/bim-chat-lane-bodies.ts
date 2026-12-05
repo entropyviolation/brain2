@@ -12,6 +12,7 @@ import { looksLikeFlightConfirmation } from "@/lib/flight-bimby/extract"
 import { mediaAnswer } from "./apply-media"
 import { pruneFacts } from "./bim-facts"
 import { tryResistance, tryResistanceOutcome, tryResistanceWhy } from "./bim-resistance"
+import { tryReframe } from "@/lib/reframe-bimby/run"
 import { routable } from "./bim-switchboard"
 import { tryHabitAuto, tryHabitPurge, tryHandoff } from "./bimby-handoff"
 import { readDayStream } from "./bim-grammar"
@@ -276,6 +277,11 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
     // LLM off means no model anywhere in the turn, the BIMBY handed to included: it runs its rules alone.
     const handed = await tryHandoff(text, { llm: !!opts.llm })
     return handed ? bimLine(handed.text, { route: handed.route, ...(handed.habitLineId ? { habitLineId: handed.habitLineId } : {}), ...(handed.reportId ? { reportId: handed.reportId } : {}) }) : null
+  },
+  reframe: ({ text, now, opts }) => {
+    if (opts.photos?.length) return null
+    const said = tryReframe(text, now, (t) => looksLikeVerb(t, now))
+    return said ? bimLine(said.text, { route: said.route, kind: "tell", ...(said.choices.length ? { choices: said.choices } : {}) }) : null
   },
   "habit-purge": async ({ text, now }) => {
     const handed = await tryHabitPurge(text, now)

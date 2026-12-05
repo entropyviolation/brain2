@@ -27,6 +27,7 @@ import { usePointsStore } from "@/lib/points-store"
 import { useReviewsStore } from "@/lib/reviews-store"
 import { useStarLordStore } from "@/lib/star-lord-store"
 import { useLifeDesignStore } from "@/lib/life-design/store"
+import { useReframeStore } from "@/lib/reframe-bimby/store"
 import { useModulesStore } from "@/lib/modules-store"
 import { useModuleDefinitionsStore } from "@/lib/module-definitions"
 import { useModuleHtmlStore } from "@/lib/module-html-store"
@@ -102,6 +103,7 @@ const GUARDED_STORE_STATE: Record<string, () => unknown> = {
   "cogs-reviews-store": () => useReviewsStore.getState(),
   "cogs-star-lord-store": () => useStarLordStore.getState(),
   "cogs-life-design": () => useLifeDesignStore.getState(),
+  "cogs-reframe-bimby": () => useReframeStore.getState(),
   "cogs-modules-store": () => useModulesStore.getState(),
   "cogs-module-definitions": () => useModuleDefinitionsStore.getState(),
   "cogs-module-html": () => useModuleHtmlStore.getState(),

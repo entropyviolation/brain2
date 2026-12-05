@@ -43,6 +43,7 @@ import { ritualPushPatch } from "@/lib/ritual-push"
 import { blockedReasonToken } from "@/lib/blocked-reason"
 import { cleanArc } from "@/lib/period-arc"
 import { GoodTimeStep, useGoodTimeInPeriod } from "@/components/Reviews/end/GoodTimeStep"
+import { AnchorReframe } from "@/components/Reviews/end/AnchorReframe"
 import { LifeDashboardStep, useLifeDashboard } from "@/components/Reviews/end/LifeDashboardStep"
 import { isComplete as isLifeDashboardComplete } from "@/lib/life-design/dashboard"
 import {
@@ -447,6 +448,7 @@ function ReviewDialog({
                         </button>
                       </div>
                     )}
+                    {done ? null : <AnchorReframe task={task} />}
                   </div>
                 )
               })}

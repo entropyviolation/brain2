@@ -45,6 +45,7 @@ import { usePointsStore } from "@/lib/points-store"
 import { useReviewsStore } from "@/lib/reviews-store"
 import { useStarLordStore } from "@/lib/star-lord-store"
 import { useLifeDesignStore } from "@/lib/life-design/store"
+import { useReframeStore } from "@/lib/reframe-bimby/store"
 import { useModulesStore } from "@/lib/modules-store"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import { getDayNotesPersist, hydrateDayNotesFromStorage } from "@/lib/day-notes-persist"
@@ -187,6 +188,7 @@ export const BACKUP_STORES: StoreDescriptor[] = [
   { key: persistKey("reviews-store"), rehydrate: persistRehydrate(useReviewsStore) },
   { key: persistKey("star-lord-store"), rehydrate: persistRehydrate(useStarLordStore) },
   { key: persistKey("life-design"), rehydrate: persistRehydrate(useLifeDesignStore) },
+  { key: persistKey("reframe-bimby"), rehydrate: persistRehydrate(useReframeStore) },
   { key: persistKey("modules-store"), rehydrate: persistRehydrate(useModulesStore) },
   { key: persistKey("timegrid-store"), rehydrate: persistRehydrate(useTimeTrackingStore) },
   { key: persistKey("tracking-day-notes"), rehydrate: () => hydrateDayNotesFromStorage() },
@@ -259,6 +261,8 @@ export const BACKUP_STORE_LABELS: Record<string, string> = {
   "cogs-star-lord-store": "Star Lord Reports",
   [persistKey("life-design")]: "Life Design (Good Time, life gauges)",
   "cogs-life-design": "Life Design (Good Time, life gauges)",
+  [persistKey("reframe-bimby")]: "Reframes",
+  "cogs-reframe-bimby": "Reframes",
   [persistKey("modules-store")]: "Modules",
   "cogs-modules-store": "Modules",
   [persistKey("timegrid-store")]: "Tracking",
@@ -571,6 +575,7 @@ const LIVE_STORES: Record<string, LivePersistStore> = {
   [persistKey("reviews-store")]: asLiveStore(useReviewsStore),
   [persistKey("star-lord-store")]: asLiveStore(useStarLordStore),
   [persistKey("life-design")]: asLiveStore(useLifeDesignStore),
+  [persistKey("reframe-bimby")]: asLiveStore(useReframeStore),
   [persistKey("modules-store")]: asLiveStore(useModulesStore),
   [persistKey("timegrid-store")]: asLiveStore(useTimeTrackingStore),
   [persistKey("sleep-store")]: asLiveStore(useSleepStore),

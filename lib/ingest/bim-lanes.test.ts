@@ -92,6 +92,7 @@ describe("CHAT_LANES", () => {
       "quick-keys",
       "handoff",
       "habit-purge",
+      "reframe",
       "graph-tell",
       "commands",
       "list-actions",
