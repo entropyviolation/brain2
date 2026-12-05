@@ -96,6 +96,16 @@ describe("Recap BIMBY in BIM chat", () => {
     expect(useTaskStore.getState().tasks.find((t) => t.id === "fox")!.hiddenFromTodo).toBeFalsy()
   })
 
+  it("answers follow-up questions about the open day instead of the fact lane", async () => {
+    await sendToBim("recap yesterday", now, { llm: false })
+    const sleep = await sendToBim("how much did I sleep and when", now, { llm: false })
+    expect(sleep.route).toBe("RECAP · sleep · code")
+    expect(sleep.text).toContain("No sleep row was recorded")
+    const places = await sendToBim("also where all did i go and when", now, { llm: false })
+    expect(places.route).toBe("RECAP · places · code")
+    expect(places.text).toContain("No place was recorded")
+  })
+
   it("leaves other chat to the other lanes while a recap is open", async () => {
     await sendToBim("recap yesterday", now, { llm: false })
     const other = await sendToBim("need to buy milk", now, { llm: false })

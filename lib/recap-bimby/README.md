@@ -8,10 +8,22 @@ Why it exists: on 2026-12-01 “give me a rundown of ALL the tracking data that 
 
 ## Asking
 
+_Last mapped: 2026-12-04_
+
 Lane `recap` (`lib/ingest/bim-lanes.ts`, code, no model). `readRecapAsk` takes a rundown, recap, summary, overview, breakdown, “all the tracking data”, “what did I do”, “what happened”, “how did my day go”, with a day word (`readDay` from the Day Log BIMBY) or “my day” / “tracking”. Not a Day Log ask, not a week, month or list, and not a question about a clock (“what did I do at 3pm yesterday?” stays with the Ask).
 
 The reply (`render.ts`, all code, exact with LLM off) is every source for the day, in sections:
-OUTLINE (the longest Activity blocks and places per part of the day), SLEEP, APPLE HEALTH, PLACES VISITED and WHERE, IN ORDER (see Places), ACTIVITY (with what is covered and the untracked runs of an hour or more), COMPANY, MOOD, FOOD AND INTAKE, OTHER TRACKING, HABITS (done of total), TO DO (finished of total: planned for the day, due that day, or finished then), PLANS MADE, CALENDAR, SCREEN TIME (Mac and iPhone, one line per app), CALLS AND TEXTS (one line per person), SAID TO BIM / TELEGRAM / LOGS (the same words told and logged within 5 minutes are one line with both refs), DOCS, PHOTOS, YOUR EARLIER CORRECTIONS. The Day Log's model brief leads when one was written.
+OUTLINE (the longest Activity blocks and places per part of the day), SLEEP, APPLE HEALTH, PLACES VISITED and WHERE, IN ORDER (see Places), ACTIVITY (with what is covered and the untracked runs of an hour or more), COMPANY, MOOD, FOOD AND INTAKE, OTHER TRACKING, HABITS (done of total), TO DO (finished of total: planned for the day, due that day, or finished then), PLANS MADE, CALENDAR, SCREEN TIME, COMPUTER (MAC) and SCREEN TIME, PHONE (IPHONE) (every active block of the whole day, minute by minute, with the apps inside it; see Screens), CALLS AND TEXTS (one line per person), SAID TO BIM / TELEGRAM / LOGS (the same words told and logged within 5 minutes are one line with both refs), DOCS, PHOTOS, YOUR EARLIER CORRECTIONS. The Day Log's model brief is under IN SHORT when one was written.
+
+The reply opens with a code-built SUMMARY (`summaryLines`): one labelled line for each kind of fact — day span and counts, sleep, places, activity (and text-log thoughts apart from timed blocks), computer and phone screens, food, body, habits, To Dos, people, company and mood, plans/calendar/docs, said and logged, other tracking, photos and corrections. A source with nothing on it says "none recorded", so a missing sleep row is visible instead of silent. The detailed sections below keep every row, under `■` headings and indented two spaces. _2026-12-04:_ a 172-row day whose SLEEP, MOOD and COMPANY sections vanished now says each one was not recorded, while the rows stay below.
+
+## Questions about the day
+
+_Last mapped: 2026-12-04_
+
+While a recap is open, a question about that day is answered from the recap's own rows in code (`answer.ts`), before the fact and correction lanes. "How much did I sleep and when", "where all did I go and when", "how much screen time", "what did I eat", "did I do skincare", "did I finish taxes", "what was I doing at 10am", "who did I text", "what did I say about rent", "what are my daily habits" and the like. The answer names the clock times and refs, uses the day's named places and screen blocks, and adds no card (`RECAP · <kind> · code`). A day with no sleep row says so and quotes the person's own wake words; it never turns a passing phrase into a sleep fact.
+
+A week, month or year question, a nutrient question ("how much sodium"), a last-time or usual-time question, a ref (`E12`, `H3`, `T2`), a "recap today" ask, or a question about another day is left to its own lane. Nothing is filed and no model is asked.
 
 ## Places
 
@@ -22,6 +34,12 @@ _Last mapped: 2026-12-01_
 `namePlaces` names each place once. A pen the person named keeps its name. Otherwise Photon reverse (`photonPlace`, cached, 5 s) supplies the name: a shopping center or park the spot is inside, else a named shop within 80 m, else the street, with the neighborhood after it (`pickPlace`). With the map offline, the pen's saved address or “near lat, lng” is used. So `tryRecap` is async. PLACES VISITED says each place once, where it is and when. WHERE, IN ORDER gives every stay and leg with its refs, and “during Walk E46” when an Activity block holds the stop. OUTLINE uses the same names. _2026-12-01, live:_ the Nov 30 recap said “at Home, Car, moved ±1414 m” and listed 30 Location rows with no place names.
 
 Every row has a ref: **E12** is the Day Log ledger's own number (`gatherDay`), **H3** a daily habit, **T2** a To Do. The evidence fold lists every ref.
+
+## Screens
+
+_Last mapped: 2026-12-04_
+
+`screenBlocks` (`render.ts`, pure). The Screen Time rows are many short app and site intervals, and the recap used to fold them into one line per app, losing when the screen was on. It paints the 1,440 minutes of the day from the Mac rows (`screen-mac`) or the iPhone rows (`screen-phone`), then cuts the active minutes into contiguous runs. Each block is one line: exact start and end, its length, and the apps inside it (four named, the rest counted). A minute with no Screen Time row is not in a block, so gaps in the day stay gaps. After the blocks, the section says the whole day's active total and the app totals (top ten, the rest counted). When one device has rows, both sections are said, and the empty one says it recorded nothing; a day with neither gets no section. _2026-12-04:_ a Mac day with 99 rows became 20 blocks with their clocks, instead of ten app names with no clock.
 
 ## Correcting
 
@@ -61,14 +79,17 @@ A change accepted after the row was edited or removed elsewhere fails and says s
 
 ## Limits and Planned
 
-- Texts, calls and Screen Time rows are folded, so they are corrected only by ref, and only as a Day Log note.
+_Last mapped: 2026-12-04_
+
+- Texts, calls and Screen Time rows are what the phone and Mac recorded, so they are corrected only by ref, and only as a Day Log note.
 - **Planned:** sleep and Apple Health corrections as rows (now a Day Log note; a Report `sleep` change already exists); a mood row from the words (a feeling about food stays on the food and the Day Log); a recap of a span (“this weekend”); the evidence fold as tappable rows.
 
 ## Files
 
 - `types.ts`: `Recap`, `RecapPlaces`, `RecapStop`, `PlaceName`, `RecapHabit`, `RecapTodo`, `RecapOp`, `RecapQuestion`, `RecapReading`.
 - `sources.ts`: `readRecapSources`, `readHabitsOn`, `readTodosOn`. Client only.
-- `render.ts`: `buildRecap`, `recapText`, `outlineLines`, `placeLines`, `dayWords`, `recapEvidence`. Pure.
+- `render.ts`: `buildRecap`, `recapText`, `outlineLines`, `placeLines`, `screenBlocks`, `screenBlockLines`, `summaryLines`, `dayWords`, `recapEvidence`. Pure.
+- `answer.ts`: `readRecapQuestion`, `answerRecapQuestion`. The open day's sleep, places, activity, screens, food, habits, To Dos, people, body, mood, company, docs, plans, said and summary. Pure.
 - `places.ts`: `placeStops`, `namePlaces`, `pickPlace`, `photonPlace`, `junkPen`, `setPlaceLookupForTests`. Pure aside from `photonPlace`.
 - `read.ts`: `readByRules`, `clockReadings`, `pickClock`, `readTimes`, `clauses`, `soundsLikeCorrection`, `buriedPen`, `MODEL_SYSTEM`, `modelRows`, `modelSchema`, `fromModel`. Pure.
 - `story.ts`: `isDayStory`, `readStory`. A told day, split. Pure.

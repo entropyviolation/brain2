@@ -31,6 +31,7 @@ const EXAMPLES: Record<string, string> = {
   "add-items": "add Dune, Emma to list <id> with attributes author: Frank Herbert",
   "lookup-id": "what is the list id for the All Items list of Next actions folder?",
   "collect-items": "add all task items due from now until Dec 25 to new list called \"Soon\" in Home folder",
+  "paste-items": "please add these to this list with tags and merge identical ones. ITEMS:\nBugs:\n- fix the pen\nInput:\n- quick add shortcut",
 }
 
 export function ListsHelperLab() {

@@ -22,6 +22,7 @@ export const WRITABLE: Record<ToolName, readonly string[]> = {
   "copy-attributes": ["itemAttributeDefinitions"],
   "retype-items": ["type", "attributes"],
   "add-items": [],
+  "paste-items": ["tags"],
   "collect-items": ["lists", "listMembershipExclusions"],
   "shopping-list": ["lists", "listMembershipExclusions"],
   "merge-lists": ["lists", "listMembershipExclusions", "type"],

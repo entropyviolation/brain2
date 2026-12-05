@@ -21,7 +21,7 @@ import type { Effect, ReportPlan } from "@/lib/report-bimby/types"
 import { PATTERNS, readPatterns, type PatternHit } from "@/lib/thought-patterns/patterns"
 import { useThoughtPatternStore, type PatternObservation } from "@/lib/thought-patterns/store"
 import { matchTask, priorMentions, type Said } from "./match"
-import { looksLikeDump, readDump, type Intention } from "./parse"
+import { briefTitle, looksLikeDump, readDump, type Intention } from "./parse"
 import { looksLikeDayPlan } from "@/lib/plan-bimby/day/read"
 
 export interface DumpReply {
@@ -51,16 +51,16 @@ function stored(): Stored {
 }
 
 /** The whole card, from the read and what is stored. Pure apart from ids from `now`. */
-export function buildDumpPlan(text: string, now: Date, data: Stored): { plan: ReportPlan; hits: PatternHit[]; counts: { amend: number; fresh: number } } {
+export function buildDumpPlan(text: string, now: Date, data: Stored): { plan: ReportPlan; hits: PatternHit[]; counts: { amend: number; fresh: number; briefs: number }; quoted: boolean } {
   const id = `dump_${now.getTime().toString(36)}`
   const read = readDump(text, now)
   const hits = readPatterns(text)
   const trace = [
-    `Read a brain dump: ${read.intentions.length} plan${read.intentions.length === 1 ? "" : "s"}, ${hits.length} thought pattern${hits.length === 1 ? "" : "s"}.`,
+    `Read a brain dump: ${read.intentions.length} plan${read.intentions.length === 1 ? "" : "s"}, ${read.briefs.length} brief${read.briefs.length === 1 ? "" : "s"}${read.quoted ? ", 1 quoted block left out" : ""}, ${hits.length} thought pattern${hits.length === 1 ? "" : "s"}.`,
     `Checked ${data.tasks.length} open tasks and ${data.logs.length} earlier lines for the same plans.`,
   ]
   const effects: Effect[] = []
-  const counts = { amend: 0, fresh: 0 }
+  const counts = { amend: 0, fresh: 0, briefs: 0 }
   const push = (e: Omit<Effect, "id" | "status">) => effects.push({ ...e, id: `${id}-${effects.length}`, status: "pending" })
 
   for (const it of read.intentions) {
@@ -115,6 +115,23 @@ export function buildDumpPlan(text: string, now: Date, data: Stored): { plan: Re
   for (const f of read.feedback) {
     push({ kind: "line", title: "Note to BIM", reasoning: ["This is about how BIM works, so it goes to the brain2 list, not your log."], evidence: [`“${f}”`], fields: [{ key: "line", label: "Line BIM files", type: "text", value: `brain2: BIM feedback: ${f}` }] })
   }
+  // A brief the reader could not make a step of is still work: kept whole on a list rather than logged.
+  const prefixed = /^\s*brain2\s*:/i.test(text)
+  for (const b of read.briefs) {
+    const title = briefTitle(b)
+    const onBrain2 = prefixed || /\b(?:brain2|bim|iphone|app)\b/i.test(b)
+    const line = `${onBrain2 ? "brain2" : "inbox"}: ${title}`
+    counts.briefs++
+    push({
+      kind: "line",
+      title: `${onBrain2 ? "Brain2" : "Inbox"}: ${title}`,
+      reasoning: [
+        "A brief, not a step: longer than a to-do, and still real work. Kept whole so the words are not lost.",
+      ],
+      evidence: [`“${b.length > 140 ? `${b.slice(0, 137)}…` : b}”`],
+      fields: [{ key: "line", label: "Line BIM files", type: "text", value: line }],
+    })
+  }
   if (read.rest.length) {
     const rest = read.rest.join(". ")
     push({ kind: "line", title: "Log the rest", reasoning: ["What is left after the plans, kept as one log line. Reject it to keep only the plans."], evidence: [`“${rest.length > 140 ? `${rest.slice(0, 137)}…` : rest}”`], fields: [{ key: "line", label: "Line BIM files", type: "text", value: `log: ${rest}` }] })
@@ -130,7 +147,7 @@ export function buildDumpPlan(text: string, now: Date, data: Stored): { plan: Re
       fields: [{ key: "note", label: "Your note (optional)", type: "text", value: "" }],
     })
   })
-  return { plan: { id, text, at: now.toISOString(), trace, effects }, hits, counts }
+  return { plan: { id, text, at: now.toISOString(), trace, effects }, hits, counts, quoted: read.quoted }
 }
 
 function amendFields(it: Intention, now: Date): Effect["fields"] {
@@ -146,7 +163,7 @@ export function tryDump(text: string, now = new Date()): DumpReply | null {
   // A list of the rest of the day is the day lane's: it becomes the editable day card, not a dump card.
   if (!looksLikeDump(text) || looksLikeDayPlan(text)) return null
   const started = Date.now()
-  const { plan, hits, counts } = buildDumpPlan(text, now, stored())
+  const { plan, hits, counts, quoted } = buildDumpPlan(text, now, stored())
   if (!plan.effects.length) return null
   const obs: PatternObservation[] = hits.map((h, i) => ({ ...h, id: `${plan.id}-p${i}`, at: now.toISOString(), source: "bim-dump", planId: plan.id, status: "proposed" }))
   if (obs.length) useThoughtPatternStore.getState().add(obs)
@@ -154,10 +171,11 @@ export function tryDump(text: string, now = new Date()): DumpReply | null {
   const parts = [
     counts.fresh ? `${counts.fresh} new` : "",
     counts.amend ? `${counts.amend} already on your list (amend, not add)` : "",
+    counts.briefs ? `${counts.briefs} brief${counts.briefs === 1 ? "" : "s"} kept whole` : "",
   ].filter(Boolean)
   const urgent = plan.effects.filter((e) => e.kind !== "pattern" && /: said again, now|^To Do today/.test(e.title)).length
   return {
-    text: `That was a brain dump. ${parts.join(", ") || "No plans"}${urgent ? `, ${urgent} for today` : ""}${hits.length ? `, and ${hits.length} thought pattern${hits.length === 1 ? "" : "s"} at the end` : ""}. Nothing is filed until you accept.`,
+    text: `That was a brain dump. ${parts.join(", ") || "No plans"}${urgent ? `, ${urgent} for today` : ""}${hits.length ? `, and ${hits.length} thought pattern${hits.length === 1 ? "" : "s"} at the end` : ""}.${quoted ? " The quoted block isn't yours, so I left it out." : ""} Nothing is filed until you accept.`,
     reportId: plan.id,
     route: `DUMP · code · ${((Date.now() - started) / 1000).toFixed(1)}s`,
   }

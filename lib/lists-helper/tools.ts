@@ -22,7 +22,9 @@ import { combineLists, combineSteps } from "@/lib/list-sets"
 import { isNaSmartCategoryId } from "@/lib/scheduled-lists-sync"
 import type { AttributeDefinition, AttributeValue, Folder, ItemTypeDefinition, List, Task } from "@/lib/types"
 import { dayKey, prettyDay } from "./dates"
+import { LIMITS } from "./guard"
 import { findDuplicateGroups, normalizeTitle } from "./duplicates"
+import { tagOf } from "./paste"
 import { closest, titleOf } from "./resolve"
 import { shoppingList } from "./shopping"
 import { viewFeature } from "./view-feature"
@@ -48,6 +50,7 @@ export const TOOLS: ToolSpec[] = [
   { name: "copy-attributes", label: "Copy attributes", does: "Gives items every attribute a model item has, empty unless they already hold a value.", writes: true, params: ["from item id", "type or list"] },
   { name: "retype-items", label: "Change type", does: "Sets the primary type of items in a type or list.", writes: true, params: ["to type", "from type", "list"] },
   { name: "add-items", label: "Add items", does: "Adds items to a list with attribute values, skipping names already there.", writes: true, params: ["list", "titles", "attributes"] },
+  { name: "paste-items", label: "Add a pasted block", does: "Reads a pasted block of bullets and section headers into a list: each header becomes a tag on its items, repeated lines collapse, and an item already there takes the tag instead of being added twice.", writes: true, params: ["list", "sections", "merge existing"] },
   { name: "merge-lists", label: "Merge lists", does: "Folds several lists into one: every item is kept and moves to the list that stays, the others are taken away, and the items can all be given one item type.", writes: true, params: ["lists", "list to keep", "item type"] },
   { name: "lookup-id", label: "Look up an id", does: "Finds the id of a list (optionally in a folder), item, folder or item type, and offers clickable candidates when more than one fits.", writes: false, params: ["kind", "name", "folder", "type"] },
   { name: "shopping-list", label: "Shopping list", does: "Finds every list of things to get (shopping, wanted, to order, a store, a shopping folder), folds same-name items, leaves out what is bought, and puts them on one list with your must-haves.", writes: true, params: ["list name", "must-haves", "skip lists"] },
@@ -513,6 +516,124 @@ function addItems(w: World, c: Extract<ToolCall, { tool: "add-items" }>, now: Da
   return { kind: "plan", plan }
 }
 
+// ---------------------------------------------------------------- paste-items
+
+/**
+ * "please add all these items to the list with the appropriate tags and sublists … ITEMS:" — one pasted block.
+ * Section headers become tags, never a new list: a paste is one approval, and a tag is easy to take off again.
+ * A name already on the list is merged, not added twice: the item takes the header's tag when it lacks it.
+ */
+function pasteItems(w: World, c: Extract<ToolCall, { tool: "paste-items" }>, now: Date): ToolResult {
+  const list = w.lists.find((l) => l.id === c.listId)
+  if (!list) return { kind: "error", text: `I can't find list ${c.listId}.` }
+  const label = listName(w, list.id)
+  if (isNaSmartCategoryId(list.id)) return { kind: "error", text: `"${label}" fills itself, so I can't add to it directly.` }
+
+  const sections = c.sections
+    .map((s) => ({ name: s.name.trim(), titles: s.titles.map((t) => t.replace(/\s+/g, " ").trim()).filter(Boolean) }))
+    .filter((s) => s.titles.length)
+  if (!sections.length) return { kind: "error", text: "Add which items? I read no bullets in that paste." }
+
+  // What the list already holds, by name, so a paste over an item merges instead of doubling it.
+  const existing = new Map<string, Task>()
+  for (const t of membersOf(w, list.id)) {
+    if (t.stepOf) continue
+    const key = normalizeTitle(itemTitle(t) ?? "")
+    if (key && !existing.has(key)) existing.set(key, t)
+  }
+
+  const creates: Task[] = []
+  const changes: ItemChange[] = []
+  const seen = new Set<string>()
+  const perSection: string[] = []
+  let merged = 0
+  let alreadyThere = 0
+  let repeated = 0
+
+  const addTag = (item: Task, tag: string | undefined): boolean => {
+    if (!tag) return false
+    const tags = item.tags ?? []
+    if (tags.some((x) => x.toLowerCase() === tag.toLowerCase())) return false
+    changes.push({
+      id: item.id,
+      title: itemTitle(item) ?? tag,
+      patch: { tags: [...tags, tag] },
+      before: { tags },
+      note: `takes the "${tag}" tag`,
+    })
+    return true
+  }
+
+  for (const section of sections) {
+    const tag = tagOf(section.name)
+    let made = 0
+    let joined = 0
+    for (const title of section.titles) {
+      const key = normalizeTitle(title)
+      if (!key) continue
+      if (seen.has(key)) {
+        repeated++
+        continue
+      }
+      seen.add(key)
+      const hit = existing.get(key)
+      if (hit) {
+        if (c.mergeExisting && addTag(hit, tag)) joined++
+        else alreadyThere++
+        continue
+      }
+      let item = withListMembership(createListItem(title, joinIds(list.id)), list, w.types) as Task
+      item = { ...item, createdAt: now, ...(tag ? { tags: [tag] } : {}) }
+      creates.push(item)
+      made++
+    }
+    if (made || joined) perSection.push(`${section.name || "No header"}: ${plural(made, "new item")}${joined ? `, ${joined} tag merged` : ""}`)
+    merged += joined
+  }
+
+  const total = creates.length + changes.length
+  if (!total) {
+    return {
+      kind: "answer",
+      text: `Nothing to add: ${seen.size === 1 ? "the one line" : `all ${plural(seen.size, "line")}`} in that paste ${seen.size === 1 ? "is" : "are"} already in "${label}"${c.mergeExisting ? " with its section tag" : ""}.`,
+    }
+  }
+
+  const warnings = [
+    ...(c.dropped ? [`${plural(c.dropped, "line")} past the ${LIMITS.creates}-item cap were left out; paste the rest in a second message.`] : []),
+    ...(repeated ? [`${plural(repeated, "repeated line")} in the paste read once.`] : []),
+    ...(alreadyThere && c.mergeExisting ? [`${plural(alreadyThere, "item")} already in "${label}" with that tag, so left alone.`] : []),
+    ...(c.mergeExisting ? [] : [`Items already in "${label}" were left untouched; say "merge" to give them the section tags too.`]),
+  ]
+
+  const title = creates.length
+    ? `Add ${plural(creates.length, "pasted item")} to "${label}"${merged ? ` and merge ${plural(merged, "existing item")}` : ""}`
+    : `Merge ${plural(merged, "existing item")} into "${label}"`
+  const plan: Plan = {
+    tool: "paste-items",
+    working: "Adding pasted items",
+    title,
+    summary: [
+      ...(creates.length ? [`${plural(creates.length, "new item")} go on "${label}", read from ${plural(sections.length, "section")} of the paste.`] : []),
+      "Each section header becomes a tag on its items, so a group can be filtered without a new list per section.",
+      ...(merged ? [`${plural(merged, "item")} already on the list matched by name: they take the section tag instead of being added twice.`] : []),
+    ],
+    impacts: [
+      ...(creates.length ? [{ count: creates.length, label: `new in "${label}"` }] : []),
+      ...(merged ? [{ count: merged, label: "already there; the section tag is joined on" }] : []),
+    ],
+    samples: sample(creates.map(titleOf)),
+    warnings,
+    oneTime: true,
+    changes,
+    creates,
+    total,
+    trace: perSection.slice(0, 24),
+    signature: signatureOf({ l: list.id, c: creates.map(titleOf), p: changes.map((x) => [x.id, x.patch]) }),
+  }
+  return { kind: "plan", plan }
+}
+
 // ---------------------------------------------------------------- collect-items
 
 /** The day an item is due: its deadline, else a must-be-done-before constraint, else its scheduled day. */
@@ -842,6 +963,8 @@ export function runTool(w: World, call: ToolCall, opts: { now?: Date; isDismisse
       return retypeItems(w, call)
     case "add-items":
       return addItems(w, call, now)
+    case "paste-items":
+      return pasteItems(w, call, now)
     case "collect-items":
       return collectItems(w, call, now)
     case "merge-lists":

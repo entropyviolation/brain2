@@ -12,6 +12,7 @@
 import { formatLocalDateKey } from "@/lib/date-utils"
 import { readDay } from "@/lib/day-log-bimby/amend"
 import { useReportStore } from "@/lib/report-bimby/store"
+import { answerRecapQuestion } from "./answer"
 import { namePlaces } from "./places"
 import { planOf } from "./plan"
 import { actionable, clauses, fromModel, MODEL_SYSTEM, modelRows, modelSchema, readByRules, soundsLikeCorrection, type ModelOp } from "./read"
@@ -208,6 +209,15 @@ export async function tryRecapReply(text: string, now: Date, opts: { llm: boolea
   const picked = fresh.questions.some((q) => q.choices.some((c) => c.text === line))
   const named = readDay(line, now)
   if (named && named !== fresh.recap.date && !/\b[EHT]\d/.test(line)) return null
+  // A question about the day just said back is answered from its rows, before any lane reads it as a
+  // correction or a fact. "recap today" and a ref stay with their own lanes.
+  if (!picked && !/\b[EHT]\d/.test(line) && !readRecapAsk(line, now)) {
+    const answered = answerRecapQuestion(fresh.recap, line, now)
+    if (answered) {
+      save({ ...fresh, lastAt: now.getTime() })
+      return { text: answered.text, route: `RECAP · ${answered.kind} · code` }
+    }
+  }
   if (!picked && !soundsLikeCorrection(line)) {
     // Not shaped like a correction: take it only when code finds a real change to a row, habit or To Do in it.
     const quick = readByRules(fresh.recap, line)

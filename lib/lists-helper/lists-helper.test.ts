@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest"
 import { applyItemEditPatch } from "@/lib/commit-item-edit"
 import { getBuiltinItemTypes, mergeTypeRegistry } from "@/lib/item-types"
 import type { AttributeDefinition, Folder, ItemTypeDefinition, List, Task } from "@/lib/types"
-import { newSession, step, type Session } from "./session"
+import { newSession, step, type Reply, type Session } from "./session"
+import { parsePaste } from "./paste"
 import type { Port, World } from "./types"
 
 const types = mergeTypeRegistry(getBuiltinItemTypes())
@@ -896,5 +897,136 @@ describe("All Items lists work like any other list", () => {
     expect(h.session.listId).toBe("__all-items__root")
     const r = h.say("help me find and merge duplicate items")
     expect(r.some((x) => x.kind === "say" && /possible duplicates/.test(x.text))).toBe(true)
+  })
+})
+
+describe("paste items: a pasted block of items and section headers", () => {
+  const brain2 = list("L1", "brain2")
+  const PASTE = [
+    "please add all these items to the list with the appropriate tags and sublists and stuff and then merge all existing items with new items if they're identical. ITEMS:",
+    "Today / blocking:",
+    "- Fix Marilyn's brain2 login",
+    "- Finish the foxtide stuff: CDs + merch",
+    "Bugs and breakage:",
+    "- [ ] Grocery auto-pins itself for no reason",
+    "- Post-completion is broken",
+    "- Keyboard collapsing on reload, and it's very annoying",
+    "AI:",
+    "- Semantic search over notes and journals; knowledge-graph Q&A",
+    "A trailing line that names nothing:",
+    "and this line is not a bullet, so it is not an item.",
+  ].join("\n")
+  const existed = () => task("x", "post-completion is broken", { lists: ["L1"] })
+  const planOf = (replies: { kind: string }[]) => {
+    const r = replies.find((x) => x.kind === "plan") as unknown as Extract<Reply, { kind: "plan" }> | undefined
+    if (!r) throw new Error(`no plan: ${JSON.stringify(replies)}`)
+    return r.plan
+  }
+
+  it("reads the block into the open list, one tag per section, and merges a name already there", () => {
+    const h = harness([existed()], [brain2])
+    h.say("focus on list brain2")
+    const replies = h.say(PASTE)
+    // "semantic search" in a pasted block is an item, not a request for a view feature.
+    expect(replies.some((x) => x.kind === "say" && /Which attribute/.test(x.text))).toBe(false)
+    const plan = planOf(replies)
+    expect(plan.tool).toBe("paste-items")
+    expect(plan.creates?.map((c) => c.tags)).toEqual([["Today / blocking"], ["Today / blocking"], ["Bugs and breakage"], ["Bugs and breakage"], ["AI"]])
+    expect(plan.creates?.map((c) => c.title)).toContain("Grocery auto-pins itself for no reason")
+    expect(plan.changes.map((c) => c.title)).toEqual(["post-completion is broken"])
+    expect(plan.total).toBe(6)
+    expect(plan.title).toContain('"brain2"')
+    expect(h.state.writes).toBe(0)
+  })
+
+  it("writes on yes and undo puts every tag and item back", () => {
+    const h = harness([existed()], [brain2])
+    h.say("focus on list brain2")
+    h.say(PASTE)
+    h.say("yes")
+    expect(h.state.tasks).toHaveLength(6)
+    expect(h.state.tasks.filter((t) => t.lists?.includes("L1"))).toHaveLength(6)
+    expect(h.state.tasks.find((t) => t.title === "post-completion is broken")!.tags).toEqual(["Bugs and breakage"])
+    expect(h.state.tasks.find((t) => t.title === "Keyboard collapsing on reload, and it's very annoying")!.tags).toEqual(["Bugs and breakage"])
+    h.say("undo")
+    expect(h.state.tasks).toHaveLength(1)
+    expect(h.state.tasks[0]!.tags ?? []).toEqual([])
+  })
+
+  it("adds nothing twice: the same paste again is a no-op", () => {
+    const h = harness([existed()], [brain2])
+    h.say("focus on list brain2")
+    h.say(PASTE)
+    h.say("yes")
+    const again = h.say(PASTE)
+    expect(again[0]).toMatchObject({ kind: "answer", text: expect.stringContaining("Nothing to add") })
+    expect(h.state.tasks).toHaveLength(6)
+  })
+
+  it("asks which list when none is open", () => {
+    const h = harness([], [brain2])
+    expect(h.say(PASTE)[0]).toMatchObject({ kind: "say", text: expect.stringContaining("Which list") })
+  })
+})
+
+describe("paste items: the shape the chat box actually sends (no '-' marks)", () => {
+  const brain2 = list("L1", "brain2")
+  // Copied out of a rendered list, the bullets arrive as plain indented lines and headings keep their numbers.
+  const PLAIN = [
+    "please add all these items to the list with the appropriate tags and sublists and stuff and then merge all existing items with new items if they're identical. ITEMS:",
+    "Today / blocking:",
+    " Fix Marilyn's brain2 login",
+    " Finish the foxtide stuff: CDs + merch",
+    "Bugs and breakage:",
+    " Grocery auto-pins itself for no reason",
+    " Post-completion is broken",
+    "9. Lists",
+    " List/spreadsheet view needs real work",
+    " Photo gallery / board view for lists",
+    '10. Data → "metacognition"',
+    " Redo data on desktop generally",
+    "18. Loose ends to clarify",
+    ' "dh skincare"',
+    "Two notes on the shape of this. The same items appear twice in the dump, so I merged each into one line, and you can file this wherever you like it best in the app.",
+  ].join("\n")
+
+  it("reads every plain line as an item and every numbered heading as a section", () => {
+    const block = parsePaste(PLAIN)
+    expect(block.plain).toBe(true)
+    expect(block.sections.map((s) => s.name)).toEqual(["Today / blocking", "Bugs and breakage", "Lists", 'Data → "metacognition"', "Loose ends to clarify"])
+    expect(block.sections.flatMap((s) => s.titles)).toHaveLength(8)
+    expect(block.sections.some((s) => s.titles.includes(s.name))).toBe(false)
+    expect(block.sections.flatMap((s) => s.titles)).not.toContain("Lists")
+  })
+
+  it("stops at a pasted reply, so the chat itself is never read as items", () => {
+    const withReply = `${PLAIN}\nBIMBY 09:55 PM\nPLAN · nothing written yet\n13 new items go on "brain2", read from 2 sections of the paste.\nYes, do it\n`
+    const block = parsePaste(withReply)
+    expect(block.sections.flatMap((s) => s.titles)).toHaveLength(8)
+  })
+
+  it("plans the block with a tag per section, no heading among the items", () => {
+    const h = harness([], [brain2])
+    h.say("focus on list brain2")
+    const found = h.say(PLAIN).find((x) => x.kind === "plan") as Extract<Reply, { kind: "plan" }> | undefined
+    expect(found).toBeTruthy()
+    const plan = found!.plan
+    expect(plan.tool).toBe("paste-items")
+    expect(plan.creates?.map((c) => c.tags)).toEqual([["Today / blocking"], ["Today / blocking"], ["Bugs and breakage"], ["Bugs and breakage"], ["Lists"], ["Lists"], ['Data → "metacognition"'], ["Loose ends to clarify"]])
+    expect(plan.creates?.map((c) => c.title)).not.toContain("Lists")
+    expect(plan.total).toBe(8)
+  })
+})
+
+describe("paste reading (pure)", () => {
+  it("groups bullets under headers, strips checkboxes, and reads a repeat once", () => {
+    const block = parsePaste(
+      ['ITEMS:', '9. Lists', '- a thing', '- b thing', '- B thing', '10. Data - "meta"', '- [x] c thing', 'A heading with nothing under it:'].join("\n"),
+    )
+    expect(block.sections.map((s) => [s.name, s.titles])).toEqual([
+      ["Lists", ["a thing", "b thing"]],
+      ['Data - "meta"', ["c thing"]],
+    ])
+    expect(block.repeated).toBe(1)
   })
 })

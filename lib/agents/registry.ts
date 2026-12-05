@@ -14,6 +14,7 @@ import { ideaSwarmBlueprint } from "./adapters/idea-swarm"
 import { inboxBimbyBlueprint } from "./adapters/inbox-bimby"
 import { socialBimbyBlueprint } from "./adapters/social-bimby"
 import { commandsBimbyBlueprint } from "./adapters/commands-bimby"
+import { notesBimbyBlueprint } from "./adapters/notes-bimby"
 import { reframeBimbyBlueprint } from "./adapters/reframe-bimby"
 import { coachBimbyBlueprint } from "./adapters/coach-bimby"
 import { linkBimbyBlueprint } from "./adapters/link-bimby"
@@ -31,7 +32,7 @@ const added = new Map<string, Blueprint>()
 
 /** The agents that ship with Brain2. */
 export function builtinBlueprints(): Blueprint[] {
-  return [helperBlueprint(), listsHelperBlueprint(), overcomeBlueprint(), habitsBimbyBlueprint(), planBimbyBlueprint(), criticBimbyBlueprint(), linkBimbyBlueprint(), inboxBimbyBlueprint(), socialBimbyBlueprint(), commandsBimbyBlueprint(), reframeBimbyBlueprint(), coachBimbyBlueprint(), financeBimbyBlueprint(), foodBimbyBlueprint(), ideaSwarmBlueprint(), swarmVoteBlueprint(), skillsEvolveBlueprint(), bimChatBlueprint(), ...bimBlueprints()]
+  return [helperBlueprint(), listsHelperBlueprint(), overcomeBlueprint(), habitsBimbyBlueprint(), planBimbyBlueprint(), criticBimbyBlueprint(), linkBimbyBlueprint(), inboxBimbyBlueprint(), socialBimbyBlueprint(), commandsBimbyBlueprint(), notesBimbyBlueprint(), reframeBimbyBlueprint(), coachBimbyBlueprint(), financeBimbyBlueprint(), foodBimbyBlueprint(), ideaSwarmBlueprint(), swarmVoteBlueprint(), skillsEvolveBlueprint(), bimChatBlueprint(), ...bimBlueprints()]
 }
 
 /** Add an agent. Throws on a Blueprint that does not validate or reuses an id. */

@@ -24,7 +24,7 @@ _2026-12-02._ "Pull it up", "open it", "show it again" and the like reopen the i
 | File | Role |
 |------|------|
 | `read.ts` | Pure. `readItemAsk`. |
-| `run.ts` | `tryItemShow`, the lane body. |
+| `run.ts` | `tryItemShow`, the lane body. `findItemsNamed` (2026-12-04) is the same title match for the Notes BIMBY's "attach that to …". |
 | `attrs.ts` | Lane `item-attrs`, code only. `tryItemAttrs`: "which of my items has the most attributes?" counts filled values per item over its schema (`resolveItemSchema` plus the item's own fields); "what are its attributes?" lists the fields of the item last named (`noteItem`, also set by `item-show`), else a quoted title in the last BIM line. Before this, the Ask lane guessed both from log rows. |
 | `attrs.test.ts` | The lane on fiction items. |
 | `item-show.test.ts` | The Brain2 computer-project line, a miss, words in any order, "a" / "an", a list left alone, and `sendToBim`. |

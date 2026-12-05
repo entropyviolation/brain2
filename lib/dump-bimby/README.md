@@ -1,6 +1,6 @@
 # Dump BIMBY
 
-_Last mapped: 2026-11-24_
+_Last mapped: 2026-12-04_
 
 A brain dump is one long BIM chat message, with no clocks, that says many things at once: plans, a deadline, a dose, something on the way, a note to BIM about BIM, and feelings. Before this BIMBY, such a message went through every lane, past the grammar lane (which skips lines over 200 characters), and was logged whole as one line. Now it becomes a **plan card**. **Nothing is filed until Accept.**
 
@@ -18,6 +18,8 @@ A brain dump is one long BIM chat message, with no clocks, that says many things
 | A dose said in passing ("took one of my last ones", with the drug named in the sentence) | `line`: `intake drug: ibuprofen` | Same |
 | "carl has a refill on the way" | `line`: `note: waiting on: …` | Same |
 | Words to BIM about BIM ("you shouldn't log so much") | `line`: `brain2: BIM feedback: …` | Files it on the brain2 list, not your log |
+| A **brief**: a piece of work the reader could not make a step of ("need to fix habits habit settings for sure … need to simplify it way down", "also add more to double clicking habit box button") | `line`: `brain2: Fix habits habit settings` (the `brain2` list when the dump was prefixed with it or names the app, else Inbox) | Same. It is longer than a to-do and still work, so it is kept whole instead of logged. `_2026-12-04:_ three dumps read "0 plans" before this |
+| A long quoted block (a paste, a voice-transcript artifact) | left out, and the reply says so | Nothing |
 | Everything else | one `log:` line | Optional. Reject it to keep only the plans |
 | Each thought pattern (`lib/thought-patterns/`) | `pattern` (PATTERN), last on the card | Confirms it in the ledger, with your note. Reject marks it wrong |
 
@@ -33,7 +35,7 @@ Lane `dump` in `CHAT_LANES` (`lib/ingest/bim-lanes.ts`), after `flight-file`, be
 
 | File | Role |
 |------|------|
-| `parse.ts` (+ `.test.ts`) | Pure. `looksLikeDump`, `readDump`: sentences, then parts split before "and need to" / "also <verb>"; urgency (ASAP, !!!, right now, before a clock); a lone "ASAP!!!!" marks the plan before it; gates; one row per person; dose; on the way; feedback; the rest. The test uses the real dump from 2026-11-24 |
+| `parse.ts` (+ `.test.ts`) | Pure. `looksLikeDump`, `readDump`: sentences, then parts split before "and need to" / "also <verb>"; urgency (ASAP, !!!, right now, before a clock); a lone "ASAP!!!!" marks the plan before it; gates; one row per person; dose; on the way; feedback; **briefs** (`looksLikeBrief`, `briefTitle`: a work verb, or a lead like "need to first", too long for a to-do); a quoted block left out (`stripQuoted`); a leading list prefix (`brain2: …`) taken off; the rest. The test uses the real dump from 2026-11-24 |
 | `match.ts` | Pure. `matchTask` (content words, step verbs left out; a tie matches nothing), `priorMentions` (earlier days, one per day, the last 2 minutes left out) |
 | `run.ts` (+ `.test.ts`) | `buildDumpPlan` (pure apart from ids) and `tryDump` (reads open tasks and earlier lines, keeps pattern reads as proposed, puts the plan in `useReportStore`) |
 | `apply.ts` | Accept for `amend` and `pattern`; Reject for `pattern`. `line` rows use the Stream BIMBY's writer |

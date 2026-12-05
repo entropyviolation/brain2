@@ -12,6 +12,7 @@
 import { chatCrew } from "@/lib/bim-flow/chat-models"
 import { ollamaCall, type ModelCall } from "@/lib/bim-flow/ollama"
 import { persistKey } from "@/lib/storage-keys"
+import type { DigestNotes } from "./digest"
 import { checkReply, DOC_ASK_SCHEMA, docAskPrompt, docFacts, scriptAnswer, type DocAskLine, type DocFact } from "./ask"
 
 export const DOC_ASK_THREADS_KEY = persistKey("doc-ask-threads")
@@ -38,6 +39,8 @@ export async function askDoc(input: {
   /** True when the page is secret and chat secrets are off: no model sees it. */
   secret?: boolean
   facts?: readonly DocFact[]
+  /** The page's digest notes, when it has some (`digest-run.ts`). */
+  digest?: DigestNotes
   model?: DocAskModel
 }): Promise<DocAskLine> {
   const started = Date.now()
@@ -52,7 +55,7 @@ export async function askDoc(input: {
   if (!facts.length) return code("")
   const model = input.model ?? (await liveModel())
   if (!model.call || !model.ladder.length) return code("No local model answered.")
-  const { system, user, read } = docAskPrompt(title, facts, input.thread, input.said)
+  const { system, user, read } = docAskPrompt(title, facts, input.thread, input.said, input.digest)
   let why = ""
   for (const name of model.ladder) {
     try {

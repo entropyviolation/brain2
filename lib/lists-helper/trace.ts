@@ -72,6 +72,11 @@ export function describeCall(w: World, c: ToolCall): string[] {
       add("titles", c.titles.join(", "))
       add("attributes", Object.keys(c.attributes).length ? Object.entries(c.attributes).map(([k, v]) => `${k}=${v}`).join("; ") : undefined)
       break
+    case "paste-items":
+      add("list", ln(c.listId))
+      add("sections", c.sections.map((s) => `${s.name || "no header"} (${s.titles.length})`).join(", "))
+      add("merge existing", c.mergeExisting ? "yes" : undefined)
+      break
     case "merge-items":
       add("ids", c.ids.join(", "))
       break

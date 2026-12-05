@@ -30,6 +30,7 @@ export type ToolName =
   | "copy-attributes"
   | "retype-items"
   | "add-items"
+  | "paste-items"
   | "collect-items"
   | "merge-lists"
   | "lookup-id"
@@ -54,6 +55,16 @@ export type ToolCall =
       dropTypeId?: string
     }
   | { tool: "add-items"; listId: string; titles: string[]; attributes: Record<string, string> }
+  | {
+      tool: "paste-items"
+      listId: string
+      /** A pasted block, header by header. An empty `name` is the bullets that came before any header. */
+      sections: { name: string; titles: string[] }[]
+      /** Give a section's tag to an item already on the list with that name, instead of adding it twice. */
+      mergeExisting: boolean
+      /** Lines the 500-item cap left out, said back in the plan. */
+      dropped?: number
+    }
   | { tool: "collect-items"; filter: CollectFilter; dest: CollectDest }
   | { tool: "merge-lists"; listIds: string[]; /** The list that stays. Defaults to the one holding the most items. */ keepId?: string; /** An existing item type every merged item becomes. */ typeId?: string; /** Make this item type first, and use it (then `typeId` is ignored). */ newTypeName?: string }
   | {

@@ -94,6 +94,11 @@ function findHits(names: string[], typeId: string | undefined, tasks: readonly T
   return scored.filter((row) => row.score === top)
 }
 
+/** The items whose titles best match a name, by the same scoring as "pull up …" (the Notes BIMBY's "attach that to …"). */
+export function findItemsNamed(name: string, tasks: readonly Task[]): Task[] {
+  return findHits([name], undefined, tasks).map((h) => h.task)
+}
+
 /** The lane body. Null leaves the line for the next lane. */
 export function tryItemShow(text: string, deps: ItemShowDeps = storeDeps): ItemShowReply | null {
   if (asksOpenIt(text)) {

@@ -5,13 +5,18 @@
  * the document; the answer comes from its own paragraphs and names the ones it
  * used. A paragraph key (`P3`) scrolls the page to it and marks it for a
  * moment. **Trace** shows who answered, how long it took, the model's thought
- * and the cited paragraphs in full. Logic: `lib/doc-ask-bimby/`.
+ * and the cited paragraphs in full. On a page too long for one call, **Digest**
+ * sums every part once in the background (`digest-run.ts`), so a sum-up reads
+ * all of it; the key shows how far along it is and pauses it. Logic:
+ * `lib/doc-ask-bimby/`.
  */
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
 import { X } from "lucide-react"
-import { docBlocks, docFacts, starterQuestions, type DocAskLine } from "@/lib/doc-ask-bimby/ask"
+import { docBlocks, docFacts, fitsWhole, starterQuestions, type DocAskLine } from "@/lib/doc-ask-bimby/ask"
+import { digestProgress, digestTree, type DigestNotes } from "@/lib/doc-ask-bimby/digest"
+import { DIGEST_RESUME, loadDigest, runDigest, type DigestStep } from "@/lib/doc-ask-bimby/digest-run"
 import { askDoc, docAskLineId, loadDocThread, saveDocThread } from "@/lib/doc-ask-bimby/run"
 
 const CITE_PAINT = "docs-ask-cite"
@@ -63,11 +68,60 @@ export function DocAskPanel({
   const byId = useMemo(() => new Map(facts.map((f) => [f.id, f])), [facts])
   const starters = useMemo(() => starterQuestions(facts), [facts])
   const name = title.trim() || "this document"
+  const long = useMemo(() => !fitsWhole(facts), [facts])
+
+  const [notes, setNotes] = useState<DigestNotes>({})
+  const [step, setStep] = useState<DigestStep | null>(null)
+  const [digesting, setDigesting] = useState(false)
+  const digestRun = useRef<AbortController | null>(null)
+  const factsRef = useRef(facts)
+  factsRef.current = facts
+  const progress = useMemo(() => (long ? digestProgress(digestTree(facts), notes) : null), [long, facts, notes])
+
+  const startDigest = () => {
+    if (digestRun.current || secret) return
+    const ctrl = new AbortController()
+    digestRun.current = ctrl
+    setDigesting(true)
+    setStep(null)
+    void runDigest({
+      docId,
+      title: name,
+      facts: factsRef.current,
+      signal: ctrl.signal,
+      onStep: (s, n) => {
+        if (ctrl.signal.aborted) return
+        setStep(s)
+        setNotes({ ...n })
+      },
+    }).then((r) => {
+      if (digestRun.current === ctrl) digestRun.current = null
+      if (ctrl.signal.aborted) return
+      setDigesting(false)
+      if (r.error) setStep((s) => ({ done: s?.done ?? 0, total: s?.total ?? 0, msPerCall: s?.msPerCall, error: r.error }))
+    })
+  }
+  const pauseDigest = () => {
+    digestRun.current?.abort("pause")
+    digestRun.current = null
+    setDigesting(false)
+  }
 
   useEffect(() => {
     setLines(loadDocThread(docId))
     setTraceOpen(null)
     inputRef.current?.focus()
+    const stored = loadDigest(docId)
+    setNotes(stored.notes)
+    setStep(null)
+    // A run cut by closing the panel or a reload picks up where it was.
+    if (stored.running && !secret) startDigest()
+    return () => {
+      digestRun.current?.abort(DIGEST_RESUME)
+      digestRun.current = null
+      setDigesting(false)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per document
   }, [docId])
 
   useEffect(() => {
@@ -83,7 +137,7 @@ export function DocAskPanel({
     setLines(withYou)
     setDraft("")
     setBusy(true)
-    const reply = await askDoc({ title: name, html, thread: lines, said, secret, facts })
+    const reply = await askDoc({ title: name, html, thread: lines, said, secret, facts, digest: notes })
     const next = [...withYou, reply]
     setLines(next)
     saveDocThread(docId, next)
@@ -100,6 +154,7 @@ export function DocAskPanel({
           {facts.length} paragraphs
         </span>
         <span className="docs-ask-spacer" />
+        {long && !secret && progress ? <DigestKey progress={progress} step={step} running={digesting} onStart={startDigest} onPause={pauseDigest} /> : null}
         {lines.length ? (
           <button
             type="button"
@@ -124,6 +179,7 @@ export function DocAskPanel({
             <p>
               I have read {name}: {facts.length} {facts.length === 1 ? "paragraph" : "paragraphs"}.
               {secret ? " It is secret and chat secrets are off, so answers come from code, not a model." : ""}
+              {long && !secret && !progress?.ready ? " It is too long for one read, so a sum-up skims it. Digest sums every part once, so a sum-up reads all of it." : ""}
             </p>
             <div className="docs-ask-starters">
               {starters.map((q) => (
@@ -226,5 +282,49 @@ export function DocAskPanel({
         </button>
       </form>
     </section>
+  )
+}
+
+/** About how long the rest of the digest will take. */
+function eta(left: number, msPerCall = 15_000): string {
+  const min = Math.round((left * msPerCall) / 60_000)
+  return min < 1 ? "under a minute" : min < 90 ? `about ${min} min` : `about ${Math.round(min / 60)} h`
+}
+
+/** The Digest key: start, how far along, pause, or ready. */
+function DigestKey({
+  progress,
+  step,
+  running,
+  onStart,
+  onPause,
+}: {
+  progress: { done: number; total: number; ready: boolean }
+  step: DigestStep | null
+  running: boolean
+  onStart: () => void
+  onPause: () => void
+}) {
+  const { done, total, ready } = progress
+  if (ready) {
+    return (
+      <span className="docs-ask-count" title={`A sum-up reads a digest of every paragraph (${total} notes).`}>
+        Digest ready
+      </span>
+    )
+  }
+  const left = total - done
+  const title = running
+    ? `Summing every part once, ${eta(left, step?.msPerCall)} left. It waits while you ask. Click to pause.`
+    : step?.error
+      ? `Stopped: ${step.error} Click to try again from where it was.`
+      : done
+        ? `Paused at ${done} of ${total}. Click to go on, ${eta(left, step?.msPerCall)} left.`
+        : `Sum every part of this page once (${total} model calls, ${eta(total)}), so a sum-up reads all of it. Kept on this device.`
+  return (
+    <button type="button" className="docs-ask-key" data-no95 aria-pressed={running} title={title} onClick={running ? onPause : onStart}>
+      {done || running ? `Digest ${done}/${total}` : "Digest"}
+      {step?.error && !running ? " stopped" : ""}
+    </button>
   )
 }

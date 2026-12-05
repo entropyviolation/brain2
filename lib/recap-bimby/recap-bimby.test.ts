@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import type { DaySources } from "@/lib/day-log-bimby/types"
+import { answerRecapQuestion, readRecapQuestion } from "./answer"
 import { useReportStore } from "@/lib/report-bimby/store"
 import { planOf } from "./plan"
 import { clockReadings, fromModel, pickClock, readByRules, readTimes, soundsLikeCorrection } from "./read"
@@ -81,14 +82,110 @@ describe("recapText", () => {
     const r = recap()
     const text = recapText(r, NOW)
     expect(text).toMatch(/^Yesterday, Monday, Nov 30/)
-    for (const s of ["OUTLINE", "SLEEP", "APPLE HEALTH", "PLACES VISITED", "WHERE, IN ORDER", "ACTIVITY", "COMPANY", "HABITS (1 of 2 done)", "TO DO (1 of 2 finished)", "CALENDAR", "SCREEN TIME, MAC", "CALLS AND TEXTS", "SAID TO BIM"]) expect(text).toContain(s)
+    for (const s of ["OUTLINE", "SLEEP", "APPLE HEALTH", "PLACES VISITED", "WHERE, IN ORDER", "ACTIVITY", "COMPANY", "HABITS (1 of 2 done)", "TO DO (1 of 2 finished)", "CALENDAR", "SCREEN TIME, COMPUTER (MAC)", "SCREEN TIME, PHONE (IPHONE)", "CALLS AND TEXTS", "SAID TO BIM"]) expect(text).toContain(s)
     expect(text).toContain(`${refOf(r, "w1")} 09:10–11:40 Work`)
     expect(text).toContain("H2 not done: Read 2/10 page")
     expect(text).toContain("T1 open: File taxes (planned for this day)")
     expect(text).toContain("8,412 steps")
     expect(text).toContain("Carl Jung: 1 sent")
-    expect(text).toContain("Cursor 1 h 15 min")
+    expect(text).toContain("■ SUMMARY")
+    expect(text).toContain("■ OUTLINE")
+    expect(text).toContain("Day 00:00–18:45")
+    expect(text).toContain("Sleep: woke 08:00 after 9 h of sleep")
+    expect(text).toContain("Places: Home 00:00–17:00 (17 h) · Park 18:05–18:40 (35 min)")
+    expect(text).toContain("Activity: 4 h 45 min · Work 3 h 30 min")
+    expect(text).toContain("Screens: computer 1 h 15 min in 1 block · phone none recorded")
+    expect(text).toContain("Habits: 1 of 2 done")
+    expect(text).toContain("To Do: 1 of 2 finished")
+    expect(text).toContain("People: 1 · Carl Jung: 1 sent")
+    expect(text).toContain("09:15–10:30 (1 h 15 min) Cursor")
+    expect(text).toContain("Whole day recorded: 1 h 15 min active on 1 block.")
+    expect(text).toContain("Apps: Cursor 1 h 15 min")
+    expect(text).toContain("No phone screen time was recorded on this day.")
     expect(text).toMatch(/Anything wrong or missing\?/)
+  })
+
+  it("says every screen-active block of the whole day, computer and phone, minute by minute", () => {
+    const d = day()
+    d.scopes = [
+      ...d.scopes,
+      { id: "iphone-screentime", name: "iPhone Screen Time", pens: [{ id: "st-ig", name: "Instagram" }] },
+    ]
+    d.scopes.find((s) => s.id === "screentime")!.pens.push({ id: "st-chrome", name: "Chrome" })
+    d.entries = [
+      ...d.entries,
+      // Contiguous with the Cursor row, so the same computer block.
+      { id: "s2", date: DATE, scopeId: "screentime", penId: "st-chrome", startMin: 10 * 60 + 30, endMin: 11 * 60, generatedBy: { kind: "screentime", id: DATE } },
+      // A long gap, then a later block: the whole day, not only the morning.
+      { id: "s3", date: DATE, scopeId: "screentime", penId: "st-cursor", startMin: 21 * 60 + 5, endMin: 21 * 60 + 20, generatedBy: { kind: "screentime", id: DATE } },
+      // The phone at midday, apart from the computer.
+      { id: "s4", date: DATE, scopeId: "iphone-screentime", penId: "st-ig", startMin: 12 * 60, endMin: 12 * 60 + 10, generatedBy: { kind: "phone-sync", id: "ig" } },
+    ]
+    const text = recapText(buildRecap({ ...SOURCES, day: d }), NOW)
+    expect(text).toContain("SCREEN TIME, COMPUTER (MAC)")
+    expect(text).toContain("09:15–11:00 (1 h 45 min) Cursor, Chrome")
+    expect(text).toContain("21:05–21:20 (15 min) Cursor")
+    expect(text).toContain("Whole day recorded: 2 h active on 2 blocks.")
+    expect(text).toContain("Apps: Cursor 1 h 30 min · Chrome 30 min")
+    expect(text).toContain("SCREEN TIME, PHONE (IPHONE)")
+    expect(text).toContain("12:00–12:10 (10 min) Instagram")
+    expect(text).toContain("Whole day recorded: 10 min active on 1 block.")
+  })
+
+  it("names text-log thoughts apart from timed Activity blocks", () => {
+    const d = day()
+    d.scopes = d.scopes.map((s) => (s.id === "activity" ? { ...s, pens: [...s.pens, { id: "act-text", name: "Text log" }] } : s))
+    d.entries = [
+      ...d.entries.filter((e) => e.scopeId !== "activity"),
+      { id: "tl", date: DATE, scopeId: "activity", penId: "act-text", kind: "instant", startMin: 2 * 60 + 4, endMin: 2 * 60 + 4, title: "marilyn is on me about the dishes", generatedBy: { kind: "phone-sync", id: "tl" } },
+    ]
+    const text = recapText(buildRecap({ ...SOURCES, day: d }), NOW)
+    expect(text).toContain("Activity: no timed blocks · 1 text-log thought")
+    expect(text).toContain("Text log · marilyn is on me about the dishes")
+  })
+})
+
+describe("questions about the open day", () => {
+  it("reads the shapes a person asks in, and leaves other lanes' questions alone", () => {
+    expect(readRecapQuestion("how much did I sleep and when")).toBe("sleep")
+    expect(readRecapQuestion("also where all did i go and when")).toBe("places")
+    expect(readRecapQuestion("how much screen time did I have")).toBe("screen")
+    expect(readRecapQuestion("what did I eat")).toBe("food")
+    expect(readRecapQuestion("did I do skincare")).toBe("habits")
+    expect(readRecapQuestion("did I finish taxes")).toBe("todos")
+    expect(readRecapQuestion("what was I doing at 10am")).toBe("activity")
+    expect(readRecapQuestion("who did I text")).toBe("people")
+    expect(readRecapQuestion("what did I say about ravioli")).toBe("said")
+    expect(readRecapQuestion("what did I track")).toBe("tracking")
+    expect(readRecapQuestion("what's the hotkey")).toBeNull()
+    expect(readRecapQuestion("how much sodium have i had in last month")).toBeNull()
+    expect(readRecapQuestion("how much water did i drink this week")).toBeNull()
+    expect(readRecapQuestion("when did I last go to Sprouts")).toBeNull()
+    expect(readRecapQuestion("where did I put my keys")).toBeNull()
+    expect(readRecapQuestion("who is the president")).toBeNull()
+    expect(readRecapQuestion("what's my phone number")).toBeNull()
+  })
+
+  it("says a missing sleep row plainly and quotes the person's own wake", () => {
+    const d = day()
+    d.sleep = {}
+    d.bim = [{ at: new Date(2026, 10, 30, 13, 42).toISOString(), who: "you", text: "Woke up a bit ago" }]
+    const r = buildRecap({ ...SOURCES, day: d })
+    const answer = answerRecapQuestion(r, "how much did I sleep and when", NOW)!
+    expect(answer.text).toContain("No sleep row was recorded")
+    expect(answer.text).toContain("Woke up a bit ago")
+  })
+
+  it("answers from the day's own rows, with the clocks and refs", () => {
+    const r = recap()
+    expect(answerRecapQuestion(r, "how much did I sleep and when", NOW)!.text).toContain("Woke up after 9 h of sleep")
+    expect(answerRecapQuestion(r, "also where all did i go and when", NOW)!.text).toContain("Park 18:05–18:40")
+    expect(answerRecapQuestion(r, "how much screen time did I have", NOW)!.text).toContain("09:15–10:30 (1 h 15 min) Cursor")
+    expect(answerRecapQuestion(r, "did I do skincare", NOW)!.text).toContain("H1 Skincare: done")
+    expect(answerRecapQuestion(r, "did I finish taxes", NOW)!.text).toContain("T1 File taxes: open")
+    expect(answerRecapQuestion(r, "what was I doing at 10am", NOW)!.text).toContain("09:10–11:40 Work")
+    expect(answerRecapQuestion(r, "who did I text", NOW)!.text).toContain("Carl Jung: 1 sent")
+    expect(answerRecapQuestion(r, "what did I say about ravioli", NOW)!.text).toContain("had ravioli for lunch")
   })
 })
 
@@ -251,6 +348,18 @@ describe("the thread", () => {
 
     expect((await tryRecapReply("I didn't do skincare", later, { llm: false }))!.reportId).toBeDefined()
     expect(refOf(r, "w1")).toBeTruthy()
+  })
+
+  it("answers follow-up questions from the open recap, before the fact and correction lanes", async () => {
+    await tryRecap("give me a rundown of ALL the tracking data that you have from yesterday", NOW, () => SOURCES)
+    const later = new Date(NOW.getTime() + 60_000)
+    const sleep = (await tryRecapReply("how much did I sleep and when", later, { llm: false }))!
+    expect(sleep.route).toBe("RECAP · sleep · code")
+    expect(sleep.text).toContain("Woke up after 9 h of sleep")
+    const places = (await tryRecapReply("also where all did i go and when", later, { llm: false }))!
+    expect(places.route).toBe("RECAP · places · code")
+    expect(places.text).toContain("Home 00:00–17:00")
+    expect(places.text).toContain("Park 18:05–18:40")
   })
 
   it("closes after three quiet hours", async () => {

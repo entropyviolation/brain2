@@ -39,8 +39,16 @@ export interface DumpRead {
   waiting: string[]
   /** What was said to BIM about BIM ("you shouldn't log so much"). */
   feedback: string[]
+  /**
+   * A brief the reader could not split into a step: "need to fix habits habit settings for … and simplify it way
+   * down". Too long to be one To Do, and a real piece of work, so it is kept whole on a list instead of a log line
+   * (2026-12-04: three such dumps read "0 plans").
+   */
+  briefs: string[]
   /** Sentences that are none of these: kept for one optional log line. */
   rest: string[]
+  /** A long quoted block was left out: it is not the person's words. */
+  quoted: boolean
 }
 
 const PLAN_LEAD = String.raw`(?:i\s+)?(?:really\s+|definitely\s+|still\s+)?(?:going to have to|gonna have to|need to|needa|have to|gotta|got to|must|should|want to|wanna|gonna|going to|to do:?)`
@@ -150,10 +158,59 @@ function titleName(n: string): string {
   return n.replace(/\b[a-z]/g, (c) => c.toUpperCase())
 }
 
+/** A quoted block of this length is a paste or a voice-transcript artifact, not the person's own words. */
+const QUOTED = /["“][^"”]{40,}["”]/g
+/** A list prefix ("brain2: …") says where the words go; it is not part of the first sentence. */
+const LIST_PREFIX = /^(?:brain2|log|inbox|todo|to-?do|plan|note|groc)\s*:\s*/i
+
+/** The words without a long quoted block, and whether one was there. */
+export function stripQuoted(text: string): { text: string; dropped: boolean } {
+  const out = text.replace(QUOTED, " ")
+  return { text: out, dropped: out !== text }
+}
+
+/** The verbs a brief may start with: the to-do verbs, and the work verbs a plan about the app uses. */
+const BRIEF_VERBS = String.raw`${STEP_VERBS}|bring|add|improve|simplify|restore|update|upgrade|redesign|rework|rewrite|merge|split|remove|delete|rename|start|stop|review|test|learn`
+/** "my goals are to fully finish", "need to first make sure": the lead, the soft words, then the verb. */
+const BRIEF_LEAD = new RegExp(
+  String.raw`\b(?:my goals? (?:are|is) to|(?:i )?(?:want to|wanna|need to|needa|have to|got to|gotta|going to|gonna)|must|should)\s+(?:(?:first|also|really|just|then|now|actually|probably|definitely|still|fully|finally|honestly)\s+)*(?:${BRIEF_VERBS})\b`,
+  "i",
+)
+/** The first work verb, which is where a brief's title starts ("premultiuser want to bring back the tutorial"). */
+const FIRST_BRIEF_VERB = new RegExp(String.raw`\b(?:${BRIEF_VERBS})\b`, "i")
+
+/** "need to fix habits habit settings for surreeeeeeee…" → "Fix habits habit settings": the step, not the reasoning. */
+export function briefTitle(sentence: string): string {
+  let t = clean(sentence).replace(/^(?:and|also|but|so|then|plus|oh and|anyway,?)\s+/i, "").replace(LEAD_RE, "")
+  t = clean(t.replace(/^(?:also|and|but)\s+/i, ""))
+  // "premultiuser want to bring back …": start at the work, not at the noise in front of it.
+  const first = FIRST_BRIEF_VERB.exec(t)
+  if (first && first.index > 0 && first.index <= 30) t = clean(t.slice(first.index))
+  if (t.length > 80) {
+    const cut = /\s+(?:for|because|so|when|like|which|that|or whatever)\s+/i.exec(t)
+    if (cut && cut.index >= 20) t = t.slice(0, cut.index)
+  }
+  return sentenceCase(clip(t))
+}
+
+/**
+ * A sentence that is a plan but not a step: it carries a step verb and says how much it matters, and `readPart`
+ * dropped it for being longer than a to-do. "also add more to double clicking habit box button for more info".
+ */
+export function looksLikeBrief(sentence: string): boolean {
+  const t = sentence.trim()
+  if (t.split(/\s+/).length < 5) return false
+  const body = t.replace(FILLER_START, "")
+  if (new RegExp(String.raw`^(?:${BRIEF_VERBS})\b`, "i").test(body)) return true
+  return BRIEF_LEAD.test(t)
+}
+
 export function readDump(text: string, now: Date): DumpRead {
-  const out: DumpRead = { intentions: [], waiting: [], feedback: [], rest: [] }
+  const { text: unquoted, dropped } = stripQuoted(text)
+  const said = unquoted.replace(LIST_PREFIX, "")
+  const out: DumpRead = { intentions: [], waiting: [], feedback: [], briefs: [], rest: [], quoted: dropped }
   let prevVerb: string | null = null
-  for (const s of sentences(text)) {
+  for (const s of sentences(said)) {
     // "ASAP!!!!" on its own marks the plan before it.
     if (URGENT_ONLY.test(s.replace(/!+/g, "!").trim()) || /^!+$/.test(s)) {
       const last = out.intentions[out.intentions.length - 1]
@@ -177,18 +234,21 @@ export function readDump(text: string, now: Date): DumpRead {
       out.intentions.push(...read.intentions)
     }
     if (!took) prevVerb = null
-    if (!took && !drug && !way) out.rest.push(clean(s))
+    if (took || drug || way) continue
+    // A sentence the reader could not make a step of, that is still a piece of work, is a brief: kept whole.
+    if (looksLikeBrief(s)) out.briefs.push(clean(s))
+    else out.rest.push(clean(s))
   }
   // An event named as a deadline ("before 2pmish when Carl gets home") and the lists said after it
   // ("Bare minimum - change sheets, …", "Best case …"): each thing is a plan due before it.
-  const event = readAnchor(text)
+  const event = readAnchor(said)
   if (event) {
     const by = readAnchorClock(text, event.anchor.key, now) ?? undefined
     const used = new Set<string>()
-    for (const it of readMentions(text, event.anchor.key, now)) {
+    for (const it of readMentions(said, event.anchor.key, now)) {
       if (it.source) used.add(clean(it.source))
       if (out.intentions.some((i) => i.title.toLowerCase() === it.title.toLowerCase())) continue
-      out.intentions.push({ title: it.title, source: clip(it.source ?? text), urgency: it.required ? 5 : 0, ...(by ? { by } : {}), before: event.anchor.label, required: it.required })
+      out.intentions.push({ title: it.title, source: clip(it.source ?? said), urgency: it.required ? 5 : 0, ...(by ? { by } : {}), before: event.anchor.label, required: it.required })
     }
     out.rest = out.rest.filter((r) => !used.has(r))
   }

@@ -11,6 +11,7 @@
  * model, `scriptAnswer` reads back the best matching paragraphs.
  */
 
+import { digestProgress, digestSheet, digestTree, type DigestNotes } from "./digest"
 import { askKind, docIndex, lastCites, lastTopic, queryWeights, scoreBlocks, terms, type AskKind } from "./find"
 
 export interface DocFact {
@@ -97,6 +98,8 @@ export interface SheetPlan {
   anchors?: string[]
   /** Words from the last real question, searched lighter than this one. */
   topic?: string
+  /** The page's digest notes (`digest.ts`): a sum-up reads them once they are all written. */
+  digest?: DigestNotes
 }
 
 export interface Sheet {
@@ -241,12 +244,30 @@ function searchSheet(facts: readonly DocFact[], budget: number, said: string, pl
   return { text: out.join("\n"), read: `${how} Showed ${count(kept.size)} of ${count(n)} paragraphs.` }
 }
 
+/** Characters of page the model gets on a fresh thread (`docAskPrompt`). */
+export const PAGE_BUDGET = 8400
+
+/** True when the whole page fits the model in one call, so it needs no digest. */
+export function fitsWhole(facts: readonly DocFact[], budget = PAGE_BUDGET): boolean {
+  let total = 0
+  for (const f of facts) {
+    total += line(f).length + 1
+    if (total > budget) return false
+  }
+  return true
+}
+
 /** The paragraphs the model sees, in page order, within `budget` characters. */
 export function buildSheet(facts: readonly DocFact[], budget: number, said: string, plan: SheetPlan = { kind: "ask" }): Sheet {
   const all = facts.map((f) => line(f))
   const total = all.reduce((s, l) => s + l.length + 1, 0)
   if (total <= budget) return { text: all.join("\n"), read: `Read the whole page (${count(facts.length)} paragraphs).` }
-  return plan.kind === "sum" ? skimSheet(facts, budget) : searchSheet(facts, budget, said, plan)
+  if (plan.kind !== "sum") return searchSheet(facts, budget, said, plan)
+  const digest = plan.digest ? digestSheet(facts, plan.digest, budget) : null
+  if (digest) return digest
+  const skim = skimSheet(facts, budget)
+  const p = plan.digest ? digestProgress(digestTree(facts), plan.digest) : null
+  return p && p.done ? { ...skim, read: `${skim.read} The digest is ${p.done} of ${p.total} notes along.` } : skim
 }
 
 /** The sheet text alone (a question, no thread). */
@@ -276,6 +297,7 @@ export function docAskPrompt(
   facts: readonly DocFact[],
   thread: readonly DocAskLine[],
   said: string,
+  digest?: DigestNotes,
 ): { system: string; user: string; read: string; kind: AskKind } {
   const kind = askKind(said, thread)
   const system = [
@@ -293,7 +315,7 @@ export function docAskPrompt(
     "`thought` is one or two sentences on which paragraphs answered and why.",
   ].join("\n")
   const prior = threadText(thread)
-  const plan: SheetPlan = { kind }
+  const plan: SheetPlan = { kind, digest }
   if (kind === "more") {
     plan.anchors = lastCites(thread)
     plan.topic = lastTopic(thread)
@@ -302,7 +324,7 @@ export function docAskPrompt(
     plan.topic = lastTopic(thread)
   }
   // 4,096 tokens in all (`NUM_CTX` in `lib/bim-flow/ollama.ts`); the thread and question come out of the page's share.
-  const budget = Math.max(2500, 8400 - prior.length - said.length)
+  const budget = Math.max(2500, PAGE_BUDGET - prior.length - said.length)
   const sheet = buildSheet(facts, budget, said, plan)
   const user = [`Document "${title}":`, sheet.text, prior ? `\nConversation so far:\n${prior}` : "", `\n${TASK[kind]}`, `\nPerson: ${said}`].join("\n")
   return { system, user, read: sheet.read, kind }
@@ -332,7 +354,12 @@ export function scriptAnswer(facts: readonly DocFact[], said: string, thread: re
     .sort((a, b) => b.s - a.s || a.f.index - b.f.index)
     .slice(0, 4)
     .map((h) => h.f)
-    .sort((a, b) => a.index - b.index)
+  // A paragraph that ends with ":" ("To undo it:") is about the block after it, often a command: bring it along.
+  for (const f of [...hits]) {
+    const next = facts[f.index + 1]
+    if (/:\s*$/.test(f.text) && next && !next.isHeading && !hits.includes(next)) hits.push(next)
+  }
+  hits.sort((a, b) => a.index - b.index)
   if (hits.length) {
     return {
       answer: hits.map((f) => f.text).join("\n\n"),

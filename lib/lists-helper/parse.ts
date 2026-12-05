@@ -8,6 +8,7 @@
  */
 
 import { parseDueClause } from "./dates"
+import { looksLikePaste, parsePaste } from "./paste"
 import { itemIdsIn, listsNamed, resolveFolder, resolveList, resolveType, type Resolved } from "./resolve"
 import { VIEW_FEATURES } from "@/lib/list-view-features/catalog"
 import { findViewFeature, listAttributeDefs, resolveAttribute } from "./view-feature"
@@ -173,6 +174,10 @@ export function parseIntent(w: World, text: string, ctx: Context = {}): Intent {
     return r.ok ? { kind: "focus", listId: r.id, name: r.name } : failed(t, focus[1]!, r)
   }
 
+  // A pasted block of items: "please add all these items to the list … ITEMS:".
+  const paste = parsePasteBlock(w, t, ctx)
+  if (paste) return paste
+
   const feature = parseViewFeature(w, t, ctx)
   if (feature) return feature
 
@@ -249,8 +254,8 @@ export function parseIntent(w: World, text: string, ctx: Context = {}): Intent {
 
   // Add items: "add Dune, Emma to list <id> with attributes author: X; pages: 300".
   const add =
-    /^add\s+(?:items?\s+)?([\s\S]+?)\s+to\s+(?:the\s+)?list\s+(?:id\s+)?(\S+?)(?:\s+with\s+(?:the\s+following\s+)?(?:attributes?\s*)?:?\s*([\s\S]+))?$/i.exec(t)
-  const addHere = !add && ctx.listId ? /^add\s+(?:items?\s+)?([\s\S]+?)(?:\s+with\s+(?:the\s+following\s+)?(?:attributes?\s*)?:?\s*([\s\S]+))?$/i.exec(t) : null
+    /^(?:please\s+)?add\s+(?:items?\s+)?([\s\S]+?)\s+to\s+(?:the\s+)?list\s+(?:id\s+)?(\S+?)(?:\s+with\s+(?:the\s+following\s+)?(?:attributes?\s*)?:?\s*([\s\S]+))?$/i.exec(t)
+  const addHere = !add && ctx.listId ? /^(?:please\s+)?add\s+(?:items?\s+)?([\s\S]+?)(?:\s+with\s+(?:the\s+following\s+)?(?:attributes?\s*)?:?\s*([\s\S]+))?$/i.exec(t) : null
   if (add || addHere) {
     let listId = ctx.listId
     if (add) {
@@ -312,6 +317,29 @@ export function parseIntent(w: World, text: string, ctx: Context = {}): Intent {
   return suggestWording(w, t) ?? { kind: "none" }
 }
 
+
+// ---------------------------------------------------------------- pasted blocks
+
+/**
+ * "please add all these items to the list with the appropriate tags and sublists … ITEMS: …" — one pasted block
+ * into the open list, or one named in quotes. Sections become tags; a name already there is merged, not doubled.
+ * Null when the text is not a block, so the one-line shapes below get their try.
+ */
+function parsePasteBlock(w: World, t: string, ctx: Context): Intent | null {
+  if (!looksLikePaste(t)) return null
+  let listId = ctx.listId
+  if (!listId) {
+    const named = /\b(?:to|on|in)\s+(?:the\s+|my\s+)?list\s+["“”'‘’]([^"“”'‘’]+)["“”'‘’]/i.exec(t)
+    if (!named) return err('Which list should these go on? Open the list and ask from its BIMBY key, or name it: to the list "Books I own".')
+    const r = resolveList(w, named[1]!)
+    if (!r.ok) return failed(t, named[1]!, r)
+    listId = r.id
+  }
+  const block = parsePaste(t)
+  if (!block.sections.length) return null
+  const mergeExisting = /\bmerge\b/i.test(t) && /\b(?:identical|duplicates?|dupes?|same|existing)\b/i.test(t)
+  return { kind: "tool", call: { tool: "paste-items", listId: listId!, sections: block.sections, mergeExisting, ...(block.dropped ? { dropped: block.dropped } : {}) } }
+}
 
 // ---------------------------------------------------------------- lookup
 
@@ -690,6 +718,8 @@ function featureList(w: World, t: string, ctx: Context): { listId?: string; fail
  * "remove the Semantic Subject Search". Null when the line is not about a view feature.
  */
 function parseViewFeature(w: World, t: string, ctx: Context): Intent | null {
+  // A feature request is one sentence. A pasted block that happens to say "semantic search" is not one.
+  if (t.split("\n").filter((l) => l.trim()).length > 2) return null
   const remove = /^(?:please\s+)?(?:remove|delete|drop|take\s+(?:off|away|down))\s+(?:the\s+)?(.+?)(?:\s+(?:search\s+)?bar)?(?:\s+(?:from|on|off)\s+[\s\S]*)?[.!]?$/i.exec(t)
   if (remove && /\bsearch\b/i.test(t)) {
     const fl = featureList(w, t, ctx)

@@ -106,6 +106,11 @@ export function applyPlan(port: Port, call: ToolCall, approved: Plan): ApplyOutc
 }
 
 function doneText(plan: Plan): string {
+  if (plan.tool === "paste-items") {
+    const made = plan.creates?.length ?? 0
+    const merged = plan.changes.length
+    return `Added ${made} pasted ${made === 1 ? "item" : "items"} to "${plan.title.split('"')[1] ?? "the list"}"${merged ? `, and merged ${merged} that were already there` : ""}. Say "undo" to take it all back.`
+  }
   if (plan.tool === "view-feature") return `${plan.title.replace(/^Add /, "Added ").replace(/^Remove /, "Removed ")}. Open the list in Default view to use it. Say "undo" to take it back.`
   if (plan.merge) return `Merged. ${plan.merge.discardedIds.length} folded into "${plan.title.split('"')[1] ?? "the survivor"}". Say "undo" to bring them back.`
   if (plan.tool === "merge-lists") return `Merged ${plan.dropLists?.length ?? 0} ${plan.dropLists?.length === 1 ? "list" : "lists"} into "${plan.title.split('"')[1] ?? "one list"}", ${plan.changes.length} ${plan.changes.length === 1 ? "item" : "items"} edited${plan.setup?.type ? `, item type "${plan.setup.type.name}" made` : ""}. Say "undo" to bring it all back.`

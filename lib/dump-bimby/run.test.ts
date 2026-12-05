@@ -35,7 +35,7 @@ describe("the card", () => {
         { text: "book arkansas tickets asap", at: "2026-11-21T10:00:00.000Z" },
       ],
     })
-    expect(counts).toEqual({ amend: 1, fresh: 9 })
+    expect(counts).toEqual({ amend: 1, fresh: 9, briefs: 0 })
     const amend = plan.effects.find((e) => e.kind === "amend")!
     expect(amend.ref).toBe("ark")
     expect(amend.fields.find((f) => f.key === "urgency")?.value).toBe("4")
