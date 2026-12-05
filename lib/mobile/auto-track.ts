@@ -11,7 +11,10 @@
  *  1. Location. The journal's new events are painted on Location here
  *     (`applyLocationBatch`), relay or not. With a relay the Mac hub may land
  *     the same events too; rows carry the event's id, so a place lands once.
- *  2. Health. A window from two days before the last run through now: daily
+ *  2. Ambient. What the always-on listener heard since the last run is sent
+ *     to the Mac hub (`/api/ambient`); the cursor moves only once the hub
+ *     took it. Nothing is painted on the phone.
+ *  3. Health. A window from two days before the last run through now: daily
  *     totals, sleep, workouts, and walks found in the steps. Two days back so
  *     watch data that reached the phone late, and Location that landed late,
  *     still count. A re-read writes nothing new.
@@ -24,6 +27,8 @@ import { DEFAULT_WALK_MIN_MINUTES, WALK_MIN_STEPS } from "@/lib/phone-sync/walks
 import type { HealthMergeOptions, HealthTally } from "@/lib/phone-sync/health"
 import { isHealthPluginAvailable, syncHealthSince } from "./health-bridge"
 import { isLocationPluginAvailable, readLocationJournal, readLocationQueue } from "./location-bridge"
+import { isAmbientPluginAvailable, shipAmbientJournal } from "./ambient-bridge"
+import { pushHeard } from "@/lib/ambient/client"
 
 const KEY = "brain2-auto-track"
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -61,6 +66,8 @@ export interface AutoTrackState extends AutoTrackPrefs {
   healthAt?: number
   /** Last location journal row landed. */
   locationSeq?: number
+  /** Last ambient journal row the Mac hub took. */
+  ambientSeq?: number
   last?: AutoTrackLastRun
 }
 
@@ -87,6 +94,7 @@ function parse(raw: string | null): AutoTrackState {
       places: row.places !== false,
       healthAt: typeof row.healthAt === "number" && Number.isFinite(row.healthAt) ? row.healthAt : undefined,
       locationSeq: typeof row.locationSeq === "number" && Number.isFinite(row.locationSeq) ? row.locationSeq : undefined,
+      ambientSeq: typeof row.ambientSeq === "number" && Number.isFinite(row.ambientSeq) ? row.ambientSeq : undefined,
       last: row.last && typeof row.last === "object" && typeof row.last.at === "number" ? row.last : undefined,
     }
   } catch {
@@ -215,6 +223,15 @@ export function runAutoTrack(opts: { force?: boolean; now?: number } = {}): Prom
       if (landed.seq !== undefined) patch.locationSeq = landed.seq
     } catch (err) {
       note = `Location did not land: ${err instanceof Error ? err.message : String(err)}`
+    }
+    if (isAmbientPluginAvailable()) {
+      try {
+        const shipped = await shipAmbientJournal(state.ambientSeq ?? 0, pushHeard)
+        if (shipped.seq !== (state.ambientSeq ?? 0)) patch.ambientSeq = shipped.seq
+        if (shipped.stopped && !note) note = "What Ambient heard is waiting on the phone: the Mac hub did not answer."
+      } catch (err) {
+        note = note ?? `Ambient did not send: ${err instanceof Error ? err.message : String(err)}`
+      }
     }
     const health = await syncHealthSince(autoTrackSince(state.healthAt, now), autoTrackMergeOptions(state, now), now)
     if (health.status === "synced") patch.healthAt = now

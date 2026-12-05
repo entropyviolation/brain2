@@ -9,6 +9,10 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         // iOS relaunches the app in the background for a location event; pick monitoring back up.
         LocationRecorder.shared.resumeIfEnabled()
+        // Always-on listening can only start in the front; this tries, and keepOn() below covers the rest.
+        if #available(iOS 16.0, *) { AmbientRecorder.shared.keepOn() }
+        // Reminders and BIM's messages as notifications, with the app closed (NotifyPlugin.swift).
+        PhoneFeed.shared.start()
         return true
     }
 
@@ -30,6 +34,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // Restart any tasks that were paused (or not yet started) while the application was inactive. If the application was previously in the background, optionally refresh the user interface.
         LocationRecorder.shared.keepOn()
         LocationRecorder.shared.flush()
+        if #available(iOS 16.0, *) { AmbientRecorder.shared.keepOn() }
+        PhoneFeed.shared.keepOn()
     }
 
     func applicationWillTerminate(_ application: UIApplication) {

@@ -14,6 +14,7 @@
  * `/api/speed-read` keeps the Speed Read PDF library (`data/speed-read/`) for the desk and the iPhone app.
  * `/api/bim-chats` keeps BIM chats from the Mac and the iPhone app as one set (`scripts/bim-chats-api.mjs`).
  * `/api/item-expert` keeps each item's Item Expert chat for the Mac and the iPhone app (`scripts/item-expert-api.mjs`).
+ * Every `/api` row comes from the one route table, `scripts/api/router.mjs`.
  * A public website `Origin` is refused (`lib/ingest/request-origin.mjs`).
  * Shortcuts and this app stay allowed.
  *   npm run dev
@@ -29,23 +30,11 @@ import net from "node:net"
 import os from "node:os"
 import next from "next"
 import { findRunningCogsPort, parseLsofFpc, reclaimablePids } from "./dev-port.mjs"
-import { handleSyncApi, syncDataPath } from "./sync-api.mjs"
-import { handlePersistApi, sharedPersistPath } from "./persist-api.mjs"
-import { handleIngestApi, ingestDataPath } from "./ingest-api.mjs"
-import { handleNotesApi } from "./notes-api.mjs"
-import { handleGoogleDriveApi } from "./google-drive-api.mjs"
-import { handleDocsImportApi } from "./docs-import-api.mjs"
-import { handleScreenTimeApi } from "./screentime-api.mjs"
-import { handleChromeHistoryApi } from "./chrome-history-api.mjs"
-import { handleInstagramApi } from "./instagram-api.mjs"
-import { handlePhoneSyncApi } from "./phone-sync-api.mjs"
-import { handleCodeDocsApi } from "./code-docs-api.mjs"
-import { handleSpeedReadApi } from "./speed-read-api.mjs"
-import { handleBimChatsApi } from "./bim-chats-api.mjs"
-import { handleAppHealthApi } from "./app-health-api.mjs"
-import { handleItemExpertApi } from "./item-expert-api.mjs"
-import { handleLinkPeekApi } from "./link-peek-api.mjs"
+import { syncDataPath } from "./sync-api.mjs"
+import { sharedPersistPath } from "./persist-api.mjs"
+import { ingestDataPath } from "./ingest-api.mjs"
 import { withRequestUser } from "./auth-api.mjs"
+import { createWindowApi } from "./api/router.mjs"
 import { brain2Env } from "../lib/brain2-env.mjs"
 
 const hostname = "0.0.0.0"
@@ -187,33 +176,14 @@ const handle = app.getRequestHandler()
 
 await app.prepare()
 
+const handleApi = createWindowApi()
+
 const server = createServer(async (req, res) => {
   try {
     const parsedUrl = parse(req.url || "/", true)
     const pathname = parsedUrl.pathname || "/"
     await withRequestUser(req, res, pathname, async () => {
-    if (pathname === "/api/health") {
-      res.statusCode = 200
-      res.setHeader("content-type", "text/plain")
-      res.end("ok")
-      return
-    }
-    if (await handlePersistApi(req, res, pathname)) return
-    if (await handleSyncApi(req, res, pathname)) return
-    if (await handleIngestApi(req, res, pathname)) return
-    if (await handleNotesApi(req, res, pathname)) return
-    if (await handleGoogleDriveApi(req, res, pathname)) return
-    if (await handleDocsImportApi(req, res, pathname)) return
-    if (await handleScreenTimeApi(req, res, pathname)) return
-    if (await handleChromeHistoryApi(req, res, pathname)) return
-    if (await handleInstagramApi(req, res, pathname)) return
-    if (await handlePhoneSyncApi(req, res, pathname)) return
-    if (await handleCodeDocsApi(req, res, pathname)) return
-    if (await handleSpeedReadApi(req, res, pathname)) return
-    if (await handleBimChatsApi(req, res, pathname)) return
-    if (await handleAppHealthApi(req, res, pathname)) return
-    if (await handleItemExpertApi(req, res, pathname)) return
-    if (await handleLinkPeekApi(req, res, pathname)) return
+    if (await handleApi(req, res, pathname)) return
     await handle(req, res, parsedUrl)
     })
   } catch (err) {

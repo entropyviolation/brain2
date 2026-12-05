@@ -28,6 +28,7 @@ export default defineConfig({
   ],
   webServer: {
     command: "npm run dev",
+    env: { NEXT_PUBLIC_BRAIN2_SKIP_LOGIN: "1" },
     url: "http://localhost:3000",
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

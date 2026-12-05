@@ -798,3 +798,53 @@ function seedOneMoonReminder(
   store.addTask(item)
   return id
 }
+
+export interface ReminderFire {
+  /** Notification id: `rem-<reminder id>-<occurrence key>`, the same id the hub's phone feed uses. */
+  id: string
+  title: string
+  body: string
+  at: Date
+}
+
+/**
+ * Every time a Reminders-list item will ring between `now` and `days` ahead, soonest first, at most `max`.
+ * The iPhone app hands these to iOS (`lib/mobile/notify-bridge.ts`) so they ring with the app closed.
+ * A sent or dismissed occurrence is skipped; a recurring one steps forward the way delivery does.
+ */
+export function upcomingReminderFires(
+  tasks: Task[],
+  lists: List[],
+  now: Date,
+  { days = 14, max = 60 }: { days?: number; max?: number } = {},
+): ReminderFire[] {
+  const list = findRemindersList(lists)
+  if (!list) return []
+  const until = now.getTime() + days * 86_400_000
+  const fires: ReminderFire[] = []
+  for (const task of tasks) {
+    if (isClearedFromWork(task)) continue
+    if (!(task.lists ?? []).includes(list.id)) continue
+    const reminder = task.reminder
+    if (!reminder || !isReminderRepeat(reminder.repeat)) continue
+    const repeat = reminder.repeat
+    const body = itemTitle(task).trim() || "Reminder"
+    let at = reminderInstant(task)
+    for (let i = 0; at && i < max; i++) {
+      if (at.getTime() > until) break
+      const key = reminderOccurrenceKey(at)
+      if (at.getTime() > now.getTime() && key !== reminder.deliveredKey && key !== reminder.dismissedKey) {
+        fires.push({ id: `rem-${task.id}-${key}`, title: "Reminder", body, at })
+      }
+      if (!isRecurringReminderRepeat(repeat)) break
+      const day = nextReminderDate(repeat, at, at.getTime() > now.getTime() ? at : now)
+      const clock = parseClock(nextScheduledTime(task, repeat))
+      if (!clock) break
+      const next = new Date(day.getFullYear(), day.getMonth(), day.getDate(), clock.hours, clock.minutes, 0, 0)
+      if (next.getTime() <= at.getTime()) break
+      at = next
+    }
+  }
+  fires.sort((a, b) => a.at.getTime() - b.at.getTime() || a.id.localeCompare(b.id))
+  return fires.slice(0, max)
+}

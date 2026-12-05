@@ -4,8 +4,8 @@
  * handlers as `cogs-dev-server.mjs`, on one port (3000).
  *
  * `output: "export"` has no `next start`. This file is that host.
- * `electron:dev` does not call it. Keep the `/api` chain in step with
- * `cogs-dev-server.mjs`.
+ * `electron:dev` does not call it. Its `/api` rows come from the one route
+ * table, `scripts/api/router.mjs`, the same as the dev server's.
  */
 import { spawn } from "node:child_process"
 import { createReadStream } from "node:fs"
@@ -15,23 +15,10 @@ import { createRequire } from "node:module"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { parse } from "node:url"
-import { handleSyncApi, syncDataPath } from "./sync-api.mjs"
-import { handlePersistApi } from "./persist-api.mjs"
-import { handleIngestApi, ingestDataPath } from "./ingest-api.mjs"
-import { handleNotesApi } from "./notes-api.mjs"
-import { handleGoogleDriveApi } from "./google-drive-api.mjs"
-import { handleDocsImportApi } from "./docs-import-api.mjs"
-import { handleScreenTimeApi } from "./screentime-api.mjs"
-import { handleChromeHistoryApi } from "./chrome-history-api.mjs"
-import { handleInstagramApi } from "./instagram-api.mjs"
-import { handlePhoneSyncApi } from "./phone-sync-api.mjs"
-import { handleCodeDocsApi } from "./code-docs-api.mjs"
-import { handleSpeedReadApi } from "./speed-read-api.mjs"
-import { handleBimChatsApi } from "./bim-chats-api.mjs"
-import { handleAppHealthApi } from "./app-health-api.mjs"
-import { handleItemExpertApi } from "./item-expert-api.mjs"
-import { handleLinkPeekApi } from "./link-peek-api.mjs"
+import { syncDataPath } from "./sync-api.mjs"
+import { ingestDataPath } from "./ingest-api.mjs"
 import { withRequestUser } from "./auth-api.mjs"
+import { createWindowApi } from "./api/router.mjs"
 
 const require = createRequire(import.meta.url)
 const { createStaticFileResolver } = require("../electron/static-file.js")
@@ -73,33 +60,14 @@ if (!fs.existsSync(path.join(OUT, "index.html"))) {
 
 const resolveFile = createStaticFileResolver(fs, OUT)
 
+const handleApi = createWindowApi()
+
 const server = createServer(async (req, res) => {
   try {
     const parsedUrl = parse(req.url || "/", true)
     const pathname = parsedUrl.pathname || "/"
     await withRequestUser(req, res, pathname, async () => {
-    if (pathname === "/api/health") {
-      res.statusCode = 200
-      res.setHeader("content-type", "text/plain")
-      res.end("ok")
-      return
-    }
-    if (await handlePersistApi(req, res, pathname)) return
-    if (await handleSyncApi(req, res, pathname)) return
-    if (await handleIngestApi(req, res, pathname)) return
-    if (await handleNotesApi(req, res, pathname)) return
-    if (await handleGoogleDriveApi(req, res, pathname)) return
-    if (await handleDocsImportApi(req, res, pathname)) return
-    if (await handleScreenTimeApi(req, res, pathname)) return
-    if (await handleChromeHistoryApi(req, res, pathname)) return
-    if (await handleInstagramApi(req, res, pathname)) return
-    if (await handlePhoneSyncApi(req, res, pathname)) return
-    if (await handleCodeDocsApi(req, res, pathname)) return
-    if (await handleSpeedReadApi(req, res, pathname)) return
-    if (await handleBimChatsApi(req, res, pathname)) return
-    if (await handleAppHealthApi(req, res, pathname)) return
-    if (await handleItemExpertApi(req, res, pathname)) return
-    if (await handleLinkPeekApi(req, res, pathname)) return
+    if (await handleApi(req, res, pathname)) return
     if (pathname.startsWith("/api/")) {
       res.statusCode = 404
       res.setHeader("content-type", "text/plain")

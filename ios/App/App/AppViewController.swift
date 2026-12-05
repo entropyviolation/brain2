@@ -102,6 +102,8 @@ class AppViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(TextPlugin())
         bridge?.registerPluginInstance(NotesPlugin())
         bridge?.registerPluginInstance(StatusInkPlugin())
+        bridge?.registerPluginInstance(AmbientPlugin())
+        bridge?.registerPluginInstance(NotifyPlugin())
     }
 }
 

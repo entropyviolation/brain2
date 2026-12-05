@@ -1,0 +1,768 @@
+//
+//  AmbientPlugin.swift — The Ambient BIMBY's ears: always-on listening (docs/phone-sync/07-ambient.md)
+//
+//  While on, the phone listens all the time and keeps four kinds of row in a
+//  journal file on the phone. No audio is kept: only what was understood.
+//   - speech: words heard, transcribed on the phone (SFSpeechRecognizer with
+//     on-device recognition only; nothing is sent to Apple). Each row has a
+//     voice: "me" when it matches the owner's voice print, "other" when it
+//     clearly does not, "unknown" between, or with no print yet.
+//   - sound: a run of one sound class (music, laughter, dog, applause, …) from
+//     SoundAnalysis' built-in classifier, kept when it lasts 3 s or more.
+//     Speech and silence are left out; speech rows cover speech.
+//   - song: a Shazam match while music plays (ShazamKit). A free personal team
+//     cannot turn the ShazamKit app service on, so matching may fail; the
+//     error is kept in status and music time is still kept as a sound row.
+//   - call: a phone or FaceTime call, start to end (CallKit's CXCallObserver).
+//     iOS takes the microphone from every other app during a call, so a call
+//     has no words; it only marks that the talk was on the phone.
+//   - gap: listening stopped (a call, Siri, another app's recording) and why.
+//
+//  The voice print (user 1 only): mean and spread of 12 MFCCs over voiced
+//  frames, from about 20 s of the owner reading aloud (`enrollVoice`). A speech
+//  row's frames are scored against it by cosine similarity. It is a coarse
+//  print, not a speaker model: good at "me, close to the phone" against "a
+//  different voice", weak in noise. Others are not named, only "other".
+//
+//  Background: UIBackgroundModes audio keeps the engine running with the app
+//  in the background once it started in the front. iOS will not start a
+//  recording from the background, so `keepOn()` runs each time the app comes
+//  forward, and an interruption that ends restarts it.
+//
+//  JS side: lib/mobile/ambient-bridge.ts (jsName "BrainAmbient"). Registered in
+//  AppViewController.swift; AppDelegate calls keepOn().
+//
+
+import Accelerate
+import AVFoundation
+import CallKit
+import Capacitor
+import Foundation
+import ShazamKit
+import SoundAnalysis
+import Speech
+import UIKit
+
+// MARK: - Rows
+
+/// One journal row. Times are epoch ms. Fields not used by a kind stay nil.
+struct HeardRow: Codable {
+    var kind: String // speech | sound | song | call | gap
+    var id: String
+    var at: Double
+    var end: Double?
+    var text: String?
+    var voice: String? // me | other | unknown
+    var me: Double? // similarity to the owner's print, 0...1
+    var db: Double? // loudness, dBFS
+    var onCall: Bool?
+    var label: String?
+    var conf: Double?
+    var title: String?
+    var artist: String?
+    var appleMusicId: String?
+    var isrc: String?
+    var outgoing: Bool?
+    var why: String?
+}
+
+private struct HeardJournalRow: Codable {
+    var seq: Int
+    var row: HeardRow
+}
+
+// MARK: - Voice print (MFCC statistics)
+
+@available(iOS 16.0, *)
+final class VoicePrinter {
+    static let coeffs = 12
+
+    private let n: Int
+    private let log2n: vDSP_Length
+    private let setup: FFTSetup
+    private let window: [Float]
+    private let filters: [[Float]] // mel filters over n/2 bins
+    private let dct: [[Float]] // coeffs x mel
+    private var pending: [Float] = []
+
+    init(sampleRate: Double) {
+        // About 21 ms frames, a power of two.
+        var size = 256
+        while Double(size) < sampleRate * 0.021 { size *= 2 }
+        n = size
+        log2n = vDSP_Length(log2(Double(size)))
+        setup = vDSP_create_fftsetup(log2n, FFTRadix(kFFTRadix2))!
+        window = vDSP.window(ofType: Float.self, usingSequence: .hanningDenormalized, count: size, isHalfWindow: false)
+        let mels = 26
+        let half = size / 2
+        let mel = { (hz: Double) in 2595 * log10(1 + hz / 700) }
+        let hz = { (m: Double) in 700 * (pow(10, m / 2595) - 1) }
+        let lo = mel(100), hi = mel(min(7000, sampleRate / 2 - 1))
+        let points = (0...(mels + 1)).map { hz(lo + (hi - lo) * Double($0) / Double(mels + 1)) }
+        let bins = points.map { Int(($0 / (sampleRate / 2)) * Double(half - 1)) }
+        filters = (1...mels).map { m in
+            var f = [Float](repeating: 0, count: half)
+            let a = bins[m - 1], b = max(bins[m], a + 1), c = max(bins[m + 1], b + 1)
+            for k in a..<min(b, half) { f[k] = Float(k - a) / Float(b - a) }
+            for k in b..<min(c, half) { f[k] = Float(c - k) / Float(c - b) }
+            return f
+        }
+        // DCT-II rows 1...12 (c0 is loudness, left out).
+        dct = (1...Self.coeffs).map { i in
+            (0..<mels).map { j in Float(cos(Double.pi * Double(i) * (Double(j) + 0.5) / Double(mels))) }
+        }
+    }
+
+    deinit { vDSP_destroy_fftsetup(setup) }
+
+    /// MFCC frames for the voiced parts of `samples` (mono). Quiet frames are skipped.
+    func frames(_ samples: [Float]) -> [[Float]] {
+        pending.append(contentsOf: samples)
+        var out: [[Float]] = []
+        while pending.count >= n {
+            let frame = Array(pending[0..<n])
+            pending.removeFirst(n)
+            let rms = vDSP.rootMeanSquare(frame)
+            if rms < 0.006 { continue } // about -44 dBFS
+            out.append(mfcc(frame))
+        }
+        return out
+    }
+
+    private func mfcc(_ frame: [Float]) -> [Float] {
+        let half = n / 2
+        let windowed = vDSP.multiply(frame, window)
+        var real = [Float](repeating: 0, count: half)
+        var imag = [Float](repeating: 0, count: half)
+        var mags = [Float](repeating: 0, count: half)
+        real.withUnsafeMutableBufferPointer { rp in
+            imag.withUnsafeMutableBufferPointer { ip in
+                var split = DSPSplitComplex(realp: rp.baseAddress!, imagp: ip.baseAddress!)
+                windowed.withUnsafeBufferPointer { wp in
+                    wp.baseAddress!.withMemoryRebound(to: DSPComplex.self, capacity: half) {
+                        vDSP_ctoz($0, 2, &split, 1, vDSP_Length(half))
+                    }
+                }
+                vDSP_fft_zrip(setup, &split, 1, log2n, FFTDirection(FFT_FORWARD))
+                vDSP_zvmags(&split, 1, &mags, 1, vDSP_Length(half))
+            }
+        }
+        let energies = filters.map { log(max(vDSP.dot($0, mags), 1e-10)) }
+        return dct.map { vDSP.dot($0, energies) }
+    }
+
+    /// Mean and spread of each coefficient: the print, 24 numbers. Nil with too few frames.
+    static func summary(_ frames: [[Float]]) -> [Float]? {
+        guard frames.count >= 20 else { return nil }
+        var mean = [Float](repeating: 0, count: coeffs)
+        var sq = [Float](repeating: 0, count: coeffs)
+        for f in frames {
+            for i in 0..<coeffs {
+                mean[i] += f[i]
+                sq[i] += f[i] * f[i]
+            }
+        }
+        let count = Float(frames.count)
+        let m = mean.map { $0 / count }
+        let s = (0..<coeffs).map { sqrt(max(sq[$0] / count - m[$0] * m[$0], 0)) }
+        return m + s
+    }
+
+    static func similarity(_ a: [Float], _ b: [Float]) -> Double {
+        guard a.count == b.count, !a.isEmpty else { return 0 }
+        let dot = vDSP.dot(a, b)
+        let na = sqrt(vDSP.sumOfSquares(a)), nb = sqrt(vDSP.sumOfSquares(b))
+        guard na > 0, nb > 0 else { return 0 }
+        return Double(dot / (na * nb))
+    }
+}
+
+// MARK: - Recorder
+
+@available(iOS 16.0, *)
+final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObserving, SHSessionDelegate {
+    static let shared = AmbientRecorder()
+
+    static let maxJournal = 20000
+    /// A recognition task is closed and a new one opened this often, so rows land through the day.
+    static let taskSeconds: TimeInterval = 50
+    /// A pause this long inside one task splits it into two speech rows.
+    static let rowPause: TimeInterval = 1.5
+
+    private enum Key {
+        static let enabled = "brain2.ambient.enabled"
+        static let voicePrint = "brain2.ambient.voicePrint"
+        static let meAt = "brain2.ambient.meAt" // similarity at or over this is "me"
+        static let journalSeq = "brain2.ambient.journalSeq"
+        static let lastError = "brain2.ambient.lastError"
+        static let songError = "brain2.ambient.songError"
+        static let lastRowAt = "brain2.ambient.lastRowAt"
+        static let songs = "brain2.ambient.songs"
+    }
+
+    private let defaults = UserDefaults.standard
+    private let work = DispatchQueue(label: "brain2.ambient")
+    private let analysis = DispatchQueue(label: "brain2.ambient.analysis")
+    private let engine = AVAudioEngine()
+    private let calls = CXCallObserver()
+
+    private var running = false
+    private var recognizer: SFSpeechRecognizer?
+    private var request: SFSpeechAudioBufferRecognitionRequest?
+    private var task: SFSpeechRecognitionTask?
+    private var taskStart = Date()
+    private var taskTimer: Timer?
+
+    private var printer: VoicePrinter?
+    /// Voiced MFCC frames with their time (epoch s), the last two minutes.
+    private var frames: [(t: Double, f: [Float])] = []
+    /// Loudness per tap buffer (epoch s, dBFS), the last two minutes.
+    private var levels: [(t: Double, db: Float)] = []
+    private var enrolling: (until: Date, frames: [[Float]], done: (Result<Int, Error>) -> Void)?
+
+    private var analyzer: SNAudioStreamAnalyzer?
+    private var soundRun: (label: String, from: Double, to: Double, conf: Double)?
+    private var musicUntil = 0.0
+
+    private var shazam: SHSession?
+    private var shazamFrom = 0.0
+    private var lastSongAt = 0.0
+    private var lastSongKey = ""
+
+    private var callStarts: [UUID: (at: Double, outgoing: Bool)] = [:]
+    private var gapFrom: (at: Double, why: String)?
+
+    private override init() {
+        super.init()
+        calls.setDelegate(self, queue: work)
+        let center = NotificationCenter.default
+        center.addObserver(self, selector: #selector(interrupted(_:)), name: AVAudioSession.interruptionNotification, object: nil)
+        center.addObserver(self, selector: #selector(servicesReset), name: AVAudioSession.mediaServicesWereResetNotification, object: nil)
+    }
+
+    private static func ms(_ date: Date) -> Double { (date.timeIntervalSince1970 * 1000).rounded() }
+    private static func nowS() -> Double { Date().timeIntervalSince1970 }
+
+    // MARK: Permission
+
+    static func micGranted() -> Bool {
+        if #available(iOS 17.0, *) { return AVAudioApplication.shared.recordPermission == .granted }
+        return AVAudioSession.sharedInstance().recordPermission == .granted
+    }
+
+    func requestPermission(_ done: @escaping (String?) -> Void) {
+        SFSpeechRecognizer.requestAuthorization { status in
+            guard status == .authorized else { return done("Speech recognition is off for Brain2 in Settings.") }
+            AVAudioSession.sharedInstance().requestRecordPermission { granted in
+                done(granted ? nil : "The microphone is off for Brain2 in Settings.")
+            }
+        }
+    }
+
+    // MARK: On and off
+
+    /// Called when the app comes forward: start again if it should be on and is not.
+    func keepOn() {
+        DispatchQueue.main.async {
+            guard self.defaults.bool(forKey: Key.enabled), !self.running,
+                  SFSpeechRecognizer.authorizationStatus() == .authorized, Self.micGranted() else { return }
+            _ = self.begin()
+        }
+    }
+
+    func start(_ done: @escaping (String?) -> Void) {
+        requestPermission { problem in
+            DispatchQueue.main.async {
+                if let problem { return done(problem) }
+                self.defaults.set(true, forKey: Key.enabled)
+                done(self.running ? nil : self.begin())
+            }
+        }
+    }
+
+    func stop() {
+        DispatchQueue.main.async {
+            self.defaults.set(false, forKey: Key.enabled)
+            self.end()
+        }
+    }
+
+    /// Start the engine and the listeners. Returns a problem in words, or nil.
+    @discardableResult
+    private func begin() -> String? {
+        end()
+        guard let rec = SFSpeechRecognizer(locale: Locale.current) ?? SFSpeechRecognizer(locale: Locale(identifier: "en-US")) else {
+            return keepError("Speech recognition is not available for this language.")
+        }
+        guard rec.supportsOnDeviceRecognition else {
+            // Server recognition has a per-minute limit and would send audio to Apple. Always-on needs the phone's own model.
+            return keepError("This phone has no on-device speech model for \(rec.locale.identifier). Download it in Settings → General → Keyboard → Dictation.")
+        }
+        recognizer = rec
+        let session = AVAudioSession.sharedInstance()
+        do {
+            try session.setCategory(.playAndRecord, mode: .default, options: [.mixWithOthers, .defaultToSpeaker, .allowBluetooth])
+            try session.setActive(true)
+        } catch {
+            return keepError("Audio would not start: \(error.localizedDescription)")
+        }
+        let input = engine.inputNode
+        let format = input.outputFormat(forBus: 0)
+        guard format.sampleRate > 0, format.channelCount > 0 else {
+            return keepError("No microphone input right now.")
+        }
+        printer = VoicePrinter(sampleRate: format.sampleRate)
+        let stream = SNAudioStreamAnalyzer(format: format)
+        if let sounds = try? SNClassifySoundRequest(classifierIdentifier: .version1) {
+            try? stream.add(sounds, withObserver: self)
+        }
+        analyzer = stream
+        analysis.async {
+            let sh = SHSession()
+            sh.delegate = self
+            self.shazam = sh
+        }
+
+        input.installTap(onBus: 0, bufferSize: 4096, format: format) { [weak self] buffer, when in
+            self?.heard(buffer, when)
+        }
+        engine.prepare()
+        do {
+            try engine.start()
+        } catch {
+            input.removeTap(onBus: 0)
+            return keepError("The microphone would not start: \(error.localizedDescription)")
+        }
+        running = true
+        newTask()
+        taskTimer = Timer.scheduledTimer(withTimeInterval: Self.taskSeconds, repeats: true) { [weak self] _ in self?.rotate() }
+        if let gap = gapFrom {
+            write(HeardRow(kind: "gap", id: "gap:\(Int(gap.at * 1000))", at: (gap.at * 1000).rounded(), end: Self.ms(Date()), why: gap.why))
+            gapFrom = nil
+        }
+        defaults.removeObject(forKey: Key.lastError)
+        return nil
+    }
+
+    private func end() {
+        taskTimer?.invalidate()
+        taskTimer = nil
+        if running {
+            engine.inputNode.removeTap(onBus: 0)
+            engine.stop()
+        }
+        running = false
+        request?.endAudio() // the last words still land through the task callback
+        request = nil
+        analysis.async {
+            self.analyzer?.completeAnalysis()
+            self.analyzer = nil
+            self.closeSoundRun()
+            self.shazam = nil
+        }
+    }
+
+    private func keepError(_ text: String) -> String {
+        defaults.set(text, forKey: Key.lastError)
+        return text
+    }
+
+    // MARK: Interruptions
+
+    @objc private func interrupted(_ note: Notification) {
+        guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+              let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+        DispatchQueue.main.async {
+            switch type {
+            case .began:
+                guard self.running else { return }
+                let onCall = self.calls.calls.contains { !$0.hasEnded }
+                self.gapFrom = (Self.nowS(), onCall ? "call" : "interrupted")
+                self.end()
+            case .ended:
+                if self.defaults.bool(forKey: Key.enabled) { _ = self.begin() }
+            @unknown default:
+                break
+            }
+        }
+    }
+
+    @objc private func servicesReset() {
+        DispatchQueue.main.async {
+            if self.defaults.bool(forKey: Key.enabled) { _ = self.begin() }
+        }
+    }
+
+    // MARK: Calls
+
+    func callObserver(_ callObserver: CXCallObserver, callChanged call: CXCall) {
+        // On `work`.
+        if call.hasConnected && !call.hasEnded && callStarts[call.uuid] == nil {
+            callStarts[call.uuid] = (Self.nowS(), call.isOutgoing)
+        } else if call.hasEnded, let start = callStarts.removeValue(forKey: call.uuid) {
+            let at = (start.at * 1000).rounded()
+            appendNow(HeardRow(kind: "call", id: "call:\(Int(at))", at: at, end: Self.ms(Date()), outgoing: start.outgoing))
+        }
+    }
+
+    // MARK: Audio in
+
+    private func heard(_ buffer: AVAudioPCMBuffer, _ when: AVAudioTime) {
+        request?.append(buffer)
+        let t = Self.nowS()
+        // Sounds and songs share one queue, so their state is only touched there.
+        analysis.async {
+            self.analyzer?.analyze(buffer, atAudioFramePosition: when.sampleTime)
+            guard t < self.musicUntil, t - self.lastSongAt > 120, let sh = self.shazam else { return }
+            if self.shazamFrom == 0 { self.shazamFrom = t }
+            sh.matchStreamingBuffer(buffer, at: when)
+            if t - self.shazamFrom > 20 { // no match in 20 s: a fresh session, a minute from now
+                self.shazamFrom = 0
+                self.lastSongAt = t - 60
+                let next = SHSession()
+                next.delegate = self
+                self.shazam = next
+            }
+        }
+        guard let channel = buffer.floatChannelData?[0] else { return }
+        let samples = Array(UnsafeBufferPointer(start: channel, count: Int(buffer.frameLength)))
+        let rms = vDSP.rootMeanSquare(samples)
+        let db = 20 * log10(max(rms, 1e-7))
+        work.async {
+            guard let printer = self.printer else { return }
+            let found = printer.frames(samples)
+            self.levels.append((t, db))
+            for f in found { self.frames.append((t, f)) }
+            let floor = t - 120
+            if let cut = self.frames.firstIndex(where: { $0.t >= floor }), cut > 0 { self.frames.removeFirst(cut) }
+            if let cut = self.levels.firstIndex(where: { $0.t >= floor }), cut > 0 { self.levels.removeFirst(cut) }
+            if var e = self.enrolling {
+                e.frames.append(contentsOf: found)
+                self.enrolling = e
+                if Date() >= e.until { self.finishEnroll() }
+            }
+        }
+    }
+
+    // MARK: Speech
+
+    private func newTask() {
+        guard let recognizer else { return }
+        let req = SFSpeechAudioBufferRecognitionRequest()
+        req.requiresOnDeviceRecognition = true
+        req.shouldReportPartialResults = false
+        req.addsPunctuation = true
+        request = req
+        let started = Date()
+        taskStart = started
+        task = recognizer.recognitionTask(with: req) { [weak self] result, _ in
+            guard let self, let result, result.isFinal else { return }
+            self.landTranscript(result.bestTranscription, started: started)
+        }
+    }
+
+    /// Close this task (its words land in the callback) and open the next.
+    private func rotate() {
+        guard running else { return }
+        request?.endAudio()
+        newTask()
+    }
+
+    private func landTranscript(_ t: SFTranscription, started: Date) {
+        let segs = t.segments.filter { !$0.substring.isEmpty }
+        guard !segs.isEmpty else { return }
+        let base = started.timeIntervalSince1970
+        var groups: [[SFTranscriptionSegment]] = [[segs[0]]]
+        for s in segs.dropFirst() {
+            let prev = groups[groups.count - 1].last!
+            if s.timestamp - (prev.timestamp + prev.duration) > Self.rowPause { groups.append([s]) } else { groups[groups.count - 1].append(s) }
+        }
+        let onCall = calls.calls.contains { !$0.hasEnded }
+        work.async {
+            let print = self.ownerPrint()
+            let meAt = self.meThreshold()
+            for g in groups {
+                let from = base + g.first!.timestamp
+                let to = base + g.last!.timestamp + g.last!.duration
+                let text = g.map(\.substring).joined(separator: " ").replacingOccurrences(of: " ,", with: ",").replacingOccurrences(of: " .", with: ".")
+                guard text.count > 1 else { continue }
+                var row = HeardRow(kind: "speech", id: "sp:\(Int((from * 1000).rounded()))", at: (from * 1000).rounded(), end: (to * 1000).rounded(), text: text)
+                let fs = self.frames.filter { $0.t >= from - 0.3 && $0.t <= to + 0.6 }.map(\.f)
+                let lv = self.levels.filter { $0.t >= from && $0.t <= to + 0.1 }.map(\.db)
+                if !lv.isEmpty { row.db = Double((lv.reduce(0, +) / Float(lv.count) * 10).rounded() / 10) }
+                if let print, let mine = VoicePrinter.summary(fs) {
+                    let score = VoicePrinter.similarity(print, mine)
+                    row.me = (score * 1000).rounded() / 1000
+                    row.voice = score >= meAt ? "me" : score < meAt - 0.08 ? "other" : "unknown"
+                } else {
+                    row.voice = "unknown"
+                }
+                if onCall { row.onCall = true }
+                self.appendNow(row)
+            }
+        }
+    }
+
+    // MARK: Sounds
+
+    func request(_ request: SNRequest, didProduce result: SNResult) {
+        // On the analyzer's queue.
+        guard let result = result as? SNClassificationResult, let top = result.classifications.first, top.confidence >= 0.6 else { return }
+        let label = top.identifier
+        let t = Self.nowS()
+        if Self.isMusic(label) { musicUntil = t + 8 }
+        if label == "speech" || label == "silence" { closeSoundRun(); return }
+        if var run = soundRun, run.label == label, t - run.to < 4 {
+            run.to = t
+            run.conf = max(run.conf, top.confidence)
+            soundRun = run
+        } else {
+            closeSoundRun()
+            soundRun = (label, t, t, top.confidence)
+        }
+    }
+
+    func request(_ request: SNRequest, didFailWithError error: Error) {}
+    func requestDidComplete(_ request: SNRequest) {}
+
+    private func closeSoundRun() {
+        guard let run = soundRun else { return }
+        soundRun = nil
+        guard run.to - run.from >= 3 else { return }
+        let at = (run.from * 1000).rounded()
+        let row = HeardRow(kind: "sound", id: "snd:\(Int(at)):\(run.label)", at: at, end: (run.to * 1000).rounded(), label: run.label, conf: (run.conf * 100).rounded() / 100)
+        work.async { self.appendNow(row) }
+    }
+
+    private static func isMusic(_ label: String) -> Bool {
+        label == "music" || label == "singing" || label.contains("music") || label.hasSuffix("_guitar") || label == "piano" || label == "drum_kit" || label == "rapping"
+    }
+
+    // MARK: Songs
+
+    func session(_ session: SHSession, didFind match: SHMatch) {
+        guard let item = match.mediaItems.first else { return }
+        let key = "\(item.title ?? "")|\(item.artist ?? "")"
+        let t = Self.nowS()
+        analysis.async {
+            let again = key == self.lastSongKey && t - self.lastSongAt < 600
+            self.lastSongAt = t
+            self.shazamFrom = 0
+            self.lastSongKey = key
+            if !again { self.landSong(item, t) }
+        }
+        defaults.removeObject(forKey: Key.songError)
+    }
+
+    private func landSong(_ item: SHMatchedMediaItem, _ t: Double) {
+        let at = (t * 1000).rounded()
+        var row = HeardRow(kind: "song", id: "song:\(Int(at))", at: at, title: item.title, artist: item.artist)
+        row.appleMusicId = item.appleMusicID
+        row.isrc = item.isrc
+        work.async { self.appendNow(row) }
+    }
+
+    func session(_ session: SHSession, didNotFindMatchFor signature: SHSignature, error: Error?) {
+        if let error { defaults.set("Song names: \(error.localizedDescription)", forKey: Key.songError) }
+    }
+
+    // MARK: Voice
+
+    private func ownerPrint() -> [Float]? {
+        (defaults.array(forKey: Key.voicePrint) as? [NSNumber])?.map { $0.floatValue }
+    }
+
+    private func meThreshold() -> Double {
+        let v = defaults.double(forKey: Key.meAt)
+        return v > 0 ? v : 0.9
+    }
+
+    /// Listen for `seconds` while the owner reads aloud, then keep the print. Starts listening if it was off.
+    func enroll(seconds: Double, _ done: @escaping (Result<Int, Error>) -> Void) {
+        start { problem in
+            if let problem { return done(.failure(NSError(domain: "BrainAmbient", code: 1, userInfo: [NSLocalizedDescriptionKey: problem]))) }
+            self.work.async {
+                self.enrolling = (Date().addingTimeInterval(seconds), [], done)
+            }
+        }
+    }
+
+    private func finishEnroll() {
+        guard let e = enrolling else { return }
+        enrolling = nil
+        guard let print = VoicePrinter.summary(e.frames), e.frames.count >= 200 else {
+            return e.done(.failure(NSError(domain: "BrainAmbient", code: 2, userInfo: [NSLocalizedDescriptionKey: "Too little voice heard (\(e.frames.count) frames). Read aloud, closer to the phone, and try again."])))
+        }
+        defaults.set(print.map { NSNumber(value: $0) }, forKey: Key.voicePrint)
+        e.done(.success(e.frames.count))
+    }
+
+    func setThreshold(_ value: Double) {
+        if value > 0 && value < 1 { defaults.set(value, forKey: Key.meAt) }
+    }
+
+    func forgetVoice() {
+        defaults.removeObject(forKey: Key.voicePrint)
+    }
+
+    // MARK: Journal
+
+    private lazy var journalURL: URL? = {
+        guard let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else { return nil }
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        var url = dir.appendingPathComponent("brain2-ambient-journal.jsonl")
+        // Words heard stay on this phone and the Mac: no iCloud backup.
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        if !FileManager.default.fileExists(atPath: url.path) { FileManager.default.createFile(atPath: url.path, contents: nil) }
+        try? url.setResourceValues(values)
+        return url
+    }()
+
+    private func write(_ row: HeardRow) {
+        work.async { self.appendNow(row) }
+    }
+
+    /// Append one row. On `work`.
+    private func appendNow(_ row: HeardRow) {
+        guard let url = journalURL else { return }
+        let seq = defaults.integer(forKey: Key.journalSeq) + 1
+        guard var line = try? JSONEncoder().encode(HeardJournalRow(seq: seq, row: row)) else { return }
+        line.append(0x0A)
+        guard let handle = try? FileHandle(forWritingTo: url) else { return }
+        defer { try? handle.close() }
+        _ = try? handle.seekToEnd()
+        try? handle.write(contentsOf: line)
+        defaults.set(seq, forKey: Key.journalSeq)
+        defaults.set(row.at, forKey: Key.lastRowAt)
+        if row.kind == "song" { defaults.set(defaults.integer(forKey: Key.songs) + 1, forKey: Key.songs) }
+        if seq % 500 == 0 { trimNow() }
+    }
+
+    private func readAll() -> [HeardJournalRow] {
+        guard let url = journalURL, let data = try? Data(contentsOf: url) else { return [] }
+        let decoder = JSONDecoder()
+        return data.split(separator: 0x0A).compactMap { try? decoder.decode(HeardJournalRow.self, from: Data($0)) }
+    }
+
+    private func trimNow() {
+        let rows = readAll()
+        guard rows.count > Self.maxJournal, let url = journalURL else { return }
+        let keep = rows.suffix(Self.maxJournal * 3 / 4)
+        let encoder = JSONEncoder()
+        var out = Data()
+        for r in keep {
+            if let line = try? encoder.encode(r) { out.append(line); out.append(0x0A) }
+        }
+        try? out.write(to: url, options: .atomic)
+    }
+
+    func journal(after: Int, limit: Int, _ done: @escaping ([String: Any]) -> Void) {
+        work.async {
+            let all = self.readAll().filter { $0.seq > after }
+            let page = Array(all.prefix(limit))
+            let rows: [Any] = page.compactMap { r in
+                guard let data = try? JSONEncoder().encode(r.row) else { return nil }
+                return try? JSONSerialization.jsonObject(with: data)
+            }
+            done(["rows": rows, "lastSeq": page.last?.seq ?? after, "more": all.count > page.count])
+        }
+    }
+
+    // MARK: Status
+
+    func status(_ done: @escaping ([String: Any]) -> Void) {
+        DispatchQueue.main.async {
+            let speech: String
+            switch SFSpeechRecognizer.authorizationStatus() {
+            case .authorized: speech = "granted"
+            case .denied, .restricted: speech = "denied"
+            default: speech = "notDetermined"
+            }
+            let mic = Self.micGranted() ? "granted" : (AVAudioSession.sharedInstance().recordPermission == .denied ? "denied" : "notDetermined")
+            let running = self.running
+            self.work.async {
+                var out: [String: Any] = [
+                    "on": self.defaults.bool(forKey: Key.enabled),
+                    "listening": running,
+                    "mic": mic,
+                    "speech": speech,
+                    "voiceKnown": self.ownerPrint() != nil,
+                    "meAt": self.meThreshold(),
+                    "seq": self.defaults.integer(forKey: Key.journalSeq),
+                    "songs": self.defaults.integer(forKey: Key.songs),
+                    "enrolling": self.enrolling != nil,
+                ]
+                let last = self.defaults.double(forKey: Key.lastRowAt)
+                if last > 0 { out["lastRowAt"] = last }
+                if let error = self.defaults.string(forKey: Key.lastError) { out["lastError"] = error }
+                if let error = self.defaults.string(forKey: Key.songError) { out["songError"] = error }
+                done(out)
+            }
+        }
+    }
+}
+
+// MARK: - Capacitor plugin
+
+@objc(AmbientPlugin)
+public class AmbientPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "AmbientPlugin"
+    public let jsName = "BrainAmbient"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "getStatus", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "start", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "stop", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "enrollVoice", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "forgetVoice", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setVoiceThreshold", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "readJournal", returnType: CAPPluginReturnPromise),
+    ]
+
+    @objc func getStatus(_ call: CAPPluginCall) {
+        guard #available(iOS 16.0, *) else { return call.resolve(["on": false, "listening": false, "unsupported": true]) }
+        AmbientRecorder.shared.status { call.resolve($0) }
+    }
+
+    @objc func start(_ call: CAPPluginCall) {
+        guard #available(iOS 16.0, *) else { return call.reject(Self.tooOld) }
+        AmbientRecorder.shared.start { problem in
+            if let problem { call.reject(problem) } else { call.resolve() }
+        }
+    }
+
+    @objc func stop(_ call: CAPPluginCall) {
+        if #available(iOS 16.0, *) { AmbientRecorder.shared.stop() }
+        call.resolve()
+    }
+
+    @objc func enrollVoice(_ call: CAPPluginCall) {
+        guard #available(iOS 16.0, *) else { return call.reject(Self.tooOld) }
+        let seconds = min(60, max(8, call.getDouble("seconds") ?? 20))
+        AmbientRecorder.shared.enroll(seconds: seconds) { result in
+            switch result {
+            case .success(let frames): call.resolve(["frames": frames])
+            case .failure(let error): call.reject(error.localizedDescription)
+            }
+        }
+    }
+
+    @objc func forgetVoice(_ call: CAPPluginCall) {
+        if #available(iOS 16.0, *) { AmbientRecorder.shared.forgetVoice() }
+        call.resolve()
+    }
+
+    @objc func setVoiceThreshold(_ call: CAPPluginCall) {
+        if #available(iOS 16.0, *) { AmbientRecorder.shared.setThreshold(call.getDouble("value") ?? 0) }
+        call.resolve()
+    }
+
+    @objc func readJournal(_ call: CAPPluginCall) {
+        guard #available(iOS 16.0, *) else { return call.resolve(["rows": [], "lastSeq": 0, "more": false]) }
+        let after = call.getInt("afterSeq") ?? 0
+        let limit = min(2000, max(1, call.getInt("limit") ?? 500))
+        AmbientRecorder.shared.journal(after: after, limit: limit) { call.resolve($0) }
+    }
+
+    private static let tooOld = "Ambient listening needs iOS 16 or later."
+}

@@ -62,14 +62,20 @@
 	<key>NSRemindersUsageDescription</key>
 	<string>BRAIN2 adds a reminder to the Reminders app when you choose Add to iPhone Reminders. It does not read your other reminders.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>BRAIN2 turns what you say into text when you press the mic key on its keyboard.</string>
+	<string>BRAIN2 turns what you say into text when you press the mic key, and, when Ambient is on, turns what it hears around you into text on this phone so you can ask BIM about it later.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>BRAIN2 listens while it is open, so a breath can blow the sand off a closed window and spoken affirmations can be heard. Audio stays on this phone.</string>
+	<string>BRAIN2 listens while it is open, so a breath can blow the sand off a closed window and spoken affirmations can be heard. When you turn on Ambient it listens all day, in the background too, and keeps only the words, sounds and songs it recognized. No audio is saved.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>BRAIN2 reads steps, distance, flights, active energy, heart rate, sleep, and workouts so the full history can be imported. It does not write to Apple Health.</string>
 	<key>UIBackgroundModes</key>
 	<array>
+		<string>audio</string>
+		<string>fetch</string>
 		<string>location</string>
+	</array>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>com.cogs.mobile.phone-feed</string>
 	</array>
 	<key>NSAppTransportSecurity</key>
 	<dict>
@@ -77,6 +83,16 @@
 		<true/>
 		<key>NSAllowsArbitraryLoadsInWebContent</key>
 		<true/>
+		<key>NSExceptionDomains</key>
+		<dict>
+			<key>ts.net</key>
+			<dict>
+				<key>NSIncludesSubdomains</key>
+				<true/>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+			</dict>
+		</dict>
 	</dict>
 </dict>
 </plist>

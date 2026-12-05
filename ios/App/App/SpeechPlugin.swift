@@ -10,6 +10,12 @@
 //  After a pause iOS starts a fresh transcript, and `formattedString` holds
 //  only the new words. The words before the pause are kept in `committed`, so
 //  "hello", a pause, then "world" reads "hello world", not "world".
+//  A fresh transcript is spotted three ways: iOS marks the end of an utterance
+//  (speechRecognitionMetadata) and the next text does not continue it; the
+//  text shrinks to half or less of a 4+ word transcript (a revision never
+//  does that); or a partial after a 0.7 s gap starts on a different word.
+//  2026-12-05: the gap rule alone missed resets that came fast or began on the
+//  same word ("I ... I went"), and long dictation was wiped mid-listening.
 //  A late callback from an ended task is ignored, and an empty last result
 //  never wipes the words heard.
 //  Once both permissions are granted, start skips asking and begins at once,
@@ -43,6 +49,8 @@ public class SpeechPlugin: CAPPlugin, CAPBridgedPlugin {
     /// The transcript iOS is still revising.
     private var segment = ""
     private var lastPartial = Date.distantPast
+    /// iOS marked the current transcript's utterance as ended.
+    private var utteranceEnded = false
     /// Bumps on every start, so a late callback from an older task is ignored.
     private var generation = 0
     private var stopping: CAPPluginCall?
@@ -86,11 +94,20 @@ public class SpeechPlugin: CAPPlugin, CAPBridgedPlugin {
         return AVAudioSession.sharedInstance().recordPermission == .granted
     }
 
-    /// A pause ended the last transcript when a partial arrives after a gap and
-    /// starts on a different word. A revision keeps its first word.
+    /// True when `next` begins a fresh transcript instead of revising `segment`.
     private func startsNewTranscript(_ next: String, gap: TimeInterval) -> Bool {
-        guard !segment.isEmpty, !next.isEmpty, gap >= 0.7 else { return false }
-        return firstWord(next) != firstWord(segment)
+        guard !segment.isEmpty, !next.isEmpty, next != segment else { return false }
+        // iOS said the utterance ended: anything that does not continue it is new.
+        if utteranceEnded { return !next.hasPrefix(segment) }
+        // A revision firms up words; it never drops half of a long transcript.
+        let had = wordCount(segment)
+        if had >= 4 && wordCount(next) * 2 <= had { return true }
+        // A pause, then a different first word.
+        return gap >= 0.7 && firstWord(next) != firstWord(segment)
+    }
+
+    private func wordCount(_ text: String) -> Int {
+        text.split(whereSeparator: { $0.isWhitespace }).count
     }
 
     private func firstWord(_ text: String) -> String {
@@ -140,6 +157,7 @@ public class SpeechPlugin: CAPPlugin, CAPBridgedPlugin {
         heard = ""
         committed = ""
         segment = ""
+        utteranceEnded = false
         lastPartial = Date()
 
         let input = engine.inputNode
@@ -171,9 +189,13 @@ public class SpeechPlugin: CAPPlugin, CAPBridgedPlugin {
                     let now = Date()
                     if self.startsNewTranscript(next, gap: now.timeIntervalSince(self.lastPartial)) {
                         self.committed = self.joined(self.committed, self.segment)
+                        self.utteranceEnded = false
                     }
                     self.lastPartial = now
                     self.segment = next
+                    if #available(iOS 14.5, *), result.speechRecognitionMetadata != nil {
+                        self.utteranceEnded = true
+                    }
                     self.heard = self.joined(self.committed, next)
                     self.notifyListeners("partial", data: ["text": self.heard])
                 }

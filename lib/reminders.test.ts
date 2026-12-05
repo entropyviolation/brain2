@@ -18,6 +18,7 @@ import {
   reminderOccurrenceKey,
   reminderQuickWhen,
   reminderWhenInputFromDate,
+  upcomingReminderFires,
 } from "@/lib/reminders"
 import { lunarPhaseInstant, nextMoonReminderEvening } from "@/lib/lunar"
 
@@ -473,5 +474,37 @@ describe("reminder quick when", () => {
     expect(reminderWhenInputFromDate(reminderQuickWhen("next-monday", morning))).toBe("2026-10-12T09:00")
     const late = new Date(2026, 9, 10, 19, 0, 0, 0)
     expect(reminderWhenInputFromDate(reminderQuickWhen("tonight", late))).toBe("2026-10-11T18:00")
+  })
+})
+
+describe("upcoming reminder fires (phone notifications)", () => {
+  beforeEach(() => {
+    resetAllStores()
+  })
+
+  const fires = (now = NOW, days = 14) => {
+    const state = useTaskStore.getState()
+    return upcomingReminderFires(state.tasks, state.lists, now, { days })
+  }
+
+  it("lists a one-time reminder ahead, and not one already past", () => {
+    const ahead = addReminder("Call mom", new Date(2026, 9, 9, 18, 0, 0, 0), "once")
+    addReminder("Past", new Date(2026, 9, 9, 9, 0, 0, 0), "once")
+    expect(fires().map((f) => f.id)).toEqual([`rem-${ahead}-2026-10-09T18:00`])
+    expect(fires()[0]?.body).toBe("Call mom")
+  })
+
+  it("steps a daily reminder forward inside the window, past a due one", () => {
+    const id = addReminder("Pills", new Date(2026, 9, 9, 8, 0, 0, 0), "daily")
+    const keys = fires(NOW, 3).map((f) => f.id.slice(id.length + 5))
+    expect(keys).toEqual(["2026-10-10T08:00", "2026-10-11T08:00", "2026-10-12T08:00"])
+  })
+
+  it("skips weekends for weekdays and the dismissed occurrence", () => {
+    const id = addReminder("Standup", new Date(2026, 9, 9, 16, 0, 0, 0), "weekdays")
+    expect(dismissReminder(id, new Date(2026, 9, 9, 16, 1, 0, 0))).toBe(true)
+    const keys = fires(NOW, 5).map((f) => f.id.slice(id.length + 5))
+    // Oct 9 2026 is a Friday: dismissed. Then Monday and Tuesday.
+    expect(keys).toEqual(["2026-10-12T16:00", "2026-10-13T16:00"])
   })
 })

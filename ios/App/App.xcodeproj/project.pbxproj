@@ -20,8 +20,10 @@
 		B2HLT0000000000000000002 /* HealthPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2HLT0000000000000000001 /* HealthPlugin.swift */; };
 		B2SPK0000000000000000002 /* SpeechPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2SPK0000000000000000001 /* SpeechPlugin.swift */; };
 		B2TXT0000000000000000002 /* TextPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2TXT0000000000000000001 /* TextPlugin.swift */; };
+		B2AMB0000000000000000002 /* AmbientPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2AMB0000000000000000001 /* AmbientPlugin.swift */; };
 		B2RMD0000000000000000002 /* RemindersPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2RMD0000000000000000001 /* RemindersPlugin.swift */; };
 		B2NTE0000000000000000002 /* NotesPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2NTE0000000000000000001 /* NotesPlugin.swift */; };
+		B2NTF0000000000000000002 /* NotifyPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2NTF0000000000000000001 /* NotifyPlugin.swift */; };
 		B2NTS0000000000000000002 /* Brain2 Docs Notes.shortcut in Resources */ = {isa = PBXBuildFile; fileRef = B2NTS0000000000000000001 /* Brain2 Docs Notes.shortcut */; };
 		B2A0C0DE0000000000000004 /* AppViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2A0C0DE0000000000000003 /* AppViewController.swift */; };
 /* End PBXBuildFile section */
@@ -44,8 +46,10 @@
 		B2HLT0000000000000000001 /* HealthPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthPlugin.swift; sourceTree = "<group>"; };
 		B2SPK0000000000000000001 /* SpeechPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechPlugin.swift; sourceTree = "<group>"; };
 		B2TXT0000000000000000001 /* TextPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextPlugin.swift; sourceTree = "<group>"; };
+		B2AMB0000000000000000001 /* AmbientPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AmbientPlugin.swift; sourceTree = "<group>"; };
 		B2RMD0000000000000000001 /* RemindersPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemindersPlugin.swift; sourceTree = "<group>"; };
 		B2NTE0000000000000000001 /* NotesPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotesPlugin.swift; sourceTree = "<group>"; };
+		B2NTF0000000000000000001 /* NotifyPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotifyPlugin.swift; sourceTree = "<group>"; };
 		B2NTS0000000000000000001 /* Brain2 Docs Notes.shortcut */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Brain2 Docs Notes.shortcut"; sourceTree = "<group>"; };
 		B2NFC0000000000000000003 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 		B2A0C0DE0000000000000003 /* AppViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppViewController.swift; sourceTree = "<group>"; };
@@ -100,8 +104,10 @@
 				B2HLT0000000000000000001 /* HealthPlugin.swift */,
 				B2SPK0000000000000000001 /* SpeechPlugin.swift */,
 				B2TXT0000000000000000001 /* TextPlugin.swift */,
+				B2AMB0000000000000000001 /* AmbientPlugin.swift */,
 				B2RMD0000000000000000001 /* RemindersPlugin.swift */,
 				B2NTE0000000000000000001 /* NotesPlugin.swift */,
+				B2NTF0000000000000000001 /* NotifyPlugin.swift */,
 				B2NTS0000000000000000001 /* Brain2 Docs Notes.shortcut */,
 				B2NFC0000000000000000003 /* App.entitlements */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
@@ -246,8 +252,10 @@
 				B2HLT0000000000000000002 /* HealthPlugin.swift in Sources */,
 				B2SPK0000000000000000002 /* SpeechPlugin.swift in Sources */,
 				B2TXT0000000000000000002 /* TextPlugin.swift in Sources */,
+				B2AMB0000000000000000002 /* AmbientPlugin.swift in Sources */,
 				B2RMD0000000000000000002 /* RemindersPlugin.swift in Sources */,
 				B2NTE0000000000000000002 /* NotesPlugin.swift in Sources */,
+				B2NTF0000000000000000002 /* NotifyPlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

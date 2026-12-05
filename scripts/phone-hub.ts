@@ -714,7 +714,8 @@ async function coachModel() {
 
 /**
  * Once a minute: due Reminders (Inbox + a Telegram text) and the Coach BIMBY's morning brief and evening check-in,
- * so they arrive with the app closed. The app's own reminder tick stands down while this hub answers
+ * so they arrive with the app closed. Each also goes on the phone feed (`lib/phone-feed/store.mjs`), which the
+ * iPhone app shows as a notification; the coach no longer needs a paired Telegram chat for that. The app's own reminder tick stands down while this hub answers
  * (`hooks/use-reminder-tick.ts`, `remindersByHub` in the status), so nothing is texted twice.
  * `BRAIN2_HUB_REMINDERS=0` turns it off.
  */
@@ -723,7 +724,19 @@ async function startReminderTick() {
   const reminders = await import("../lib/reminders")
   const { coachTick } = await import("../lib/coach-bimby/tick")
   const { useIngestStore } = await import("../lib/ingest/ingest-store")
+  const { useTaskStore } = await import("../lib/task-store")
+  const { itemTitle } = await import("../lib/item-utils")
+  const { phoneFeedFile, pushNotice, reminderNoticeKey } = await import("../lib/phone-feed/store.mjs")
+  const feedFile = phoneFeedFile(ROOT)
   const latestChat = () => [...useIngestStore.getState().allowedChats].sort((a, b) => (a.pairedAt < b.pairedAt ? 1 : -1))[0]?.chatId
+  /** The phone's lock screen (`lib/phone-feed/store.mjs`). A failed write never stops a Telegram text. */
+  const toPhone = (notice: { title: string; body: string; kind: "reminder" | "coach"; key?: string }) => {
+    try {
+      pushNotice(feedFile, notice)
+    } catch (err) {
+      console.error(`[phone-hub] phone feed: ${err instanceof Error ? err.message : err}`)
+    }
+  }
   let running = false
   const tick = async () => {
     if (running) return
@@ -741,14 +754,21 @@ async function startReminderTick() {
           }
         },
       })
+      for (const d of delivered) {
+        const task = useTaskStore.getState().tasks.find((row) => row.id === d.reminderId)
+        const body = (task ? itemTitle(task).trim() : "") || "Reminder"
+        // Same id the phone scheduled itself, so a reminder it already rang is not shown twice.
+        toPhone({ title: "Reminder", body, kind: "reminder", key: reminderNoticeKey(d.reminderId, d.occurrenceKey) })
+      }
       const chatId = latestChat()
-      const coached = chatId
-        ? await coachTick(now, async (text) => {
-            await transport.send(chatId, text)
-            lastBimByChat.set(chatId, text)
-            return true
-          })
-        : []
+      const coached = await coachTick(now, async (text) => {
+        toPhone({ title: "BIM", body: text, kind: "coach" })
+        if (chatId) {
+          await transport.send(chatId, text)
+          lastBimByChat.set(chatId, text)
+        }
+        return true
+      })
       if (delivered.length || coached.length) {
         console.log(`[phone-hub] reminders: ${delivered.length} delivered${coached.length ? `, coach: ${coached.join(", ")}` : ""}`)
         flushVault()

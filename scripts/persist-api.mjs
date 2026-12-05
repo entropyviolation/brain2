@@ -63,6 +63,8 @@ import { fileURLToPath } from "node:url"
 import { guardBrowserOrigin } from "../lib/ingest/request-origin.mjs"
 import { guardVaultRequest, readHubToken, vaultRequestAllowed } from "../lib/ingest/lan-gate.mjs"
 import { webSearch } from "../lib/bim-flow/web-search.mjs"
+import { AMBIENT_MAX_BODY, ambientFile, appendHeard, readHeard } from "../lib/ambient/store.mjs"
+import { phoneFeedFile, pushNotice, readSince as readPhoneFeedSince } from "../lib/phone-feed/store.mjs"
 import { applyVaultPatch } from "../lib/vault-guard.js"
 import { readBody } from "./local-api-json.mjs"
 import { deviceOwnerId } from "./accounts.mjs"
@@ -70,6 +72,7 @@ import { currentUser, refuseUnlessOwner, runAsUser, userDataDir, userScopedFile 
 import { handleTestRuns } from "./test-runs-api.mjs"
 import { handleBimLaneCoverage, handleBimTestReplay } from "./bim-tests-replay-api.mjs"
 import { handleBimChatTest } from "./bim-chat-test-api.mjs"
+import { dispatchRoutes } from "./api/route-match.mjs"
 import { openVaultStore, closeVaultStore, loadAll, writeKeys, replaceAll, storeRev, storeIsEmpty } from "./vault-store.mjs"
 import { TASK_VAULT, openRowStore, closeRowStore, mirrorTaskVault, changesSince, rowOrder, patchApplied, recordPatch, rowSeqs } from "./row-store.mjs"
 
@@ -1294,6 +1297,73 @@ async function handlePhoneTexts(req, res) {
 }
 
 /**
+ * What the iPhone heard (the Ambient BIMBY, `lib/ambient/`). Owner only.
+ * `GET ?from=<ms>&to=<ms>` → `{ rows }` (at most 31 days). `POST { rows }` → `{ added, refused }`; ids already kept are skipped.
+ */
+async function handleAmbient(req, res) {
+  const file = ambientFile(ROOT)
+  if (req.method === "GET") {
+    const q = persistQuery(req)
+    const to = Number(q.get("to")) || Date.now()
+    const from = Math.max(Number(q.get("from")) || to - 86400000, to - 31 * 86400000)
+    sendJson(res, 200, { ok: true, rows: readHeard(file, from, to) })
+    return true
+  }
+  if (req.method === "POST") {
+    const raw = await readBody(req).catch(() => "")
+    if (raw.length > AMBIENT_MAX_BODY) {
+      sendJson(res, 413, { ok: false, error: "Too big; send fewer rows at once." })
+      return true
+    }
+    let body
+    try {
+      body = JSON.parse(raw || "{}")
+    } catch {
+      sendJson(res, 400, { ok: false, error: "Bad JSON" })
+      return true
+    }
+    sendJson(res, 200, { ok: true, ...appendHeard(file, body.rows) })
+    return true
+  }
+  sendJson(res, 405, { ok: false, error: "Method not allowed" })
+  return true
+}
+
+/**
+ * What BIM wants on the phone's lock screen (`lib/phone-feed/store.mjs`).
+ * `GET ?after=<id>` → `{ ok, last, notices }`; the iPhone app's native poller shows each as a notification.
+ * `POST { title, body, kind?, key? }` → `{ ok, notice }`; any BIMBY or script can text the phone this way.
+ */
+async function handlePhoneFeed(req, res) {
+  const file = phoneFeedFile(ROOT)
+  if (req.method === "GET") {
+    const raw = persistQuery(req).get("after")
+    const after = raw === null || raw === "" ? undefined : Number(raw)
+    sendJson(res, 200, { ok: true, ...readPhoneFeedSince(file, after) })
+    return true
+  }
+  if (req.method === "POST") {
+    const raw = await readBody(req).catch(() => "")
+    if (raw.length > 8000) {
+      sendJson(res, 413, { ok: false, error: "Too big" })
+      return true
+    }
+    let body
+    try {
+      body = JSON.parse(raw || "{}")
+    } catch {
+      sendJson(res, 400, { ok: false, error: "Bad JSON" })
+      return true
+    }
+    const notice = pushNotice(file, body)
+    sendJson(res, notice ? 200 : 400, notice ? { ok: true, notice } : { ok: false, error: "body required, or that key was sent already" })
+    return true
+  }
+  sendJson(res, 405, { ok: false, error: "Method not allowed" })
+  return true
+}
+
+/**
  * People you text back and forth with, read only: `?days=183` →
  * `{ rows: [{ handle, inbound, outbound, last }], names: { handle: "Contacts name" } }`.
  * One-to-one chats with at least one text each way in the window. Counts only, no bodies.
@@ -1413,7 +1483,8 @@ async function handleFileActivity(req, res) {
 }
 
 const OLLAMA_DAEMON = "http://127.0.0.1:11434"
-const OLLAMA_PATHS = new Set(["/api/ollama/api/chat", "/api/ollama/api/tags", "/api/ollama/status"])
+// `embed` is for the idea swarm (`lib/idea-swarm/embed.ts`); a batch of 32 texts of 2,000 chars fits the 256 KB body cap.
+const OLLAMA_PATHS = new Set(["/api/ollama/api/chat", "/api/ollama/api/embed", "/api/ollama/api/tags", "/api/ollama/status"])
 
 /**
  * Model calls in flight in this process: the proxy's, and the Mac's own through `modelFetch`
@@ -1542,60 +1613,65 @@ async function handleOllamaProxy(req, res, pathname) {
   return true
 }
 
-/** @returns {Promise<boolean>} true if handled */
-export async function handlePersistApi(req, res, pathname) {
-  if (OLLAMA_PATHS.has(pathname)) {
-    if (!guardBrowserOrigin(req, res)) return true
-    return handleOllamaProxy(req, res, pathname)
+/** The phone's keycap deck reports each close nobody asked for here, so it can be read on the Mac (gitignored `data/`). */
+async function handlePhoneKbLog(req, res) {
+  if (req.method === "OPTIONS") {
+    res.writeHead(204, { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type, Authorization", "Access-Control-Allow-Methods": "POST, OPTIONS" })
+    res.end()
+    return true
   }
-  if (pathname === "/api/phone-texts") {
-    if (!guardBrowserOrigin(req, res)) return true
-    if (refuseUnlessOwner(res)) return true
-    return handlePhoneTexts(req, res)
+  if (req.method !== "POST") {
+    sendJson(res, 405, { ok: false, error: "Method not allowed" })
+    return true
   }
-  if (pathname === "/api/phone-text-people") {
+  const raw = await readBody(req).catch(() => "")
+  const line = String(raw || "").slice(0, 4000).replace(/\n/g, " ")
+  if (line) fs.appendFileSync(path.join(ROOT, "data", "phone-kb-close-log.jsonl"), `${line}\n`)
+  sendJson(res, 200, { ok: true }, req)
+  return true
+}
+
+/**
+ * Wraps a handler in the guards its `auth` names. Every persist route refuses a
+ * public website `Origin`; `owner` then refuses anyone but user 1; `vault` checks the LAN hub token.
+ */
+function guarded(auth, handle) {
+  return async (req, res, pathname) => {
     if (!guardBrowserOrigin(req, res)) return true
-    if (refuseUnlessOwner(res)) return true
-    return handlePhoneTextPeople(req, res)
+    if (auth === "owner" && refuseUnlessOwner(res)) return true
+    if (auth === "vault" && !guardVaultRequest(req, res, HUB_TOKEN)) return true
+    return handle(req, res, pathname)
   }
-  if (pathname === "/api/phone-contacts") {
-    if (!guardBrowserOrigin(req, res)) return true
-    if (refuseUnlessOwner(res)) return true
-    return handlePhoneContacts(req, res)
-  }
-  if (pathname === "/api/file-activity") {
-    if (!guardBrowserOrigin(req, res)) return true
-    if (refuseUnlessOwner(res)) return true
-    return handleFileActivity(req, res)
-  }
-  if (pathname === "/api/web-search") {
-    if (!guardBrowserOrigin(req, res)) return true
-    return handleWebSearch(req, res)
-  }
-  if (pathname === "/api/bim-flow-archive") {
-    if (!guardBrowserOrigin(req, res)) return true
-    return handleBimFlowArchive(req, res)
-  }
-  if (pathname === "/api/test-runs") {
-    if (!guardBrowserOrigin(req, res)) return true
-    if (refuseUnlessOwner(res)) return true
-    return handleTestRuns(req, res, { archiveDir: bimFlowRunsDir(), scorecardDir: SCORECARDS_DIR, exportDir: path.join(ROOT, "data", "bim-log-export"), sendJson })
-  }
-  if (pathname === "/api/bim-test-runs") {
-    if (!guardBrowserOrigin(req, res)) return true
-    if (refuseUnlessOwner(res)) return true
-    return handleBimTestRuns(req, res)
-  }
-  if (pathname === "/api/bim-test-replay") {
-    if (!guardBrowserOrigin(req, res)) return true
-    if (refuseUnlessOwner(res)) return true
-    return handleBimTestReplay(req, res, { root: ROOT, archiveDir: bimFlowRunsDir(), sendJson, readBody })
-  }
+}
+
+function persistRoute(name, paths, methods, auth, handle, match = "exact") {
+  return { name, paths, match, methods, auth, surfaces: ["window", "hub"], handle: guarded(auth, handle) }
+}
+
+/**
+ * Every route this file answers, as rows of the one `/api` table (`scripts/api/router.mjs`).
+ * The phone hub mounts the same rows through `handlePersistApi`.
+ */
+export const PERSIST_ROUTES = [
+  persistRoute("ollama", [...OLLAMA_PATHS], ["GET", "POST"], "user", handleOllamaProxy),
+  persistRoute("phone-texts", ["/api/phone-texts"], ["GET"], "owner", handlePhoneTexts),
+  persistRoute("ambient", ["/api/ambient"], ["GET", "POST"], "owner", handleAmbient),
+  persistRoute("phone-feed", ["/api/phone-feed"], ["GET", "POST"], "owner", handlePhoneFeed),
+  persistRoute("phone-text-people", ["/api/phone-text-people"], ["GET"], "owner", handlePhoneTextPeople),
+  persistRoute("phone-contacts", ["/api/phone-contacts"], ["GET"], "owner", handlePhoneContacts),
+  persistRoute("file-activity", ["/api/file-activity"], ["GET"], "owner", handleFileActivity),
+  persistRoute("web-search", ["/api/web-search"], ["GET"], "user", handleWebSearch),
+  persistRoute("bim-flow-archive", ["/api/bim-flow-archive"], ["POST"], "user", handleBimFlowArchive),
+  persistRoute("test-runs", ["/api/test-runs"], ["GET"], "owner", (req, res) =>
+    handleTestRuns(req, res, { archiveDir: bimFlowRunsDir(), scorecardDir: SCORECARDS_DIR, exportDir: path.join(ROOT, "data", "bim-log-export"), sendJson }),
+  ),
+  persistRoute("bim-test-runs", ["/api/bim-test-runs"], ["GET"], "owner", handleBimTestRuns),
+  persistRoute("bim-test-replay", ["/api/bim-test-replay"], ["GET", "POST"], "owner", (req, res) =>
+    handleBimTestReplay(req, res, { root: ROOT, archiveDir: bimFlowRunsDir(), sendJson, readBody }),
+  ),
   // The BIM chat test page: reads chats, reruns in a sealed worker, writes only its own file.
-  if (pathname === "/api/bim-chat-test" || pathname === "/api/bim-chat-test/") {
-    if (!guardBrowserOrigin(req, res)) return true
-    if (refuseUnlessOwner(res)) return true
-    return handleBimChatTest(req, res, {
+  persistRoute("bim-chat-test", ["/api/bim-chat-test"], ["GET", "POST"], "owner", (req, res) =>
+    handleBimChatTest(req, res, {
       root: ROOT,
       vaultFile: () => {
         exportJsonSync()
@@ -1603,38 +1679,26 @@ export async function handlePersistApi(req, res, pathname) {
       },
       sendJson,
       readBody,
-    })
-  }
-  if (pathname === "/api/bim-lane-coverage") {
-    if (!guardBrowserOrigin(req, res)) return true
-    if (refuseUnlessOwner(res)) return true
-    return handleBimLaneCoverage(req, res, { root: ROOT, scorecardDir: SCORECARDS_DIR, testSetsDir: TEST_SETS_DIR, sendJson })
-  }
-  // The phone's keycap deck reports each close nobody asked for here, so it can be read on the Mac (gitignored `data/`).
-  if (pathname === "/api/phone-kb-log") {
-    if (!guardBrowserOrigin(req, res)) return true
-    if (!guardVaultRequest(req, res, HUB_TOKEN)) return true
-    if (req.method === "OPTIONS") {
-      res.writeHead(204, { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type, Authorization", "Access-Control-Allow-Methods": "POST, OPTIONS" })
-      res.end()
-      return true
-    }
-    if (req.method !== "POST") {
-      sendJson(res, 405, { ok: false, error: "Method not allowed" })
-      return true
-    }
-    const raw = await readBody(req).catch(() => "")
-    const line = String(raw || "").slice(0, 4000).replace(/\n/g, " ")
-    if (line) fs.appendFileSync(path.join(ROOT, "data", "phone-kb-close-log.jsonl"), `${line}\n`)
-    sendJson(res, 200, { ok: true }, req)
-    return true
-  }
-  const recovery = pathname === "/api/recovery-backups" || pathname.startsWith("/api/recovery-backups/")
-  const persist = pathname === "/api/persist" || pathname === "/api/persist/health" || pathname === "/api/persist/rows"
-  if (!recovery && !persist) return false
-  if (!guardBrowserOrigin(req, res)) return true
-  if (!guardVaultRequest(req, res, HUB_TOKEN)) return true
-  if (recovery) return handleRecoveryBackupsApi(req, res, pathname)
+    }),
+  ),
+  persistRoute("bim-lane-coverage", ["/api/bim-lane-coverage"], ["GET"], "owner", (req, res) =>
+    handleBimLaneCoverage(req, res, { root: ROOT, scorecardDir: SCORECARDS_DIR, testSetsDir: TEST_SETS_DIR, sendJson }),
+  ),
+  persistRoute("phone-kb-log", ["/api/phone-kb-log"], ["POST"], "vault", handlePhoneKbLog),
+  persistRoute("recovery-backups", ["/api/recovery-backups"], ["GET"], "vault", handleRecoveryBackupsApi, "prefix"),
+  persistRoute("persist", ["/api/persist", "/api/persist/health", "/api/persist/rows"], ["GET", "PUT", "POST"], "vault", handleSharedPersist),
+]
+
+/**
+ * The persist rows on their own, for the phone hub (`scripts/phone-hub.ts`).
+ * @returns {Promise<boolean>} true if handled
+ */
+export async function handlePersistApi(req, res, pathname) {
+  return (await dispatchRoutes(PERSIST_ROUTES, req, res, pathname)) !== null
+}
+
+/** The vault body: `/api/persist`, `/api/persist/health`, `/api/persist/rows`. Guards ran in `PERSIST_ROUTES`. */
+async function handleSharedPersist(req, res, pathname) {
   if (pathname !== "/api/persist" && pathname !== "/api/persist/health" && pathname !== "/api/persist/rows") return false
 
   if (req.method === "OPTIONS") {
