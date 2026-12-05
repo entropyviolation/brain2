@@ -25,6 +25,7 @@ import {
   rangeSelectIds,
   inboxTitleLines,
   filterInboxByQuery,
+  filterInboxByDoor,
 } from "./inbox-batch"
 
 const task = (id: string, extra: Partial<Task> = {}): Task => ({
@@ -229,5 +230,23 @@ describe("bare captures, random select, title lines", () => {
       line: "Plan something else",
       aside: "Give yourself intense assignments",
     })
+  })
+})
+
+describe("filterInboxByDoor", () => {
+  const quick = task("q", { captureOrigin: { kind: "quick-add", detail: "q" } })
+  const bim = task("b", { captureOrigin: { kind: "telegram" } })
+  const bulk = task("k", { captureOrigin: { kind: "bulk-add" } })
+  const none = task("n")
+  const all = [quick, bim, bulk, none]
+
+  it("keeps every idea with no door lit", () => {
+    expect(filterInboxByDoor(all, [])).toEqual(all)
+  })
+
+  it("keeps only the lit doors, one or both", () => {
+    expect(filterInboxByDoor(all, ["quick-add"]).map((t) => t.id)).toEqual(["q"])
+    expect(filterInboxByDoor(all, ["telegram"]).map((t) => t.id)).toEqual(["b"])
+    expect(filterInboxByDoor(all, ["quick-add", "telegram"]).map((t) => t.id)).toEqual(["q", "b"])
   })
 })

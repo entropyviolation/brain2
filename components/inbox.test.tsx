@@ -1,7 +1,7 @@
 /**
  * Inbox — walk, batch list/deadline/merge, clarification (Vitest store only).
  */
-import { act, fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { resetLocalStorage } from "@/tests/test-utils"
@@ -74,6 +74,37 @@ describe("Inbox", () => {
     await user.click(screen.getByRole("button", { name: /Inbox/i }))
     const labels = screen.getAllByRole("checkbox").map((box) => box.getAttribute("aria-label"))
     expect(labels).toEqual(["Select Newer idea", "Select Older idea"])
+  })
+
+  it("filters the pile by where each idea was added: Quick Add, BIM chat, or both", async () => {
+    useTaskStore.getState().clearAllData()
+    useTaskStore.getState().addTask(
+      inboxTask("qa", "From quick add", { captureOrigin: lineCaptureOrigin("quick-add", "From quick add") }),
+    )
+    useTaskStore.getState().addTask(
+      inboxTask("bim", "From bim", {
+        captureOrigin: telegramCaptureOrigin({ source: { channel: "simulate", chatId: "bim" } }, "From bim"),
+      }),
+    )
+    useTaskStore.getState().addTask(inboxTask("plain", "No door"))
+    const user = userEvent.setup()
+    render(<Inbox onTaskSelect={vi.fn()} />)
+    await user.click(screen.getByRole("button", { name: /Inbox/i }))
+    const shown = () => screen.getAllByRole("checkbox").map((box) => box.getAttribute("aria-label")).sort()
+    expect(shown()).toHaveLength(3)
+
+    const group = screen.getByRole("group", { name: "Added from" })
+    const quickKey = within(group).getByRole("button", { name: /Quick Add/ })
+    const bimKey = within(group).getByRole("button", { name: /BIM chat/ })
+
+    await user.click(quickKey)
+    expect(shown()).toEqual(["Select From quick add"])
+    await user.click(bimKey)
+    expect(shown()).toEqual(["Select From bim", "Select From quick add"])
+    await user.click(quickKey)
+    expect(shown()).toEqual(["Select From bim"])
+    await user.click(within(group).getByRole("button", { name: /All/ }))
+    expect(shown()).toHaveLength(3)
   })
 
   it("lists inbox tasks in the dialog and has no bulk Clarify All", async () => {
@@ -816,10 +847,12 @@ describe("Inbox", () => {
     await user.click(screen.getByRole("checkbox", { name: /Select Loose idea/i }))
     await user.click(screen.getByRole("button", { name: /Walk selected/i }))
     expect(screen.queryByTestId("inbox-walk-origin")).not.toBeInTheDocument()
-    expect(screen.queryByText("BIM")).not.toBeInTheDocument()
-    expect(screen.queryByText("Quick Add")).not.toBeInTheDocument()
-    expect(screen.queryByText("From notes")).not.toBeInTheDocument()
-    expect(screen.queryByText("Scheduled")).not.toBeInTheDocument()
+    // The pile behind carries the "Added from" keys, so look only inside the walk sheet.
+    const sheet = within(document.querySelector('[data-ui-name="Clarify idea"]') as HTMLElement)
+    expect(sheet.queryByText("BIM")).not.toBeInTheDocument()
+    expect(sheet.queryByText("Quick Add")).not.toBeInTheDocument()
+    expect(sheet.queryByText("From notes")).not.toBeInTheDocument()
+    expect(sheet.queryByText("Scheduled")).not.toBeInTheDocument()
   })
 
   it("copies the inbox arrival time onto a bulk-edited line", async () => {

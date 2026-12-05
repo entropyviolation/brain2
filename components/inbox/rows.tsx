@@ -4,9 +4,16 @@
  */
 "use client"
 
-import type { Dispatch, SetStateAction } from "react"
+import { useMemo, type Dispatch, type SetStateAction } from "react"
 import { Button } from "@/components/ui/button"
-import { inboxTitleLines, toggleSelectedId, type InboxPartition } from "@/lib/inbox-batch"
+import {
+  filterInboxByDoor,
+  INBOX_DOOR_FILTERS,
+  inboxTitleLines,
+  toggleSelectedId,
+  type InboxDoorFilter,
+  type InboxPartition,
+} from "@/lib/inbox-batch"
 import { itemTitle } from "@/lib/item-utils"
 import type { Task } from "@/lib/types"
 import { Edit, InboxIcon, Trash } from "lucide-react"
@@ -17,6 +24,8 @@ export function InboxRows({
   partition,
   query,
   setQuery,
+  doors,
+  setDoors,
   rowsScrollRef,
   releaseRowsScrollPin,
   restoringRowsScroll,
@@ -39,6 +48,8 @@ export function InboxRows({
   partition: InboxPartition
   query: string
   setQuery: Dispatch<SetStateAction<string>>
+  doors: InboxDoorFilter[]
+  setDoors: Dispatch<SetStateAction<InboxDoorFilter[]>>
   rowsScrollRef: { current: HTMLDivElement | null }
   releaseRowsScrollPin: () => void
   restoringRowsScroll: { current: boolean }
@@ -58,6 +69,10 @@ export function InboxRows({
   handleClarifyTask: (task: Task) => void
   handleDeleteIdea: (task: Task) => void
 }) {
+  const doorCounts = useMemo(
+    () => new Map(INBOX_DOOR_FILTERS.map(({ kind }) => [kind, filterInboxByDoor(pileTasks, [kind]).length])),
+    [pileTasks],
+  )
   return (
     <div className="inbox-list-well" hidden={partition === "links"}>
       <div className="inbox-search">
@@ -70,6 +85,27 @@ export function InboxRows({
           spellCheck={false}
           autoComplete="off"
         />
+      </div>
+      <div className="inbox-links-kinds inbox-door-filter" role="group" aria-label="Added from">
+        <span className="inbox-door-filter-label">Added from</span>
+        <button type="button" aria-pressed={doors.length === 0} onClick={() => setDoors([])}>
+          All <i>{pileTasks.length}</i>
+        </button>
+        {INBOX_DOOR_FILTERS.map(({ kind, label }) => (
+          <button
+            key={kind}
+            type="button"
+            aria-pressed={doors.includes(kind)}
+            title={`Show ideas added from ${label}. Light both to see both.`}
+            onClick={() =>
+              setDoors((current) =>
+                current.includes(kind) ? current.filter((door) => door !== kind) : [...current, kind],
+              )
+            }
+          >
+            {label} <i>{doorCounts.get(kind) ?? 0}</i>
+          </button>
+        ))}
       </div>
       <div
         className="inbox-rows-scroll"

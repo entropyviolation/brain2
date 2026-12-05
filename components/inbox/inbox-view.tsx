@@ -66,6 +66,8 @@ import {
   clarifyInboxItems,
   deleteInboxItems,
   filterInboxByQuery,
+  filterInboxByDoor,
+  type InboxDoorFilter,
   firstWalkId,
   inboxAllSelected,
   inboxBatchTargets,
@@ -154,6 +156,7 @@ export function Inbox({
   const [bulkSource, setBulkSource] = useState<{ ids: string[]; text: string; monkey: boolean } | null>(null)
   const [slice, setSlice] = useState<"all" | "bare" | "dated">("all")
   const [query, setQuery] = useState("")
+  const [doors, setDoors] = useState<InboxDoorFilter[]>([])
   const [selectCount, setSelectCount] = useState("")
   const [pendingDeleteIds, setPendingDeleteIds] = useState<string[]>([])
   const [helperOpen, setHelperOpen] = useState(false)
@@ -187,9 +190,10 @@ export function Inbox({
   const inboxTasks = useMemo(() => {
     const sliced =
       slice === "bare" ? pileTasks.filter(isBareInboxCapture) : slice === "dated" ? pileTasks.filter(isDatedInboxCapture) : pileTasks
-    return filterInboxByQuery(sliced, query)
-  }, [pileTasks, slice, query])
-  const queryActive = query.trim().length > 0
+    return filterInboxByQuery(filterInboxByDoor(sliced, doors), query)
+  }, [pileTasks, slice, query, doors])
+  // A lit door key narrows the pile like a typed search, so batch picks stay inside what is shown.
+  const queryActive = query.trim().length > 0 || doors.length > 0
   /** Select N / unsorted use the whole pile at rest, and only the rows in view while a search is typed. */
   const actionPool = useMemo(() => (queryActive ? inboxTasks : pileTasks), [queryActive, inboxTasks, pileTasks])
   const bareCount = useMemo(() => actionPool.filter(isBareInboxCapture).length, [actionPool])
@@ -681,7 +685,7 @@ export function Inbox({
       actionPool.map((task) => task.id),
       n,
     )
-    if (!query.trim()) setSlice("all")
+    if (!queryActive) setSlice("all")
     setSelectedIds(ids)
     selectAnchor.current = ids[0] ?? null
     if (ids[0]) setFocusId(ids[0])
@@ -689,7 +693,7 @@ export function Inbox({
 
   const selectUnsorted = () => {
     const ids = actionPool.filter(isBareInboxCapture).map((task) => task.id)
-    if (!query.trim()) setSlice("all")
+    if (!queryActive) setSlice("all")
     setSelectedIds(ids)
     selectAnchor.current = ids[0] ?? null
     if (ids[0]) setFocusId(ids[0])
@@ -792,6 +796,8 @@ export function Inbox({
             partition={partition}
             query={query}
             setQuery={setQuery}
+            doors={doors}
+            setDoors={setDoors}
             rowsScrollRef={rowsScrollRef}
             releaseRowsScrollPin={releaseRowsScrollPin}
             restoringRowsScroll={restoringRowsScroll}

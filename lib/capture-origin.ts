@@ -131,6 +131,14 @@ function legacyCaptureOrigin(task: Pick<Task, "id" | "attributes" | "notes">): C
   return undefined
 }
 
+/** The door kind, stored or legacy. `undefined` when this idea has no stored door. */
+export function captureOriginKind(
+  task: Pick<Task, "id" | "attributes" | "notes" | "captureOrigin">,
+): CaptureOriginKind | undefined {
+  const origin = isCaptureOrigin(task.captureOrigin) ? task.captureOrigin : legacyCaptureOrigin(task)
+  return origin?.kind
+}
+
 /** Walk / clarify line. `null` when this idea has no stored door. */
 export function captureOriginView(
   task: Pick<Task, "id" | "attributes" | "notes" | "captureOrigin">,

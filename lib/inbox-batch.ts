@@ -4,11 +4,13 @@
  * Pure helpers for the Inbox keyboard step-through and multi-select batch
  * actions. The open list is newest capture first (`sortInboxNewestFirst`).
  * `filterInboxByQuery` keeps a case-insensitive title substring.
+ * `filterInboxByDoor` keeps ideas from the lit capture doors (Quick Add, BIM chat).
  * Walk queues only the current selection (`walkQueueIds`). Merge
  * still goes through `lib/item-merge.ts`. Transfer to the Tracking log
  * is `lib/inbox-transfer-log.ts` (`t`).
  */
-import type { Task } from "@/lib/types"
+import type { CaptureOriginKind, Task } from "@/lib/types"
+import { captureOriginKind } from "@/lib/capture-origin"
 import { safeToDate } from "@/lib/date-utils"
 import { itemTitle } from "@/lib/item-utils"
 import { uniqueNonEmpty } from "@/lib/list-merge"
@@ -270,6 +272,28 @@ export function filterInboxByQuery(tasks: Task[], query: string): Task[] {
   const needle = query.trim().toLowerCase()
   if (!needle) return tasks
   return tasks.filter((task) => itemTitle(task).toLowerCase().includes(needle))
+}
+
+/**
+ * "Added from" filter. Each key names one capture door. BIM covers the in-app
+ * BIM chat and Telegram, which share the `telegram` door. No key lit shows
+ * every idea; one or more lit shows only ideas from those doors. Ideas with no
+ * stored door are hidden while any key is lit.
+ */
+export const INBOX_DOOR_FILTERS = [
+  { kind: "quick-add", label: "Quick Add" },
+  { kind: "telegram", label: "BIM chat" },
+] as const satisfies ReadonlyArray<{ kind: CaptureOriginKind; label: string }>
+
+export type InboxDoorFilter = (typeof INBOX_DOOR_FILTERS)[number]["kind"]
+
+export function filterInboxByDoor(tasks: Task[], doors: readonly InboxDoorFilter[]): Task[] {
+  if (doors.length === 0) return tasks
+  const wanted = new Set<CaptureOriginKind>(doors)
+  return tasks.filter((task) => {
+    const kind = captureOriginKind(task)
+    return kind !== undefined && wanted.has(kind)
+  })
 }
 
 /** Title, with a trailing parenthetical lifted onto a quieter second line. */
