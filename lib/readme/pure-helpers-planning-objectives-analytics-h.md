@@ -62,7 +62,6 @@ _Last mapped: 2026-10-24._ These files were not in the tables above. The comment
 | `lists-duplicate.ts` | Duplicate-folder and duplicate-list plans. Store writes stay in the Lists UI. |
 | `lists-folder-search.ts` | Folder List view searches that folder's lists and pins matches, without a global search. |
 | `lists-task-index.ts` | One pass from lists to tasks. Returns the previous index object when nothing in those arrays changed. |
-| `mobile-auth.ts` | Session gate for the mobile shell. Placeholder (`admin` / `admin` in sessionStorage), not auth. |
 | `module-html-bridge.ts` | Injects `window.brain2` into a sandboxed module HTML frame. `HtmlBridgeGrants.writeListIds` narrows writes to a manifest's write slots. |
 | `module-html-store.ts` | An `html` view's uploaded file. The file is the module's code, not an item attachment. |
 | `parse-place-paste.ts` | Bulk-paste place lines (`Name — address`). |

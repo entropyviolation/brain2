@@ -78,7 +78,10 @@ See also the root `README.md`, the per-folder `README.md` files, [`DESIGN_STYLE.
 
 The folder is the capture set. File dates, freshness, and the surfaces that
 still have no file are the status table and the gap list in
-[`screenshots/README.md`](screenshots/README.md). Prefixes only:
+[`screenshots/README.md`](screenshots/README.md) and
+[`screenshots/GAPS.md`](screenshots/GAPS.md). Saving a capture you already
+took: [`screenshots/CAPTURE_POLICY.md`](screenshots/CAPTURE_POLICY.md).
+Prefixes:
 
 | Prefix | Area |
 |--------|------|
@@ -93,5 +96,10 @@ still have no file are the status table and the gap list in
 | `09-*` | Modules |
 | `10-*` | Operations |
 | `12-*` | Docs |
+| `13-*` | Inventory |
+| `14-*` | Agents |
+| `15-*` | Account / login |
 | `20-*` | Global header dialogs |
 | `21-*` | Item detail popup |
+| `30-*` | iPhone / mobile |
+| `90-*` | Ad-hoc agent captures |

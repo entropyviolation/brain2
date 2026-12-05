@@ -23,6 +23,7 @@ components/Lists/
 ├── open-target.ts                 # openTargetReducer + openTargetKey helpers
 ├── lib/icon-utils.tsx             # orbFor, iconFor, folderFor, FolderGlyph, entryIconSrc
 ├── lib/velvet-icon-grid.ts        # Pack-to-width grid, freeze-on-drag, auto vs freeform, listDisplayCaption
+├── lib/velvet-icon-grid.test.ts   # Pack, freeze, auto vs freeform, caption
 ├── lib/list-desktop-canvas.ts     # Desktop ↔ JSON Canvas (.canvas): export icons + ItemLinks, import by id then title
 ├── lib/list-desktop-canvas.test.ts # Round trip by id; Obsidian file/text nodes by title; groups skipped; shift to pad
 ├── lib/list-icon-pile.ts          # List Icons PILE UP: fixed-dt rect physics, grab/throw, freeze-on-resize
@@ -42,8 +43,11 @@ components/Lists/
 ├── lib/list-icon-force-links-overlay.test.tsx # Mount fixture for gravity/pile agents
 ├── lib/list-icon-fling-juice.ts   # Grab/grabbing class names + ghost-trail sample helpers
 ├── lib/lists-location-choice.ts   # Clear search when the user chooses a folder location
+├── lib/lists-location-choice.test.ts # Choice clears search and keeps the location
 ├── lib/lists-shelf-sync.ts        # Shelf equality and the maintenance key (title edits do not rerun it)
+├── lib/lists-shelf-sync.test.ts   # Shelf equality and the maintenance key
 ├── lib/open-list-chrome.ts        # Pure open-target name, icon, and offered displays
+├── lib/open-list-chrome.test.ts   # Name, icon, and offered displays
 ├── attributes/
 │   ├── helpers.ts                 # value coercion, effectiveDef, mergeListAttributes, formatAttributeValue
 │   ├── AttributeSchemaEditor.tsx  # Define a list's attribute schema
