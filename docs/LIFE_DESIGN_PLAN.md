@@ -84,14 +84,25 @@ _Last mapped: 2026-12-03_
 - From a design red light, a key that makes a bare-minimum to-do or a
   prototype (section 4).
 
-## 3. Reframing and anchor problems (ch. 1, 4) — Planned
+## 3. Reframing and anchor problems (ch. 1, 4) — built
 
-- **Reframe BIMBY.** `reframe: <text>` asks three things: the real goal
-  behind it, gravity or actionable, and two other routes to the same goal.
-  Keeps its trace like every BIMBY.
-- **Anchor check.** On the Night unfinished row, a task pushed in three or
-  more rites (count its id across `PeriodReview.pushedTaskIds`) gets an
-  **Anchor?** key that opens the same three questions instead of another push.
+_Last mapped: 2026-12-04_
+
+**Built:**
+- **Reframe BIMBY** (`lib/reframe-bimby/`, lane `reframe` in BIM chat).
+  `reframe: <text>` asks three things, one at a time: the real goal, design
+  or gravity (two chips), then two other routes (asked once more if only one
+  came) or, for gravity, the part you can still change. Each route is a chip
+  that files `to do today: …`. Code only. `reframes` lists them.
+- **Anchor check** in every end rite's unfinished list. A task pushed three or
+  more times uses the To Do notice dot's count (`totalPushes` in
+  `lib/notice-dot.ts`), not `PeriodReview.pushedTaskIds`: the task already
+  counts day, week and month pushes. "Pushed N times. **Anchor?**" opens the
+  same questions as fields. The kept reframe also goes on the task's note log
+  as a `notice` answer, so the dot is quiet until the next push.
+
+**Planned:**
+- A local model offers a third route. Telegram `reframe:`.
 - **Three ideas first.** A new project from BIM asks for three alternatives,
   silly ones allowed.
 
@@ -139,7 +150,7 @@ _Last mapped: 2026-12-03_
 
 1. Good Time Journal — built.
 2. Gauges — built.
-3. Reframe BIMBY and the anchor check.
+3. Reframe BIMBY and the anchor check — built.
 4. Prototype item type and `prototype:`.
 5. Failure reframe step.
 6. `choose:` and let go.

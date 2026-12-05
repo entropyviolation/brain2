@@ -20,6 +20,7 @@ Nothing here is current. Do not build from it or treat it as law. Live behavior 
 
 | File | Why it is here |
 |------|----------------|
+| `AUDIT_2026-12-04.md` | UI, UX, and architecture suggestions as of 2026-12-04. |
 | `AUDIT_2026-11-11.md` | Repo audit as of 2026-11-11. |
 | `MOBILE_UI_AUDIT.md` | Phone audit phase 1, 2026-11-01. Rules live in `docs/MOBILE_STYLE.md`. |
 | `UI_CRITIQUE.md` | Marked historical by its own header. |
