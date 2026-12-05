@@ -18,6 +18,7 @@
     "test:watch": "vitest",
     "bim:scorecard": "node scripts/bim-scorecard.mjs",
     "bim:new-lines": "node scripts/bim-new-lines.mjs",
+    "bim:loop": "node scripts/bim-loop.mjs",
     "test:e2e": "playwright test",
     "ui-lab": "node scripts/ui-lab-server.mjs",
     "tree": "bash scripts/update-tree.sh",
@@ -43,7 +44,8 @@
     "mobile:ios:init": "bash -c 'export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8; node scripts/mobile-static-build.mjs && npx cap add ios && node scripts/mobile-ios-ats.mjs && npx cap sync ios'",
     "mobile:ios": "bash -c 'export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8; node scripts/mobile-static-build.mjs && node scripts/mobile-ios-ats.mjs && node scripts/mobile-ios-sim.mjs'",
     "ios:reinstall": "node scripts/ios-reinstall.mjs",
-    "kb:log": "node scripts/kb-close-report.mjs"
+    "kb:log": "node scripts/kb-close-report.mjs",
+    "bim:health": "node scripts/bim-health.mjs"
   },
   "dependencies": {
     "@capacitor/barcode-scanner": "^2.2.6",

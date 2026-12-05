@@ -19,7 +19,6 @@ export const SILENT_DROP_BASELINE: Record<"fixture" | "fixture-s1", Record<strin
   },
   "fixture-s1": {
     "add sponge to shoppinglist also cinnamon also more spray bottles and disinfectant": "'shoppinglist' as one word and the 'also' chain: a plain log",
-    "what do i have to do before Marilyn gets home": "a before question with no time told is a plain log",
     "i was working in photoshop so use screentime to see exactly when i stopped": "a Screen Time question with no blocks is a plain log",
     "hi whats up": "a greeting is logged, not answered",
     "to clean kitchen must figure out what to do about the mold in the wooden counter": "a Tidy chore is a plain log",

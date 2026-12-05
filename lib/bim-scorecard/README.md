@@ -15,7 +15,7 @@ framework. Why: `docs/BIM_CHAT_USAGE.md` (the usage map) and its step 3 fixes 1,
   don't know", a log that was written. For other lanes it equals lane right.
 - **No invented write.** Nothing went to a room the line did not ask for. A plain log or an unsorted Inbox
   capture is a fallback, not an invention. A mood set from "grocery list: …" is one.
-- **Chat lane right.** When the line names `expectedChatLane` (one of the 45 lanes in `lib/ingest/bim-lanes.ts`),
+- **Chat lane right.** When the line names `expectedChatLane` (one of the 69 lanes in `lib/ingest/bim-lanes.ts`, 2026-12-04),
   the lane that took it on the Trace (`observedChatLane`: the top-level lane decision with status `ok`) must be that
   one. Finer than the coarse lane: it tells `kitchen` from grammar's shopping shape, `before` from `dump`.
 - **Store diff right.** When the line names `expectWrites`, the stores are read before and after the turn
@@ -64,8 +64,12 @@ before (a bare "2", "skip") are scored without it. Photo lines are left out; a t
 | `real-lines.test.ts` | CI: the fixture, code only, against `FLOOR`. A drop fails the build. Raise the floor when a fix lands |
 | `real-lines.live.test.ts` | Opt-in (`BIM_SCORECARD=1`): the real labelled lines, the person's vault copy, code only and optionally LLM on; adds the regressions set; saves and compares |
 | `regressions.ts` | The regressions set: `REGRESSIONS_FILE`, `LABEL_LANES`, `labelProblems`, `draftLabel` (a corrected route names its lane), `regressionLine` (a correction plus the person's label, a priority line), `withRegressions` (adds them to a run, no line twice). Pure |
-| `new-lines.ts` | `newLines`: the person's lines since a day that no set holds yet (not answers, not `\secret`), each with BIM's reply, as drafts to label. Pure |
-| `new-lines.live.test.ts` | Opt-in (`BIM_NEW_LINES=1`): reads the synced chats and the older exports, writes `data/bim-test-sets/drafts/<date>-new-lines.jsonl` |
+| `new-lines.ts` | `newLines`: the person's lines since a day that no set holds yet (not answers, not `\secret`), each with BIM's reply, as drafts to label. `flaggedFirst`: lines the person undid, corrected or resent first, then other flagged lines. Pure |
+| `new-lines.live.test.ts` | Opt-in (`BIM_NEW_LINES=1`): reads the synced chats and the older exports, then every other user's synced chats (`data/users/<id>/private/bim-chats.json`), writes `data/bim-test-sets/drafts/<date>-new-lines.jsonl`. Each draft has `user`, and `flags` when `lib/bim-health/flags.mjs` flagged its turn |
+| `new-lines.test.ts` | `flaggedFirst` order |
+| `loop.ts` | The nightly loop: `carryProposals`, `proposalProblems`, `confirmRows` (a proposed label or `skip`, never a guess), `mergeLoopSet`, `laneSlips` (lanes that still miss, one fix branch each), `loopReport`. Pure |
+| `loop.test.ts` | CI: carrying, confirming, refusing, skipping, slips and the report, on famous-name paraphrases |
+| `loop.live.test.ts` | Opt-in (`BIM_LOOP=report` or `confirm`): numbers the drafts, confirms picks into `data/bim-test-sets/loop.jsonl`, writes the report |
 | `regressions.test.ts` | Synced chats as a transcript, the merge, new lines, the label check, a regression line, `withRegressions` |
 
 ## Running it
@@ -88,6 +92,53 @@ the flow archive are cut off during the run. Options (`scripts/bim-scorecard.mjs
 The card is saved as `data/bim-scorecards/<date>-<variant>.json` and printed with what was gained and lost
 since the last card of the same variant and the same lines. The full code-only run takes about 10 minutes:
 each line resets a 35 MB vault.
+
+## Every user feeds the sets
+
+_2026-12-04:_ Brain2 has more users. `npm run bim:new-lines` now drafts lines from every user's synced chats, not only
+the device owner's, each tagged with `user`. Turns that `lib/bim-health/flags.mjs` flags carry `flags` and go first,
+so a line someone undid, corrected or sent again is labelled before a line that went fine. `npm run bim:health`
+prints each user's flagged turns; the private admin dashboard's Health page shows the same. The loop: a user's miss
+→ flagged → drafted → labelled into a set → `npm run bim:scorecard` → fixed → the set keeps it fixed. Labelled real
+lines stay in gitignored `data/bim-test-sets/`; a paraphrase goes into a committed fixture only with no names.
+
+The loop now runs on its own each night; see [The nightly loop](#the-nightly-loop).
+
+## The nightly loop
+
+_Last mapped: 2026-12-04_
+
+Every user's BIM misses become test lines, and the lanes that keep missing get a named fix branch. Nobody has to
+remember to export or label.
+
+1. **Each night at 5 AM** a Claude Code scheduled task on this Mac (`brain2-bim-loop`, in the app's Scheduled list)
+   runs `npm run bim:loop` (`scripts/bim-loop.mjs`). That runs `bim:health -- --json` into
+   `data/bim-loop/<day>/health.jsonl`, then `bim:new-lines --since <last run day>`, then the scorecard on
+   `data/bim-test-sets/loop.jsonl` (code only, `--no-regressions`) when it has lines.
+2. **The task proposes a label** for each flagged draft: `proposed` holds `expectedLane` (`LABEL_LANES`), maybe
+   `expectedChatLane` (`CHAT_LANES`), maybe `expectWrites`, `expectedAction` and `why`. Or `skip` for a line that is
+   not a test line (it needs the line before, a photo, dictation noise). It never fills `expectedLane` itself.
+3. **The report** is `data/bim-loop/latest.md` (and `data/bim-loop/reports/<day>.md`): flagged turns per user and
+   reason, a numbered table of proposed labels with any label problem, and the lanes that slip on the loop set's
+   newest card. Each slipping lane names a branch (`fix/bim-<lane>-<day>`); a line right on the card before and
+   wrong now is marked LOST and sorts its lane first.
+4. **The person confirms** by number: `npm run bim:loop -- --confirm 1,3,4 --drafts <day>`, or `--confirm all`.
+   A pick with no proposal or a bad label is refused and printed. Confirmed rows go to
+   `data/bim-test-sets/loop.jsonl` as priority lines with `user` and `missedAs` (the flags); skips are marked done.
+   To change a label, edit that row's `proposed` in the drafts file first. `--report` rebuilds the report.
+
+Why a Claude Code task and not launchd: proposing a label needs a model that reads the lane sheet. The task runs
+only while the app is open; if the app is closed at 5 AM it runs on the next launch. The scripts alone work by
+hand. Everything the loop writes is under gitignored `data/`; real lines never go into commits, tests or docs.
+
+Known limits. The new-lines drafts file is named by the UTC day, so a run in the local evening can write the
+next day's name, and a second run that day overwrites it (proposals carry over by line). A proposal is carried
+from earlier drafts files when the same line comes back. Lines from other users are scored on the device owner's
+vault copy. The first dry run (2026-12-04) found 89 new lines, 16 flagged; a two-line check found the flight
+question asked back as a tell (`flight-ask` 0/1).
+
+**Planned:** a local BIMBY that proposes the labels so lines never leave the Mac; the Health page in the admin
+dashboard showing `latest.md`; `--llm` on the loop set when Ollama is up.
 
 ## The gate: LLM on, LLM off, silent drops
 
@@ -119,6 +170,87 @@ See `docs/BIM_CHAT_USAGE.md` §9 for the numbers per lane and the stage breakdow
 _2026-12-01:_ `observedLane` reads the newer chips: `HELLO` is chat; `KITCHEN` is shopping (grocery, store,
 online), list (cooking) or ask (recall, recipes). They write to their own stores, so they had scored as "answer".
 Cards from before this change undercount those lanes.
+
+### Full run, 2026-12-04
+
+_Last mapped: 2026-12-04._ `npm run bim:scorecard` on the full set (509 lines, 6 photo lines left out; code only,
+no model) took 660 s and saved `data/bim-scorecards/2026-12-05-06-27-12-code.json` (22:27 local).
+
+| | |
+|---|---|
+| lane right | 240/509 (47%) |
+| action right | 240/509 (47%) |
+| no invented write | 500/509 (98%) |
+| silent drops | 180 |
+| fields | mood 0/26 · intake 9/29 |
+
+- **The test set is the ceiling.** The labels are the Nov 21 export. They name none of the lanes added since
+  (`stats`, `nutrients`, `notes`, `notes-ask`, `reframe`), so those lanes are not scored. Their only effect on
+  this card is when they claim an old line: Nutrients took an intake line, Screen Time a Brain2 line, Day a note,
+  Web a build line.
+- **The misses are a plain log.** 188 lines labelled as something other than `log` were observed as `log` (some
+  are accepted near-lanes); 180 are silent drops under the stricter check. Silent drops by lane (of that lane's
+  lines): mood 23/26, track 24/57, meta 22/58, todo 17/32, list 15/33, shopping 13/24, intake 12/29. The explicit
+  lanes are strong: link 66/72, log 40/43, dream 6/6.
+- **Social is not a new win.** The social row is 5/6 (17/17 people) and has been since 2026-11-24; it was 6/6 on
+  2026-11-22. The open gap is new people, 0/2.
+- **Against the last card** (`2026-12-05-03-37...`): -0.2 pts, 0 gained, 1 lost. Against the 2026-11-24 peak
+  (48.7%): 9 gained, 17 lost. Treat single-line moves as noisy: the replay restores the eight vault stores and the
+  chat store, but not every `localStorage` key. `resetLaneMemory` now closes the open recap and clears Notes,
+  Reframe and report plans (2026-12-04), and `replayLine` gives each line its own `chatId`; this 509-line card was
+  taken before those fixes. The S1 set did not move when they landed, so the aggregate is probably stable, but
+  re-run if a one-line delta matters.
+
+### The new line sets, 2026-12-04
+
+_Last mapped: 2026-12-04._ The default `npm run bim:scorecard` reads **only**
+`data/bim-log-export/real-lines.labelled.jsonl` (plus `data/bim-test-sets/regressions.jsonl` if it exists, which it
+does not). The newer sets in `data/bim-test-sets/` are separate: run one with `--file`. Four are scorecard-compatible:
+
+| Set | n | lane | action | clean | chat lane | store diff | silent drops |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `2026-12-04-since-nov-21.jsonl` | 192 | 66/192 (34%) | 87/192 (45%) | 186/192 (97%) | 60/180 (33%) | 59/75 (79%) | 57 |
+| `2026-12-01-s1-regression.jsonl` | 61 | 27/61 (44%) | 36/61 (59%) | 61/61 | 22/38 (58%) | 31/40 (78%) | 21 |
+| `2026-12-01-full-range.jsonl` | 94 | 51/94 (54%) | 48/94 (51%) | 91/94 (97%) | – | – | 18 |
+| `2026-12-01-long-inputs.jsonl` | 98 | 25/98 (26%) | 25/98 (26%) | 96/98 (98%) | – | – | 22 |
+
+The Dec 4 set is the important one: 192 lines from Nov 22 to Dec 5, 180 with a `expectedChatLane` and 75 with
+`expectWrites`. It is the only set that scores the lanes added since Nov 21. Its labels are all `labelConfidence`
+0.8 and read as model-proposed, so treat 34% as a diagnostic, not a gate; the S1 set is the confirmed regression
+set. The `2026-12-01-line-checks.jsonl` file (34 rows) is a different schema for `lib/bim-line-checks`, not a
+scorecard file. The drafts (`data/bim-test-sets/drafts/2026-12-05-new-lines.jsonl`, 89 lines, 16 flagged, 16
+proposed) are not confirmed labels; `loop.jsonl` does not exist yet.
+
+**The first Dec 4 run was invalid.** It scored 33% because the set starts with a literal “setup” line and `replayLine`
+passed no `chatId`: `trySetup` then owned 137 of the 192 lines. `replayLine` now gives every line its own
+`chatId` (`eval-<case id>`), and `resetLaneMemory` closes the open recap and clears Notes, Reframe and the report
+plans. With that, the Dec 4 chat lane went from 10% to 33%, and silent drops from 12 to 57. The store diff fell from
+89% to 79% because Setup had been writing some of the expected stores by accident.
+
+What the Dec 4 set says:
+
+- **The new lanes are mixed.** Nutrients 5/5, commands 4/4, food 11/13, stats 1/2, wants 2/5; but `list-show` 1/8
+  (six went to `kitchen`), `kitchen` 1/7, `today` 2/7 (four went to `list-show`), `keep` 4/15, `grammar` 2/15.
+- **`brain2-idea` is 0/30.** Every Brain2 feedback/idea line went to the ladder and was logged. This is the largest
+  single gap in the recent set.
+- **Intake is 0/14.** The lines were answered by `today` (ask hours), `money` (“Ada gave me a coffee”), `food`
+  (unread with LLM off) or logged; the `Intake:` statement does not file.
+- **The S1 set's five priority losses** are all in the before/owed family: “how much longer until X gets here?”,
+  “how many minutes until X gets back?”, “what do I have to do before X gets home”, “who do I need to text back?”,
+  “how long do I have until X gets home?”. These were right on 2026-12-02, but they are not five code regressions:
+  - **Two are time-dependent.** The lines are from Nov 24. `before` reads the clock said that day (`anchorClock`
+    uses `bimLogs()` and tasks with `sameDay`), not the calendar. On the Dec 2 card it answered “Marilyn gets home
+    around 2 PM: 5 hours 22 minutes from now (you said 2 PM at 9:25 AM)” and “To do before marilyn gets home: 3
+    items”; by Dec 4 that Nov 24 clock/list had aged out of the vault. The latest “Marilyn gets home” calendar event
+    is Sept 27, and `before` does not read events at all. The `owed` line also needs the texts hub, which the
+    scorecard cuts off.
+  - **Three were a real `today` cross-claim, now fixed.** `today` caught “what do I have to do before X gets
+    home”, “who do I need to text back?” and “how long until X” as `TODAY · ask fixed / ask matters / ask dread`,
+    before `before`/`owed` could answer. `asksBeforeOrOwed` (`lib/ingest/bim-question-owner.ts`) makes the lane
+    pass them; the S1 set gained 2 lines and lost none on 2026-12-04 (`2026-12-05-07-13-20-code.json`). The one
+    before-time line still declines because the Nov 24 clock is gone.
+  Replay time-dependent lines against a vault as of their own day (or mark them) before counting them as
+  regressions; a synthetic “Marilyn gets home at 2pm” line on Nov 24 makes `before` answer again.
 
 ## Line sets and the Test runs page
 

@@ -27,6 +27,17 @@ export interface DraftLine {
   expectedLane: string
   expectedAction: string
   labelConfidence: number
+  /** The Brain2 user whose chat it came from, when more than one is read. */
+  user?: string
+  /** Why `lib/bim-health/flags.mjs` flagged the turn (`undone`, `resent`, `error` …). Flagged lines go first. */
+  flags?: string[]
+}
+
+/** Flagged lines first (the person told us first), then by time. Pure. */
+export function flaggedFirst(drafts: readonly DraftLine[]): DraftLine[] {
+  const told = (d: DraftLine) => (d.flags ?? []).some((f) => f === "undone" || f === "corrected" || f === "resent")
+  const rank = (d: DraftLine) => (told(d) ? 0 : d.flags?.length ? 1 : 2)
+  return [...drafts].sort((a, b) => rank(a) - rank(b) || a.ts.localeCompare(b.ts))
 }
 
 export function newLines(msgs: readonly ChatMsg[], opts: { since: number; known: Iterable<string>; source: string }): DraftLine[] {

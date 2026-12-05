@@ -1,0 +1,144 @@
+#!/usr/bin/env node
+/**
+ * scripts/bim-loop.mjs — `npm run bim:loop`: the nightly loop that turns every user's BIM misses into test lines and fixes.
+ *
+ *   npm run bim:loop                              the night run: health, new lines, the loop set's scorecard, the report
+ *   npm run bim:loop -- --since 2026-12-01        lines since that day (default: the last run's day)
+ *   npm run bim:loop -- --no-score                skip the scorecard
+ *   npm run bim:loop -- --report                  rebuild the report only (after labels were proposed)
+ *   npm run bim:loop -- --confirm all             add every proposed label in the newest drafts file to the loop set
+ *   npm run bim:loop -- --confirm 1,3 --drafts 2026-12-05   those numbers, from that day's drafts file
+ *                                             (then it scores the loop set and rebuilds the report)
+ *   npm run bim:loop -- --set "code-fix|keep" branch-ready --branch fix/bim-keep-2026-12-05 --result "6/6 right"
+ *                                             set a suggestion's status (the fix task and the dashboard use this)
+ *
+ * The labels in between are proposed by the nightly Claude Code task (or by hand) into each flagged draft's
+ * `proposed`, never into `expectedLane`; only `--confirm` saves one. Everything it writes is under gitignored `data/`:
+ * `data/bim-loop/` (state, health turns, reports, `latest.md`) and `data/bim-test-sets/loop.jsonl`.
+ * See `lib/bim-scorecard/README.md` § The nightly loop.
+ */
+import { spawnSync } from "node:child_process"
+import fs from "node:fs"
+import path from "node:path"
+import { fileURLToPath } from "node:url"
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
+process.chdir(ROOT)
+const LOOP = "data/bim-loop"
+const STATE = path.join(LOOP, "state.json")
+const DRAFTS = "data/bim-test-sets/drafts"
+const SET = "data/bim-test-sets/loop.jsonl"
+
+const args = process.argv.slice(2)
+const opt = (name) => {
+  const i = args.indexOf(name)
+  return i === -1 ? "" : args[i + 1] || ""
+}
+const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+const readJson = (file, fallback) => {
+  try {
+    return JSON.parse(fs.readFileSync(file, "utf8"))
+  } catch {
+    return fallback
+  }
+}
+const run = (cmd, argv, env = {}, capture = false) => {
+  const r = spawnSync(cmd, argv, { stdio: capture ? ["ignore", "pipe", "inherit"] : "inherit", env: { ...process.env, ...env }, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 })
+  if (r.status !== 0) console.error(`[bim-loop] ${cmd} ${argv.join(" ")} exited ${r.status}`)
+  return r
+}
+const newestDrafts = () =>
+  fs.existsSync(DRAFTS)
+    ? fs
+        .readdirSync(DRAFTS)
+        .filter((f) => f.endsWith("-new-lines.jsonl"))
+        .map((f) => path.join(DRAFTS, f))
+        .sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0] || ""
+    : ""
+
+const state = readJson(STATE, {})
+const day = localDay()
+const twoDaysAgo = localDay(new Date(Date.now() - 2 * 86400000))
+const named = opt("--drafts")
+const draftsFile = named ? (named.endsWith(".jsonl") ? named : path.join(DRAFTS, `${named}-new-lines.jsonl`)) : state.drafts || newestDrafts()
+const since = opt("--since") || (args.includes("--report") || args.includes("--confirm") ? state.since : state.lastRunDay) || twoDaysAgo
+const health = path.join(LOOP, day, "health.jsonl")
+
+const SUGGESTIONS = path.join(LOOP, "suggestions.json")
+const STATUSES = ["open", "queued", "working", "branch-ready", "needs-you", "resolved", "dismissed"]
+
+if (args.includes("--set")) {
+  const i = args.indexOf("--set")
+  const [id, status] = [args[i + 1], args[i + 2]]
+  if (!id || !STATUSES.includes(status)) {
+    console.error(`--set <id> <${STATUSES.join("|")}> [--branch name] [--result text]`)
+    process.exit(2)
+  }
+  const list = readJson(SUGGESTIONS, [])
+  const s = list.find((x) => x.id === id)
+  if (!s) {
+    console.error(`no suggestion ${id}`)
+    process.exit(1)
+  }
+  Object.assign(s, { status, updatedAt: new Date().toISOString() }, opt("--branch") ? { branch: opt("--branch") } : {}, opt("--result") ? { result: opt("--result") } : {})
+  fs.writeFileSync(`${SUGGESTIONS}.tmp`, JSON.stringify(list, null, 1))
+  fs.renameSync(`${SUGGESTIONS}.tmp`, SUGGESTIONS)
+  console.log(`${id} → ${status}`)
+  process.exit(0)
+}
+
+const fileStep = (mode, drafts, extra = {}) =>
+  run("npx", ["vitest", "run", "lib/bim-scorecard/loop.live.test.ts", "--silent=false", "--dir", "lib/bim-scorecard"], {
+    BIM_LOOP: mode,
+    BIM_LOOP_DAY: day,
+    BIM_LOOP_SINCE: since,
+    BIM_LOOP_DRAFTS: drafts,
+    BIM_LOOP_HEALTH: fs.existsSync(health) ? health : state.health || "",
+    ...extra,
+  })
+
+if (args.includes("--confirm")) {
+  const pick = opt("--confirm")
+  if (!pick) {
+    console.error("say which: --confirm all, or --confirm 1,3,4")
+    process.exit(2)
+  }
+  const lines = () => (fs.existsSync(SET) ? fs.readFileSync(SET, "utf8").split("\n").filter((l) => l.trim()).length : 0)
+  const had = lines()
+  const c = fileStep("confirm", draftsFile, { BIM_LOOP_PICK: pick })
+  if (c.status !== 0) process.exit(c.status ?? 1)
+  if (lines() > had) {
+    console.log(`[bim-loop] scorecard on ${SET} (${lines()} lines)`)
+    run("node", ["scripts/bim-scorecard.mjs", "--file", SET, "--no-regressions"])
+    process.exit(fileStep("report", draftsFile).status ?? 1)
+  }
+  process.exit(0)
+}
+if (args.includes("--report")) process.exit(fileStep("report", draftsFile).status ?? 1)
+
+// The night run.
+fs.mkdirSync(path.dirname(health), { recursive: true })
+console.log(`[bim-loop] ${day} · lines since ${since}`)
+const h = run("node", ["scripts/bim-health.mjs", "--json"], {}, true)
+fs.writeFileSync(health, h.stdout || "")
+console.log(`[bim-loop] health: ${(h.stdout || "").split("\n").filter(Boolean).length} flagged turns → ${health}`)
+
+const before = newestDrafts()
+const beforeAt = before ? fs.statSync(before).mtimeMs : 0
+run("node", ["scripts/bim-new-lines.mjs", "--since", since])
+const drafts = newestDrafts()
+if (!drafts || (drafts === before && fs.statSync(drafts).mtimeMs === beforeAt)) {
+  console.error("[bim-loop] new-lines wrote no drafts file")
+  process.exit(1)
+}
+
+const setSize = fs.existsSync(SET) ? fs.readFileSync(SET, "utf8").split("\n").filter((l) => l.trim()).length : 0
+if (setSize && !args.includes("--no-score")) {
+  console.log(`[bim-loop] scorecard on ${SET} (${setSize} lines)`)
+  run("node", ["scripts/bim-scorecard.mjs", "--file", SET, "--no-regressions"])
+}
+
+const r = fileStep("report", drafts)
+fs.writeFileSync(STATE, JSON.stringify({ lastRunDay: day, lastRunAt: new Date().toISOString(), since, drafts, health }, null, 1))
+console.log(`[bim-loop] done · drafts ${drafts} · report ${path.join(LOOP, "latest.md")}`)
+process.exit(r.status ?? 1)

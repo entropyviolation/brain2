@@ -1,0 +1,199 @@
+/**
+ * lib/bim-scorecard/suggestions.ts — BIM improvement suggestions, daily and per user per week (pure)
+ *
+ * The nightly loop (`loop.live.test.ts`) turns what it found into suggestions and merges them into
+ * `data/bim-loop/suggestions.json` (gitignored), keeping each one's status. The admin dashboard's Suggestions page
+ * lists them: confirm labels, queue a code fix (the `brain2-bim-fixes` Claude Code task makes a branch), dismiss.
+ *
+ * Kinds:
+ * - `label`: a drafts file has proposed labels waiting for the person.
+ * - `code-fix`: a lane still misses confirmed lines on the loop set's newest card. Scorecard-proven, so it is the
+ *   only kind a fix branch starts from.
+ * - `reliability`: a user had turns that errored, found no model, got no reply or were slow this week.
+ */
+
+import type { LaneSlip, HealthTurn, LoopDraft } from "./loop"
+
+export type SuggestionKind = "label" | "code-fix" | "reliability"
+export type SuggestionStatus = "open" | "queued" | "working" | "branch-ready" | "needs-you" | "resolved" | "dismissed"
+
+export interface SuggestionLine {
+  n?: number
+  user?: string
+  ts?: string
+  text: string
+  reply?: string
+  flags?: string[]
+  lost?: boolean
+}
+
+export interface Suggestion {
+  /** Stable across nights: `label|<drafts file>`, `code-fix|<lane>`, `reliability|<user>|<reason>`. */
+  id: string
+  kind: SuggestionKind
+  users: string[]
+  lane?: string
+  reason?: string
+  title: string
+  detail: string
+  count: number
+  lines: SuggestionLine[]
+  firstSeen: string
+  lastSeen: string
+  status: SuggestionStatus
+  /** Set when a fix is queued: the branch the fix task works on. */
+  branch?: string
+  /** What the fix task or the person last said about it. */
+  result?: string
+  updatedAt?: string
+  draftsFile?: string
+}
+
+/** Turn reasons that are BIM's own failure, not a lane choice. */
+export const RELIABILITY = ["error", "no-model", "no-reply", "slow"] as const
+
+const WEEK_MS = 7 * 86400000
+const cutLine = (s: string | undefined, n: number) => String(s ?? "").replace(/\s+/g, " ").slice(0, n)
+
+/** Tonight's suggestions, before they are merged with the kept ones. */
+export function freshSuggestions(x: {
+  day: string
+  now: number
+  draftsFile: string
+  drafts: readonly LoopDraft[]
+  health: readonly (HealthTurn & { text?: string; reply?: string })[]
+  slips: readonly LaneSlip[]
+  /** Who said a confirmed line, from the loop set. */
+  userOf?: (text: string) => string | undefined
+}): Suggestion[] {
+  const out: Suggestion[] = []
+  const base = { firstSeen: x.day, lastSeen: x.day, status: "open" as const }
+
+  const waiting = x.drafts.filter((d) => d.flags?.length && d.proposed && !d.confirmedAt)
+  if (waiting.length) {
+    out.push({
+      ...base,
+      id: `label|${x.draftsFile}`,
+      kind: "label",
+      users: [...new Set(waiting.map((d) => d.user ?? "1"))].sort(),
+      title: `Confirm ${waiting.length} proposed label${waiting.length === 1 ? "" : "s"}`,
+      detail: "Each flagged line has a proposed lane or a skip. Confirmed lines join the loop set and are scored.",
+      count: waiting.length,
+      lines: waiting.map((d) => ({ n: d.n, user: d.user, ts: d.ts, text: cutLine(d.text, 300), reply: cutLine(d.reply, 200), flags: d.flags })),
+      draftsFile: x.draftsFile,
+    })
+  }
+
+  for (const s of x.slips) {
+    out.push({
+      ...base,
+      id: `code-fix|${s.lane}`,
+      kind: "code-fix",
+      users: [...new Set(s.failing.map((r) => x.userOf?.(r.text)).filter((u): u is string => !!u))].sort(),
+      lane: s.lane,
+      title: `Fix the ${s.lane} lane: ${s.right} of ${s.n} confirmed lines right${s.lost.length ? `, ${s.lost.length} lost` : ""}`,
+      detail: `The loop set's newest card. Branch when queued: ${s.branch}.`,
+      count: s.failing.length,
+      lines: s.failing.map((r) => ({ text: cutLine(r.text, 300), reply: cutLine(`${r.observed}${r.chatLane ? ` · chat ${r.chatLane}` : ""} · ${r.reply}`, 200), lost: s.lost.includes(r.text) })),
+    })
+  }
+
+  const from = x.now - WEEK_MS
+  const by = new Map<string, (HealthTurn & { text?: string; reply?: string })[]>()
+  for (const t of x.health) {
+    if (Date.parse(t.at) < from) continue
+    for (const r of t.reasons) {
+      if (!(RELIABILITY as readonly string[]).includes(r)) continue
+      const k = `${t.user}|${r}`
+      by.set(k, [...(by.get(k) ?? []), t])
+    }
+  }
+  for (const [k, turns] of by) {
+    const [user, reason] = k.split("|")
+    out.push({
+      ...base,
+      id: `reliability|${k}`,
+      kind: "reliability",
+      users: [user],
+      reason,
+      title: `User ${user}: ${turns.length} ${reason} turn${turns.length === 1 ? "" : "s"} in 7 days`,
+      detail: RELIABILITY_HELP[reason] ?? reason,
+      count: turns.length,
+      lines: turns.slice(0, 12).map((t) => ({ user, ts: t.at, text: cutLine(t.text, 300), reply: cutLine(t.reply, 200), flags: t.reasons })),
+    })
+  }
+  return out
+}
+
+const RELIABILITY_HELP: Record<string, string> = {
+  error: "BIM answered with an error: a failed turn, a timeout, or a turn lost when BIM closed.",
+  "no-model": "No model was reachable. Check the Ollama host and the model route for this user.",
+  "no-reply": "BIM never answered. A turn that was still running when the chat was read also counts.",
+  slow: "A stage took longer than the slow limit. Read the stage times in the turn's trace.",
+}
+
+const KEEP = new Set<SuggestionStatus>(["queued", "working", "branch-ready", "needs-you", "dismissed"])
+
+/**
+ * Merges tonight's suggestions into the kept ones. A kept suggestion keeps its status, branch and result; one seen
+ * again is refreshed (lines, count, last seen) and reopens if it had resolved; an open one not seen tonight resolves.
+ */
+export function mergeSuggestions(kept: readonly Suggestion[], fresh: readonly Suggestion[], day: string): Suggestion[] {
+  const now = new Map(fresh.map((s) => [s.id, s]))
+  const out: Suggestion[] = []
+  for (const k of kept) {
+    const f = now.get(k.id)
+    now.delete(k.id)
+    if (f) out.push({ ...f, firstSeen: k.firstSeen, status: KEEP.has(k.status) ? k.status : "open", ...(k.branch ? { branch: k.branch } : {}), ...(k.result ? { result: k.result } : {}), ...(k.updatedAt ? { updatedAt: k.updatedAt } : {}) })
+    else out.push(k.status === "open" ? { ...k, status: "resolved", updatedAt: `${day}` } : k)
+  }
+  return [...out, ...now.values()]
+}
+
+export interface UserWeek {
+  user: string
+  /** Flagged turns per day, oldest first, for the seven days ending on `day`. */
+  perDay: { day: string; flagged: number }[]
+  byReason: Record<string, number>
+  open: number
+}
+
+const ymd = (ms: number) => new Date(ms).toISOString().slice(0, 10)
+
+/** Each user's last seven days: flagged turns a day, by reason, and the open suggestions that name them. */
+export function weekByUser(health: readonly HealthTurn[], suggestions: readonly Suggestion[], now: number): UserWeek[] {
+  const days = Array.from({ length: 7 }, (_, i) => ymd(now - (6 - i) * 86400000))
+  const users = new Map<string, UserWeek>()
+  const get = (u: string) => {
+    let w = users.get(u)
+    if (!w) users.set(u, (w = { user: u, perDay: days.map((d) => ({ day: d, flagged: 0 })), byReason: {}, open: 0 }))
+    return w
+  }
+  for (const t of health) {
+    const d = days.indexOf(t.at.slice(0, 10))
+    if (d === -1) continue
+    const w = get(t.user)
+    w.perDay[d].flagged++
+    for (const r of t.reasons) w.byReason[r] = (w.byReason[r] ?? 0) + 1
+  }
+  for (const s of suggestions) if (s.status === "open" || s.status === "needs-you") for (const u of s.users) get(u).open++
+  return [...users.values()].sort((a, b) => a.user.localeCompare(b.user))
+}
+
+/** The weekly rollup as Markdown, one section per user. Holds no chat lines. */
+export function weekReport(weeks: readonly UserWeek[], suggestions: readonly Suggestion[], day: string): string {
+  const out = [`# BIM week · to ${day}`, ""]
+  for (const w of weeks) {
+    const total = w.perDay.reduce((n, d) => n + d.flagged, 0)
+    const reasons = Object.entries(w.byReason).sort((a, b) => b[1] - a[1]).map(([r, n]) => `${r} ${n}`).join(", ")
+    out.push(`## user ${w.user}`, "", `${total} flagged turns (${w.perDay.map((d) => d.flagged).join(" ")} a day). ${reasons || "Nothing flagged."}`, "")
+    const mine = suggestions.filter((s) => s.users.includes(w.user) && s.status !== "resolved" && s.status !== "dismissed")
+    for (const s of mine) out.push(`- [${s.status}] ${s.title}`)
+    if (mine.length) out.push("")
+  }
+  const fixes = suggestions.filter((s) => s.kind === "code-fix" && s.status !== "resolved" && s.status !== "dismissed")
+  out.push("## Lanes (every user)", "")
+  if (!fixes.length) out.push("No lane misses a confirmed line.", "")
+  for (const s of fixes) out.push(`- [${s.status}] ${s.title}${s.branch ? ` · \`${s.branch}\`` : ""}`)
+  return out.join("\n")
+}

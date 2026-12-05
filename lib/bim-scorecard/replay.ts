@@ -22,6 +22,9 @@ import { resetPeriodSongMemory } from "@/lib/ingest/apply-period-song"
 import { resetKeepForTests } from "@/lib/ingest/bim-keep"
 import { resetRoomForTests } from "@/lib/room-bimby/run"
 import { useTimerStore } from "@/lib/timer-bimby/store"
+import { closeRecap } from "@/lib/recap-bimby/run"
+import { resetNotesForTests } from "@/lib/notes-bimby/run"
+import { useReframeStore } from "@/lib/reframe-bimby/store"
 import { diffSnapshots, presentCounts, readStores } from "./store-diff"
 import { writeExpects, scoreLine, scoreSocial, stagesOf, type LabelledLine, type LineScore, type Observed, type PlannedEffect, type SocialScore, type Stages } from "./score"
 
@@ -70,6 +73,10 @@ export function resetLaneMemory(): void {
   resetKeepForTests()
   resetRoomForTests()
   resetPeriodSongMemory()
+  closeRecap()
+  resetNotesForTests()
+  useReframeStore.setState({ reframes: [] })
+  useReportStore.setState({ plans: {}, order: [] })
   useTimerStore.setState({ timers: [] })
 }
 
@@ -97,7 +104,10 @@ export async function replayLine(line: LabelledLine, opts: { llm: boolean; now?:
   const was = readStores()
   const t0 = Date.now()
   try {
-    const reply = await sendToBim(line.text, opts.now ?? new Date(line.ts), { llm: opts.llm, origin: "eval" })
+    // A chat id per line. The Setup BIMBY owns every line in its chat (`trySetup`), so a "setup" line in a set
+    // would otherwise swallow every line after it: 137 of 192 in the Dec 4 set. The id is unique per case, so
+    // setup started by one line is "elsewhere" for the next, and the line is scored alone.
+    const reply = await sendToBim(line.text, opts.now ?? new Date(line.ts), { llm: opts.llm, origin: "eval", chatId: `eval-${caseId(line)}` })
     const ms = Date.now() - t0
     const cards = [reply.reportId, reply.wireId, reply.dayId, reply.habitLineId ? `habit:${reply.habitLineId}` : undefined].filter((c): c is string => !!c)
     const card = reply.reportId ? useReportStore.getState().plans[reply.reportId] : undefined

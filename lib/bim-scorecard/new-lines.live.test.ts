@@ -6,7 +6,8 @@
  *
  * Reads, never writes: the hub's synced chats (`data/private/bim-chats.json`, Mac and iPhone), then the older
  * exports in `data/bim-log-export/` (the text transcripts and `bim-chat.jsonl`), the first source winning a line
- * two of them hold. Known lines: `real-lines.labelled.jsonl` and every `data/bim-test-sets/*.jsonl`.
+ * two of them hold. Then every other user's synced chats (`data/users/<id>/private/bim-chats.json`), each draft
+ * tagged with `user`. Each draft whose turn `lib/bim-health/flags.mjs` flags carries `flags`, and those go first. Known lines: `real-lines.labelled.jsonl` and every `data/bim-test-sets/*.jsonl`.
  * Out: `data/bim-test-sets/drafts/<date>-new-lines.jsonl` (gitignored). A draft has BIM's reply and blank
  * `expectedLane` / `expectedAction`; once they are filled, move the rows into a set to run them.
  */
@@ -15,7 +16,8 @@ import fs from "node:fs"
 import path from "node:path"
 import { describe, expect, it } from "vitest"
 import { fromChatRows, fromSyncedChats, mergeSources, parseTranscriptText } from "@/lib/verdict-replay/transcript"
-import { newLines } from "./new-lines"
+import { flagTurns } from "@/lib/bim-health/flags.mjs"
+import { flaggedFirst, newLines, type DraftLine } from "./new-lines"
 
 const live = process.env.BIM_NEW_LINES === "1"
 const SINCE = process.env.BIM_NEW_LINES_SINCE ?? "2026-11-21"
@@ -50,11 +52,32 @@ describe.skipIf(!live)("BIM new lines (live, opt-in)", () => {
     const msgs = mergeSources(synced, texts, rows)
     const setFiles = fs.existsSync(SETS) ? fs.readdirSync(SETS).filter((f) => f.endsWith(".jsonl")).map((f) => path.join(SETS, f)) : []
     const known = [path.join(EXPORT, "real-lines.labelled.jsonl"), ...setFiles].flatMap((f) => jsonl(f).map((r) => String(r.text ?? "")))
-    const drafts = newLines(msgs, { since: Date.parse(SINCE), known, source: "bim-chat-synced" })
+    const since = Date.parse(SINCE)
+    const flagsOf = (hub: unknown) => {
+      const map = new Map<string, string[]>()
+      for (const f of flagTurns(hub)) map.set(`${Date.parse(f.at)}|${f.text}`, f.reasons)
+      return map
+    }
+    const tag = (list: DraftLine[], flags: Map<string, string[]>, user: string) =>
+      list.map((d) => {
+        const reasons = flags.get(`${Date.parse(d.ts)}|${d.text}`)
+        return { ...d, user, ...(reasons?.length ? { flags: reasons } : {}) }
+      })
+    const ownerHub = fs.existsSync(SYNCED) ? JSON.parse(fs.readFileSync(SYNCED, "utf8")) : null
+    let drafts: DraftLine[] = tag(newLines(msgs, { since, known, source: "bim-chat-synced" }), flagsOf(ownerHub), "1")
+    const usersDir = "data/users"
+    for (const id of fs.existsSync(usersDir) ? fs.readdirSync(usersDir).filter((n) => /^[a-z0-9-]{1,32}$/.test(n)) : []) {
+      const file = path.join(usersDir, id, "private", "bim-chats.json")
+      if (!fs.existsSync(file)) continue
+      const hub = JSON.parse(fs.readFileSync(file, "utf8"))
+      const mine = newLines(fromSyncedChats(hub), { since, known: [...known, ...drafts.map((d) => d.text)], source: `bim-chat-user-${id}` })
+      drafts = drafts.concat(tag(mine, flagsOf(hub), id))
+    }
+    drafts = flaggedFirst(drafts)
     const out = path.join(SETS, "drafts", `${new Date().toISOString().slice(0, 10)}-new-lines.jsonl`)
     fs.mkdirSync(path.dirname(out), { recursive: true })
     fs.writeFileSync(out, drafts.map((d) => JSON.stringify(d)).join("\n") + (drafts.length ? "\n" : ""))
-    process.stdout.write(`\n${drafts.length} new lines since ${SINCE} (synced ${synced.length}, text ${texts.length}, jsonl ${rows.length} messages; ${known.length} known) → ${out}\n`)
+    process.stdout.write(`\n${drafts.length} new lines (${drafts.filter((d) => d.flags).length} flagged) since ${SINCE} (synced ${synced.length}, text ${texts.length}, jsonl ${rows.length} messages; ${known.length} known) → ${out}\n`)
     expect(drafts.length).toBeGreaterThanOrEqual(0)
   })
 })
