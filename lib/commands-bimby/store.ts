@@ -6,6 +6,7 @@
  */
 "use client"
 
+import { keepPersisted } from "@/lib/persist-keep"
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 import { createCogsJSONStorage } from "@/lib/persist-storage"
@@ -57,6 +58,7 @@ export const useCommandsStore = create<CommandsState>()(
     {
       name: COMMANDS_STORAGE_KEY,
       version: 1,
+      migrate: keepPersisted,
       storage: createCogsJSONStorage(),
       partialize: (s) => ({ saved: s.saved }),
       merge: (persisted, current) => {

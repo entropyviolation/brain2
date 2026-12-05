@@ -11,6 +11,7 @@
  */
 "use client"
 
+import { keepPersisted } from "@/lib/persist-keep"
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 import { formatLocalDateKey } from "@/lib/date-utils"
@@ -222,6 +223,7 @@ export const usePharmacyStore = create<PharmacyState>()(
     {
       name: PHARMACY_STORAGE_KEY,
       version: 1,
+      migrate: keepPersisted,
       storage: createCogsJSONStorage(),
       partialize: (state) => ({ items: state.items, ledger: state.ledger, log: state.log }),
       merge: (persisted, current) => ({ ...current, ...sanitizePharmacy(persisted) }),

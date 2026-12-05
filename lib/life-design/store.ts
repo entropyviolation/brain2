@@ -10,6 +10,7 @@
  */
 "use client"
 
+import { keepPersisted } from "@/lib/persist-keep"
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 import { createCogsJSONStorage } from "@/lib/persist-storage"
@@ -59,6 +60,7 @@ export const useLifeDesignStore = create<LifeDesignState>()(
     {
       name: persistKey("life-design"),
       version: 1,
+      migrate: keepPersisted,
       storage: createCogsJSONStorage(),
       partialize: (state) => ({ goodTime: state.goodTime, dashboards: state.dashboards }),
     },

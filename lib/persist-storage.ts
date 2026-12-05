@@ -70,7 +70,7 @@
  * blob; it does not re-apply an old pin onto that blob (that was resetting
  * Percent LED tint to a previous purple on refresh).
  */
-import { createHubFocusPull, createHubStampWatch, untilInputQuiet, watchInput } from "@/lib/hub-stamp-watch"
+import { createHubFocusPull, createHubStampWatch, msUntilInputQuiet, untilInputQuiet, watchInput } from "@/lib/hub-stamp-watch"
 import { emitAppendLogChange } from "@/lib/append-log"
 import { createJSONStorage, type PersistStorage, type StateStorage } from "zustand/middleware"
 import { overlayHabitCompletionsParsed, overlayIngestAllowlistParsed, pickPersistItem as pickVaultItem, presentPersistValue, shouldRejectAppearanceDowngradeParsed, shouldRejectContentDowngradeParsed, shouldRejectIngestDowngradeParsed, stampAppearancePinsParsed, unionPersistSnapshots, unionPersistSnapshotsParsed, vaultNeedsParsedGuards, vaultRecordCount, vaultRecordCountRoot } from "@/lib/vault-guard.js"
@@ -825,9 +825,41 @@ function flushPersistWrites() {
     clearTimeout(persistFlushTimer)
     persistFlushTimer = null
   }
+  persistHeldSince = null
   const jobs = [...pendingPersistWrites.values()]
   pendingPersistWrites.clear()
   for (const job of jobs) job()
+}
+
+/**
+ * A save costs 0.2–0.9 s on the main thread (vault stringify, guards, localStorage). Accepting a BIM card files
+ * one line after another, and a save fired between them froze the message box mid-word (2026-12-05). So the timer
+ * save waits for a pause in typing, as the hub pull does, but never holds a write past `PERSIST_MAX_HOLD_MS`.
+ * Leaving the page (pagehide, hidden) and `flushScheduledPersist` still write at once.
+ */
+const PERSIST_INPUT_QUIET_MS = 1_200
+const PERSIST_MAX_HOLD_MS = 10_000
+let persistHeldSince: number | null = null
+
+function flushPersistWhenQuiet() {
+  persistFlushTimer = null
+  const held = persistHeldSince ?? Date.now()
+  const wait = msUntilInputQuiet(PERSIST_INPUT_QUIET_MS)
+  if (wait > 0 && Date.now() - held < PERSIST_MAX_HOLD_MS) {
+    persistFlushTimer = setTimeout(flushPersistWhenQuiet, Math.min(wait, held + PERSIST_MAX_HOLD_MS - Date.now()))
+    return
+  }
+  // One store per task: held saves together took 3.6 s in one block; split, a key typed between them gets in.
+  const next = pendingPersistWrites.entries().next()
+  if (next.done) {
+    persistHeldSince = null
+    return
+  }
+  const [name, job] = next.value
+  pendingPersistWrites.delete(name)
+  job()
+  if (pendingPersistWrites.size) persistFlushTimer = setTimeout(flushPersistWhenQuiet, 0)
+  else persistHeldSince = null
 }
 
 /**
@@ -849,7 +881,8 @@ function schedulePersistWrite(name: string, run: () => void) {
   for (const key of pendingPersistWrites.keys()) {
     if (SKIP_UNION_IDS.has(vaultKind(key))) wait = BIG_VAULT_FLUSH_MS
   }
-  persistFlushTimer = setTimeout(flushPersistWrites, wait)
+  persistHeldSince ??= Date.now()
+  persistFlushTimer = setTimeout(flushPersistWhenQuiet, wait)
 }
 
 if (typeof window !== "undefined") {

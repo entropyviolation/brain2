@@ -8,6 +8,7 @@
  */
 "use client"
 
+import { keepPersisted } from "@/lib/persist-keep"
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 import { normalizeLogKeyword } from "@/lib/log-keywords"
@@ -148,6 +149,7 @@ export const useLogKeywordsStore = create<LogKeywordsState>()(
     {
       name: LOG_KEYWORDS_STORAGE_KEY,
       version: 1,
+      migrate: keepPersisted,
       storage: createCogsJSONStorage(),
       partialize: (state) => ({ keywords: state.keywords }),
       merge: (persisted, current) => ({

@@ -11,6 +11,7 @@
  */
 "use client"
 
+import { keepPersisted } from "@/lib/persist-keep"
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 import type { CalendarEvent } from "./types"
@@ -134,6 +135,7 @@ export const useEventStore = create<EventState>()(
         },
       }),
       version: 1,
+      migrate: keepPersisted,
     },
   ),
 )

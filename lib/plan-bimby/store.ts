@@ -7,6 +7,7 @@
  */
 "use client"
 
+import { keepPersisted } from "@/lib/persist-keep"
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 import { createCogsJSONStorage, registerPersistRehydrator } from "@/lib/persist-storage"
@@ -91,6 +92,7 @@ export const usePlanRunStore = create<PlanRunState>()(
       storage: createCogsJSONStorage(),
       partialize: (state) => ({ run: state.run }),
       version: 1,
+      migrate: keepPersisted,
     },
   ),
 )

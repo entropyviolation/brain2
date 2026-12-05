@@ -15,6 +15,7 @@
  */
 "use client"
 
+import { keepPersisted } from "@/lib/persist-keep"
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 import type { NutrientKey } from "@/lib/kitchen-nutrients"
@@ -536,6 +537,7 @@ export const useKitchenNeeds = create<NeedsState>()(
     {
       name: KITCHEN_NEEDS_KEY,
       version: 1,
+      migrate: keepPersisted,
       storage: createCogsJSONStorage(),
       partialize: (state) => ({ profile: state.profile }),
       merge: (persisted, current) => {

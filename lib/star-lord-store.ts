@@ -10,6 +10,7 @@
  */
 "use client"
 
+import { keepPersisted } from "@/lib/persist-keep"
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 import { createCogsJSONStorage } from "@/lib/persist-storage"
@@ -34,6 +35,7 @@ export const useStarLordStore = create<StarLordState>()(
     {
       name: persistKey("star-lord-store"),
       version: 1,
+      migrate: keepPersisted,
       storage: createCogsJSONStorage(),
       partialize: (state) => ({ reports: state.reports }),
     },

@@ -7,6 +7,7 @@
  */
 "use client"
 
+import { keepPersisted } from "@/lib/persist-keep"
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 import { createCogsJSONStorage, registerPersistRehydrator } from "@/lib/persist-storage"
@@ -194,6 +195,7 @@ export const useGeniusesStore = create<GeniusesState>()(
       name: GENIUSES_KEY,
       storage: createCogsJSONStorage(),
       version: 1,
+      migrate: keepPersisted,
       partialize: (s): Persisted => ({ geniuses: s.geniuses, talks: s.talks, meetings: s.meetings, prompts: s.prompts }),
       merge: (persisted, current) => ({ ...current, ...sanitizeGeniusesState(persisted) }),
     },

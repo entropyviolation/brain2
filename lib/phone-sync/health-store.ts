@@ -8,6 +8,7 @@
  */
 "use client"
 
+import { keepPersisted } from "@/lib/persist-keep"
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 import { createCogsJSONStorage } from "@/lib/persist-storage"
@@ -25,6 +26,7 @@ export const useHealthImportStore = create<HealthImportState>()(
   persist(() => ({ days: {}, nights: {} }), {
     name: persistKey("health-import"),
     version: 1,
+    migrate: keepPersisted,
     storage: createCogsJSONStorage(),
   }),
 )

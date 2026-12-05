@@ -18,6 +18,7 @@
  */
 "use client"
 
+import { keepPersisted } from "@/lib/persist-keep"
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 import { createCogsJSONStorage } from "@/lib/persist-storage"
@@ -273,6 +274,7 @@ export const useDashboardStore = create<DashboardState>()(
     {
       name: HOME_DASHBOARD_STORAGE_KEY,
       version: 1,
+      migrate: keepPersisted,
       storage: createCogsJSONStorage(),
       partialize: (state) => ({ ...pick(state), migrated: state.migrated }),
       merge: (persisted, current) => {

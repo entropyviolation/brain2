@@ -6,6 +6,7 @@
  */
 "use client"
 
+import { keepPersisted } from "@/lib/persist-keep"
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 import { createCogsJSONStorage } from "@/lib/persist-storage"
@@ -72,6 +73,7 @@ export const useCueStore = create<CueState>()(
     {
       name: CUES_STORAGE_KEY,
       version: 1,
+      migrate: keepPersisted,
       storage: createCogsJSONStorage(),
       partialize: (s) => ({ cues: s.cues }),
       merge: (persisted, current) => {

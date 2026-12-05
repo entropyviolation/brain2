@@ -7,6 +7,7 @@
  */
 "use client"
 
+import { keepPersisted } from "@/lib/persist-keep"
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 import { createCogsJSONStorage } from "@/lib/persist-storage"
@@ -33,6 +34,7 @@ export const useReframeStore = create<ReframeState>()(
     {
       name: persistKey("reframe-bimby"),
       version: 1,
+      migrate: keepPersisted,
       storage: createCogsJSONStorage(),
       partialize: (s) => ({ reframes: s.reframes }),
     },

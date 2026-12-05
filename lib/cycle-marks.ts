@@ -11,6 +11,7 @@
  */
 "use client"
 
+import { keepPersisted } from "@/lib/persist-keep"
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 import { createCogsJSONStorage, registerPersistRehydrator } from "@/lib/persist-storage"
@@ -111,6 +112,7 @@ export const useCycleMarksStore = create<CycleMarksState>()(
     {
       name: persistKey("cycle-marks"),
       version: 1,
+      migrate: keepPersisted,
       storage: createCogsJSONStorage(),
       partialize: (state) => ({ marks: state.marks }),
     },

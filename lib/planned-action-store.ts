@@ -7,6 +7,7 @@
  */
 "use client"
 
+import { keepPersisted } from "@/lib/persist-keep"
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 import { createCogsJSONStorage, registerPersistRehydrator } from "@/lib/persist-storage"
@@ -108,6 +109,7 @@ export const usePlannedActionStore = create<PlannedActionState>()(
     {
       name: persistKey("planned-actions"),
       version: 1,
+      migrate: keepPersisted,
       storage: createCogsJSONStorage(),
       partialize: (state) => ({ actions: state.actions }),
       merge: (persisted, current) => {

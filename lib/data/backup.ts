@@ -107,7 +107,7 @@ import {
 import { listPersistedDocs, putPersistedDoc, replaceAllPersistedDocs } from "@/lib/doc-persist"
 import { hydrateDocumentsFromIdb } from "@/lib/doc-hydrate"
 import { parseAppendLog, parseAppendLogDraft, serializeAppendLog } from "@/lib/append-log"
-import { isQuotaExceededError, recordPersistFailure } from "@/lib/persist-storage"
+import { flushScheduledPersist, isQuotaExceededError, recordPersistFailure } from "@/lib/persist-storage"
 import { unionPersistSnapshots } from "@/lib/vault-guard.js"
 import { APP_ID, APP_ID_LEGACY, backupDownloadName } from "@/lib/app-brand"
 import {
@@ -1101,6 +1101,8 @@ export async function restoreBackup(
   const includeDocs = options?.docs ?? !selective
   const includeExtras = options?.extras ?? !selective
   const storeKeySet = new Set(storeKeys)
+  // Land saves still queued from before the restore now, so a held write cannot put old state back over it.
+  flushScheduledPersist()
 
   if (includePlanText && mode === "replace") {
     allLocalStorageKeys()

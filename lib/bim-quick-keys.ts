@@ -11,6 +11,7 @@
  */
 "use client"
 
+import { keepPersisted } from "@/lib/persist-keep"
 import { useMemo } from "react"
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
@@ -126,6 +127,7 @@ export const useQuickKeysStore = create<QuickState>()(
     {
       name: "bim-quick-keys",
       version: 1,
+      migrate: keepPersisted,
       storage: createCogsJSONStorage(),
       partialize: (s) => ({ keys: s.keys }),
     },

@@ -7,6 +7,7 @@
  */
 "use client"
 
+import { keepPersisted } from "@/lib/persist-keep"
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 import { createCogsJSONStorage } from "@/lib/persist-storage"
@@ -139,6 +140,7 @@ export const useFinanceBimby = create<FinanceState>()(
     {
       name: FINANCE_STORAGE_KEY,
       version: 1,
+      migrate: keepPersisted,
       storage: createCogsJSONStorage(),
       partialize: (s) => ({ purchases: s.purchases, perks: s.perks, loose: s.loose, lines: s.lines }),
       merge: (persisted, current) => {

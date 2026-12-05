@@ -11,6 +11,7 @@
  */
 "use client"
 
+import { keepPersisted } from "@/lib/persist-keep"
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 import { matchCatalog } from "@/lib/kitchen-catalog"
@@ -735,6 +736,7 @@ export const useKitchenStore = create<KitchenState>()(
     {
       name: KITCHEN_STORAGE_KEY,
       version: 1,
+      migrate: keepPersisted,
       storage: createCogsJSONStorage(),
       partialize: (state) => ({
         foods: state.foods,

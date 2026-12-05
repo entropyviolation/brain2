@@ -11,6 +11,7 @@
  */
 "use client"
 
+import { keepPersisted } from "@/lib/persist-keep"
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 import { createCogsJSONStorage } from "@/lib/persist-storage"
@@ -360,6 +361,7 @@ export const useBudgetStore = create<BudgetState>()(
     {
       name: BUDGET_STORAGE_KEY,
       version: 2,
+      migrate: keepPersisted,
       storage: createCogsJSONStorage(),
       partialize: (state) => ({
         lines: state.lines,

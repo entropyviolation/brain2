@@ -8,6 +8,7 @@
  * Telegram (`tick.ts`).
  */
 
+import { keepPersisted } from "@/lib/persist-keep"
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 import { createCogsJSONStorage } from "@/lib/persist-storage"
@@ -98,6 +99,7 @@ export const useMeStore = create<MeState>()(
     {
       name: persistKey("coach-me"),
       version: 1,
+      migrate: keepPersisted,
       storage: createCogsJSONStorage(),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<MeState>

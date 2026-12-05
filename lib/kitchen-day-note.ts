@@ -7,6 +7,7 @@
  */
 "use client"
 
+import { keepPersisted } from "@/lib/persist-keep"
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 import { formatLocalDateKey, getWeekDates, getWeekStartDate } from "@/lib/date-utils"
@@ -58,6 +59,7 @@ export const useKitchenDayNotes = create<DayNoteState>()(
     {
       name: KITCHEN_DAY_NOTE_KEY,
       version: 1,
+      migrate: keepPersisted,
       storage: createCogsJSONStorage(),
       partialize: (state) => ({ notes: state.notes }),
       merge: (persisted, current) => {
