@@ -28,11 +28,11 @@ The in-app Docs tab is the person's notes and is a different room.
    confirm. Other rooms write tasks, habits, and tracking. The statement of
    what ships and what is planned is
    [`components/Analytics/README.md`](../components/Analytics/README.md).
-3. **Map, loop, meaning.** A record stays a map. The miss between an order and
-   what came back becomes the next input. What lines up without a cause is
-   shown as meaning, and never sold as a reason. The join — how to use those
-   three ideas to perfect the house — is
-   [`MAP_LOOP_MEANING.md`](MAP_LOOP_MEANING.md).
+3. **Map, loop, meaning, grain.** Four books read as rules for BIM and the
+   BIMBIES: say what a reply read and how sure it is, steer the agents gently,
+   show what recurs in a person's words without claiming a cause, and never
+   make anyone file. The short version is
+   [`MAP_LOOP_MEANING.md`](MAP_LOOP_MEANING.md) (rewritten 2026-12-05).
    Essays and paper readings live in [`source/`](source/) and as source files
    at this folder's top. The slices they describe are unbuilt. Build only an
    open wave in [`PLAN_OF_ACTION.md`](PLAN_OF_ACTION.md).

@@ -1,189 +1,60 @@
-# Map, loop, meaning
+# Map, loop, meaning, grain
 
-Sep 23, 2026 · how to use three books to perfect Brain2
+_Last mapped: 2026-12-05_ · Replaces the Sep 23 brief.
 
-Brain2 is already a second brain. Perfecting it is not adding rooms. It is
-making the house do three things at once, and never confuse them.
+Four books, read as rules for BIM and the BIMBIES. This page is the short version. Each book has its own doc.
+None of them is a build queue: Waves 13–15 in [`PLAN_OF_ACTION.md`](PLAN_OF_ACTION.md) stay **do not start**.
+The product never names the books.
 
-A record stays a **map**. The miss between an order and what came back becomes
-the **next input**. What lines up without a cause is shown as **meaning**, and
-never sold as a reason.
+| Rule | Book | Doc |
+|------|------|-----|
+| **Map:** every reply says what it read and how sure it is | Korzybski, *Science and Sanity* | [`ScienceandSanityBrain2.md`](ScienceandSanityBrain2.md) |
+| **Loop:** the agents are the effectors; steer them gently | Wiener, *Cybernetics* | [`cyberneticsbrain2.md`](cyberneticsbrain2.md) |
+| **Meaning:** show what recurs in the person's words; they decide if it matters | Jung, *Synchronicity* and *The Stages of Life* | [`JungBrain2.md`](JungBrain2.md), notes in [`jungideas.md`](jungideas.md) |
+| **Grain:** never make the person file anything | Wong, *Taoism: An Essential Guide* | [`brain2taoism.md`](brain2taoism.md) |
 
-Korzybski, Wiener, and Jung are three instruments on one bench. The product
-never names them. The person lives in the house: a sentence that knows its
-dates, a day that stays quiet while it holds, a coincidence they may mark.
+## What changed since Sep 23
 
-The work orders stay the work orders. Do not re-sequence them from this brief.
+The Sep 23 docs pictured a desktop planner with no runtime model. Since then Brain2 became chat-first. BIM runs a
+model by default, about 50 BIMBIES shipped, the stream-of-thought capture flow landed, there is an iPhone app,
+the friend became the geniuses, and Brain2 is for a trusted circle. Each doc now starts from that app.
 
-| Instrument | Book | What it perfects | Build |
-| --- | --- | --- | --- |
-| Map | *Science and Sanity* | Honesty of the record | [`ScienceandSanityBrain2.md`](ScienceandSanityBrain2.md) Part 3 · Wave 13 |
-| Loop | *Cybernetics* | Steering from the miss | [`cyberneticsbrain2.md`](cyberneticsbrain2.md) Part 3 · Wave 15 |
-| Meaning | *Synchronicity* / *Stages* | What the loop must not flatten | [`JungBrain2.md`](JungBrain2.md) · Wave 14 · essay [`jungideas.md`](jungideas.md) |
+The method also flipped. The old docs went from book to parallels to features. Brain2's method starts from the
+person's own lines and corrections and looks for a signal it can prove (`lib/verdict-replay/`,
+`lib/bim-scorecard/`, `lib/follow-through/learn.ts`). A book idea earns a lane only when the data backs it.
 
----
+## The rules, one line each
 
-## One house, three jobs
+1. **Said, counted, or guessed.** Each sentence a BIMBY says back is the person's quote, a count with n and
+   dates, or a model's guess, and it says which. "Not enough yet" below the floor. Extends the Trace and evidence
+   UI.
+2. **Say what was left out.** A recap names the hours, sources and unconfirmed records it did not cover.
+3. **Offer, never block.** No step refuses to open. No lint on the person's writing. Rules suggest.
+4. **Rejected twice, not offered again.** A plan the person turned down twice comes back smaller, as a
+   question, or not at all.
+5. **Credit what lasts.** A lesson is credited after it survives without an undo, not on accept.
+6. **One voice per topic per day** across BIM, the Coach BIMBY and the geniuses.
+7. **Decide on raw lines, summarize last.**
+8. **Recurrence, not chance math.** "Said on 5 days since Nov 3", with the quotes. No p-values, no causes.
+9. **The exception is shown, not averaged away.** One optional question when a day is unusual by the person's
+   own spread.
+10. **Quiet is success.** A genius whose area is holding says nothing.
+11. **Nothing from one life in code.** Thresholds are settings or learned from that person's data.
 
-**The map is not the life.** Every Item, painted minute, and habit tick is a
-claim about a life, never the life. Claims leave things out. They carry a date.
-They sit at an order: what happened, what was written down, what was computed,
-what was guessed. Description comes before inference. A plan is drawn beside
-what happened and is never merged into it — prospective intention beside
-retrospective record
-([`TEMPORAL_POLARITY.md`](TEMPORAL_POLARITY.md); definition in
-[`CANONICAL_FIELDS.md`](CANONICAL_FIELDS.md)). The next period starts where the
-last one stopped.
+## Test before building
 
-Without this, the loop steers on a lie, and Data writes “you typically”
-over a thin week.
+Questions the data can settle, each joining two books:
 
-**The miss is the next input.** Capture and Tracking are sense organs. The vault
-is memory. Plan, Scheduler, To Do, the friend, and BIM act. The house already
-senses, stores, and acts. The miss is computed in Data and then left
-there. Perfecting the loop means one derived **gap** circulates: fast, day, and
-slow. Rooms stay wired in parallel on the tag bus. The gap is a second bus, for
-errors. It is not an Item. Inside a band, nothing speaks. A day that holds, and
-whose blocks have reported, sends no message.
+- Do lines read as `should` (`lib/thought-patterns/`) end `dropped` more often in follow-through? Korzybski and
+  Jung, settled by the person's own record.
+- Do counted replies get fewer corrections in verdict-replay than guessed ones? Korzybski and Wiener.
+- Does a question card get skipped more than a proposal card? Wiener and wu-wei.
+- Do recurring intentions get done or dropped? Jung and Wiener.
 
-Without this, honesty is a museum.
+## Shared laws
 
-**A coincidence is shown, never claimed as a cause.** A life is not only a
-time series you can average. The same word can appear in a dream, a painted
-hour, and an inbox line on one date, with no parent, no dependency, no typed
-link. That is a series. The house lists members, dates, observed count, and
-the count expected by chance. The person marks **meaningful** or **chance**.
-The house never writes that mark. Thin windows stay watermarked. Seasons are
-named spans, not a sixth review period. A stuck task may draw a sideways
-prompt. Nothing in the card is advice.
-
-Without this, a perfect thermostat still misses a life.
-
-The join is simple. Korzybski says what a record *is*. Wiener says what to *do*
-with the difference between intention and that record. Jung says what the
-difference must *not* eat.
-
----
-
-## How to use them while you build
-
-Read this before you open a slice. Then execute the slice file. If a beautiful
-idea here fights a locked decision there, the slice file wins.
-
-### 1. Keep four orders. Never invent a fifth.
-
-**Observed** — an event wrote it (a timestamp, ActivityWatch, a message as
-sent, a readback tap).
-**Recorded** — the person entered it.
-**Derived** — computed (a rollup, a grade, a likely tail, bits of order made).
-**Inferred** — guessed (assumed sleep, usual duration).
-
-One mark family. One hover sentence. Compensation, order made, and a likely
-overrun are derived. They never overwrite `estimatedDuration`. A typed number
-stays recorded. A split reading does not change the winner; it only shows the
-minority.
-
-### 2. Index, date, and name what you left out.
-
-Every interpretive sentence carries a subset, a range, and an `n`. Coverage
-says the share the claim does not cover. Sample floors stay. A thin window is
-not a finding. Copy describes an event (“pushed 9 times since Jul 3”), never
-what the person is. Identity labels may remain as ids. They do not remain on
-the glass.
-
-### 3. Close the loop at the speed of the thing.
-
-A telltale cannot change a weight. A band cannot move a block. Second-order
-changes happen in the weekly review, and only after an accept. Gain runs from
-0 to 1. A correction may not push harder than the gap’s gain. After two pushes,
-tomorrow is not the default. One effector speaks per gap key per day. Learning
-is visible: dated, undoable, never silent.
-
-### 4. Silence is the success test.
-
-Inside a band, the house sends nothing. A coincidence unmarked is not stored.
-An exception question is optional. Meaning views can be hidden; capture still
-writes. The chrome never lectures. Needles, lamps, and tubes — the language of
-Home → Habits. A control diagram does not belong on a screen.
-
-### 5. Leave a window for what will not causalize.
-
-Causal rooms stay causal. Meaning sits beside them as a sixth Data group,
-on by default. Same room twice is a repeat, not a series. Cross-section
-alignment without a shared tag, type, or word stays on Cross-section. No
-runtime model judges a coincidence, writes a card, fits a weight, or summarizes
-a year. The person is the only one who says a run meant something.
-
-### 6. Isolation is still a bug.
-
-One Item. Modules are not guests. Capture lands through the same writes from
-every sense. Tags are the shared bus. Do not wire rooms in series so each waits
-on the last. Do not add a noun for a gap, a season-as-period, or a fifth order.
-Formulation is one type; inference and belief are roles on it.
-
-### 7. The person keeps the means.
-
-Offline-first. Optional sync. Plain JSON. The files are never cleared between
-days. A life is one long run.
-
----
-
-## What “perfect” feels like
-
-Morning. Yesterday was unusual; one optional question, if they want it. A
-handoff from last week is already on the Plan rail. The friend offers a mission
-or sits quiet. A symbol that has come up three days this week may ask to be
-written about. Three declines of the same kind have paused that kind.
-
-Day. They paint, capture, push. A likely total sits beside the plan and does
-not replace the estimate. A block ends confirmed, partial, or silent; silence
-can be answered in one tap. A task pushed twice is offered a smaller move. A
-charged mark is optional. Inbox sorting draws a curve of order made, apart from
-points.
-
-Evening. Describe first. Infer second. Conclusions are formulations linked to
-what they rest on.
-
-Week. The house proposes new weights and waits. Splits from disagreeing
-receptors are listed. A coincidence can be marked. Spectrum names a gate and
-may suggest a block they can delete.
-
-Year. Standing rules are kept, revised, or retired. A neglected objective may
-come back. They write what they finished on purpose. A season, if they named
-one, has its own span and its own ribbon.
-
-A day inside every band, with every block reported, sends no message. Hiding
-Meaning leaves every other room working. No screen says a coincidence caused
-anything. No tab says the book.
-
-That is the perfected house: honest maps, a loop that steers, and a bench for
-meaning the loop cannot own.
-
----
-
-## Shared laws (already locked in the three files)
-
-These are the same decision written three times. Do not relitigate them here.
-
-- No lecture in the chrome.
-- Four orders, one chip family.
-- No new noun for a derived gap.
-- Sample floors stay (thin is not a finding).
-- Deterministic after the person has written or accepted. No model in the
-  check, the fit, the scanner, the dry run, or the handoff.
-- GS, JG, and CY waves share no required start order. Where a file is shared,
-  the slice names the seam.
-- Screen law: [`DESIGN_STYLE.md`](DESIGN_STYLE.md). Look at Home → Habits.
-
----
-
-## Execute
-
-This brief is the join. It is not the queue.
-
-1. Map — [`ScienceandSanityBrain2.md`](ScienceandSanityBrain2.md) Part 3
-2. Meaning — [`JungBrain2.md`](JungBrain2.md)
-3. Loop — [`cyberneticsbrain2.md`](cyberneticsbrain2.md) Part 3
-
-Checkboxes and file lanes live in [`PLAN_OF_ACTION.md`](PLAN_OF_ACTION.md)
-Waves 13–15. Claim one slice. Update the colocated README in the same change.
+- No lecture in the chrome. Screens follow [`DESIGN_STYLE.md`](DESIGN_STYLE.md) and
+  [`MOBILE_STYLE.md`](MOBILE_STYLE.md).
+- Agents propose; the person's Accept writes.
+- Sample floors stay. A thin window is not a finding.
+- Real chat lines never go in code, tests or docs. Examples use demo fiction.
