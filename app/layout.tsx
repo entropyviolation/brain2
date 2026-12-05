@@ -78,6 +78,7 @@ import { DEFAULT_PCB_MODE, PCB_BACKDROP_BOOT_SCRIPT, pcbInkFor } from "@/lib/pcb
 import { NAV_BOOT_SCRIPT } from "@/lib/nav-boot"
 import { USER_SCOPE_BOOT_SCRIPT } from "@/lib/user-scope"
 import { AuthGate } from "@/components/Auth/AuthGate"
+import { AppHealthHost } from "@/components/AppHealth/AppHealthHost"
 
 const karla = Karla({
   subsets: ["latin"],
@@ -126,6 +127,8 @@ export default function RootLayout({
         <ChromePatina />
         <PcbBackdrop />
         <AuthGate>
+          {/* Crashes and screen opens per user, for the admin (`lib/app-health.ts`). */}
+          <AppHealthHost />
           <AlwaysMic />
           {children}
           <CompletionPopupHost />
