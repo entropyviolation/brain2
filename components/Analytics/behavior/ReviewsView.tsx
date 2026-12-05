@@ -19,7 +19,7 @@ import { blockedReasonLabel, blockedReasonToken } from "@/lib/blocked-reason"
 import { collectMissReasonCorpus, MISS_SOURCE_LABEL, type MissReasonSource } from "@/lib/miss-reason-corpus"
 
 const REASON_COLOR: Record<string, string> = {
-  "no-energy": "#f59e0b",
+  "no-energy": "#0f766e",
   "missing-input": "#60a5fa",
   procrastination: "#f87171",
   "no-time": "#a78bfa",

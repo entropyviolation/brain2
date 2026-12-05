@@ -29,12 +29,12 @@ import { CanvasTitle, SliceMosaic, StudioReadout } from "../studio/studio-kit"
 import { debriefPoints, operationNeglect } from "./time-flow-stats"
 import "./time-flow.css"
 
-const CATEGORY_COLORS = ["#0f766e", "#7c3aed", "#b45309", "#be185d", "#4d7c0f", "#c2410c", "#475569", "#0369a1"]
+const CATEGORY_COLORS = ["#0f766e", "#7c3aed", "#4a6298", "#be185d", "#4d7c0f", "#86a99f", "#475569", "#0369a1"]
 
 const STAGE_COLOR: Record<string, string> = {
   planning: "#64748b",
   active: "#34d399",
-  paused: "#fbbf24",
+  paused: "#7d6bb8",
   done: "#60a5fa",
   abandoned: "#f87171",
 }

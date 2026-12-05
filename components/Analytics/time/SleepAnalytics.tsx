@@ -226,7 +226,7 @@ function SleepWindowChart({
                 width={Math.max(1, x(night.wokeMin) - x(night.sleptMin))}
                 height={Math.max(1, rowH * 0.7)}
                 rx={Math.min(2, rowH / 3)}
-                fill={night.sleptMin > lateAfter ? "#c2410c" : "#3b3f8f"}
+                fill={night.sleptMin > lateAfter ? "#7d6bb8" : "#3b3f8f"}
                 opacity={night.estimated || night.source !== "logged" ? 0.55 : 1}
               >
                 <title>
@@ -239,7 +239,7 @@ function SleepWindowChart({
           </g>
         )
       })}
-      <line x1={x(lateAfter)} x2={x(lateAfter)} y1={PAD_T - 4} y2={H} stroke="#c2410c" strokeDasharray="3 3" strokeWidth={1} />
+      <line x1={x(lateAfter)} x2={x(lateAfter)} y1={PAD_T - 4} y2={H} stroke="#7d6bb8" strokeDasharray="3 3" strokeWidth={1} />
     </svg>
   )
 }
@@ -587,7 +587,7 @@ export function SleepAnalytics() {
             <SleepWindowChart dateKeys={dateKeys} nights={stats.nights} dark={dark} lateAfter={lateAfter} />
             <div className="an-tr-legend">
               <span><i style={{ background: "#3b3f8f" }} />asleep</span>
-              <span><i style={{ background: "#c2410c" }} />asleep after the line</span>
+              <span><i style={{ background: "#7d6bb8" }} />asleep after the line</span>
               <span><i style={{ background: "var(--at-night)", opacity: 0.2 }} />dark</span>
             </div>
           </section>

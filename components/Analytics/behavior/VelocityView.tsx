@@ -18,7 +18,7 @@ import "./behavior-views.css"
 
 const QUAD: Record<Quadrant, { name: string; fill: string }> = {
   "quick-win": { name: "Quick wins", fill: "#34d399" },
-  "slow-reward": { name: "Slow rewards", fill: "#fbbf24" },
+  "slow-reward": { name: "Slow rewards", fill: "#7d6bb8" },
   "slow-small": { name: "Slow and small", fill: "#9ca4ae" },
   "fast-small": { name: "Fast and small", fill: "#60a5fa" },
 }
@@ -162,7 +162,7 @@ export function VelocityView() {
               <Tooltip contentStyle={STUDIO_TOOLTIP} />
               <Legend wrapperStyle={{ fontSize: 11 }} />
               <Bar yAxisId="n" dataKey="completions" name="Completions" fill="#60a5fa" />
-              <Bar yAxisId="pts" dataKey="points" name="Points" fill="#fbbf24" />
+              <Bar yAxisId="pts" dataKey="points" name="Points" fill="#7d6bb8" />
               <Line yAxisId="n" dataKey="avg7" name="7-day mean" stroke={STUDIO_AXIS} dot={false} strokeWidth={1.5} />
             </ComposedChart>
           </ResponsiveContainer>

@@ -375,7 +375,7 @@ export function CalibrationView() {
                 <Tooltip contentStyle={STUDIO_TOOLTIP} />
                 <Bar dataKey="count">
                   {distribution.map((b, i) => (
-                    <Cell key={i} fill={b.label.includes("accurate") ? "#34d399" : "#fbbf24"} />
+                    <Cell key={i} fill={b.label.includes("accurate") ? "#34d399" : "#7d6bb8"} />
                   ))}
                 </Bar>
               </BarChart>

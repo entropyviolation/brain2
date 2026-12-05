@@ -28,7 +28,7 @@ import { useHabitsStore } from "@/lib/habits-store"
 import { useGoalsStore } from "@/lib/goals-store"
 
 const LEDGER_PAGE = 100
-const SOURCE_FILL = { habit: "#34d399", bonus: "#fbbf24", task: "#60a5fa" } as const
+const SOURCE_FILL = { habit: "#34d399", bonus: "#7d6bb8", task: "#60a5fa" } as const
 const SOURCE_NAME = { habit: "Habits", bonus: "Bonuses", task: "Tasks" } as const
 /** Waking hours a day for the per-hour rate. An estimate, labelled so. */
 const WAKING_HOURS = 16
@@ -320,7 +320,7 @@ export function PointsView() {
               <XAxis dataKey="label" fontSize={11} stroke={STUDIO_AXIS} />
               <YAxis fontSize={11} stroke={STUDIO_AXIS} />
               <Tooltip contentStyle={STUDIO_TOOLTIP} />
-              <Line type="monotone" dataKey="cumulative" stroke="#fbbf24" strokeWidth={2} dot={false} />
+              <Line type="monotone" dataKey="cumulative" stroke="#7d6bb8" strokeWidth={2} dot={false} />
             </LineChart>
           </ResponsiveContainer>
         )}

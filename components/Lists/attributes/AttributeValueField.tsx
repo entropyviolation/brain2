@@ -1069,7 +1069,7 @@ function ListRefField({
   )
 }
 
-const COLOR_PRESETS = ["#74c695", "#121266", "#c0c0c0", "#e11d48", "#f59e0b", "#10b981", "#3b82f6", "#a855f7"]
+const COLOR_PRESETS = ["#74c695", "#121266", "#c0c0c0", "#e11d48", "#0f766e", "#10b981", "#3b82f6", "#a855f7"]
 
 function ColorValueEditor({ value, onChange, label }: { value: AttributeValue; onChange: (v: AttributeValue) => void; label: string }) {
   const hex = typeof value === "string" ? value : ""

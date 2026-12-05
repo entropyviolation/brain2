@@ -503,7 +503,7 @@ function CompanionRow({
   )
 }
 
-const FALLBACK_COLORS = ["#2563eb", "#10b981", "#f59e0b", "#ec4899", "#8b5cf6", "#0ea5e9", "#ef4444", "#84cc16"]
+const FALLBACK_COLORS = ["#2563eb", "#10b981", "#7d6bb8", "#ec4899", "#8b5cf6", "#0ea5e9", "#ef4444", "#84cc16"]
 const PEN_LIST_LIMIT = 12
 
 /** Pens matching the search box; with no query, just the first few so the picker stays calm. */

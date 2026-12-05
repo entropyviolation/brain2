@@ -188,7 +188,7 @@ export function HideWidgetConfirm({
       <DialogContent className="home-widget-dialog home-widget-instrument home-widget-hide-dialog" aria-describedby={undefined} hideClose>
         <KeycapClose className="home-widget-dismiss" label="Close" onClick={onCancel} />
         <DialogHeader className="home-widget-caption">
-          <span className="home-widget-power is-amber" aria-hidden="true" />
+          <span className="home-widget-power is-note" aria-hidden="true" />
           <DialogTitle>Are you sure?</DialogTitle>
           <DialogDescription>Hide {label}? It stays installed; show it again from Widgets.</DialogDescription>
         </DialogHeader>

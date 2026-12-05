@@ -31,7 +31,7 @@ const shadowUrl = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/m
 const KIND_COLORS: Record<MapPinData["kind"], string> = {
   stay: "#0ea5e9",
   airport: "#6366f1",
-  landmark: "#f59e0b",
+  landmark: "#86a99f",
   place: "#ec4899",
 }
 
@@ -277,7 +277,7 @@ export function TripMapCanvas({
       {routeLine && routeLine.length >= 2 && (
         <Polyline
           positions={routeLine}
-          pathOptions={{ color: "#c2410c", weight: 3, opacity: 0.85, dashArray: "8 6" }}
+          pathOptions={{ color: "#4a6298", weight: 3, opacity: 0.85, dashArray: "8 6" }}
         />
       )}
       {pins.map((p) => {

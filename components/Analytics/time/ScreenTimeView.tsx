@@ -68,7 +68,7 @@ function HourProfile({ mean, peakHour }: { mean: readonly number[]; peakHour: nu
   return (
     <svg className="an-tr-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Screen Time by hour of day">
       {mean.map((v, h) => (
-        <rect key={h} x={h * bw + 2} y={y(v)} width={bw - 4} height={H - 14 - y(v)} fill={h === peakHour ? "#c2410c" : "#0369a1"}>
+        <rect key={h} x={h * bw + 2} y={y(v)} width={bw - 4} height={H - 14 - y(v)} fill={h === peakHour ? "#7d6bb8" : "#0369a1"}>
           <title>{`${hourLabel(h)} · ${Math.round(v)} min of the hour on an average painted day`}</title>
         </rect>
       ))}

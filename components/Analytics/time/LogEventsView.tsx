@@ -31,7 +31,7 @@ import "./time-flow.css"
 import { countLogEventsByDay, countLogEventsByKind, logClockScatter, logPhaseStrip, type LogEventPoint } from "./log-event-stats"
 
 const LOG_FILL = "#1a6b5c"
-const KIND_COLORS = ["#1a6b5c", "#c2410c", "#7c3aed", "#b45309", "#0f766e", "#be185d", "#4d7c0f", "#475569"]
+const KIND_COLORS = ["#1a6b5c", "#4a6298", "#7c3aed", "#86a99f", "#0f766e", "#be185d", "#4d7c0f", "#475569"]
 
 function gapLabel(hours: number | null): string {
   if (hours == null) return "—"

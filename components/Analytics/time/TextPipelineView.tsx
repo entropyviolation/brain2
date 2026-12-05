@@ -30,7 +30,7 @@ import "./time-flow.css"
 
 const EVENT_FILL = "#1a6b5c"
 const SPAN_FILL = "#1a6b5c"
-const SWITCH_FILL = "#c2410c"
+const SWITCH_FILL = "#7d6bb8"
 
 function usePens() {
   const scopes = useTimeTrackingStore((s) => s.scopes)
