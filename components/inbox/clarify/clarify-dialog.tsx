@@ -2,10 +2,12 @@
  * components/inbox/clarify/clarify-dialog.tsx
  * Clarify / walk sheet (`data-ui-name="Clarify idea"`).
  * Stays one mounted dialog for the whole walk. `boundTaskId` resets the draft when the idea changes.
+ * On a walk the sheet takes focus, not the name field, so the Inbox keys work on it
+ * (`hooks/use-inbox-chords.ts`). C / Enter goes to the name; Esc in a field gives the keys back.
  */
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react"
 import { useTaskStore } from "@/lib/task-store"
 import { IsolatedInput, IsolatedTextarea } from "@/components/ui/isolated-text-field"
 import { Button } from "@/components/ui/button"
@@ -29,7 +31,7 @@ import { itemTitle, listIsNextActions, withCategoryDefaults } from "@/lib/item-u
 import { ListPicker } from "@/components/Lists/list-picker"
 import { HabitListPopup } from "@/components/Home/Habits/habit-list-popup"
 import { AdHocAttributesEditor, AttributeValuesEditor, mergeListAttributes } from "@/components/Lists/attribute-editor"
-import { renameInboxIdea } from "@/lib/inbox-batch"
+import { isInboxEditableTarget, renameInboxIdea } from "@/lib/inbox-batch"
 import { AssignedListPlates } from "./assigned-list-plates"
 import { CaptureChips } from "../capture-chips"
 import { WalkOrigin } from "./walk-origin"
@@ -46,6 +48,7 @@ export function TaskClarificationDialog({
   onDiscard,
   onComplete,
   onSave,
+  saveRef,
 }: {
   task: Task
   open: boolean
@@ -58,6 +61,8 @@ export function TaskClarificationDialog({
   onDiscard: () => void
   onComplete: () => void
   onSave: (updatedTask: Task) => void
+  /** Filled with this sheet's save, so Y on the walk files the draft as it stands. */
+  saveRef?: MutableRefObject<(() => void) | null>
 }) {
   const categories = useTaskStore((state) => state.lists)
   const folders = useTaskStore((state) => state.folders)
@@ -132,6 +137,8 @@ export function TaskClarificationDialog({
     onSave(updatedTask)
   }
 
+  if (saveRef) saveRef.current = handleSave
+
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
@@ -155,7 +162,24 @@ export function TaskClarificationDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) onClose() }}>
-      <DialogContent ref={hostRef} className="inbox-dialog inbox-clarify fm98-dialog max-h-[90vh] overflow-hidden flex flex-col" data-ui-name="Clarify idea" data-ui-docs="components/README.md">
+      <DialogContent
+        ref={hostRef}
+        className="inbox-dialog inbox-clarify fm98-dialog max-h-[90vh] overflow-hidden flex flex-col"
+        data-ui-name="Clarify idea"
+        data-ui-docs="components/README.md"
+        onOpenAutoFocus={(e) => {
+          if (!walking) return
+          e.preventDefault()
+          hostRef.current?.focus()
+        }}
+        onEscapeKeyDown={(e) => {
+          // Esc in a field hands the keys back; a second Esc ends the walk.
+          if (!walking || !isInboxEditableTarget(document.activeElement)) return
+          e.preventDefault()
+          ;(document.activeElement as HTMLElement).blur()
+          hostRef.current?.focus()
+        }}
+      >
         <DialogHeader className="inbox-clarify-head">
           <DialogTitle className="text-lg font-bold">
             {walking ? "Walk — file this idea" : "Clarify idea"}
@@ -166,7 +190,7 @@ export function TaskClarificationDialog({
                 {walkPosition} of {walkTotal}
               </span>
               <DialogDescription className="m-0">
-                ⌘/Ctrl+Enter saves · Skip keeps it · Discard deletes it
+                Inbox keys work here · C names it · J skips · Y or ⌘/Ctrl+Enter saves
               </DialogDescription>
             </div>
           ) : (

@@ -14,6 +14,7 @@
 import { clock } from "@/lib/day-log-bimby/gather"
 import { formatLocalDateKey } from "@/lib/date-utils"
 import { readDay } from "@/lib/day-log-bimby/amend"
+import { looksLikePage } from "@/lib/notes-bimby/read"
 import { readTimes } from "./read"
 import { dayWords } from "./render"
 import type { Recap, RecapOp, RecapQuestion, RecapReading, RecapScope } from "./types"
@@ -37,6 +38,8 @@ export function storyDay(text: string, now: Date, openDate: string | null): stri
 /** A narrative of a day: several beats, no row ref. A one-line correction is not one. */
 export function isDayStory(text: string): boolean {
   if (/\b[EHT]\d{1,4}\b/.test(text)) return false
+  // A pasted page ("50 scene ideas … then … after the meeting") is the Notes BIMBY's, never a day.
+  if (looksLikePage(text)) return false
   const markers = text.match(/\b(?:then|after the|before the|in the morning|in the evening)\b/gi) ?? []
   return markers.length >= 2 && text.trim().split(/\s+/).length >= 12
 }

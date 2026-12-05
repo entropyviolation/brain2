@@ -77,6 +77,7 @@ import { tryDump } from "@/lib/dump-bimby/run"
 import { tryBefore } from "@/lib/before-bimby/run"
 import { fileListAdd, readFromStore as readListAddFromStore } from "@/lib/list-add-bimby/run"
 import { tryListBuild } from "@/lib/list-build-bimby/run"
+import { tryOps } from "@/lib/ops-bimby/run"
 import { tryGraphTell, tryPersonTell } from "@/lib/graph-bimby/run"
 import { tryOwed } from "./bim-owed-run"
 import { asksBeforeOrOwed } from "./bim-question-owner"
@@ -105,6 +106,8 @@ import { mem } from "./bim-chat-memory"
 import { answerAskBack, keepFact, tryFact, tryTell, useBimFactsStore } from "./bim-chat-asks"
 import { WEB_TURNS, followWithWeb, ladderLane, resistanceLine, webLine, withBefore, withTodo } from "./bim-chat-ladder"
 import { grammarLine, keepTodos, matchActivityPen, tidyTodos } from "./bim-chat-filing"
+import { applyTell } from "./apply-tell"
+import { parseTell } from "./bim-tell"
 
 /** A Notes BIMBY reply as a chat line: its card (the kept doc), tap answers and the paragraphs it used. */
 function notesLine(said: NotesReply | null): BimLine | null {
@@ -215,6 +218,9 @@ export const FAN_LABEL: Record<FanPart["aspect"], string> = {
   list: "List",
   note: "Note",
   brain2: "Brain2",
+  ask: "Ask of",
+  wait: "Waits on",
+  timed: "At a time",
   money: "Money",
   report: "Report",
   food: "Food",
@@ -233,6 +239,9 @@ export const FAN_LABEL: Record<FanPart["aspect"], string> = {
  * what its lane said; a part with a card (a report, a plan) is a line of its own under it (`BimLine.more`). Every
  * reader's reasons go in the fold and on the Trace.
  */
+/** How far into a turn the fan-out still asks the model for its opener (2026-12-05: a 233 s turn waited on one). */
+export const FANOUT_OPENER_BY_MS = 60_000
+
 export async function fanoutLane(ctx: LaneCtx): Promise<BimLine | null> {
   const { text, now, opts } = ctx
   if (opts.inFanout) return null
@@ -259,7 +268,12 @@ export async function fanoutLane(ctx: LaneCtx): Promise<BimLine | null> {
     return hit?.line ?? (await LANE_BODIES.ladder(c))!
   }
   const done: { label: string; line: BimLine }[] = []
-  for (const part of plan.parts) done.push({ label: FAN_LABEL[part.aspect], line: await runPart(part) })
+  // Past the turn's limit no part writes: the cut reply already said what was saved.
+  for (const part of plan.parts) {
+    opts.signal?.throwIfAborted()
+    done.push({ label: FAN_LABEL[part.aspect], line: await runPart(part) })
+  }
+  opts.signal?.throwIfAborted()
   if (plan.rest) {
     const result = await executorSend(plan.rest, now)
     done.push({ label: "Kept", line: bimLine(bimReplyText(result), { status: result.status, kind: result.kind, route: "LOG · rest · code" }) })
@@ -271,7 +285,9 @@ export async function fanoutLane(ctx: LaneCtx): Promise<BimLine | null> {
   const lines = done.map((d) => `• ${d.label}: ${own(d.line) ? "below." : d.line.text.split("\n").filter(Boolean).join(" ")}`)
   // Everything no lane files: thought patterns to the ledger, the whole picture as one Day Log row.
   const kept = recordGathered(plan, now)
-  const opener = (opts.llm ? await fanoutReplyByModel(text, plan).catch(() => null) : null) ?? fanoutOpener(plan)
+  // The model's opener is a nicety: past `FANOUT_OPENER_BY_MS` into the turn (slow writes), the code opener is said.
+  const late = (opts.rec?.clock() ?? 0) > FANOUT_OPENER_BY_MS || !!opts.signal?.aborted
+  const opener = (opts.llm && !late ? await fanoutReplyByModel(text, plan).catch(() => null) : null) ?? fanoutOpener(plan)
   const evidence = [...reasons, ...done.map((d) => `${d.label} → ${d.line.route ?? d.line.kind ?? "reply"}`), ...kept.evidence]
   const choices = inline.flatMap((d) => d.line.choices ?? []).slice(0, 4)
   const failed = done.find((d) => d.line.status === "error")
@@ -317,6 +333,20 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
   notes: async ({ text, now, opts }) => {
     if (opts.photos?.length) return null
     return notesLine(await tryNotes(text, now, { llm: !!opts.llm, isVerb: (t) => looksLikeVerb(t, now), notPaste: (t) => looksLikeFlightConfirmation(t, now) }))
+  },
+  ops: ({ text, now, opts }) => {
+    if (opts.photos?.length) return null
+    const said = tryOps(text, now)
+    if (!said) return null
+    if (said.undoLabel) notePhoneWrite(BIM_CHAT_SOURCE.channel, BIM_CHAT_SOURCE.chatId, said.undoLabel)
+    if (said.openItemId) noteItem(said.openItemId)
+    return bimLine(said.text, {
+      route: said.route,
+      kind: "tell",
+      ...(said.show ? { listShow: said.show } : {}),
+      ...(said.choices?.length ? { choices: said.choices } : {}),
+      ...(said.evidence?.length ? { evidence: said.evidence } : {}),
+    })
   },
   song: async ({ text, now }) => {
     if (!claimsPeriodSongFollowUp({ source: BIM_CHAT_SOURCE }, text, now)) return null
@@ -632,6 +662,12 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
     if (asksBeforeOrOwed(text)) return null
     const today = tryToday(text, now, { llm: !!opts.llm, lastBim: opts.lastBim })
     return today ? bimLine(today.text, { route: today.route, ...(today.dayId ? { dayId: today.dayId } : {}), ...(today.choices?.length ? { choices: today.choices } : {}) }) : null
+  },
+  "day-ask": ({ text, now }) => {
+    const tell = parseTell(text, now)
+    if (tell?.kind !== "ask-day") return null
+    const said = applyTell(tell, now)
+    return said ? bimLine(said.text, { route: "DAY · plan + to do · code", kind: "tell", go: [{ page: "plan" }] }) : null
   },
   day: async ({ text, now, opts }) => {
     const day = await tryDay(text, now, { llm: !!opts.llm, lastBim: opts.lastBim })

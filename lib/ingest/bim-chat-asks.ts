@@ -18,6 +18,7 @@ import type { FactDraft } from "@/lib/learn-bimby/run"
 import { useMeStore } from "@/lib/coach-bimby/me-store"
 import { BIM_CHAT_ID, BIM_CHAT_SOURCE, type BimChoice, type BimLine, bimChoices, bimReplyText, lineId } from "./bim-chat-line"
 import { mem } from "./bim-chat-memory"
+import { answerWhere } from "./bim-where"
 
 export function tellLine(reply: TellReply): BimLine {
   return {
@@ -185,6 +186,8 @@ export async function answerAskBack(text: string, now: Date): Promise<BimLine | 
   const held = mem.ask
   if (!held) return null
   mem.ask = null
+  // "Where should … go?": a list name, shopping, log it or never mind (`bim-where.ts`).
+  if (held.kind === "where") return answerWhere(held, text, now)
   if (/^(skip|no|nah|not now|pass)$/i.test(text.trim())) {
     return askLine(held.kind === "fact" ? "Okay. I will say I do not know if you ask again." : "Okay, skipped.", { status: "ok" })
   }

@@ -337,6 +337,64 @@ function countdownReply(title: string, iso: string, now: Date, added: boolean, e
   return `${lead}: ${title}, ${face} (${dayLabel(iso, now)}).${eventAdded ? ` Added it to Plan on ${dayLabel(iso, now)}.` : ""}`
 }
 
+// ---------------------------------------------------------------- what is on a day
+
+/** "Monday, December 7", with the year when it is not this one. */
+export function weekdayLabel(iso: string, now: Date): string {
+  const d = parseLocalDate(iso)
+  if (!d) return iso
+  return d.toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    ...(d.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }),
+  })
+}
+
+function soon(iso: string, now: Date): string {
+  const d = parseLocalDate(iso)
+  const days = d ? calendarDayDiff(now, d) : 0
+  if (days === 0) return "today"
+  if (days === 1) return "tomorrow"
+  return days > 0 ? `in ${days} days` : relative(iso, now)
+}
+
+const isoDay = (d: Date | string | undefined | null): string | null => {
+  const day = d ? parseLocalDate(d) : null
+  return day ? isoOf(day) : null
+}
+
+/**
+ * "What's happening Monday?" read from the stores: Plan events on that day (a span counts), To Dos set on it,
+ * and To Dos due before it. Never a model's guess: on 2026-12-05 the model read "Monday" off an older note
+ * and named a dinner that was not planned, while the Plan event said an hour earlier was right there.
+ */
+function dayRundown(iso: string, now: Date): TellReply {
+  const events = useEventStore
+    .getState()
+    .events.filter((e) => {
+      const from = isoDay(e.date)
+      const to = isoDay(e.endDate) ?? from
+      return !!from && !!e.title && from <= iso && iso <= to!
+    })
+    .sort((a, b) => (a.isAllDay ? "" : a.startTime).localeCompare(b.isAllDay ? "" : b.startTime))
+  const day = parseLocalDate(iso)!
+  const tasks = openTasks()
+  const onDay = tasks.filter((t) => !t.hiddenFromTodo && taskScheduledOnDay(t, day))
+  const dueBy = tasks.filter((t) => !onDay.includes(t) && isoDay(t.schedulingConstraints?.mustBeDoneBefore) === iso)
+  const head = `${weekdayLabel(iso, now)} (${soon(iso, now)})`
+  if (!events.length && !onDay.length && !dueBy.length) return say(`Nothing planned for ${head}.`, `Nothing on ${iso}`)
+  const lines: string[] = []
+  const said = events.map((e) => `${e.title}${!e.isAllDay && e.startTime ? ` at ${e.startTime}` : ""}`)
+  lines.push(said.length ? `${head}: ${said.join("; ")}.` : `${head}: nothing on the Plan.`)
+  if (onDay.length) lines.push(`To do that day: ${onDay.map((t) => itemTitle(t)).join("; ")}.`)
+  if (dueBy.length) {
+    const open = dueBy.map((t) => `${itemTitle(t)}${taskScheduledOnDay(t, now) && !t.hiddenFromTodo ? " (on today's To Do)" : ""}`)
+    lines.push(`Before then: ${open.join("; ")}.`)
+  }
+  return say(lines.join("\n"), `Rundown ${iso}`)
+}
+
 // ---------------------------------------------------------------- overdue
 
 function openTasks(): Task[] {
@@ -512,6 +570,8 @@ export function applyTell(tell: Tell, now: Date, pick: Picked = {}): TellReply |
         return say(countdownReply(event.title, iso, now, made.added, false), `Countdown ${event.title}`)
       })
     }
+    case "ask-day":
+      return dayRundown(tell.date, now)
     case "overdue":
       return applyOverdue(tell, now, pick.taskId)
   }

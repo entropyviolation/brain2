@@ -6,6 +6,8 @@
  * commands, so the executor writes it and `undo` takes it back:
  *
  *   to do    "need to / have to / gotta / must X"            → `todo today: X` (tomorrow when the line says so)
+ *            "need to X before monday (hanukkah at our house)" → To Do X due before Monday, and the brackets
+ *                                                               planned on Monday (a Plan event)
  *            "figure out / plan / look into / research X"    → `todo today: <the same words>`
  *   want     "need more X / want X / iso X / order X"        → `needed: X`
  *   intake   "took / taking / sip / hitting / Nth / another" + a known pill or drink → `intake drug|drink: X`
@@ -27,7 +29,9 @@
 import type { IntakeClass } from "@/lib/time-entries"
 
 export type GrammarPiece =
-  | { kind: "todo"; what: string; dayOffset: 0 | 1 }
+  /** `before`: the day words it is due before ("monday"); `by` when said "by monday", so that day still counts. */
+  | { kind: "todo"; what: string; dayOffset: 0 | 1; before?: string; by?: true }
+  | { kind: "plan"; what: string; day: string }
   | { kind: "want"; what: string }
   | { kind: "intake"; what: string; cls: IntakeClass }
   | { kind: "start"; what: string; since?: { h: number; m: number; pm?: boolean } }
@@ -89,7 +93,33 @@ const QUESTION = /^(?:did|do|does|what|when|where|why|how|is|are|am|can|could|wo
 const DAY_WORDS = /\b(?:today|tonight|later(?:\s+today)?|soon|asap|tn)\b/gi
 const TOMORROW = /\btomorrow(?:\s+(?:morning|afternoon|evening|night))?\b/i
 
+/**
+ * A day said after "before" / "by": a weekday, "dec 9", "12/9", "the 9th". Not "before carl gets home".
+ * "by tomorrow" stays the To Do for tomorrow it always was.
+ */
+const DUE_DAY = String.raw`(?:(?:next|this)\s+)?(?:mon|tues|wednes|thurs|fri|satur|sun)day|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?|\d{1,2}\/\d{1,2}(?:\/\d{2,4})?|the\s+\d{1,2}(?:st|nd|rd|th)`
+const DUE_TAIL = new RegExp(String.raw`^(.+?)\s+(before|ahead\s+of|by)\s+(${DUE_DAY})\s*(?:\(([^()]{3,80})\))?[\s!.]*$`, "i")
+
+/**
+ * "go shopping before monday (hanukkah at our house)": the To Do, the day it is due before, and what that day is.
+ * Null when the line has no due day.
+ */
+function dueOf(what: string): GrammarPiece[] | null {
+  const m = DUE_TAIL.exec(what.trim())
+  if (!m) return null
+  const todo = todoOf(m[1]!)
+  if (!todo || todo.kind !== "todo") return null
+  const day = m[3]!.toLowerCase().replace(/\s+/g, " ")
+  const plan = m[4] ? clean(m[4]) : ""
+  const by = /^by$/i.test(m[2]!) ? { by: true as const } : {}
+  return [{ ...todo, before: day, ...by }, ...(plan ? [{ kind: "plan" as const, what: plan, day }] : [])]
+}
+
+/** "have to roll with it", "gotta live with it": giving in, said as a must. Not a To Do. */
+const GIVING_IN = /^(?:roll|go|live|deal|run|make\s+do|put\s+up|suck\s+it\s+up|accept\s+it|let\s+it\s+go)(?:\s+with\s+(?:it|that|this))?\b(?:\s+(?:i\s+guess|ig|tbh|lol))?$/i
+
 function todoOf(what: string): GrammarPiece | null {
+  if (GIVING_IN.test(clean(what))) return null
   const tomorrow = TOMORROW.test(what)
   const w = clean(what.replace(TOMORROW, " ").replace(DAY_WORDS, " ").replace(/\s+/g, " "))
   if (w.length < 2) return null
@@ -160,7 +190,8 @@ export function readPart(part: string): GrammarPiece | null {
   // "still cooking egg bites", "working on brain2", "going on a walk": the activity is on, whether or not it was started here.
   for (const re of [STILL, WORKING_ON, GOING]) {
     const m = re.exec(p)
-    const what = m ? activityName(m[1]!) : ""
+    // "working on the cds right now and im pretty happy …": the activity ends at "right now" or a new "and I …".
+    const what = m ? activityName(m[1]!.replace(/\s+(?:right\s+now|rn|atm|at\s+the\s+moment|now)\b.*$|\s+and\s+(?:i|im|i'm|i've)\b.*$/i, "")) : ""
     if (what && what.split(" ").length <= 4) return { kind: "start", what }
   }
   const start = START.exec(p)
@@ -180,7 +211,7 @@ export function readPart(part: string): GrammarPiece | null {
 /** Commas, "also", "then", and a "now" with words on both sides ("done with shower now time to get dressed"). */
 export function splitParts(line: string): string[] {
   return line
-    .split(/\s*[,;]\s*|\s+(?:als+o+|and then|then)\s+|(?<=\S+\s+\S+)\s+now\s+(?=\S+\s+\S+)|\.\s+/i)
+    .split(/\s*[,;]\s*|\s+(?:als+o+|and then|then)\s+|(?<=\S+\s+\S+)(?<!\bright)\s+now\s+(?=\S+\s+\S+)|\.\s+/i)
     .map((s) => s.trim())
     .filter(Boolean)
 }
@@ -198,6 +229,10 @@ export function readDayStream(raw: string): GrammarPiece[] | null {
   // "…so counts as skincare": the whole line is one habit done, with what came before as its note.
   const counts = readCountsAs(text)
   if (counts) return [counts]
+  // "need to go shopping before monday (hanukkah at our house)": a To Do due before a day, and that day's event.
+  const due = TODO.exec(unstretch(clean(text)))
+  const dueRead = due ? dueOf(due[1]!) : null
+  if (dueRead) return dueRead
   // The whole line first: "need to get dressed, shower and eat" is one To Do with its commas.
   const whole = readPart(text)
   if (whole && whole.kind === "todo" && !/\b(?:als+o+|then)\b/i.test(text)) return [whole]

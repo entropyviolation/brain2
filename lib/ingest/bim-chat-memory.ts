@@ -16,7 +16,10 @@ import { chatStore } from "./bim-chat-convos"
  * is evidence next time. `skip` drops it; a real command drops it and runs.
  * In memory only, like the tell question.
  */
-export type AskBack = { kind: "doing" | "mood" | "fact"; question: string }
+export type AskBack =
+  | { kind: "doing" | "mood" | "fact"; question: string }
+  /** "Where should “2 color tights” go?" (`bim-where.ts`): `thing` is your line, filed where the answer says. */
+  | { kind: "where"; question: string; thing: string }
 
 /**
  * The turn a correction would be about: what you sent, when, how BIM took it, and the executor line it

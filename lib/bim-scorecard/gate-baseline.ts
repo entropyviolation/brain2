@@ -10,7 +10,6 @@
 export const SILENT_DROP_BASELINE: Record<"fixture" | "fixture-s1", Record<string, string>> = {
   fixture: {
     "take out trash": "a bare chore is a plain log, not a To Do",
-    "g oat milk": "the `g` grocery shorthand is a plain log",
     "be able to tell bim i want to scroll less": "a Brain2 idea with no prefix is a plain log",
     "played guitar and exercised today and yesterday": "no habit cell for either day (empty vault: no habits to match)",
     "also just stretched.": "no habit cell (empty vault: no habits to match)",

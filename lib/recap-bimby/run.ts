@@ -18,6 +18,7 @@ import { planOf } from "./plan"
 import { actionable, clauses, fromModel, MODEL_SYSTEM, modelRows, modelSchema, readByRules, soundsLikeCorrection, type ModelOp } from "./read"
 import { parseReport } from "@/lib/report-bimby/parse"
 import { isDayStory, readStory, storyDay } from "./story"
+import { looksLikePage } from "@/lib/notes-bimby/read"
 import { buildRecap, dayWords, recapEvidence, recapText } from "./render"
 import { readRecapSources } from "./sources"
 import type { Recap, RecapQuestion, RecapReading } from "./types"
@@ -196,6 +197,8 @@ function toldDay(text: string, now: Date): RecapSaid | null {
  * open, so it is not logged as one thought. Null leaves it to the other lanes.
  */
 export async function tryRecapReply(text: string, now: Date, opts: { llm: boolean; model?: { call: RecapModel; name: string } | null }): Promise<RecapSaid | null> {
+  // A pasted page is never a correction or a told day, even with a recap open.
+  if (looksLikePage(text)) return null
   const o = load()
   const fresh = o && now.getTime() - o.lastAt < RECAP_OPEN_MS ? o : null
   // "woke up around 1 … then …" with no day named is today since the wake: the Report BIMBY places it with the sleep.

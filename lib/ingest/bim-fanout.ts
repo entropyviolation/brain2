@@ -28,10 +28,10 @@ import { gatherContext, readWish, type GatherContext } from "./bim-gather"
 import { readPatterns, type PatternHit } from "@/lib/thought-patterns/patterns"
 
 /** What a part is. The grammar kinds keep their own names so a trace says "todo", not "grammar". */
-export type FanAspect = "grocery" | "list" | "note" | "brain2" | "wish" | "money" | "report" | "food" | "todo" | "want" | "intake" | "activity" | "habit"
+export type FanAspect = "grocery" | "list" | "note" | "brain2" | "ask" | "wait" | "timed" | "wish" | "money" | "report" | "food" | "todo" | "want" | "intake" | "activity" | "habit"
 
 /** Where a part goes: one lane's body (falling back to the whole ladder), the ladder itself, or one executor command. */
-export type FanVia = { lane: "kitchen" | "food" | "report" | "grammar" | "mark" | "money" } | { ladder: true } | { command: true }
+export type FanVia = { lane: "kitchen" | "food" | "report" | "grammar" | "mark" | "money" | "remind" } | { ladder: true } | { command: true }
 
 export interface FanClaim {
   reader: FanAspect
@@ -84,13 +84,15 @@ export interface FanPlan {
 
 /** Where a clause may start inside a sentence: a new intention ("I need to", "really really need to", "about to", "gonna"). */
 const STARTER =
-  /(?<!\b(?:stuff|things?|what|everything|anything|something|all|that|which|who|me|you|us|them|him|her|it|i|i'm|im)\s)\b(?:(?:i|i'm|im|i am)\s+)?(?:(?:really|rea+l+y+|so|just|still|def(?:initely)?|prob(?:ably)?)\s+)*(?:needs?\s+to|have\s+to|gotta|about\s+to|gonna|going\s+to)(?=\s+[a-z])/gi
+  /(?<!\b(?:stuff|things?|what|everything|anything|something|all|that|which|who|me|you|us|them|him|her|it|i|i'm|im|guess|suppose|spose|figure|think)\s)\b(?:(?:i|i'm|im|i am)\s+)?(?:(?:really|rea+l+y+|so|just|still|def(?:initely)?|prob(?:ably)?)\s+)*(?:needs?\s+to|have\s+to|gotta|about\s+to|gonna|going\s+to)(?=\s+[a-z])/gi
 const CONNECTOR = /\s+(?:and\s+then|and\s+also|also+|plus|then|aa+nd)\s+/gi
 const SUBJECT = String.raw`(?:i|i've|ive|i'm|im|we|we've|they|he|she|\p{L}{2,}'s)\s+\p{L}`
 /** ", and I've been …", ", we all …": a comma before a new subject. */
 const NEW_SUBJECT = new RegExp(String.raw`,\s+(?:(?:and|but|so)\s+)?(?=${SUBJECT})`, "giu")
 /** "(Ada's been over for a while …": an aside that is a sentence of its own. "($99/year)" is not cut. */
 const ASIDE = new RegExp(String.raw`\s*\((?=(?:i|i've|ive|we|they|he|she|\p{L}{2,}'s)\s+\p{L}+\s+\p{L}+\s+\p{L}+)`, "giu")
+/** "(Ada give me the login)": an aside that asks someone for a thing is a clause of its own (`readAskOf`). */
+const ASK_ASIDE = /\s*\((?=\p{L}{2,}\s+(?:pls\s+|please\s+)?(?:give|send)\s+me\b)/giu
 /** "… I was scrolling now working on brain2": a mid-line "now" before what is going on now. */
 const NOW_DOING = /(?<=\S\s+\S+)\s+(?=now\s+(?:working|\p{L}+ing)\b)/giu
 /** "… and a i had a snack": "and" before a new subject with a done verb. */
@@ -132,6 +134,9 @@ export function splitClauses(raw: string): string[] {
   // working) I was scrolling now working on brain2, we all smoked … and a i had a snack". Each new subject is a cut.
   for (const m of text.matchAll(NEW_SUBJECT)) add(m.index!, m[0].length)
   for (const m of text.matchAll(ASIDE)) add(m.index!, m[0].length)
+  for (const m of text.matchAll(ASK_ASIDE)) add(m.index!, m[0].length)
+  // "finished to a stopping point, wait for ada to pick one, export those": the wait is a step of its own.
+  for (const m of text.matchAll(/,\s+(?=(?:then\s+|so\s+)?wait(?:ing)?\s+(?:for|on|till|until)\s)/gi)) add(m.index!, m[0].length)
   for (const m of text.matchAll(/\)\s+(?=I\s)/g)) add(m.index! + 1, m[0].length - 1)
   for (const m of text.matchAll(NOW_DOING)) add(m.index!, m[0].length)
   for (const m of text.matchAll(AND_SUBJECT)) add(m.index!, m[0].length)
@@ -160,6 +165,8 @@ function tidy(clause: string): string {
     .replace(/^\d{1,2}[.)]\s+/, "")
     .replace(LEAD_WORD, "")
     .replace(/[\s,;:-]+$/, "")
+    // "… no prob with entropy but" / "i also want to": a cut before "also" or a new subject leaves the joining word behind.
+    .replace(/[\s,]+(?:but|and|so|or)$/i, "")
     .trim()
 }
 
@@ -202,6 +209,53 @@ function readSoon(c: string): { score: number; item: string; why: string } | nul
   const what = cooks ? "cooking" : m[2]!.split(/\s+(?:because|cause|bc|cuz|and|then|so|for)\b/i)[0]!.replace(/[\s.!,]+$/, "")
   if (!what || what.split(/\s+/).length > 4) return null
   return { score: 0.7, item: `starting ${what}`, why: `about to start (“${m[0].trim().slice(0, 40)}”)` }
+}
+
+// ---------------------------------------------------------------- status-line readers (2026-12-05)
+// A work update says what waits on whom and when: "(ada give me the login)", "wait for ada to pick one, export it",
+// "waiting for 5:30 to update the build". Each was left in one "Logged" blob; now each is a To Do or a reminder.
+
+const NOT_ASKER = /^(?:pls|please|just|can|could|would|will|you|u|they|he|she|someone|somebody|nobody|it|that|this|then|and|but|so|or|to|i|we|me|lemme|let)$/i
+const ASK_OF = /^\(?\s*(\p{L}{2,})\s+(?:pls\s+|please\s+)?(?:give|send)\s+me\s+(?:the\s+|my\s+|a\s+|an\s+|your\s+|their\s+|our\s+)?([^()?!.]{2,60}?)[\s)?!.]*$/iu
+
+/** "elijah give me foxtide login": a thing to get from someone. Null when the first word is not a name. */
+export function readAskOf(clause: string): { who: string; what: string } | null {
+  const m = ASK_OF.exec(clause.trim())
+  if (!m || NOT_ASKER.test(m[1]!)) return null
+  const who = m[1]!.toLowerCase()
+  return { who: who[0]!.toUpperCase() + who.slice(1), what: m[2]!.trim() }
+}
+
+const WAIT_THEN = /\bwait(?:ing)?\s+(?:for|on)\s+(\p{L}.{1,59}?)\s+to\s+(.{3,80}?)\s*[,;]\s*(?:then\s+|and\s+(?:then\s+)?)?(\p{L}.{2,59}?)[\s.!]*$/iu
+
+/** "wait for ada or all of them to tell me which they like best, export those": the step, and what it waits on. */
+export function readWaitThen(clause: string): { who: string; until: string; then: string } | null {
+  const m = WAIT_THEN.exec(clause.trim())
+  if (!m || /^\d/.test(m[1]!)) return null
+  const then = m[3]!.trim()
+  if (then.split(/\s+/).length > 10 || /^(?:i|we|they|he|she|it)\b/i.test(then)) return null
+  return { who: m[1]!.trim(), until: m[2]!.trim(), then }
+}
+
+const CLOCK_AT = String.raw`\d{1,2}(?::\d{2})?\s*(?:am|pm)?`
+const WAIT_CLOCK = new RegExp(String.raw`\b(?:wait(?:ing)?\s+(?:for|till|until|til)|at)\s+(${CLOCK_AT})\s+(?:to|then)\s+(\p{L}.{2,79}?)(?:\s+so\s+(?:that\s+)?(?:i|we)\b.*)?[\s.!]*$`, "iu")
+
+/** "more waiting for 5:30 to update 3dcd so i can use it": a step that waits on a clock time. */
+export function readWaitClock(clause: string): { at: string; what: string } | null {
+  const m = WAIT_CLOCK.exec(clause.trim())
+  if (!m) return null
+  const [h, min = "0"] = m[1]!.replace(/\s*(?:am|pm)$/i, "").split(":")
+  if (Number(h) > 23 || Number(min) > 59) return null
+  return { at: m[1]!.replace(/\s+/g, ""), what: m[2]!.trim() }
+}
+
+/** "and also add texture to the rails": a bare step right after a wish is more of the same wish. */
+const WISH_STEP = /^(?:maybe\s+)?(?:add|try|make|fix|redo|change|tweak|put|use|finish|test)\b/i
+const ASIDE_NOW = /\s*\([^()]*\b(?:btw|currently|rn|right now)\b[^()]*\)/gi
+function wishGoesOn(c: string, i: number, all: readonly string[]): { what: string } | null {
+  if (i === 0 || !WISH_STEP.test(c) || !readWish(all[i - 1]!)) return null
+  const what = c.replace(ASIDE_NOW, "").replace(/[\s.!]+$/, "").trim()
+  return what.split(/\s+/).length >= 2 ? { what } : null
 }
 
 const GRAMMAR_ASPECT: Partial<Record<GrammarPiece["kind"], FanAspect>> = { todo: "todo", want: "want", intake: "intake", start: "activity", stop: "activity", habit: "habit" }
@@ -269,14 +323,46 @@ export const FAN_READERS: readonly Reader[] = [
     build: (texts) => `brain2: ${joined(texts.map((t) => t.replace(/^.*?\bflag\s+brain2\b\s*:?\s*/i, "")))}`,
   },
   {
+    id: "ask",
+    join: "never",
+    via: { command: true },
+    read: (c) => {
+      const a = readAskOf(c)
+      return a ? { score: 0.85, item: `get ${a.what} from ${a.who}`, why: `asks ${a.who} for something (“${a.what}”)` } : null
+    },
+    build: (_t, items) => `todo today: ${items[0] ?? ""}`,
+  },
+  {
+    id: "wait",
+    join: "never",
+    via: { command: true },
+    read: (c) => {
+      const w = readWaitThen(c)
+      return w ? { score: 0.8, item: `${w.then} once ${w.who} ${w.until}`, why: `a step that waits on ${w.who} (“${w.then}”)` } : null
+    },
+    build: (_t, items) => `todo today: ${items[0] ?? ""}`,
+  },
+  {
+    id: "timed",
+    join: "never",
+    via: { lane: "remind" },
+    read: (c) => {
+      const t = readWaitClock(c)
+      return t ? { score: 0.85, item: `remind me at ${t.at} to ${t.what}`, why: `waits for ${t.at} (“${t.what}”)` } : null
+    },
+    build: (_t, items) => items[0] ?? "",
+  },
+  {
     // "would really really like to go get ice cream with Ada": a wish to do something, kept as a plan so the
     // follow-through can ask how it went. A thing to buy stays the grammar's want.
     id: "wish",
     join: "never",
     via: { command: true },
-    read: (c) => {
+    read: (c, i, all) => {
       const w = readWish(c)
-      return w ? { score: 0.8, item: w.what, why: `a wish to do something (“${w.what}”)` } : null
+      if (w) return { score: 0.8, item: w.what, why: `a wish to do something (“${w.what}”)` }
+      const more = wishGoesOn(c, i, all)
+      return more ? { score: 0.75, item: more.what, why: `more of the wish before it (“${more.what.slice(0, 40)}”)` } : null
     },
     build: (_t, items) => `note: planned: ${items[0] ?? ""}`,
   },
@@ -361,13 +447,13 @@ const REPORT_KEEPS = new Set<FanAspect>(["food", "intake", "activity", "habit"])
  * merge: each keeps its own reading of the clause.
  */
 const HOME: Record<FanAspect, string> = {
-  grocery: "keep", list: "keep", note: "keep", brain2: "keep", wish: "keep", todo: "keep", want: "keep",
+  grocery: "keep", list: "keep", note: "keep", brain2: "keep", ask: "keep", wait: "keep", timed: "remind", wish: "keep", todo: "keep", want: "keep",
   money: "money", report: "report", food: "intake", intake: "intake", activity: "time", habit: "time",
 }
 const sameHome = (a: FanAspect, b: FanAspect) => HOME[a] === HOME[b] && !shares(a, b)
 
 /** Kinds that count as one when deciding whether a line has more than one thing in it. */
-const FAMILY: Partial<Record<FanAspect, string>> = { want: "todo", intake: "food", habit: "activity" }
+const FAMILY: Partial<Record<FanAspect, string>> = { want: "todo", ask: "todo", wait: "todo", intake: "food", habit: "activity" }
 /** How many unclaimed neighbours a reaching claim takes. */
 const REACH = 4
 const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\d]+/gu, " ").trim()

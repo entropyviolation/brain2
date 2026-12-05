@@ -3127,6 +3127,53 @@ html body [role="dialog"].ui-dialog-content.bim-crt.bim-dark {
   outline-offset: 2px;
 }
 
+/* In the dossier glass the dial is lamp words, not keycaps (2026-12-05). The keycap skin
+   (`.bim-crt button`, `.bim-glass button`) outranked the rules above, so each word sat in a big
+   dark key with dark text and BALANCED ran off the card. Ink matches the `dd` values beside it. */
+.ui-dialog-content.bim-crt .bim-card .bim-talk-dial {
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 2px;
+}
+
+.ui-dialog-content.bim-crt .bim-card .bim-talk-dial button,
+.ui-dialog-content.bim-crt .bim-card .bim-talk-dial button:hover:not(:disabled),
+.ui-dialog-content.bim-crt .bim-card .bim-talk-dial button:active:not(:disabled) {
+  min-height: 0;
+  min-width: 0;
+  padding: 2px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  filter: none;
+  transform: none;
+  font: 10px/1 var(--bim-pixel) !important;
+  letter-spacing: 0.14em;
+  color: color-mix(in srgb, var(--bim-legend) 55%, transparent);
+  text-shadow: none;
+}
+
+.ui-dialog-content.bim-crt .bim-card .bim-talk-dial button:hover:not(:disabled) {
+  color: var(--bim-legend);
+}
+
+.ui-dialog-content.bim-crt .bim-card .bim-talk-dial button.is-lit {
+  color: var(--bim-ink-2);
+  text-shadow: var(--bim-glow-2);
+}
+
+.bim-card .bim-big-model select {
+  border-color: var(--bim-line, rgba(143, 211, 255, 0.3));
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--bim-ink-2);
+}
+
+.bim-card .bim-big-model small {
+  color: var(--bim-legend);
+  text-shadow: none;
+}
+
 /* BIG: the cloud model dial and its pick (`BigModelDial`). */
 .bim-big-model {
   display: flex;

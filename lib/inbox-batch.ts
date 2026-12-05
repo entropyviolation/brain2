@@ -116,6 +116,11 @@ export function nextWalkId(queue: string[], openIds: Set<string>, afterId: strin
   return null
 }
 
+/** The remaining id before `fromId` in `queue`, wrapping. K / ↑ on the walk sheet. */
+export function prevWalkId(queue: string[], openIds: Set<string>, fromId: string | null): string | null {
+  return nextWalkId([...queue].reverse(), openIds, fromId)
+}
+
 export function firstWalkId(queue: string[], openIds: Set<string>): string | null {
   return queue.find((id) => openIds.has(id)) ?? null
 }

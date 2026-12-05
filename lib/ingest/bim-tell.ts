@@ -20,6 +20,7 @@ export type Tell =
   | { kind: "event"; title: string; date: string; time?: string }
   | { kind: "ask-event"; phrase: string }
   | { kind: "countdown"; phrase: string }
+  | { kind: "ask-day"; date: string }
 
 export type DayHit = { iso: string; start: number; end: number }
 
@@ -80,7 +81,7 @@ function count(word: string): number | null {
  * "yesterday", "3 weeks ago", "in 2 days", "last friday". Null when none.
  * `prefer` settles a missing year and a bare weekday.
  */
-export function findDay(text: string, now: Date, prefer: DayPrefer): DayHit | null {
+export function findDay(text: string, now: Date, prefer: DayPrefer, opts: { bareWeekday?: boolean } = {}): DayHit | null {
   const src = text
   const today = startOfDay(now)
   const hit = (d: Date | null, m: RegExpExecArray): DayHit | null =>
@@ -144,6 +145,17 @@ export function findDay(text: string, now: Date, prefer: DayPrefer): DayHit | nu
     const ahead = (target - today.getDay() + 7) % 7 || 7
     const past = lead === "last" || (lead !== "next" && prefer === "past")
     return hit(addDays(today, past ? -back : ahead), m)
+  }
+  // "before monday", "what's happening monday": a bare weekday, read only by callers that ask for it,
+  // since "saw carl monday" in an older reader means last Monday. Future is the next one, never today.
+  if (opts.bareWeekday) {
+    m = new RegExp(`\\b(${WEEKDAYS.join("|")})\\b`, "i").exec(src)
+    if (m) {
+      const target = WEEKDAYS.indexOf(m[1]!.toLowerCase())
+      const back = (today.getDay() - target + 7) % 7 || 7
+      const ahead = (target - today.getDay() + 7) % 7 || 7
+      return hit(addDays(today, prefer === "past" ? -back : ahead), m)
+    }
   }
   m = /\bthe\s+(\d{1,2})(?:st|nd|rd|th)\b(?!\s+of\b)/i.exec(src)
   if (m) {
@@ -223,6 +235,9 @@ const URGENT_PREDICATE = new RegExp(
 /** A subject that is a clause ("if i were to go…", "what should i") or a bare pronoun, not a task. */
 const NOT_A_THING = /^(?:if|when|whenever|once|what|whether|should|could|would|can|do|does|did|how|why|where|who|i|you|we|they|he|she|it|this|that|there)\b/i
 
+const DAY_ASK =
+  /^(?:so\s+|and\s+|ok\s+)?(?:what'?s|whats|what\s+is|what\s+are|is\s+there\s+anything|anything)\s+(?:(?:happening|going\s+on|on|planned|scheduled|up|the\s+plan|on\s+the\s+calendar|on\s+the\s+plan)\s+)(?:on\s+|for\s+)?(.+?)[\s?!.]*$|^(?:so\s+)?what\s+do\s+(?:i|we)\s+have\s+(?:going\s+on\s+|planned\s+|on\s+)?(?:on\s+|for\s+)?(.+?)[\s?!.]*$/i
+
 /** Parse one typed line. Null when it is not a fact, question, or command BIM can file. */
 export function parseTell(raw: string, now = new Date()): Tell | null {
   const flat = raw.replace(/^﻿/, "").trim()
@@ -235,6 +250,15 @@ export function parseTell(raw: string, now = new Date()): Tell | null {
   if (count) {
     const phrase = tidy(count[1]!.replace(/^(?:when|the day|the date)\s+/i, ""))
     return phrase ? { kind: "countdown", phrase } : null
+  }
+
+  // Question: what is on a day. "what's happening monday?", "whats on friday", "anything planned for tomorrow?",
+  // "what do i have going on dec 9". Answered from Plan and To Do in code, never a model's guess.
+  const dayAsk = DAY_ASK.exec(text)
+  if (dayAsk) {
+    const said = dayAsk[1] ?? dayAsk[2]!
+    const day = findDay(said, now, "future", { bareWeekday: true })
+    if (day && /^(?:morning|afternoon|evening|night)?$/i.test(tidy(without(said, day.start, day.end)))) return { kind: "ask-day", date: day.iso }
   }
 
   // Question: when did I last see someone.

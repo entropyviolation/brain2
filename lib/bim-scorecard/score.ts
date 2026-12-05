@@ -245,6 +245,9 @@ export function observedLane(o: Observed): string {
     if (/^cooking/.test(sub)) return "list"
     return FAILED_ANSWER.test(o.text) ? "ask-failed" : "ask"
   }
+  // The Operations BIMBY writes the task store, not the ingest log: a made operation or a plan is a build, a To do on
+  // an operation is a list item.
+  if (chip === "OPS") return /·\s*todo\b/.test(o.route ?? "") ? "list" : "build"
   if (chip === "HANDOFF") return /habit/i.test(o.route ?? "") ? "habit" : /tracking/i.test(o.route ?? "") ? "track" : "handoff"
   if (chip === "ASK" && !o.writes.length) return FAILED_ANSWER.test(o.text) || o.status === "error" ? "ask-failed" : "ask"
   if (byChip[chip] && !(chip === "KEEP" && !o.writes.length)) return byChip[chip]!

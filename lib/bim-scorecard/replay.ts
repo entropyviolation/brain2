@@ -10,6 +10,7 @@
  * scorecards compare with `compareCards` like any other bench run. Run in vitest (jsdom): the stores need it.
  */
 
+import { mem } from "@/lib/ingest/bim-chat-memory"
 import { runSuite, scorecardOf, type BenchCase, type Row, type Scorecard, type Variant } from "@/lib/agents/bench"
 import { getTrace } from "@/lib/agents/trace-store"
 import { BIM_CHAT_ID, sendToBim } from "@/lib/ingest/bim-chat"
@@ -78,6 +79,8 @@ export function resetLaneMemory(): void {
   useReframeStore.setState({ reframes: [] })
   useReportStore.setState({ plans: {}, order: [] })
   useTimerStore.setState({ timers: [] })
+  // An open "Where should … go?" (or any ask-back) must not take the next line as its answer.
+  mem.ask = null
 }
 
 /** The applied writes of this chat newer than `before` (the newest event id when the turn began), oldest first. */

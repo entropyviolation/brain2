@@ -1,7 +1,8 @@
 /**
  * components/baby-animal-nest.css — Header friend + Stardew chat bubble
  *
- * Photograph in `public/metalframe.png` (worn silver ring, clear center).
+ * Photograph sits in a coded silver bezel (`.baby-nest-ring`): turned metal
+ * from the shell's chrome tokens, hollow in the middle. No image file.
  * Request lives in Gallery. Click the photograph
  * for this friend's instrument (`components/friend-details/`). The photograph is cropped to the frame. Chat and Gallery are a pair of keys beside the name. Chat asks them to speak.
  * Opening the bubble plays a short CRT power-on on `.baby-nest-crt` only
@@ -79,13 +80,57 @@
   isolation: isolate;
 }
 
-/* Worn metal ring. The center of the PNG is clear, so the photograph shows through. */
+/* Turned silver bezel, drawn in CSS from the chrome tokens so it matches the
+   bar's keys and wells. A mask hollows the middle; the photograph shows
+   through. It sits above the CRT power-on glow, like the old frame did.
+   Layers, top first: seat shadow + outer lip (radial), top-left key light,
+   circular mill lines, turned-metal sheen. */
 .baby-nest-ring {
+  --nest-hole: 80%;
   position: absolute;
   inset: 0;
   z-index: 3;
   pointer-events: none;
-  background: url("/metalframe.png") center / 100% 100% no-repeat;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      circle closest-side,
+      transparent 0 var(--nest-hole),
+      rgba(16, 18, 22, 0.85) calc(var(--nest-hole) + 1%),
+      rgba(16, 18, 22, 0.32) calc(var(--nest-hole) + 5%),
+      transparent calc(var(--nest-hole) + 10%),
+      transparent 90%,
+      rgba(255, 255, 255, 0.7) 92%,
+      transparent 95%,
+      var(--chrome-ring, #5c6064) 97.5%,
+      var(--chrome-ring-deep, #4a4e52) 100%
+    ),
+    linear-gradient(
+      160deg,
+      rgba(255, 255, 255, 0.55) 0%,
+      rgba(255, 255, 255, 0.08) 42%,
+      rgba(0, 0, 0, 0.06) 62%,
+      rgba(0, 0, 0, 0.26) 100%
+    ),
+    repeating-conic-gradient(
+      from 0deg,
+      rgba(255, 255, 255, 0.12) 0deg 1.5deg,
+      rgba(0, 0, 0, 0.04) 1.5deg 3deg
+    ),
+    conic-gradient(
+      from 210deg,
+      var(--chrome-key-sheen, #eceef0) 0deg,
+      var(--chrome-key-mid, #d4d6d8) 40deg,
+      var(--chrome-brush, #acacac) 90deg,
+      var(--chrome-key-shade, #9a9ea2) 140deg,
+      var(--chrome-key-mid, #d4d6d8) 185deg,
+      var(--chrome-key-sheen, #eceef0) 215deg,
+      var(--chrome-brush, #acacac) 270deg,
+      var(--chrome-key-shade, #9a9ea2) 320deg,
+      var(--chrome-key-sheen, #eceef0) 360deg
+    );
+  -webkit-mask: radial-gradient(circle closest-side, transparent var(--nest-hole), #000 calc(var(--nest-hole) + 0.5%));
+  mask: radial-gradient(circle closest-side, transparent var(--nest-hole), #000 calc(var(--nest-hole) + 0.5%));
 }
 
 /* Glass-edge phosphor ignition — contained to the CRT well only. */

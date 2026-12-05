@@ -122,6 +122,22 @@ export function writesSince(newestBefore: string | undefined) {
   return (cut < 0 ? (newestBefore ? [] : events) : events.slice(0, cut)).filter((e) => e.chatId === BIM_CHAT_ID && e.status === "applied" && isWriteKind(e.kind))
 }
 
+/**
+ * The reply for a turn cut at its time limit. A turn that wrote before it ran out says what it saved, oldest first, with
+ * no "try again": sending it again would file it twice. On 2026-12-05 a long work update filed 7 rows, then sat
+ * behind slow writes and a model call, and the reply said only "No answer after 180s".
+ */
+export function cutReplyText(newestBefore: string | undefined, limitS: number): { text: string; saved: boolean } {
+  const wrote = writesSince(newestBefore).reverse()
+  if (!wrote.length) return { text: `No answer after ${limitS}s, so I moved on to your next line.`, saved: false }
+  const rows = wrote.slice(0, 8).map((e) => `• ${e.summary || e.raw}`.slice(0, 160))
+  const more = wrote.length > rows.length ? [`• and ${wrote.length - rows.length} more`] : []
+  return {
+    text: [`That took over ${limitS}s, so I stopped and moved on. Saved before I stopped:`, ...rows, ...more, "Anything else in the line was not filed. Look before you send it again."].join("\n"),
+    saved: true,
+  }
+}
+
 /** Remember this turn for the `correct` lane: the executor line it filed is the newest applied event the send added. */
 export function noteTurn(asked: string, now: Date, line: BimLine, newestBefore: string | undefined): void {
   if (line.status === "error" || line.status === "needs_clarify" || line.reportId || line.wireId || line.dayId || line.habitLineId || /^DAY/.test(line.route ?? "")) {

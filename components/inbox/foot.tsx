@@ -158,12 +158,12 @@ export function InboxFoot({
             <Button variant="outline" onClick={() => setBatchMode("deadline")} title="Set a due day (D)">
               <i className="inbox-keycap">D</i>Due
             </Button>
-            <Button variant="outline" onClick={applyClarifySelection} title="File the selection onto its lists, or All Items (Y)">
+            <Button variant="outline" onClick={() => applyClarifySelection()} title="File the selection onto its lists, or All Items (Y)">
               <i className="inbox-keycap">Y</i>File
             </Button>
             <Button
               variant="outline"
-              onClick={applyTransferToLog}
+              onClick={() => applyTransferToLog()}
               title="Put the selection on the Tracking log at each idea's original time (T)"
             >
               <i className="inbox-keycap">T</i>Transfer to log
@@ -176,12 +176,12 @@ export function InboxFoot({
               <i className="inbox-keycap">{partition === "monkey" ? "I" : "B"}</i>
               {partition === "monkey" ? "To inbox" : "Monkey brain"}
             </Button>
-            <Button variant="outline" onClick={openBulkEdit} title="Edit the selection as bulk-add text (E)">
+            <Button variant="outline" onClick={() => openBulkEdit()} title="Edit the selection as bulk-add text (E)">
               <i className="inbox-keycap">E</i>Bulk edit
             </Button>
             <Button
               variant="outline"
-              onClick={completeSelection}
+              onClick={() => completeSelection()}
               title="Mark the selected ideas completed (F)"
             >
               <i className="inbox-keycap">F</i>Mark completed

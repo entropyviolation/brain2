@@ -22,6 +22,8 @@ import { mem } from "./bim-chat-memory"
 import { contextScope, WIDE_TURNS } from "@/lib/context-bimby/run"
 import { SKIP, askLine } from "./bim-chat-asks"
 import { readLinePrefix } from "./bim-chat-prefix"
+import { whereLine } from "./bim-where"
+import { busyNote, withBusy } from "./main-thread-busy"
 
 /** Clarify kinds that are the ladder failing to read a line, not a name to pick or a ritual in progress. */
 export const RESCUABLE = new Set<string>(["start", "mood", "location"])
@@ -189,11 +191,28 @@ export async function ladderLane({ text, now, opts }: LaneCtx): Promise<BimLine>
   // Your exact words, spans and all, are what gets filed; every read above saw them stripped.
   const asWritten = (said: string) => (opts.raw && said === opts.raw.seen ? opts.raw.said : said)
   // A turn past its time limit never writes (`TurnCancelled`): the router may answer late, the executor still refuses.
-  const execute = (said: string) => timed("executor", () => (opts.signal?.throwIfAborted(), ingestIncomingAsync({ source: BIM_CHAT_SOURCE, text: said, receivedAt: now.toISOString() }, now)), (r) => `${r.status} · ${r.kind}`)
+  // The note says how long the page was blocked during the write: a slow write that waited and one the page was too busy to run look alike otherwise.
+  let busy: number | null = null
+  const execute = (said: string) =>
+    timed(
+      "executor",
+      async () => {
+        opts.signal?.throwIfAborted()
+        const { out, busyMs } = await withBusy(() => ingestIncomingAsync({ source: BIM_CHAT_SOURCE, text: said, receivedAt: now.toISOString() }, now))
+        busy = busyMs
+        return out
+      },
+      (r) => `${r.status} · ${r.kind}${busyNote(busy)}`,
+    )
   let board = opts.llm ? await switchboard(false) : null
   if (board?.chat && !board.passThrough) return chatLine(board, text, now)
   if (board?.answer && !board.passThrough) return (await webInstead(board, text, now, !!opts.secrets)) ?? withBefore(answerLine(board, text, !!opts.secrets), text, now)
   if (board?.failed && !board.passThrough) return withBefore(failedLine(board), text, now)
+  // A bare thing ("2 color tights", "Shelby birthday gift necklace") could be shopping, a list or a log; no rule can
+  // tell, and the executor filed every one as "Logged". BIM asks where it goes, or files it where you said last time.
+  // Ahead of `askWhichReading`: the router calls such a line "unclear", and "log it or a question?" is the wrong ask.
+  const where = heldBefore ? null : await whereLine(asWritten(text), now, board)
+  if (where) return where
   // "correct" and "unclear" were dead ends: about 11 of 14 corrections and every unclear line ended "Logged" (2026-12-04
   // review). Code corrections ran before the lanes, so what is left is asked once, with a key for each reading.
   const asked = board ? askWhichReading(board, text) : null

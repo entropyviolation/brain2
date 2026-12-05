@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { resetLocalStorage } from "@/tests/test-utils"
 import { resetActionHistory } from "@/lib/action-history"
 import { useTaskStore } from "@/lib/task-store"
+import { itemTitle } from "@/lib/item-utils"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import { usePointsStore } from "@/lib/points-store"
 import { Inbox } from "./inbox"
@@ -455,6 +456,64 @@ describe("Inbox", () => {
     await user.keyboard("w")
     expect(screen.getByText(/1 of 1/)).toBeInTheDocument()
     expect(screen.getByLabelText("Idea name")).toHaveValue("Untitled idea")
+  })
+
+  it("keeps the Inbox keys on the walk sheet and acts on the idea shown", async () => {
+    useTaskStore.getState().addTask(inboxTask("inbox-2", "Second idea"))
+    useTaskStore.getState().addTask(inboxTask("inbox-3", "Third idea"))
+    const user = userEvent.setup()
+    render(<Inbox onTaskSelect={vi.fn()} />)
+    await user.click(screen.getByRole("button", { name: /Inbox/i }))
+    await user.keyboard("a")
+    await user.keyboard("w")
+    const name = () => (screen.getByLabelText("Idea name") as HTMLInputElement).value
+    const first = name()
+    expect(screen.getByText(/1 of 3/)).toBeInTheDocument()
+
+    // J skips, K steps back.
+    await user.keyboard("j")
+    expect(name()).not.toBe(first)
+    await user.keyboard("k")
+    expect(name()).toBe(first)
+
+    // F completes only the idea on the sheet and the walk steps on.
+    await user.keyboard("f")
+    const done = useTaskStore.getState().tasks.filter((task) => task.completed)
+    expect(done.map((task) => itemTitle(task))).toEqual([first])
+    expect(name()).not.toBe(first)
+
+    // B moves the idea to Monkey brain and the walk steps on.
+    const second = name()
+    await user.keyboard("b")
+    expect(useTaskStore.getState().tasks.find((task) => itemTitle(task) === second)?.monkeyBrain).toBe(true)
+    expect(name()).not.toBe(second)
+
+    // # asks before deleting the idea on the sheet, then the walk ends.
+    const third = name()
+    await user.keyboard("#")
+    await user.click(screen.getByRole("button", { name: /Yes, delete 1/i }))
+    expect(useTaskStore.getState().tasks.some((task) => itemTitle(task) === third)).toBe(false)
+    expect(screen.queryByLabelText("Idea name")).not.toBeInTheDocument()
+  })
+
+  it("names the walk idea with C, gives the keys back with Esc, and files it with Y", async () => {
+    const user = userEvent.setup()
+    render(<Inbox onTaskSelect={vi.fn()} />)
+    await user.click(screen.getByRole("button", { name: /Inbox/i }))
+    await user.keyboard("x")
+    await user.keyboard("w")
+    const name = screen.getByLabelText("Idea name")
+    expect(name).not.toHaveFocus()
+    await user.keyboard("c")
+    expect(name).toHaveFocus()
+    await user.clear(name)
+    await user.type(name, "Keyed name")
+    await user.keyboard("{Escape}")
+    expect(screen.getByLabelText("Idea name")).toBeInTheDocument()
+    await user.keyboard("y")
+    const task = useTaskStore.getState().tasks[0]
+    expect(task?.title).toBe("Keyed name")
+    expect(task?.stage).not.toBe("inbox")
   })
 
   it("selects all and deselects all from the toolbar", async () => {

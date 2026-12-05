@@ -32,9 +32,12 @@ const WITH = /\bwith\s+(\p{L}+(?:\s*(?:,|and|&)\s*\p{L}+)*)/giu
 const OVER = /\b(\p{L}{2,})(?:'s|\s+(?:has|is|was))\s+(?:been\s+)?(?:over|here|around|staying)\b|\b(\p{L}{2,})\s+came\s+over\b/giu
 
 /** People named in a clause: "with Ada and Carl", "Ada's been over". */
+/** "no prob with entropy", "happy with the cover", "done with brain2": "with" after these is about a thing, not company. */
+const NOT_COMPANY = /\b(?:no\s+)?(?:probs?|problems?|issues?|done|happy|fine|ok(?:ay)?|wrong|deal(?:ing)?|dealt|wrap(?:ped)?|bored|obsessed|annoyed|mad|upset|satisfied|stuck|struggling|messing|playing|working)\s*$/i
+
 export function peopleIn(clause: string): string[] {
   const out: string[] = []
-  for (const m of clause.matchAll(WITH)) out.push(...namesIn(m[1]!))
+  for (const m of clause.matchAll(WITH)) if (!NOT_COMPANY.test(clause.slice(0, m.index!))) out.push(...namesIn(m[1]!))
   for (const m of clause.matchAll(OVER)) {
     const n = (m[1] ?? m[2])!.toLowerCase()
     if (!NOT_PERSON.has(n) && !/^(?:it|that|this|he|she|they|i|we|there|time|day)$/.test(n)) out.push(cap(n))
@@ -79,7 +82,7 @@ export interface Wish {
 }
 
 const WISH =
-  /\b(?:i\s+)?(?:would|'d|wo?uld)\s+(?:(?:really|so|just|love|totally)\s+)*(?:like|love)\s+to\s+(.+)|\bdying\s+to\s+(.+)|\bi\s+wish\s+(?:i|we)\s+could\s+(.+)|\b(?:i\s+)?(?:(?:really|so)\s+)*(?:wanna|want\s+to)\s+(?!(?:get|find|buy|order)\b)(go\b.+|hang\b.+|see\b.+|visit\b.+|have\b.+|try\b.+)/i
+  /\b(?:i\s+)?(?:would|'d|wo?uld)\s+(?:(?:really|so|just|love|totally)\s+)*(?:like|love)\s+to\s+(.+)|\bdying\s+to\s+(.+)|\bi\s+wish\s+(?:i|we)\s+could\s+(.+)|\b(?:i\s+)?(?:(?:really|so)\s+)*(?:wanna|want\s+to)\s+(?!(?:get|find|buy|order)\b)(go\b.+|hang\b.+|see\b.+|visit\b.+|have\b.+|try\b.+|(?:fix|add|make|redo|change|tweak|finish|build|write|draw|design|paint|record|test)\b.+)/i
 
 /** A wish to do something, not a thing to buy: "would really really like to go get ice cream with Ada". */
 export function readWish(clause: string): Wish | null {

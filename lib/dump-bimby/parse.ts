@@ -179,16 +179,20 @@ const BRIEF_LEAD = new RegExp(
 /** The first work verb, which is where a brief's title starts ("premultiuser want to bring back the tutorial"). */
 const FIRST_BRIEF_VERB = new RegExp(String.raw`\b(?:${BRIEF_VERBS})\b`, "i")
 
+/** "make a note that", "note that", "remember that": how the line is said, not the work. */
+const NOTE_LEAD = /^(?:please\s+)?(?:(?:make|take|leave|add|write)\s+(?:a\s+)?note\s+(?:that|to|of|about)?|note\s+(?:that|to)|remember\s+(?:that|to))\s+/i
+
 /** "need to fix habits habit settings for surreeeeeeee…" → "Fix habits habit settings": the step, not the reasoning. */
 export function briefTitle(sentence: string): string {
-  let t = clean(sentence).replace(/^(?:and|also|but|so|then|plus|oh and|anyway,?)\s+/i, "").replace(LEAD_RE, "")
+  let t = clean(sentence).replace(/^(?:and|also|but|so|then|plus|oh and|anyway,?)\s+/i, "").replace(NOTE_LEAD, "").replace(LEAD_RE, "")
   t = clean(t.replace(/^(?:also|and|but)\s+/i, ""))
   // "premultiuser want to bring back …": start at the work, not at the noise in front of it.
   const first = FIRST_BRIEF_VERB.exec(t)
   if (first && first.index > 0 && first.index <= 30) t = clean(t.slice(first.index))
   if (t.length > 80) {
-    const cut = /\s+(?:for|because|so|when|like|which|that|or whatever)\s+/i.exec(t)
-    if (cut && cut.index >= 20) t = t.slice(0, cut.index)
+    // The first "because / so / when …" at least 20 characters in: "implement that X because …" keeps "that X".
+    const cut = [...t.matchAll(/\s+(?:for|because|so|when|like|which|that|or whatever)\s+/gi)].find((m) => m.index! >= 20)
+    if (cut) t = t.slice(0, cut.index)
   }
   return sentenceCase(clip(t))
 }

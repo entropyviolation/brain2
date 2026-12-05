@@ -694,7 +694,7 @@ function BigModelDial() {
     <dd className="bim-big-model">
       <span className="bim-talk-dial" role="radiogroup" aria-label="When BIM may ask a big cloud model">
         {CLOUD_MODES.map((m) => (
-          <button key={m} type="button" role="radio" aria-checked={mode === m} className={mode === m ? "is-lit" : undefined} onClick={() => setMode(m)} title={CLOUD_MODE_HINT[m]}>
+          <button key={m} type="button" role="radio" data-no95 aria-checked={mode === m} className={mode === m ? "is-lit" : undefined} onClick={() => setMode(m)} title={CLOUD_MODE_HINT[m]}>
             {m}
           </button>
         ))}
@@ -744,7 +744,7 @@ function Dossier() {
           <dt>TALK</dt>
           <dd className="bim-talk-dial" role="radiogroup" aria-label="How much BIM says back when it files a line">
             {TALK_DIALS.map((d) => (
-              <button key={d} type="button" role="radio" aria-checked={talk === d} className={talk === d ? "is-lit" : undefined} onClick={() => setTalk(d)} title={d === "log" ? "File quietly, one line back" : d === "chat" ? "Say why each thing went where it went" : "File quietly, talk when you ask or it's urgent"}>
+              <button key={d} type="button" role="radio" data-no95 aria-checked={talk === d} className={talk === d ? "is-lit" : undefined} onClick={() => setTalk(d)} title={d === "log" ? "File quietly, one line back" : d === "chat" ? "Say why each thing went where it went" : "File quietly, talk when you ask or it's urgent"}>
                 {d}
               </button>
             ))}

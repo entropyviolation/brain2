@@ -66,7 +66,7 @@ import { attachmentTag } from "./chat-drop"
 import { type BimChatState, type BimConvo, type ConvoMeta, NEW_META, allBimLines, earlierTurns, byLastAt, convoEntries, convoId, convoLinesWhere, convoRecord, convoTitle, inConvo, metaOf, openEntry, pairOf, shelve, unwaited, withMeta } from "./bim-chat-convos"
 import { forgetConvo, mem, memoryOwnerId, useMemoryOf } from "./bim-chat-memory"
 import { checkInLine, rememberLearned } from "./bim-chat-asks"
-import { noteTurn, tryCorrect, writesSince } from "./bim-chat-correct-run"
+import { cutReplyText, noteTurn, tryCorrect, writesSince } from "./bim-chat-correct-run"
 import { cueGate, learnModelRead, learnQuietly, modelEvent, resolveGate } from "./bim-chat-models"
 import { LANE_BODIES, guardHolds } from "./bim-chat-lane-bodies"
 import { observeQuietly } from "./bim-chat-observe"
@@ -569,6 +569,7 @@ function bimChatActions(set: StoreApi<BimChatState>["setState"], get: StoreApi<B
         const own = convoLinesWhere(hasSlot)
         const at = own.findIndex((l) => l.id === slot.id)
         const lastBim = own.slice(0, at < 0 ? undefined : at).reverse().find((l) => l.who === "bim" && !l.waiting)?.text
+        const newestBefore = useIngestStore.getState().events[0]?.id
         // A turn that never ends must not hold every line sent after it: past TURN_LIMIT_MS this line is marked
         // failed (with "try again") and the next one runs.
         // The timer also aborts the turn's signal: every later stage, lane and ladder write is refused, so a late
@@ -578,7 +579,8 @@ function bimChatActions(set: StoreApi<BimChatState>["setState"], get: StoreApi<B
           new Promise<BimLine>((done) => {
             timer = setTimeout(() => {
               stop.abort(new TurnCancelled())
-              done(bimLine(`No answer after ${TURN_LIMIT_MS / 1000}s, so I moved on to your next line.`, { status: "error" }))
+              const cut = cutReplyText(newestBefore, TURN_LIMIT_MS / 1000)
+              done(bimLine(cut.text, { status: cut.saved ? "ok" : "error" }))
             }, TURN_LIMIT_MS)
           }),
         ])

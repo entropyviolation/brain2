@@ -330,10 +330,17 @@ const REGRET =
 const SATISFIED =
   /\b(?:satisfied|happy\s+with|glad\s+i\s+(?:bought|got|ordered|spent|paid)|worth\s+it|worth\s+every|love\s+(?:the|my|it)|so\s+glad|good\s+(?:buy|purchase|call)|great\s+(?:buy|purchase))\b/i
 
+/**
+ * A rule or a goal, not how a buy sat: "… or else the sub isn't worth it", "only worth it if I use it weekly". On
+ * 2026-12-04 such a goal line was kept as "satisfied" on the newest purchase (gas), because "paid subscription" read as money.
+ */
+const CONDITIONAL = /\b(?:or\s+else|otherwise|unless|only\s+if|if\s+(?:i|it|we|you)\b|as\s+long\s+as|would(?:n'?t)?\s+be\s+worth|(?:want|goal|plan|need)\s+to\s+make\s+it)\b/i
+
 /** A line that says how something bought sat afterwards. Which purchase it means is decided by the caller. */
 export function readReflection(raw: string): Reflection | null {
   const text = tidy(raw)
   if (!text || text.length > 400) return null
+  if (CONDITIONAL.test(text)) return null
   if (MIXED.test(text)) return { kind: "mixed", words: text }
   if (NO_REGRET.test(text)) return { kind: "satisfied", words: text }
   if (REGRET.test(text)) return { kind: SATISFIED.test(text) ? "mixed" : "regret", words: text }

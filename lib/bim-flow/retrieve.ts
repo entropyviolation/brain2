@@ -188,6 +188,9 @@ function textRows(snap: VaultSnapshot, now: Date, span?: Span, withItems = true)
  * mentions "clean". `primary` is the rows that name the subject itself, the ones
  * "most recent" and "how many" must be counted from.
  */
+/** What naming every subject word adds to an embedding score (scores run about 0.3 to 0.8). */
+const FULL_BONUS_SEMANTIC = 0.15
+
 async function rankRows(
   rows: Row[],
   terms: string[],
@@ -202,8 +205,10 @@ async function rankRows(
     const wide = pool.length >= 20 ? pool : rows.slice(-400)
     const scores = await rank(query, wide.map((r) => r.text))
     if (scores) {
-      wide.forEach((r, i) => (r.score = scores[i] ?? 0))
-      const kept = wide.filter((r) => r.score > 0.45).sort((a, b) => b.score - a.score)
+      // A row that names every subject word ("foxtide" and "cd") outranks one that is only near it in meaning.
+      const full = (r: Row) => terms.length > 1 && termsMatched(`${r.text} ${r.source}`, terms) === terms.length
+      wide.forEach((r, i) => (r.score = (scores[i] ?? 0) + (full(r) ? FULL_BONUS_SEMANTIC : 0)))
+      const kept = wide.filter((r, i) => (scores[i] ?? 0) > 0.45 || full(r)).sort((a, b) => b.score - a.score)
       return { rows: kept, primary: kept }
     }
     note = "No embedding model answered, so rows were matched by words only."
@@ -219,9 +224,13 @@ async function rankRows(
     })
     .filter((x) => x.p + x.q > 0)
   // A bare mark ("Carl Left", "carl leaves for tour") is the event itself: it beats a chat line with the same hits.
-  kept.forEach((x) => (x.r.score = x.p * 3 + x.q + (contentWords(x.r.text).length <= 4 ? 0.5 : 0)))
+  // A row with every word of a two-word subject ("foxtide cd") beats rows with one of them: on 2026-12-05 "the
+  // foxtide cd design project" was answered with the band's bot, video and fragrance rows, which name only "foxtide".
+  const whole = (x: { p: number }) => terms.length > 1 && x.p === terms.length
+  kept.forEach((x) => (x.r.score = x.p * 3 + x.q + (whole(x) ? 3 : 0) + (contentWords(x.r.text).length <= 4 ? 0.5 : 0)))
   const sorted = kept.sort((a, b) => b.r.score - a.r.score || b.r.ms - a.r.ms)
-  const primary = sorted.filter((x) => x.p > 0).map((x) => x.r)
+  const named = sorted.filter(whole).map((x) => x.r)
+  const primary = named.length ? named : sorted.filter((x) => x.p > 0).map((x) => x.r)
   return { rows: sorted.map((x) => x.r), primary: terms.length && primary.length ? primary : sorted.map((x) => x.r), note }
 }
 

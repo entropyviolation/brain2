@@ -79,6 +79,12 @@ describe("verdicts, questions, intent", () => {
     expect(readReflection("went for a walk")).toBeNull()
   })
 
+  it("does not read a goal or a rule as a verdict", () => {
+    expect(readReflection("i want to make it a goal to use every paid subscription each week or else the sub isn't worth it")).toBeNull()
+    expect(readReflection("the gym is only worth it if i go 3 times a week")).toBeNull()
+    expect(readReflection("the jacket was worth it")?.kind).toBe("satisfied")
+  })
+
   it("reads ledger questions and a buy being weighed", () => {
     expect(readAsk("who owes me money?", NOW)).toEqual({ kind: "owed" })
     expect(readAsk("how much did i spend on instacart this week?", NOW)).toMatchObject({ kind: "spent", label: "this week", from: "2026-11-09", about: ["instacart"] })

@@ -51,7 +51,8 @@
     "ios:reinstall": "node scripts/ios-reinstall.mjs",
     "kb:log": "node scripts/kb-close-report.mjs",
     "bim:health": "node scripts/bim-health.mjs",
-    "cloud:try": "node scripts/cloud-llm-try.mjs"
+    "cloud:try": "node scripts/cloud-llm-try.mjs",
+    "ig:counts": "node scripts/ig-counts.mjs"
   },
   "dependencies": {
     "@capacitor/barcode-scanner": "^2.2.6",

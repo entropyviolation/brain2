@@ -11,7 +11,7 @@
 
 import { isPhoneWebStorage } from "@/lib/phone-device"
 
-export type ArchiveKind = "model-call" | "flow-run" | "test-result" | "suggestion-verdict" | "critic-verdict" | "route-verdict" | "trace" | "test-run"
+export type ArchiveKind = "model-call" | "flow-run" | "test-result" | "suggestion-verdict" | "critic-verdict" | "route-verdict" | "where-verdict" | "trace" | "test-run"
 
 export function archive(kind: ArchiveKind, record: unknown): void {
   if (typeof fetch === "undefined" || typeof window === "undefined") return

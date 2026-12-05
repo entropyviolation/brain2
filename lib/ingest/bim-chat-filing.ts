@@ -6,6 +6,15 @@
  */
 import { useHabitsStore } from "@/lib/habits-store"
 import { habitNamedByStop, sinceDate, type GrammarPiece } from "./bim-grammar"
+import { runAsAction } from "@/lib/action-history"
+import { calendarDayDiff } from "@/lib/countdown"
+import { parseLocalDate, toLocalCalendarDate } from "@/lib/date-utils"
+import { useTaskStore } from "@/lib/task-store"
+import { applyTell, weekdayLabel } from "./apply-tell"
+import { stampMustBeDoneBefore } from "./apply-bulk"
+import { applyTodoLater } from "./apply-todos"
+import { findDay } from "./bim-tell"
+import type { ApplyResult } from "./types"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import { takeTidy, TODO_TIDY_SCHEMA, TODO_TIDY_SYSTEM, type KeepTodo } from "./bim-keep"
 import { chatCrew } from "@/lib/bim-flow/chat-models"
@@ -103,7 +112,38 @@ export function grammarCommand(piece: GrammarPiece, now: Date): { text: string; 
       return { text: `did: ${piece.what}${piece.note ? ` -- ${piece.note}` : ""}`, at: now }
     case "rest":
       return { text: `log: ${piece.what}`, at: now }
+    case "plan":
+      // Filed by `grammarLine` as a Plan event when its day reads; a day that does not read keeps the words.
+      return { text: `log: ${piece.what}`, at: now }
   }
+}
+
+/** The day a "before monday" / "by dec 9" To Do or its event names, as YYYY-MM-DD. Null when it does not read. */
+function dueIso(day: string, now: Date): string | null {
+  return findDay(day, now, "future", { bareWeekday: true })?.iso ?? null
+}
+
+/**
+ * "need to go shopping before monday": the To Do, due Sunday (`deadline`) and done before Monday (`mustBeDoneBefore`).
+ * "by monday" is due Monday. On today's To Do when the day is three days off or less, else a To Do with no day. Undo takes it.
+ */
+async function dueTodo(piece: Extract<GrammarPiece, { kind: "todo" }>, iso: string, now: Date): Promise<{ result: ApplyResult; text: string }> {
+  const due = parseLocalDate(iso)!
+  const near = calendarDayDiff(now, due) <= 3
+  const result = near
+    ? await ingestIncomingAsync({ source: BIM_CHAT_SOURCE, text: `todo today: ${piece.what}`, receivedAt: now.toISOString() }, now)
+    : runAsAction("BIM: to do", () => applyTodoLater(piece.what, now))
+  // `deadline` is the last day to do it (a task shows on its deadline's To Do); `mustBeDoneBefore` is the day after.
+  const before = new Date(due)
+  if (piece.by) before.setDate(before.getDate() + 1)
+  const last = new Date(before)
+  last.setDate(last.getDate() - 1)
+  for (const id of (result.status === "ok" ? result.itemIds : undefined) ?? []) {
+    const task = useTaskStore.getState().tasks.find((t) => t.id === id)
+    if (task) useTaskStore.getState().updateTask({ ...stampMustBeDoneBefore(task, toLocalCalendarDate(before)), deadline: toLocalCalendarDate(last) })
+  }
+  const when = `${piece.by ? "by" : "before"} ${weekdayLabel(iso, now)}`
+  return { result, text: result.status === "ok" ? `${near ? "To do today" : "To do"}: ${piece.what} (${when})` : bimReplyText(result) }
 }
 
 /**
@@ -117,6 +157,24 @@ export async function grammarLine(pieces: GrammarPiece[], now: Date): Promise<Bi
   let status: BimLine["status"] = "ok"
   let kind: IngestIntentKind | undefined
   for (const piece of pieces) {
+    // "before monday (hanukkah at our house)": a due To Do, and what that day is on the Plan.
+    const dueDay = piece.kind === "todo" && piece.before ? dueIso(piece.before, now) : piece.kind === "plan" ? dueIso(piece.day, now) : null
+    if (piece.kind === "todo" && dueDay) {
+      const filed = await dueTodo(piece, dueDay, now)
+      if (filed.result.status !== "ok") status = filed.result.status
+      kind ??= filed.result.kind
+      kinds.push("todo")
+      said.push(filed.text)
+      continue
+    }
+    if (piece.kind === "plan" && dueDay) {
+      const planned = runAsAction("BIM: planned", () => applyTell({ kind: "event", title: piece.what[0]!.toUpperCase() + piece.what.slice(1), date: dueDay }, now))
+      if (planned) {
+        kinds.push("plan")
+        said.push(planned.text)
+        continue
+      }
+    }
     const cmd = grammarCommand(piece, now)
     let result = await ingestIncomingAsync({ source: BIM_CHAT_SOURCE, text: cmd.text, receivedAt: cmd.at.toISOString() }, cmd.at)
     if (piece.kind === "stop" && result.status !== "ok") {

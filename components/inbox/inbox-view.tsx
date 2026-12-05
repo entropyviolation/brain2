@@ -76,6 +76,7 @@ import {
   isDatedInboxCapture,
   nextWalkId,
   openInboxIds,
+  prevWalkId,
   openRevisitInboxIds,
   pickRandomInboxIds,
   rangeSelectIds,
@@ -236,7 +237,12 @@ export function Inbox({
 
   const walking = walkQueue.length > 0
   const nestedOpen = Boolean(clarificationTask) || batchMode !== null || helperOpen
-  const batchTargets = inboxBatchTargets(selectedIds, focusId)
+  /** The idea on the walk sheet. While set, the Inbox keys act on it instead of the checks. */
+  const walkId = walking && clarificationTask ? clarificationTask.id : null
+  // The walk sheet keeps the pile's keys; a dialog over it, a lone clarify, or the helper does not.
+  const chordsBlocked = walkId ? batchMode !== null || helperOpen : nestedOpen
+  const batchTargets = walkId ? [walkId] : inboxBatchTargets(selectedIds, focusId)
+  const saveWalkRef = useRef<(() => void) | null>(null)
   const allSelected = inboxAllSelected(inboxIdList, selectedIds)
   const mergeItems = useMemo(
     () => selectedIds.map((id) => allTasks.find((task) => task.id === id)).filter((task): task is Task => !!task),
@@ -298,9 +304,18 @@ export function Inbox({
     setSelectedIds((ids) => ids.filter((id) => id !== task.id))
   }
 
-  const advanceWalk = (afterId: string) => {
-    const openIds = openInboxIds(useTaskStore.getState().tasks)
-    const nextId = nextWalkId(walkQueue, openIds, afterId)
+  /** Ideas still open in this pile. Moving one to Monkey brain takes it off the walk. */
+  const openPileIds = () =>
+    new Set(
+      useTaskStore
+        .getState()
+        .tasks.filter((task) => inInboxPartition(task, partition))
+        .map((task) => task.id),
+    )
+
+  const advanceWalk = (afterId: string, back = false) => {
+    const openIds = openPileIds()
+    const nextId = back ? prevWalkId(walkQueue, openIds, afterId) : nextWalkId(walkQueue, openIds, afterId)
     if (!nextId) {
       setWalkQueue([])
       setClarificationTask(null)
@@ -330,6 +345,22 @@ export function Inbox({
     if (!clarificationTask) return
     advanceWalk(clarificationTask.id)
   }
+
+  /** K / ↑ on the walk sheet: back to the previous idea still open. Alone in the walk, it stays. */
+  const walkBack = () => {
+    if (!walkId) return
+    const prev = prevWalkId(walkQueue, openPileIds(), walkId)
+    if (prev) advanceWalk(walkId, true)
+  }
+
+  // A key on the walk sheet can take the idea out of the pile (file, transfer,
+  // Monkey brain, delete, complete, bulk edit). The walk then steps on by itself.
+  useEffect(() => {
+    if (!walkId) return
+    if (allTasks.some((task) => task.id === walkId && inInboxPartition(task, partition))) return
+    advanceWalk(walkId)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allTasks, walkId, partition])
 
   const handleDiscard = () => {
     if (!clarificationTask) return
@@ -380,6 +411,7 @@ export function Inbox({
     ensureChosenFolderAll(batchListIds)
     rememberInboxListIds(batchListIds)
     runBatch("inbox apply list", applyListsToInboxItems(allTasks, batchTargets, batchListIds))
+    if (walkId) advanceWalk(walkId)
   }
 
   const applyBatchListsAndClarify = () => {
@@ -405,6 +437,7 @@ export function Inbox({
     const deadline = parseLocalDate(batchDeadline)
     if (batchTargets.length === 0 || !deadline) return
     runBatch("inbox apply deadline", applyDeadlineToInboxItems(allTasks, batchTargets, deadline))
+    if (walkId) advanceWalk(walkId)
   }
 
   const applyDeleteSelection = () => {
@@ -429,20 +462,20 @@ export function Inbox({
     setBatchMode(null)
   }
 
-  const applyClarifySelection = () => {
-    if (selectedIds.length === 0) return
-    const filed = selectedIds
+  const applyClarifySelection = (ids: string[] = selectedIds) => {
+    if (ids.length === 0) return
+    const filed = ids
       .map((id) => allTasks.find((task) => task.id === id))
       .filter((task): task is Task => !!task)
     const openBefore = openRevisitInboxIds(allTasks).size
-    runBatch("inbox mark clarified", clarifyInboxItems(allTasks, selectedIds))
+    runBatch("inbox mark clarified", clarifyInboxItems(allTasks, ids))
     creditInboxBatchHandling(
       filed.map((task) => ({ taskId: task.id, title: itemTitle(task) })),
       openBefore,
       openRevisitInboxIds(useTaskStore.getState().tasks).size,
     )
     noteSitting(filed.length, openBefore, openRevisitInboxIds(useTaskStore.getState().tasks).size)
-    setSelectedIds([])
+    setSelectedIds((prev) => prev.filter((id) => !ids.includes(id)))
   }
 
   const completeInboxSelection = (ids: string[]) => {
@@ -472,8 +505,8 @@ export function Inbox({
     return targets.length
   }
 
-  const completeSelection = () => {
-    completeInboxSelection(selectedIds)
+  const completeSelection = (ids: string[] = selectedIds) => {
+    completeInboxSelection(ids)
   }
 
   /** The clarify sheet finishes one idea: walk on, or close when the pile is at rest. */
@@ -483,8 +516,8 @@ export function Inbox({
     else setClarificationTask(null)
   }
 
-  const applyTransferToLog = () => {
-    const ids = selectedIds.filter((id) => inboxIdList.includes(id))
+  const applyTransferToLog = (from: string[] = selectedIds) => {
+    const ids = from.filter((id) => inboxIdList.includes(id))
     if (ids.length === 0) return
     const prepared = prepareInboxLogTransfers(useTaskStore.getState().tasks, ids)
     if (prepared.length === 0) return
@@ -532,13 +565,13 @@ export function Inbox({
     }
   }
 
-  const movePartition = (toMonkey: boolean) => {
-    if (selectedIds.length === 0) return
+  const movePartition = (toMonkey: boolean, ids: string[] = selectedIds) => {
+    if (ids.length === 0) return
     runBatch(
       toMonkey ? "inbox to monkey brain" : "monkey brain to inbox",
-      setInboxMonkeyBrain(allTasks, selectedIds, toMonkey),
+      setInboxMonkeyBrain(allTasks, ids, toMonkey),
     )
-    setSelectedIds([])
+    setSelectedIds((prev) => prev.filter((id) => !ids.includes(id)))
   }
 
   const showPartition = (next: InboxPartition) => {
@@ -550,8 +583,8 @@ export function Inbox({
     setUndoLabel(null)
   }
 
-  const openBulkEdit = () => {
-    const ordered = inboxTasks.filter((task) => selectedIds.includes(task.id))
+  const openBulkEdit = (ids: string[] = selectedIds) => {
+    const ordered = inboxTasks.filter((task) => ids.includes(task.id))
     if (ordered.length === 0) return
     setBulkSource({
       ids: ordered.map((task) => task.id),
@@ -723,7 +756,11 @@ export function Inbox({
 
   useInboxChords({
     open,
-    nestedOpen,
+    chordsBlocked,
+    walkId,
+    walkBack,
+    handleSkip,
+    saveWalk: () => saveWalkRef.current?.(),
     partition,
     selectedIds,
     focusId,
@@ -865,6 +902,7 @@ export function Inbox({
           onDiscard={handleDiscard}
           onComplete={() => completeClarifiedIdea(clarificationTask)}
           onSave={handleClarificationSave}
+          saveRef={saveWalkRef}
         />
       )}
 

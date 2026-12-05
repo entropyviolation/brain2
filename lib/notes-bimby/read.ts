@@ -39,6 +39,9 @@ const LEAD = new RegExp(
   "i",
 )
 
+/** "more ideas:", "other options:", "extra notes -": a paste that goes on from one just kept. */
+const MORE_LEAD = /^(?:(?:ok(?:ay)?|so|also|and|here(?:'s| are))[,\s]+)*(?:some\s+)?(?:more|other|extra|additional|new)\s+(?:ideas?|notes?|thoughts|options|pitches|episodes?|brainstorm(?:ing)?)\s*[:\-–—.!]*$/i
+
 /** Words after "for" that say when, not which item. */
 const NOT_TARGET = new RegExp(String.raw`^${LATER}$`, "i")
 
@@ -71,6 +74,24 @@ const HEADISH = /^(?:#{1,4}\s+\S|[A-Z][^.!?]{2,70}:?$|(?:option|step|part)\s+\w{
 const RECIPE = /\bingredients?\b[\s\S]*\b(?:steps?|directions|instructions|method)\b/i
 
 /**
+ * A long structured page, whoever's voice it is in: 3,000+ characters on 15+ lines with 5+ list lines or 4+
+ * headings, and not a run of timed lines. A pitch doc written as "I think …" is still a page. _2026-12-05:_ a 50-item
+ * scene list said "I" more than "you", missed `looksLikePaste`, and the recap lane read its "then … after the
+ * meeting" as a told day.
+ */
+export function looksLikePage(text: string): boolean {
+  const t = text.trim()
+  if (t.length < 3000) return false
+  const lines = LINES(t)
+  if (lines.length < 15) return false
+  const timed = lines.filter((l) => /^(?:at\s+)?\d{1,2}(?::\d{2})?\s*(?:am|pm)\b|^\d{1,2}:\d{2}\b/i.test(l)).length
+  if (timed >= 3) return false
+  const list = lines.filter((l) => LIST_LINE.test(l)).length
+  const heads = lines.filter((l) => HEADISH.test(l) && l.length <= 70).length
+  return FENCE.test(t) || list >= 5 || heads >= 4
+}
+
+/**
  * A pasted page, not your own words: at least 400 characters on 5 or more lines, with a code block, a list or
  * headings, and written to "you" more than by "I" (an answer copied from another chat or a page). A recipe is left to
  * the kitchen lane, and a run of timed lines ("9am …") is a day told, not a page.
@@ -83,6 +104,7 @@ export function looksLikePaste(text: string): boolean {
   if (RECIPE.test(t)) return false
   const timed = lines.filter((l) => /^(?:at\s+)?\d{1,2}(?::\d{2})?\s*(?:am|pm)\b|^\d{1,2}:\d{2}\b/i.test(l)).length
   if (timed >= 3) return false
+  if (looksLikePage(t)) return true
   const shaped = FENCE.test(t) || lines.filter((l) => LIST_LINE.test(l)).length >= 2 || lines.filter((l) => HEADISH.test(l) && l.length <= 70).length >= 2
   if (!shaped) return false
   const you = (t.match(/\byou(?:r|rs|'re|'ll|'d)?\b/gi) ?? []).length
@@ -120,6 +142,10 @@ export function readNotesAsk(text: string): NotesAsk | null {
   if (a) return { kind: "attach", ...a }
 
   const split = splitLead(t)
+  // "more ideas: <a pasted page>": the rest of a brainstorm already kept. Only a page, so "more ideas: a cameo" goes on.
+  if (split && MORE_LEAD.test(split.lead) && (split.rest.length >= 400 || LINES(split.rest).length >= 5)) {
+    return { kind: "keep", body: split.rest, said: true }
+  }
   if (split) {
     const m = LEAD.exec(split.lead)
     if (m) {
@@ -225,36 +251,49 @@ const ALSO: Record<string, string[]> = {
 }
 
 /** Stems of a question's topic words, without repeats. */
+/**
+ * Words a question uses to ask, not to name a topic: "what are all the different aspects of the … project?", "any other
+ * ideas I was going to try if I had time?". On 2026-12-05 two such questions about one album's CDs were answered from a
+ * kept note of episode ideas for the same band, on "ideas" and "design" alone.
+ */
+const VAGUE = new Set(["different", "aspect", "project", "idea", "other", "try", "time", "going", "kind", "sort", "stuff", "any", "all"])
+
 export function questionTerms(question: string): string[] {
-  return [...new Set(terms(question))]
+  return [...new Set(terms(question))].filter((w) => !VAGUE.has(w))
 }
 
 /**
  * How well a note covers a question: `hits` of the question's topic words appear in the note (a word in the title
  * counts twice), out of `of`. A word may match by `ALSO` ("mac" finds "MacBook").
  */
-export function coverage(question: string, note: { title: string; text: string }): { hits: number; of: number; score: number } {
+export function coverage(question: string, note: { title: string; text: string }): { hits: number; of: number; score: number; missedShort?: boolean } {
   const q = questionTerms(question)
   if (!q.length) return { hits: 0, of: 0, score: 0 }
   const body = new Set(terms(note.text))
   const head = new Set(terms(note.title))
   let hits = 0
   let score = 0
+  let missedShort = false
   for (const w of q) {
     const alts = [w, ...(ALSO[w] ?? [])]
     const inHead = alts.some((a) => head.has(a))
     const inBody = inHead || alts.some((a) => body.has(a))
-    if (inBody) hits++
-    score += inHead ? 2 : inBody ? 1 : 0
+    // "cd" finds "cds" and "CD's": a short word matches its plural.
+    const shortHit = w.length === 2 && /^[a-z]+$/.test(w) && (head.has(`${w}s`) || body.has(`${w}s`))
+    if (inBody || shortHit) hits++
+    else if (w.length === 2 && /^[a-z]+$/.test(w)) missedShort = true
+    score += inHead ? 2 : inBody || shortHit ? 1 : 0
   }
-  return { hits, of: q.length, score }
+  return { hits, of: q.length, score, ...(missedShort ? { missedShort } : {}) }
 }
 
 /**
  * A note answers a question cold (no note just talked about) when two or more topic words hit and they are at least
  * half the question's, or the question says it is about a kept note and one word hits.
  */
-export function strongMatch(question: string, c: { hits: number; of: number }): boolean {
+export function strongMatch(question: string, c: { hits: number; of: number; missedShort?: boolean }): boolean {
   if (NAMES_A_NOTE.test(question)) return c.hits >= 1
+  // A two-letter topic word ("CD", "TV", "UI") is the most specific word a question has: a note without it is about something else.
+  if (c.missedShort) return false
   return c.hits >= 2 && c.hits * 2 >= c.of
 }

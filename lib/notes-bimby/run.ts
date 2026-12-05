@@ -57,6 +57,13 @@ let last: Touch | null = null
 let waiting: { at: number; target?: string } | null = null
 const threads = new Map<string, DocAskLine[]>()
 
+/** Notes kept in BIM chat in the last `ms`, oldest first ("add all this to it"). */
+export function notesKeptWithin(ms: number, now: Date, all: readonly Task[] = tasks()): Task[] {
+  return keptNotes(all)
+    .filter((n) => now.getTime() - new Date(n.createdAt).getTime() <= ms)
+    .reverse()
+}
+
 export function resetNotesForTests(): void {
   last = null
   waiting = null
@@ -165,7 +172,7 @@ function keepNote(body: string, now: Date, target: string | undefined): NotesRep
 const NOTE_ON_ITEM_MAX = 4000
 
 /** Links the doc to the item (`about`) and puts the note on the item's Notes log. Returns the item's title. */
-function attachNote(doc: Task, item: Task, now: Date): string {
+export function attachNote(doc: Task, item: Task, now: Date): string {
   const title = itemTitle(item)
   const text = noteText(doc)
   const body = text.length > NOTE_ON_ITEM_MAX ? `${text.slice(0, NOTE_ON_ITEM_MAX)}…\n(The rest is in Docs → ${NOTES_FOLDER}.)` : text

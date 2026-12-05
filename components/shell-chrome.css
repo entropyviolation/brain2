@@ -375,8 +375,9 @@ html[data-pcb-ink="light"] .b2-shell-caption .brain2-mark {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 96%;
-  height: 96%;
+  /* Just wider than the bezel's hole (80%), so no gap shows at the seam. */
+  width: 84%;
+  height: 84%;
   transform: translate(-50%, -50%);
   overflow: hidden;
   background: #111;
@@ -1358,7 +1359,7 @@ body.win95-app .b2-shell-rituals .b2-shell-count {
   transform: translate(-50%, -50%);
 }
 
-/* The photograph is a circle. The metal frame PNG is the ring, so it is not clipped to a second circle. */
+/* The photograph is a circle. `.baby-nest-ring` (coded bezel) draws the rim around it. */
 .b2-shell-brand .baby-nest-screen,
 .b2-shell-brand .baby-nest-screen img {
   border-radius: 50%;
