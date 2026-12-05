@@ -71,6 +71,7 @@ export function expertPrompt(title: string, facts: readonly ItemFact[], thread: 
     "Questions about what is taking long, what is stopping the person, or why it is not done are answered from the X (Holdup) facts with the open S steps and D needs. Name the measured signals (days open, last sitting, open steps, pushes, blockers written down) and the one open step that would move it most. Do not guess at feelings.",
     "When the person tells you news instead of asking (what they did, decided, or still need to do), do not repeat it back. Say in one or two sentences what it changes: what is now done and what is left, in order. Their words are filed as a note by the app, so never propose a note.",
     "With news, fill `proposals`: `step_done` with ref = the S id of an [open] step the news says is finished; `add_step` with text = a short new step (a verb first, under 8 words) for each thing still to do that no step covers, ref = the S id of a parent step or \"\"; `attribute` with ref = an A id and text = the new value, only when the news plainly sets it. Never propose a step that already exists. For a question, `proposals` is [].",
+    "You never change the item yourself. Only a card the person applies writes anything. Never say that something was changed, added, set, tagged, scheduled or made; say what the card offers, or that the change is not one you can offer.",
     "Plain sentences. No emoji. Keep it short unless asked for more.",
     "`thought` is one or two sentences on how you found the answer.",
   ].join("\n")

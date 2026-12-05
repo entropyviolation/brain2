@@ -8,7 +8,7 @@ import { proposalPatch } from "./apply"
 import { expertPrompt, scriptAnswer } from "./ask"
 import { factSheet, itemFacts } from "./facts"
 import { logSpanMs, sittingsFrom, withSittings } from "./folder-watch"
-import { checkProposals, codeProposals, folderPaths, isUpdate } from "./propose"
+import { checkProposals, codeProposals, folderPaths, honestAnswer, isUpdate } from "./propose"
 import { stallFacts } from "./stall"
 import { mergeThread, normalizeThread } from "./thread-merge.mjs"
 
@@ -210,5 +210,28 @@ describe("thread merge", () => {
     expect(got.status).toBe(200)
     expect(got.body.thread.lines).toHaveLength(2)
     fs.rmSync(dir, { recursive: true, force: true })
+  })
+})
+
+describe("honest replies", () => {
+  const note = { id: "n", kind: "note" as const, text: "make it a to-do due Dec 6 and add the tag advance", state: "open" as const }
+
+  it("cuts a claimed write the card does not make", () => {
+    const said = "make it a to-do due Dec 6 and add the tag advance"
+    const r = honestAnswer(said, "The item is now a to-do with a deadline of Sunday, December 6, and has the tag 'advance'.", [note])
+    expect(r.fixed).toBe(true)
+    expect(r.text).toMatch(/^I have not changed the item\./)
+    expect(r.text).not.toContain("is now a to-do")
+  })
+
+  it("names what the card can write when there is something", () => {
+    const step = { id: "s", kind: "add_step" as const, text: "Send stage plot", state: "open" as const }
+    const r = honestAnswer("add a step to send the stage plot", "I've added the step Send stage plot.", [step])
+    expect(r.text).toContain("The card below can write: Add step: Send stage plot")
+  })
+
+  it("leaves questions and news alone", () => {
+    expect(honestAnswer("what is left?", "The item is now waiting on the stage plot.", []).fixed).toBe(false)
+    expect(honestAnswer("I sent the designs and now need the inserts", "Submit designs is now done; the inserts are left.", []).fixed).toBe(false)
   })
 })

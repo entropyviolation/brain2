@@ -44,9 +44,21 @@ function words(s: string): string[] {
  * Share of the search words that the hit's name holds. The person's own words count too, but only when they are
  * two words or more: "cheese" alone would let "Cream cheese" stand for shredded cheddar.
  */
+/**
+ * Words that say how a food is, not what it is. A hit that shares only these is no fit:
+ * 2026-12-04, "spicy ahi" was priced as Popeyes Spicy Chicken Strips on "spicy" alone.
+ */
+const MODIFIER = new Set(
+  "spicy hot mild sweet sour salty savory mini small large big little fresh frozen organic plain original classic regular light lite diet homemade raw cooked fried baked grilled roasted smoked spiced honey style mix".split(" "),
+)
+
 export function nameFit(part: Pick<EatenPart, "name" | "search">, hitName: string): number {
   const have = new Set(words(hitName))
-  const share = (ws: string[]) => (ws.length ? ws.filter((w) => have.has(w)).length / ws.length : 0)
+  const share = (ws: string[]) => {
+    const hits = ws.filter((w) => have.has(w))
+    if (!hits.length || hits.every((w) => MODIFIER.has(w))) return 0
+    return hits.length / ws.length
+  }
   const own = [...new Set(words(part.name))]
   return Math.max(share([...new Set(words(part.search))]), own.length >= 2 ? share(own) : 0)
 }
@@ -127,7 +139,10 @@ export function pickHit(part: EatenPart, hits: readonly FoodHit[]): FoodHit | nu
 
 /** One part's candidates: on this device first; the network only when nothing here names it fully. */
 export async function gatherCandidates(part: EatenPart, deps: ResearchDeps): Promise<FoodHit[]> {
-  const local = candidates(part, [...ingredientHits(part.search, deps.custom), ...(part.search !== part.name ? ingredientHits(part.name, deps.custom) : [])])
+  // A saved "(estimate)" is an earlier guess, not a record: 2026-12-04, a mac salad guessed at 5 kcal/g was
+  // reused as "saved food" by every later line. Each line gets its own guess instead.
+  const saved = deps.custom.filter((food) => !/\(estimate\)\s*$/i.test(food.name))
+  const local = candidates(part, [...ingredientHits(part.search, saved), ...(part.search !== part.name ? ingredientHits(part.name, saved) : [])])
   if (local.some((hit) => nameFit(part, hit.name) >= 0.99)) return local
   const search = deps.search ?? searchFoodsOnline
   for (const query of [...new Set([part.search, part.name].map((q) => q.trim()).filter(Boolean))]) {

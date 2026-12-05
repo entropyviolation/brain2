@@ -162,6 +162,7 @@ function toItem(raw: string): ReadItem | null {
     .replace(/^(?:i\s+)?(?:have to|need to|gotta|got to|want to|wanna|must|should)\s+/i, "")
     .replace(/\s+/g, " ")
     .replace(/[\s.!?,;:-]+$/g, "")
+    .replace(/^[\s:;,.\-–—]+/, "")
     .trim()
   if (title.length < 3 || !/[a-z]{2,}/i.test(title)) return null
   const subtasks: string[] = []
@@ -253,6 +254,57 @@ const THUS = /([^,.()]{2,48})\(\s*(?:and\s+)?(?:thus|so|therefore|hence|which me
 const quote = (s: string) => (s.length > 70 ? `${s.slice(0, 67)}…` : s)
 const RANK: Record<DayTier, number> = { must: 0, important: 1, rest: 2 }
 
+/**
+ * Tier labels the person writes as headings: "must: restring guitar, call Hedy. important: send the stage plot.
+ * maybe: work on the bridge". The label is the weight; the words after it, up to the next label, are its things.
+ */
+const TIER_LABEL_RE = /(?:^|(?<=[\s.,;!?]))(musts?(?:\s+do|\s+haves?)?|important|priority|maybe|if\s+(?:i\s+have\s+|there'?s\s+)?time|optional|nice\s+to\s+haves?|bonus|can\s+wait|extras?)\s*[:–—]\s*/gi
+
+function labelTier(label: string): DayTier {
+  const l = label.toLowerCase()
+  return /^must/.test(l) ? "must" : /^(?:important|priority)/.test(l) ? "important" : "rest"
+}
+
+/** The labelled parts of a message, or null when it has none. */
+function tierSections(flat: string): { pre: string; sections: { label: string; tier: DayTier; body: string }[] } | null {
+  const hits = [...flat.matchAll(TIER_LABEL_RE)]
+  if (!hits.length) return null
+  const sections = hits.map((m, i) => {
+    const end = i + 1 < hits.length ? hits[i + 1]!.index! : flat.length
+    return { label: m[1]!.replace(/\s+/g, " ").toLowerCase(), tier: labelTier(m[1]!), body: flat.slice(m.index! + m[0].length, end).trim() }
+  })
+  return { pre: flat.slice(0, hits[0]!.index!).trim(), sections }
+}
+
+/** True when the message weighs its things under two or more different tier labels. */
+export function hasTierLabels(text: string): boolean {
+  const s = tierSections(text.replace(/\s+/g, " "))
+  return !!s && new Set(s.sections.map((x) => x.tier)).size >= 2
+}
+
+function readLabelled(flat: string, parts: NonNullable<ReturnType<typeof tierSections>>): DayRead {
+  const trace: string[] = []
+  const remarks: string[] = []
+  const items: ReadItem[] = []
+  // The words before the first label ("plan the rest of my day.") are read as before; a bare ask is not a thing.
+  if (parts.pre) {
+    const pre = readDay(parts.pre)
+    items.push(...pre.items.filter((it) => !SCOPE.test(it.title) && !ASK_PLAN.test(it.title)))
+    remarks.push(...pre.remarks)
+  }
+  for (const sec of parts.sections) {
+    const said = sec.body.replace(/[.!?]+\s*$/, "")
+    const found = splitOutside(said, /^[.!?]+\s+/).flatMap((s) => listItems(s.replace(/[.!?]+$/, "")))
+    for (const it of found) {
+      it.tier = sec.tier
+      it.reasons.push(`You put it under "${sec.label}:".`)
+    }
+    items.push(...found)
+    trace.push(`${sec.tier === "must" ? "Must" : sec.tier === "important" ? "Important" : "If time"}, from "${sec.label}:": ${found.map((f) => f.title).join(", ") || "nothing"}.`)
+  }
+  return { items, remarks, trace: [`Found ${items.length} thing${items.length === 1 ? "" : "s"} under your labels.`, ...trace] }
+}
+
 /** The whole message → items, tiers, order links. Rules only. */
 export function readDay(text: string): DayRead {
   const flat = text
@@ -262,6 +314,9 @@ export function readDay(text: string): DayRead {
     .replace(/([^.!?:\n])\n+/g, "$1, ")
     .replace(/\n+/g, " ")
     .trim()
+  // "must: … important: … maybe: …": the labels are the weights (touring test, 2026-12-03, read them all as "if time").
+  const labelled = tierSections(flat)
+  if (labelled && (labelled.sections.length >= 2 || labelled.sections[0]!.tier !== "rest" || /^\s*$/.test(labelled.pre))) return readLabelled(flat, labelled)
   const sentences = splitOutside(flat, /^[.!?]+\s+/).map((s) => s.replace(/[.!?]+$/, "").trim()).filter(Boolean)
   const remarks: string[] = []
   const trace: string[] = []
@@ -355,7 +410,7 @@ export function readDay(text: string): DayRead {
 export function looksLikeDayPlan(text: string): boolean {
   const t = text.trim()
   if (t.length < 24 || /^(?:to ?do(?: today)?|log|note|inbox|shopping|track|do|groc\w*)\s*[:-]/i.test(t)) return false
-  if (!SCOPE.test(t) || !(LEAD_VERB.test(t) || /\bplan\b/i.test(t))) return false
+  if (!hasTierLabels(t) && (!SCOPE.test(t) || !(LEAD_VERB.test(t) || /\bplan\b/i.test(t)))) return false
   const items = readDay(t).items
   // "buy milk, eggs and bread" is one errand, not a day: most of the things must be things to do.
   return items.length >= 3 && items.filter((i) => startsWithVerb(i.title)).length >= Math.ceil(items.length / 2)

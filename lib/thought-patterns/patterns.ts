@@ -19,6 +19,7 @@ export type PatternId =
   | "money-gate"
   | "self-kindness"
   | "recurring-intention"
+  | "yearning"
 
 export interface PatternDef {
   id: PatternId
@@ -39,6 +40,7 @@ export const PATTERNS: Record<PatternId, PatternDef> = {
   "money-gate": { id: "money-gate", name: "Money gate", means: "A step that waits on money first." },
   "self-kindness": { id: "self-kindness", name: "Self-kindness", means: "A soft word to yourself or to BIM." },
   "recurring-intention": { id: "recurring-intention", name: "Recurring intention", means: "A plan said again on other days and not yet done." },
+  yearning: { id: "yearning", name: "Yearning", means: "A want said with extra force: stretched words, “would really really like to”, “dying to”." },
 }
 
 export interface PatternHit {
@@ -58,8 +60,15 @@ const RULES: { pattern: PatternId; test: (s: string) => boolean }[] = [
   { pattern: "scarcity", test: (s) => /\b(?:one of my last|my last (?:one|ones|pill)|only \d+ left|running (?:low|out)|almost out)\b/i.test(s) },
   { pattern: "deferral", test: (s) => /\b(?:figure out|whatever|at some point|someday|eventually)\b/i.test(s) },
   { pattern: "money-gate", test: (s) => /\bneed\s+\$?\d[\d.,]*k?\b|\b(?:less|more) cash\b|\bcan'?t afford\b|\bonce i (?:get|have) (?:the )?money\b/i.test(s) },
+  { pattern: "yearning", test: (s) => YEARN.test(s) || (WISHFUL.test(s) && STRETCH.test(s)) },
   { pattern: "self-kindness", test: (s) => /<3|\bproud of (?:my ?self|me)\b|\bbe gentle\b|\bgo easy on\b/i.test(s) },
 ]
+
+/** "dying to", "would really really like to": a want that says how much. */
+const YEARN = /\b(?:dying to|would (?:(?:rea+l+y+|so+)\s+){2,}(?:like|love) to|i (?:so+|rea+l+y+) (?:wish|want)|(?:want|wish) (?:\w+ ){0,4}so+ bad(?:ly)?)\b/i
+const WISHFUL = /\b(?:would (?:\w+ ){0,5}(?:like|love) to|wish|wanna|want to|craving|longing)\b/i
+/** A stretched word ("realllly", "omgggg"): the force is in the letters. */
+const STRETCH = /(\p{L})\1{3,}/u
 
 const URGENT = /\basap\b|!{3,}|\bright (?:the fuck )?now\b|\bimmediately\b|\burgent\b/gi
 

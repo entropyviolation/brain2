@@ -6,6 +6,7 @@
  * filed. The coach speaks like a friend who knows your goals: one concrete next step, one question, no lecture.
  */
 
+import { windowUntil } from "@/lib/plan-bimby/day/schedule"
 import type { ModelCall } from "@/lib/bim-flow/ollama"
 import { aboutBlock, coachSnapshot, type CoachSnapshot } from "./context"
 import type { CoachAsk } from "./read"
@@ -49,22 +50,39 @@ export function goalsCheck(now: Date = new Date(), snap: CoachSnapshot = coachSn
 }
 
 /** "What should I do now?" in code: the top open To Do, and the goal list as the why. */
-export function nowNudge(now: Date = new Date(), snap: CoachSnapshot = coachSnapshot(now)): string {
+/** Minutes from now to an `HH:mm` later today. */
+function minutesTo(until: string, now: Date): number {
+  const [h, m] = until.split(":").map(Number)
+  return (h ?? 0) * 60 + (m ?? 0) - (now.getHours() * 60 + now.getMinutes())
+}
+
+/** The window the line names ("I have 40 minutes before soundcheck"), as words for a reply or a prompt. */
+export function coachWindow(text: string, now: Date): { until: string; minutes: number } | null {
+  const w = windowUntil(text, now)
+  return w ? { until: w.until, minutes: minutesTo(w.until, now) } : null
+}
+
+export function nowNudge(now: Date = new Date(), snap: CoachSnapshot = coachSnapshot(now), window: { until: string; minutes: number } | null = null): string {
   if (!snap.todo.length) {
     const g = snap.goals[0]
     return g ? `Nothing is on today's To Do. One small step toward “${g.title}” would be a good use of the next half hour. What would that step be?` : "Nothing is on today's To Do. What's on your mind to get done? Tell me and I'll put it on the list."
   }
   const next = snap.todo[0]!
   const after = snap.todo.slice(1, 3)
+  if (window) {
+    // A short window gets one thing, timed to fit with a few minutes spare.
+    const timer = Math.max(5, Math.min(window.minutes - 5, 50))
+    return `You have ${window.minutes} minutes, until ${window.until}. Start with: ${next}.${window.minutes >= 60 && after.length ? ` If it is done early, then ${after[0]}.` : ""} Set a timer for ${timer} minutes and tell me when you start.`
+  }
   return `Start with: ${next}.${after.length ? ` Then ${after.join(", then ")}.` : ""} Set a timer for 25 minutes and tell me when you start.`
 }
 
-export function codeCoach(ask: CoachAsk, now: Date = new Date()): string {
+export function codeCoach(ask: CoachAsk, now: Date = new Date(), text = ""): string {
   const snap = coachSnapshot(now)
   if (ask === "morning") return morningBrief(now, snap)
   if (ask === "evening") return eveningCheckIn(now, snap)
   if (ask === "goals-check") return goalsCheck(now, snap)
-  return nowNudge(now, snap)
+  return nowNudge(now, snap, coachWindow(text, now))
 }
 
 const COACH_SYSTEM =
@@ -88,6 +106,10 @@ export async function coachReply(ask: CoachAsk, text: string, call: ModelCall, m
     about ? `ABOUT THEM:\n${about}` : "ABOUT THEM: nothing yet. Invite them to tell you their goals.",
     turns.length ? `EARLIER IN THIS CHAT:\n${turns.slice(-6).map((t) => `${t.who === "you" ? "THEM" : "BIM"}: ${t.text.slice(0, 240)}`).join("\n")}` : "",
     ASK_WORDS[ask],
+    (() => {
+      const w = coachWindow(text, now)
+      return w ? `TIME WINDOW: ${w.minutes} minutes, until ${w.until}. The step must fit inside it; do not plan past ${w.until}.` : ""
+    })(),
     `THEM: ${text}`,
   ].filter(Boolean).join("\n\n")
   const out = (await call({ model, system: COACH_SYSTEM, user, schema: COACH_SCHEMA, maxTokens: 320, temperature: 0.6 })) as { reply?: string }

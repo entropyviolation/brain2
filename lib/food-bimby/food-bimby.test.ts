@@ -6,7 +6,7 @@ import type { FoodHit } from "@/lib/kitchen-search"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import { resetFoodApplyForTests, undoLastFood } from "./apply"
 import { guessPer100, looksLikeFoodLog, readMealsReply } from "./read"
-import { forgetFoodSearches, kcalFits, pickHit } from "./research"
+import { forgetFoodSearches, kcalFits, nameFit, pickHit } from "./research"
 import { tryFood } from "./run"
 
 const NOW = new Date(2026, 10, 22, 18, 14)
@@ -68,11 +68,24 @@ beforeEach(() => {
   forgetFoodSearches()
 })
 
+describe("nameFit", () => {
+  it("does not fit a record on a describing word alone", () => {
+    expect(nameFit({ name: "spicy ahi", search: "spicy ahi" }, "POPEYES, Spicy Chicken Strips, analyzed 2006")).toBe(0)
+    expect(nameFit({ name: "spicy ahi", search: "spicy ahi tuna" }, "Fish, tuna, yellowfin (ahi), raw")).toBeGreaterThan(0.5)
+  })
+})
+
 describe("looksLikeFoodLog", () => {
   it("takes the pasted day of food and plain eating lines", () => {
     expect(looksLikeFoodLog(PASTED)).toBe(true)
     expect(looksLikeFoodLog("had ravioli and 2 red bulls")).toBe(true)
     expect(looksLikeFoodLog("log all this food: toast")).toBe(true)
+    // 2026-12-04: one listed food and a brand the lists lack was only logged.
+    expect(looksLikeFoodLog("just ate 4 mini snickers and .4 of a log of honey truffle goat cheese about to have some water")).toBe(true)
+    expect(looksLikeFoodLog("ate a kind bar")).toBe(true)
+    expect(looksLikeFoodLog("snacked on pistachios")).toBe(true)
+    expect(looksLikeFoodLog("had 2 eggs")).toBe(true)
+    expect(looksLikeFoodLog("had pizza for lunch")).toBe(true)
   })
 
   it("leaves lines that are not food eaten", () => {
@@ -80,6 +93,10 @@ describe("looksLikeFoodLog", () => {
     expect(looksLikeFoodLog("can you track calories?")).toBe(false)
     expect(looksLikeFoodLog("starting dishes")).toBe(false)
     expect(looksLikeFoodLog("spent 12 on coffee")).toBe(false)
+    expect(looksLikeFoodLog("haven't eaten anything today")).toBe(false)
+    expect(looksLikeFoodLog("need to eat something soon")).toBe(false)
+    expect(looksLikeFoodLog("the meeting ate up my whole afternoon")).toBe(false)
+    expect(looksLikeFoodLog("had a call with marilyn about the cheese shop")).toBe(false)
   })
 })
 
@@ -111,6 +128,9 @@ describe("guessPer100", () => {
     expect(guessPer100({ kcal: 220, sugarG: 54 }, 500)).toMatchObject({ kcal: 44, sugarG: 10.8 })
     expect(guessPer100({ kcal: 1065, sugarG: 249 }, 710, 300)!.kcal).toBeCloseTo(42.25)
     expect(guessPer100({ kcal: 1065, sugarG: 249 }, 710, 300)!.sugarG).toBeCloseTo(9.9, 1)
+    // A serving's numbers for a small amount of a light food are read as per 100 g; candy keeps its density.
+    expect(guessPer100({ kcal: 100, proteinG: 15 }, 20, 0, "crawfish claws")).toMatchObject({ kcal: 100, proteinG: 15 })
+    expect(guessPer100({ kcal: 170 }, 36, 0, "Snickers Minis")!.kcal).toBeCloseTo(472, 0)
   })
 })
 
@@ -183,7 +203,8 @@ describe("tryFood", () => {
 
   it("undo takes back the entries, plates and recipe card", async () => {
     await tryFood(PASTED, NOW, { call: async () => MODEL_READING, search })
-    expect(undoLastFood(NOW)).toBe("Undone: 3 food entries.")
+    expect(undoLastFood(NOW)).toMatch(/^Undone: 3 food entries \(.+, .+, .+\)\.$/)
+    expect(undoLastFood(NOW)).toBeNull()
     expect(useTimeTrackingStore.getState().entries).toHaveLength(0)
     expect(useKitchenStore.getState().plates).toHaveLength(0)
     expect(useKitchenStore.getState().recipes).toHaveLength(0)

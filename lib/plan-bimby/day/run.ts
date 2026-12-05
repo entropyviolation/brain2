@@ -22,7 +22,7 @@ import { estimateFor, type PastRun } from "./estimate"
 import { pastRuns } from "./history"
 import { thinkWithModel } from "./llm"
 import { looksLikeDayPlan, readDay, wantsDayPlan } from "./read"
-import { defaultFrom, defaultUntil, dueDate, layout, orderDay } from "./schedule"
+import { defaultFrom, defaultUntil, dueDate, layout, orderDay, windowUntil } from "./schedule"
 import { liveDayPlan, useDayPlanStore } from "./store"
 import { finishDayItem } from "./track"
 import { tweakDay } from "./tweak"
@@ -44,8 +44,16 @@ export interface DayReply {
 
 /** BIM asked "tell me everything for today"; the next line is the list. In memory only. */
 let awaitingList = false
+/** A window said with the ask ("what should I do now? I have 40 minutes before soundcheck"), kept for the list that follows. */
+let awaitingWindow: { until: string; said: string } | null = null
 
-export function buildDayPlan(text: string, now: Date, past: readonly PastRun[] = [], openTasks: Parameters<typeof matchTasks>[1] = []): DayPlan | null {
+export function buildDayPlan(
+  text: string,
+  now: Date,
+  past: readonly PastRun[] = [],
+  openTasks: Parameters<typeof matchTasks>[1] = [],
+  window: { until: string; said: string } | null = null,
+): DayPlan | null {
   const read = readDay(text)
   if (!read.items.length) return null
   const ids = read.items.map(() => dayItemId())
@@ -76,7 +84,10 @@ export function buildDayPlan(text: string, now: Date, past: readonly PastRun[] =
   if (linked.length) trace.push(`Already on your lists: ${linked.map((i) => `"${i.taskTitle}"`).join(", ")}. Filing moves those to today instead of making copies.`)
   const from = defaultFrom(now)
   if (from) trace.push(`It is ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}, so the rows start at ${from}, after sleep. Change the start on the card.`)
-  return { id: `dayplan-${now.getTime().toString(36)}`, text, at: now.toISOString(), until: defaultUntil(now), ...(from ? { from } : {}), items: orderDay(items), remarks: read.remarks, trace, asked: [], revisions: 0 }
+  // "I have 40 minutes before soundcheck": the plan ends there, not at 23:00.
+  const span = windowUntil(text, now) ?? window
+  if (span) trace.push(`You said "${span.said}", so the plan ends at ${span.until}. What does not fit shows past the line.`)
+  return { id: `dayplan-${now.getTime().toString(36)}`, text, at: now.toISOString(), until: span?.until ?? defaultUntil(now), ...(from && !span ? { from } : {}), items: orderDay(items), remarks: read.remarks, trace, asked: [], revisions: 0 }
 }
 
 /** Open the next question on the plan and return it. */
@@ -175,11 +186,11 @@ export function startDayFromSeeds(seeds: readonly DaySeed[], now: Date, opts: { 
   return present(plan, past, now, opts.llm, t0, opts.lead)
 }
 
-function start(text: string, now: Date, llm: boolean): DayReply | null {
+function start(text: string, now: Date, llm: boolean, window: { until: string; said: string } | null = null): DayReply | null {
   const t0 = Date.now()
   const past = pastRuns()
   const open = useTaskStore.getState().tasks.filter((t) => !t.completed)
-  const plan = buildDayPlan(text, now, past, open)
+  const plan = buildDayPlan(text, now, past, open, window)
   if (!plan) return null
   return present(plan, past, now, llm, t0)
 }
@@ -239,7 +250,9 @@ export async function tryDay(text: string, now = new Date(), opts: { llm?: boole
   if (!t) return null
   if (awaitingList) {
     awaitingList = false
-    if (!/\?\s*$/.test(t) && !looksLikeVerb(t, now) && readDay(t).items.length) return start(t, now, !!opts.llm)
+    const window = awaitingWindow
+    awaitingWindow = null
+    if (!/\?\s*$/.test(t) && !looksLikeVerb(t, now) && readDay(t).items.length) return start(t, now, !!opts.llm, window)
   }
   const live = liveDayPlan(now)
   // A long update about the day ("update on this plan- …") is changes to the plan, not a new plan and not a stream.
@@ -300,6 +313,13 @@ export async function tryDay(text: string, now = new Date(), opts: { llm?: boole
   }
   if (wantsDayPlan(t)) {
     awaitingList = true
+    awaitingWindow = windowUntil(t, now)
+    if (awaitingWindow) {
+      return {
+        text: `You have until ${awaitingWindow.until}. Tell me what is on your mind for that time, in one breath, and say which things must happen. I will fit what I can before ${awaitingWindow.until} and show what does not fit.`,
+        route: "DAY · ask · code",
+      }
+    }
     return { text: "Tell me everything on your mind for the rest of today, in one breath. Say which things must happen and which are important, and I will lay it out with time estimates for you to edit.", route: "DAY · ask · code" }
   }
   return null

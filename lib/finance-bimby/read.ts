@@ -177,6 +177,14 @@ export interface ReadContext {
   accounts?: string[]
   /** Shops from earlier purchases. */
   merchants?: string[]
+  /** People you owe money to now. "paid Ada $200" pays one of them down instead of reading as a purchase. */
+  owes?: string[]
+}
+
+const nameFits = (a: string, b: string) => {
+  const x = a.trim().toLowerCase()
+  const y = b.trim().toLowerCase()
+  return !!x && !!y && (x === y || x.split(/\s+/).includes(y) || y.split(/\s+/).includes(x) || x.startsWith(`${y} `) || y.startsWith(`${x} `))
 }
 
 function spendFrom(rest: string, cents: number, now: Date, ctx: ReadContext): MoneyRead {
@@ -198,7 +206,9 @@ function spendFrom(rest: string, cents: number, now: Date, ctx: ReadContext): Mo
 // ---------------------------------------------------------------- the reading
 
 const SPEND_VERB = /^(?:i\s+)?(?:just\s+|also\s+)?(spent|paid|dropped|blew|bought|ordered|purchased|got)\b\s*/i
-const EARN_VERB = /^(?:i\s+)?(?:just\s+)?(?:got\s+paid|was\s+paid|made|earned|received)\b\s*/i
+const EARN_VERB = /^(?:i\s+)?(?:just\s+|also\s+)?(?:got\s+paid|was\s+paid|made|earned|received|sold|took\s+in|collected|got\s+tipped|got)\b\s*/i
+/** Words that make a "got $N …" line income, not a purchase: show money, tips, a settlement. */
+const INCOME_NOUN = /\b(?:guarantee|door(?:\s+split|\s+deal)?|merch|tips?|settlement|payout|paycheck|salary|wages?|royalt(?:y|ies)|per\s+diems?)\b/i
 
 /** A money statement, or null when the line is not one. */
 export function readMoney(raw: string, now: Date, ctx: ReadContext = {}): MoneyRead | null {
@@ -237,7 +247,10 @@ export function readMoney(raw: string, now: Date, ctx: ReadContext = {}): MoneyR
   if (owe) {
     const amount = findAmount(owe[1]!, { bare: true })
     if (!amount) return null
-    const [whoPart, ...noteParts] = cut(owe[1]!, amount).split(/\s+for\s+/i)
+    // "i owe Ada $400 per diems": the name stands before the amount and the rest is what for.
+    const before = tidy(owe[1]!.slice(0, amount.index))
+    const after = tidy(owe[1]!.slice(amount.index + amount.length))
+    const [whoPart, ...noteParts] = before && !/^to\b/i.test(after) ? [before.split(/\s+for\s+/i)[0]!, after.replace(/^for\s+/i, "")] : cut(owe[1]!, amount).split(/\s+for\s+/i)
     const who = tidy((whoPart ?? "").replace(/^to\s+/i, ""))
     if (!who) return null
     const note = tidy(noteParts.join(" for "))
@@ -261,15 +274,28 @@ export function readMoney(raw: string, now: Date, ctx: ReadContext = {}): MoneyR
     return { kind: "settle", direction: "owe", who: properName(who), ...(amount ? { cents: amount.cents } : {}), date: formatLocalDateKey(now) }
   }
 
-  // "got paid 200 from foxtide for the poster"
+  // "paid Ada $200 today", when you owe Ada: the debt goes down. It is not a purchase.
+  const paidOwed = /^(?:i\s+)?(?:just\s+|also\s+)?(?:paid|venmo(?:'|’)?e?d|zelled|sent|gave)\s+(.+)$/i.exec(text)
+  if (paidOwed && ctx.owes?.length) {
+    const amount = findAmount(paidOwed[1]!, { bare: true })
+    const dated = pullDate(amount ? cut(paidOwed[1]!, amount) : paidOwed[1]!, now)
+    const who = tidy(dated.rest.split(/\s+(?:for|on|via|with|by)\s+/i)[0] ?? "")
+    const debtor = who && ctx.owes.find((name) => nameFits(name, who))
+    if (debtor) return { kind: "settle", direction: "owe", who: debtor, ...(amount ? { cents: amount.cents } : {}), date: dated.date }
+  }
+
+  // "got paid 200 from foxtide for the poster", "sold $612 in merch", "got $340 door split"
   const earn = EARN_VERB.exec(text)
-  if (earn) {
+  // A bare "got" is income only with a show or pay word ("got $340 door split"); "got $15 off" was read above.
+  if (earn && /^(?:i\s+)?(?:just\s+|also\s+)?got\s*$/i.test(earn[0].trim()) && !INCOME_NOUN.test(text)) {
+    // falls through to the spend reading below
+  } else if (earn) {
     const rest = text.slice(earn[0].length)
-    const amount = findAmount(rest, { bare: /paid/i.test(earn[0]) })
+    const amount = findAmount(rest, { bare: /paid|sold|tipped/i.test(earn[0]) })
     if (!amount) return null
     const dated = pullDate(cut(rest, amount), now)
     const from = /\bfrom\s+(.+?)(?=\s+for\s+|$)/i.exec(dated.rest)
-    const what = tidy(tidy(dated.rest.replace(from?.[0] ?? "", " ")).replace(/^(?:for|on|doing)\s+/i, ""))
+    const what = tidy(tidy(dated.rest.replace(from?.[0] ?? "", " ")).replace(/^(?:for|on|doing|in|of)\s+/i, ""))
     return { kind: "earning", cents: amount.cents, what: what || "Earned", ...(from ? { from: properName(from[1]!) } : {}), date: dated.date }
   }
 
@@ -377,4 +403,49 @@ export function readIntent(raw: string): BuyIntent | null {
   const amount = findAmount(rest)
   const topic = tidy((amount ? cut(rest, amount) : rest).replace(/^(?:on|for|from|at|some|a|an|the|more)\s+/i, ""))
   return { topic, tokens: moneyTokens(topic), ...(amount ? { cents: amount.cents } : {}) }
+}
+
+// ---------------------------------------------------------------- one line, several amounts
+
+const MARKED_ALL = new RegExp(MARKED.source, "gi")
+/** The verb a clause starts with, carried to the next clause that has none ("spent $68 on gas and $14 on tolls"). */
+const LEAD = /^(?:i\s+)?(?:just\s+|also\s+|still\s+)?(?:got\s+paid|was\s+paid|got\s+tipped|took\s+in|made|earned|received|sold|collected|spent|paid|dropped|blew|bought|ordered|purchased|owe|got)\b/i
+
+/**
+ * "got paid $800 guarantee plus $340 door split, sold $612 in merch, spent $68 on gas and $14 on tolls" → five
+ * readings. A line with fewer than two marked amounts is `readMoney` as it always was. A clause with no verb
+ * takes the one before it. Each clause must read as money, or the whole line is left to the one-amount reader.
+ * "I owe Ada $400 and Nikola $400, paid Ada $200": the debts told first are known to the "paid" clause.
+ */
+export function readMoneyAll(raw: string, now: Date, ctx: ReadContext = {}): MoneyRead[] | null {
+  const text = tidy(raw)
+  if (!text || text.length > 400 || /\n/.test(raw.trim()) || /\?\s*$/.test(text)) return null
+  if ((text.match(MARKED_ALL) ?? []).length < 2) {
+    const one = readMoney(raw, now, ctx)
+    return one ? [one] : null
+  }
+  const pieces: string[] = []
+  for (const part of text.split(/\s*[,;]\s*|\s+(?:and|plus|then|also)\s+/i)) {
+    const p = tidy(part)
+    if (!p) continue
+    if (findAmount(p) || !pieces.length) pieces.push(p)
+    else pieces[pieces.length - 1] = `${pieces[pieces.length - 1]} ${p}`
+  }
+  if (pieces.length < 2) {
+    const one = readMoney(raw, now, ctx)
+    return one ? [one] : null
+  }
+  const out: MoneyRead[] = []
+  const owes = [...(ctx.owes ?? [])]
+  let lead = ""
+  for (const piece of pieces) {
+    const own = LEAD.exec(piece)
+    if (own) lead = own[0]
+    const line = own || !lead ? piece : `${lead} ${piece}`
+    const read = readMoney(line, now, { ...ctx, owes })
+    if (!read) return null
+    if (read.kind === "debt" && read.direction === "owe") owes.push(read.who)
+    out.push(read)
+  }
+  return out
 }

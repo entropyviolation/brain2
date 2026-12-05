@@ -57,6 +57,73 @@ export function parseTranscriptText(text: string, opts: { fallbackYear?: number 
   return out
 }
 
+/** A line of the hub's synced chats (`<userDataDir>/private/bim-chats.json`, `lib/bim-chat-sync/`), cut to what is read. */
+interface SyncedLine {
+  at?: string
+  who?: string
+  text?: string
+  kind?: string
+  status?: string
+}
+
+/**
+ * The hub's synced chats: every chat from the Mac and the iPhone, kept since 2026-12-02. One `ChatMsg` per line, each
+ * chat in time order under its title (and id, so two chats with one title stay apart). A `waiting` slot is dropped.
+ */
+export function fromSyncedChats(store: unknown): ChatMsg[] {
+  const convos = (store as { convos?: Record<string, { id?: string; title?: string; lines?: Record<string, SyncedLine> }> } | null)?.convos
+  if (!convos || typeof convos !== "object") return []
+  const out: ChatMsg[] = []
+  const chats = Object.values(convos).sort((a, b) => firstAt(a.lines) - firstAt(b.lines))
+  for (const c of chats) {
+    const chat = `${c.title || "chat"} · ${c.id ?? ""}`.trim()
+    const lines = Object.values(c.lines ?? {})
+      .map((l) => ({ l, at: Date.parse(String(l.at ?? "")) }))
+      .filter((x) => Number.isFinite(x.at) && typeof x.l.text === "string" && x.l.status !== "waiting")
+      .sort((a, b) => a.at - b.at)
+    for (const { l, at } of lines) {
+      const role = l.who === "you" ? "you" : "bim"
+      out.push({
+        chat,
+        i: out.length,
+        at,
+        role,
+        text: l.text!,
+        ...(role === "bim" && typeof l.kind === "string" ? { kind: l.kind } : {}),
+        ...(role === "bim" && typeof l.status === "string" && l.status !== "ok" && l.status !== "done" ? { status: l.status } : {}),
+      })
+    }
+  }
+  return out
+}
+
+const firstAt = (lines?: Record<string, SyncedLine>) => Math.min(...Object.values(lines ?? {}).map((l) => Date.parse(String(l.at ?? "")) || Infinity))
+
+/**
+ * Many sources as one transcript. The first source wins: a message of a later source is dropped when the first
+ * sources already hold the same speaker and words within 3 minutes (the text export keeps minutes only). Chats keep
+ * their own order; `i` is renumbered so every source follows the one before.
+ */
+export function mergeSources(...sources: readonly (readonly ChatMsg[])[]): ChatMsg[] {
+  const out: ChatMsg[] = []
+  const seen = new Map<string, number[]>()
+  const key = (m: ChatMsg) => `${m.role}|${m.text.toLowerCase().replace(/\s+/g, " ").trim()}`
+  for (const src of sources) {
+    const mine: ChatMsg[] = []
+    for (const m of [...src].sort((a, b) => a.i - b.i)) {
+      const k = key(m)
+      if ((seen.get(k) ?? []).some((t) => Math.abs(t - m.at) <= 3 * 60_000)) continue
+      mine.push(m)
+    }
+    for (const m of mine) {
+      const k = key(m)
+      seen.set(k, [...(seen.get(k) ?? []), m.at])
+      out.push({ ...m, i: out.length })
+    }
+  }
+  return out
+}
+
 /** Rows of the JSONL export. Rows that are not a chat message are dropped. */
 export function fromChatRows(rows: readonly unknown[], chat = "chat"): ChatMsg[] {
   const out: ChatMsg[] = []

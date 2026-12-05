@@ -69,6 +69,7 @@ export const NUTRIENT_KEYS = [
   "prolineG",
   "serineG",
   "tyrosineG",
+  "caffeineMg",
 ] as const
 
 export type NutrientKey = (typeof NUTRIENT_KEYS)[number]
@@ -149,6 +150,7 @@ export const NUTRIENT_LAB: NutrientMeta[] = [
   { key: "prolineG", label: "Proline", unit: "g", digits: 2, group: "aminoOther" },
   { key: "serineG", label: "Serine", unit: "g", digits: 2, group: "aminoOther" },
   { key: "tyrosineG", label: "Tyrosine", unit: "g", digits: 2, group: "aminoOther" },
+  { key: "caffeineMg", label: "Caffeine", unit: "mg", digits: 0, group: "other" },
 ]
 
 const META = new Map<NutrientKey, NutrientMeta>([...NUTRIENT_FACE, ...NUTRIENT_LAB].map((row) => [row.key, row]))
@@ -161,6 +163,7 @@ export const LAB_GROUPS: { id: string; title: string }[] = [
   { id: "carotenoid", title: "Carotenoids" },
   { id: "amino", title: "Essential amino acids" },
   { id: "aminoOther", title: "Other amino acids" },
+  { id: "other", title: "Other" },
 ]
 
 export function cleanNutrient(value: unknown): number {

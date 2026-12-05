@@ -106,3 +106,15 @@ describe("coach texts", () => {
     expect(await coachTick(new Date(2026, 10, 23, 9, 5), send)).toEqual([])
   })
 })
+
+describe("coach: a named time window", () => {
+  it("fits the nudge to 'I have 40 minutes before soundcheck'", async () => {
+    useTaskStore.setState({ tasks: [] } as never)
+    const { nowNudge } = await import("./brief")
+    const now = new Date(2026, 11, 5, 16, 50)
+    const said = nowNudge(now, { todo: ["Restring guitar", "Call Hedy"], goals: [], focus: [] } as never, { until: "17:30", minutes: 40 })
+    expect(said).toContain("You have 40 minutes, until 17:30")
+    expect(said).toContain("timer for 35 minutes")
+    expect(said).not.toContain("Then Call Hedy")
+  })
+})

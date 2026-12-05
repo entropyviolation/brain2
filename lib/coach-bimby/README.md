@@ -1,6 +1,6 @@
 # `lib/coach-bimby/` — the Coach BIMBY
 
-_Last mapped: 2026-11-22_
+_Last mapped: 2026-12-03_
 
 BIM remembers who you are, what you want and what you need to get done. It texts you reminders on Telegram,
 sends a morning brief and an evening check-in, and coaches you to the next step. Before this, BIM had kept
@@ -12,7 +12,7 @@ was open, and nothing in chat could set a timed one.
 - **About you:** "about me: I'm a graphic designer", "remember that I hate mornings", "my goals are to swim more and launch my shop", "my main goal this year is to move to New York", "I'm working toward a solo show". Each is kept as a note in your words (`said`).
 - **What BIM knows:** "what do you know about me?" lists the notes by kind. "What are my goals?" lists your goals. "Forget that I hate mornings" drops a note. It matches on content words only (`forgetWords`). "Delete that" and "remove the last one" name nothing, so they are left to the undo; before this, "that" alone could drop any note holding the word. A `forget …` that matches no note is left for the other lanes. "Don't forget my keys" is a To Do (the `keep` lane), not a note.
 - **Timed reminders:** "remind me at 5pm to call mom", "remind me to call mom at 5", "remind me tomorrow at 9 to pay rent", "remind me in 20 minutes to check the oven", "remind me on friday to email Dana", "remind me every day at 8am to stretch". Each makes a row on the Reminders list (`addReminder`), and that row texts you when it is due. A bare hour is read as the next time that hour comes. When both its am and pm have passed today, it is tomorrow's day-time hour: at 16:30, "at 4" is 16:00 tomorrow and "at 12" is noon, not 04:00 or midnight. A bare "sun", "sat", "wed" or "mon" is a word, not a day ("go sit in the sun"). "Ask when the store opens at 5pm" is a reminder, while "remind me when I get home" stays a cue. "Remind me to water the plants" has no time, so it stays a To Do (the `keep` lane). "Remind me to stretch if I sit too long" stays a cue.
-- **Coaching:** "what should I do now?", "coach me", "help me focus", "morning brief", "check in with me", "am I on track with my goals?". With LLM on, the main model writes two to five sentences: one concrete next step from today's To Do and your goals, then one question. With LLM off, or when the model fails, code writes the brief from the same read.
+- **Coaching:** "what should I do now?", "coach me", "help me focus", "morning brief", "check in with me", "am I on track with my goals?". With LLM on, the main model writes two to five sentences: one concrete next step from today's To Do and your goals, then one question. With LLM off, or when the model fails, code writes the brief from the same read. A window in the line ("I have 40 minutes before soundcheck", read by `windowUntil` from `lib/plan-bimby/day/schedule.ts`) goes to the model as a TIME WINDOW it must fit inside. In code, the nudge says "You have 40 minutes, until 17:30", gives one thing (a second only with an hour or more), and sets the timer to the window less 5 minutes instead of 25. Why: the 2026-12-03 touring test.
 - **Switches:** "morning brief at 8am", "evening check-in at 10pm", "stop the morning brief", "turn off coach texts", "turn on coach texts".
 
 All of these work in BIM chat and on Telegram.
@@ -56,7 +56,7 @@ Secret items stay out. `aboutBlock` gives the same read as prompt lines. It goes
 | `read.ts` | Pure shapes: `parseAboutMe`, `parseMeAsk`, `parseForget`, `parseCoachAsk`, `parseCoachPrefs`, `parseTimedReminder` / `parseReminderWhenWords`, `kindOf` |
 | `apply.ts` | `tryRemind`, `tryCoach`, `telegramCoachFirst` |
 | `context.ts` | `coachSnapshot`, `aboutBlock` |
-| `brief.ts` | `morningBrief`, `eveningCheckIn`, `goalsCheck`, `nowNudge` (code); `coachReply` (model) |
+| `brief.ts` | `morningBrief`, `eveningCheckIn`, `goalsCheck`, `nowNudge`, `coachWindow` (code); `coachReply` (model) |
 | `learn.ts` | `worthLearning`, `grounded`, `learnFromLine` |
 | `tick.ts` | `coachTick` |
 | `read.test.ts`, `coach.test.ts` | Shapes, memory, coaching with and without a model, reminders, learning, the tick |

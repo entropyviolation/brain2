@@ -1,6 +1,6 @@
 # `lib/finance-bimby/` — The Financial BIMBY
 
-_Last mapped: 2026-11-11_
+_Last mapped: 2026-12-03_
 
 A **BIMBY** (small, single-job sub-agent) for money said in plain sentences. It files the money where it already lives, keeps the receipt and how the purchase sat with you, and says what your own history shows the next time.
 
@@ -17,10 +17,17 @@ All reading is code (`read.ts`). A line needs a money verb and an amount, or one
 | "i owe marilyn $40 for dinner" | debt you owe | `brain2-budget` debts |
 | "foxtide paid me" / "foxtide paid me 400" | debt settled, whole or part | debt removed or reduced, an earning line added |
 | "got paid 200 from foxtide for the poster" | earning | `brain2-budget` lines |
+| "sold $612 in merch", "got $340 door split" | earning (`sold`, `took in`, `collected`; a bare `got` only with a pay word: guarantee, door, merch, tips, settlement, payout, salary, wages, royalties, per diems) | `brain2-budget` lines |
+| "paid Ada $200", when you owe Ada (or Ada Lovelace) | debt paid down, not a spend | debt reduced |
+| "got paid $800 guarantee plus $340 door, sold $612 in merch, spent $68 on gas and $14 on tolls" | one reading per amount (`readMoneyAll`) | each where it belongs; one reply lists all and the net |
 | "got 15$ off restaurant food on instacart" | perk | `perks` here |
 | "i regret the instacart order, didn't need half of it" | verdict | on the `Purchase`, in your words |
 | "thinking about ordering from instacart" | a buy being weighed | nothing written; it answers |
 | "who owes me?", "how much did i spend this week?", "what do i regret?", "what discounts do i have?" | question | answered from the ledgers |
+
+**Several amounts in one line** (`readMoneyAll`). Two or more marked amounts split the line at commas, semicolons, "and", "plus", "then" and "also". A clause with no verb takes the one before it ("spent $68 on gas and $14 on tolls"). Every clause must read as money, or the line goes to the one-amount reader as before. Owe-debts told earlier in the line count for a later "paid X" clause. `applyMoneyAll` writes them in order, and one "undo that" takes all of them back. Why: on 2026-12-03 a touring test saved a five-amount settlement line as one $800 earning named after the whole sentence, and "I owe Ada $400 and Nikola $400, paid Ada $200" as one debt to a long name (`docs/TOURING_MUSICIAN_REVIEW.md`).
+
+In "i owe Ada Lovelace $400 per diems" the name is what stands before the amount and the rest is what for.
 
 A bare "on X" is a shop only when X is a known shop (`KNOWN_MERCHANTS`, or a shop from an earlier purchase); "at X" and "from X" always are. "spent 12 on coffee" keeps coffee as the thing bought.
 
@@ -59,10 +66,10 @@ A spend at a shop with an unused discount asks "Did you use it?". "used it" clos
 ## Files
 
 - `types.ts`: `Purchase`, `Perk`, `MoneyRead`, `MoneyAsk`, `Reflection`, `BuyIntent`.
-- `read.ts`: `readMoney`, `readReflection`, `readAsk`, `readIntent`, `findAmount`, `moneyTokens`, `stem`.
+- `read.ts`: `readMoney`, `readMoneyAll`, `readReflection`, `readAsk`, `readIntent`, `findAmount`, `moneyTokens`, `stem`.
 - `receipt.ts`: `readReceipt`.
 - `advise.ts`: `adviceFor`, `answerAsk`, `findPurchase`, `verdictLines`, `factSheet`.
-- `apply.ts`: `applyMoney`, `setVerdict`, `attachReceipts`, `markPerkUsed`, `undoLastMoney`, `ledgerNow`.
+- `apply.ts`: `applyMoney`, `applyMoneyAll`, `readContext` (accounts, shops, and the people you owe), `setVerdict`, `attachReceipts`, `markPerkUsed`, `undoLastMoney`, `ledgerNow`.
 - `store.ts`: `useFinanceBimby` (`brain2-finance-bimby`: purchases, perks, waiting receipts, its chat).
 - `run.ts`: `tryMoney`, `tryMoneyPhoto`.
 - `finance-bimby.test.ts`; the BIM chat path is tested in `lib/ingest/bim-keep.test.ts`.

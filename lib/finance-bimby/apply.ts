@@ -53,9 +53,11 @@ export function ledgerNow(): Ledger {
 }
 
 /** Shops and account names already known, so "on instacart" and "on the sapphire" read right. */
-export function readContext(): { accounts: string[]; merchants: string[] } {
+export function readContext(): { accounts: string[]; merchants: string[]; owes: string[] } {
   const merchants = [...new Set(useFinanceBimby.getState().purchases.map((p) => p.merchant).filter((m): m is string => !!m))]
-  return { accounts: useBudgetStore.getState().accounts.map((a) => a.name), merchants }
+  const book = useBudgetStore.getState()
+  const owes = [...new Set(book.debts.filter((d) => d.direction === "owe").map((d) => d.who))]
+  return { accounts: book.accounts.map((a) => a.name), merchants, owes }
 }
 
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
@@ -209,6 +211,32 @@ export function applyMoney(read: MoneyRead, now: Date, opts: { receipts?: string
       return { text: `Kept: ${perkLabel(perk)}. I will bring it up when you log or weigh a buy${read.merchant ? ` at ${read.merchant}` : " it fits"}.`, wrote: true }
     }
   }
+}
+
+/**
+ * Write every reading of one line, in order. One "undo that" takes back all of them. The reply lists each
+ * write on its own line, so what is said is what was stored.
+ */
+export function applyMoneyAll(reads: MoneyRead[], now: Date): Applied {
+  if (reads.length === 1) return applyMoney(reads[0]!, now)
+  const undos: Undo[] = []
+  const lines: string[] = []
+  let wrote = false
+  for (const read of reads) {
+    last = null
+    const done = applyMoney(read, now)
+    if (last) undos.push(last)
+    wrote ||= done.wrote
+    // The first sentence of each reply; advice and receipt prompts would repeat five times.
+    lines.push(`- ${done.text.split("\n")[0]}`)
+  }
+  last = undos.length
+    ? { label: `${undos.length} money lines`, at: now.getTime(), run: () => [...undos].reverse().forEach((u) => u.run()) }
+    : null
+  const earned = reads.reduce((n, r) => n + (r.kind === "earning" ? r.cents : 0), 0)
+  const spent = reads.reduce((n, r) => n + (r.kind === "spend" ? r.cents : 0), 0)
+  const net = earned || spent ? `\n\nIn: ${money(earned)}. Out: ${money(spent)}. Net: ${earned >= spent ? "" : "-"}${money(Math.abs(earned - spent))}.` : ""
+  return { text: `I read ${reads.length} money lines:\n${lines.join("\n")}${net}\n\nSay “undo that” to take all of them back.`, wrote }
 }
 
 /** The perk a line just made, so the caller can tie a cue to it. */

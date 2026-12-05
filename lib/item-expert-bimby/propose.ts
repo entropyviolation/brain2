@@ -135,3 +135,28 @@ export function proposalLine(p: ExpertProposal): string {
       return `Count changes in this folder as work: ${p.text}`
   }
 }
+
+// ---------------------------------------------------------------- the reply may only say what the card does
+
+/** A message that tells the expert to change the item ("make it a to-do due Dec 6 and add the tag advance"). */
+const COMMAND = /^(?:please\s+|can\s+you\s+|could\s+you\s+)?(?:make|add|set|change|mark|tag|untag|move|rename|schedule|put|turn|convert|give|remove|delete|clear|due|label|attach|link|file)\b/i
+/** A sentence that says a write already happened. The expert never writes; only an applied card does. */
+const CLAIM =
+  /\b(?:is|are)\s+now\b|\bnow\s+(?:has|have|a|an|due|tagged|set|marked|on)\b|\bI(?:'ve|\s+have)?\s+(?:added|set|changed|updated|marked|made|tagged|moved|created|removed|scheduled|renamed|converted|turned|put|filed|attached|linked|deleted|cleared)\b|\b(?:has|have)\s+been\s+(?:added|set|changed|updated|marked|made|tagged|moved|created|removed|scheduled|renamed|converted|filed|attached|linked|deleted|cleared)\b|\bhas\s+the\s+tag\b|\b(?:done|all\s+set)[.!]?\s*$/i
+
+/**
+ * The answer, made honest. When the person asked for a change and the answer says the change was made, the
+ * claim is cut and replaced with what is true: nothing changed yet, and what the card can write (or that it
+ * cannot). Answers to questions and to news pass as they are.
+ */
+export function honestAnswer(said: string, answer: string, proposals: readonly ExpertProposal[]): { text: string; fixed: boolean } {
+  if (!COMMAND.test(said.trim())) return { text: answer, fixed: false }
+  const sentences = answer.split(/(?<=[.!?])\s+/)
+  const kept = sentences.filter((s) => !CLAIM.test(s))
+  if (kept.length === sentences.length) return { text: answer, fixed: false }
+  const writes = proposals.filter((p) => p.kind !== "note")
+  const truth = writes.length
+    ? `I have not changed the item yet. The card below can write: ${writes.map(proposalLine).join("; ")}. Nothing is saved until you press Apply.`
+    : "I have not changed the item. I can only file notes, steps, step ticks and attributes it already has, so that change is not on the card. Use the item's own fields for it."
+  return { text: [truth, ...kept].join(" ").trim(), fixed: true }
+}

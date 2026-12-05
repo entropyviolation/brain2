@@ -111,7 +111,7 @@ export async function tryCoach(text: string, now: Date, model?: CoachModel | nul
         /* the code brief below */
       }
     }
-    return { text: codeCoach(coach, now), route: `COACH · ${coach} · code` }
+    return { text: codeCoach(coach, now, text), route: `COACH · ${coach} · code` }
   }
   return null
 }

@@ -18,8 +18,8 @@ import type { ModelCall } from "@/lib/bim-flow/ollama"
 import { formatLocalDateKey } from "@/lib/date-utils"
 import type { IncomingAttachment } from "@/lib/ingest/types"
 import { adviceFor, answerAsk, factSheet, findPurchase, perkLabel, purchaseLabel, relatedPurchases, verdictLines } from "./advise"
-import { applyMoney, attachReceipts, holdReceipts, ledgerNow, markPerkUsed, readContext, setVerdict, undoLastMoney } from "./apply"
-import { MONEY_WORD, money, moneyTokens, readAsk, readIntent, readMoney, readReflection } from "./read"
+import { applyMoney, applyMoneyAll, attachReceipts, holdReceipts, ledgerNow, markPerkUsed, readContext, setVerdict, undoLastMoney } from "./apply"
+import { MONEY_WORD, money, moneyTokens, readAsk, readIntent, readMoney, readMoneyAll, readReflection } from "./read"
 import { readReceipt } from "./receipt"
 import { bindFinanceTalk, useFinanceBimby, type FinanceChoice } from "./store"
 import type { Purchase } from "./types"
@@ -132,7 +132,12 @@ export async function tryMoney(raw: string, now: Date, opts: MoneyOpts = {}): Pr
 
   if (opts.own && UNDO.test(text)) return { text: undoLastMoney(now) ?? "There is nothing recent of mine to undo.", route: route("undo") }
 
-  const read = readMoney(text, now, readContext())
+  const reads = readMoneyAll(text, now, readContext())
+  if (reads && reads.length > 1) {
+    const done = applyMoneyAll(reads, now)
+    return { text: done.text, route: route(`${reads.length} lines`), wrote: done.wrote }
+  }
+  const read = reads?.[0] ?? null
   if (read) {
     const done = applyMoney(read, now)
     if (done.askPerkId) pending = { kind: "perk", perkId: done.askPerkId, at: now.getTime() }

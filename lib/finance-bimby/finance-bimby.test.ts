@@ -238,3 +238,41 @@ describe("Financial BIMBY, end to end", () => {
     }
   })
 })
+
+describe("one line, several amounts (touring review)", () => {
+  beforeEach(reset)
+
+  it("splits a settlement line into one entry per amount", async () => {
+    const reply = await tryMoney("got paid $800 guarantee plus $340 door split at Bellhouse, sold $612 in merch, spent $68 on gas and $14 on tolls", NOW, { call: null })
+    expect(reply?.wrote).toBe(true)
+    const earnings = useBudgetStore.getState().lines.filter((l) => l.kind === "earning").map((l) => l.cents)
+    expect(earnings).toEqual([80000, 34000, 61200])
+    expect(spends().map((e) => e.spendAmount)).toEqual([6800, 1400])
+    expect(reply?.text).toContain("I read 5 money lines")
+    expect(undoLastMoney(NOW)).toContain("5 money lines")
+    expect(useBudgetStore.getState().lines).toHaveLength(0)
+    expect(spends()).toHaveLength(0)
+  })
+
+  it("keeps each person's debt apart and pays one down", async () => {
+    await tryMoney("I owe Ada Lovelace $400 per diems and Nikola Tesla $400, paid Ada $200 today", NOW, { call: null })
+    const debts = useBudgetStore.getState().debts.map((d) => [d.who, d.cents])
+    expect(debts).toEqual(expect.arrayContaining([["Ada Lovelace", 20000], ["Nikola Tesla", 40000]]))
+    expect(debts).toHaveLength(2)
+    expect(spends()).toHaveLength(0)
+  })
+
+  it("reads 'paid X $N' as a part payment when you owe X, not a spend", async () => {
+    useBudgetStore.getState().addDebt({ who: "Nikola Tesla", direction: "owe", cents: 40000 })
+    const reply = await tryMoney("paid Nikola Tesla $200", NOW, { call: null })
+    expect(reply?.text).toContain("$200 still owed")
+    expect(useBudgetStore.getState().debts.map((d) => d.cents)).toEqual([20000])
+    expect(spends()).toHaveLength(0)
+  })
+
+  it("reads merch sales and show pay as income", () => {
+    expect(readMoney("sold $612 of merch at Bellhouse", NOW)).toMatchObject({ kind: "earning", cents: 61200 })
+    expect(readMoney("got $340 door split", NOW)).toMatchObject({ kind: "earning", cents: 34000 })
+    expect(readMoney("got $20 sunglasses at Target", NOW)).toMatchObject({ kind: "spend", cents: 2000 })
+  })
+})

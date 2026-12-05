@@ -39,7 +39,8 @@ export function resetFoodApplyForTests(): void {
 function ensureFood(hit: FoodHit): string {
   if (hit.id.startsWith("cat_")) return hit.id
   const kitchen = useKitchenStore.getState()
-  if (kitchen.foods.some((food) => food.id === hit.id)) return hit.id
+  // An estimate (`fbe_`) is saved again with this line's guess, so a bad earlier guess does not stick.
+  if (kitchen.foods.some((food) => food.id === hit.id) && !hit.id.startsWith("fbe_")) return hit.id
   return kitchen.saveFood({
     id: hit.id,
     name: hit.name,
@@ -111,7 +112,8 @@ export function fileMeals(meals: { meal: EatenMeal; found: (Researched | null)[]
       at: now.getTime(),
       entryIds: filed.map((m) => m.entryId),
       recipeIds: filed.map((m) => m.recipeId).filter((id): id is string => !!id),
-      label: filed.length === 1 ? filed[0]!.meal.title : `${filed.length} food entries`,
+      // Named, so three undos of three re-filed runs do not read as one undo said three times (2026-12-04 review).
+      label: filed.length === 1 ? filed[0]!.meal.title : `${filed.length} food entries (${filed.slice(0, 3).map((m) => m.meal.title).join(", ")}${filed.length > 3 ? ", …" : ""})`,
     }
   }
   return filed

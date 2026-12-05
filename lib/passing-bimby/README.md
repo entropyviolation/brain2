@@ -61,3 +61,5 @@ _2026-12-02:_ `lastPassingMood(date)` reads the last `mood:` note of the day wit
 **Planned:** the Tracking BIMBY reads `passingForDay` and proposes blocks from it ("about 3 h this morning" against Spotify use). The Day Log BIMBY reads it. Events go on the day's Plan.
 
 Test: `npx vitest run lib/passing-bimby`
+
+_2026-12-04:_ a line that names a past day ("went to the gym a week ago", `daysBack` in `lib/ingest/log-relative-day.ts`) is not noted on today, and neither is a `SHORT` reply. The log line itself goes on that day.

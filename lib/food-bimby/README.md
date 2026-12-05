@@ -1,6 +1,6 @@
 # `lib/food-bimby/` — The Food BIMBY
 
-_Last mapped: 2026-11-22_
+_Last mapped: 2026-12-04_
 
 A **BIMBY** (small, single-job sub-agent) for food said in plain sentences. It reads what was eaten, looks up nutrition for every part, and files each meal on the Food book with the numbers.
 
@@ -15,6 +15,10 @@ Why it exists: a long line in BIM chat ("everything I've eaten today, yesterday 
 4. **File** (`apply.ts`, code). One Intake instant per meal on its day (class food, `logSource` `bim`), with an accepted kitchen plate and its nutrient snapshot. Past days get an unknown clock, and today gets an estimated one. A homemade dish is first saved as a recipe card (the whole batch, the person's words as its note), and its plate is the servings eaten. Foods found by a lookup are saved, so the next "red bull" is found on this device.
 5. **Say** (`run.ts`). Every entry by day, with kcal, protein, carbs, fat, sugar, fiber and sodium. Under each entry, every part shows its grams, its calories and where the number came from (saved food, catalog, USDA, Open Food Facts, estimate). A day with several entries gets a day total. Planned food is named, with a key ("ate rice with…") that files it once eaten. Chip: `FOOD · logged · model` (or `code`).
 
+## Missed lines and wrong picks (2026-12-04)
+
+_Last mapped: 2026-12-04._ "just ate 4 mini snickers and .4 of a log of honey truffle goat cheese" named one listed food (cheese) and was only logged. Now a verb that only means eating ("ate", "snacked on", "devoured", …) with something after it is enough (`ATE_THING`), unless the line says it was not eaten ("haven't eaten", "need to eat", "about to eat", `NOT_ATE`). A softer word ("had") needs a listed food within three words of it (`EAT_NEAR_FOOD`), so "had a call about the cheese shop" stays out. `nameFit` no longer fits a record on describing words alone (`MODIFIER`): "spicy ahi" was priced as Popeyes Spicy Chicken Strips. The model prompt now says how to read a named day ("on nov 30"), that a clock time after midnight is today while "around 2" said before 5 am is yesterday, mini candy bar and goat cheese log sizes, and a kcal-per-gram check (a mac salad saved at 5 kcal/g). **Planned:** a "check past chats for food" pass that files chat lines no lane put on the Food book, read as of the time they were said.
+
 ## An empty stretch
 
 _Last mapped: 2026-12-02._ A line that says nothing else was eaten or drunk ("all I've eaten or drank today is …") is the yield lane (`lib/yield-bimby/`), not this BIMBY. The intake it files carries a note line `exclusive-intake: nothing else eaten or drunk on YYYY-MM-DD before HH:MM.` A later pass that fills food gaps should treat that stretch as empty. **Planned:** this BIMBY reads that line when it looks for a missing meal.
@@ -22,7 +26,7 @@ _Last mapped: 2026-12-02._ A line that says nothing else was eaten or drunk ("al
 ## Choices
 
 - **Drinks with calories go on the Food book**, not the Drink shelf. The Food book is where plates are summed, and the request was "log all this food in food tracking". **Planned:** a drink plate on the Drink shelf once the Food book counts those.
-- **Write, then undo.** The line asked for the log, so it is filed straight away rather than proposed as a card. "Undo that" (or the **undo** key) takes back the run's entries, plates and recipe cards for 30 minutes (`undoLastFood`). Saved foods stay. "No, yesterday" says how to move an entry instead of guessing.
+- **Write, then undo.** The line asked for the log, so it is filed straight away rather than proposed as a card. "Undo that" (or the **undo** key) takes back the run's entries, plates and recipe cards for 30 minutes (`undoLastFood`). _2026-12-04:_ the reply names the foods ("Undone: 2 food entries (4 mini snickers, goat cheese).") so three undos of three re-filed runs no longer read as one undo said three times. Saved foods stay. "No, yesterday" says how to move an entry instead of guessing.
 - **Grams are estimates.** Each plate opens in Tracking → Food to change them.
 
 ## Lookups need a key

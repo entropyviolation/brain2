@@ -13,7 +13,7 @@ import { estimateFor, fromHistory, type PastRun } from "./estimate"
 import { notesFromModel } from "./llm"
 import { looksLikeDayPlan, readDay, wantsDayPlan } from "./read"
 import { buildDayPlan, tryDay } from "./run"
-import { layout } from "./schedule"
+import { layout, windowUntil } from "./schedule"
 import { useDayPlanStore } from "./store"
 import { tweakDay } from "./tweak"
 
@@ -294,5 +294,43 @@ describe("an asap list with a lead and a deadline", () => {
     expect(fileDay(plan.id, now).ok).toBe(true)
     const task = useTaskStore.getState().tasks.find((t) => t.description === "book tickets home")!
     expect(new Date(task.deadline!).getDate()).toBe(6)
+  })
+})
+
+describe("touring review: labels and time windows", () => {
+  it("keeps must / important / maybe labels as tiers, with no colon left in a title", () => {
+    const read = readDay("must: restring guitar, call Hedy about load-in. important: send stage plot to Bellhouse, email Brian Eno. maybe: work on Salt Road bridge")
+    const tiers = Object.fromEntries(read.items.map((i) => [i.title, i.tier]))
+    expect(tiers).toEqual({
+      "restring guitar": "must",
+      "call Hedy about load-in": "must",
+      "send stage plot to Bellhouse": "important",
+      "email Brian Eno": "important",
+      "work on Salt Road bridge": "rest",
+    })
+    expect(read.items.some((i) => i.title.startsWith(":"))).toBe(false)
+    expect(looksLikeDayPlan("must: restring guitar, call Hedy about load-in. maybe: work on Salt Road bridge, fix the merch table")).toBe(true)
+  })
+
+  it("reads a window as the plan's end", () => {
+    expect(windowUntil("what should I do now? I have 40 minutes before soundcheck", at(16, 50))).toMatchObject({ until: "17:30" })
+    expect(windowUntil("got an hour", at(13))).toMatchObject({ until: "14:00" })
+    expect(windowUntil("before soundcheck at 5:30", at(16))).toMatchObject({ until: "17:30" })
+    expect(windowUntil("until 6pm", at(16))).toMatchObject({ until: "18:00" })
+    expect(windowUntil("paint shelf, sand the frame and pack", at(16))).toBeNull()
+    expect(windowUntil("due before 12/7", at(16))).toBeNull()
+  })
+
+  it("plans only until the window said with the list", () => {
+    const plan = buildDayPlan("I have 40 minutes before soundcheck and need to do this today: restring guitar, call Hedy, pack the merch", at(16, 50))!
+    expect(plan.until).toBe("17:30")
+  })
+
+  it("keeps the window said with the ask for the list that follows", async () => {
+    const ask = await tryDay("what should I do now? I have 40 minutes before soundcheck", at(16, 50))
+    expect(ask?.text).toContain("until 17:30")
+    const reply = await tryDay("restring guitar, call Hedy, pack the merch", at(16, 51))
+    expect(reply?.dayId).toBeTruthy()
+    expect(useDayPlanStore.getState().plans[reply!.dayId!]!.until).toBe("17:30")
   })
 })

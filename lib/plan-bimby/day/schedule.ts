@@ -113,3 +113,39 @@ export function layout(plan: Pick<DayPlan, "items" | "until" | "from">, now: Dat
   }
   return { rows, left, need, mustNeed, overflow, lines }
 }
+
+const UNIT_MIN = (unit: string): number => (/^h/i.test(unit) ? 60 : 1)
+
+/**
+ * The end of a short window the person names: "I have 40 minutes before soundcheck", "got an hour",
+ * "half an hour left", "until 5:30", "before soundcheck at 5:30pm". Null when none is said. A clock with no
+ * am or pm is the next time it comes round after now. Never past 23:59 and never before now.
+ * Why: on 2026-12-03 "I have 40 minutes before soundcheck" was planned until 23:00.
+ */
+export function windowUntil(text: string, now: Date): { until: string; said: string } | null {
+  const nowMin = now.getHours() * 60 + now.getMinutes()
+  const cap = (end: number) => (end > nowMin ? hhmm(Math.min(end, 23 * 60 + 59)) : null)
+  const dur =
+    /\b(?:i\s+(?:only\s+|just\s+)?(?:have|got)|i(?:'|’)?ve\s+(?:only\s+|just\s+)?got|(?:only|just)\s+(?:have\s+|got\s+)?|there(?:'|’)?s|got|with)\s+(?:about\s+|like\s+|around\s+|roughly\s+)?(half\s+an?|an?|\d+(?:\.\d+)?)\s*(hours?|hrs?|h|minutes?|mins?|m)\b(?:\s+(?:left|free|spare|to\s+kill|before|until|till|til)\b[^.,;!?]{0,40})?/i.exec(
+      text,
+    ) ?? /\b(half\s+an?|an?|\d+(?:\.\d+)?)\s*(hours?|hrs?|h|minutes?|mins?|m)\s+(?:left|free|before|until|till|til)\b[^.,;!?]{0,40}/i.exec(text)
+  if (dur) {
+    const n = /^half/i.test(dur[1]!) ? 0.5 : /^an?$/i.test(dur[1]!) ? 1 : Number(dur[1])
+    const minutes = Math.round(n * UNIT_MIN(dur[2]!))
+    const until = minutes > 0 && minutes <= 16 * 60 ? cap(nowMin + minutes) : null
+    if (until) return { until, said: dur[0].trim() }
+  }
+  const clock = /\b(until|till|til|before|by)\s+(?:[a-z][a-z' ]{0,30}?\s+(?:at|@)\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?(?![\d/])/i.exec(text)
+  if (clock && (clock[3] || clock[4] || /^(?:until|till|til)$/i.test(clock[1]!))) {
+    let h = Number(clock[2])
+    const m = Number(clock[3] ?? 0)
+    if (h > 23 || m > 59) return null
+    const ap = clock[4]?.[0]?.toLowerCase()
+    if (ap === "p" && h < 12) h += 12
+    if (ap === "a" && h === 12) h = 0
+    if (!ap && h < 12 && h * 60 + m <= nowMin) h += 12
+    const until = cap(h * 60 + m)
+    if (until) return { until, said: clock[0].trim() }
+  }
+  return null
+}

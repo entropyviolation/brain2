@@ -34,7 +34,7 @@ A reply carries `timerId` (`BimLine.timerId`). The console and the phone draw `c
 |------|------|
 | `parse.ts` (+ `.test.ts`) | Pure. `readTimerAsk` (start, stop, cancel, status), `readMinutes`, `readLabel`, `formatSpan` ("32 min"), `formatFace` ("1:02:07"). |
 | `store.ts` | Vault store `brain2-timer-bimby`: the last 20 timers, `runningTimer`, `timerMs`. |
-| `run.ts` (+ `.test.ts`) | `tryTimer`, the lane body. Tracking and Reminders come in as `deps`, bound in `bim-chat.ts`. |
+| `run.ts` (+ `.test.ts`) | `tryTimer`, the lane body. Tracking and Reminders come in as `deps`, bound in `bim-chat-lane-bodies.ts`. |
 
 Checked in the running app (port 3001, pane hidden, read by text): "start a timer now" drew the card, the face went 0:09 → 0:11, Stop replied "The timer is stopped at 12 sec." Not checked: a countdown's Telegram text, and a label that matches a real pen.
 

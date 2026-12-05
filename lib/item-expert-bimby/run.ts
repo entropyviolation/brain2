@@ -29,7 +29,7 @@ import type { Task } from "@/lib/types"
 import { checkReply, EXPERT_SCHEMA, expertPrompt, scriptAnswer, type ExpertLine } from "./ask"
 import { itemFacts, type ItemFact } from "./facts"
 import { lastFolderChange } from "./folder-watch"
-import { checkProposals, codeProposals, proposalId, type ExpertProposal } from "./propose"
+import { checkProposals, codeProposals, honestAnswer, proposalId, type ExpertProposal } from "./propose"
 import { lineId, mergeThread, normalizeThread, sameThread } from "./thread-merge.mjs"
 
 export const THREADS_KEY = persistKey("item-expert-threads")
@@ -105,11 +105,16 @@ export async function askItemExpert(input: {
     try {
       const raw = await model.call({ model: name, ...prompt, schema: EXPERT_SCHEMA, maxTokens: 900, temperature: 0.3 })
       const c = checkReply(raw, facts)
-      if (c.ok)
+      if (c.ok) {
+        const placed = checkProposals(c.value.proposals, facts)
+        // The reply may only describe writes that are on its card (touring review, 2026-12-03).
+        const honest = honestAnswer(input.said, c.value.answer, [...fromCode, ...placed])
+        const thought = honest.fixed ? `${c.value.thought} The reply said a change was made; the card does not make it, so that sentence was replaced.`.trim() : c.value.thought
         return withProposals(
-          { who: "expert", text: c.value.answer, cites: c.value.cites, thought: c.value.thought, by: "model", model: name, ms: Date.now() - started, at: at() },
-          checkProposals(c.value.proposals, facts),
+          { who: "expert", text: honest.text, cites: c.value.cites, thought, by: "model", model: name, ms: Date.now() - started, at: at() },
+          placed,
         )
+      }
       why = `${name}: ${c.why}.`
     } catch (error) {
       why = `${name}: ${error instanceof Error ? error.message : String(error)}.`

@@ -1,6 +1,6 @@
 # Thought patterns
 
-_Last mapped: 2026-11-24_
+_Last mapped: 2026-12-03_
 
 A thought pattern is a shape that recurs in how you think and say things. BIM reads them from what you write, keeps every read in a ledger, and asks you to confirm each one. The counts over time are the point: they are the data later screens and BIMBIES read. A pattern is an observation, never a diagnosis.
 
@@ -18,6 +18,7 @@ A thought pattern is a shape that recurs in how you think and say things. BIM re
 | `money-gate` | Money gate | "need 2.5", "less cash", "can't afford" |
 | `self-kindness` | Self-kindness | "<3", "proud of myself", "go easy on" |
 | `recurring-intention` | Recurring intention | a plan said on two or more earlier days (`lib/dump-bimby/match.ts`) |
+| `yearning` | Yearning | "dying to", "would really really like to", or a wish word with a stretched word ("realllly") |
 
 ## Files
 
@@ -26,6 +27,6 @@ A thought pattern is a shape that recurs in how you think and say things. BIM re
 | `patterns.ts` | Pure. `PATTERNS` (name and meaning), `readPatterns(text)` (one hit per pattern, with the words), `sentences` |
 | `store.ts` | `useThoughtPatternStore` (`brain2-thought-patterns`, in the vault, newest 2000). Each read is `proposed`; Accept on the card makes it `confirmed`, Reject `rejected`. `summarize` counts per pattern over N days, rejected reads left out. `parsePatternAsk` and `patternSummaryText` answer "what are my thought patterns?" in BIM chat |
 
-Only the Dump BIMBY writes reads today (`source: "bim-dump"`).
+The Dump BIMBY (`source: "bim-dump"`) and BIM chat's Fan-out step (`source: "bim-fanout"`, `lib/ingest/bim-fanout-gather.ts`) write reads. _2026-12-03._
 
 **Planned:** reads from every BIM line, the Day Log and journal, not only dumps; a Thought patterns screen with counts per week and the quotes; patterns tied to what happened next (did the urgent plan get done, how the day went), from the follow-through ledger; learned phrasings from confirmed reads.

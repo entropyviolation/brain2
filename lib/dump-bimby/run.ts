@@ -22,6 +22,7 @@ import { PATTERNS, readPatterns, type PatternHit } from "@/lib/thought-patterns/
 import { useThoughtPatternStore, type PatternObservation } from "@/lib/thought-patterns/store"
 import { matchTask, priorMentions, type Said } from "./match"
 import { looksLikeDump, readDump, type Intention } from "./parse"
+import { looksLikeDayPlan } from "@/lib/plan-bimby/day/read"
 
 export interface DumpReply {
   text: string
@@ -142,7 +143,8 @@ function amendFields(it: Intention, now: Date): Effect["fields"] {
 }
 
 export function tryDump(text: string, now = new Date()): DumpReply | null {
-  if (!looksLikeDump(text)) return null
+  // A list of the rest of the day is the day lane's: it becomes the editable day card, not a dump card.
+  if (!looksLikeDump(text) || looksLikeDayPlan(text)) return null
   const started = Date.now()
   const { plan, hits, counts } = buildDumpPlan(text, now, stored())
   if (!plan.effects.length) return null

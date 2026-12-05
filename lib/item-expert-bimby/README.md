@@ -20,6 +20,8 @@ A **BIMBY** that knows one item. The **Expert** key in item detail (`components/
 - `attribute`: from the model, an existing attribute (`A` id) the news plainly sets. Text, number or yes/no by the attribute's type; files, images, item links, goals and formulas are never set from words.
 - `watch_folder`: from code, any path in the message (`folderPaths`: quoted, spaces and apostrophes allowed, or bare `/Users/…`, `/Volumes/…`, `~/…`). The card picks the Activity pen for Tracking blocks (a pen named Work, Design, Project, Making or Studio is chosen first; none means time logs only) and whether to count saves from the last 30 days.
 
+**The reply may only say what the card does.** The expert never writes; only an applied card does. The prompt says so, and `honestAnswer` (`propose.ts`) checks it in code: when the message tells it to change the item ("make it a to-do due Dec 6 and add the tag advance") and a sentence of the answer says the change was made ("is now a to-do", "I've added", "has the tag"), that sentence is cut. In its place: nothing changed yet and what the card can write, or that the change is not one it can offer. The Trace says a sentence was replaced. Answers to questions and to news pass unchanged. Why: the 2026-12-03 touring test got "The item is now a to-do … and has the tag 'advance'" with only a note on the card.
+
 Facts carry `ref` (the step or attribute id) so the model's `S4` or `A2` lands on the real thing; anything it cannot place is dropped.
 
 On 2026-12-03 the screenshot case (a long "I already submitted the designs… now I need to redesign the inserts, export, upload final checks, figure out payment" message) got a restatement and nothing filed. With this pass, qwen2.5 14B (1,104 prompt tokens, 14 s) answered what is left in order and offered the note, "Submit cd designs" done, and three new steps. "What's stopping me" on a demo item cited the open item it waits on (`X5`).
@@ -45,7 +47,7 @@ Kept per item in localStorage `brain2-item-expert-threads` (`{ lines, clearedAt 
 - `facts.ts`: `itemFacts`, `factSheet`, `factLine`, `factWords`, `plain`, `SECTION_WORD`.
 - `stall.ts`: `stallFacts`, the `X` holdup lines.
 - `ask.ts`: `expertPrompt`, `EXPERT_SCHEMA`, `checkReply`, `scriptAnswer`, `starterQuestions`, `ExpertLine`.
-- `propose.ts`: `isUpdate`, `folderPaths`, `codeProposals`, `checkProposals`, `proposalLine`, `ExpertProposal`.
+- `propose.ts`: `isUpdate`, `folderPaths`, `codeProposals`, `checkProposals`, `proposalLine`, `honestAnswer`, `ExpertProposal`.
 - `apply.ts`: `proposalPatch`, `applyProposals`.
 - `run.ts`: `liveFacts` (with period-review blocked reasons and the last folder save), `askItemExpert`, `loadThread`, `saveThread`, `clearThread`, `syncThread`.
 - `thread-merge.mjs`: `mergeThread`, `normalizeThread`, `sameThread`, `lineId`; shared with the hub.
