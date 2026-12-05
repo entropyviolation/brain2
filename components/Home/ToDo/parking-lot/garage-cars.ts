@@ -128,7 +128,7 @@ export function createGarageKit() {
       g.textAlign = "center"; g.fillStyle = "#4a58a0"; g.font = "700 10px DM Sans, sans-serif"; g.fillText("★ NIGHT GARAGE ☾", w / 2, 16)
       g.fillStyle = "#1b2550"; g.font = "800 32px DM Sans, sans-serif"; g.fillText(txt, w / 2, 52) }),
     decal: (t: string) => ctex("dc" + t, 256, t === "stripes" ? 64 : 256, (g, w) => {
-      if (t === "stripes") ["#ff8a3d", "#ffd24a", "#ff5f7e"].forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.moveTo(0, 5 + i * 19); g.lineTo(w - 34 + i * 10, 5 + i * 19); g.lineTo(w - 20 + i * 10, 20 + i * 19); g.lineTo(0, 20 + i * 19); g.fill() })
+      if (t === "stripes") ["#b39cff", "#ffd24a", "#ff5f7e"].forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.moveTo(0, 5 + i * 19); g.lineTo(w - 34 + i * 10, 5 + i * 19); g.lineTo(w - 20 + i * 10, 20 + i * 19); g.lineTo(0, 20 + i * 19); g.fill() })
       else if (t === "moon") { g.fillStyle = "#fff1b8"; g.beginPath(); g.arc(120, 128, 92, 0, 7); g.fill()
         g.globalCompositeOperation = "destination-out"; g.beginPath(); g.arc(165, 100, 82, 0, 7); g.fill(); g.globalCompositeOperation = "source-over"
         g.fillStyle = "#3a2d4a"; g.beginPath(); g.arc(58, 118, 7, 0, 7); g.fill(); g.fillStyle = "rgba(255,140,170,.7)"; g.beginPath(); g.arc(56, 150, 10, 0, 7); g.fill()

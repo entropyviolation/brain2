@@ -625,7 +625,7 @@ function DecisionMatrixView({ view, onOpenItem }: { view: ModuleView; onOpenItem
                         className="text-left hover:underline inline-flex items-center gap-1 font-medium"
                         onClick={() => onOpenItem?.(t.id)}
                       >
-                        {winner && <Trophy className="h-3.5 w-3.5 text-amber-500 shrink-0" />}
+                        {winner && <Trophy className="h-3.5 w-3.5 text-violet-500 shrink-0" />}
                         {itemTitle(t)}
                       </button>
                     </td>

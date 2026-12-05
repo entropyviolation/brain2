@@ -167,7 +167,7 @@
   font: inherit;
 }
 
-.fm98.an95 .lib-quad-cell[data-zone="hi-hi"] { background: color-mix(in srgb, #c45c26 10%, var(--an-hi)); }
+.fm98.an95 .lib-quad-cell[data-zone="hi-hi"] { background: color-mix(in srgb, #7d6bb8 10%, var(--an-hi)); }
 .fm98.an95 .lib-quad-cell[data-zone="hi-lo"] { background: color-mix(in srgb, #4a7c59 12%, var(--an-hi)); }
 .fm98.an95 .lib-quad-cell[data-zone="lo-hi"] { background: color-mix(in srgb, #7a6a4f 12%, var(--an-hi)); }
 .fm98.an95 .lib-quad-cell[data-zone="lo-lo"] { background: color-mix(in srgb, #808080 8%, var(--an-hi)); }

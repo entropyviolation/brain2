@@ -260,7 +260,7 @@ export function SeasonsView() {
         <section className="an-plate" data-testid="seasons-mirror">
           <CanvasTitle
             title={`${year - 1} vs ${year}`}
-            help="Last year grows left, this year grows right, from the season names. The orange side is the bigger year."
+            help="Last year grows left, this year grows right, from the season names. The violet side is the bigger year."
           />
           <MirrorSplit
             rows={mirrorRows}

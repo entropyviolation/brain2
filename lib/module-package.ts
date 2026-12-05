@@ -230,7 +230,7 @@ const LIST_ROLE_FIELDS = [
 
 const WORKFLOW_KEYS = new Set(["id", "name", "moduleId", "scope", "trigger", "conditions", "actions", "enabled"])
 
-const SLOT_COLORS = ["#64748b", "#0ea5e9", "#22c55e", "#f97316", "#a855f7", "#ef4444", "#b45309"]
+const SLOT_COLORS = ["#64748b", "#0ea5e9", "#22c55e", "#14b8a6", "#a855f7", "#ef4444", "#7d6bb8"]
 
 type JsonRecord = Record<string, unknown>
 

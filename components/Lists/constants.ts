@@ -48,5 +48,5 @@ export const SMART_LISTS: { id: SmartId; name: string; color: string }[] = [
   { id: "daily", name: "Daily To Do List", color: "#16a34a" },
   { id: "weekly", name: "Weekly To Do List", color: "#2563eb" },
   { id: "monthly", name: "Monthly To Do List", color: "#9333ea" },
-  { id: "quarterly", name: "Season To Do List", color: "#c4622d" },
+  { id: "quarterly", name: "Season To Do List", color: "#7d6bb8" },
 ]

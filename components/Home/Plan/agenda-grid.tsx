@@ -136,8 +136,8 @@ type MarkerTone = "now" | "sunrise" | "sunset"
 
 const MARKER_TONE: Record<MarkerTone, { line: string; text: string }> = {
   now: { line: "#c00", text: "#c00" },
-  sunrise: { line: "#b8860b", text: "#8a6500" },
-  sunset: { line: "#c45c00", text: "#8a3b00" },
+  sunrise: { line: "#5b8fc9", text: "#2f5a8a" },
+  sunset: { line: "#7d6bb8", text: "#4f3f86" },
 }
 
 function GridTimeMarker({

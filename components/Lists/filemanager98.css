@@ -1567,7 +1567,7 @@ body.win95-app .fm-sort-menu[role="listbox"] {
 
 .fm98 .fm-icon-pin.pinned {
   display: flex;
-  color: #c08a00;
+  color: #6b4fa8;
 }
 
 .fm98 .fm-icon.drop-target {
@@ -2112,7 +2112,7 @@ body.win95-app .fm-sort-menu[role="listbox"] {
 }
 
 .fm98 .fm-read-pip.missed {
-  background: #9a3412;
+  background: #6b4fa8;
 }
 
 .fm98 .fm-read-row.selected .fm-read-pip {
@@ -2473,7 +2473,7 @@ body.win95-app .fm-sort-menu[role="listbox"] {
 }
 
 .fm98 .fm-checkbox.fm-missed {
-  color: #9a3412;
+  color: #6b4fa8;
   font-size: 11px;
 }
 
@@ -3014,7 +3014,7 @@ body.win95-app .fm-sort-menu[role="listbox"] {
   }
 
   body.win95-app .fm98 .fm-icon button.fm-icon-pin.pinned:not([role="tab"]):not([role="switch"]):not([data-no95]):not(.b2-close-key):not(.b2-shell-fold):not(.vd-face):not(.dvd-key) {
-    color: #f0c14a;
+    color: #b39cff;
   }
 
   .fm98 .fm-tree-folder .fm-tree-edit {

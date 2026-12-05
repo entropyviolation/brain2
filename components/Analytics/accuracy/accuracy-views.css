@@ -2,14 +2,14 @@
  * components/Analytics/accuracy/accuracy-views.css — New plates for the Accuracy group
  *
  * Plan, Calibration, Cycle, Regret, Goals. Paper, ink rules, Instrument Sans.
- * Verdict fills: early (blue), on (green), over (orange). Imported by each
+ * Verdict fills: early (blue), on (green), over (violet). Imported by each
  * Accuracy view. Docs: docs/analytics/accuracy-*.md.
  */
 
 .fm98.an95 .an-acc-plate {
   --acc-early: #5b8fc9;
   --acc-on: #2f7d55;
-  --acc-over: #c2571a;
+  --acc-over: #7d6bb8;
   --acc-open: #b8bec6;
   display: grid;
   gap: 8px;

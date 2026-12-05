@@ -79,7 +79,7 @@ export function ListIconForceLinksOverlay({
         <linearGradient id={`fm-force-link-sheen-${sheenId}`} x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stopColor="rgba(210, 236, 255, 0.95)" />
           <stop offset="55%" stopColor="rgba(168, 214, 196, 0.85)" />
-          <stop offset="100%" stopColor="rgba(240, 220, 170, 0.9)" />
+          <stop offset="100%" stopColor="rgba(214, 204, 239, 0.9)" />
         </linearGradient>
       </defs>
       <g className="fm-force-links-cords">

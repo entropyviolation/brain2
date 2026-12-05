@@ -57,9 +57,9 @@ export function getStatusColor(status: CompletionStatus): string {
     case "partial":
       return "bg-blue-100 text-blue-800 border-blue-200"
     case "deferred":
-      return "bg-amber-100 text-amber-800 border-amber-200"
+      return "bg-violet-100 text-violet-800 border-violet-200"
     case "missed":
-      return "bg-orange-100 text-orange-900 border-orange-200"
+      return "bg-violet-100 text-violet-900 border-violet-200"
     case "cancelled":
       return "bg-gray-100 text-gray-500 border-gray-200 line-through"
     case "active":

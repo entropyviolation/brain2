@@ -250,7 +250,7 @@ export function ScreenTimeView() {
               <p className="an-canvas-title">When the screen is on</p>
               <p className="an-canvas-kicker">
                 Average minutes of each clock hour on screen, over {profile.days} painted day{profile.days === 1 ? "" : "s"}. The
-                orange bar is the peak.
+                violet bar is the peak.
               </p>
               <HourProfile mean={profile.mean} peakHour={profile.peakHour} />
             </section>

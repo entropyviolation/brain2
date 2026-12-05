@@ -257,7 +257,7 @@ export function OvercommitmentView() {
         <section className="an-plate" data-testid="overcommit-steps">
           <CanvasTitle
             title="Pushed vs done, week by week"
-            help="Each step is seven days of the window, oldest left. Orange = day-pushes, green = items completed. A week where orange stands taller is a week you deferred more than you finished."
+            help="Each step is seven days of the window, oldest left. Violet = day-pushes, green = items completed. A week where violet stands taller is a week you deferred more than you finished."
           />
           <p className="an-canvas-kicker">
             {overWeeks} of {weeks.length} weeks pushed more than they finished.

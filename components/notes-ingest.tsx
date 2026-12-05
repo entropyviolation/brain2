@@ -406,7 +406,7 @@ export function NotesIngest({ hideTrigger = false }: { hideTrigger?: boolean } =
           {step === "period" && (
             <div className="space-y-4">
               {!notesAvailable && (
-                <p className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
+                <p className="text-sm text-violet-800 bg-violet-50 border border-violet-200 rounded-md px-3 py-2">
                   This reads Notes.app on this Mac. Open Brain2 in the desktop window or at http://localhost:3000. A phone browser cannot list Mac notes. You can still set a period; listing will explain if Notes isn&apos;t reachable.
                 </p>
               )}

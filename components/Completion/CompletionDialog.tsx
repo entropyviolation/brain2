@@ -481,10 +481,10 @@ export function CompletionDialog({
           {usual && (
             <p
               title={usual.basis}
-              className="text-xs text-amber-700 dark:text-amber-400 -mt-3"
+              className="text-xs text-violet-700 dark:text-violet-400 -mt-3"
             >
               Usually takes you ~{usual.minutes} min
-              <span className="ml-1.5 inline-flex items-center rounded border border-dashed border-amber-500/60 px-1.5 py-px text-[10px] font-medium uppercase tracking-wide">
+              <span className="ml-1.5 inline-flex items-center rounded border border-dashed border-violet-500/60 px-1.5 py-px text-[10px] font-medium uppercase tracking-wide">
                 est.
               </span>
             </p>

@@ -49,13 +49,13 @@ export function mountGradSearch(root, data, hooks = {}) {
     "Experiential / Interactive Art": "#22d3ee",
     "Philosophy": "#8b7bff",
     "Design / Tech": "#34d399",
-    "Exhibit / Experience Design": "#f0883e",
+    "Exhibit / Experience Design": "#a5b4fc",
     "Visual Art": "#e879f9",
     "Science Communication": "#f472b6",
     "Altruistic / Beneficial AI": "#2dd4bf",
     "Beneficial AI": "#2dd4bf",
-    "Paradigms / Foundations / Complexity": "#fbbf24",
-    "Paradigms / Complexity": "#fbbf24",
+    "Paradigms / Foundations / Complexity": "#7dd3fc",
+    "Paradigms / Complexity": "#7dd3fc",
     "Cognitive Architectures / Theory of Mind / Consciousness": "#c084fc",
     "Writing": "#facc15",
     "Adjacent": "#94a3b8",
@@ -69,7 +69,7 @@ export function mountGradSearch(root, data, hooks = {}) {
     if (s >= 75) return "#4ade80";
     if (s >= 65) return "#84cc16";
     if (s >= 55) return "#eab308";
-    if (s >= 45) return "#f59e0b";
+    if (s >= 45) return "#a78bfa";
     return "#f43f5e";
   }
   const scoreGrad = (s) => `linear-gradient(135deg, ${scoreColor(s)}, ${scoreColor(Math.max(0, s - 14))})`;

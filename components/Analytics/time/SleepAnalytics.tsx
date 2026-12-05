@@ -142,7 +142,7 @@ function NightBar({ night, targetMinutes }: { night: SleepNightStat; targetMinut
       <span className="w-14 shrink-0 text-muted-foreground">{nightLabel(night.date)}</span>
       <span className="relative h-4 flex-1 rounded bg-muted/50">
         <span
-          className={`absolute inset-y-0 rounded ${short ? "bg-amber-500" : "bg-indigo-500"} ${
+          className={`absolute inset-y-0 rounded ${short ? "bg-violet-500" : "bg-indigo-500"} ${
             night.estimated ? "opacity-60" : ""
           }`}
           style={{ left: `${left}%`, width: `${Math.max(1, right - left)}%` }}
@@ -172,7 +172,7 @@ function NightBar({ night, targetMinutes }: { night: SleepNightStat; targetMinut
 /**
  * Every night in the window as a span on the 6 PM → noon axis, oldest first,
  * over that night's dark (sunset to sunrise). Blank nights keep their row.
- * Nights asleep after the "late after" line turn orange.
+ * Nights asleep after the "late after" line turn violet.
  */
 function SleepWindowChart({
   dateKeys,

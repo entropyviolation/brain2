@@ -25,7 +25,7 @@ const STAGE_LABEL: Record<string, string> = {
 }
 
 const STAGE_COLOR: Record<string, string> = {
-  inbox: "#c45c26",
+  inbox: "#7d6bb8",
   clarified: "#3d6b99",
   scheduled: "#0e6b66",
   completed: "#4a7c59",

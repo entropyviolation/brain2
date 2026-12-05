@@ -43,12 +43,12 @@
 }
 
 .mobile-hub-row[data-tone="ok"] .mobile-hub-dot { background: #2f7a3c; }
-.mobile-hub-row[data-tone="warn"] .mobile-hub-dot { background: #c27a12; }
+.mobile-hub-row[data-tone="warn"] .mobile-hub-dot { background: #7d6bb8; }
 .mobile-hub-row[data-tone="bad"] .mobile-hub-dot { background: #b3261e; }
 .mobile-hub-row[data-tone="bad"] { border-color: #b3261e; }
 
 .mobile-hub-summary[data-tone="ok"] { color: #2f7a3c; }
-.mobile-hub-summary[data-tone="warn"] { color: #a86206; }
+.mobile-hub-summary[data-tone="warn"] { color: #6b4fa8; }
 .mobile-hub-summary[data-tone="bad"] { color: #b3261e; }
 
 .mobile-hub .cogs-mobile-topbar-actions a {

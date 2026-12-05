@@ -30,7 +30,7 @@ export const PLAN_COLOR_PRESETS = [
 ] as const
 
 /** Old parser default for SHOW — peach. Not the house accent. */
-const LEGACY_ORANGE_DEFAULTS = new Set(["#e89b6c"])
+const LEGACY_ORANGE_DEFAULTS = new Set(["#e89b6c"]) // orange-ok: detects an old stored default
 
 export function resolvePlanColor(color?: string): string {
   if (color && LEGACY_ORANGE_DEFAULTS.has(color.toLowerCase())) return "#7eb8b2"

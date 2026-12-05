@@ -749,7 +749,7 @@ export function ItineraryDocumentView({
           Hover a day to add plans or notes. Drag ⋮⋮ to reorder. Paste flight details from any booking
           site. Use City (all days) for a single base city. Accent applies to dates and notes.
         </p>
-        {msg && <p className="text-xs text-amber-800 dark:text-amber-200 w-full">{msg}</p>}
+        {msg && <p className="text-xs text-violet-800 dark:text-violet-200 w-full">{msg}</p>}
       </div>
 
       <div className="itinerary-doc-paper">

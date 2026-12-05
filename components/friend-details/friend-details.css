@@ -1078,8 +1078,8 @@
 }
 
 .friend-commit-lamp.is-unsaved::before {
-  background: #f0a020;
-  box-shadow: 0 0 6px #f0a020;
+  background: #7d6bb8;
+  box-shadow: 0 0 6px #7d6bb8;
 }
 
 .friend-commit-lamp.is-saved {

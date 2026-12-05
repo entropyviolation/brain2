@@ -2281,7 +2281,7 @@ body.win95-app .id95 .id-view-keys [role="tab"]:active,
   flex-direction: column;
   gap: 4px;
   padding: 8px 10px;
-  border-left: 3px solid #b8860b;
+  border-left: 3px solid #7d6bb8;
   border-radius: 2px;
   background: #fbf6e3;
   box-shadow: 0 0 0 1px var(--chrome-ring);

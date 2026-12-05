@@ -10,7 +10,7 @@
   --fd-ink: #e9eff5;
   --fd-dim: #8b99a7;
   --fd-faint: #5b6875;
-  --fd-orange: #ff8000;
+  --fd-violet: #b39cff;
   --fd-green: #00e054;
   --fd-blue: #40bcf4;
   --fd-serif: "Instrument Serif", "Iowan Old Style", "Palatino Linotype", Palatino, serif;
@@ -71,7 +71,7 @@
 
 .film-dna h1.fd-title em {
   font-style: italic;
-  background: linear-gradient(100deg, var(--fd-orange), var(--fd-green) 50%, var(--fd-blue));
+  background: linear-gradient(100deg, var(--fd-violet), var(--fd-green) 50%, var(--fd-blue));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -139,7 +139,7 @@
   left: 0;
   right: 0;
   height: 2px;
-  background: linear-gradient(90deg, var(--fd-orange), var(--fd-green), var(--fd-blue));
+  background: linear-gradient(90deg, var(--fd-violet), var(--fd-green), var(--fd-blue));
   opacity: 0.7;
 }
 
@@ -312,7 +312,7 @@
 
 .film-dna .fd-pcard .btn.fav.on,
 .film-dna .fd-pcard .favStar {
-  color: var(--fd-orange);
+  color: var(--fd-violet);
 }
 
 .film-dna .fd-pcard .favStar,
@@ -501,8 +501,8 @@
 }
 
 .film-dna .fd-btn.primary {
-  background: var(--fd-orange);
-  border-color: var(--fd-orange);
+  background: var(--fd-violet);
+  border-color: var(--fd-violet);
   color: #0d1115;
 }
 

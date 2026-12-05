@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { letterboxdHref, normalizeFilmTitle, type FilmRecord } from "@/lib/filmrecs-types"
 
 const GRADS = [
-  "linear-gradient(160deg,#ff8000,#c45c00)",
+  "linear-gradient(160deg,#b39cff,#7d6bb8)",
   "linear-gradient(160deg,#00e054,#008a34)",
   "linear-gradient(160deg,#40bcf4,#1a6f99)",
 ]

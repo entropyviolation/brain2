@@ -471,9 +471,9 @@
 .home95 .home-tile.is-progress { --home-caption-pip: #508b51; }
 .home95 .home-tile.is-weather { --home-caption-pip: #7ec8ff; }
 .home95 .home-tile.is-pet { --home-caption-pip: #74c695; }
-.home95 .home-tile.is-daylamp { --home-caption-pip: #ffb020; }
+.home95 .home-tile.is-daylamp { --home-caption-pip: #9ad7ff; }
 .home95 .home-tile.is-daysuntil { --home-caption-pip: #c9a6ff; }
-.home95 .home-tile.is-solar { --home-caption-pip: #ff9a3c; }
+.home95 .home-tile.is-solar { --home-caption-pip: #b39cff; }
 .home95 .home-tile.is-affirmation { --home-caption-pip: #ff8ad4; }
 .home95 .home-tile.is-next { --home-caption-pip: #9dff6a; }
 .home95 .home-tile.is-tracking { --home-caption-pip: #6ae0ff; }
@@ -2860,10 +2860,10 @@ body .home-widget-dialog.is-sky .home-sky-near-title {
 }
 
 .home-sky-sun {
-  fill: #ffd27a;
+  fill: #eef3f8;
   opacity: 1;
   /* Tight corona. A wider blur would reach Mercury at the system zoom. */
-  filter: drop-shadow(0 0 1.15px rgba(255, 196, 92, 0.72));
+  filter: drop-shadow(0 0 1.15px rgba(200, 226, 255, 0.72));
 }
 
 .home-sky-sun-core {
@@ -2878,7 +2878,7 @@ body .home-widget-dialog.is-sky .home-sky-near-title {
 
 .home-sky-ring {
   fill: none;
-  stroke: rgba(236, 211, 161, 0.8);
+  stroke: rgba(200, 212, 228, 0.8);
   stroke-width: 0.8;
 }
 
@@ -4338,7 +4338,7 @@ body .home-widget-dialog.is-sky .home-sky-motion-sum {
   color: var(--friend-nixie);
   font-weight: 800;
   text-transform: uppercase;
-  text-shadow: 0 0 6px rgba(255, 120, 20, 0.7);
+  text-shadow: 0 0 6px rgba(74, 127, 212, 0.7);
 }
 
 .home95.home-weather-dialog.home-widget-instrument .home-weather-readout.is-dialog {
@@ -4405,7 +4405,7 @@ body .home-widget-dialog.is-sky .home-sky-motion-sum {
 
 .home-widget-lead[data-lamp="quiet"] { color: #9ad7ff; text-shadow: 0 0 8px rgba(154, 215, 255, 0.7); }
 .home-widget-lead[data-lamp="dim"] { color: #c9d4c4; }
-.home-widget-lead[data-lamp="warm"] { color: #ffb45a; text-shadow: 0 0 8px rgba(255, 154, 60, 0.7); }
+.home-widget-lead[data-lamp="warm"] { color: #b39cff; text-shadow: 0 0 8px rgba(179, 156, 255, 0.7); }
 .home-widget-lead[data-lamp="bright"] { color: #fff4c2; text-shadow: 0 0 8px rgba(255, 224, 138, 0.8); }
 .home-widget-lead[data-lamp="full"] { color: #ffe08a; text-shadow: 0 0 10px rgba(255, 224, 138, 0.9); }
 
@@ -5317,9 +5317,9 @@ body.win95-app .home-widget-dialog.home-widget-instrument .home-vocab-card butto
 }
 
 .home-widget-dialog .home-vocab-flash-tally .is-learning {
-  background: #ffe1d6;
-  color: #a33a14;
-  box-shadow: inset 0 0 0 1px #e58a66;
+  background: #ece7f6;
+  color: #6b4fa8;
+  box-shadow: inset 0 0 0 1px #7d6bb8;
 }
 
 .home-widget-dialog .home-vocab-flash-tally .is-know {
@@ -5560,8 +5560,8 @@ body.win95-app .home-widget-dialog .home-vocab-flash button.home-vocab-flash-car
 }
 
 body.win95-app .home-widget-dialog .home-vocab-flash button.home-vocab-flash-learning {
-  background: linear-gradient(180deg, #fff1eb, #f6c2ad 60%, #e58a66);
-  color: #7a2a0c;
+  background: linear-gradient(180deg, #f6f3fb, #d6ccef 60%, #7d6bb8);
+  color: #4f3f86;
 }
 
 body.win95-app .home-widget-dialog .home-vocab-flash button.home-vocab-flash-know {
@@ -5669,8 +5669,8 @@ body.win95-app .home-widget-dialog .home-widget-detail div.home-vocab-modes {
 }
 
 body.win95-app .home-widget-dialog .home-widget-detail .home-vocab-flash-controls button.home-vocab-flash-learning {
-  background-image: linear-gradient(180deg, #fff1eb, #f6c2ad 60%, #e58a66);
-  color: #7a2a0c;
+  background-image: linear-gradient(180deg, #f6f3fb, #d6ccef 60%, #7d6bb8);
+  color: #4f3f86;
 }
 
 body.win95-app .home-widget-dialog .home-widget-detail .home-vocab-flash-controls button.home-vocab-flash-know {

@@ -463,8 +463,8 @@
 }
 
 /* Warning / amber note → recessed mill chip (still readable) */
-.hpp95 .hpp-body .bg-amber-50,
-.hpp95-dialog .hpp-body .bg-amber-50 {
+.hpp95 .hpp-body .bg-violet-50,
+.hpp95-dialog .hpp-body .bg-violet-50 {
   border: none !important;
   border-radius: var(--r-2, 2px);
   color: #3a3c3e !important;

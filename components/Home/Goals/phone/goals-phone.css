@@ -295,7 +295,7 @@ body.win95-app .gol-phone-sheet select,
 }
 
 .gol-phone-star.is-on {
-  color: #c9881a;
+  color: #7d6bb8;
 }
 
 .gol-phone-marks {
@@ -318,8 +318,8 @@ body.win95-app .gol-phone-sheet select,
 }
 
 .gol-phone-obj.is-prio .gol-phone-mark {
-  color: #8a5a00;
-  background: rgba(201, 136, 26, 0.16);
+  color: #6b4fa8;
+  background: rgba(125, 107, 184, 0.16);
 }
 
 .gol-phone-disclose {

@@ -55,7 +55,7 @@ import "./time-rhythms.css"
 const PHASE_FILL: Record<CyclePhase, string> = {
   menstrual: "#b42318",
   follicular: "#2f7d6d",
-  ovulatory: "#c98a0b",
+  ovulatory: "#5b8fc9",
   luteal: "#6b4fa0",
   unknown: "#c7ccd3",
 }

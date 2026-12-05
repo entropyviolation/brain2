@@ -15,9 +15,9 @@ import "./behavior-views.css"
 /** Data fills for these views. Muted, distinct, readable on white wells. */
 export const BEHAVIOR_FILL = {
   a: "#1a6b5c",
-  b: "#c4622d",
+  b: "#7d6bb8",
   c: "#4a7eaa",
-  d: "#b8860b",
+  d: "#86a99f",
   e: "#7a4a8c",
   quiet: "#9a9a9a",
 } as const

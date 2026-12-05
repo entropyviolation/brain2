@@ -144,7 +144,7 @@ export function FilmDnaView({ view }: { view: ModuleView }) {
       const y = pad.t + (p.y / 100) * (h - pad.t - pad.b)
       let color = "#40bcf4"
       if (p.x >= 0.45 && p.y <= 25) color = "#00e054"
-      else if (p.x >= 0.35 && p.y > 25) color = "#ff8000"
+      else if (p.x >= 0.35 && p.y > 25) color = "#b39cff"
       ctx.beginPath()
       ctx.fillStyle = color
       ctx.globalAlpha = 0.85
@@ -262,7 +262,7 @@ export function FilmDnaView({ view }: { view: ModuleView }) {
     .map(([d, c]) => ({ d: Number(d), c }))
     .sort((a, b) => a.d - b.d)
   const maxDec = Math.max(1, ...decadeEntries.map((x) => x.c))
-  const palette = ["var(--fd-orange)", "var(--fd-green)", "var(--fd-blue)"]
+  const palette = ["var(--fd-violet)", "var(--fd-green)", "var(--fd-blue)"]
 
   const filmsByShelf = (idx: number) =>
     watchlist.filter((f) => f.shelfId === idx || f.shelf === FILMRECS_SHELVES[idx])
@@ -274,7 +274,7 @@ export function FilmDnaView({ view }: { view: ModuleView }) {
       <div className="film-dna-inner">
         <div className="fd-kicker">
           <span className="dots" style={{ display: "inline-flex", gap: 5 }}>
-            <i style={{ background: "var(--fd-orange)" }} />
+            <i style={{ background: "var(--fd-violet)" }} />
             <i style={{ background: "var(--fd-green)" }} />
             <i style={{ background: "var(--fd-blue)" }} />
           </span>
@@ -723,7 +723,7 @@ function BlendPanel({
               />
               <defs>
                 <linearGradient id="fdGrad" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stopColor="#ff8000" />
+                  <stop offset="0%" stopColor="#b39cff" />
                   <stop offset="50%" stopColor="#00e054" />
                   <stop offset="100%" stopColor="#40bcf4" />
                 </linearGradient>
@@ -750,7 +750,7 @@ function BlendPanel({
                   <span className="lane">
                     <span
                       className="b"
-                      style={{ width: `${((blend.myVec[d] || 0) / m1) * 100}%`, background: "var(--fd-orange)" }}
+                      style={{ width: `${((blend.myVec[d] || 0) / m1) * 100}%`, background: "var(--fd-violet)" }}
                     />
                     <span
                       className="b"

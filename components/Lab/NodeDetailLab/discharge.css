@@ -225,19 +225,19 @@
   border-radius: 10px 10px 4px 4px;
   display: grid;
   place-items: center;
-  background: radial-gradient(70% 70% at 50% 40%, rgba(255, 120, 60, 0.12), rgba(0, 0, 0, 0.4));
+  background: radial-gradient(70% 70% at 50% 40%, rgba(179, 156, 255, 0.12), rgba(0, 0, 0, 0.4));
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
   font-family: Georgia, serif;
   font-size: 21px;
 }
 .dx-nixie-ghost {
   position: absolute;
-  color: rgba(255, 140, 90, 0.08);
+  color: rgba(179, 156, 255, 0.08);
 }
 .dx-nixie-lit {
   position: relative;
-  color: #ffc2a0;
-  text-shadow: 0 0 4px #ff7a3c, 0 0 12px #ff5a1e, 0 0 22px rgba(255, 80, 20, 0.6);
+  color: #e4dcff;
+  text-shadow: 0 0 4px #b39cff, 0 0 12px #7d6bb8, 0 0 22px rgba(125, 107, 184, 0.6);
 }
 .dx-nixie.is-flash .dx-nixie-lit {
   animation: dx-strike 0.08s steps(2) 4;

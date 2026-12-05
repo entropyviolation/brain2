@@ -281,7 +281,7 @@ export function ReflectionView() {
         <section className="an-plate" data-testid="reflection-mirror">
           <CanvasTitle
             title="Expected vs actual, mirrored"
-            help="Left bar = how hard you thought it would be. Right bar = how hard it was. The orange side is the bigger one, so harder-than-expected tasks glow on the right."
+            help="Left bar = how hard you thought it would be. Right bar = how hard it was. The violet side is the bigger one, so harder-than-expected tasks glow on the right."
           />
           <div className="an-bx-tools">
             <StudioSelect label="Sort" value={mirrorSort} onChange={(v) => setMirrorSort(v as typeof mirrorSort)}>

@@ -30,7 +30,7 @@ export const GRADSEARCH_CSS = `
   --accent-2: #8b7bff;
   --accent-ring: rgba(110,168,254,.28);
   --good: #4ade80;
-  --warn: #fbbf24;
+  --warn: #c4b5fd;
   --bad: #fb7185;
   --chip-bg: #19202e;
   color-scheme: dark;
@@ -49,7 +49,7 @@ export const GRADSEARCH_CSS = `
   --accent-2: #7a5cff;
   --accent-ring: rgba(47,107,255,.22);
   --good: #16a34a;
-  --warn: #d97706;
+  --warn: #6d28d9;
   --bad: #e11d48;
   --chip-bg: #f0f3fa;
   --shadow: 0 10px 30px -14px rgba(20,40,80,.28);
@@ -291,13 +291,13 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 }
 .card-fav { width: auto; padding: 0 8px; gap: 4px; }
 .card-dismiss { width: 26px; }
-.card-fav.active { color: #f5b301; border-color: #f5b301; background: color-mix(in srgb, #f5b301 16%, var(--bg)); }
-.card-fav:hover { color: #f5b301; border-color: #f5b301; }
+.card-fav.active { color: #b39cff; border-color: #b39cff; background: color-mix(in srgb, #b39cff 16%, var(--bg)); }
+.card-fav:hover { color: #b39cff; border-color: #b39cff; }
 .card-dismiss:hover { color: #fff; background: var(--bad); border-color: var(--bad); }
-.t-fav.fav-on { color: #f5b301; border-color: #f5b30166; }
-.btn.fav-active, .mode-btn.fav-active { color: #f5b301; border-color: #f5b301; }
-#favToggle.fav-active { background: color-mix(in srgb, #f5b301 18%, transparent); border-color: #f5b301; color: var(--text); }
-.drawer-fav.fav-active { color: #f5b301; border-color: #f5b301; }
+.t-fav.fav-on { color: #b39cff; border-color: #b39cff66; }
+.btn.fav-active, .mode-btn.fav-active { color: #b39cff; border-color: #b39cff; }
+#favToggle.fav-active { background: color-mix(in srgb, #b39cff 18%, transparent); border-color: #b39cff; color: var(--text); }
+.drawer-fav.fav-active { color: #b39cff; border-color: #b39cff; }
 .card-restore {
   position: absolute; top: 10px; right: 10px; padding: 4px 9px; border-radius: var(--r-7, 7px);
   background: color-mix(in srgb, var(--accent) 16%, transparent); border: 1px solid var(--accent);
@@ -526,14 +526,14 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 
 /* ---- note indicator chip on cards ---- */
 .tag-note { color: var(--accent-2); border-color: color-mix(in srgb, var(--accent-2) 45%, transparent); }
-.tag-deadline { color: #f0883e; border-color: color-mix(in srgb, #f0883e 45%, transparent); font-variant-numeric: tabular-nums; }
+.tag-deadline { color: #b39cff; border-color: color-mix(in srgb, #b39cff 45%, transparent); font-variant-numeric: tabular-nums; }
 
 /* ---- favorited card gets a warm accent rail + faint glow ---- */
-.card.is-fav { border-color: color-mix(in srgb, #f5b301 42%, var(--border)); }
-.card.is-fav .tier-rail { background: #f5b301 !important; }
+.card.is-fav { border-color: color-mix(in srgb, #b39cff 42%, var(--border)); }
+.card.is-fav .tier-rail { background: #b39cff !important; }
 .card.is-fav::after {
   content: "★"; position: absolute; bottom: 10px; right: 12px;
-  font-size: 11px; color: #f5b30155; pointer-events: none;
+  font-size: 11px; color: #b39cff55; pointer-events: none;
 }
 
 /* keep the save control readable; only the dismiss (✕) waits for hover */
@@ -609,9 +609,9 @@ input[type=range]::-moz-range-thumb {
 }
 .card-deadline {
   display: flex; align-items: baseline; gap: 0;
-  font-size: 12.5px; font-weight: 650; color: #f6c56b;
-  background: color-mix(in srgb, #f0883e 14%, transparent);
-  border: 1px solid color-mix(in srgb, #f0883e 42%, transparent);
+  font-size: 12.5px; font-weight: 650; color: #d6ccff;
+  background: color-mix(in srgb, #b39cff 14%, transparent);
+  border: 1px solid color-mix(in srgb, #b39cff 42%, transparent);
   border-radius: var(--r-8, 8px); padding: 6px 9px;
 }
 .card-apply {
@@ -620,7 +620,7 @@ input[type=range]::-moz-range-thumb {
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
 }
 .card-apply .card-fact-k { color: var(--accent); }
-.t-deadline { margin-top: 3px; font-size: 11.5px; font-weight: 700; color: #f6c56b; }
+.t-deadline { margin-top: 3px; font-size: 11.5px; font-weight: 700; color: #d6ccff; }
 .t-apply {
   margin-top: 2px; font-size: 11.5px; color: var(--text-dim); line-height: 1.35;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
@@ -630,8 +630,8 @@ input[type=range]::-moz-range-thumb {
   border-radius: var(--r-12, 12px); padding: 12px 14px;
 }
 .deadline-callout {
-  background: color-mix(in srgb, #f0883e 14%, var(--bg-elev));
-  border: 1px solid color-mix(in srgb, #f0883e 45%, transparent);
+  background: color-mix(in srgb, #b39cff 14%, var(--bg-elev));
+  border: 1px solid color-mix(in srgb, #b39cff 45%, transparent);
 }
 .apply-callout {
   background: var(--bg);
@@ -641,7 +641,7 @@ input[type=range]::-moz-range-thumb {
   font-size: 10.5px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase;
   color: var(--text-faint); margin-bottom: 3px;
 }
-.deadline-callout .v { font-size: 16px; font-weight: 700; color: #f6c56b; font-family: 'Fraunces', serif; }
+.deadline-callout .v { font-size: 16px; font-weight: 700; color: #d6ccff; font-family: 'Fraunces', serif; }
 .apply-callout .v { font-size: 13.5px; line-height: 1.5; color: var(--text); }
 
 .gs-app { min-height: 100%; }

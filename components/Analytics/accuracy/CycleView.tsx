@@ -20,7 +20,7 @@ import { useLiveToday } from "@/lib/use-current-date"
 import { AGE_BANDS, ageBandIndex, doneRateByPushes } from "./accuracy-stats"
 import "./accuracy-views.css"
 
-const AGE_FILLS = ["#9cc3a8", "#e2c06b", "#d9893e", "#a8432c"]
+const AGE_FILLS = ["#9cc3a8", "#aebcda", "#7d6bb8", "#a8432c"]
 
 export function CycleView() {
   const tasks = useTaskStore((s) => s.tasks)

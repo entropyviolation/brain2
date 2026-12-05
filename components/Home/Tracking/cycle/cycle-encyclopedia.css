@@ -332,7 +332,7 @@ body.win95-app .cycle-encyclopedia h5 {
 }
 
 .cycle-encyclopedia .trk-cycle-find-mark[data-current="true"] {
-  background: #e08a2a;
-  color: #1a1008;
-  box-shadow: 0 0 0 1px #8a5210;
+  background: #5b8fc9;
+  color: #0d1a2a;
+  box-shadow: 0 0 0 1px #2f5a8a;
 }

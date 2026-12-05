@@ -11,7 +11,7 @@
 import { useState } from "react"
 import type { Item, Run } from "@/lib/idea-swarm/types"
 
-export const PALETTE = ["#2f5fd0", "#1b9aaa", "#7a4fd0", "#d0457a", "#2e9b5b", "#d9742b", "#5b6b7f", "#a23fb5", "#3a86c8", "#8a5a44"]
+export const PALETTE = ["#2f5fd0", "#1b9aaa", "#7a4fd0", "#d0457a", "#2e9b5b", "#6b7fa8", "#5b6b7f", "#a23fb5", "#3a86c8", "#8a5a44"]
 const colour = (c: number) => (c < 0 ? "#7d8796" : PALETTE[c % PALETTE.length]!)
 
 const W = 640, H = 440, PAD = 34

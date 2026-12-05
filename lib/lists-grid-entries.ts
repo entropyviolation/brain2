@@ -69,7 +69,7 @@ export function buildGridEntries(params: BuildGridEntriesParams): GridEntry[] {
     add({ kind: "habits", id: "habits", name: "Daily Habits", color: "#0ea5e9", count: 0 })
     add({ kind: "habits", id: "weekly-habits", name: "Weekly Habits", color: "#6366f1", count: 0 })
     add({ kind: "habits", id: "monthly-habits", name: "Monthly Habits", color: "#9333ea", count: 0 })
-    add({ kind: "habits", id: "season-habits", name: "Season Habits", color: "#c4622d", count: 0 })
+    add({ kind: "habits", id: "season-habits", name: "Season Habits", color: "#7d6bb8", count: 0 })
     if (showSmartLists) {
       SMART_LISTS.forEach((s) =>
         add({ kind: "smart", id: s.id, name: s.name, color: s.color, count: getSmartTasks(s.id).length }),

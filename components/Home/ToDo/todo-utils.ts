@@ -193,7 +193,7 @@ export function getTierColor(tier: TodoItem["tier"]): string {
     case "A+":
       return "bg-red-100 text-red-800 border-red-200"
     case "A":
-      return "bg-orange-100 text-orange-800 border-orange-200"
+      return "bg-violet-100 text-violet-800 border-violet-200"
     case "A/B":
       return "bg-yellow-100 text-yellow-800 border-yellow-200"
     case "B":

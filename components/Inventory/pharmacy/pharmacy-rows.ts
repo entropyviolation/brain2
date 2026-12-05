@@ -17,7 +17,7 @@ import {
 } from "@/lib/pharmacy-math"
 import type { PharmacyBottle } from "./pharmacy-diorama"
 
-const CAPS = ["#7dcec4", "#f2a6b8", "#f5c27a", "#a8c6f0", "#c9b2ec", "#a9d8a0"]
+const CAPS = ["#7dcec4", "#f2a6b8", "#bfe3f5", "#a8c6f0", "#c9b2ec", "#a9d8a0"]
 
 /** The stored cap colour, or one picked from the name so a bottle keeps its look. */
 export function capColor(item: Pick<PharmacyItem, "color" | "name">): string {

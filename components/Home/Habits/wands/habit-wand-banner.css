@@ -24,12 +24,12 @@
 }
 
 .hab-wand-banner.is-exemption {
-  color: #1c1406;
-  background-color: #e6b422;
-  background-image: linear-gradient(180deg, #f0cb5c 0%, #e6b422 46%, #c49212 100%);
+  color: #160f2a;
+  background-color: #b39cff;
+  background-image: linear-gradient(180deg, #d6ccff 0%, #b39cff 46%, #8f7ad6 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 244, 210, 0.75),
-    inset 0 -1px 0 #8a6410,
+    inset 0 1px 0 rgba(240, 236, 255, 0.75),
+    inset 0 -1px 0 #4f3f86,
     0 1px 0 rgba(0, 0, 0, 0.28);
 }
 

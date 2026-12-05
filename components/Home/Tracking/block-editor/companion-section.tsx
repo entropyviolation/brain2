@@ -171,7 +171,7 @@ export function CompanionSection({ entry, pendingTimes = false }: CompanionSecti
         straight away, since they belong to the other block.
       </p>
       {pendingTimes && (
-        <p className="text-xs text-amber-600">Save the new start and end first — attaching uses the saved window.</p>
+        <p className="text-xs text-violet-600">Save the new start and end first — attaching uses the saved window.</p>
       )}
 
       <div className="space-y-2">

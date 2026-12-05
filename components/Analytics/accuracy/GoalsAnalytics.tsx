@@ -191,7 +191,7 @@ export function GoalsAnalytics() {
                 </tbody>
               </table>
               <p className="an-acc-math">
-                The orange tick is where a straight line from start (or creation) to deadline says you should be. Without dates, a day, week, month, season or year goal is paced across the current one. Gap =
+                The dark blue tick is where a straight line from start (or creation) to deadline says you should be. Without dates, a day, week, month, season or year goal is paced across the current one. Gap =
                 progress − time elapsed, in percentage points. Needed / day = (target − current) ÷ days left. Goals
                 with no end date show —.
               </p>
@@ -213,7 +213,7 @@ export function GoalsAnalytics() {
                       style={{
                         width: d,
                         height: d,
-                        background: ids.length ? "#173a7a" : staleIds.has(goal.id) ? "#c2571a" : "#8b939d",
+                        background: ids.length ? "#173a7a" : staleIds.has(goal.id) ? "#7d6bb8" : "#8b939d",
                       }}
                       title={`${goal.title}: ${ids.length} contributing completion(s)`}
                       onClick={() => ids.length && openItemsInLists({ taskIds: ids })}
@@ -227,7 +227,7 @@ export function GoalsAnalytics() {
               </div>
               <div className="an-acc-key">
                 <span><i style={{ background: "#173a7a" }} />Has linked work</span>
-                <span><i style={{ background: "#c2571a" }} />Nothing in window, neglected 14+ days</span>
+                <span><i style={{ background: "#7d6bb8" }} />Nothing in window, neglected 14+ days</span>
                 <span><i style={{ background: "#8b939d" }} />Nothing in window</span>
                 <span>Area ∝ contributing completions (44 px floor)</span>
               </div>

@@ -3931,7 +3931,7 @@ body.win95-app .task-card .tcs-pens .trk-chain-node .ipt-x {
 }
 
 .trk95 .trk-daylog-tasklog .trk-log-pad {
-  background: #d4a017;
+  background: #86a99f;
 }
 
 .trk95 .trk-daylog-tasklog-meta {
@@ -4744,9 +4744,9 @@ body.win95-app .task-card .tcs-pens .trk-chain-node .ipt-x {
 
 .trk95 .trk-cycle-find-mark[data-current="true"],
 .cycle-encyclopedia .trk-cycle-find-mark[data-current="true"] {
-  background: #e08a2a;
-  color: #1a1008;
-  box-shadow: 0 0 0 1px #8a5210;
+  background: #5b8fc9;
+  color: #0d1a2a;
+  box-shadow: 0 0 0 1px #2f5a8a;
 }
 
 .trk95 .trk-cycle-lenses {
@@ -4826,7 +4826,7 @@ body.win95-app .task-card .tcs-pens .trk-chain-node .ipt-x {
 
 .trk95 .trk-cycle-day[data-phase="menstrual"] { background-color: #e4ada4; }
 .trk95 .trk-cycle-day[data-phase="follicular"] { background-color: #bdd8b6; }
-.trk95 .trk-cycle-day[data-phase="ovulatory"] { background-color: #e8cf88; }
+.trk95 .trk-cycle-day[data-phase="ovulatory"] { background-color: #c9d8ee; }
 .trk95 .trk-cycle-day[data-phase="luteal"] { background-color: #c8badd; }
 .trk95 .trk-cycle-day[data-phase="unknown"] { background-color: #e6e6e6; }
 
@@ -4897,7 +4897,7 @@ body.win95-app .trk95.trk-dialog button.trk-cycle-day[data-basis="estimated"] {
 
 .trk95 .trk-cycle-legend span[data-phase="menstrual"]::before { background-color: #e4ada4; }
 .trk95 .trk-cycle-legend span[data-phase="follicular"]::before { background-color: #bdd8b6; }
-.trk95 .trk-cycle-legend span[data-phase="ovulatory"]::before { background-color: #e8cf88; }
+.trk95 .trk-cycle-legend span[data-phase="ovulatory"]::before { background-color: #c9d8ee; }
 .trk95 .trk-cycle-legend span[data-phase="luteal"]::before { background-color: #c8badd; }
 .trk95 .trk-cycle-legend span[data-phase="unknown"]::before { background-color: #e6e6e6; }
 .trk95 .trk-cycle-legend span[data-bleeding="true"]::before {
@@ -4944,7 +4944,7 @@ body.win95-app .trk95.trk-dialog button.trk-cycle-day[data-basis="estimated"] {
 
 .trk95 .trk-cycle-phase[data-phase="menstrual"] { background-color: #e4ada4; }
 .trk95 .trk-cycle-phase[data-phase="follicular"] { background-color: #bdd8b6; }
-.trk95 .trk-cycle-phase[data-phase="ovulatory"] { background-color: #e8cf88; }
+.trk95 .trk-cycle-phase[data-phase="ovulatory"] { background-color: #c9d8ee; }
 .trk95 .trk-cycle-phase[data-phase="luteal"] { background-color: #c8badd; }
 .trk95 .trk-cycle-phase[data-phase="unknown"] { background-color: #e6e6e6; }
 

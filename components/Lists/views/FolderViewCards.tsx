@@ -165,7 +165,7 @@ const TaskRow = memo(function TaskRow({
           <Button
             variant="ghost"
             size="icon"
-            className="h-7 w-7 text-orange-700 hover:text-orange-800 focus-ring"
+            className="h-7 w-7 text-violet-700 hover:text-violet-800 focus-ring"
             title="Missed opportunity — the window for it passed"
             onClick={(e) => {
               e.stopPropagation()

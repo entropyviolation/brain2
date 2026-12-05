@@ -104,7 +104,7 @@
 }
 
 .home-widget-dialog .home-placement-steps i.is-miss {
-  background: #e58a66;
+  background: #7d6bb8;
 }
 
 .home-widget-dialog .home-placement-steps i.is-on {
@@ -211,9 +211,9 @@ body.win95-app .home-widget-dialog .home-placement-choices button.home-placement
 
 .home-widget-dialog .home-placement-choice.is-wrong,
 body.win95-app .home-widget-dialog .home-placement-choices button.home-placement-choice.is-wrong {
-  color: #7a2a0c;
+  color: #4f3f86;
   background: #ffe1d6;
-  box-shadow: inset 0 0 0 1px #e58a66;
+  box-shadow: inset 0 0 0 1px #7d6bb8;
 }
 
 .home-widget-dialog .home-placement-key {
@@ -239,7 +239,7 @@ body.win95-app .home-widget-dialog .home-placement-choices button.home-placement
 }
 
 .home-widget-dialog .home-placement-why.is-wrong b {
-  color: #a33a14;
+  color: #6b4fa8;
 }
 
 /* Result panel additions. */

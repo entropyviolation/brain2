@@ -30,8 +30,8 @@ export interface SeasonStyle {
 
 export const SEASON_STYLE: Record<SeasonName, SeasonStyle> = {
   Spring: { ink: "#1d6b3a", wash: "#e7f4ea", accent: "#3c9a58", motif: "blossom" },
-  Summer: { ink: "#8a5a08", wash: "#f8f1d4", accent: "#d4a017", motif: "sun" },
-  Fall: { ink: "#8a3b12", wash: "#f6e4d2", accent: "#c4622d", motif: "leaf" },
+  Summer: { ink: "#0e5f5a", wash: "#e2f2ef", accent: "#4a9c8f", motif: "sun" },
+  Fall: { ink: "#4f3f86", wash: "#ece7f6", accent: "#7d6bb8", motif: "leaf" },
   Winter: { ink: "#1c4e74", wash: "#e3eef6", accent: "#4a7eaa", motif: "frost" },
 }
 

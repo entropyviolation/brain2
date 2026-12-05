@@ -2582,8 +2582,8 @@ body.win95-app .plan95[data-plan-dark="true"] .plan-view-keys [role="tab"][data-
 }
 
 .plan95 .season-board[data-season="spring"] { --season-ink: #1d6b3a; --season-wash: #e7f4ea; }
-.plan95 .season-board[data-season="summer"] { --season-ink: #8a5a08; --season-wash: #f8f1d4; }
-.plan95 .season-board[data-season="fall"] { --season-ink: #8a3b12; --season-wash: #f6e4d2; }
+.plan95 .season-board[data-season="summer"] { --season-ink: #0e5f5a; --season-wash: #e2f2ef; }
+.plan95 .season-board[data-season="fall"] { --season-ink: #4f3f86; --season-wash: #ece7f6; }
 .plan95 .season-board[data-season="winter"] { --season-ink: #1c4e74; --season-wash: #e3eef6; }
 
 .plan95 .season-board .plan-period h3 {
