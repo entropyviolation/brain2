@@ -53,6 +53,7 @@ import {
   type TrackedTimeSource,
 } from "@/lib/tracked-time"
 import type { TimeEntry } from "@/lib/time-entries"
+import { scopesChangedBeyondUse } from "@/lib/track-scope-change"
 import type { HabitTrackingLink, WeeklyTask } from "@/lib/types"
 
 /**
@@ -173,7 +174,7 @@ export function startHabitTrackingSync(): () => void {
           previous = state
           return
         }
-        const paletteChanged = state.scopes !== previous.scopes || state.tags !== previous.tags
+        const paletteChanged = state.tags !== previous.tags || scopesChangedBeyondUse(previous.scopes, state.scopes)
         const changedDays = state.entries === previous.entries ? [] : changedDateKeys(previous.entries, state.entries)
         previous = state
         if (paletteChanged) runSync(() => syncTrackedHabits())

@@ -24,6 +24,7 @@ import { PEN_PALETTE, useTimeTrackingStore } from "@/lib/time-tracking-store"
 import { isInstant } from "@/lib/time-entries"
 import { relinkPhonePens } from "@/lib/phone-sync/person-links"
 import { phonePeople } from "@/lib/phone-sync/write"
+import { scopesChangedBeyondUse } from "@/lib/track-scope-change"
 
 registerItemWriteSurface({ id: "people-sync", label: "people sync" })
 
@@ -143,7 +144,7 @@ export function startPeopleSync(): () => void {
     onReady: () => {
       queue()
       const stopTracking = useTimeTrackingStore.subscribe((state, previous) => {
-        if (state.scopes !== previous.scopes) queue()
+        if (scopesChangedBeyondUse(previous.scopes, state.scopes)) queue()
       })
       const stopTasks = useTaskStore.subscribe((state, previous) => {
         if (state.tasks !== previous.tasks && !running) queue()

@@ -57,6 +57,12 @@ export function watchInput(): void {
   for (const type of ["keydown", "input", "compositionupdate", "pointerdown"]) window.addEventListener(type, mark, { capture: true, passive: true })
 }
 
+/** How long until no key or tap has come for `quietMs` (0 when it is quiet now). */
+export function msUntilInputQuiet(quietMs = INPUT_QUIET_MS, now: () => number = Date.now): number {
+  watchInput()
+  return Math.max(0, lastInputAt + quietMs - now())
+}
+
 /**
  * Resolves after a macrotask, once no key or tap came for `quietMs`. A pull merges an 18 MB vault on the main
  * thread (seconds when the task vault differs); started mid-sentence it froze BIM Chat and every text field.
