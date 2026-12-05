@@ -55,8 +55,8 @@
   },
   "dependencies": {
     "@capacitor/barcode-scanner": "^2.2.6",
-    "@capacitor/core": "^7.6.8",
-    "@capacitor/ios": "^7.6.8",
+    "@capacitor/core": "^7.6.11",
+    "@capacitor/ios": "^7.6.11",
     "@radix-ui/react-checkbox": "1.3.2",
     "@radix-ui/react-collapsible": "1.1.11",
     "@radix-ui/react-dialog": "1.1.4",
@@ -79,7 +79,7 @@
     "leaflet": "^1.9.4",
     "lucide-react": "^0.454.0",
     "marked": "^18.1.0",
-    "next": "15.2.4",
+    "next": "15.5.29",
     "pdf-parse": "^2.4.5",
     "pdfjs-dist": "^4.10.38",
     "react": "^19",
@@ -95,7 +95,7 @@
     "zustand": "5.0.5"
   },
   "devDependencies": {
-    "@capacitor/cli": "^7.6.8",
+    "@capacitor/cli": "^7.6.11",
     "@playwright/test": "^1.61.0",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
@@ -111,7 +111,7 @@
     "electron": "^33.2.0",
     "electron-builder": "^25.1.8",
     "eslint": "^8.57.1",
-    "eslint-config-next": "^15.2.4",
+    "eslint-config-next": "15.5.29",
     "jsdom": "^29.1.1",
     "playwright": "^1.49.1",
     "postcss": "^8",

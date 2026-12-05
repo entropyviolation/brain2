@@ -1,10 +1,10 @@
 PODS:
-  - Capacitor (7.6.8):
+  - Capacitor (7.6.11):
     - CapacitorCordova
   - CapacitorBarcodeScanner (2.2.6):
     - Capacitor
     - OSBarcodeLib (= 2.0.1)
-  - CapacitorCordova (7.6.8)
+  - CapacitorCordova (7.6.11)
   - OSBarcodeLib (2.0.1)
 
 DEPENDENCIES:
@@ -25,9 +25,9 @@ EXTERNAL SOURCES:
     :path: "../../node_modules/@capacitor/ios"
 
 SPEC CHECKSUMS:
-  Capacitor: ff6bf01336ac353098378828aff465095a89e459
+  Capacitor: 250655b65c8096215ac00b830c54cfb191c6d863
   CapacitorBarcodeScanner: 2d699fe5b8731cdfa3db03a4062e68b9a75c5c72
-  CapacitorCordova: e61ee8c40101b8cd011d0224261606a290c082cf
+  CapacitorCordova: 80bf3c6082e7a03b1dbbef63ffe2b33534a07581
   OSBarcodeLib: 57987d2eb1f916f701f4554e20e349b3cb83f023
 
 PODFILE CHECKSUM: af0073921945e1ada0f4e4f2fe652764a9c392be
