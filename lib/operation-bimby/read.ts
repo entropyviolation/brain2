@@ -13,7 +13,7 @@
  */
 
 import { formatLocalDateKey } from "@/lib/date-utils"
-import type { OpPart, OpTodo, OpWorld } from "./world"
+import { splitMirrorTitle, type OpPart, type OpTodo, type OpWorld } from "./world"
 
 export type Certainty = "unknown" | "estimated" | "exact"
 
@@ -30,7 +30,10 @@ export interface WorkSitting {
   /** Null when no length was given: the BIMBY asks. */
   minutes: number | null
   rough: boolean
+  /** The words for the day and the length, for a follow-up question. */
   phrase: string
+  /** The words for the length alone ("a few hours"). */
+  length: string
 }
 
 export type QuestionKind = "phase" | "left" | "time" | "status" | "other"
@@ -164,7 +167,7 @@ export function readWork(said: string, now = new Date()): WorkSitting | null {
   const d = readDuration(said)
   const when = readWhen(said, now)
   if (!d && !when.date) return null
-  return { date: when.date ?? formatLocalDateKey(now), minutes: d?.minutes ?? null, rough: d?.rough ?? false, phrase: [d?.phrase, when.phrase].filter(Boolean).join(" ") }
+  return { date: when.date ?? formatLocalDateKey(now), minutes: d?.minutes ?? null, rough: d?.rough ?? false, phrase: when.phrase, length: d?.phrase ?? "" }
 }
 
 // ---------------------------------------------------------------- questions
@@ -298,13 +301,15 @@ export function readTell(said: string, world: OpWorld, now = new Date()): Tell {
       mark(world.todos.filter((t) => ids.has(t.id)), `phase ${phase.title}`)
       continue
     }
-    // A plain to-do whose words are all in the clause.
-    const plain = world.todos.filter((t) => !t.done && !t.stage && tokens(t.title).length && tokens(t.title).every((w) => stems.has(stem(w))))
-    if (plain.length) {
-      mark(plain, "named")
-      continue
-    }
-    loose.push(clause)
+    // A plain to-do whose name is all in the clause ("Lockup notes — fall hours" is named by "lockup notes").
+    const plain = world.todos.filter((t) => {
+      const name = tokens(splitMirrorTitle(t.title)?.[0] ?? t.title)
+      return !t.done && !t.stage && name.length && name.every((w) => stems.has(stem(w)))
+    })
+    if (plain.length) mark(plain, "named")
+    // Words no to-do covered ("oiled the rollers and finished the lockup notes"): the model reads the clause too.
+    const covered = new Set(plain.flatMap((t) => tokens(t.title).map(stem)))
+    if (!plain.length || words.some((w) => w.length >= 4 && !covered.has(stem(w)))) loose.push(clause)
   }
 
   return {

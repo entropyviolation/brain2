@@ -16,6 +16,7 @@
 import { runAsAction } from "@/lib/action-history"
 import { chatCrew } from "@/lib/bim-flow/chat-models"
 import { ollamaCall, type ModelCall } from "@/lib/bim-flow/ollama"
+import { runWithoutCompletionPopup } from "@/lib/completion-events"
 import { withCompleted } from "@/lib/completion-status"
 import { parseLocalDate } from "@/lib/date-utils"
 import { withItemWriteSource } from "@/lib/item-write-source"
@@ -86,8 +87,9 @@ export function applyWrites(world: OpWorld, w: OpWrites, now = new Date()): { wr
   const store = () => useTaskStore.getState()
   const anything = w.done.length || w.stageUps.length || w.work
   if (!anything) return { wrote }
+  // Told after the fact, often many at once: points and archive run as usual, but no review popup per to-do.
   withItemWriteSource({ surface: "bim", name: "Operation BIMBY" }, () =>
-    runAsAction(label, () => {
+    runWithoutCompletionPopup(() => runAsAction(label, () => {
       const groups = new Map<string, string[]>()
       for (const d of w.done) {
         const task = store().tasks.find((t) => t.id === d.id)
@@ -105,9 +107,9 @@ export function applyWrites(world: OpWorld, w: OpWrites, now = new Date()): { wr
       }
       if (w.work) {
         logTime(world.id, { durationMinutes: w.work.minutes, date: w.work.date, notes: w.work.notes, activityLabel: "Told to the Operation BIMBY" })
-        wrote.push(`Work logged on ${w.work.date}: ${w.work.rough ? "about " : ""}${hours(w.work.minutes)}${w.work.rough && w.work.phrase ? ` (you said “${w.work.phrase}”)` : ""}`)
+        wrote.push(`Work logged on ${w.work.date}: ${w.work.rough ? "about " : ""}${hours(w.work.minutes)}${w.work.rough && w.work.length ? ` (you said “${w.work.length}”)` : ""}`)
       }
-    }),
+    })),
   )
   return wrote.length ? { wrote, undoLabel: label } : { wrote }
 }
@@ -133,7 +135,7 @@ function preview(world: OpWorld, tell: Tell): string[] {
 }
 
 function workNotes(said: string, work: WorkSitting): string {
-  return work.rough && work.phrase ? `${said.trim()} (length is a guess from “${work.phrase}”)` : said.trim()
+  return work.rough && work.length ? `${said.trim()} (length is a guess from “${work.length}”)` : said.trim()
 }
 
 /** One answer, with its writes done. Never throws: a down model leaves the code reading and answers. */

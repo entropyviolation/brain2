@@ -116,6 +116,10 @@ describe("reading words", () => {
     const named = readTell("disc clean done", w, now)
     expect(named.done.map((d) => d.id).sort()).toEqual(["t-p-disc-clean", "t-p-disc-drafted", "t-p-disc-mockup"])
     expect(readTell("the disc is not done yet", w, now).done).toHaveLength(0)
+    // A plain to-do by its words; the rest of the clause goes on to the model.
+    const both = readTell("oiled the shrink wrap order and finished the press check", w, now)
+    expect(both.done.map((d) => d.id)).toEqual(["t-wrap"])
+    expect(both.loose).toEqual(["oiled the shrink wrap order and finished the press check"])
     expect(readTell("still need to finish the mockups", w, now).done).toHaveLength(0)
   })
 })
@@ -208,5 +212,24 @@ describe("a turn", () => {
     const c = checkReply({ answer: "ok", thought: "", cites: ["T1", "Z9"], done: ["T1", "T2"] }, w, "insert drafted and mockup", new Set(["t-p-insert-drafted"]))
     expect(c.ok && c.value.cites).toEqual(["T1"])
     expect(c.ok && c.value.done).toEqual(["t-p-insert-mockup"])
+  })
+})
+
+describe("to-dos named Part — stage with no part behind them", () => {
+  it("reads each name before the dash as a part, stages in list order", async () => {
+    const op = { ...task("op1"), attributes: { stage: "active", taskListId: "op-list-op1" } }
+    const rows = useTaskStore.getState().tasks.filter((t) => t.id.startsWith("t-p-")).map((t) => ({ ...t, attributes: {} }))
+    rows[0] = { ...rows[0]!, completed: true }
+    useTaskStore.setState({ tasks: [op, ...rows] })
+    const w = liveWorld("op1", now)!
+    expect(w.parts.map((p) => [p.title, p.current])).toEqual([
+      ["Insert", "drafted"],
+      ["Back and Spine and Behind CD", ""],
+      ["Disc", ""],
+    ])
+    expect(phaseAnswer(w).text).toContain("You are at drafted")
+    const line = await askOperationBimby({ operationId: "op1", thread: [], said: "all drafts done, all mockups done (unknown times)", model: noModel, now })
+    expect(line.text).toContain("Marked 5 to-dos done, time unknown.")
+    expect(task("t-p-back-mockup")).toMatchObject({ completed: true, completedCertainty: "unknown" })
   })
 })

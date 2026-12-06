@@ -183,6 +183,34 @@ export function operationWorld(operation: Task, tasks: readonly Task[], lists: r
     }
   })
 
+  // To-dos named "Part — stage" with no part record behind them (an older mirror whose part is gone, or
+  // typed by hand): each name before the dash is a part, its stages in list order.
+  const byPrefix = new Map<string, OpTodo[]>()
+  for (const t of todos) {
+    if (t.partId) continue
+    const split = splitMirrorTitle(t.title)
+    if (!split || !split[1]) continue
+    const key = split[0].toLowerCase()
+    byPrefix.set(key, [...(byPrefix.get(key) ?? []), t])
+  }
+  for (const [key, rows] of byPrefix) {
+    if (rows.length < 2) continue
+    const title = splitMirrorTitle(rows[0]!.title)![0]
+    const id = `title:${key}`
+    const stages = [...new Set(rows.map((r) => splitMirrorTitle(r.title)![1]))]
+    for (const r of rows) {
+      r.part = title
+      r.partId = id
+      r.stage = r.stage ?? splitMirrorTitle(r.title)![1]
+    }
+    let current = ""
+    for (const st of stages) {
+      if (!rows.filter((r) => r.stage === st).every((r) => r.done)) break
+      current = st
+    }
+    parts.push({ ref: `R${parts.length + 1}`, id, title, kind: "", stages, finish: [], current, storesStage: false })
+  }
+
   const tree = [operation, ...getOperationTaskTree(operation.id, all)]
   const logs: { log: TimeLogEntry; on: string }[] = []
   for (const t of tree) for (const log of t.timeLogs ?? []) logs.push({ log, on: t.id === operation.id ? "" : itemTitle(t) })

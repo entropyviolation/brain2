@@ -1,0 +1,167 @@
+/**
+ * components/Operations/panels/operation-bimby.css — the BIMBY tab
+ *
+ * Milled deck around a CRT glass screen (`--o-crt-glass`), house phosphor for the
+ * BIMBY, pale glass ink for you. Keys are the room's `.ops-keycap`.
+ */
+
+.ops95 .opb-deck {
+  height: 100%;
+  min-height: 420px;
+  box-sizing: border-box;
+}
+
+.ops95 .opb-count {
+  font-size: 12px;
+}
+
+.ops95 .opb-screen {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--r-3, 3px);
+  background: var(--o-crt-glass);
+  box-shadow: var(--o-crt-ring);
+  color: #d8e8de;
+}
+
+.ops95 .opb-hello p {
+  margin: 0 0 10px;
+  color: var(--o-phosphor);
+  text-shadow: var(--o-crt-glow);
+}
+
+.ops95 .opb-line {
+  margin: 0;
+  white-space: pre-wrap;
+  line-height: 1.45;
+}
+
+.ops95 .opb-who {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.ops95 .opb-line.is-you {
+  align-self: flex-end;
+  max-width: 80%;
+  padding: 6px 10px;
+  border-radius: var(--r-2, 2px);
+  background: rgba(255, 255, 255, 0.07);
+  color: #e6efe9;
+}
+
+.ops95 .opb-line.is-bimby {
+  max-width: 92%;
+  color: var(--o-phosphor);
+}
+
+.ops95 .opb-text {
+  margin: 0;
+  text-shadow: var(--o-crt-glow);
+}
+
+.ops95 .opb-line.is-undone .opb-text,
+.ops95 .opb-line.is-undone .opb-wrote p {
+  opacity: 0.55;
+  text-decoration: line-through;
+}
+
+.ops95 .opb-line.is-wait {
+  color: var(--o-phosphor);
+  opacity: 0.7;
+}
+
+.ops95 .opb-wrote {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-left: 2px solid var(--o-phosphor);
+  background: rgba(116, 198, 149, 0.08);
+  color: #cfe9d9;
+  font-size: 13px;
+}
+
+.ops95 .opb-wrote p {
+  margin: 2px 0;
+}
+
+.ops95 .opb-wrote-head {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--o-phosphor);
+}
+
+.ops95 .opb-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.ops95 .opb-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+body.win95-app .ops95 button.ops-keycap.opb-small[data-no95] {
+  min-height: 26px;
+  padding: 2px 10px;
+  font-size: 12px;
+}
+
+.ops95 .opb-trace-key {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--o-phosphor);
+  opacity: 0.6;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.ops95 .opb-trace-key:hover {
+  opacity: 1;
+}
+
+.ops95 .opb-trace {
+  margin-top: 4px;
+  padding: 6px 10px;
+  border-radius: var(--r-2, 2px);
+  background: rgba(255, 255, 255, 0.05);
+  color: #b9cfc2;
+  font-size: 12px;
+}
+
+.ops95 .opb-trace p {
+  margin: 2px 0;
+}
+
+.ops95 .opb-ask {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.ops95 textarea.opb-input {
+  flex: 1;
+  height: auto;
+  min-height: 52px;
+  padding: 8px 10px;
+  resize: none;
+  line-height: 1.4;
+}

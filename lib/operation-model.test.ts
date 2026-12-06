@@ -49,7 +49,7 @@ describe("operation panels", () => {
 
   it("reads the stored selection and keeps registry order", () => {
     const stored = op({ [OPERATION_ATTR.panels]: ["log", "tasks", "home"] })
-    expect(resolveOperationPanels(stored)).toEqual(["home", "tasks", "log"])
+    expect(resolveOperationPanels(stored)).toEqual(["home", "tasks", "log", "bimby"])
     expect(isOperationPanelEnabled(stored, "tasks")).toBe(true)
     expect(isOperationPanelEnabled(stored, "phases")).toBe(false)
   })
@@ -63,11 +63,12 @@ describe("operation panels", () => {
       "home",
       "timeline",
       "locations",
+      "bimby",
     ])
   })
 
   it("parses comma strings, drops unknown ids, and forces Home on", () => {
-    expect(normalizeOperationPanelIds("tasks, log")).toEqual(["home", "tasks", "log"])
+    expect(normalizeOperationPanelIds("tasks, log")).toEqual(["home", "tasks", "log", "bimby"])
     expect(normalizeOperationPanelIds(["ghost"])).toBeNull()
     expect(normalizeOperationPanelIds([])).toBeNull()
     expect(normalizeOperationPanelIds(undefined)).toBeNull()
@@ -75,9 +76,10 @@ describe("operation panels", () => {
 
   it("toggles panels without ever removing Home", () => {
     const withPhases = toggleOperationPanelIds(["home", "log"], "phases", true)
-    expect(withPhases).toEqual(["home", "phases", "log"])
-    expect(toggleOperationPanelIds(withPhases, "phases", false)).toEqual(["home", "log"])
-    expect(toggleOperationPanelIds(["home"], "home", false)).toEqual(["home"])
+    expect(withPhases).toEqual(["home", "phases", "log", "bimby"])
+    expect(toggleOperationPanelIds(withPhases, "phases", false)).toEqual(["home", "log", "bimby"])
+    expect(toggleOperationPanelIds(["home"], "home", false)).toEqual(["home", "bimby"])
+    expect(toggleOperationPanelIds(["home", "bimby"], "bimby", false)).toEqual(["home", "bimby"])
   })
 
   it("marks the field-plan panels as full-width", () => {
@@ -87,14 +89,14 @@ describe("operation panels", () => {
     expect(isWideOperationPanel("tasks")).toBe(false)
   })
 
-  it("has exactly one rail panel and one locked panel", () => {
+  it("has exactly one rail panel, and Home and the BIMBY are locked", () => {
     expect(OPERATION_PANELS.filter((p) => p.surface === "rail").map((p) => p.id)).toEqual(["queue"])
-    expect(OPERATION_PANELS.filter((p) => p.locked).map((p) => p.id)).toEqual(["home"])
+    expect(OPERATION_PANELS.filter((p) => p.locked).map((p) => p.id)).toEqual(["home", "bimby"])
   })
 
   it("writes a serializable attribute patch", () => {
     expect(operationPanelsAttribute(["log", "home"])).toEqual({
-      [OPERATION_ATTR.panels]: ["home", "log"],
+      [OPERATION_ATTR.panels]: ["home", "log", "bimby"],
     })
   })
 })

@@ -53,7 +53,7 @@ describe("operation presets", () => {
     applyOperationPreset(seed.id, "blank")
     const blank = useTaskStore.getState().tasks.find((row) => row.id === seed.id)!
     expect(getOperationCategories(blank)).toEqual(["foxtide job", "paid"])
-    expect(resolveOperationPanels(blank)).toEqual(["home"])
+    expect(resolveOperationPanels(blank)).toEqual(["home", "bimby"])
 
     applyOperationPreset(seed.id, "nope")
     expect(useTaskStore.getState().tasks.find((row) => row.id === seed.id)).toBe(blank)
@@ -74,6 +74,6 @@ describe("operation presets", () => {
 
     const untitled = createOperation("  ", { presetId: "blank" })
     expect(untitled.description).toBe("New operation")
-    expect(resolveOperationPanels(untitled)).toEqual(["home"])
+    expect(resolveOperationPanels(untitled)).toEqual(["home", "bimby"])
   })
 })

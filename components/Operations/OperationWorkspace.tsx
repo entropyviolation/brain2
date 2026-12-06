@@ -41,6 +41,7 @@ import { PhasesPanel } from "./panels/PhasesPanel"
 import { PartsPanel } from "./panels/PartsPanel"
 import { ResourcesPanel } from "./panels/ResourcesPanel"
 import { OperationLogFeed } from "./panels/OperationLogFeed"
+import { OperationBimbyPanel } from "./panels/OperationBimbyPanel"
 import { ToDoNextRail } from "./ToDoNextRail"
 import { OperationPostMortemDialog } from "./dialogs/OperationPostMortemDialog"
 import { OperationMissReasonDialog } from "./dialogs/OperationMissReasonDialog"
@@ -86,6 +87,8 @@ function PanelBody({
       return <ResourcesPanel operation={operation} onOpenItem={onOpenItem} />
     case "log":
       return <OperationLogFeed operation={operation} />
+    case "bimby":
+      return <OperationBimbyPanel operation={operation} />
     default:
       return null
   }
