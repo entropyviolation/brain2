@@ -21,15 +21,15 @@
  *   npm run mobile:dev
  */
 import { execFileSync, spawn } from "node:child_process"
-import { existsSync, mkdirSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { createServer } from "node:http"
 import path from "node:path"
 import { parse } from "node:url"
 import { fileURLToPath } from "node:url"
 import net from "node:net"
-import os from "node:os"
 import next from "next"
 import { findRunningCogsPort, parseLsofFpc, reclaimablePids } from "./dev-port.mjs"
+import { lanAddresses } from "./lan-address.mjs"
 import { syncDataPath } from "./sync-api.mjs"
 import { sharedPersistPath } from "./persist-api.mjs"
 import { ingestDataPath } from "./ingest-api.mjs"
@@ -38,22 +38,36 @@ import { createWindowApi } from "./api/router.mjs"
 import { brain2Env } from "../lib/brain2-env.mjs"
 
 const hostname = "0.0.0.0"
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const preferredPort = Number(process.env.PORT || 3000)
 const strictPort = brain2Env("STRICT_PORT") === "1"
 
-function lanAddresses() {
+function safeLanAddresses() {
   try {
-    const nets = os.networkInterfaces()
-    const out = []
-    for (const entries of Object.values(nets || {})) {
-      for (const entry of entries || []) {
-        if (entry.family === "IPv4" && !entry.internal) out.push(entry.address)
-      }
-    }
-    return out
+    return lanAddresses()
   } catch {
     return []
   }
+}
+
+/**
+ * The iPhone app reaches the hub at the address baked into it at build time
+ * (`public/mobile-hub.json`, `scripts/mobile-hub-hint.mjs`). When this Mac's
+ * best address has moved since, say so: the phone would sign in nowhere and
+ * never show on the admin ledger until the app is rebuilt.
+ */
+function bakedHubWarning(best, port) {
+  if (!best) return ""
+  try {
+    const baked = JSON.parse(readFileSync(path.join(repoRoot, "public", "mobile-hub.json"), "utf8")).url
+    const now = `http://${best}:${port}`
+    if (typeof baked === "string" && baked.replace(/\/+$/, "") !== now) {
+      return `[brain2-dev] iPhone app has ${baked} baked in; this Mac is now ${now}. Rebuild it: npm run ios:reinstall`
+    }
+  } catch {
+    /* no baked address yet: the next iPhone build writes one */
+  }
+  return ""
 }
 
 function canListen(port) {
@@ -212,7 +226,7 @@ process.on("SIGTERM", shutdown)
 server.listen(port, hostname, () => {
   const extra = path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), "data/private/sync.mjs")
   if (existsSync(extra)) spawn(process.execPath, [extra], { detached: true, stdio: "ignore" }).unref()
-  const lans = lanAddresses()
+  const lans = safeLanAddresses()
   console.log("")
   console.log(`[brain2-dev] Ready — Next + hub API on ONE port`)
   console.log(`[brain2-dev] local:   http://127.0.0.1:${port}`)
@@ -220,6 +234,11 @@ server.listen(port, hostname, () => {
     console.log(`[brain2-dev] phone:   http://${ip}:${port}/mobile/`)
     console.log(`[brain2-dev] desktop: http://${ip}:${port}/`)
   }
+  if (lans[0]) {
+    console.log(`[brain2-dev] others:  open http://${lans[0]}:${port}/ and sign up; every account and device on this hub is on the admin ledger`)
+  }
+  const baked = bakedHubWarning(lans[0], port)
+  if (baked) console.log(baked)
   console.log(`[brain2-dev] hub:     ${`http://127.0.0.1:${port}`}/api/sync/*  (admin/admin; live sync parked)`)
   console.log(`[brain2-dev] ingest:  http://127.0.0.1:${port}/api/ingest/*  (${ingestDataPath()})`)
   console.log(`[brain2-dev] notes:   http://127.0.0.1:${port}/api/notes  (loopback, Notes.app)`)
