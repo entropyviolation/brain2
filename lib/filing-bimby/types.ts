@@ -2,16 +2,21 @@
  * lib/filing-bimby/types.ts — What the Filing BIMBY reads out of one line
  */
 
-/** Where a filing lands. Each lane is worked by its own reader (`tracking.ts`, `items.ts`, `lists.ts`). */
-export type Lane = "tracking" | "items" | "lists" | "inbox"
+/**
+ * Where a filing lands. Each lane is worked by its own reader (`tracking.ts`, `items.ts`, `lists.ts`);
+ * `blocks.ts` adds Operations (time and status on an operation) and Plan (a planned block on the day).
+ */
+export type Lane = "tracking" | "ops" | "plan" | "items" | "lists" | "inbox"
 
 /**
  * A structured write the card applies itself (`apply.ts`), for what no executor line can say: a to-do with a
  * day, a parent and links; an item on a named list with a note and links; a note on an item found by name;
- * an event on the calendar; an open to-do checked off.
+ * an event on the calendar; an open to-do checked off. And from `blocks.ts`: a block on a Tracking view
+ * (`block`), time on an operation (`work`), a planned block on the day tied to a to-do (`plan`), and an
+ * operation's status (`status`).
  */
 export interface FileSpec {
-  as: "todo" | "item" | "note" | "event" | "close"
+  as: "todo" | "item" | "note" | "event" | "close" | "block" | "work" | "plan" | "status"
   title: string
   /** The list it goes on (made when missing): "Errands", "Brain2", "Trips", "Art log", "Someday". */
   list?: string
@@ -24,6 +29,11 @@ export interface FileSpec {
   /** A dated note on the item. */
   note?: string
   priority?: boolean
+  /** `block`: the Tracking view ("Company", "Activity"). The pen is `title`. */
+  view?: string
+  /** `block`, `work`, `plan`: local clock "HH:mm". An empty `to` on `work` means still going (a live session). */
+  from?: string
+  to?: string
 }
 
 export interface Filing {
@@ -79,6 +89,12 @@ export interface FilingContext {
   thread: ThreadEntry[]
   /** on: a model answered. down: LLM is on but no model answered. off: LLM is switched off. */
   model: "on" | "down" | "off"
+  /** Operations by title, with their stage. */
+  operations?: { title: string; stage?: string }[]
+  /** Open to-dos by title, newest last. */
+  todos?: string[]
+  /** Pen names per Tracking view, by view id ("activity", "company"). */
+  pens?: Record<string, string[]>
 }
 
 /** One earlier line today, kept so a later line can link back to it. */

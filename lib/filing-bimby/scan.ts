@@ -13,7 +13,18 @@ import { clausesOf, destretch, mendWords, pushOf, titleCase, unshort } from "./w
 import { peopleToday, wordsToday } from "./thread"
 
 export interface Facts {
-  wake?: { from: Date; to: Date }
+  /** `said`: the person gave the clock ("woke up at about noon"). */
+  wake?: { from: Date; to: Date; said?: boolean }
+  /** A company block was proposed (`blocks.ts`), so the one-instant company switch is not. */
+  company?: { who: string; from: Date; to: Date }
+  /** That person left at `since` ("when he gets back"). */
+  away?: { who: string; since: Date }
+  /** Working on something now (`blocks.ts`). */
+  working?: { what: string; from: Date; operation: boolean }
+  /** A planned block (`blocks.ts`). */
+  planned?: { what: string; from: Date; to: Date }
+  /** An operation's status said on the line (`blocks.ts`). */
+  status?: { operation: string; text: string }
   /** The day's must ("Garden"). */
   must?: string
   /** A quick fix said to come first ("Carl's login"). */

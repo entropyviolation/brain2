@@ -12,9 +12,10 @@
  * - A blank of over an hour after an open activity is offered as its end, with what came next to pick.
  */
 
+import { readBlocks } from "./blocks"
 import { file, namesUp, personMeant, type Scan } from "./scan"
 import { filedToday } from "./thread"
-import { clock12, clockSay, dayKey, minutesBefore, titleCase } from "./words"
+import { clock12, clockSaid, clockSay, dayKey, minutesBefore, titleCase } from "./words"
 
 const DRUGS = /\b(adderall|vyvanse|ritalin|concerta|ibuprofen|advil|tylenol|aleve|melatonin|xanax|klonopin|zoloft|lexapro|wellbutrin|benadryl|zyrtec|claritin|caffeine\s+pill|edible|gummy)\b/i
 const COUNT: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, half: 0.5 }
@@ -26,6 +27,14 @@ function readWake(scan: Scan): void {
     const m = /\b(?:woke|got)\s+up\b(?:\s+(a\s+(?:bit|lil\s+bit|little\s+bit|little\s+while|while)|just\s+now|(\d+)\s*(min|mins|minutes|hours?|hrs?))\s+ago)?/i.exec(c)
     if (!m) return
     const now = scan.ctx.now
+    // "woke up at about noon": the clock said, not a guess.
+    const atSaid = m[1] ? null : /\b(?:woke|got)\s+up\s+(?:at\s+(?:about\s+|around\s+|like\s+|~\s*)?|about\s+|around\s+)((?:noon|midday|\d{1,2}(?::\d{2})?\s*(?:am|pm)?))(?!\s*(?:min|hour|hr))/i.exec(c)
+    const said = atSaid ? clockSaid(/^\d{1,2}$/.test(atSaid[1]!.trim()) ? `${atSaid[1]!.trim()}:00` : atSaid[1]!, now, "past") : null
+    if (said && said.getTime() <= now.getTime()) {
+      scan.facts.wake = { from: said, to: said, said: true }
+      file(scan, { lane: "tracking", title: `Wake: about ${clockSay(said)}, as you said. Closes last night's sleep.`, line: `log: woke up at ${est(said)}`, why: `"${atSaid![0]}": the time you gave.`, source: c }, i)
+      return
+    }
     let from = minutesBefore(now, 27)
     let to = minutesBefore(now, 12)
     if (m[2]) {
@@ -51,10 +60,12 @@ function readDrug(scan: Scan): void {
     if (!drug) return
     const n = /\b(\d+(?:\.\d+)?|a|an|one|two|three|half)\s+(?:of\s+)?(?:my\s+|an?\s+)?(?:\w+\s+)?$/i.exec(c.slice(0, drug.index))
     const count = n ? (COUNT[n[1]!.toLowerCase()] ?? Number(n[1])) : 1
-    const giver = /\b([a-z]+)\s+(?:gave|handed|gives|brought)\s+me\b/i.exec(c)
+    const giver = /\b([a-z]+)\s+(?:gave|handed|gives|brought|woke)\s+me\b/i.exec(c)
     const from = giver ? (/^(?:he|she|they)$/i.test(giver[1]!) ? personMeant(scan, i) : scan.people.find((p) => p.toLowerCase().startsWith(giver[1]!.toLowerCase())) ?? titleCase(giver[1]!)) : null
     const name = titleCase(drug[1]!.toLowerCase())
-    const at = minutesBefore(scan.ctx.now, 2)
+    // "woke me with an adderall" after "woke up at noon": taken at the wake, not at the line.
+    const wake = scan.facts.wake
+    const at = wake?.said && /\bwoke\s+me\b/i.test(c) ? wake.to : minutesBefore(scan.ctx.now, 2)
     file(scan, { lane: "tracking", title: `Substance: ${name}, ${count} tablet${count === 1 ? "" : "s"}, dose unknown${from ? `, given by ${from}` : ""}, about ${clockSay(at)}. A record to compare with focus later.`, line: `intake drug: ${name.toLowerCase()} ${count} tablet${count === 1 ? "" : "s"}${from ? ` from ${from}` : ""} at ${est(at)}`, why: `"${drug[1]}" is a medicine; "${n?.[1] ?? "1"}" is how many, not money.`, source: c }, i)
     if (from) file(scan, { lane: "items", title: `${from}: note "gave you ${name} today"`, file: { as: "note", title: from, note: `Gave you ${count} ${name} on ${dayKey(scan.ctx.now)}.` }, why: `${from} is in People I Know.`, source: c })
   })
@@ -175,7 +186,7 @@ function readCompany(scan: Scan): void {
     const first = p.split(/\s+/)[0]!
     return new RegExp(`\\b${first}\\s+(?:gave|handed|was|is|took|got|came|drove)\\b|\\bwith\\s+${first}\\b|\\bme\\s+and\\s+${first}\\b`, "i").test(scan.text)
   })
-  if (!present.length || /\bfamily\b/i.test(scan.text)) return
+  if (!present.length || /\bfamily\b/i.test(scan.text) || scan.facts.company) return
   file(scan, { lane: "tracking", title: `Company: ${present.join(", ")}`, line: `switch: company ${present.join(", ")} ${clock12(scan.ctx.now)}`, why: `${present.join(", ")} ${present.length === 1 ? "is" : "are"} with you on this line.`, source: present.join(", ") })
 }
 
@@ -198,6 +209,7 @@ function readGap(scan: Scan): void {
 
 export function readTracking(scan: Scan): void {
   readWake(scan)
+  readBlocks(scan)
   readDrug(scan)
   readStart(scan)
   readDid(scan)

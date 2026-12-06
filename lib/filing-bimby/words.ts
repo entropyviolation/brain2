@@ -164,3 +164,41 @@ export const minutesBefore = (d: Date, min: number): Date => new Date(d.getTime(
 export function dayKey(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
 }
+
+/** "HH:mm", 24-hour, for a card field. */
+export const hhmm = (d: Date): string => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`
+
+/** A clock said in a phrase: "noon", "midnight", "1:10", "1:10pm", "9 am". */
+export const CLOCK_SAID = /\b(noon|midday|midnight|(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?)(?![\d:])/i
+
+/**
+ * The clock in a phrase as a time today. With no am or pm, the hour is read as the one nearest the line:
+ * in the past for a thing done ("until about 1:10" at 1:20 PM is 1:10 PM), ahead for a plan.
+ */
+export function clockSaid(phrase: string, now: Date, when: "past" | "ahead" = "past"): Date | null {
+  const m = CLOCK_SAID.exec(phrase)
+  if (!m) return null
+  const day = (h: number, min: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, min)
+  const word = m[1]!.toLowerCase()
+  if (word === "noon" || word === "midday") return day(12, 0)
+  if (word === "midnight") return day(0, 0)
+  const h = Number(m[2])
+  const min = m[3] ? Number(m[3]) : 0
+  if (h > 23 || min > 59) return null
+  // A bare number with no colon and no am/pm is a count, not a clock ("3 tablets").
+  if (!m[3] && !m[4]) return null
+  const ap = m[4]?.toLowerCase().replace(/\./g, "")
+  if (ap) return day((h % 12) + (ap === "pm" ? 12 : 0), min)
+  if (h >= 13) return day(h, min)
+  const a = day(h % 12, min)
+  const b = day((h % 12) + 12, min)
+  const slack = 10 * 60_000
+  if (when === "past") return b.getTime() <= now.getTime() + slack ? b : a
+  return a.getTime() >= now.getTime() - slack ? a : b
+}
+
+/** Up to the next quarter hour: 2:07 PM → 2:15 PM. */
+export function quarterUp(d: Date): Date {
+  const q = 15 * 60_000
+  return new Date(Math.ceil(d.getTime() / q) * q)
+}

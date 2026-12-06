@@ -8,12 +8,26 @@
  * - `note`: a dated row on the item's Notes log; the item is made on its list when there is none yet.
  * - `event`: an all-day event on its day, and the people linked from a note.
  * - `close`: an open to-do of that title checked off now.
+ * - `block`: a window on a Tracking view (Company, Activity), on the pen of that name (made when missing).
+ * - `work`: time on an operation. No end: a live work session from the start (the Activity block grows and
+ *   the time goes on the operation's log at stop). An end: the same paint, Done and log at once. No such
+ *   operation: one is made, on the Activity pen of that name when there is one.
+ * - `plan`: a planned block on the day agenda, placed for the open to-do it names.
+ * - `status`: a "Status: …" row on the operation's notes; a planning or paused operation goes active.
  * Links are found by title when accepted, so the order you accept in does not matter, and an item accepted
  * later picks up a link to one accepted before. One undo step each (`runAsAction`).
  */
 "use client"
 
 import { createScheduledTodoTask } from "@/components/Home/ToDo/todo-utils"
+import { createOperation } from "@/components/Operations/operation-actions"
+import { OPERATION_ATTR } from "@/lib/operation-types"
+import { isOperation } from "@/lib/operations"
+import { logOperationWork, startWorkingOnOperation } from "@/lib/operation-work-session"
+import { makePlannedAction } from "@/lib/planned-actions"
+import { usePlannedActionStore } from "@/lib/planned-action-store"
+import { PEN_PALETTE, useTimeTrackingStore } from "@/lib/time-tracking-store"
+import { useWorkSessionStore } from "@/lib/work-session-store"
 import { runAsAction } from "@/lib/action-history"
 import { commitItemEdit } from "@/lib/commit-item-edit"
 import { toLocalCalendarDate } from "@/lib/date-utils"
@@ -158,6 +172,121 @@ function applyClose(effect: Effect, now: Date): FilingApplied {
   return { ok: true, message: `Done: ${title}.` }
 }
 
+/** "13:10" → 790. Null when it is not a clock. */
+function minOf(s: string): number | null {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(s.trim())
+  if (!m || Number(m[2]) > 59) return null
+  const v = Number(m[1]) * 60 + Number(m[2])
+  return v <= 1440 ? v : null
+}
+
+const atMin = (day: Date, min: number) => new Date(day.getFullYear(), day.getMonth(), day.getDate(), Math.floor(min / 60), min % 60)
+const clockSay = (min: number) => `${Math.floor(min / 60) % 12 || 12}:${pad(min % 60)} ${min >= 720 && min < 1440 ? "PM" : "AM"}`
+
+/** An operation whose title is this, loosely ("Brain 2" is "brain2"), newest first. */
+function operationNamed(title: string): Task | undefined {
+  const key = (s: string) => norm(s).replace(/[^a-z0-9]+/g, "")
+  const want = key(title)
+  const ops = useTaskStore.getState().tasks.filter((t) => isOperation(t) && !(t as { deleted?: boolean }).deleted && !t.completed)
+  return [...ops].reverse().find((t) => key(itemTitle(t)) === want)
+}
+
+function applyBlock(effect: Effect): FilingApplied {
+  const view = fieldValue(effect, "view").trim()
+  const name = fieldValue(effect, "title").trim()
+  const day = dueDate(fieldValue(effect, "due"))
+  const from = minOf(fieldValue(effect, "from"))
+  const to = minOf(fieldValue(effect, "to"))
+  if (!name) return fail("The pen is empty.")
+  if (!day) return fail("Day must look like 2026-12-07.")
+  if (from === null || to === null || to <= from) return fail("From and To must look like 12:00 and 13:10, To after From.")
+  const tt = useTimeTrackingStore.getState()
+  const scope = tt.scopes.find((s) => norm(s.name) === norm(view) || norm(s.id) === norm(view))
+  if (!scope) return fail(`No Tracking view called "${view}".`)
+  const date = `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`
+  return write(`${scope.name} ${name}`, () => {
+    const had = scope.pens.find((p) => norm(p.name) === norm(name))
+    const penId = had?.id ?? useTimeTrackingStore.getState().addPen(scope.id, { name, color: PEN_PALETTE[scope.pens.length % PEN_PALETTE.length]! })
+    if (!penId) return fail("The pen could not be made.")
+    useTimeTrackingStore.getState().paintMinutes(date, scope.id, from, to, penId, undefined, undefined, "estimated")
+    return { ok: true, message: `${scope.name}: ${had?.name ?? name}, ${clockSay(from)}–${clockSay(to)}${had ? "" : " (new pen)"}.` }
+  })
+}
+
+function applyWork(effect: Effect, now: Date): FilingApplied {
+  const title = fieldValue(effect, "title").trim()
+  const day = dueDate(fieldValue(effect, "due")) ?? now
+  const from = minOf(fieldValue(effect, "from"))
+  const toRaw = fieldValue(effect, "to").trim()
+  const to = toRaw ? minOf(toRaw) : null
+  if (!title) return fail("Which operation?")
+  if (from === null) return fail("From must look like 13:10.")
+  if (toRaw && (to === null || to <= from)) return fail("To must look like 14:00, after From, or be empty while it's still going.")
+  return write(`work on ${title}`, () => {
+    let op = operationNamed(title)
+    let made = ""
+    if (!op) {
+      op = createOperation(title)
+      // The Activity pen of that name becomes the operation's pen, so its old blocks and the new ones are one.
+      const penName = fieldValue(effect, "view").trim() || title
+      const activity = useTimeTrackingStore.getState().scopes.find((s) => s.id === "activity")
+      const pen = activity?.pens.find((p) => norm(p.name) === norm(penName))
+      const taken = pen && useTaskStore.getState().tasks.some((t) => t.attributes?.[OPERATION_ATTR.trackingPenId] === pen.id)
+      const store = useTaskStore.getState()
+      const fresh = store.tasks.find((t) => t.id === op!.id)!
+      store.updateTask({ ...fresh, attributes: { ...(fresh.attributes ?? {}), [OPERATION_ATTR.stage]: "active", ...(pen && !taken ? { [OPERATION_ATTR.trackingPenId]: pen.id } : {}) } } as Task)
+      made = pen && !taken ? ` New operation, on your ${pen.name} pen.` : " New operation."
+    }
+    const start = atMin(day, from)
+    if (to !== null) {
+      const minutes = logOperationWork(op.id, start, atMin(day, to))
+      return minutes ? { ok: true, message: `${itemTitle(op)}: ${minutes} min, ${clockSay(from)}–${clockSay(to)}, on its log and in Activity.${made}` } : fail("Nothing was logged.")
+    }
+    // A session already running on something else is stopped now; this one starts now too, so they never overlap.
+    const live = useWorkSessionStore.getState().session
+    const other = !!live && live.operationId !== op.id
+    const at = other || start.getTime() > now.getTime() ? now : start
+    const session = startWorkingOnOperation(op.id, at)
+    if (!session) return fail(`Could not start ${itemTitle(op)}.`)
+    return { ok: true, message: `Working on ${itemTitle(op)} since ${clockSay(at.getHours() * 60 + at.getMinutes())}${other ? ` (stopped ${live!.title} first)` : ""}. The time goes on its log when you stop.${made}` }
+  })
+}
+
+function applyPlan(effect: Effect): FilingApplied {
+  const title = fieldValue(effect, "title").trim()
+  const day = dueDate(fieldValue(effect, "due"))
+  const from = minOf(fieldValue(effect, "from"))
+  const to = minOf(fieldValue(effect, "to"))
+  if (!title) return fail("The plan has no title.")
+  if (!day) return fail("Day must look like 2026-12-07.")
+  if (from === null || to === null || to <= from) return fail("From and To must look like 14:15 and 15:15, To after From.")
+  const under = fieldValue(effect, "under").trim()
+  const todo = under ? [...useTaskStore.getState().tasks].reverse().find((t) => !t.completed && !(t as { deleted?: boolean }).deleted && norm(itemTitle(t)) === norm(under)) : undefined
+  const op = fieldValue(effect, "links").trim()
+  const note = [fieldValue(effect, "note").trim(), op ? `Operation: ${op}.` : ""].filter(Boolean).join(" ")
+  const date = `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`
+  return write(`plan ${title}`, () => {
+    const action = makePlannedAction({ date, startTime: fieldValue(effect, "from").trim().padStart(5, "0"), endTime: fieldValue(effect, "to").trim().padStart(5, "0"), title, notes: note, source: todo ? "todo" : "free", ...(todo ? { sourceId: todo.id } : {}) })
+    if (todo) usePlannedActionStore.getState().upsertSourcePlacement(action)
+    else usePlannedActionStore.getState().addAction(action)
+    return { ok: true, message: `On today's plan: ${title}, ${clockSay(from)}–${clockSay(to)}${todo ? `, placed for the To Do` : under ? ` (To Do "${under}" not found, kept as a free block)` : ""}.` }
+  })
+}
+
+function applyStatus(effect: Effect, now: Date): FilingApplied {
+  const title = fieldValue(effect, "title").trim()
+  const note = fieldValue(effect, "note").trim()
+  if (!note) return fail("The status is empty.")
+  const op = operationNamed(title)
+  if (!op) return fail(`No open operation called "${title}".`)
+  return write(`status ${title}`, () => {
+    const stage = op.attributes?.[OPERATION_ATTR.stage]
+    const wake = stage === "planning" || stage === "paused"
+    useTaskStore.getState().updateTask({ ...op, noteLog: [...(op.noteLog ?? []), noteRow(`Status: ${note}`, now)], ...(wake ? { attributes: { ...(op.attributes ?? {}), [OPERATION_ATTR.stage]: "active" } } : {}) } as Task)
+    return { ok: true, message: `${itemTitle(op)} status: ${note}${wake ? " Stage: active." : ""}` }
+  })
+}
+
 /** Apply one `file` effect with its current fields. Never throws. */
 export function applyFilingEffect(effect: Effect, now = new Date()): FilingApplied {
   try {
@@ -172,6 +301,14 @@ export function applyFilingEffect(effect: Effect, now = new Date()): FilingAppli
         return applyEvent(effect)
       case "close":
         return applyClose(effect, now)
+      case "block":
+        return applyBlock(effect)
+      case "work":
+        return applyWork(effect, now)
+      case "plan":
+        return applyPlan(effect)
+      case "status":
+        return applyStatus(effect, now)
       default:
         return fail(`Not a filing: ${fieldValue(effect, "as") || "nothing"}.`)
     }

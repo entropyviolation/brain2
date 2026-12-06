@@ -21,6 +21,9 @@ import type { ReportPlan } from "@/lib/report-bimby/types"
 import { pieces, planFrom } from "@/lib/stream-bimby/parse"
 import { readWithModel, withCoverage } from "@/lib/stream-bimby/llm"
 import { useTaskStore } from "@/lib/task-store"
+import { OPERATION_ATTR } from "@/lib/operation-types"
+import { isOperation } from "@/lib/operations"
+import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import { OWED_LIST_KEY, tryOwed } from "@/lib/ingest/bim-owed-run"
 import { applyFilingEffect, itemNamed } from "./apply"
 import { filingPlan, laneCount } from "./card"
@@ -49,9 +52,13 @@ export function vaultContext(now: Date, model: FilingContext["model"]): FilingCo
   const parents = new Set(tasks.map((t) => t.parentTaskId).filter(Boolean))
   const people: string[] = []
   const items: FilingContext["items"] = []
+  const operations: NonNullable<FilingContext["operations"]> = []
+  const todos: string[] = []
   for (const t of tasks) {
     if ((t as { deleted?: boolean }).deleted) continue
     const title = itemTitle(t)
+    if (title && !t.completed && isOperation(t)) operations.push({ title, stage: String(t.attributes?.[OPERATION_ATTR.stage] ?? "") })
+    else if (title && title.length <= 80 && !t.completed && (t.type === "task" || t.type === "todo" || !t.type)) todos.push(title)
     if (!title || title.length > 60) continue
     if (t.personProfile || t.type === "person") people.push(title)
     else if (t.type === "project" || parents.has(t.id) || (t.lists ?? []).some((l) => projectLists.has(l))) items.push({ title, id: t.id })
@@ -64,6 +71,9 @@ export function vaultContext(now: Date, model: FilingContext["model"]): FilingCo
     habits: useHabitsStore.getState().tasks.map((h) => ({ id: h.id, name: h.name })),
     thread: threadFor(now),
     model,
+    operations,
+    todos: todos.slice(-600),
+    pens: Object.fromEntries(useTimeTrackingStore.getState().scopes.map((sc) => [sc.id, sc.pens.map((p) => p.name)])),
   }
 }
 

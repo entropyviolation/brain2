@@ -9,8 +9,8 @@
 import type { Effect, EffectField, ReportPlan } from "@/lib/report-bimby/types"
 import type { Filing } from "./types"
 
-const LANE: Record<Filing["lane"], string> = { tracking: "Tracking", items: "Items", lists: "Lists", inbox: "Inbox" }
-const ORDER: Filing["lane"][] = ["tracking", "items", "lists", "inbox"]
+const LANE: Record<Filing["lane"], string> = { tracking: "Tracking", ops: "Operations", plan: "Plan", items: "Items", lists: "Lists", inbox: "Inbox" }
+const ORDER: Filing["lane"][] = ["tracking", "ops", "plan", "items", "lists", "inbox"]
 
 function fieldsOf(f: Filing): EffectField[] {
   if (f.line) return [{ key: "line", label: "Line BIM files", type: "text", value: f.line }]
@@ -21,6 +21,37 @@ function fieldsOf(f: Filing): EffectField[] {
     { key: "name", label: "Habit", type: "text", value: f.habit.name },
   ]
   const s = f.file!
+  if (s.as === "block") return [
+    { key: "as", label: "As", type: "select", value: "block", options: ["block"] },
+    { key: "view", label: "View", type: "text", value: s.view ?? "" },
+    { key: "title", label: "Pen", type: "text", value: s.title },
+    { key: "due", label: "Day (YYYY-MM-DD)", type: "text", value: s.due ?? "" },
+    { key: "from", label: "From (HH:mm)", type: "text", value: s.from ?? "" },
+    { key: "to", label: "To (HH:mm)", type: "text", value: s.to ?? "" },
+  ]
+  if (s.as === "work") return [
+    { key: "as", label: "As", type: "select", value: "work", options: ["work"] },
+    { key: "title", label: "Operation", type: "text", value: s.title },
+    { key: "due", label: "Day (YYYY-MM-DD)", type: "text", value: s.due ?? "" },
+    { key: "from", label: "From (HH:mm)", type: "text", value: s.from ?? "" },
+    { key: "to", label: "To (HH:mm, empty = still going)", type: "text", value: s.to ?? "" },
+    { key: "view", label: "Activity pen", type: "text", value: s.view ?? "" },
+  ]
+  if (s.as === "plan") return [
+    { key: "as", label: "As", type: "select", value: "plan", options: ["plan"] },
+    { key: "title", label: "Title", type: "text", value: s.title },
+    { key: "due", label: "Day (YYYY-MM-DD)", type: "text", value: s.due ?? "" },
+    { key: "from", label: "From (HH:mm)", type: "text", value: s.from ?? "" },
+    { key: "to", label: "To (HH:mm)", type: "text", value: s.to ?? "" },
+    { key: "under", label: "To Do", type: "text", value: s.under ?? "" },
+    { key: "links", label: "Operation", type: "text", value: (s.links ?? []).join(" · ") },
+    { key: "note", label: "Note", type: "text", value: s.note ?? "" },
+  ]
+  if (s.as === "status") return [
+    { key: "as", label: "As", type: "select", value: "status", options: ["status"] },
+    { key: "title", label: "Operation", type: "text", value: s.title },
+    { key: "note", label: "Status", type: "text", value: s.note ?? "" },
+  ]
   return [
     { key: "as", label: "As", type: "select", value: s.as, options: ["todo", "item", "note", "event", "close"] },
     { key: "title", label: "Title", type: "text", value: s.title },
