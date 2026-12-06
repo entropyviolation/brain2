@@ -234,6 +234,24 @@ describe("terms and admin-ledger sharing", () => {
     expect((await ledgerSync(token, false)).status).toBe(400)
   })
 
+  it("puts user 1, the admin, on the ledger from the start and keeps it there", async () => {
+    const r = await signup({ email: "carl@x.io", username: "carl", password: "password1", owner: true }, "127.0.0.1", "brain2-setup")
+    expect(r.json.account).toMatchObject({ id: "1", ledgerSync: true })
+    expect(disk().accounts[0].ledgerSync).toBe(true)
+    const off = await ledgerSync(r.json.token, false)
+    expect(off.status).toBe(400)
+    expect(disk().accounts[0].ledgerSync).toBe(true)
+  })
+
+  it("counts an older user 1 with no sharing field as on the ledger", async () => {
+    const r = await signup({ email: "carl@x.io", username: "carl", password: "password1", owner: true }, "127.0.0.1", "brain2-setup")
+    const db = disk()
+    delete db.accounts[0].ledgerSync
+    writeFileSync(path.join(dir, "accounts.json"), JSON.stringify(db))
+    _setAccountsFileForTests(path.join(dir, "accounts.json"))
+    expect((await ledgerSync(r.json.token, true)).json.account.ledgerSync).toBe(true)
+  })
+
   it("refuses a sync or terms change from someone not logged in", async () => {
     expect((await ledgerSync("x".repeat(43), true)).status).toBe(401)
     expect((await accept("x".repeat(43), TERMS_VERSION)).status).toBe(401)

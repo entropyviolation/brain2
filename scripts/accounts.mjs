@@ -90,9 +90,21 @@ function passwordMatches(account, password) {
   return a.length === b.length && crypto.timingSafeEqual(a, b)
 }
 
+/**
+ * Whether an account is on the hub's admin ledger. User 1 is the admin and is
+ * always on it. Every account made under the Terms and Conditions is on it.
+ * Only an account from before the terms that never agreed keeps its old
+ * opt-in (`ledgerSync`), until it agrees. The admin dashboard
+ * (`data/private/admin-dashboard.mjs`) uses this same rule for what it sends.
+ */
+export function sharesWithLedger(a) {
+  if (!a) return false
+  return String(a.id) === OWNER_ID || a.ledgerSync === true
+}
+
 export function publicAccount(a) {
   if (!a) return null
-  const out = { id: a.id, email: a.email, username: a.username, createdAt: a.createdAt, ledgerSync: a.ledgerSync === true }
+  const out = { id: a.id, email: a.email, username: a.username, createdAt: a.createdAt, ledgerSync: sharesWithLedger(a) }
   if (a.termsVersion) Object.assign(out, { termsVersion: a.termsVersion, termsAcceptedAt: a.termsAcceptedAt })
   return out
 }
@@ -167,6 +179,7 @@ function authPayload(account, token) {
  * `acceptTerms` must name the current `TERMS_VERSION` (`lib/terms.mjs`) for
  * every account but user 1, who is the admin. Agreeing turns ledger sync on:
  * sharing data with the admin is a condition of the account, not a choice.
+ * User 1 is on the ledger too, from the start (`sharesWithLedger`).
  * `keepExisting: true` is that same caller saying "I am a new person and the
  * data already on this Mac is mine." Honored only for the first account, and
  * only when a vault is already there. Files stay put.
@@ -188,7 +201,7 @@ export function signUp({ email, username, password, device, owner = false, keepE
   if (keepExisting && !owner && first && legacyVaultEntries().length > 0) db.deviceOwnerId = id
   const { salt, hash } = hashPassword(p)
   const now = new Date().toISOString()
-  const account = { id, email: e, username: u, salt, hash, createdAt: now, ledgerSync: !owner }
+  const account = { id, email: e, username: u, salt, hash, createdAt: now, ledgerSync: true }
   if (!owner) Object.assign(account, { termsVersion: TERMS_VERSION, termsAcceptedAt: now })
   db.accounts.push(account)
   save()
@@ -207,6 +220,9 @@ export function setLedgerSync(id, value) {
   const db = load()
   const account = db.accounts.find((a) => String(a.id) === String(id))
   if (!account) return { ok: false, error: "No such account." }
+  if (value !== true && String(account.id) === OWNER_ID) {
+    return { ok: false, error: "User 1 is the hub's admin and is always on the admin ledger." }
+  }
   if (value !== true && account.termsVersion) {
     return { ok: false, error: "Sharing is part of the Terms and Conditions. To stop, ask the hub's admin to remove your account." }
   }

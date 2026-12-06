@@ -10,8 +10,8 @@
  * Sharing with the hub's admin: an account that agreed to the Terms and
  * Conditions (`lib/terms.mjs`) sees that it shares, when it agreed, and the
  * terms; there is no off switch. An account from before the terms keeps its
- * old opt-in box, and is asked to agree to the terms. User 1 is the admin and
- * sees neither.
+ * old opt-in box, and is asked to agree to the terms. User 1 is the admin, is
+ * always on its own ledger, and sees one line saying so.
  */
 "use client"
 
@@ -85,6 +85,11 @@ export function AccountField() {
         <p className="text-xs text-muted-foreground">
           Sources that read user 1&apos;s Mac or iPhone (texts, contacts, Chrome history, Notes, Screen Time, Instagram)
           are not part of this account.
+        </p>
+      ) : null}
+      {account && owner ? (
+        <p className="text-xs text-muted-foreground" data-testid="account-sharing">
+          This is the hub&apos;s admin account. It is on the admin ledger with every other account, from the start.
         </p>
       ) : null}
       {account && !owner && agreed ? (
