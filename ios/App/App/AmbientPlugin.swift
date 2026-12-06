@@ -16,7 +16,9 @@
 //   - call: a phone or FaceTime call, start to end (CallKit's CXCallObserver).
 //     iOS takes the microphone from every other app during a call, so a call
 //     has no words; it only marks that the talk was on the phone.
-//   - gap: listening stopped (a call, Siri, another app's recording) and why.
+//   - gap: listening stopped and why: call, interrupted (Siri, another app), route
+//     (AirPods, a car or another mic changed the audio route) or stalled (the
+//     watchdog found no mic buffers for 30 s).
 //
 //  The voice print (user 1 only): mean and spread of 12 MFCCs over voiced
 //  frames, from about 20 s of the owner reading aloud (`enrollVoice`). A speech
@@ -232,13 +234,26 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
     private var callStarts: [UUID: (at: Double, outgoing: Bool)] = [:]
     private var gapFrom: (at: Double, why: String)?
 
+    /// Last tap buffer (epoch s). Touched on `work` only. The watchdog restarts when it goes stale.
+    private var lastBufferAt = 0.0
+    /// No mic buffers for this long while `running` means the engine died quietly.
+    static let stallSeconds: Double = 30
+    /// A restart is already queued (main only), so a burst of engine changes makes one restart.
+    private var restartQueued = false
+
     private override init() {
         super.init()
         calls.setDelegate(self, queue: work)
         let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(interrupted(_:)), name: AVAudioSession.interruptionNotification, object: nil)
         center.addObserver(self, selector: #selector(servicesReset), name: AVAudioSession.mediaServicesWereResetNotification, object: nil)
+        // AirPods, a car, the mic key's own engine or the web view's mic change the audio route. The engine then
+        // stops itself with no interruption, and nothing restarted it: the listener looked on and heard nothing.
+        center.addObserver(self, selector: #selector(engineChanged), name: .AVAudioEngineConfigurationChange, object: engine)
     }
+
+    /// The engine is really taking sound in, not only marked on.
+    private var hearing: Bool { running && engine.isRunning }
 
     private static func ms(_ date: Date) -> Double { (date.timeIntervalSince1970 * 1000).rounded() }
     private static func nowS() -> Double { Date().timeIntervalSince1970 }
@@ -264,8 +279,9 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
     /// Called when the app comes forward: start again if it should be on and is not.
     func keepOn() {
         DispatchQueue.main.async {
-            guard self.defaults.bool(forKey: Key.enabled), !self.running,
+            guard self.defaults.bool(forKey: Key.enabled), !self.hearing,
                   SFSpeechRecognizer.authorizationStatus() == .authorized, Self.micGranted() else { return }
+            if self.running { self.noteGap("stalled") }
             _ = self.begin()
         }
     }
@@ -275,7 +291,7 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
             DispatchQueue.main.async {
                 if let problem { return done(problem) }
                 self.defaults.set(true, forKey: Key.enabled)
-                done(self.running ? nil : self.begin())
+                done(self.hearing ? nil : self.begin())
             }
         }
     }
@@ -301,7 +317,10 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
         recognizer = rec
         let session = AVAudioSession.sharedInstance()
         do {
-            try session.setCategory(.playAndRecord, mode: .default, options: [.mixWithOthers, .defaultToSpeaker, .allowBluetooth])
+            // Already play-and-record (the mic key set it): leave the mode alone, or its engine stops in turn.
+            if session.category != .playAndRecord {
+                try session.setCategory(.playAndRecord, mode: .default, options: [.mixWithOthers, .defaultToSpeaker, .allowBluetooth])
+            }
             try session.setActive(true)
         } catch {
             return keepError("Audio would not start: \(error.localizedDescription)")
@@ -334,6 +353,8 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
             return keepError("The microphone would not start: \(error.localizedDescription)")
         }
         running = true
+        let started = Self.nowS()
+        work.async { self.lastBufferAt = started }
         newTask()
         taskTimer = Timer.scheduledTimer(withTimeInterval: Self.taskSeconds, repeats: true) { [weak self] _ in self?.rotate() }
         if let gap = gapFrom {
@@ -393,6 +414,31 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
         }
     }
 
+    @objc private func engineChanged() {
+        DispatchQueue.main.async {
+            guard self.running else { return }
+            self.noteGap("route")
+            self.restartSoon()
+        }
+    }
+
+    /// Main only. Keeps the first reason when a gap is already open.
+    private func noteGap(_ why: String) {
+        if gapFrom == nil { gapFrom = (Self.nowS(), why) }
+    }
+
+    /// Main only. One restart a second after a burst of changes settles. If it fails, `running` is false and
+    /// `keepOn()` tries again when the app comes forward; the gap stays open until then.
+    private func restartSoon() {
+        guard !restartQueued else { return }
+        restartQueued = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+            self.restartQueued = false
+            guard self.defaults.bool(forKey: Key.enabled) else { return }
+            _ = self.begin()
+        }
+    }
+
     // MARK: Calls
 
     func callObserver(_ callObserver: CXCallObserver, callChanged call: CXCall) {
@@ -429,6 +475,7 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
         let rms = vDSP.rootMeanSquare(samples)
         let db = 20 * log10(max(rms, 1e-7))
         work.async {
+            self.lastBufferAt = t
             guard let printer = self.printer else { return }
             let found = printer.frames(samples)
             self.levels.append((t, db))
@@ -464,8 +511,20 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
     /// Close this task (its words land in the callback) and open the next.
     private func rotate() {
         guard running else { return }
+        if !engine.isRunning { return stalled() }
         request?.endAudio()
         newTask()
+        // Watchdog: the engine can say it runs while no buffers come (a route iOS never told us about).
+        let now = Self.nowS()
+        work.async {
+            guard now - self.lastBufferAt > Self.stallSeconds else { return }
+            DispatchQueue.main.async { if self.running { self.stalled() } }
+        }
+    }
+
+    private func stalled() {
+        noteGap("stalled")
+        restartSoon()
     }
 
     private func landTranscript(_ t: SFTranscription, started: Date) {
@@ -680,7 +739,7 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
             default: speech = "notDetermined"
             }
             let mic = Self.micGranted() ? "granted" : (AVAudioSession.sharedInstance().recordPermission == .denied ? "denied" : "notDetermined")
-            let running = self.running
+            let running = self.hearing
             self.work.async {
                 var out: [String: Any] = [
                     "on": self.defaults.bool(forKey: Key.enabled),

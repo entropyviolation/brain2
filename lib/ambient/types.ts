@@ -49,7 +49,7 @@ export interface CallRow extends Base {
 
 export interface GapRow extends Base {
   kind: "gap"
-  /** `call`, `interrupted`. */
+  /** `call`, `interrupted`, `route` (the audio route changed and the engine restarted), `stalled` (the watchdog restarted it). */
   why?: string
 }
 
