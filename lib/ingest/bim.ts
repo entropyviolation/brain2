@@ -38,7 +38,7 @@ Ask me about how to do something specific, and I can tell you in more detail wha
 I can also:
 · take you places in the app, or pull up an item, a list or a day ("take me to goals", "pull up Brain2", "recap yesterday")
 · make many To Dos, items and list entries at once from a brain dump or a pasted list
-· remind you by Telegram ("remind me at 5pm to call mom"), run timers, and coach you to one next step
+· remind you ("remind me at 5pm to call mom"), run timers, and coach you to one next step
 · keep shell commands and tell you how to run them on your computer
 · build a knowledge graph from what you tell me (the GRAPH tab), and remember and repeat what matters in your life
 · add buttons to my quick keys or to a list ("add a to do list button")

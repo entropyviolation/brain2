@@ -12,7 +12,7 @@ import { useKitchenStore } from "@/lib/kitchen-store"
 import { addNutrients, scaleNutrients, ZERO_NUTRIENTS, type Nutrients } from "@/lib/kitchen-nutrients"
 import type { FoodHit } from "@/lib/kitchen-search"
 import { fileMeals, type FiledMeal } from "./apply"
-import { codeCanRead, looksLikeFoodLog, MEALS_SCHEMA, MEALS_SYSTEM, readMealsInCode, readMealsReply, type MealsReading } from "./read"
+import { codeCanRead, looksLikeFoodLog, MEALS_SCHEMA, MEALS_SYSTEM, onStatedDay, readMealsInCode, readMealsReply, type MealsReading } from "./read"
 import { researchParts, type FoodJudge, type FoundBy } from "./research"
 
 export interface FoodReply {
@@ -159,7 +159,7 @@ export async function tryFood(raw: string, now: Date, opts: FoodOpts = {}): Prom
       choices: [{ label: "try again", text }],
     }
   }
-  const reading = byModel ?? readMealsInCode(text)
+  const reading = byModel ? onStatedDay(byModel, text, now) : readMealsInCode(text, now)
   const by = byModel ? "model" : "code"
   const plannedChoices = reading.planned.slice(0, 2).map((p) => ({ label: `ate ${p.length > 18 ? `${p.slice(0, 18)}…` : p}`, text: `I ate ${p}` }))
   if (!reading.eaten.length) {

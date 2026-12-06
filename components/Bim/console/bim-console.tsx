@@ -19,7 +19,7 @@ import { FeedbackBelow, FeedbackIcons } from "@/components/Bim/feedback-keys"
 import { ArrowUp, Mic, Paperclip, RotateCcw, Search, Settings, Volume2, VolumeX } from "lucide-react"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { KeycapClose } from "@/components/keycap-close"
-import { BIM_CONSOLE_BIO, BIM_FULL, BIM_HANDLE, BIM_SHORT } from "@/lib/ingest/bim"
+import { BIM_CONSOLE_BIO, BIM_FULL, BIM_SHORT } from "@/lib/ingest/bim"
 import { BIM_CHAT_ID, useBimChatStore, type BimLine } from "@/lib/ingest/bim-chat"
 import { OnboardCard } from "@/components/Bim/onboard-card"
 import { GoKeys, GoNow, OpenItemNow } from "@/components/Bim/go-keys"
@@ -517,7 +517,7 @@ function ModeSwitch({ llm, setLlm }: { llm: boolean; setLlm: (on: boolean) => vo
       <span className="bim-mode-label">MODE</span>
       {/* One slide switch: ROUTER on the left, LLM on the right. The words are lamps you can tap too. */}
       <div className={`bim-sw${llm ? " is-llm" : ""}`}>
-        <span className={`bim-sw-word${llm ? "" : " is-lit"}`} aria-hidden="true" title="Plain routing, like the Telegram bot: commands run and lines are filed. No models." onClick={() => llm && (switchClack(), setLlm(false))}>
+        <span className={`bim-sw-word${llm ? "" : " is-lit"}`} aria-hidden="true" title="Plain routing: commands run and lines are filed. No models." onClick={() => llm && (switchClack(), setLlm(false))}>
           router
         </span>
         <button
@@ -544,7 +544,7 @@ function ModeSwitch({ llm, setLlm }: { llm: boolean; setLlm: (on: boolean) => vo
       <span className="bim-mode-says">
         {llm
           ? "Local models answer questions from your data, and ask you when they don't know."
-          : "Plain routing, like the Telegram bot: commands run, lines are filed. No models."}
+          : "Plain routing: commands run, lines are filed. No models."}
       </span>
       <div className="bim-secrets">
         <SecretsToggle surface="chat" label="Include secrets in answers" />
@@ -737,8 +737,6 @@ function Dossier() {
           <dd>
             {BIM_SHORT} · {BIM_FULL}
           </dd>
-          <dt>TELEGRAM</dt>
-          <dd>{BIM_HANDLE}</dd>
           <dt>MODE</dt>
           <dd>{llm ? (up === false ? "LLM · models not answering" : "LLM · local models") : "router · no models"}</dd>
           <dt>TALK</dt>
@@ -986,7 +984,6 @@ export function BimConsole({ open, onOpenChange, onMinimize }: { open: boolean; 
         </div>
         <div className="bim-foot">
           <span>Enter sends · Shift+Enter new line · 1–9 picks an answer · route chip ▸ shows the thought</span>
-          <span>Same brain as Telegram</span>
         </div>
         {thought ? <ThoughtPopup line={thought} said={useBimChatStore.getState().lines.find((l) => l.id === thought.replyTo)?.text} onClose={() => setThought(null)} /> : null}
       </DialogContent>

@@ -5,7 +5,7 @@ import { nutrientsFrom } from "@/lib/kitchen-nutrients"
 import type { FoodHit } from "@/lib/kitchen-search"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import { resetFoodApplyForTests, undoLastFood } from "./apply"
-import { guessPer100, looksLikeFoodLog, readMealsReply } from "./read"
+import { guessPer100, looksLikeFoodLog, onStatedDay, readMealsReply, statedDayOffset } from "./read"
 import { forgetFoodSearches, kcalFits, nameFit, pickHit } from "./research"
 import { tryFood } from "./run"
 
@@ -120,6 +120,35 @@ describe("readMealsReply", () => {
     const r = readMealsReply({ eaten: [{ title: "x", dayOffset: 0, kind: "meal", parts: [part("a", "a", "", 0, g(10)), part("b", "b", "", 50, g(1200))] }], planned: [] })
     expect(r.eaten[0]!.parts).toHaveLength(1)
     expect(r.eaten[0]!.parts[0]!.guess).toBeNull()
+  })
+})
+
+describe("a stated date", () => {
+  // Fri Dec 4 2026, 7:31 PM local.
+  const now = new Date(2026, 11, 4, 19, 31)
+  it("reads a calendar date or a count back as days from today", () => {
+    expect(statedDayOffset("on tuesday dec 1 I ate a whole tub of marshmallow fluff", now)).toBe(-3)
+    expect(statedDayOffset("3 days ago (dec 1) I finished a jar of fluff, eaten over the 4 days before that", now)).toBe(-3)
+    expect(statedDayOffset("on 12/2 I had pho", now)).toBe(-2)
+    expect(statedDayOffset("december 4th: rice and eggs", now)).toBe(0)
+    expect(statedDayOffset("dec 30 we had pie", new Date(2027, 0, 2, 9))).toBe(-3)
+  })
+  it("says nothing when no date is stated, two days are, or it is in the future", () => {
+    expect(statedDayOffset("yesterday I ate poke", now)).toBeNull()
+    expect(statedDayOffset("ate 4 mini snickers at 2:28am", now)).toBeNull()
+    expect(statedDayOffset("dec 1 pho and dec 3 tacos", now)).toBeNull()
+    expect(statedDayOffset("on dec 9 I will eat cake", now)).toBeNull()
+    expect(statedDayOffset("ate 1/4 of a container of poke", now)).toBeNull()
+    expect(statedDayOffset("ate marshmallow 2 jars and decaf 3 cups", now)).toBeNull()
+    expect(statedDayOffset("ate 1/4 of a container of poke", new Date(2027, 0, 10, 12))).toBeNull()
+    expect(statedDayOffset("on 1/4 I ate poke", new Date(2027, 0, 10, 12))).toBe(-6)
+  })
+  it("moves a one-day reading to the stated day and leaves a several-day reading alone", () => {
+    const meal = (dayOffset: number) => ({ title: "fluff", dayOffset, minute: null, kind: "snack" as const, homemade: false, batchServings: 1, servingsEaten: 1, parts: [], note: "" })
+    const one = onStatedDay({ eaten: [meal(-4), meal(-4)], planned: [] }, "on tuesday dec 1 I ate fluff and meringues", now)
+    expect(one.eaten.map((m) => m.dayOffset)).toEqual([-3, -3])
+    const two = onStatedDay({ eaten: [meal(-4), meal(0)], planned: [] }, "on dec 1 fluff, and today rice", now)
+    expect(two.eaten.map((m) => m.dayOffset)).toEqual([-4, 0])
   })
 })
 

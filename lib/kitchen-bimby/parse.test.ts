@@ -144,8 +144,14 @@ describe("readKitchen", () => {
       "60% off holiday card from staples!! 50 for $44... i want the foil though.",
       "make a call to mom",
       "need to get dressed",
+      "wait",
+      "nothing",
+      "hmm",
+      "Screenshine ok whatever",
+      "ugh idk",
     ])
       expect(readKitchen(l, { kitchen: true }), l).toBeNull()
+    expect(readKitchen("Screenshine ok whatever", { kitchen: true, lean: "grocery" })).toBeNull()
   })
 
   it("in a kitchen chat, reads plain shopping lines as grocery items", () => {

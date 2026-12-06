@@ -4,6 +4,7 @@
  * Split out of `bim-chat.ts` on 2026-12-03. Reading the fix is `bim-correct.ts`; this runs it (undo, move, refile)
  * and keeps the last turn (`noteTurn`, in `mem.last`). "That was a question" sends the line again through `resend`.
  */
+import { peekUndoLabel, peekUndoSeq, undoLastAction } from "@/lib/action-history"
 import { recordRouteVerdict } from "@/lib/bim-flow/route-verdicts"
 import { CORRECT_TTL_MS, parseCorrection, whenLabel, type Correction } from "./bim-correct"
 import { undoLastCue } from "./bim-keep"
@@ -11,7 +12,7 @@ import { undoLastMoney } from "@/lib/finance-bimby/apply"
 import { openMoneyQuestion, tryMoney } from "@/lib/finance-bimby/run"
 import { undoLastFood } from "@/lib/food-bimby/apply"
 import { useIngestStore } from "./ingest-store"
-import { isWriteKind } from "./phone-undo"
+import { isUndoCommand, isWriteKind } from "./phone-undo"
 import { BIM_CHAT_ID, BIM_CHAT_SOURCE, type BimLine, type SendOpts, bimReplyText, executorSend, lineId } from "./bim-chat-line"
 import { type LastTurn, mem } from "./bim-chat-memory"
 
@@ -79,6 +80,17 @@ export async function tryCorrect(
       return correctLine(`${did} What should change? You can also say when it was ("no, yesterday at 3pm").`, { status: "needs_clarify", choices })
     }
     case "undo": {
+      // A lane's own write (an operation, a list add) is not an executor line: take back that exact undo step, and
+      // only while nothing has been done after it.
+      if (!turn.filed && turn.undoable) {
+        const top = turn.undoable
+        if (peekUndoSeq() !== top.seq || peekUndoLabel() !== top.label) return correctLine(CANT_UNDO, { status: "error" })
+        if (!undoLastAction()) return correctLine(CANT_UNDO, { status: "error" })
+        mem.last = null
+        return correctLine(`Undone: ${top.label}.`)
+      }
+      // A bare "undo" with nothing of this turn's to take back stays the executor's command (the last named write).
+      if (!turn.filed && isUndoCommand(text)) return null
       if (!turn.filed) return correctLine(`${did} There is nothing to undo.`)
       if (!(await undoLast(now))) return correctLine(CANT_UNDO, { status: "error" })
       mem.last = null
@@ -138,12 +150,28 @@ export function cutReplyText(newestBefore: string | undefined, limitS: number): 
   }
 }
 
-/** Remember this turn for the `correct` lane: the executor line it filed is the newest applied event the send added. */
-export function noteTurn(asked: string, now: Date, line: BimLine, newestBefore: string | undefined): void {
+/** The top of the undo stack before a turn runs, so `noteTurn` can tell whether the turn pushed a step of its own. */
+export const undoTop = (): number | undefined => peekUndoSeq()
+
+/**
+ * Remember this turn for the `correct` lane: the executor line it filed is the newest applied event the send added.
+ * `undoBefore` is `undoTop()` from before the turn: a lane write that is not an executor line is kept as `undoable`.
+ */
+export function noteTurn(asked: string, now: Date, line: BimLine, newestBefore: string | undefined, undoBefore?: number): void {
   if (line.status === "error" || line.status === "needs_clarify" || line.reportId || line.wireId || line.dayId || line.habitLineId || /^DAY/.test(line.route ?? "")) {
     mem.last = null
     return
   }
   const wrote = writesSince(newestBefore)[0]
-  mem.last = { said: asked, sentAt: now, at: now, ...(line.route ? { route: line.route } : {}), ...(wrote ? { filed: wrote.raw, filedAs: wrote.kind } : {}) }
+  const seq = peekUndoSeq()
+  const label = peekUndoLabel()
+  const undoable = !wrote && seq !== undefined && seq !== undoBefore && label ? { label, seq } : null
+  mem.last = {
+    said: asked,
+    sentAt: now,
+    at: now,
+    ...(line.route ? { route: line.route } : {}),
+    ...(wrote ? { filed: wrote.raw, filedAs: wrote.kind } : {}),
+    ...(undoable ? { undoable } : {}),
+  }
 }

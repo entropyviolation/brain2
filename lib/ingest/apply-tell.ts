@@ -549,7 +549,8 @@ export function applyTell(tell: Tell, now: Date, pick: Picked = {}): TellReply |
         )
       }
       return ask(
-        `I don't have a date for ${toYou(tell.phrase.replace(/^(?:when|the day|the date)\s+/i, ""))}. Do you know when?`,
+        // The event alone: "…flight to LAX and what's the confirmation number" was said back whole (2026-12-04).
+        `I don't have a date for ${toYou(subjectOf(tell.phrase).replace(/^(?:when|the day|the date)\s+/i, ""))}. Do you know when?`,
         { kind: "date", tell },
         "No event date",
       )

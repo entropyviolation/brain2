@@ -24,6 +24,8 @@ import { SKIP, askLine } from "./bim-chat-asks"
 import { readLinePrefix } from "./bim-chat-prefix"
 import { whereLine } from "./bim-where"
 import { busyNote, withBusy } from "./main-thread-busy"
+import { CORRECT_TTL_MS } from "./bim-correct"
+import { isUndoCommand } from "./phone-undo"
 
 /** Clarify kinds that are the ladder failing to read a line, not a name to pick or a ritual in progress. */
 export const RESCUABLE = new Set<string>(["start", "mood", "location"])
@@ -206,8 +208,10 @@ export async function ladderLane({ text, now, opts }: LaneCtx): Promise<BimLine>
     )
   // A prefix (`brain2:`, `inbox:`, `todo:` …) already says where the words go: no router, so no chat reply in place of
   // the filing. On the 2026-12-05 rerun, 5 of 11 `brain2:` lines got a chat reply and a card with LLM on, none filed.
-  let board = opts.llm && !readLinePrefix(text) ? await switchboard(false) : null
-  if (board) board = fixOnlyWhenFixShaped(board, text)
+  // A bare "undo" is the executor's own command (the last write this chat named), never a line for the router: on
+  // 2026-12-05 "undo" after an Operations create was routed `correct` and asked to say “undo that”.
+  let board = opts.llm && !readLinePrefix(text) && !isUndoCommand(text) ? await switchboard(false) : null
+  if (board) board = fixOnlyWhenFixShaped(board, text, turnToFix(now))
   if (board?.chat && !board.passThrough) return chatLine(board, text, now)
   if (board?.answer && !board.passThrough) return (await webInstead(board, text, now, !!opts.secrets)) ?? withBefore(answerLine(board, text, !!opts.secrets), text, now)
   if (board?.failed && !board.passThrough) return withBefore(failedLine(board), text, now)
@@ -260,9 +264,21 @@ const FIX_SHAPE =
  * "resubmit ebt" and "Selecting thing totally fixed" were asked "that reads as a fix to my last reply": a to-do and
  * a note. As `unclear` the line gets the where-ask or "log it, or a question?".
  */
-export function fixOnlyWhenFixShaped(board: SwitchboardResult, text: string): SwitchboardResult {
-  if (board.intent !== "correct" || FIX_SHAPE.test(text)) return board
+export function fixOnlyWhenFixShaped(board: SwitchboardResult, text: string, hasTurn = true): SwitchboardResult {
+  if (board.intent !== "correct") return board
+  // A fix needs a turn to fix. On 2026-12-05 the first line of a new chat ("MUST FIX ON IOS: …") and the line right
+  // after BIM's own "Nothing filed yet" were both asked "that reads as a fix to my last reply".
+  if (!hasTurn) return { ...board, intent: "unclear", sure: false, route: `${board.route} · nothing to fix` }
+  if (FIX_SHAPE.test(text)) return board
   return { ...board, intent: "unclear", sure: false, route: `${board.route} · not fix-shaped` }
+}
+
+/** A recent turn the correction lane could still fix (`noteTurn` keeps it; an ask or an error leaves none). */
+export function turnToFix(now: Date): boolean {
+  const turn = mem.last
+  if (!turn) return false
+  const age = now.getTime() - turn.sentAt.getTime()
+  return age >= 0 && age <= CORRECT_TTL_MS
 }
 
 /**

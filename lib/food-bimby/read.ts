@@ -254,6 +254,63 @@ function contentWords(s: string): string[] {
     .filter((w) => w.length > 2 && !FILLER.has(w))
 }
 
+// ---------------------------------------------------------------- a stated date
+
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
+const AGO_NUM: Record<string, number> = { a: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, "a few": 3, few: 3, "a couple": 2, "a couple of": 2, couple: 2 }
+
+/** Whole calendar days from `day` to `now`, local time. */
+function daysBack(day: Date, now: Date): number {
+  const a = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+  const b = new Date(day.getFullYear(), day.getMonth(), day.getDate()).getTime()
+  return Math.round((a - b) / 86_400_000)
+}
+
+/** The most recent past day with this month and date: "dec 30" said on Jan 2 is last year's. */
+function lastDate(month: number, date: number, now: Date): Date | null {
+  if (month < 0 || month > 11 || date < 1 || date > 31) return null
+  const d = new Date(now.getFullYear(), month, date)
+  if (d.getMonth() !== month) return null
+  return daysBack(d, now) < 0 ? new Date(now.getFullYear() - 1, month, date) : d
+}
+
+/**
+ * The day offset the line states outright, or null. Only a calendar date ("dec 1", "december 1st", "12/1") or a
+ * count back ("3 days ago") counts, and only when every one the line names is the same day, 0 to 14 days back.
+ * Why: on 2026-12-04 "on tuesday dec 1 I ate a whole tub of …" came back from the model as -4 (Mon, Nov 30); a
+ * date in the line is arithmetic, not a reading.
+ */
+export function statedDayOffset(text: string, now: Date): number | null {
+  const found = new Set<number>()
+  const monthDay = /\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b(?!\s*(?:am\b|pm\b|oz\b|g\b|%))/gi
+  for (const m of text.matchAll(monthDay)) {
+    const d = lastDate(MONTHS.indexOf(m[1]!.toLowerCase().slice(0, 3)), Number(m[2]), now)
+    if (d) found.add(0 - daysBack(d, now))
+  }
+  for (const m of text.matchAll(/(?<![\d/.])(\d{1,2})\/(\d{1,2})(\/(?:\d{2}|\d{4}))?(?![\d/])/g)) {
+    // "1/4 of a container" is a fraction: a small one is a date only after "on" or with a year.
+    const [a, b] = [Number(m[1]), Number(m[2])]
+    if (a < b && b <= 8 && !m[3] && !/\bon\s*$/i.test(text.slice(0, m.index))) continue
+    const d = lastDate(a - 1, b, now)
+    if (d) found.add(0 - daysBack(d, now))
+  }
+  for (const m of text.matchAll(/\b(\d{1,2}|a few|a couple(?: of)?|few|couple|a|one|two|three|four|five|six|seven)\s+days?\s+ago\b/gi)) {
+    const n = Number(m[1]) || AGO_NUM[m[1]!.toLowerCase()]
+    if (n) found.add(0 - n)
+  }
+  if (found.size !== 1) return null
+  const off = [...found][0]!
+  return off <= 0 && off >= -14 ? off : null
+}
+
+/** A line that states one date puts a one-day reading on that day. A reading over several days is left as read. */
+export function onStatedDay(reading: MealsReading, text: string, now: Date): MealsReading {
+  const off = statedDayOffset(text, now)
+  if (off === null || !reading.eaten.length) return reading
+  if (new Set(reading.eaten.map((m) => m.dayOffset)).size !== 1 || reading.eaten[0]!.dayOffset === off) return reading
+  return { ...reading, eaten: reading.eaten.map((m) => ({ ...m, dayOffset: off })) }
+}
+
 // ---------------------------------------------------------------- no model
 
 const DAY_WORD: [RegExp, number][] = [
@@ -276,10 +333,10 @@ export function codeCanRead(raw: string): boolean {
  * all on one plate on the day a day word names (today otherwise). Amounts become grams only when written
  * as a weight or a spoon; a bare count is one 100 g portion.
  */
-export function readMealsInCode(raw: string): MealsReading {
+export function readMealsInCode(raw: string, now = new Date()): MealsReading {
   const text = raw.replace(/\bPLEASE\b[\s\S]*$/i, "").trim()
   if (!codeCanRead(text)) return { eaten: [], planned: [] }
-  const dayOffset = DAY_WORD.find(([re]) => re.test(text))?.[1] ?? 0
+  const dayOffset = DAY_WORD.find(([re]) => re.test(text))?.[1] ?? statedDayOffset(text, now) ?? 0
   const pieces = text
     .replace(/^(?:today\s+|yesterday\s+)?(?:i\s+)?(?:ate|had|eaten|drank)\s+/i, "")
     .split(/\s*(?:,|;|\band\b|\balso\s+had\b|\balso\b|\bas\s+well\s+as\b|\bplus\b|\bwith\b)\s*/i)

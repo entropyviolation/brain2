@@ -246,28 +246,65 @@ export async function whereLine(said: string, now: Date, board: { intent?: strin
   return askWhere(said, now)
 }
 
-/** The line that answers "Where should … go?". Null drops the question and lets the line run as itself. */
-export async function answerWhere(held: { thing: string; question: string }, text: string, now: Date): Promise<BimLine | null> {
+/** At most this many bare things wait on one question. */
+const MAX_WAITING = 8
+
+/** “a”, “a” and “b”, “a”, “b” and “c”. */
+export function thingsLabel(things: string[]): string {
+  const q = things.map(quote)
+  return q.length < 2 ? q.join("") : `${q.slice(0, -1).join(", ")} and ${q[q.length - 1]}`
+}
+
+type HeldWhere = { thing: string; question: string; more?: string[] }
+
+/** File every waiting thing where the answer says, one verdict each. Only the last one is named for undo. */
+async function fileAll(things: string[], where: WhereTo, now: Date): Promise<BimLine> {
+  const lines: BimLine[] = []
+  for (const thing of things) {
+    recordWhere({ text: thing, where, at: now.toISOString() })
+    lines.push(await fileWhere(thing, where, now))
+  }
+  if (lines.length === 1) return lines[0]!
+  const last = lines[lines.length - 1]!
+  const text = lines.map((l) => l.text.replace(/\s*Send undo to reverse it\.$/, "")).join("\n")
+  const failed = lines.some((l) => l.status === "error")
+  return { ...last, text: `${text}${where.to === "list" || (where.to === "shop" && where.listId) ? "\nEach is its own undo step; undo takes back the last one." : ""}`, ...(failed ? { status: "error" } : {}) }
+}
+
+/**
+ * The line that answers "Where should … go?". Null drops the question and lets the line run as itself.
+ * A new bare thing sent under the question joins it: "2 color tights", then "Portable scanner", then "Needed" files both
+ * on Needed. Before (2026-12-05), the second thing dropped the question and the first was never filed.
+ */
+export async function answerWhere(held: HeldWhere, text: string, now: Date): Promise<BimLine | null> {
   const t = text.trim()
+  const waiting = [held.thing, ...(held.more ?? [])]
   if (/^(skip|no|nah|nope|not now|pass|nothing|never ?mind|nvm|forget it|cancel)$/i.test(t)) {
     return bimLine("OK. Nothing filed.", { route: "WHERE · dropped · code" })
   }
   const lists = liveLists()
   const sizes = listSizes()
   const where = readWhere(t, lists, sizes)
-  if (where) {
-    recordWhere({ text: held.thing, where, at: now.toISOString() })
-    return fileWhere(held.thing, where, now)
+  if (where) return fileAll(waiting, where, now)
+  const shop = shopList(lists, sizes)
+  const keys = () => whereKeys(likelyLists(waiting.join(" "), lists, loadWhere(), sizes), shop)
+  if (bareThing(t, now) && waiting.length < MAX_WAITING && !waiting.some((w) => norm(w) === norm(t))) {
+    const all = [...waiting, t]
+    const question = `Where should ${thingsLabel(all)} go?`
+    mem.ask = { kind: "where", question, thing: held.thing, more: all.slice(1) }
+    return bimLine(`${question} One answer files ${all.length === 2 ? "both" : `all ${all.length}`}. Nothing filed yet.`, {
+      status: "needs_clarify",
+      route: "WHERE · asked · code",
+      choices: keys(),
+    })
   }
   // A new line (a command, a question, a sentence) is not the answer: drop the question and run it.
   // Only a word or two is a list name that missed; "need more phone chargers" or "grocery list: maple syrup" is its own line.
-  // A new bare thing ("Portable scanner" sent under the question) is a new line too, and gets its own question.
   if (t.split(/\s+/).length > 2 || /[?:]/.test(t) || looksLikeVerb(t, now) || bareThing(t, now)) return null
-  mem.ask = { kind: "where", question: held.question, thing: held.thing }
-  const shop = shopList(lists, sizes)
-  return bimLine(`No list is called ${quote(t)}. Where should ${quote(held.thing)} go? Nothing filed yet.`, {
+  mem.ask = { kind: "where", question: held.question, thing: held.thing, ...(held.more?.length ? { more: held.more } : {}) }
+  return bimLine(`No list is called ${quote(t)}. Where should ${thingsLabel(waiting)} go? Nothing filed yet.`, {
     status: "needs_clarify",
     route: "WHERE · no such list · code",
-    choices: whereKeys(likelyLists(held.thing, lists, loadWhere(), sizes), shop),
+    choices: keys(),
   })
 }

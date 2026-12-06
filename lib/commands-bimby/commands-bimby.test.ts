@@ -83,6 +83,16 @@ describe("Commands BIMBY in chat", () => {
     expect(tryCommands("what did marilyn last say to me?", now)).toBeNull()
   })
 
+  it("lets a sentence through while waiting for a paste, and still keeps a short command of your own", () => {
+    tryCommands("remember this command to back up the vault", now)
+    expect(tryCommands("list everyone I know", now)).toBeNull()
+    expect(tryCommands("cd3d", now)?.route).toBeUndefined()
+    tryCommands("remember this command to view the art in 3d", now)
+    expect(tryCommands("cd3d", now)?.route).toBe("COMMANDS · saved · code")
+    tryCommands("remember this command to run the sorter", now)
+    expect(tryCommands("cd photo-sorter chmod +x run.sh ./run.sh", now)?.route).toBe("COMMANDS · saved · code")
+  })
+
   it("forgets one, shipped or saved", () => {
     tryCommands("forget the command for playlistlab", now)
     expect(knownCommands().some((c) => c.id === "playlistlab")).toBe(false)

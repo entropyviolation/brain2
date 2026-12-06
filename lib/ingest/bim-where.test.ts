@@ -75,9 +75,31 @@ describe("Where BIMBY: a bare thing with no home", () => {
     expect(again.text).toMatch(/^No list is called “crafts”/)
     expect(mem.ask?.kind).toBe("where")
     const next = await sendToBim("Portable scanner", new Date(), { llm: false })
-    expect(next.text).toMatch(/^Where should “Portable scanner” go\?/)
+    expect(next.text).toMatch(/^Where should “Cold porcelain clay” and “Portable scanner” go\?/)
     const other = await sendToBim("what is on my wants list?", new Date(), { llm: false })
     expect(other.route ?? "").not.toMatch(/^WHERE/)
+  })
+
+  it("keeps a run of bare things under one question, and one answer files them all", async () => {
+    await sendToBim("2 color tights", new Date(), { llm: false })
+    const both = await sendToBim("Portable scanner", new Date(), { llm: false })
+    expect(both.text).toMatch(/^Where should “2 color tights” and “Portable scanner” go\? One answer files both\./)
+    const three = await sendToBim("Hair texturizer spray", new Date(), { llm: false })
+    expect(three.text).toContain("“2 color tights”, “Portable scanner” and “Hair texturizer spray”")
+    expect(useTaskStore.getState().tasks).toHaveLength(0)
+    const filed = await sendToBim("Wants", new Date(), { llm: false })
+    expect(onList("wants").map((t) => t.title).sort()).toEqual(["2 color tights", "Hair texturizer spray", "Portable scanner"])
+    expect(filed.text).toContain("undo takes back the last one")
+    expect(loadWhere().map((v) => v.text).sort()).toEqual(["2 color tights", "Hair texturizer spray", "Portable scanner"])
+  })
+
+  it("undo after a list add takes that add back", async () => {
+    await sendToBim("2 color tights", new Date(), { llm: false })
+    await sendToBim("Wants", new Date(), { llm: false })
+    expect(onList("wants")).toHaveLength(1)
+    const undone = await sendToBim("undo", new Date(), { llm: false })
+    expect(undone.route).toBe("CORRECT · code")
+    expect(onList("wants")).toHaveLength(0)
   })
 
   it("takes only a shopping list's own name as the shopping key", async () => {

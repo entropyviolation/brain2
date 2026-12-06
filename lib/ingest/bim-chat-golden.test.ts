@@ -125,6 +125,16 @@ describe("turn 6: a prefixed requirement is not a fix to the last reply", () => 
     }
     for (const line of ["remove E5", "make that Thursday instead", "no that was yesterday", "undo that"]) expect(fixOnlyWhenFixShaped(sure, line).intent).toBe("correct")
   })
+
+  it("reads a router fix as unclear when there is no recent turn to fix", () => {
+    const sure = { ...BOARD, sure: true }
+    for (const line of ["MUST FIX ON IOS: dictation starts over and erases everything", "actually I was working on the art for a long time"]) {
+      const read = fixOnlyWhenFixShaped(sure, line, false)
+      expect(read.intent).toBe("unclear")
+      expect(read.route).toContain("nothing to fix")
+      expect(askWhichReading(read, line)?.text).not.toContain("reads as a fix")
+    }
+  })
 })
 
 describe("turn 2: habits come from the board", () => {

@@ -16,6 +16,7 @@
 
 import { closeNameLead } from "@/lib/close-names"
 import { looksLikeVerb } from "@/lib/ingest/parse-message"
+import { shortLineKind } from "@/lib/ingest/short-reply"
 
 export type ShopTarget = { kind: "grocery" } | { kind: "store"; store: string } | { kind: "online"; header: string }
 
@@ -407,10 +408,16 @@ const WHEN_TAIL = /\s+(?:tonight|today|tomorrow|this week|this weekend|next week
 /** Doing it now is a log line, not an idea: "making garlic confit now". */
 const DOING_NOW = /^(?:making|cooking|baking|eating|frying|roasting)\b|\b(?:now|rn|right now)\s*[.!]*$/i
 
+/**
+ * Chat filler: a reaction, not a thing to buy. On 2026-12-03, in a chat named for groceries, "Screenshine ok whatever"
+ * went on the grocery list, and "wait" and "nothing" would have too.
+ */
+const FILLER_WORD = /\b(?:whatever|idk|lol|lmao|lmfao|ok|okay|ugh+|omg|tbh|smh|nvm|anyway|anyways|oops|whoops|yay+|meh|nothing|none)\b/i
+
 /** A line of short things, no dish words: "miso, eggs, garlic", "ponzu", "also milk". */
 function bareThings(one: string): ShopItem[] | null {
   const body = one.replace(/^(?:also|and|plus|oh and|\+)\s+/i, "").replace(/[.!]+$/, "")
-  if (!body || /[?:]/.test(body) || notFood(body)) return null
+  if (!body || /[?:]/.test(body) || notFood(body) || FILLER_WORD.test(body)) return null
   const parts = splitTop(body, /^(?:\s*[,;]\s*|\s+\+\s+)/)
   if (!parts.every((p) => p.trim().split(/\s+/).length <= 3 && !/\b(?:over|with|w\/|on|in|into|topped|served)\b/i.test(p))) return null
   if (parts.length === 1 && NOT_DISH.test(body)) return null
@@ -428,7 +435,7 @@ const APP_WORD = /^(?:list|goals?|todos?|tracking|people|notes?|money|calendar|h
 /** What a kitchen chat reads that a plain chat leaves alone. Null when the line is not about food. */
 function readInKitchenChat(one: string, ctx: KitchenContext): KitchenAsk | null {
   // A command ("habits", "lists", "groc", "today") stays a command. A kitchen chat was filing it as an item.
-  if (looksLikeVerb(one) || APP_WORD.test(one)) return null
+  if (looksLikeVerb(one) || APP_WORD.test(one) || shortLineKind(one)) return null
   if (one.split(" ").length > 20 || DOING_NOW.test(one)) return null
   const out = KITCHEN_OUT.exec(one)
   if (out) {
@@ -450,7 +457,7 @@ function readInKitchenChat(one: string, ctx: KitchenContext): KitchenAsk | null 
     if (items) return { kind: "shop", target: { kind: "grocery" }, items }
   }
   const dish = one.replace(WHEN_TAIL, "")
-  if (!NOT_DISH.test(dish) && dish.split(" ").length <= 10) {
+  if (!NOT_DISH.test(dish) && !FILLER_WORD.test(dish) && dish.split(" ").length <= 10) {
     const idea = readCookIdea(one)
     if (idea) return { kind: "cook", header: "cooking", ideas: [idea] }
   }

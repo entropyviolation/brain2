@@ -40,7 +40,8 @@ const WAS = /^(?:(?:that|it|this)(?:\s+(?:was|is|happened)|'s)|i\s+meant|i\s+mea
 
 const IS_LOG = /^(?:(?:that|it|this)\s+(?:wasn'?t|was\s+not|isn'?t|is\s+not)\s+a\s+question|not\s+a\s+question|i\s+(?:wasn'?t|was\s+not)\s+asking|(?:just\s+)?log\s+(?:it|that))$/i
 const IS_ASK = /^(?:(?:that|it|this)\s+(?:was|is)\s+a\s+question|i\s+was\s+asking|not\s+a\s+log|(?:that|it|this)\s+(?:wasn'?t|was\s+not)\s+a\s+log)$/i
-const UNDO = /^(?:scrap\s+(?:that|it)|never\s*mind|nvm|(?:don'?t|do\s+not)\s+(?:log|file|save|keep)\s+(?:that|it)|(?:delete|remove|undo)\s+(?:that|it))$/i
+/** A bare "undo" too: on 2026-12-05 "undo" after an Operations create went to the router and was asked to say “undo that”. */
+const UNDO = /^(?:scrap\s+(?:that|it)|never\s*mind|nvm|(?:don'?t|do\s+not)\s+(?:log|file|save|keep)\s+(?:that|it)|(?:delete|remove)\s+(?:that|it)|undo(?:\s+(?:that|it|this|the\s+last\s+one|last|please))?(?:\s+please)?)$/i
 const UNSURE = /^(?:(?:that|it|this)(?:'s|\s+is|\s+was)\s+(?:wrong|not\s+right|incorrect)|not\s+right|incorrect)?$/i
 const LEAVE = /^(?:leave\s+(?:it|that)|keep\s+(?:it|that)|it'?s\s+fine)$/i
 

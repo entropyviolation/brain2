@@ -66,7 +66,7 @@ import { attachmentTag } from "./chat-drop"
 import { type BimChatState, type BimConvo, type ConvoMeta, NEW_META, allBimLines, earlierTurns, byLastAt, convoEntries, convoId, convoLinesWhere, convoRecord, convoTitle, inConvo, metaOf, openEntry, pairOf, shelve, unwaited, withMeta } from "./bim-chat-convos"
 import { forgetConvo, mem, memoryOwnerId, useMemoryOf } from "./bim-chat-memory"
 import { checkInLine, rememberLearned } from "./bim-chat-asks"
-import { cutReplyText, noteTurn, tryCorrect, writesSince } from "./bim-chat-correct-run"
+import { cutReplyText, noteTurn, tryCorrect, undoTop, writesSince } from "./bim-chat-correct-run"
 import { cueGate, learnModelRead, learnQuietly, modelEvent, resolveGate } from "./bim-chat-models"
 import { LANE_BODIES, guardHolds } from "./bim-chat-lane-bodies"
 import { observeQuietly } from "./bim-chat-observe"
@@ -389,13 +389,14 @@ async function routeToBim(
     if (whole) read = { text: whole.text }
   }
   const asked = read?.text ?? text
+  const undoBefore = undoTop()
   const line = await sendLine(asked, now, opts)
   // A cancelled turn leaves the thread and the correction memory alone: they belong to the line running now.
   opts.signal?.throwIfAborted()
   if (!opts.photos?.length && line.status !== "error" && looksLikeFactQuestion(asked)) {
     useBimThread.getState().setFocus({ question: asked.trim(), at: now.getTime() })
   }
-  if (!opts.photos?.length) noteTurn(asked, now, line, newestBefore)
+  if (!opts.photos?.length) noteTurn(asked, now, line, newestBefore, undoBefore)
   return read ? { ...line, readAs: read.text } : line
 }
 

@@ -192,6 +192,11 @@ describe("BIM Chat: told facts, questions, commands", () => {
     expect(line.text).toBe("I don't have a date for your cursor limit reset. Do you know when?")
   })
 
+  it("names only the event when a two-part question finds no date", async () => {
+    const line = await sendToBim("when is my flight to LAX and what's the confirmation number?", NOW)
+    expect(line.text).toBe("I don't have a date for your flight to LAX. Do you know when?")
+  })
+
   it("answers 'when is my flight' from a dated item in a list, with its code", async () => {
     useTaskStore.setState((st) => ({
       tasks: [

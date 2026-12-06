@@ -147,6 +147,15 @@ describe("Operations BIMBY in chat", () => {
     expect(getPhases(film.id, useTaskStore.getState().tasks)).toHaveLength(7)
   })
 
+  it("undo right after a create takes the operation back", async () => {
+    const made = await sendToBim('create a project under studio work in operations called "Lighthouse Film"', now, { llm: false })
+    expect(made.route).toBe("OPS · create · code")
+    expect(useTaskStore.getState().tasks.some((t) => itemTitle(t) === "Lighthouse Film")).toBe(true)
+    const undone = await sendToBim("undo", later(1), { llm: false })
+    expect(undone.text).toMatch(/^Undone/)
+    expect(useTaskStore.getState().tasks.some((t) => itemTitle(t) === "Lighthouse Film")).toBe(false)
+  })
+
   it("uses the operation you already have by that name", async () => {
     useTaskStore.setState({ tasks: [...useTaskStore.getState().tasks, op("op_film", "Lighthouse Film", ["computer work"])] })
     const c = await sendToBim("create a project under studio work called lighthouse film", now, { llm: false })

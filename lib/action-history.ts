@@ -384,6 +384,11 @@ export function peekUndoLabel(): string | undefined {
   return undoStack[undoStack.length - 1]?.label
 }
 
+/** The top undo step's sequence number: tells two steps with the same label apart. */
+export function peekUndoSeq(): number | undefined {
+  return undoStack[undoStack.length - 1]?.seq
+}
+
 export function peekRedoLabel(): string | undefined {
   return redoStack[redoStack.length - 1]?.label
 }

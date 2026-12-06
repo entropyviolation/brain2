@@ -44,6 +44,12 @@ function keep(name: string, command: string, now: Date): CommandsReply {
   }
 }
 
+/** Plain words to a person, not a command: a pronoun or question word, or more than six words with no shell in them. */
+export function readsAsSentence(t: string): boolean {
+  if (t.includes("\n")) return false
+  return /\b(?:i|i'm|im|i've|me|my|you|your|we|us|our|everyone|everything|someone|what|who|when|where|why|how|please|pls|thanks)\b/i.test(t) || t.split(/\s+/).length > 6
+}
+
 /** Answer a line, or null when it is not for this BIMBY. Never throws. */
 export function tryCommands(text: string, now: Date): CommandsReply | null {
   const held = waiting
@@ -55,8 +61,9 @@ export function tryCommands(text: string, now: Date): CommandsReply | null {
       return { text: "Okay, nothing saved.", route: "COMMANDS · cancelled · code" }
     }
     if (waiting.kind === "paste") {
-      // A new question in place of the paste: let it go on, and stop waiting.
-      if (/\?\s*$/.test(t) && !looksLikeShell(t)) {
+      // A new question or a sentence in place of the paste: let it go on, and stop waiting. On 2026-12-05 "list everyone
+      // I know", sent after "how do i run screenshot reel", was saved as that command.
+      if (!looksLikeShell(t) && !/^`/.test(t) && (/\?\s*$/.test(t) || readsAsSentence(t))) {
         waiting = null
       } else {
         const command = cleanPaste(text)

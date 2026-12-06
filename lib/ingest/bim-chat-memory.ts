@@ -19,7 +19,7 @@ import { chatStore } from "./bim-chat-convos"
 export type AskBack =
   | { kind: "doing" | "mood" | "fact"; question: string }
   /** "Where should “2 color tights” go?" (`bim-where.ts`): `thing` is your line, filed where the answer says. */
-  | { kind: "where"; question: string; thing: string }
+  | { kind: "where"; question: string; thing: string; more?: string[] }
 
 /**
  * The turn a correction would be about: what you sent, when, how BIM took it, and the executor line it
@@ -34,6 +34,8 @@ export type LastTurn = {
   route?: string
   filed?: string
   filedAs?: string
+  /** The undo-stack label a lane's own write left (Operations, a list add): "undo" takes back exactly that write. */
+  undoable?: { label: string; seq: number }
 }
 
 /**

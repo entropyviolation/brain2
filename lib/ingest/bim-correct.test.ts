@@ -71,7 +71,12 @@ describe("parseCorrection", () => {
     expect(kind("at 3pm")).toBeNull()
     expect(kind("no?")).toBeNull()
     expect(kind("wait for the bus")).toBeNull()
-    expect(kind("undo")).toBeNull()
+    expect(kind("undo please")).toBe("undo")
+  })
+
+  it("reads a bare undo as a correction", () => {
+    for (const t of ["undo", "Undo.", "undo that", "undo the last one"]) expect(kind(t), t).toBe("undo")
+    expect(kind("undo the thing from monday")).toBeNull()
   })
 })
 
