@@ -90,6 +90,7 @@ import { splitAside } from "@/lib/bim-flow/web-lane"
 import { answerSelf, asksAttributeDemo, ATTRIBUTE_DEMO_REPLY } from "./bim-self"
 import { answerKeyQuestion } from "@/lib/key-help"
 import { habitsAnswer, readHabitsAsk } from "./bim-chat-habits"
+import { readLinePrefix } from "./bim-chat-prefix"
 import { answerClock, answerDuration, clockRows } from "@/lib/clock-math"
 import { useEventStore } from "@/lib/event-store"
 import { tryCoach, tryRemind } from "@/lib/coach-bimby/apply"
@@ -543,6 +544,8 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
   },
   // The app's own keys, answered from one sheet (`lib/key-help.ts`): never filed (`bim-lanes.ts`, 2026-12-04).
   keys: ({ text }) => {
+    // "brain2: create a shortcut for a new chat" is an idea to file, not a question about the keys (2026-12-05 rerun).
+    if (readLinePrefix(text)) return null
     const answer = answerKeyQuestion(text)
     return answer ? bimLine(answer.text, { route: answer.route, kind: "tell" }) : null
   },
@@ -677,6 +680,9 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
     return bimLine(day.text, { route: day.route, ...(day.dayId ? { dayId: day.dayId } : {}), ...(day.reportId ? { reportId: day.reportId } : {}), ...(day.choices?.length ? { choices: day.choices } : {}) })
   },
   filing: async ({ text, now, opts }) => {
+    // Filing sits before `before` and `owed` too, and answered "who do I need to text back?" from To Do
+    // alone ("No to-do says to text someone back"), never reading the texts (2026-12-05 S1). Same guard as `today`.
+    if (asksBeforeOrOwed(text)) return null
     const filed = await tryFiling(text, now, { llm: !!opts.llm, photos: opts.photos?.length ?? 0 })
     return filed ? bimLine(filed.text, { route: filed.route, kind: "tell", ...(filed.reportId ? { reportId: filed.reportId } : {}), ...(filed.choices?.length ? { choices: filed.choices } : {}), ...(filed.evidence?.length ? { evidence: filed.evidence } : {}) }) : null
   },

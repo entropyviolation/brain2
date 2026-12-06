@@ -30,7 +30,7 @@ export const CLOUD_MODE_HINT: Record<CloudMode, string> = {
 }
 
 /** One pick per provider until the Mac lists live ids. */
-export const CLOUD_FALLBACK_MODELS = ["groq/llama-3.3-70b-versatile", "cerebras/gpt-oss-120b", "openrouter/deepseek/deepseek-chat-v3-0324:free"]
+export const CLOUD_FALLBACK_MODELS = ["groq/openai/gpt-oss-120b", "cerebras/gpt-oss-120b", "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"]
 
 interface CloudState {
   mode: CloudMode

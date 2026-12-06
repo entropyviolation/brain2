@@ -218,7 +218,7 @@ function readSoon(c: string): { score: number; item: string; why: string } | nul
 const NOT_ASKER = /^(?:pls|please|just|can|could|would|will|you|u|they|he|she|someone|somebody|nobody|it|that|this|then|and|but|so|or|to|i|we|me|lemme|let)$/i
 const ASK_OF = /^\(?\s*(\p{L}{2,})\s+(?:pls\s+|please\s+)?(?:give|send)\s+me\s+(?:the\s+|my\s+|a\s+|an\s+|your\s+|their\s+|our\s+)?([^()?!.]{2,60}?)[\s)?!.]*$/iu
 
-/** "elijah give me foxtide login": a thing to get from someone. Null when the first word is not a name. */
+/** "ada give me the wifi password": a thing to get from someone. Null when the first word is not a name. */
 export function readAskOf(clause: string): { who: string; what: string } | null {
   const m = ASK_OF.exec(clause.trim())
   if (!m || NOT_ASKER.test(m[1]!)) return null

@@ -60,8 +60,10 @@ import {
   applyInlineStyleToRange,
   bodyToEditorHtml,
   clearInlineStyleIn,
+  dropCaretMarks,
   escapeHtmlText,
   htmlWordCount,
+  rangeCoversAll,
   sanitizeDocHtml,
   selectionBlockTag,
 } from "@/lib/doc-html"
@@ -453,12 +455,11 @@ export function DocumentEditor({
   const restoreKept = () => {
     const root = surfaceRef.current
     if (!root) return
-    if (liveRangeInPage()) {
-      if (document.activeElement !== root) root.focus({ preventScroll: true })
-      return
-    }
+    const live = liveRangeInPage()?.cloneRange()
+    if (live && document.activeElement === root) return
+    // Focus can move the caret to the top of the page; put the range back after.
     root.focus({ preventScroll: true })
-    const kept = keptRange.current
+    const kept = live ?? keptRange.current
     const sel = window.getSelection()
     if (kept && sel && root.contains(kept.commonAncestorContainer)) {
       sel.removeAllRanges()
@@ -532,20 +533,32 @@ export function DocumentEditor({
     if (next && target === "selection") selectRange(next)
   }
 
+  /**
+   * Font and size work like any editor: on the highlight, or at the caret for
+   * the next letters typed. A highlight of the whole page (Select all) changes
+   * the page itself, so no span is left on every line.
+   */
+  const coversWholePage = (): boolean => {
+    const root = surfaceRef.current
+    const range = liveRangeInPage() ?? keptRange.current
+    return Boolean(root && range && rangeCoversAll(root, range))
+  }
+
   const applySelectionFont = (font: string, target: FormatScope = "selection") => {
     if (!isAllowedFont(font) || readOnly) return
     setSelFont(font)
     ensureGoogleFontsLoaded([font])
     const root = surfaceRef.current
-    if (target === "doc" && root) {
+    if ((target === "doc" || coversWholePage()) && root) {
       // Whole page: drop every inline family, then the page font shows everywhere.
       clearInlineStyleIn(root, ["font-family"])
       if (onDocumentFontChange) onDocumentFontChange(font)
       else styleRange({ fontFamily: fontFamilyCss(font) }, "doc")
+      if (target !== "doc") restoreKept()
       emit()
       return
     }
-    // The menu takes focus. Put the highlighted range back, then style that.
+    // The menu takes focus. Put the highlight (or caret) back, then style that.
     restoreKept()
     styleRange({ fontFamily: fontFamilyCss(font) }, "selection")
     emit()
@@ -555,9 +568,10 @@ export function DocumentEditor({
     if (readOnly) return
     setSelSize(px)
     const root = surfaceRef.current
-    if (target === "doc" && root) {
+    if ((target === "doc" || coversWholePage()) && root) {
       clearInlineStyleIn(root, ["font-size"])
       if (px !== "16") styleRange({ fontSize: `${px}px` }, "doc")
+      if (target !== "doc") restoreKept()
       emit()
       return
     }
@@ -804,6 +818,7 @@ export function DocumentEditor({
 
   const onSurfaceInput = () => {
     const root = surfaceRef.current
+    if (root && !readOnly) dropCaretMarks(root)
     if (root && !readOnly) applyLiveFormats(root, { titles: topicTitles, selfTitle })
     if (root) markUnresolvedTopics(root, [...topicTitles, selfTitle].filter(Boolean))
     refreshWikiAsk()
@@ -829,7 +844,11 @@ export function DocumentEditor({
     setBlockTag(selectionBlockTag())
     readMarks()
     refreshWikiAsk()
-    const node = range.startContainer
+    // A range that starts before a styled span names its parent; read the span itself,
+    // or the font and size readouts show the parent and − / + step from the wrong size.
+    let node: Node = range.startContainer
+    const child = node.nodeType === Node.ELEMENT_NODE ? node.childNodes[range.startOffset] : undefined
+    if (child && !range.collapsed) node = child
     const host = node.nodeType === Node.ELEMENT_NODE ? (node as HTMLElement) : node.parentElement
     if (host && el.contains(host)) {
       const cs = window.getComputedStyle(host)
@@ -1154,7 +1173,7 @@ export function DocumentEditor({
         <ToolKey label="Outdent" disabled={readOnly} onPress={() => runCommand("outdent")}><IndentDecrease className="h-3.5 w-3.5" /></ToolKey>
         <ToolKey label="Indent" disabled={readOnly} onPress={() => runCommand("indent")}><IndentIncrease className="h-3.5 w-3.5" /></ToolKey>
         <span className="docs-tool-sep" aria-hidden />
-        <FontMenu font={selFont} disabled={readOnly} hasSelection={hasSelection} onFont={applySelectionFont} />
+        <FontMenu font={selFont} disabled={readOnly} onFont={(f) => applySelectionFont(f)} />
         <SizeStepper size={selSize} disabled={readOnly} onSize={(px) => applySelectionSize(px)} />
         <InkMenu
           disabled={readOnly}

@@ -63,6 +63,9 @@ const ASKS =
   /^(?:what(?:'s|s| is| was)?|how(?:'s| is| do| does| did| can| to| would)?|which|remind\s+me|tell\s+me|give\s+me|show\s+me|where(?:'s| is)?|can\s+you|could\s+you|again|i\s+(?:forgot|forget|need)|wait)\b|\?\s*$/i
 const RUN_WORDS = /\b(?:command|commands|cmd|run|launch|start|open|boot|reboot|restart|reinstall|relaunch|kick\s*start|spin\s+up|fire\s+up|turn\s+on|bring\s+up|update)\b/i
 
+/** The longest line read as "what is the command to …?". */
+export const RECALL_MAX = 200
+
 /** Read one line, or null when it is not for the Commands BIMBY. */
 export function readCommandAsk(raw: string): CommandAsk | null {
   const text = raw.replace(/\r\n/g, "\n").trim()
@@ -105,7 +108,9 @@ export function readCommandAsk(raw: string): CommandAsk | null {
   if (LIST.test(text)) return { kind: "list" }
   const forget = FORGET.exec(text)
   if (forget) return { kind: "forget", words: forget[1]! }
-  if (ASKS.test(text) && RUN_WORDS.test(text)) return { kind: "recall", words: text }
+  // A recall is a short question. On 2026-12-03 a 1,600-character dictated plan ending in "what are my other habits?"
+  // held "open" and "start" and was answered with the iPhone reinstall command.
+  if (text.length <= RECALL_MAX && ASKS.test(text) && RUN_WORDS.test(text)) return { kind: "recall", words: text }
   return null
 }
 

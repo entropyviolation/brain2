@@ -170,7 +170,7 @@ export async function tryFiling(text: string, now = new Date(), opts: { llm?: bo
   const read = readFiling(text, ctx, dial.dial)
   if (!claims(text, read)) return null
 
-  // "Who all have I not texted back": the Text-back BIMBY answers; this adds the link and the one-tap to-dos.
+  // A who-to-text-back question: the Text-back BIMBY answers; this adds the link and the one-tap to-dos.
   let owedText: string | null = null
   let owedEvidence: string[] = []
   if (read.owed) {

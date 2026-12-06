@@ -154,6 +154,12 @@ export function sanitizeDocHtml(html: string): string {
         child.parentNode?.removeChild(child)
         continue
       }
+      // A caret style holds a zero-width space until a letter is typed; it is never saved.
+      if (child.nodeType === Node.TEXT_NODE) {
+        const text = child as Text
+        if (text.data.includes(CARET_MARK)) text.data = text.data.split(CARET_MARK).join("")
+        continue
+      }
       if (child.nodeType !== Node.ELEMENT_NODE) continue
       const el = child as HTMLElement
       if (el.classList.contains("docs-embed-body")) {
@@ -198,6 +204,9 @@ export function sanitizeDocHtml(html: string): string {
         }
       }
       walk(el)
+      // An unused caret style (picked, then nothing typed) leaves an empty styled span.
+      const styleOnly = [...el.attributes].every((a) => a.name === "style")
+      if (tag === "SPAN" && styleOnly && !el.textContent && !el.firstElementChild) el.remove()
     }
   }
   walk(root)
@@ -230,6 +239,23 @@ export function documentPreviewText(html: string, max = 180): string {
 }
 
 export const DOC_FONT_SIZES = [10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48] as const
+/** Typed sizes are kept inside this band. */
+export const DOC_FONT_SIZE_MIN = 6
+export const DOC_FONT_SIZE_MAX = 96
+
+/** Holds a caret style open until a letter is typed. Stripped on save. */
+export const CARET_MARK = "​"
+
+/**
+ * True when a range holds every visible letter of `root`. Select all, then a
+ * font or size, is a whole-page change, the way other editors treat it.
+ */
+export function rangeCoversAll(root: HTMLElement, range: Range): boolean {
+  if (range.collapsed) return false
+  const strip = (s: string) => s.split(CARET_MARK).join("").replace(/\s+/g, "")
+  const all = strip(root.textContent ?? "")
+  return all.length > 0 && strip(range.toString()) === all
+}
 
 /**
  * Split text nodes at the range edges so every in-range text node is fully
@@ -320,9 +346,19 @@ function headingsIntersectingRange(range: Range): HTMLElement[] {
  */
 export function applyInlineStyleToRange(range: Range, styles: Partial<CSSStyleDeclaration>): Range | null {
   if (range.collapsed) {
+    // Font, then size, at one caret: add to the caret style already there, no nesting.
+    const holder = range.startContainer
+    const waiting = holder.nodeType === Node.TEXT_NODE && (holder as Text).data === CARET_MARK ? holder.parentElement : null
+    if (waiting?.tagName === "SPAN") {
+      Object.assign(waiting.style, styles)
+      const next = document.createRange()
+      next.setStart(holder, 1)
+      next.collapse(true)
+      return next
+    }
     const span = document.createElement("span")
     Object.assign(span.style, styles)
-    span.appendChild(document.createTextNode("\u200b"))
+    span.appendChild(document.createTextNode(CARET_MARK))
     range.insertNode(span)
     const next = document.createRange()
     next.setStart(span.firstChild!, 1)
@@ -338,6 +374,31 @@ export function applyInlineStyleToRange(range: Range, styles: Partial<CSSStyleDe
   next.setStartBefore(wrapped[0]!)
   next.setEndAfter(wrapped[wrapped.length - 1]!)
   return next
+}
+
+/**
+ * Once letters are typed into a caret style, drop its zero-width space so the
+ * arrow keys do not stop on it. The caret stays where it was.
+ */
+export function dropCaretMarks(root: HTMLElement): void {
+  const sel = window.getSelection()
+  const caret = sel && sel.rangeCount > 0 ? sel.getRangeAt(0) : null
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  let node: Node | null
+  while ((node = walker.nextNode())) {
+    const text = node as Text
+    if (!text.data.includes(CARET_MARK) || text.data === CARET_MARK) continue
+    const caretHere = caret?.collapsed && caret.startContainer === text ? caret.startOffset : -1
+    const before = caretHere >= 0 ? text.data.slice(0, caretHere).split(CARET_MARK).length - 1 : 0
+    text.data = text.data.split(CARET_MARK).join("")
+    if (caretHere >= 0 && sel) {
+      const r = document.createRange()
+      r.setStart(text, Math.max(0, caretHere - before))
+      r.collapse(true)
+      sel.removeAllRanges()
+      sel.addRange(r)
+    }
+  }
 }
 
 /** Apply inline CSS to the current selection and keep the styled text selected. */

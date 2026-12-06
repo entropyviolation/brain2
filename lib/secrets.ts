@@ -146,9 +146,11 @@ export function hiddenTexts(value: unknown, out: string[] = [], inSecret = false
 }
 
 const ASK_WORDS = new Set(
-  "what when where which who whom whose why how many much long until till since about with from that this there their them they have does did done your mine myself today yesterday tomorrow minutes hours days time ever ago last next know tell show list give make want need like been were will would could should into than then just only also still " +
-    // Vague words: "were there any other ideas I was going to try" matched a secret on "going" (2026-12-05).
-    "going other others these those thing things stuff something anything everything idea ideas kind sort maybe really some more most different aspect aspects".split(" "),
+  (
+    "what when where which who whom whose why how many much long until till since about with from that this there their them they have does did done your mine myself today yesterday tomorrow minutes hours days time ever ago last next know tell show list give make want need like been were will would could should into than then just only also still " +
+      // Vague words: "were there any other ideas I was going to try" matched a secret on "going" (2026-12-05).
+      "going other others these those thing things stuff something anything everything idea ideas kind sort maybe really some more most different aspect aspects"
+  ).split(" "),
 )
 
 /** The words of a question worth matching: four letters or more, not a question or time word. */

@@ -52,6 +52,7 @@
     "kb:log": "node scripts/kb-close-report.mjs",
     "bim:health": "node scripts/bim-health.mjs",
     "cloud:try": "node scripts/cloud-llm-try.mjs",
+    "cloud:probe": "node scripts/cloud-llm-probe.mjs",
     "ig:counts": "node scripts/ig-counts.mjs"
   },
   "dependencies": {

@@ -2,11 +2,11 @@
  * lib/filing-bimby/tracking.ts — The Tracking lane: times inferred, not just stamped (pure)
  *
  * Every filing here is an executor line, so it lands where a typed command would.
- * - "woke up a bit ago" is a wake time 12–27 minutes before the line, marked est.
+ * - "got up a while ago" is a wake time 12–27 minutes before the line, marked est.
  * - "carl gave me 1 tylenol" is a drug intake, one tablet, from that person. Never money.
  * - "gonna prac piano rn first" starts piano practice now; a habit with that name is checked for today.
  * - "did a little sketch in the car" is drawing a few minutes back, in the car.
- * - "went to the post office and then the pharmacy prior … was in the market … got back to the car" is a
+ * - "went to A and then B prior … was in C … back in the car" is a
  *   trail of places, oldest first, spread over the hour before the line.
  * - Mood is read from force and a few words; company from people present.
  * - A blank of over an hour after an open activity is offered as its end, with what came next to pick.
@@ -60,7 +60,7 @@ function readDrug(scan: Scan): void {
   })
 }
 
-/** "gonna prac guitar rn first", "about to start cleaning". */
+/** "gonna practice piano now", "about to start cleaning". */
 function readStart(scan: Scan): void {
   scan.clauses.forEach((c, i) => {
     const m = /\b(?:gonna|going\s+to|about\s+to|bout\s+to|finna)\s+(?:go\s+)?(practice|play|start|do)\s+(?:some\s+|my\s+|the\s+)?([a-z]+(?:\s+[a-z]+)?)\s*(?:now|right\s+now)?\s*(first)?\b/i.exec(c)
@@ -76,7 +76,7 @@ function readStart(scan: Scan): void {
   })
 }
 
-/** "did a little doodle in the car (something creative)". */
+/** "made a quick sketch on the bus", "drew a little in the car". */
 function readDid(scan: Scan): void {
   scan.clauses.forEach((c, i) => {
     const m = /\b(?:did|made|drew|doodled|painted|sketched)\s+(?:a\s+)?(?:little\s+|lil\s+|quick\s+|small\s+)?(doodle|drawing|sketch|painting|collage|poem|song|beat)\b(?:\s+in\s+(?:the\s+)?([a-z]+))?/i.exec(c)
@@ -131,7 +131,7 @@ function readTrail(scan: Scan): void {
   scan.trace.push(`Trail: ${order.join(" → ")}${backToCar ? " → car" : ""}.`)
 }
 
-/** "I like my outfit today, a flattering black dress … midlength". */
+/** "love my outfit today, the blue jacket", "wearing a long skirt". */
 function readOutfit(scan: Scan): void {
   scan.clauses.forEach((c, i) => {
     if (!/\b(?:outfit|wearing|dress|skirt|jacket|jeans|top)\b/i.test(c) || !/\b(?:outfit|wearing|like\s+my|today)\b/i.test(scan.text)) return

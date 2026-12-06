@@ -1,13 +1,13 @@
 /**
  * lib/filing-bimby/lists.ts — The Lists lane: to-dos, errands and plans out of one line (pure)
  *
- * - A "To do:" line with several things is several to-dos. Commas, "...", "and" before a new verb ("and make a
- *   little case for them"), and a run-on verb ("figure out christmas gifts reach out to everyone") cut it.
+ * - A "To do:" line with several things is several to-dos. Commas, "...", "and" before a new verb ("and wrap
+ *   them"), and a run-on verb ("plan the party call the venue") cut it.
  *   "them" is the thing the to-do before named, and that to-do comes first.
  * - A must said in prose ("i musttt finish my garden stuff today") is a to-do for today, flagged.
  * - "he can't log into his email account … gonna fix that" is "Fix Carl's email login".
- * - "need a new charger … gonna get one today" is an errand for today.
- * - A bare imperative ("Go thrifting for christmas gifts") is a to-do, under the project an earlier line made.
+ * - "need a new X … today" is an errand for today.
+ * - A bare imperative ("Go look for birthday gifts") is a to-do, under the project an earlier line made.
  * - "plan ada spring nyc and rome 3" is one trip to-do with a step per place, and one question about the 4.
  * Each to-do is checked against the calendar (`calendar.ts`): an order for a holiday that starts before it can
  * ship is said in the reply, with a local errand offered.
@@ -25,7 +25,7 @@ const RUN_ON = /\s+(?=(?:reach|call|text|book|order|buy|cut|make|figure|plan|fix
 
 const HEADER = /^(?:also\s+)?(?:to\s*-?\s*dos?|todo|tdl)\s*(?::|-|\bis\b|\blist\s*:)\s*/i
 
-/** A short Inbox-free line that is only an order ("Go thrifting for christmas gifts"). */
+/** A short Inbox-free line that is only an order ("Go look for birthday gifts"). */
 const IMPERATIVE = new RegExp(`^(?:also\\s+)?(?:gotta\\s+|have\\s+to\\s+|need\\s+to\\s+)?${VERB}\\b`, "i")
 
 const today = (scan: Scan) => dayKey(scan.ctx.now)
@@ -141,13 +141,17 @@ function readHeader(scan: Scan): boolean {
       file(scan, { lane: "items", title: `Project: ${project} (maybe a gift), linked to ${forPerson}`, file: { as: "item", title: project, list: "Projects", links: [forPerson], note: "Maybe a gift." }, why: `A thing you are making with ${forPerson}'s name on it.`, source: t.source })
       for (const o of todos) if (o.links?.includes(t.title)) o.under = project
     }
-    if (/^figure out (?:the\s+)?christmas gifts\b/i.test(t.title)) {
+    // "figure out christmas gifts", "plan holiday gifts", "sort out birthday gifts": a project with a row per person.
+    const gifts = /^(?:figure\s+out|plan|sort\s+out|think\s+about|work\s+out)\s+(?:the\s+|my\s+)?(christmas|holiday|hanukkah|birthday)\s+gifts\b/i.exec(t.title)
+    if (gifts) {
       const year = scan.ctx.now.getFullYear()
-      file(scan, { lane: "items", title: `Project: Christmas gifts, one row per person, for Christmas ${year}`, file: { as: "item", title: "Christmas gifts", list: "Projects", note: `For Christmas ${year}.` }, why: "Gifts for several people are a project with a row each.", source: t.source })
+      const occasion = titleCase(gifts[1]!)
+      const project = `${occasion} gifts`
+      file(scan, { lane: "items", title: `Project: ${project}, one row per person, for ${occasion} ${year}`, file: { as: "item", title: project, list: "Projects", note: `For ${occasion} ${year}.` }, why: "Gifts for several people are a project with a row each.", source: t.source })
       for (const p of peopleToday(scan.ctx.thread).length ? peopleToday(scan.ctx.thread) : scan.people) {
-        file(scan, { lane: "items", title: `Gift row: ${p}`, file: { as: "item", title: `Gift for ${p}`, under: "Christmas gifts", links: [p] }, why: `${p} is someone you mention most today.`, source: t.source })
+        file(scan, { lane: "items", title: `Gift row: ${p}`, file: { as: "item", title: `Gift for ${p}`, under: project, links: [p] }, why: `${p} is someone you mention most today.`, source: t.source })
       }
-      t.under = "Christmas gifts"
+      t.under = project
     }
     if (/^order\b.*\bamazon\b/i.test(lower)) {
       t.list = "Amazon cart"
@@ -211,7 +215,7 @@ function readProse(scan: Scan): void {
       pushTodo(scan, { title: `Look into ${maybe[1]}`, why: '"maybe get …" is a thing to look into, not a question to answer.', source: c }, i)
       return
     }
-    // "I'm gonna fix that real quick" after "he can't log into his brain2 account".
+    // "gonna fix that" after "she can't log into her X account".
     if (/\b(?:gonna|going\s+to|will|about\s+to)\s+fix\s+(?:that|it|this)\b/i.test(c)) {
       const problem = problemBefore(scan, i)
       if (problem) {
@@ -221,7 +225,7 @@ function readProse(scan: Scan): void {
       }
       return
     }
-    // "need a new charger really bad, gonna get one today"
+    // "need new batteries asap", "need a new lamp so bad"
     const need = /\bneed\s+(?:a\s+)?(new\s+)?([a-z]+(?:\s+[a-z]+)?)\s+(?:really|so|super|bad|asap|like|today|tn)\b/i.exec(c) ?? /^(?:i\s+)?need\s+(?:a\s+)?(new\s+)?([a-z]+)\s*$/i.exec(c)
     if (need && !/^(?:to|some|more)$/i.test(need[2]!)) {
       const thing = need[2]!.replace(/\s+(?:really|like)$/i, "")
@@ -243,7 +247,7 @@ interface Problem {
   links: string[]
 }
 
-/** The trouble a "fix that" points at: "he can't log into his brain2 account". */
+/** The trouble a "fix that" points at: "she can't log into her X account", "the printer is broken". */
 function problemBefore(scan: Scan, i: number): Problem | null {
   for (let j = i; j >= 0; j--) {
     const c = scan.clauses[j]!
@@ -260,7 +264,7 @@ function problemBefore(scan: Scan, i: number): Problem | null {
   return null
 }
 
-/** "Go thrifting for christmas gifts", "Go shopping for thanksgiving dinner with carl family thursday". */
+/** "Go look for birthday gifts", "Go shopping for a holiday dinner with someone's family on a weekday". */
 function readImperative(scan: Scan): void {
   const line = scan.text.trim().replace(/[.!]+$/, "")
   if (!IMPERATIVE.test(line) || line.split(/\s+/).length > 16 || /\b(?:i|i'm|we)\b/i.test(line.replace(/^also\s+/i, ""))) return

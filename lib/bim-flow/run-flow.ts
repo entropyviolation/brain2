@@ -160,12 +160,18 @@ export const CHECK_SYSTEM =
   "A draft that says the notes do not record something the evidence does show (a dated row, a calendar 'plan event', a day note) is wrong: correct it to what the rows say. " +
   "Keep the draft's style. JSON only."
 
+/** Two-letter words that are never a subject. */
+const SHORT_STOP = new Set("a an am as at be by do go he hi if in is it me my no of oh ok on or so to up us we".split(" "))
+
 function termsOf(ctx: Ctx): { terms: string[]; related: string[]; person?: string; days?: number } {
   const plan = latestObject(ctx, ["subject"])
   const subject = String(plan?.subject ?? "")
   const person = plan?.person ? String(plan.person) : undefined
   const related = ctx.path.find((o) => o && typeof o === "object" && Array.isArray((o as { terms?: unknown }).terms) && !("rows" in o)) as { terms: string[] } | undefined
-  const base = contentWords(subject)
+  // `contentWords` drops words under three letters, so "foxtide cd" searched for "foxtide" alone and answered with every
+  // project of that band (2026-12-05). A two-letter subject word (CD, TV, UI) is the most specific one: kept.
+  const short = (subject.toLowerCase().match(/\b[a-z]{2}\b/g) ?? []).filter((w) => !SHORT_STOP.has(w))
+  const base = [...contentWords(subject), ...short.filter((w) => !contentWords(subject).includes(w))]
   const terms = base.length ? base : contentWords(ctx.message.text)
   return { terms, related: (related?.terms ?? []).filter((w) => !terms.includes(w)), person, days: Number(plan?.days) > 0 ? Number(plan?.days) : undefined }
 }

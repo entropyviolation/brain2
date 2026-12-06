@@ -128,9 +128,17 @@ export function directedText(pen: string, body: string): string | null {
   return m[1] === "←" ? `${pen} sent you this (their words, about them, not you): ${said}` : `you sent ${pen}: ${said}`
 }
 
+/** Where a row came from, not what it says ("from text pipeline", "from text message at 4:25am"): not evidence. */
+const PROVENANCE = /\s*(?:·\s*)?\bfrom text (?:pipeline|message(?: at \d{1,2}:\d{2}\s*[ap]m)?)\b/gi
+/** One line per row: a note's line breaks became new numbered rows in the prompt, and the model lost which was which. */
+const oneLine = (s: string) => s.replace(PROVENANCE, "").replace(/\s*\n+\s*/g, " · ").replace(/(?:\s*·\s*){2,}/g, " · ").replace(/^\s*·\s*|\s*·\s*$/g, "").trim()
+
 function entryRow(e: HistoryEntry, scopeName: string): Row {
-  const directed = e.text && e.text !== e.pen ? directedText(e.pen, e.text) : null
-  const text = directed ?? `${e.pen}${e.text && e.text !== e.pen ? ` · ${e.text}` : ""}`
+  // "cds · cds · planned: …": a body that repeats the pen's name says it once.
+  let body = e.text ? oneLine(e.text) : ""
+  if (body.toLowerCase().startsWith(`${e.pen.toLowerCase()} · `)) body = body.slice(e.pen.length + 3)
+  const directed = body && body !== e.pen ? directedText(e.pen, body) : null
+  const text = directed ?? `${e.pen}${body && body !== e.pen ? ` · ${body}` : ""}`
   const ms = new Date(`${e.date}T00:00:00`).getTime() + e.startMin * 60_000
   return { when: `${e.date} ${hhmm(e.startMin)}–${hhmm(e.endMin)}`, source: scopeName, text: clip(text), date: e.date, ms, score: 0 }
 }
@@ -188,6 +196,35 @@ function textRows(snap: VaultSnapshot, now: Date, span?: Span, withItems = true)
  * mentions "clean". `primary` is the rows that name the subject itself, the ones
  * "most recent" and "how many" must be counted from.
  */
+/** "any other ideas I was going to try if I had time?", "what did I plan for the cover?": a question about plans. */
+const PLAN_ASK = /\b(?:ideas?|plans?|planned|plan(?:ning)?\s+to|(?:was|were)\s+(?:going|gonna)\s+to|wanted\s+to|if\s+i\s+(?:had|have|get)\s+(?:the\s+)?(?:extra\s+|more\s+)?time|extra\s+time)\b/i
+
+/**
+ * A question about plans reads the kept plans first. "planned: add texture to the rails" (a wish the fan-out kept)
+ * names the thing, not "cd design", so it matched no subject word and never reached the Ask (2026-12-05). So a
+ * `planned:` row joins when it names a subject word, or was written within `PLAN_NEAR_MS` of a row that does (the
+ * same message), and all plans go first. `pool` is every row the read could see, before ranking.
+ */
+export function plansFirst<T extends { rows: Row[]; primary: Row[]; note?: string }>(ranked: T, question: string | undefined, pool: readonly Row[], terms: readonly string[]): T {
+  if (!question || !PLAN_ASK.test(question)) return ranked
+  const isPlan = (r: Row) => /\bplanned:/i.test(r.text)
+  const near = ranked.primary.filter((r) => r.ms > 0 && !isPlan(r)).map((r) => r.ms)
+  const joins = (r: Row) => isPlan(r) && (termsMatched(r.text, [...terms]) > 0 || near.some((ms) => Math.abs(ms - r.ms) <= PLAN_NEAR_MS))
+  const seen = new Set<string>()
+  const plans = [...ranked.rows.filter(isPlan), ...pool.filter(joins)]
+    .sort((a, b) => b.ms - a.ms)
+    .filter((r) => {
+      const key = r.text.replace(/^.*?\bplanned:\s*/i, "").replace(/\s+·[\s\S]*$/, "").toLowerCase()
+      return !seen.has(key) && !!seen.add(key)
+    })
+  const rest = (rows: Row[]) => rows.filter((r) => !isPlan(r))
+  const note = plans.length ? `${plans.length} kept plan${plans.length === 1 ? "" : "s"} (rows with "planned:") are listed first: name each one in the answer.` : ranked.note
+  return { ...ranked, rows: [...plans, ...rest(ranked.rows)], primary: [...plans, ...rest(ranked.primary)], ...(note ? { note } : {}) }
+}
+
+/** How close in time a plan must be to a row that names the subject to count as said with it. */
+const PLAN_NEAR_MS = 2 * 3_600_000
+
 /** What naming every subject word adds to an embedding score (scores run about 0.3 to 0.8). */
 const FULL_BONUS_SEMANTIC = 0.15
 
@@ -209,7 +246,9 @@ async function rankRows(
       const full = (r: Row) => terms.length > 1 && termsMatched(`${r.text} ${r.source}`, terms) === terms.length
       wide.forEach((r, i) => (r.score = (scores[i] ?? 0) + (full(r) ? FULL_BONUS_SEMANTIC : 0)))
       const kept = wide.filter((r, i) => (scores[i] ?? 0) > 0.45 || full(r)).sort((a, b) => b.score - a.score)
-      return { rows: kept, primary: kept }
+      // As in the word path: when some rows name the whole subject, they are the ones "most recent" and "how many" count.
+      const named = kept.filter(full)
+      return { rows: kept, primary: named.length ? named : kept }
     }
     note = "No embedding model answered, so rows were matched by words only."
   }
@@ -439,7 +478,8 @@ export async function retrieve(snap: VaultSnapshot, cfg: RetrieveConfig, input: 
   const spanFact = asked ? [`Time asked about: ${asked.label}, ${asked.from}${asked.from === asked.to ? "" : ` to ${asked.to}`}. Only rows in it are read.`] : []
 
   if (cfg.kind === "entries") {
-    const ranked = await rankRows(withoutEchoes(entryRows(snap, scopes, now, span), input.question), terms, related, query, !!cfg.semantic, rank)
+    const pool = withoutEchoes(entryRows(snap, scopes, now, span), input.question)
+    const ranked = plansFirst(await rankRows(pool, terms, related, query, !!cfg.semantic, rank), input.question, pool, terms)
     return {
       kind: "entries",
       terms,
@@ -451,7 +491,8 @@ export async function retrieve(snap: VaultSnapshot, cfg: RetrieveConfig, input: 
   }
 
   if (cfg.kind === "text") {
-    const ranked = await rankRows(withoutEchoes(textRows(snap, now, span), input.question), terms, related, query, !!cfg.semantic, rank)
+    const pool = withoutEchoes(textRows(snap, now, span), input.question)
+    const ranked = plansFirst(await rankRows(pool, terms, related, query, !!cfg.semantic, rank), input.question, pool, terms)
     return {
       kind: "text",
       terms,

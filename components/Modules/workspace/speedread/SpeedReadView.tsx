@@ -125,6 +125,32 @@ async function openPdf(data: ArrayBuffer): Promise<PdfDoc> {
 }
 
 /** One page, drawn small. Renders when scrolled near, and stops if it leaves first. */
+/** A page with fewer words than this in its text layer is treated as a scan and read by OCR. */
+const OCR_BELOW_WORDS = 3
+
+/** Draw one page about 2000px wide on white and read it with local Tesseract. "" when it fails. */
+async function ocrPdfPage(doc: PdfDoc, n: number): Promise<string> {
+  try {
+    const pg = await doc.getPage(n)
+    const base = pg.getViewport({ scale: 1 })
+    const vp = pg.getViewport({ scale: Math.min(3, 2000 / base.width) })
+    const c = document.createElement("canvas")
+    c.width = Math.floor(vp.width)
+    c.height = Math.floor(vp.height)
+    const ctx = c.getContext("2d")
+    if (!ctx) return ""
+    ctx.fillStyle = "#fff"
+    ctx.fillRect(0, 0, c.width, c.height)
+    await pg.render({ canvasContext: ctx, viewport: vp }).promise
+    const url = c.toDataURL("image/png")
+    c.width = c.height = 0
+    const { ocrImage } = await import("@/lib/ingest/ocr")
+    return await ocrImage(url, "document")
+  } catch {
+    return ""
+  }
+}
+
 function Thumb({ doc, n, hold }: { doc: PdfDoc; n: number; hold: boolean }) {
   const host = useRef<HTMLSpanElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -275,6 +301,10 @@ export function SpeedReadView() {
   /** Wall-clock time the next flash is due, so timer lateness never adds up. */
   const dueAt = useRef(0)
   const textCache = useRef(new Map<number, string>())
+  /** Page text still being read (text layer, then OCR for a scan), so the read-ahead and the stage share one job. */
+  const textJobs = useRef(new Map<number, Promise<string>>())
+  /** Pages being read by OCR right now, for the stage hint. */
+  const [scanning, setScanning] = useState<number[]>([])
   const rootRef = useRef<HTMLDivElement>(null)
   const pageBtns = useRef(new Map<number, HTMLButtonElement>())
   /** Word to land on once this page's text has loaded (a book reopened mid-page). */
@@ -342,6 +372,8 @@ export function SpeedReadView() {
     })
     endSession()
     textCache.current = new Map()
+    textJobs.current = new Map()
+    setScanning([])
     pagesReadRef.current = new Set()
     openedAt.current = Date.now()
     pageClock.current = null
@@ -478,21 +510,42 @@ export function SpeedReadView() {
     void refreshLibrary()
   }, [refreshLibrary, flushSpot])
 
-  // Read the chosen page's text layer (cached).
+  /** One page's words: the text layer, or OCR of the page image when the layer is empty (a scan). Cached per opening. */
+  const pageText = useCallback((d: PdfDoc, n: number): Promise<string> => {
+    const cache = textCache.current
+    const jobs = textJobs.current
+    const hit = cache.get(n)
+    if (hit !== undefined) return Promise.resolve(hit)
+    const running = jobs.get(n)
+    if (running) return running
+    const job = (async () => {
+      let text = ""
+      try {
+        const content = await (await d.getPage(n)).getTextContent()
+        text = joinPdfItems(content.items.map((i) => ({ str: i.str ?? "", hasEOL: i.hasEOL })))
+      } catch {
+        text = ""
+      }
+      if (tokenizeWords(text).length < OCR_BELOW_WORDS) {
+        if (jobs === textJobs.current) setScanning((s) => [...s, n])
+        const scanned = await ocrPdfPage(d, n)
+        if (jobs === textJobs.current) setScanning((s) => s.filter((x) => x !== n))
+        if (tokenizeWords(scanned).length > tokenizeWords(text).length) text = scanned
+      }
+      cache.set(n, text)
+      jobs.delete(n)
+      return text
+    })()
+    jobs.set(n, job)
+    return job
+  }, [])
+
+  // Read the chosen page's text (cached; OCR for a scanned page).
   useEffect(() => {
     if (!doc) return
     let cancelled = false
     void (async () => {
-      let text = textCache.current.get(page)
-      if (text === undefined) {
-        try {
-          const content = await (await doc.getPage(page)).getTextContent()
-          text = joinPdfItems(content.items.map((i) => ({ str: i.str ?? "", hasEOL: i.hasEOL })))
-        } catch {
-          text = ""
-        }
-        textCache.current.set(page, text)
-      }
+      const text = await pageText(doc, page)
       if (cancelled) return
       const list = tokenizeWords(text)
       const pend = pendingSpot.current
@@ -508,13 +561,20 @@ export function SpeedReadView() {
     return () => {
       cancelled = true
     }
-  }, [doc, page])
+  }, [doc, page, pageText])
 
   useEffect(() => {
     pageBtns.current.get(page)?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" })
   }, [page])
 
   const ready = !!doc && wordsPage === page
+
+  // Read ahead one page while carrying on, so a scanned next page is OCR'd before it is reached.
+  useEffect(() => {
+    if (!doc || !ready || !settings.carry || page >= doc.numPages) return
+    const t = window.setTimeout(() => void pageText(doc, page + 1), 600)
+    return () => window.clearTimeout(t)
+  }, [doc, ready, page, settings.carry, pageText])
 
   // Remember the spot (page and word) on the Mac: a moment after it settles while paused,
   // every few seconds while playing, and when the page is hidden, closed, or left.
@@ -858,7 +918,9 @@ export function SpeedReadView() {
           <span className="sr-reticle sr-reticle-bottom" aria-hidden />
           <div className="sr-word" aria-live="off">
             {!ready ? (
-              <span className="sr-hint">Reading page {page}…</span>
+              <span className="sr-hint">
+                {scanning.includes(page) ? `Page ${page} is a scan. Reading it with OCR…` : `Reading page ${page}…`}
+              </span>
             ) : shown ? (
               <>
                 <span className="sr-b">{shown.before}</span>
@@ -866,7 +928,7 @@ export function SpeedReadView() {
                 <span className="sr-a">{shown.after}</span>
               </>
             ) : (
-              <span className="sr-hint">This page has no text layer. A scanned image needs OCR first.</span>
+              <span className="sr-hint">No words found on this page, in its text layer or by OCR.</span>
             )}
           </div>
           <div className="sr-stage-foot">

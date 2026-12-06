@@ -1,5 +1,5 @@
 /**
- * lib/ingest/ocr.ts — Local Tesseract OCR for receipt and journal photos
+ * lib/ingest/ocr.ts — Local Tesseract OCR for receipt and journal photos, and scanned PDF pages
  *
  * No hosted vision API. Worker is lazy so the main bundle stays light until
  * a scan actually arrives.
@@ -20,12 +20,16 @@ async function getWorker() {
   return workerPromise
 }
 
-export async function ocrImage(dataUrl: string, mode: "receipt" | "page" = "page"): Promise<string> {
+/** receipt: sparse lines. page: one uniform block. document: a full scanned page, layout found automatically. */
+export type OcrMode = "receipt" | "page" | "document"
+const PSM_FOR: Record<OcrMode, string> = { receipt: "4", page: "6", document: "3" }
+
+export async function ocrImage(dataUrl: string, mode: OcrMode = "page"): Promise<string> {
   if (!dataUrl || !dataUrl.startsWith("data:")) return ""
   try {
     const worker = await getWorker()
     await worker.setParameters({
-      tessedit_pageseg_mode: (mode === "receipt" ? "4" : "6") as PSM,
+      tessedit_pageseg_mode: PSM_FOR[mode] as PSM,
     })
     const { data } = await worker.recognize(dataUrl)
     return String(data.text || "")
@@ -38,7 +42,7 @@ export async function ocrImage(dataUrl: string, mode: "receipt" | "page" = "page
   }
 }
 
-export async function ocrImages(dataUrls: string[], mode: "receipt" | "page" = "page"): Promise<string[]> {
+export async function ocrImages(dataUrls: string[], mode: OcrMode = "page"): Promise<string[]> {
   const out: string[] = []
   for (const url of dataUrls) {
     out.push(await ocrImage(url, mode))

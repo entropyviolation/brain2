@@ -42,6 +42,8 @@ describe("readCommandAsk", () => {
     expect(readCommandAsk("list my commands")).toEqual({ kind: "list" })
     expect(readCommandAsk("forget the command for playlistlab")).toEqual({ kind: "forget", words: "playlistlab" })
     expect(readCommandAsk("played guitar today")).toBeNull()
+    // A long dictated plan that ends in a question and says "open" is not a command question.
+    expect(readCommandAsk(`Ada Lovelace just left to record with the band. ${"I want to open the app and start the work on the cds tonight. ".repeat(5)}what are my other habits?`)).toBeNull()
     expect(readCommandAsk("remember that the gate code is 4412")).toBeNull()
   })
   it("knows a shell line and cleans a paste", () => {

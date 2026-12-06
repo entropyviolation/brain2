@@ -2,7 +2,7 @@
  * lib/filing-bimby/items.ts — The Items lane: people, projects, products, and Brain2 ideas and bugs (pure)
  *
  * - A project the line names with a must gets a dated note ("must finish 2026-12-04").
- * - "Enjoying this new bim ios interface" is a positive note on Brain2, tied to the build in use.
+ * - "Enjoying the new app screen" is a positive note on Brain2, tied to the build in use.
  * - "got this new X thing to try" is a product to try, tied to the shop on the trail; if an errand
  *   from earlier today is still open ("need a new charger"), BIM asks whether this closes it.
  * - Brain2 talk becomes ideas and bugs. An idea that matches an item you already have (the home server
@@ -95,7 +95,7 @@ function readProjects(scan: Scan): void {
   if (who) file(scan, { lane: "items", title: `${who}: note "can't log into Brain2", linked to his account`, file: { as: "note", title: who, note: `Couldn't log into Brain2 on ${dayKey(scan.ctx.now)}.`, links: ["Brain2"] }, why: "The login trouble is theirs.", source: login!.file!.title })
 }
 
-/** "got this new X thing to try after hearing people in line ask about it". */
+/** "got this new X thing to try", with where you heard of it. */
 function readProduct(scan: Scan): void {
   scan.clauses.forEach((c, i) => {
     const m = /\bgot\s+(?:this|a|some)\s+(?:new\s+)?([a-z0-9]+)\s+(?:thing|product|stuff|one)\s+to\s+try\b/i.exec(c) ?? /\bgot\s+(?:this|a|some)\s+new\s+([a-z0-9]+(?:\s+[a-z0-9]+)?)\s+to\s+try\b/i.exec(c)

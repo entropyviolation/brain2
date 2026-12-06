@@ -40,19 +40,19 @@ const titles = (r: ReturnType<typeof readFiling>) => r.filings.map((f) => f.titl
 describe("words", () => {
   it("reads stretched words and cuts clauses", () => {
     expect(destretch("i musttttt finish")).toBe("i must finish")
-    expect(clausesOf("Woke up a bit ago (Enjoying the new app) carl handed me 1 tylenol and i must finish my garden stuff but also he cant log in so im gonna fix that")).toEqual([
-      "Woke up a bit ago",
+    expect(clausesOf("Got up a while ago (Enjoying the new app) carl brought me 1 tylenol and i must finish my garden stuff but also he cant log in so im gonna fix that")).toEqual([
+      "Got up a while ago",
       "Enjoying the new app",
-      "carl handed me 1 tylenol and i must finish my garden stuff",
+      "carl brought me 1 tylenol and i must finish my garden stuff",
       "he cant log in",
       "im gonna fix that",
     ])
   })
 
   it("mends a typo only toward a name or a filed word, never a real word", () => {
-    expect(mendWords("go thrifting for gifts and giftd", ["gifts"]).text).toBe("go thrifting for gifts and gifts")
+    expect(mendWords("go browsing for gifts and giftz", ["gifts"]).text).toBe("go browsing for gifts and gifts")
     expect(mendWords("dinner with caarl", ["Carl"]).text).toBe("dinner with caarl") // under five letters: left alone
-    expect(mendWords("need a new cart, went to the black store", ["Carl", "want", "flights"]).text).toBe("need a new cart, went to the black store")
+    expect(mendWords("need a new card, went to the black store", ["Carl", "want", "flights"]).text).toBe("need a new card, went to the black store")
     expect(mendWords("dinner with Adaline's fam", ["Adeline"]).fixed).toEqual([["Adaline", "Adeline"]])
   })
 })
@@ -67,10 +67,10 @@ describe("calendar", () => {
 
 describe("fan-out: one line, every lane", () => {
   it("a waking line is a wake time, a medicine, a must and a fix — never money", () => {
-    const [r] = day([[9, 30, "Woke up a bit ago (Enjoying the new bim ios screen) carl handed me 1 tylenol and i musttt finish my garden stuff today but also he cant log into his email account so im gonna fix that first"]])
+    const [r] = day([[9, 30, "Got up a while ago (Enjoying the new bim ios screen) carl brought me 1 tylenol and i musttt finish my garden stuff today but also he cant log into his email account so im gonna fix that first"]])
     expect(r!.reply.join(" ")).toBe("Morning. Garden is the day's must. Carl's login is first, as a quick fix. Want a Garden block after it?")
     const t = titles(r!)
-    expect(t).toMatch(/Wake: about 9:03 AM–9:18 AM \(inferred\)/)
+    expect(t).toMatch(/Wake: about 8:30 AM–9:00 AM \(inferred\)/)
     expect(t).toMatch(/Substance: Tylenol, 1 tablet, dose unknown, given by Carl/)
     expect(t).toMatch(/To-do: Finish Garden stuff, today \(priority\)/)
     expect(t).toMatch(/To-do: Fix Carl's email login, today \(priority\)/)
@@ -79,25 +79,25 @@ describe("fan-out: one line, every lane", () => {
   })
 
   it("a To do line with commas, \"and\" and a run-on is one to-do each, with \"them\" read back", () => {
-    expect(splitTodoList("Print carl birthday cards and make a little box for them, order a menorah and other amazon stuff, book flights, figure out christmas gifts reach out to everyone")).toEqual([
+    expect(splitTodoList("Print carl birthday cards and wrap them, order a menorah and other party stuff, book a hotel, plan holiday meals reach out to everyone")).toEqual([
       "Print carl birthday cards",
-      "make a little box for them",
+      "wrap them",
       "order a menorah",
-      "order other amazon stuff",
-      "book flights",
-      "figure out christmas gifts",
+      "order other party stuff",
+      "book a hotel",
+      "plan holiday meals",
       "reach out to everyone",
     ])
-    const [r] = day([[15, 22, "To do: Print carl birthday cards and make a little box for them, order a menorah and other amazon stuff, book flights, figure out christmas gifts reach out to everyone"]])
+    const [r] = day([[15, 22, "To do: Print carl birthday cards and wrap them, order a menorah and other party stuff, book a hotel, plan holiday meals reach out to everyone"]])
     const todos = r!.filings.filter((f) => f.file?.as === "todo").map((f) => f.file!.title)
-    expect(todos).toEqual(["Print Carl's birthday cards", "Make a little box for the birthday cards", "Order a menorah", "Pick up a menorah locally", "Order other Amazon stuff", "Book flights", "Figure out Christmas gifts", "Reach out to everyone"])
+    expect(todos).toEqual(["Print Carl's birthday cards", "Wrap the birthday cards", "Order a menorah", "Pick up a menorah locally", "Order other party stuff", "Book a hotel", "Plan holiday meals", "Reach out to everyone"])
     expect(r!.choices.map((c) => c.label)).toEqual(expect.arrayContaining(["Holiday plans", "Texting people back"]))
   })
 
   it("the long dump is about ten filings, and the question in it is answered honestly", () => {
     const [, r] = day([
-      [10, 5, "need a new charger really bad, gonna get one today"],
-      [16, 2, "Is everything just getting logged rn since the ollama server is off? Lol I forgot. Carl was in the corner market forever but just got back to the car and we went to the post office and then pine street dispensary prior. Got this new cbd thing to try after hearing people in line ask about it. I like my outfit today, a flattering green dress with a cut i like midlength, the one i got in ohio when i nearly missed my bus (2023) thinking about how i kinda want to just host the ollama server being on all the time, and brain2 should work towards having llm improve and refine code and pipelines so it keeps working better even when theyre not on"],
+      [10, 5, "need a new charger asap, will grab one today"],
+      [16, 2, "Is it only logging right now since the ollama server is off? Carl was in the corner market a while, we are back in the car now, we went to the post office and then pine street dispensary prior. Got this new cbd thing to try, a friend told me about it. Love my outfit today, the green dress, midlength, the one i got in ohio on a road trip (2023). I kinda want to run the ollama server always on, and brain2 should have models improve the routing code so it works better offline"],
     ], { model: "down" })
     expect(r!.reply[0]).toBe("Yes. The model server is offline, so lines fell back to quick filing. When it's back, I'll go back over today's lines.")
     expect(r!.filings.length).toBeGreaterThanOrEqual(10)
@@ -114,14 +114,14 @@ describe("fan-out: one line, every lane", () => {
 
 describe("real answers", () => {
   it("a how-question gets three steps and a roadmap offer, not a log", () => {
-    const [r] = day([[16, 4, "how can i get it to a good enough base so anyone can use it not just me"]])
+    const [r] = day([[16, 4, "how can i make it ready so other people can use it, not just me"]])
     expect(r!.answered).toBe(true)
     expect(r!.reply[0]).toMatch(/^Three steps to make Brain2 usable by anyone:\n1\) Onboarding/)
     expect(r!.choices[0]!.label).toBe("Save as roadmap")
   })
 
   it("a bug is said back with its likely cause", () => {
-    const [r] = day([[18, 34, "Also in regards to bim chat spellcheck and click noise not going for whatever reason but computer is off"]])
+    const [r] = day([[18, 34, "bim chat spellcheck and click sound are not working again while the mac is off"]])
     expect(r!.reply[0]).toMatch(/^Logged as a bug\. If spellcheck and the click sound go through the Mac, that's why/)
     expect(titles(r!)).toMatch(/linked to "Mac mini home server"/)
   })
@@ -129,12 +129,12 @@ describe("real answers", () => {
 
 describe("links across lines", () => {
   const lines: [number, number, string][] = [
-    [13, 44, "Gonna prac piano rn first"],
-    [13, 45, "need a new charger really bad, gonna get one today"],
-    [15, 22, "To do: order a menorah, book flights, figure out christmas gifts"],
+    [13, 44, "About to practice piano first"],
+    [13, 45, "need a new charger asap, will grab one today"],
+    [15, 22, "To do: order a menorah, book flights, plan christmas gifts"],
     [15, 47, "Summer trip: somewhere cold"],
     [16, 2, "we went to the mall. Got this new magsafe thing to try"],
-    [16, 52, "Go thrifting for christmas giftz"],
+    [16, 52, "Go browsing for christmas giftz"],
     [18, 32, "Go shopping for hanukah dinner with ada fam monday"],
   ]
   const r = day(lines)
@@ -149,7 +149,7 @@ describe("links across lines", () => {
     expect(r[4]!.reply.join(" ")).toMatch(/Is the Magsafe thing the charger\? Mark it got\?/)
     expect(r[4]!.filings.find((f) => f.file?.as === "close")!.file!.title).toBe("Get a new charger")
   })
-  it("thrifting → Christmas gifts, typo mended without a word", () => {
+  it("browsing → Christmas gifts, typo mended without a word", () => {
     expect(r[5]!.reply.join(" ")).toBe("Added under Christmas gifts. Today, or this weekend?")
     expect(r[5]!.mended).toEqual([["giftz", "gifts"]])
     expect(r[5]!.reply.join(" ")).not.toMatch(/giftz|typo|spelling/i)
@@ -196,7 +196,7 @@ describe("through BIM chat", () => {
     const people = ensurePeopleIKnowList()
     const store = useTaskStore.getState()
     store.addList({ id: "l-proj", name: "Projects", color: "#000", createdAt: new Date() } as never)
-    store.addTask(createPerson("Carl Jung", people.id))
+    store.addTask(createPerson("Carl Jung", people))
     store.addTask({ ...createListItem("Garden", ["l-proj"]) } as never)
   })
 
@@ -215,7 +215,7 @@ describe("through BIM chat", () => {
   })
 
   it("a later line closes an earlier errand with one tap", async () => {
-    await sendToBim("need a new charger really bad, gonna get one today", at(13, 45), { llm: false })
+    await sendToBim("need a new charger asap, will grab one today", at(13, 45), { llm: false })
     const later = await sendToBim("went to the mall. Got this new magsafe thing to try", at(16, 2), { llm: false })
     expect(later.choices?.[0]?.text).toBe("done: Get a new charger")
     const done = await sendToBim("done: Get a new charger", at(16, 3), { llm: false })

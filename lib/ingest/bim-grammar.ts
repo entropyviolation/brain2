@@ -211,7 +211,7 @@ export function readPart(part: string): GrammarPiece | null {
 /** Commas, "also", "then", and a "now" with words on both sides ("done with shower now time to get dressed"). */
 export function splitParts(line: string): string[] {
   return line
-    .split(/\s*[,;]\s*|\s+(?:als+o+|and then|then)\s+|(?<=\S+\s+\S+)(?<!\bright)\s+now\s+(?=\S+\s+\S+)|\.\s+/i)
+    .split(/\s*[,;]\s*|\s+(?:als+o+|and then|then)\s+|(?<=\S+\s+\S+)(?<!\bright)\s+now\s+(?=\S+\s+\S+)|(?<=\b(?:right\s+now|rn))\s+and\s+(?=(?:i|im|i'm)\s)|\.\s+/i)
     .map((s) => s.trim())
     .filter(Boolean)
 }

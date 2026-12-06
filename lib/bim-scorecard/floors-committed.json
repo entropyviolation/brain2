@@ -3,10 +3,11 @@
   "version": 1,
   "source": "convos",
   "variant": "code",
-  "updatedAt": "2026-12-05T13:40:18.250Z",
+  "updatedAt": "2026-12-05T18:36:15.197Z",
   "areas": {
    "convo turns": {
     "passing": [
+     "evening-plan#1",
      "evening-plan#2",
      "evening-plan#3",
      "evening-plan#4",
@@ -21,19 +22,21 @@
      "hotkey-and-search#1",
      "hotkey-and-search#2",
      "prefix-then-item#1",
+     "prefix-then-item#2",
      "walk-was-yesterday#2"
     ],
-    "best": 0.882,
+    "best": 1,
     "of": 17,
-    "at": "2026-12-05T13:40:18.250Z"
+    "at": "2026-12-05T18:36:15.197Z"
    },
    "convo:prefix-merge": {
     "passing": [
-     "prefix-then-item#1"
+     "prefix-then-item#1",
+     "prefix-then-item#2"
     ],
-    "best": 0.5,
+    "best": 1,
     "of": 2,
-    "at": "2026-12-05T13:40:18.250Z"
+    "at": "2026-12-05T18:36:15.197Z"
    },
    "store diff": {
     "passing": [
@@ -94,27 +97,29 @@
    },
    "convo:long-dump": {
     "passing": [
+     "evening-plan#1",
      "evening-plan#2",
      "evening-plan#3",
      "evening-plan#4",
      "evening-plan#5",
      "evening-plan#6"
     ],
-    "best": 0.833,
+    "best": 1,
     "of": 6,
-    "at": "2026-12-05T13:40:18.250Z"
+    "at": "2026-12-05T18:36:15.197Z"
    },
    "convo:plan-then-act": {
     "passing": [
+     "evening-plan#1",
      "evening-plan#2",
      "evening-plan#3",
      "evening-plan#4",
      "evening-plan#5",
      "evening-plan#6"
     ],
-    "best": 0.833,
+    "best": 1,
     "of": 6,
-    "at": "2026-12-05T13:40:18.250Z"
+    "at": "2026-12-05T18:36:15.197Z"
    }
   }
  },

@@ -13,8 +13,8 @@ import { useTaskStore } from "@/lib/task-store"
 import { TaskType, type WeeklyTask } from "@/lib/types"
 import { isBrain2IdeaLine } from "./brain2-chat-idea"
 import { sendToBim, useBimChatStore } from "./bim-chat"
-import { askWhichReading } from "./bim-chat-ladder"
-import { emptyPrefixReply, readLinePrefix } from "./bim-chat-prefix"
+import { askWhichReading, fixOnlyWhenFixShaped } from "./bim-chat-ladder"
+import { carriedPrefix, emptyPrefixReply, readLinePrefix } from "./bim-chat-prefix"
 import { habitsAnswer, readHabitsAsk } from "./bim-chat-habits"
 import { readKeyAsk } from "@/lib/key-help"
 import { readPatterns } from "@/lib/thought-patterns/patterns"
@@ -63,6 +63,12 @@ describe("turn 3: a question about the app is answered, never filed", () => {
     expect(readKeyAsk("what keyboard shortcuts are there?")).toBe("all")
     expect(readKeyAsk("add a hotkey for habits")).toBeNull()
   })
+
+  it("files a prefixed idea about keys instead of answering it", async () => {
+    const line = await sendToBim("brain2: create a shortcut in bimchat for creating a new chat", NOW, { llm: false })
+    expect(line.route ?? "").not.toMatch(/^KEYS/)
+    expect(line.text).not.toContain("⌘J")
+  })
 })
 
 describe("turn 4: a bare prefix asks what the item is", () => {
@@ -80,6 +86,24 @@ describe("turn 4: a bare prefix asks what the item is", () => {
   })
 })
 
+describe("turn 4, the line after: the item takes the prefix BIM asked about", () => {
+  const ASKED = "Nothing after “brain2:”. What's the item?"
+
+  it("carries the prefix to the next line, and only then", () => {
+    expect(carriedPrefix(ASKED, "habit settings need to be way simpler")).toBe("brain2")
+    expect(carriedPrefix(ASKED, "log: walked")).toBeNull()
+    expect(carriedPrefix(ASKED, "never mind")).toBeNull()
+    expect(carriedPrefix("Added 1 to Grocery list: Eggs.", "habit settings need to be way simpler")).toBeNull()
+    expect(carriedPrefix(undefined, "habit settings")).toBeNull()
+  })
+
+  it("files the item as a brain2 line, never the habits lane", async () => {
+    const line = await sendToBim("habit settings need to be way simpler", NOW, { llm: false, lastBim: ASKED })
+    expect(line.text).not.toContain("No habit matches")
+    expect(line.route ?? "").not.toMatch(/^CORRECT/)
+  })
+})
+
 describe("turn 6: a prefixed requirement is not a fix to the last reply", () => {
   const BOARD = { intent: "correct", passThrough: true, route: "SWITCHBOARD · correct · code" } as SwitchboardResult
 
@@ -90,6 +114,16 @@ describe("turn 6: a prefixed requirement is not a fix to the last reply", () => 
 
   it("still asks on a short, unprefixed correction", () => {
     expect(askWhichReading(BOARD, "no that was yesterday")?.text).toContain("reads as a fix")
+  })
+
+  it("reads a router fix with nothing fix-shaped as unclear", () => {
+    const sure = { ...BOARD, sure: true }
+    for (const line of ["resubmit ebt", "Selecting thing totally fixed"]) {
+      const read = fixOnlyWhenFixShaped(sure, line)
+      expect(read.intent).toBe("unclear")
+      expect(askWhichReading(read, line)?.text).not.toContain("reads as a fix")
+    }
+    for (const line of ["remove E5", "make that Thursday instead", "no that was yesterday", "undo that"]) expect(fixOnlyWhenFixShaped(sure, line).intent).toBe("correct")
   })
 })
 
@@ -157,9 +191,9 @@ describe("the full lines of 2026-12-04", () => {
   const TURN_6 = "brain2: much to do prior to first multiuser rollout, like make bim chat actually totallyyyyy work like for real because bim chat makes setup maintenance and input so so so so easy for brain2 overall and also would theoretically be the dispenser of advice if desired"
   const TURN_7 = "also premultiuser want to bring back the tutorial work and have optional guiding tutorial that shows all around app and how to use it w cartoon bim in the corner saying all that. need to first make sure that bim consistently works for the types of inputs theyd be doing and ideally for me as well. AND find some way to get it to work for others on other devices and wifi networks. i guess that's really the big other part of the rollout is finding out how to host the whole thing and have the server and the llms available 24/7 for many users"
 
-  // Open bug: "ios app … phone" inside a long plan matches the iPhone reinstall command's words, and the
-  // Commands lane answers the whole evening plan with a shell command. Seam: `readCommandAsk` must need a question about a command.
-  it.fails("turn 1: an evening plan that mentions the ios app is not a command recall", async () => {
+  // Fixed 2026-12-05: a recall is a short question (`RECALL_MAX` in `lib/commands-bimby/read.ts`), so a long plan that
+  // ends in "?" and says "open" or "start" is no longer answered with the iPhone reinstall command.
+  it("turn 1: an evening plan that mentions the ios app is not a command recall", async () => {
     const line = await sendToBim(TURN_1, NOW, { llm: false })
     expect(line.route ?? "").not.toMatch(/^COMMANDS/)
     expect(line.text).not.toContain("ios:reinstall")

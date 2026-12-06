@@ -18,7 +18,13 @@ export function dropGreeting(text: string): string {
 /** Hellos that say nothing else. Not "gm" (the morning review) or "ok" / "so" (they answer something). */
 const BARE = /^\s*(?:hi+|hey+|hello+|hiya|heya|yo+|howdy|hi there|hey there)(?:\s+bim)?\s*[.!~]*\s*$/i
 
-/** "hi", "hey!", "hello bim": a line that is only a hello, said in passing. */
+/**
+ * A check-in with nothing after it: "hi whats up", "oh what's up?", "sup". The whole line is the check-in, so
+ * "what's up with my habits" is not one. "How are you" is left to the chat lane: it wants more than "Hi." Was a plain log, then a "where does it go?" (2026-12-05 S1).
+ */
+const CHECK_IN = /^\s*(?:(?:hi+|hey+|hello+|hiya|heya|yo+|oh|ok(?:ay)?)(?:\s+bim)?[\s,.!]*)?(?:(?:what'?s|whats|wats|what is) up|sup)(?:\s+bim)?\s*[?.!~]*\s*$/i
+
+/** "hi", "hey!", "hello bim", "hi whats up": a line that is only a hello or a check-in, said in passing. */
 export function isBareGreeting(text: string): boolean {
-  return BARE.test(text)
+  return BARE.test(text) || CHECK_IN.test(text)
 }

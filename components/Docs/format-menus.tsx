@@ -10,8 +10,7 @@
 import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from "react"
 import { Check, ChevronDown, Minus, Plus } from "lucide-react"
 import { GOOGLE_FONTS, ensureGoogleFontsLoaded, fontFamilyCss, isAllowedFont } from "@/lib/google-fonts"
-import { DOC_FONT_SIZES } from "@/lib/doc-html"
-import type { FormatScope } from "@/components/Docs/phone-format-bar"
+import { DOC_FONT_SIZES, DOC_FONT_SIZE_MAX, DOC_FONT_SIZE_MIN } from "@/lib/doc-html"
 
 const keep = (e: SyntheticEvent) => e.preventDefault()
 
@@ -27,16 +26,13 @@ const MARKS = [
 export function FontMenu({
   font,
   disabled,
-  hasSelection,
   onFont,
 }: {
   font: string
   disabled?: boolean
-  hasSelection: boolean
-  onFont: (font: string, target: FormatScope) => void
+  onFont: (font: string) => void
 }) {
   const [open, setOpen] = useState(false)
-  const [scope, setScope] = useState<FormatScope>("selection")
   const rootRef = useRef<HTMLDivElement>(null)
   const shown = isAllowedFont(font) ? font : "Source Sans 3"
 
@@ -68,7 +64,6 @@ export function FontMenu({
             return
           }
           ensureGoogleFontsLoaded([...GOOGLE_FONTS])
-          setScope(hasSelection ? "selection" : "doc")
           setOpen(true)
         }}
       >
@@ -79,14 +74,6 @@ export function FontMenu({
       </button>
       {open ? (
         <div className="docs-pop-panel" role="dialog" aria-label="Font" onMouseDown={keep} onPointerDown={keep}>
-          <div className="docs-pop-scope" role="radiogroup" aria-label="Apply font to">
-            <button type="button" role="radio" aria-checked={scope === "selection"} disabled={!hasSelection} onClick={() => setScope("selection")}>
-              Selected text
-            </button>
-            <button type="button" role="radio" aria-checked={scope === "doc"} onClick={() => setScope("doc")}>
-              Whole page
-            </button>
-          </div>
           <div className="docs-font-list" role="listbox" aria-label="Font">
             {GOOGLE_FONTS.map((f) => (
               <button
@@ -97,7 +84,7 @@ export function FontMenu({
                 className="docs-font-row"
                 style={{ fontFamily: fontFamilyCss(f) }}
                 onClick={() => {
-                  onFont(f, scope)
+                  onFont(f)
                   setOpen(false)
                 }}
               >
@@ -122,24 +109,60 @@ export function SizeStepper({
   onSize: (px: string) => void
 }) {
   const n = Number(size) || 16
-  const idx = Math.max(0, DOC_FONT_SIZES.findIndex((s) => s >= n))
+  const [draft, setDraft] = useState<string | null>(null)
+  // Step to the next listed size, the way − / + step in other editors (13 + 1 = 14).
   const step = (dir: -1 | 1) => {
-    const next = DOC_FONT_SIZES[Math.min(DOC_FONT_SIZES.length - 1, Math.max(0, idx + dir))]
-    if (next && next !== n) onSize(String(next))
+    const next =
+      dir > 0
+        ? DOC_FONT_SIZES.find((s) => s > n) ?? DOC_FONT_SIZES[DOC_FONT_SIZES.length - 1]
+        : [...DOC_FONT_SIZES].reverse().find((s) => s < n) ?? DOC_FONT_SIZES[0]
+    if (next !== n) onSize(String(next))
+  }
+  const commit = () => {
+    const typed = Math.round(Number(draft))
+    setDraft(null)
+    if (!Number.isFinite(typed) || typed <= 0) return
+    const px = Math.min(DOC_FONT_SIZE_MAX, Math.max(DOC_FONT_SIZE_MIN, typed))
+    if (px !== n) onSize(String(px))
   }
   return (
     <span className="docs-size" role="group" aria-label="Text size">
-      <button type="button" className="docs-tool docs-cap docs-size-key" data-no95 disabled={disabled || idx <= 0} aria-label="Smaller" onMouseDown={keep} onPointerDown={keep} onClick={() => step(-1)}>
+      <button type="button" className="docs-tool docs-cap docs-size-key" data-no95 disabled={disabled || n <= DOC_FONT_SIZES[0]} aria-label="Smaller" onMouseDown={keep} onPointerDown={keep} onClick={() => step(-1)}>
         <Minus className="h-3 w-3" />
       </button>
-      <span className="docs-size-value" aria-live="polite">
-        {n}
-      </span>
+      {/* Type a size and press Enter, as in other editors. The page keeps its highlight. */}
+      <input
+        className="docs-size-value"
+        aria-label="Font size"
+        inputMode="numeric"
+        disabled={disabled}
+        value={draft ?? String(n)}
+        onFocus={(e) => {
+          setDraft(String(n))
+          e.currentTarget.select()
+        }}
+        onChange={(e) => setDraft(e.target.value.replace(/[^0-9]/g, "").slice(0, 3))}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault()
+            commit()
+            e.currentTarget.blur()
+          } else if (e.key === "Escape") {
+            setDraft(null)
+            e.currentTarget.blur()
+          } else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+            e.preventDefault()
+            setDraft(null)
+            step(e.key === "ArrowUp" ? 1 : -1)
+          }
+        }}
+        onBlur={() => setDraft(null)}
+      />
       <button
         type="button"
         className="docs-tool docs-cap docs-size-key"
         data-no95
-        disabled={disabled || idx >= DOC_FONT_SIZES.length - 1}
+        disabled={disabled || n >= DOC_FONT_SIZES[DOC_FONT_SIZES.length - 1]}
         aria-label="Larger"
         onMouseDown={keep}
         onPointerDown={keep}

@@ -65,7 +65,7 @@ describe("BIM Chat: need to go shopping before monday (hanukkah at our house)", 
     expect(asked.text).toContain("Hanukkah at our house")
     expect(asked.text).toContain("Before then: go shopping (on today's To Do)")
     expect(asked.text).not.toContain("To do that day")
-    expect(asked.text).not.toMatch(/Eliah|dinner|note from/i)
+    expect(asked.text).not.toMatch(/Carl|dinner|note from/i)
   })
 
   it("with LLM on, the day question is still answered in code, before any model lane", async () => {

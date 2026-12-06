@@ -33,7 +33,10 @@ describe("isBareGreeting", () => {
   it("is a line that is only a hello", () => {
     for (const s of ["hi", "Hi!", "hiii", "hey", "hey bim", "hello.", "yo", "hi there"]) expect(isBareGreeting(s)).toBe(true)
   })
+  it("is a check-in with nothing after it", () => {
+    for (const s of ["hi whats up", "oh what's up?", "what's up", "hey bim, whats up", "sup"]) expect(isBareGreeting(s)).toBe(true)
+  })
   it("is not a hello with words after it, or a command", () => {
-    for (const s of ["hi, remember that the gate code is 4412", "habits", "gm", "ok", "hi mom"]) expect(isBareGreeting(s)).toBe(false)
+    for (const s of ["hi, remember that the gate code is 4412", "habits", "gm", "ok", "hi mom", "what's up with my habits", "whats up for today?", "how are you"]) expect(isBareGreeting(s)).toBe(false)
   })
 })

@@ -204,7 +204,10 @@ export async function ladderLane({ text, now, opts }: LaneCtx): Promise<BimLine>
       },
       (r) => `${r.status} · ${r.kind}${busyNote(busy)}`,
     )
-  let board = opts.llm ? await switchboard(false) : null
+  // A prefix (`brain2:`, `inbox:`, `todo:` …) already says where the words go: no router, so no chat reply in place of
+  // the filing. On the 2026-12-05 rerun, 5 of 11 `brain2:` lines got a chat reply and a card with LLM on, none filed.
+  let board = opts.llm && !readLinePrefix(text) ? await switchboard(false) : null
+  if (board) board = fixOnlyWhenFixShaped(board, text)
   if (board?.chat && !board.passThrough) return chatLine(board, text, now)
   if (board?.answer && !board.passThrough) return (await webInstead(board, text, now, !!opts.secrets)) ?? withBefore(answerLine(board, text, !!opts.secrets), text, now)
   if (board?.failed && !board.passThrough) return withBefore(failedLine(board), text, now)
@@ -246,6 +249,20 @@ export async function ladderLane({ text, now, opts }: LaneCtx): Promise<BimLine>
     ...(board ? { route: board.route } : {}),
     ...(board?.answer?.evidence.length ? { evidence: board.answer.evidence } : {}),
   })
+}
+
+/** Words a fix to the last reply carries: a no, a swap, a ref to a row, a verb that changes what was filed. */
+const FIX_SHAPE =
+  /\b(?:no|nope|not|nah|wrong|actually|instead|meant|mean|undo|remove|delete|drop|change|fix|rename|move|wasn'?t|isn'?t|didn'?t|was|were|should\s+(?:be|have)|earlier|i\s+said)\b|\b[EHT]\d+\b|^\s*(?:it'?s|that'?s|make\s+(?:it|that))\b/i
+
+/**
+ * The router's `correct` with nothing fix-shaped in the line is read as `unclear` instead. On the 2026-12-05 rerun
+ * "resubmit ebt" and "Selecting thing totally fixed" were asked "that reads as a fix to my last reply": a to-do and
+ * a note. As `unclear` the line gets the where-ask or "log it, or a question?".
+ */
+export function fixOnlyWhenFixShaped(board: SwitchboardResult, text: string): SwitchboardResult {
+  if (board.intent !== "correct" || FIX_SHAPE.test(text)) return board
+  return { ...board, intent: "unclear", sure: false, route: `${board.route} · not fix-shaped` }
 }
 
 /**

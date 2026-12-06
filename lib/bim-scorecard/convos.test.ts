@@ -15,8 +15,6 @@ import { holdFloors } from "./floors-ci"
 
 /** Turns that miss today, by id, and why. Only shrinks: fix one, take it out. Measured 2026-12-05. */
 export const CONVO_BASELINE: Record<string, string> = {
-  "prefix-then-item#2": "the line after a bare “brain2:” is not merged with it; the habits lane takes “habit settings…”",
-  "evening-plan#1": "“ios app … phone” in a long plan matches the iPhone reinstall command (Commands lane)",
 }
 
 describe("BIM conversations (code only, fixture)", () => {

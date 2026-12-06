@@ -40,7 +40,7 @@ import { ingestIncomingAsync } from "./executor"
 import { useIngestStore } from "./ingest-store"
 import { trySetup, type SetupReply } from "@/lib/onboard-bimby/run"
 import { createChatQueue } from "./chat-queue"
-import { emptyPrefixReply, readLinePrefix } from "./bim-chat-prefix"
+import { carriedPrefix, emptyPrefixReply, readLinePrefix } from "./bim-chat-prefix"
 import { PAGE_ID, beat, claim, quiet, release } from "./bim-chat-resume"
 import { isFastBimCommand } from "./bim-fast-command"
 import { askConvoTitle, cleanTitle, RETITLE_AT, yourLineCount } from "./bim-chat-title"
@@ -349,12 +349,16 @@ const TRACKING_KINDS = new Set(["track", "location", "mood", "sleep", "start", "
  * reading, every lane tried. `sendToBim` adds the follow-through read and the cues, then closes the Trace.
  */
 async function routeToBim(
-  text: string,
+  said: string,
   now: Date,
   opts: SendOpts & { rec: TraceRecorder; turn: TurnStage },
   newestBefore: string | undefined,
 ): Promise<BimLine> {
   const { rec } = opts
+  // The item after a bare prefix: BIM just asked “What's the item?”, so this line takes that prefix (`carriedPrefix`).
+  const carried = opts.photos?.length ? null : carriedPrefix(opts.lastBim, said)
+  if (carried) rec.add({ kind: "decision", actor: "prefix", status: "pass", note: `carried ${carried}: from the line before` })
+  const text = carried ? `${carried}: ${said.trim()}` : said
   // A prefix says where the words go, so it is read before the correction lane and the router. On 2026-12-04 three
   // prefixed lines were answered “that reads as a fix to my last reply” and nothing was filed.
   const prefix = opts.photos?.length ? null : readLinePrefix(text)

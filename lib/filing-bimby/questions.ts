@@ -1,13 +1,13 @@
 /**
  * lib/filing-bimby/questions.ts — A question inside a line is answered, not logged (pure)
  *
- * - "Does everything just get logged because the ollama server isn't running?" is answered from the model's
+ * - A question about whether lines are only being logged while the model is down is answered from the model's
  *   real state: LLM off, on with no model answering, or on and answering. When no model answered, the line is
  *   kept for a re-read, and the re-read really runs once a model is back (`run.ts`, `reread`).
- * - "How can I get it to a good enough base … so anyone can use it" gets three steps, with an offer to keep
+ * - A how-question about making Brain2 usable by other people gets three steps, with an offer to keep
  *   them as a roadmap.
- * - "Who all have I not texted back" goes to the Text-back BIMBY (`bim-owed.ts`); this adds the link to an
- *   earlier "reach out to everyone".
+ * - A who-to-text-back question goes to the Text-back BIMBY (`bim-owed.ts`); this adds the link to an
+ *   earlier to-do to reach out to people.
  */
 
 import { parseOwedAsk } from "@/lib/ingest/bim-owed"
@@ -16,11 +16,11 @@ import { findFiled } from "./thread"
 
 export const ROADMAP_STEPS = [
   "Onboarding plus default lanes: a new person gets Tracking, Lists, Items and Inbox set up in ten minutes, with no setup of their own.",
-  "Add and edit app elements in plain language: \"add a slider for sleep quality\" makes it, so the app grows with each person.",
+  "Add and change parts of the app in plain language: \"add a slider for sleep quality\" makes it, so the app grows with each person.",
   "Per-user privacy and data boundaries: each person's vault, models and chats stay theirs, on their own login.",
 ]
 
-const MODEL_Q = /\b(?:does|is|did|are)\b.*\b(?:everything|it|things|lines|stuff)\b.*\b(?:just\s+)?(?:get(?:ting)?|being)\s+logged\b.*\b(?:because|bc|cause|since)\b.*\b(?:ollama|model|llm|server|computer|mac)\b/i
+const MODEL_Q = /\b(?:does|is|did|are)\b.*\b(?:everything|it|things|lines|stuff)\b.*\b(?:(?:just\s+)?(?:get(?:ting)?|being)\s+logged|only\s+logging)\b.*\b(?:because|bc|cause|since)\b.*\b(?:ollama|model|llm|server|computer|mac)\b/i
 const ROADMAP_Q = /\bhow\s+(?:can|do|would|should)\s+i\b.*\b(?:anyone|everyone|other\s+people|others)\s+(?:can\s+)?use\s+it\b|\bgood\s+enough\s+base\b/i
 
 export function readQuestions(scan: Scan): void {
@@ -36,7 +36,7 @@ export function readQuestions(scan: Scan): void {
           : "No. The model is up, so lines are read by it. A line that still only got logged is a miss to fix.",
     )
     scan.clauses.forEach((c, i) => {
-      if (/\b(?:logged|ollama|lol\s+i\s+forgot)\b/i.test(c) && !/\b(?:host|on\s+all\s+the\s+time)\b/i.test(c)) scan.taken.add(i)
+      if (/\b(?:logged|logging|ollama)\b/i.test(c) && !/\b(?:host|on\s+all\s+the\s+time)\b/i.test(c)) scan.taken.add(i)
     })
     scan.trace.push(`Asked about the model: it is ${m}.`)
   }
