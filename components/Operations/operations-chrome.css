@@ -1743,7 +1743,9 @@ body.win95-app .ops95 .ops-view-keys [role="tab"]:active,
   text-shadow: none;
 }
 
-.ops95-dialog input,
+/* Text fields only. Checkboxes keep the app-wide well from `app/win95.css`;
+   a white, borderless, padded box here made every settings checkbox vanish. */
+.ops95-dialog input:not([type="checkbox"]):not([type="radio"]),
 .ops95-dialog textarea {
   width: 100%;
   box-sizing: border-box;
@@ -1908,13 +1910,15 @@ body.win95-app .ops95 .ops-view-keys [role="tab"]:active,
 }
 
 .ops95-dialog .ops-check input[type="checkbox"] {
-  width: auto;
+  flex-shrink: 0;
   margin-top: 2px;
-  padding: 0;
-  box-shadow: none;
 }
 
-.ops95-dialog .ops-check span {
+.ops95-dialog .ops-new-shape-hint {
+  margin-top: 4px;
+}
+
+.ops95-dialog .ops-check > span {
   display: flex;
   flex-direction: column;
   gap: 1px;

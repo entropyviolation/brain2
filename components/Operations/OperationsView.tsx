@@ -8,9 +8,12 @@
  * checkbox strip (the same affordance as the Lists All view), and sort within
  * each group by name, stage, target date, newest created, or recently modified.
  *
- * New operations are created inline from a **preset**, which decides the panels
- * the workspace starts with (nothing is assumed to be trip-shaped). Selecting an
- * operation mounts its `OperationWorkspace`.
+ * A search box narrows the board by name, mission, category, or stage; while a
+ * search is typed, archived operations are searched too. New operations start
+ * only from the **New operation** button, which opens `NewOperationDialog` to
+ * name one and pick its **preset** (the panels the workspace starts with —
+ * nothing is assumed to be trip-shaped). Selecting an operation mounts its
+ * `OperationWorkspace`.
  *
  * Mounted from the app shell's "Operations" tab (`app/page.tsx`).
  */
@@ -32,6 +35,7 @@ import {
   filterOperationsByCategory,
   groupOperationsByCategory,
   isArchivedOperation,
+  searchOperations,
   selectOperations,
   type OperationSortMode,
 } from "@/lib/operations"
@@ -39,11 +43,15 @@ import { itemTitleOrUntitled } from "@/lib/item-utils"
 import type { Task } from "@/lib/types"
 import { OperationWorkspace } from "./OperationWorkspace"
 import { createOperation } from "./operation-actions"
+import { NewOperationDialog } from "./dialogs/NewOperationDialog"
 import { APP_NAV_KEYS, readStoredId, writeStoredId } from "@/lib/app-navigation"
 import { subscribeNavRestore } from "@/lib/screen-location"
 import { usePersistHydrated } from "@/lib/use-persist-hydrated"
+import { registerItemWriteSurface, withItemWriteSource } from "@/lib/item-write-source"
 import "./operations-chrome.css"
 import { NativeSelect } from "@/components/ui/native-select"
+
+registerItemWriteSurface({ id: "operations", label: "Operations" })
 
 const SORT_LABELS: Record<OperationSortMode, string> = {
   name: "Name",
@@ -91,7 +99,8 @@ export function OperationsView() {
   const tasks = useTaskStore((s) => s.tasks)
   const hydrated = usePersistHydrated(useTaskStore.persist)
   const [selectedId, setSelectedId] = useState<string | null>(() => readStoredId(APP_NAV_KEYS.opsId))
-  const [newTitle, setNewTitle] = useState("")
+  const [query, setQuery] = useState("")
+  const [newOpen, setNewOpen] = useState(false)
   const [presetId, setPresetId] = useState(OPERATION_PRESETS[0].id)
   const [sort, setSort] = useState<OperationSortMode>("name")
   const [grouped, setGrouped] = useState(true)
@@ -101,10 +110,12 @@ export function OperationsView() {
 
   const operations = useMemo(() => selectOperations(tasks), [tasks])
   const archivedCount = useMemo(() => operations.filter((op) => isArchivedOperation(op)).length, [operations])
-  const boardOps = useMemo(
-    () => (showArchived ? operations : operations.filter((op) => !isArchivedOperation(op))),
-    [operations, showArchived],
-  )
+  const searching = query.trim().length > 0
+  const boardOps = useMemo(() => {
+    // A typed search reaches archived operations too, so nothing is unfindable.
+    if (searching) return searchOperations(operations, query)
+    return showArchived ? operations : operations.filter((op) => !isArchivedOperation(op))
+  }, [operations, showArchived, searching, query])
   const categories = useMemo(() => collectOperationCategories(boardOps), [boardOps])
 
   useEffect(() => {
@@ -152,11 +163,15 @@ export function OperationsView() {
     )
   }
 
-  const handleCreate = () => {
-    const title = newTitle.trim()
-    if (!title) return
-    const op = createOperation(title, { presetId })
-    setNewTitle("")
+  const openNew = (preset?: string) => {
+    if (preset) setPresetId(preset)
+    setNewOpen(true)
+  }
+
+  const handleCreate = (title: string, preset: string) => {
+    const op = withItemWriteSource({ surface: "operations" }, () => createOperation(title, { presetId: preset }))
+    setPresetId(preset)
+    setNewOpen(false)
     setSelectedId(op.id)
   }
 
@@ -187,31 +202,17 @@ export function OperationsView() {
           <div className="ops-menubar">
             <input
               type="text"
-              value={newTitle}
-              onChange={(e) => setNewTitle(e.target.value)}
-              placeholder="Name a new operation…"
+              role="searchbox"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search operations…"
               onKeyDown={(e) => {
-                if (e.key === "Enter") handleCreate()
+                if (e.key === "Escape") setQuery("")
               }}
-              aria-label="New operation name"
+              aria-label="Search operations"
+              disabled={operations.length === 0}
             />
-            <label className="ops-inline-label" htmlFor="ops-new-preset">
-              Shape
-            </label>
-            <NativeSelect
-              id="ops-new-preset"
-              className="ops-input ops-input-sm"
-              value={presetId}
-              onChange={(e) => setPresetId(e.target.value)}
-              title={OPERATION_PRESETS.find((p) => p.id === presetId)?.description}
-            >
-              {OPERATION_PRESETS.map((preset) => (
-                <option key={preset.id} value={preset.id}>
-                  {preset.name}
-                </option>
-              ))}
-            </NativeSelect>
-            <button type="button" className="ops-btn ops-btn-default" onClick={handleCreate} disabled={!newTitle.trim()}>
+            <button type="button" className="ops-btn ops-btn-default" onClick={() => openNew()}>
               New Operation
             </button>
           </div>
@@ -246,6 +247,8 @@ export function OperationsView() {
               type="button"
               className="ops-btn"
               aria-pressed={showArchived}
+              disabled={searching}
+              title={searching ? "Search already includes archived operations." : undefined}
               onClick={() => setShowArchived((on) => !on)}
             >
               {showArchived ? "Hide archived" : "Show archived"}
@@ -286,10 +289,9 @@ export function OperationsView() {
                   key={preset.id}
                   type="button"
                   data-no95=""
-                  className={`ops-preset-object${presetId === preset.id ? " is-on" : ""}`}
-                  aria-pressed={presetId === preset.id}
-                  title={preset.description}
-                  onClick={() => setPresetId(preset.id)}
+                  className="ops-preset-object"
+                  title={`New ${preset.name} operation`}
+                  onClick={() => openNew(preset.id)}
                 >
                   <span className="ops-preset-name">{preset.name}</span>
                   <span className="ops-preset-desc">{preset.description}</span>
@@ -299,9 +301,11 @@ export function OperationsView() {
           ) : shown === 0 ? (
             <div className="ops-empty">
               <p>
-                {!showArchived && boardOps.length === 0 && archivedCount > 0
-                  ? "Completed and inactive operations are hidden. Show archived to see them."
-                  : "No operations match the selected categories."}
+                {searching
+                  ? `No operations match "${query.trim()}".`
+                  : !showArchived && boardOps.length === 0 && archivedCount > 0
+                    ? "Completed and inactive operations are hidden. Show archived to see them."
+                    : "No operations match the selected categories."}
               </p>
             </div>
           ) : grouped ? (
@@ -332,12 +336,20 @@ export function OperationsView() {
         <div className="ops-status">
           <span className="ops-status-led" aria-hidden />
           {shown} showing
-          {archivedCount > 0 && !showArchived ? ` · ${archivedCount} archived hidden` : ""}
-          {showArchived && archivedCount > 0 ? ` · ${archivedCount} archived` : ""}
+          {searching ? ` · searching all ${operations.length}` : ""}
+          {!searching && archivedCount > 0 && !showArchived ? ` · ${archivedCount} archived hidden` : ""}
+          {!searching && showArchived && archivedCount > 0 ? ` · ${archivedCount} archived` : ""}
           {" · "}
           {categories.length} categor{categories.length === 1 ? "y" : "ies"}
         </div>
       </div>
+
+      <NewOperationDialog
+        open={newOpen}
+        initialPresetId={presetId}
+        onClose={() => setNewOpen(false)}
+        onCreate={handleCreate}
+      />
     </div>
   )
 }

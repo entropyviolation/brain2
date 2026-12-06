@@ -1,0 +1,264 @@
+/**
+ * lib/operation-bimby/run.ts — One turn with the Operation BIMBY, and its saved threads
+ *
+ * The BIMBY in an operation's BIMBY tab. It knows the whole operation
+ * (`world.ts`) and writes what the person tells it, in one undo step a turn:
+ * to-dos marked done (with how sure the time is), part stages moved up, and a
+ * work sitting on the operation's log. Code reads what it can be sure of
+ * (`read.ts`) and answers phase, what's-left, time and status questions by
+ * counting (`answer.ts`). The local model (`chatCrew`, as BIM chat finds it) is
+ * asked only for other questions and for "done" words code could not place.
+ * What was written is listed by code, never by the model.
+ *
+ * Threads are kept per operation in localStorage (`brain2-operation-bimby-threads`), 60 lines each.
+ */
+
+import { runAsAction } from "@/lib/action-history"
+import { chatCrew } from "@/lib/bim-flow/chat-models"
+import { ollamaCall, type ModelCall } from "@/lib/bim-flow/ollama"
+import { withCompleted } from "@/lib/completion-status"
+import { parseLocalDate } from "@/lib/date-utils"
+import { withItemWriteSource } from "@/lib/item-write-source"
+import { isSecret } from "@/lib/secrets"
+import { secretsShown } from "@/lib/secrets-store"
+import { persistKey } from "@/lib/storage-keys"
+import { useTaskStore } from "@/lib/task-store"
+import type { FieldEstimate, Task } from "@/lib/types"
+import { logTime, setPartCurrentStage } from "@/components/Operations/operation-actions"
+import { codeAnswer } from "./answer"
+import { checkReply, OP_SCHEMA, opPrompt, type OpLine } from "./ask"
+import { askChoices, readQuestion, readTell, type Tell, type When, type WorkSitting } from "./read"
+import { hours, operationWorld, type OpWorld } from "./world"
+
+export const THREADS_KEY = persistKey("operation-bimby-threads")
+export const MAX_THREAD = 60
+export const DONE_BASIS = "Told to the Operation BIMBY; time estimated"
+
+let seq = 0
+export const lineId = (who: string) => `${who === "you" ? "y" : "b"}-${Date.now().toString(36)}-${(seq++).toString(36)}`
+
+export function liveWorld(operationId: string, now = new Date()): OpWorld | null {
+  const { tasks, lists } = useTaskStore.getState()
+  const op = tasks.find((t) => t.id === operationId)
+  return op ? operationWorld(op, tasks, lists, now) : null
+}
+
+// ---------------------------------------------------------------- writes
+
+function whenWords(when: When): string {
+  if (when.certainty === "unknown") return "time unknown"
+  if (when.certainty === "exact") return "just now"
+  return `${when.phrase || "on"} ${when.date}, time estimated`
+}
+
+/** Noon on the day told (never later than now), or now when the day is not known. */
+function stampFor(when: When, now: Date): Date {
+  if (!when.date || when.certainty === "exact") return now
+  const day = parseLocalDate(when.date)
+  if (!day) return now
+  const noon = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 12)
+  return noon.getTime() > now.getTime() ? now : noon
+}
+
+function doneTask(task: Task, when: When, now: Date): Task {
+  const estimate: FieldEstimate = { field: "completedDate", kind: "anchor", basis: DONE_BASIS, generatedAt: now.toISOString() }
+  return {
+    ...withCompleted(task, true),
+    completed: true,
+    stage: "completed",
+    completedDate: stampFor(when, now),
+    completedCertainty: when.certainty,
+    ...(when.certainty === "estimated" ? { estimates: [...(task.estimates ?? []).filter((e) => e.field !== "completedDate"), estimate] } : {}),
+  }
+}
+
+export interface OpWrites {
+  done: { id: string; why: string }[]
+  stageUps: { partId: string; stage: string }[]
+  when: When
+  work: (WorkSitting & { minutes: number; notes: string }) | null
+}
+
+/** Write everything in one undo step. Returns what was written, a line each, or [] when nothing changed. */
+export function applyWrites(world: OpWorld, w: OpWrites, now = new Date()): { wrote: string[]; undoLabel?: string } {
+  const label = `Operation BIMBY: ${world.title}`
+  const wrote: string[] = []
+  const store = () => useTaskStore.getState()
+  const anything = w.done.length || w.stageUps.length || w.work
+  if (!anything) return { wrote }
+  withItemWriteSource({ surface: "bim", name: "Operation BIMBY" }, () =>
+    runAsAction(label, () => {
+      const groups = new Map<string, string[]>()
+      for (const d of w.done) {
+        const task = store().tasks.find((t) => t.id === d.id)
+        if (!task || task.completed) continue
+        store().updateTask(doneTask(task, w.when, now))
+        const title = world.todos.find((t) => t.id === d.id)?.title ?? task.description
+        groups.set(d.why, [...(groups.get(d.why) ?? []), title])
+      }
+      for (const [why, titles] of groups) wrote.push(`Done (${whenWords(w.when)}), ${why}: ${titles.join("; ")}`)
+      for (const up of w.stageUps) {
+        const part = world.parts.find((p) => p.id === up.partId)
+        if (!part?.storesStage) continue
+        setPartCurrentStage(world.id, up.partId, up.stage)
+        wrote.push(`${part.title} reached ${up.stage}`)
+      }
+      if (w.work) {
+        logTime(world.id, { durationMinutes: w.work.minutes, date: w.work.date, notes: w.work.notes, activityLabel: "Told to the Operation BIMBY" })
+        wrote.push(`Work logged on ${w.work.date}: ${w.work.rough ? "about " : ""}${hours(w.work.minutes)}${w.work.rough && w.work.phrase ? ` (you said “${w.work.phrase}”)` : ""}`)
+      }
+    }),
+  )
+  return wrote.length ? { wrote, undoLabel: label } : { wrote }
+}
+
+// ---------------------------------------------------------------- a turn
+
+export interface OpModel {
+  call: ModelCall | null
+  ladder: string[]
+}
+
+async function liveModel(): Promise<OpModel> {
+  const crew = await chatCrew().catch(() => null)
+  return crew ? { call: ollamaCall(crew.main, undefined, { fresh: true }), ladder: [crew.main] } : { call: null, ladder: [] }
+}
+
+/** What code will write, said before the model is asked, so the model does not repeat it. */
+function preview(world: OpWorld, tell: Tell): string[] {
+  const out: string[] = []
+  if (tell.done.length) out.push(`${tell.done.length} to-dos marked done: ${tell.done.map((d) => world.todos.find((t) => t.id === d.id)?.title).join("; ")}`)
+  if (tell.work?.minutes) out.push(`A work sitting logged on ${tell.work.date}, ${hours(tell.work.minutes)}`)
+  return out
+}
+
+function workNotes(said: string, work: WorkSitting): string {
+  return work.rough && work.phrase ? `${said.trim()} (length is a guess from “${work.phrase}”)` : said.trim()
+}
+
+/** One answer, with its writes done. Never throws: a down model leaves the code reading and answers. */
+export async function askOperationBimby(input: {
+  operationId: string
+  thread: readonly OpLine[]
+  said: string
+  model?: OpModel
+  now?: Date
+}): Promise<OpLine> {
+  const now = input.now ?? new Date()
+  const started = Date.now()
+  const at = now.toISOString()
+  const world = liveWorld(input.operationId, now)
+  if (!world) return { id: lineId("bimby"), who: "bimby", text: "This operation is gone.", at, by: "code" }
+  const said = input.said.trim()
+  const tell = readTell(said, world, now)
+  const question = tell.question ?? readQuestion(said)
+  const code = question ? codeAnswer(question, world) : null
+  const nothingRead = !tell.done.length && !tell.work && !tell.asks.length && !code
+  const wantModel = tell.loose.length > 0 || question === "other" || nothingRead
+
+  let modelText = ""
+  let modelDone: string[] = []
+  let cites: string[] = code?.cites ?? []
+  let thought = ""
+  let by: OpLine["by"] = "code"
+  let modelName: string | undefined
+  const op = useTaskStore.getState().tasks.find((t) => t.id === world.id)
+  if (wantModel) {
+    if (op && isSecret(op) && !secretsShown("chat")) thought = "This operation is secret and chat secrets are off, so no model saw it."
+    else {
+      const model = input.model ?? (await liveModel())
+      const skip = new Set([...tell.done.map((d) => d.id), ...tell.asks.map((a) => a.partId)])
+      const prompt = opPrompt(world, input.thread, said, preview(world, tell))
+      for (const name of model.call ? model.ladder : []) {
+        try {
+          const raw = await model.call!({ model: name, ...prompt, schema: OP_SCHEMA, maxTokens: 700, temperature: 0.2 })
+          const c = checkReply(raw, world, said, skip)
+          if (c.ok) {
+            modelText = c.value.answer
+            modelDone = c.value.done
+            cites = [...new Set([...cites, ...c.value.cites])]
+            thought = c.value.thought
+            by = "model"
+            modelName = name
+            break
+          }
+          thought = `${name}: ${c.why}.`
+        } catch (error) {
+          thought = `${name}: ${error instanceof Error ? error.message : String(error)}.`
+        }
+      }
+      if (!model.call) thought = "No local model is on, so code read this alone."
+    }
+  }
+
+  const work = tell.work?.minutes ? { ...tell.work, minutes: tell.work.minutes, notes: workNotes(said, tell.work) } : null
+  const done = [...tell.done, ...modelDone.filter((id) => !tell.done.some((d) => d.id === id)).map((id) => ({ id, why: "from your words" }))]
+  const { wrote, undoLabel } = applyWrites(world, { done, stageUps: tell.stageUps, when: tell.when, work }, now)
+
+  const text: string[] = []
+  const choices: { label: string; text: string }[] = []
+  const doneCount = wrote.filter((l) => l.startsWith("Done")).reduce((n, l) => n + l.split(";").length, 0)
+  if (doneCount) text.push(`Marked ${doneCount} to-do${doneCount === 1 ? "" : "s"} done, ${whenWords(tell.when)}.`)
+  if (work) text.push(`Logged ${work.rough ? "about " : ""}${hours(work.minutes)} on ${work.date}, with your words as its note.`)
+  if (tell.work && !tell.work.minutes) {
+    text.push(`About how long did you work on ${tell.work.date}?`)
+    const day = tell.work.phrase || tell.work.date
+    for (const h of [1, 2, 3, 4]) choices.push({ label: `${h} h`, text: `worked ${h} hour${h === 1 ? "" : "s"} ${day}` })
+  }
+  for (const ask of tell.asks) {
+    const part = world.parts.find((p) => p.id === ask.partId)
+    const open = part ? part.stages.filter((s) => world.todos.some((t) => !t.done && t.partId === part.id && t.stage?.toLowerCase() === s.toLowerCase())) : []
+    text.push(`How far did you get on ${ask.part}?${open.length ? ` Open: ${open.join(", ")}.` : ""}`)
+    if (!choices.length) choices.push(...askChoices(world, ask, tell.when))
+  }
+  if (code) text.push(code.text)
+  if (modelText) text.push(modelText)
+  else if (tell.loose.length && !doneCount) text.push(`I could not tell which to-dos “${tell.loose[0]}” finishes. Name the part and stage, like “disc clean done”.`)
+  if (!text.length) {
+    const fallback = codeAnswer("status", liveWorld(world.id, now) ?? world)!
+    text.push("I did not find anything to change in that. I can mark to-dos done (“all mockups done”), log work (“worked 2 hours yesterday”), and answer about phases, what's left and time.", fallback.text)
+    cites = fallback.cites
+  }
+
+  return {
+    id: lineId("bimby"),
+    who: "bimby",
+    text: text.join("\n"),
+    at,
+    by,
+    ...(modelName ? { model: modelName } : {}),
+    ms: Date.now() - started,
+    ...(cites.length ? { cites } : {}),
+    ...(thought || code ? { thought: [code ? "Counted from the operation by code." : "", thought].filter(Boolean).join(" ") } : {}),
+    ...(wrote.length ? { wrote, undoLabel } : {}),
+    ...(choices.length ? { choices } : {}),
+  }
+}
+
+// ---------------------------------------------------------------- threads
+
+function readAll(): Record<string, OpLine[]> {
+  try {
+    const raw = localStorage.getItem(THREADS_KEY)
+    const v = raw ? JSON.parse(raw) : null
+    return v && typeof v === "object" ? v : {}
+  } catch {
+    return {}
+  }
+}
+
+export function loadThread(operationId: string): OpLine[] {
+  const lines = readAll()[operationId]
+  return Array.isArray(lines) ? lines.filter((l) => l && typeof l.text === "string") : []
+}
+
+export function saveThread(operationId: string, lines: readonly OpLine[]): void {
+  try {
+    const all = readAll()
+    if (lines.length) all[operationId] = lines.slice(-MAX_THREAD)
+    else delete all[operationId]
+    localStorage.setItem(THREADS_KEY, JSON.stringify(all))
+  } catch {
+    // Storage full or off: the thread lives while the tab is open.
+  }
+}

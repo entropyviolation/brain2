@@ -19,6 +19,7 @@ import {
   selectToDoNext,
   isArchivedOperation,
   selectOperations,
+  searchOperations,
   collectOperationCategories,
   groupOperationsByCategory,
   filterOperationsByCategory,
@@ -485,6 +486,32 @@ describe("operation categories on the home board", () => {
     ])
     expect(folded.noteLog?.[1]).toMatchObject({ id: "note_legacy_kiln_homenotes", date: "2026-06-01" })
     expect(foldOperationHomeNotes(folded)).toBe(folded)
+  })
+})
+
+describe("searching operations", () => {
+  const op = (id: string, description: string, attrs: Record<string, unknown> = {}) =>
+    makeTask({ id, description, type: OPERATION_TYPE_ID, attributes: { [OPERATION_ATTR.stage]: "active", ...attrs } })
+  const ops = [
+    op("lab", "Analytical Engine notes", { [OPERATION_ATTR.mission]: "Publish the translation" }),
+    op("tour", "Summer tour", { [OPERATION_ATTR.categories]: ["trip", "paid"] }),
+    op("old", "Old archive", { [OPERATION_ATTR.stage]: "paused" }),
+  ]
+
+  it("keeps everything for an empty query", () => {
+    expect(searchOperations(ops, "  ").map((o) => o.id)).toEqual(["lab", "tour", "old"])
+  })
+
+  it("matches name, mission, category, and stage, case-insensitively", () => {
+    expect(searchOperations(ops, "ENGINE").map((o) => o.id)).toEqual(["lab"])
+    expect(searchOperations(ops, "translation").map((o) => o.id)).toEqual(["lab"])
+    expect(searchOperations(ops, "paid").map((o) => o.id)).toEqual(["tour"])
+    expect(searchOperations(ops, "paused").map((o) => o.id)).toEqual(["old"])
+  })
+
+  it("needs every word to match", () => {
+    expect(searchOperations(ops, "summer trip").map((o) => o.id)).toEqual(["tour"])
+    expect(searchOperations(ops, "summer engine")).toEqual([])
   })
 })
 

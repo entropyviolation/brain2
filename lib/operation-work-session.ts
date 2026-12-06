@@ -594,6 +594,33 @@ export function stopWorkingOnOperation(now = new Date(), opts?: { parkUnfinished
   })
 }
 
+/**
+ * A finished span of work said after the fact ("worked on it 2 to 3"): the same Activity paint, Done item and
+ * time log a stop writes, with no live session. Returns the minutes logged.
+ */
+export function logOperationWork(operationId: string, start: Date, end: Date): number {
+  return runAsAction("log work", () => {
+    const operation = taskRepository.getById(operationId)
+    if (!operation || end.getTime() <= start.getTime()) return 0
+    const pen = ensureOperationPen(operation)
+    const slices = splitIntoDaySlices(start, end)
+    const session: WorkSession = {
+      operationId,
+      startedAt: start.toISOString(),
+      title: operation.description,
+      scopeId: pen?.scopeId ?? activityScopeId(),
+      penId: pen?.penId ?? "",
+      trackingEntryIds: [],
+    }
+    if (pen) {
+      paintSlices(slices, pen.scopeId, pen.penId, operation.description, `work-${session.startedAt}`)
+      syncTrackedHabits(slices.map((s) => s.date))
+    }
+    writeDoneAndTimeLogs(taskRepository.getById(operationId) ?? operation, slices, session, end)
+    return slices.reduce((n, s) => n + s.durationMinutes, 0)
+  })
+}
+
 /** Grow the live Tracking block up to active end without writing Done yet. */
 export function tickWorkSession(now = new Date()): WorkSession | null {
   return withoutUndo(() => {

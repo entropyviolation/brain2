@@ -389,6 +389,30 @@ export function collectOperationCategories(operations: Task[]): string[] {
   return [...byKey.values()].sort((a, b) => a.localeCompare(b))
 }
 
+/**
+ * Home-board search. Every word of the query must appear somewhere in the
+ * operation's name, mission, categories, or stage (case-insensitive). An empty
+ * query keeps every operation.
+ */
+export function searchOperations(operations: Task[], query: string): Task[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  if (words.length === 0) return operations
+  return operations.filter((op) => {
+    const attrs = op.attributes ?? {}
+    const text = [
+      op.title,
+      op.description,
+      typeof attrs[OPERATION_ATTR.mission] === "string" ? attrs[OPERATION_ATTR.mission] : "",
+      typeof attrs[OPERATION_ATTR.stage] === "string" ? attrs[OPERATION_ATTR.stage] : "",
+      ...getOperationCategories(op),
+    ]
+      .filter((part): part is string => typeof part === "string")
+      .join(" ")
+      .toLowerCase()
+    return words.every((word) => text.includes(word))
+  })
+}
+
 /** How the Operations home board orders operations inside a group. */
 export type OperationSortMode = "name" | "stage" | "recent" | "target" | "modified"
 

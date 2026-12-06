@@ -96,6 +96,7 @@ export const OPERATION_PANEL_IDS = [
   "plan",
   "resources",
   "log",
+  "bimby",
   "queue",
 ] as const
 export type OperationPanelId = (typeof OPERATION_PANEL_IDS)[number]
@@ -179,6 +180,15 @@ export const OPERATION_PANELS: readonly OperationPanelDefinition[] = [
     label: "Log",
     description: "Reverse-chronological time log with a quick punch-in form.",
     surface: "tab",
+    default: true,
+  },
+  {
+    id: "bimby",
+    label: "BIMBY",
+    description:
+      "A chat that knows this whole operation. Ask what phase you are on or what is left; tell it what you finished or worked on and it marks the to-dos done and logs the sitting.",
+    surface: "tab",
+    locked: true,
     default: true,
   },
   {

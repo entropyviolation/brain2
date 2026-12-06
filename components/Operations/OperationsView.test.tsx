@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { resetAllStores } from "@/tests/test-utils"
 import { useTaskStore } from "@/lib/task-store"
-import { OPERATION_ATTR, OPERATION_TYPE_ID } from "@/lib/operation-types"
+import { OPERATION_ATTR, OPERATION_PRESETS, OPERATION_TYPE_ID } from "@/lib/operation-types"
 import type { Task } from "@/lib/types"
 import { OperationsView } from "./OperationsView"
 import { pickOption } from "@/tests/native-select"
@@ -46,18 +46,22 @@ describe("OperationsView", () => {
   it("renders command-center chrome, the preset picker, and the create control", () => {
     render(<OperationsView />)
     expect(screen.getByRole("heading", { name: "Operations — Command Center" })).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "New Operation" })).toBeDisabled()
-    expect(screen.getByLabelText("Shape")).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "New Operation" })).toBeEnabled()
+    // Naming happens in the dialog, not inline on the board.
+    expect(screen.queryByLabelText("Name")).not.toBeInTheDocument()
     // An empty board offers pickable preset objects instead of a blank line.
     expect(screen.getByRole("group", { name: "Operation shapes" })).toBeInTheDocument()
   })
 
-  it("creates an operation from a preset and opens the workspace", async () => {
+  it("creates an operation only through the New Operation button", async () => {
     const user = userEvent.setup()
     render(<OperationsView />)
-    await user.type(screen.getByLabelText("New operation name"), "Moonshot")
-    pickOption(screen.getByLabelText("Shape"), "trip")
     await user.click(screen.getByRole("button", { name: "New Operation" }))
+    const dialog = screen.getByRole("dialog", { name: "New operation" })
+    expect(within(dialog).getByRole("button", { name: "Create" })).toBeDisabled()
+    await user.type(within(dialog).getByLabelText("Name"), "Moonshot")
+    pickOption(within(dialog).getByLabelText("Shape"), "trip")
+    await user.click(within(dialog).getByRole("button", { name: "Create" }))
     expect(screen.getByText(/^Workspace /)).toBeInTheDocument()
 
     const created = useTaskStore.getState().tasks.find((t) => t.description === "Moonshot")
@@ -119,6 +123,39 @@ describe("OperationsView", () => {
     expect(screen.getByRole("button", { name: /Old catalog/ })).toBeInTheDocument()
     expect(screen.getByRole("button", { name: /Winter pause/ })).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Hide archived" })).toBeInTheDocument()
+  })
+
+  it("opens the New operation dialog on the shape picked from the empty board", async () => {
+    const user = userEvent.setup()
+    render(<OperationsView />)
+    const shapes = screen.getByRole("group", { name: "Operation shapes" })
+    await user.click(within(shapes).getAllByRole("button")[1])
+    const dialog = screen.getByRole("dialog", { name: "New operation" })
+    expect(within(dialog).getByLabelText("Shape")).toHaveTextContent(OPERATION_PRESETS[1].name)
+  })
+
+  it("searches by name, mission, or category, and reaches archived operations", async () => {
+    const user = userEvent.setup()
+    seedOperation("op_live", "Fashion magazine", ["paid"])
+    seedOperation("op_trip", "Iceland", ["trip"])
+    seedOperation("op_done", "Old catalog", ["paid"], "done")
+    render(<OperationsView />)
+
+    const search = screen.getByRole("searchbox", { name: "Search operations" })
+    await user.type(search, "iceland")
+    expect(screen.getByRole("button", { name: /Iceland/ })).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /Fashion magazine/ })).not.toBeInTheDocument()
+
+    await user.clear(search)
+    await user.type(search, "catalog")
+    expect(screen.getByRole("button", { name: /Old catalog/ })).toBeInTheDocument()
+
+    await user.clear(search)
+    await user.type(search, "nothing here")
+    expect(screen.getByText(/No operations match "nothing here"/)).toBeInTheDocument()
+
+    await user.keyboard("{Escape}")
+    expect(screen.getByRole("button", { name: /Fashion magazine/ })).toBeInTheDocument()
   })
 
   it("reopens the last operation after remount", async () => {
