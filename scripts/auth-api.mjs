@@ -28,7 +28,7 @@ import { timingSafeEqual } from "node:crypto"
 import { isLoopbackAddress, readHubToken, vaultRequestAllowed } from "../lib/ingest/lan-gate.mjs"
 import { acceptTerms, accountsStatus, logIn, logOut, sessionAccount, setLedgerSync, signUp } from "./accounts.mjs"
 import { readBody } from "./local-api-json.mjs"
-import { OWNER_ONLY_API, SESSION_COOKIE, refuseUnlessOwner, resolveRequestUser, runAsUser, sessionTokenOf } from "./user-scope.mjs"
+import { OWNER_ONLY_API, PUBLIC_API, SESSION_COOKIE, refuseUnlessOwner, resolveRequestUser, runAsUser, sessionTokenOf } from "./user-scope.mjs"
 
 const HUB_TOKEN = readHubToken()
 const ALLOW_HEADERS = "Content-Type, Accept, Authorization, X-Brain2-User, X-Brain2-Session, X-File-Name, X-Brain2-Persist-Name, X-Brain2-Persist-Source"
@@ -198,7 +198,8 @@ export async function handleAuthApi(req, res, pathname) {
 export async function withRequestUser(req, res, pathname, handle) {
   if (await handleAuthApi(req, res, pathname)) return
   const who = resolveRequestUser(req, { lookupSession: sessionAccount, deviceTrusted: trustedAsOwner(req) })
-  const isApi = pathname.startsWith("/api/") && pathname !== "/api/health"
+  const isPublic = PUBLIC_API.some((p) => pathname === p || pathname.startsWith(`${p}/`))
+  const isApi = pathname.startsWith("/api/") && !isPublic
   if (isApi && !who.user) {
     if (req.method === "OPTIONS") send(res, 204, null)
     else send(res, 401, { ok: false, error: who.reason || "Log in required.", login: true })

@@ -116,3 +116,6 @@ __pycache__/
 *.tgz
 *.tar
 /scripts/.tmp-*
+
+# written by npm run release (hub address + release public key), never committed
+/electron/release.json

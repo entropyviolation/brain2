@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest"
 import { API_ROUTES, createWindowApi, routesOn } from "./router.mjs"
 import { PERSIST_ROUTES } from "../persist-api.mjs"
 import { routeMatches, routesFor } from "./route-match.mjs"
-import { OWNER_ONLY_API } from "../user-scope.mjs"
+import { OWNER_ONLY_API, PUBLIC_API } from "../user-scope.mjs"
 
 const ROOT = path.resolve(__dirname, "..", "..")
 const AUTHS = new Set(["public", "user", "owner", "vault"])
@@ -86,6 +86,18 @@ describe("API_ROUTES", () => {
       const rows = routesOn("window").filter((r) => r.paths.some((p) => p.startsWith(pre)))
       expect(rows.length, `${pre} has no row`).toBeGreaterThan(0)
       for (const r of rows) expect(r.auth, `${r.name} sits under owner-only ${pre}`).toBe("owner")
+    }
+  })
+
+  it("the public pass in withRequestUser matches the public rows", () => {
+    const pub = API_ROUTES.filter((r) => r.auth === "public" && r.name !== "auth")
+    for (const r of pub) {
+      for (const p of r.paths) expect(PUBLIC_API, `${r.name} ${p} is not in PUBLIC_API`).toContain(p)
+    }
+    for (const p of PUBLIC_API) {
+      const rows = API_ROUTES.filter((r) => r.paths.includes(p))
+      expect(rows.length, `${p} has no row`).toBe(1)
+      expect(rows[0].auth, `${p} is in PUBLIC_API`).toBe("public")
     }
   })
 

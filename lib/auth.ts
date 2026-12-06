@@ -17,6 +17,7 @@
  * and a legacy scope, are never wiped.
  */
 import { readMobileSyncUrl } from "@/lib/mobile-sync"
+import { desktopRelease } from "@/lib/desktop-release"
 import { TERMS_VERSION } from "@/lib/terms.mjs"
 import {
   ACCOUNT_KEY,
@@ -87,7 +88,8 @@ function isLoopbackUrl(url: string): boolean {
 }
 
 /**
- * Where to sign in: the saved hub, else this page's origin, else the phone's hub address.
+ * Where to sign in: the saved hub, else this page's origin, else the hub a downloaded desktop
+ * app came from (`electron/release.json`), else the phone's hub address.
  * A saved localhost hub never wins over a localhost page: dev servers move between
  * ports (3000, 3001, 3010…), so the old port is usually dead and this page's server is the hub.
  */
@@ -96,7 +98,7 @@ export function defaultHubUrl(): string {
   if (saved && isHttpPage() && isLoopbackUrl(saved) && isLoopbackUrl(window.location.origin)) return window.location.origin
   if (saved) return saved
   if (isHttpPage()) return window.location.origin
-  return readMobileSyncUrl()
+  return desktopRelease()?.hubUrl || readMobileSyncUrl()
 }
 
 export function cleanHubUrl(url: string): string {

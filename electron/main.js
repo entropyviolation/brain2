@@ -85,6 +85,20 @@ function registerCodeDocsIpcHandlers() {
   register()
 }
 
+/** Updates from the hub and the iPhone install (`updater.js`, `iphone-install.js`). Both are off in a developer run. */
+function registerReleaseIpcHandlers() {
+  const { dialog, Notification } = require("electron")
+  const { createUpdater } = require("./updater")
+  const { createIphoneInstaller } = require("./iphone-install")
+  const updater = createUpdater({ app, BrowserWindow, shell, dialog })
+  updater.register(ipcMain)
+  const iphone = createIphoneInstaller({ app, BrowserWindow, shell, updater, Notification })
+  iphone.register(ipcMain)
+  updater.start()
+  iphone.startAuto()
+  if (mainWindow && !mainWindow.isDestroyed()) void updater.offerMoveToApplications(mainWindow)
+}
+
 function registerSweepIpcHandlers() {
   const { registerSweepIpc } = require("./sweep")
   registerSweepIpc({ ipcMain, shell, app })
@@ -122,6 +136,13 @@ protocol.registerSchemesAsPrivileged([
 
 // Tracks the primary window so the global capture shortcut can focus it.
 let mainWindow = null
+
+// This build's release stamp for `window.desktop.release`, handed to preload on argv (no IPC).
+const releaseArgument = (() => {
+  const { readReleaseInfo, publicReleaseInfo } = require("./updater")
+  const info = app.isPackaged ? publicReleaseInfo(readReleaseInfo()) : null
+  return info ? [`--brain2-release=${encodeURIComponent(JSON.stringify(info))}`] : []
+})()
 
 function createWindow() {
   const win = new BrowserWindow({
@@ -321,7 +342,7 @@ function windowWebPreferences() {
     // Default Blink waits until a script is hot, so each pop-out recompiles
     // the same Next bundles. Cache on the first compile instead.
     v8CacheOptions: "bypassHeatCheck",
-    additionalArguments: [hubRevArgument(sharedPersist.revToken())],
+    additionalArguments: [hubRevArgument(sharedPersist.revToken()), ...releaseArgument],
   }
 }
 
@@ -561,6 +582,7 @@ app.whenReady().then(async () => {
     registerNfcShortcutIpcHandlers,
     registerCodeDocsIpcHandlers,
     registerSweepIpcHandlers,
+    registerReleaseIpcHandlers,
   ]) {
     try {
       register()

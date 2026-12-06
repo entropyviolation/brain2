@@ -25,6 +25,7 @@ import { handleAppHealthApi } from "../app-health-api.mjs"
 import { handleItemExpertApi } from "../item-expert-api.mjs"
 import { handleLinkPeekApi } from "../link-peek-api.mjs"
 import { handleAuthApi } from "../auth-api.mjs"
+import { handleReleasesApi } from "../releases-api.mjs"
 import { dispatchRoutes } from "./route-match.mjs"
 
 const WINDOW = ["window"]
@@ -60,6 +61,8 @@ export const API_ROUTES = [
   { name: "bim-chats", paths: ["/api/bim-chats"], match: "exact", methods: ["GET", "POST"], auth: "user", surfaces: WINDOW, handle: handleBimChatsApi },
   { name: "app-health", paths: ["/api/app-health"], match: "exact", methods: ["POST"], auth: "user", surfaces: WINDOW, handle: handleAppHealthApi },
   { name: "item-expert", paths: ["/api/item-expert"], match: "exact", methods: ["GET", "POST"], auth: "user", surfaces: WINDOW, handle: handleItemExpertApi },
+  // The download page's builds (`scripts/release.mjs`). Public: no vault, read only. In `PUBLIC_API`.
+  { name: "releases", paths: ["/api/releases"], match: "prefix", methods: ["GET", "HEAD"], auth: "public", surfaces: WINDOW, handle: handleReleasesApi },
   { name: "link-peek", paths: ["/api/link-peek"], match: "exact", methods: ["GET"], auth: "user", surfaces: WINDOW, handle: handleLinkPeekApi },
 ]
 

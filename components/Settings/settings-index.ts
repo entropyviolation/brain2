@@ -111,6 +111,12 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     keywords: "export restore json recovery merge replace snapshot backup",
   },
   {
+    id: "settings-desktop-app",
+    groupId: "data",
+    title: "Desktop app and iPhone",
+    keywords: "desktop app mac update version download install iphone ios xcode cable plug apple id release build",
+  },
+  {
     id: "settings-mobile",
     groupId: "data",
     title: "Phone ↔ Desktop Live Sync",

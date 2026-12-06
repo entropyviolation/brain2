@@ -533,6 +533,44 @@ try {
 
 desktopApi.hubSeedSkipped = () => skippedHubSeedKeys.slice()
 
+// This build's release stamp (`electron/release.json`, written by `npm run release`), or null in a
+// developer run. `lib/auth.ts` uses its hub as the sign-in default.
+desktopApi.release = null
+for (const arg of (typeof process !== "undefined" && process.argv) || []) {
+  if (typeof arg !== "string" || arg.indexOf("--brain2-release=") !== 0) continue
+  try {
+    desktopApi.release = JSON.parse(decodeURIComponent(arg.slice("--brain2-release=".length)))
+  } catch {
+    desktopApi.release = null
+  }
+}
+// One-click updates from the hub (`electron/updater.js`).
+desktopApi.updates = {
+  get: () => ipcRenderer.invoke("cogs:update:get"),
+  check: () => ipcRenderer.invoke("cogs:update:check"),
+  updateNow: () => ipcRenderer.invoke("cogs:update:now"),
+  moveToApplications: () => ipcRenderer.invoke("cogs:update:move"),
+  useHub: (url) => ipcRenderer.invoke("cogs:update:useHub", url),
+  openPage: () => ipcRenderer.invoke("cogs:update:openPage"),
+  onState: (cb) => {
+    const listener = (_event, state) => cb(state)
+    ipcRenderer.on("cogs:update:state", listener)
+    return () => ipcRenderer.removeListener("cogs:update:state", listener)
+  },
+}
+// Put the iPhone app on a plugged-in phone (`electron/iphone-install.js`). Builds with the person's own Apple ID.
+desktopApi.iphone = {
+  readiness: () => ipcRenderer.invoke("cogs:iphone:readiness"),
+  install: (opts) => ipcRenderer.invoke("cogs:iphone:install", opts || {}),
+  job: () => ipcRenderer.invoke("cogs:iphone:job"),
+  open: (what) => ipcRenderer.invoke("cogs:iphone:open", what),
+  onJob: (cb) => {
+    const listener = (_event, job) => cb(job)
+    ipcRenderer.on("cogs:iphone:job", listener)
+    return () => ipcRenderer.removeListener("cogs:iphone:job", listener)
+  },
+}
+
 contextBridge.exposeInMainWorld("desktop", desktopApi)
 
 // Bridge the main-process global quick-capture accelerator to the renderer hook

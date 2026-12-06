@@ -1,0 +1,105 @@
+/* `/get`, the hub's download page. Plates and keys from app/chrome-tokens.css,
+   over the PCB backdrop the layout already draws. */
+
+.get-page {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  height: 100dvh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 32px 16px 48px;
+}
+
+.get-plate {
+  box-sizing: border-box;
+  width: min(100%, 40rem);
+  padding: 16px 18px 18px;
+  border-radius: var(--r-4, 4px);
+  background: var(--fascia-dialog-face);
+  box-shadow: var(--fascia-dialog-ring);
+  color: var(--plate-ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.get-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.get-lede {
+  margin: 0;
+}
+
+.get-h {
+  margin: 0 0 10px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.get-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.get-key {
+  text-decoration: none;
+}
+
+.get-note {
+  margin: 8px 0 0;
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+.get-row .get-note {
+  margin: 0;
+}
+
+.get-link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.get-steps {
+  margin: 0;
+  padding-left: 1.6em;
+  list-style: decimal;
+  display: grid;
+  gap: 6px;
+}
+
+.get-steps code,
+.get-plate code {
+  font: 12px ui-monospace, SFMono-Regular, Menlo, monospace;
+  word-break: break-all;
+}
+
+.get-notes {
+  margin-top: 10px;
+  font-size: 12px;
+}
+
+.get-notes summary {
+  cursor: pointer;
+}
+
+.get-notes ul {
+  list-style: disc;
+  margin: 6px 0 0;
+  padding-left: 1.2em;
+}
+
+.get-steps > li::marker {
+  font: 700 11px ui-monospace, SFMono-Regular, Menlo, monospace;
+}

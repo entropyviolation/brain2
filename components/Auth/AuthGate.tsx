@@ -16,6 +16,9 @@
  * account, and again when the background check brings a fresher copy.
  *
  * `NEXT_PUBLIC_BRAIN2_SKIP_LOGIN=1` turns the gate off for automated tests.
+ *
+ * Public pages (`PUBLIC_PAGES`) skip the gate: `/get` is the download page a
+ * friend opens before they have an account. It reads no vault.
  */
 "use client"
 
@@ -26,11 +29,23 @@ import { TermsGate } from "@/components/Auth/TermsGate"
 
 const SKIP = process.env.NEXT_PUBLIC_BRAIN2_SKIP_LOGIN === "1"
 
+/** Pages anyone may open with no session. */
+export const PUBLIC_PAGES = ["/get"]
+
+export function isPublicPage(pathname: string): boolean {
+  const p = pathname.replace(/\/+$/, "") || "/"
+  return PUBLIC_PAGES.some((pub) => p === pub || p.startsWith(`${pub}/`))
+}
+
 export function AuthGate({ children }: { children: ReactNode }) {
   const [state, setState] = useState<"boot" | "in" | "out" | "terms">(SKIP ? "in" : "boot")
 
   useEffect(() => {
     if (SKIP) return
+    if (isPublicPage(window.location.pathname)) {
+      setState("in")
+      return
+    }
     if (!readSession()) {
       setState("out")
       return

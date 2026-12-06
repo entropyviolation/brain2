@@ -88,6 +88,9 @@ const DataProfileField = lazy(() =>
 const BackupRestore = lazy(() =>
   import("@/components/Settings/BackupRestore").then((m) => ({ default: m.BackupRestore })),
 )
+const DesktopAppPanel = lazy(() =>
+  import("@/components/Settings/data/DesktopAppPanel").then((m) => ({ default: m.DesktopAppPanel })),
+)
 const MobileSyncPanel = lazy(() =>
   import("@/components/Settings/data/MobileSyncPanel").then((m) => ({ default: m.MobileSyncPanel })),
 )
@@ -272,6 +275,7 @@ export function SettingsDialog({
                   {selected.id === "settings-user" ? <AccountField /> : null}
                   {selected.id === "settings-profile" ? <DataProfileField /> : null}
                   {selected.id === "settings-backup" ? <BackupRestore /> : null}
+                  {selected.id === "settings-desktop-app" ? <DesktopAppPanel /> : null}
                   {selected.id === "settings-mobile" ? <MobileSyncPanel /> : null}
                   {selected.id === "settings-notes" ? (
                     <div className="space-y-3 rounded-lg border border-dashed p-4">

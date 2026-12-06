@@ -49,6 +49,7 @@
     "mobile:ios:init": "bash -c 'export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8; node scripts/mobile-static-build.mjs && npx cap add ios && node scripts/mobile-ios-ats.mjs && npx cap sync ios'",
     "mobile:ios": "bash -c 'export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8; node scripts/mobile-static-build.mjs && node scripts/mobile-ios-ats.mjs && node scripts/mobile-ios-sim.mjs'",
     "ios:reinstall": "node scripts/ios-reinstall.mjs",
+    "release": "node scripts/release.mjs",
     "kb:log": "node scripts/kb-close-report.mjs",
     "bim:health": "node scripts/bim-health.mjs",
     "cloud:try": "node scripts/cloud-llm-try.mjs",
@@ -130,6 +131,11 @@
     },
     "files": [
       "electron/**/*",
+      "!electron/**/*.test.ts",
+      "!electron/**/*.md",
+      "lib/brain2-env.cjs",
+      "lib/google-drive-proto.js",
+      "lib/vault-guard.js",
       "out/**/*"
     ],
     "mac": {

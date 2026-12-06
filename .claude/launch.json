@@ -60,6 +60,15 @@
         "PORT=3010 BRAIN2_ALLOW_SECOND_SERVER=1 NEXT_PUBLIC_BRAIN2_SKIP_LOGIN=1 exec npm run dev"
       ],
       "port": 3010
+    },
+    {
+      "name": "dev-3010-releases",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "PORT=3010 BRAIN2_ALLOW_SECOND_SERVER=1 BRAIN2_RELEASES_DIR=/private/tmp/claude-501/s/331159791383/scratchpad/releases exec npm run dev"
+      ],
+      "port": 3010
     }
   ]
 }

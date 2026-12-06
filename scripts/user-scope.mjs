@@ -34,6 +34,12 @@ export const OWNER_ONLY_API = [
   "/api/instagram",
   "/api/phone-sync",
 ]
+/**
+ * Rows anyone may call with no session (`auth: "public"` in `scripts/api/router.mjs`).
+ * `/api/releases` is the download page's door: a friend downloads the app before
+ * they have an account. It serves builds only, never a vault.
+ */
+export const PUBLIC_API = ["/api/health", "/api/releases"]
 const USER_ID_RE = /^[a-z0-9-]{1,32}$/
 
 const als = new AsyncLocalStorage()
