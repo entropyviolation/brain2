@@ -53,6 +53,10 @@
 	<array>
 		<string>_http._tcp</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>BRAIN2 opens the camera when you choose Take Photo, so the picture can be attached to a chat or a log. Photos are only kept where you attach them.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>BRAIN2 lets you pick a photo from your library to attach to a chat or a log.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>BRAIN2 reads your lists, habits, and the time grid from the Mac on this Wi-Fi.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
