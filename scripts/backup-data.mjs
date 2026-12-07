@@ -20,7 +20,7 @@ export const PRIVATE_KEY_PATH = path.join(os.homedir(), ".brain2", "capture-priv
 export const BACKUP_PUBLIC_KEY_PATH = path.join(os.homedir(), ".brain2", "backup-public.key")
 export const BACKUP_PRIVATE_KEY_PATH = path.join(os.homedir(), ".brain2", "backup-private.key")
 /** Never archived, wherever they sit under data/. */
-export const ALWAYS_EXCLUDE = ["node_modules", ".DS_Store", "capture-private.key", "backup-private.key", "*.partial"]
+export const ALWAYS_EXCLUDE = ["node_modules", ".DS_Store", "releases", "capture-private.key", "backup-private.key", "*.partial"]
 
 const pad = (n) => String(n).padStart(2, "0")
 
