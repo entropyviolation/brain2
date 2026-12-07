@@ -33,6 +33,16 @@ function when(iso: string): string {
   return `${day} · ${time}`
 }
 
+const isMac = () => typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
+
+/** ⌘N on a Mac, Ctrl+N elsewhere; no Shift or Option, and a held key does not stack new chats. */
+export function isNewChatKey(e: Pick<KeyboardEvent, "key" | "metaKey" | "ctrlKey" | "shiftKey" | "altKey" | "repeat">): boolean {
+  if (e.repeat || e.shiftKey || e.altKey || e.key.toLowerCase() !== "n") return false
+  return isMac() ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey
+}
+
+const newChatKeyLabel = () => (isMac() ? "⌘N" : "Ctrl+N")
+
 /** "＋ new" and "chats N". `keyClass` is the screen's keycap class (`m-keycap` on the phone). `onNew` runs after a new chat opens (the desktop focuses the message box). */
 export function ConvoKeys({ showing, setShowing, keyClass = "", onNew }: { showing: boolean; setShowing: (on: boolean) => void; keyClass?: string; onNew?: () => void }) {
   useBimChatSync()
@@ -40,6 +50,28 @@ export function ConvoKeys({ showing, setShowing, keyClass = "", onNew }: { showi
   const count = useBimChatStore((s) => s.past.filter((c) => !c.archived).length + (s.lines.length ? 1 : 0))
   const hasLines = useBimChatStore((s) => s.lines.length > 0)
   const newConvo = useBimChatStore((s) => s.newConvo)
+  const startNew = useCallback(() => {
+    newConvo()
+    setShowing(false)
+    onNew?.()
+  }, [newConvo, setShowing, onNew])
+  // ⌘N (Ctrl+N off the Mac) is the same as ＋ new. The desktop app gets it; a browser tab keeps ⌘N for a new window.
+  const startNewRef = useRef(startNew)
+  startNewRef.current = startNew
+  // Set after mount so the server's tooltip matches the first client render.
+  const [keyLabel, setKeyLabel] = useState("")
+  useEffect(() => {
+    setKeyLabel(newChatKeyLabel())
+  }, [])
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!isNewChatKey(e)) return
+      e.preventDefault()
+      startNewRef.current()
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [])
   return (
     <span className="bim-convo-keys">
       <button data-no95 type="button" className={`${keyClass} bim-convo-past${showing ? " is-on" : ""}`.trim()} aria-pressed={showing} title="Your chats. Open one. A reply still running stays in its own chat." onClick={() => setShowing(!showing)}>
@@ -50,12 +82,9 @@ export function ConvoKeys({ showing, setShowing, keyClass = "", onNew }: { showi
         data-no95
         type="button"
         className={`${keyClass} bim-convo-new`.trim()}
-        title={hasLines ? "Start a new chat. This one is kept under chats." : "This chat is already new. Type to start it."}
-        onClick={() => {
-          newConvo()
-          setShowing(false)
-          onNew?.()
-        }}
+        title={`${hasLines ? "Start a new chat. This one is kept under chats." : "This chat is already new. Type to start it."}${keyLabel ? ` (${keyLabel})` : ""}`}
+        aria-keyshortcuts="Meta+N Control+N"
+        onClick={startNew}
       >
         ＋ new
       </button>

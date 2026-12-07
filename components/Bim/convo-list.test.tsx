@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest"
-import { fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen } from "@testing-library/react"
 import { resetAllStores } from "@/tests/test-utils"
 import { setConvoTitler, useBimChatStore } from "@/lib/ingest/bim-chat"
-import { ConvoKeys, ConvoList } from "./convo-list"
+import { ConvoKeys, ConvoList, isNewChatKey } from "./convo-list"
 
 const line = (id: string, at: string, who: "you" | "bim", text: string) => ({ id, at, who, text })
 
@@ -92,5 +92,28 @@ describe("BIM chat list", () => {
     // The shelf is empty, so the list is back with the chat in it.
     expect(screen.queryByRole("button", { name: /^archived/ })).toBeNull()
     expect(screen.getByText("Store run")).toBeTruthy()
+  })
+
+  it("⌘N / Ctrl+N starts a new chat like ＋ new; Shift, Option and a held key do not", () => {
+    useBimChatStore.setState({ lines: [line("n1", "2026-11-25T09:00:00.000Z", "you", "hello")] })
+    let shown = true
+    let focused = 0
+    render(<ConvoKeys showing setShowing={(on) => (shown = on)} onNew={() => focused++} />)
+    const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
+    const mod = mac ? { metaKey: true } : { ctrlKey: true }
+    fireEvent.keyDown(window, { key: "n", shiftKey: true, ...mod })
+    fireEvent.keyDown(window, { key: "n", repeat: true, ...mod })
+    fireEvent.keyDown(window, { key: "n" })
+    expect(useBimChatStore.getState().lines).toHaveLength(1)
+    const ev = new KeyboardEvent("keydown", { key: "n", bubbles: true, cancelable: true, ...mod })
+    act(() => {
+      window.dispatchEvent(ev)
+    })
+    expect(ev.defaultPrevented).toBe(true)
+    expect(useBimChatStore.getState().lines).toHaveLength(0)
+    expect(useBimChatStore.getState().past.some((c) => c.lines.some((l) => l.id === "n1"))).toBe(true)
+    expect(shown).toBe(false)
+    expect(focused).toBe(1)
+    expect(isNewChatKey({ key: "N", metaKey: false, ctrlKey: false, shiftKey: false, altKey: true, repeat: false, ...mod })).toBe(false)
   })
 })
