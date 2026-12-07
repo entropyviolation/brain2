@@ -46,6 +46,8 @@ export interface Facts {
   ideas?: string[]
   dial?: boolean
   answer?: string[]
+  /** A plan said as a sequence (`steps.ts`): its project, what is on now, how many steps, the first, the maybes. */
+  steps?: { project: string | null; now: string | null; count: number; first: string; maybe: string[] }
   /** Earlier filings this line goes back to. */
   backs?: string[]
 }

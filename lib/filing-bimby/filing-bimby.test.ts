@@ -110,6 +110,18 @@ describe("fan-out: one line, every lane", () => {
     expect(t).toMatch(/Mac mini home server: joins it/)
     expect(t).not.toMatch(/Brain2 idea: Always-on Ollama server/)
   })
+
+  it("a bare “also” before a verb starts the next to-do, and the line is the Filing BIMBY's", () => {
+    const line = "need to make the mockups for the shop and submit also submit cds"
+    const r = readFiling(line, ctx(at(14, 0)))
+    expect(r.filings.filter((f) => f.lane === "lists").map((f) => f.title)).toEqual(["To-do: Make the mockups for the shop and submit", "To-do: Submit cds"])
+    expect(claims(line, r)).toBe(true)
+    // Cut at "and also" into two clauses: the second, a bare step, is a to-do too, on the same day.
+    const today = readFiling("need to make the mockups today and also submit cds", ctx(at(14, 0)))
+    expect(today.filings.filter((f) => f.lane === "lists").map((f) => f.title)).toEqual(["To-do: Make the mockups, today", "To-do: Submit cds, today"])
+    // "also" before a word that is not a step stays in the title.
+    expect(titles(readFiling("need to call the bank also the printer", ctx(at(14, 0))))).toMatch(/To-do: Call the bank also the printer/)
+  })
 })
 
 describe("real answers", () => {

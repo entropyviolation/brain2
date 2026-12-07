@@ -20,6 +20,13 @@ export function replyFor(scan: Scan, dial: TalkDial = "balanced"): string[] {
   if (f.working) out.push(`${f.working.what} from ${clockSay(f.working.from)}, still going.${f.working.operation ? "" : ` It's not an operation yet; accepting makes it one so the time counts.`}`)
   if (f.planned) out.push(`Next: ${f.planned.what}, about ${clockSay(f.planned.from)}.`)
   if (f.status) out.push(`${f.status.operation}: ${f.status.text[0]!.toLowerCase()}${f.status.text.slice(1).replace(/\.$/, "")}.`)
+  if (f.steps) {
+    const st = f.steps
+    const head = st.project ? `${st.project}: ` : ""
+    const now = st.now ? `${st.now.toLowerCase()} now. ` : ""
+    const maybe = st.maybe.length ? ` ${st.maybe.join(", ")} ${st.maybe.length === 1 ? "is a maybe" : "are maybes"}, so no day.` : ""
+    out.push(`${head}${now}Then ${st.count} steps in order, first ${st.first.charAt(0).toLowerCase()}${st.first.slice(1)}.${maybe}`.replace(/^./, (c) => c.toUpperCase()))
+  }
   if (f.must && f.fixFirst) out.push(`${f.must} is the day's must. ${f.fixFirst} is first, as a quick fix. Want a ${f.must} block after it?`)
   else if (f.must) out.push(`${f.must} is the day's must.`)
   if (f.start) {

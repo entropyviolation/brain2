@@ -19,7 +19,7 @@ import { filedToday, findFiled, peopleToday } from "./thread"
 import { capFirst, titleCase } from "./words"
 
 /** Verbs a to-do starts with. */
-const VERB = "(?:cut|make|order|book|figure|reach|call|text|buy|get|plan|pick|go|fix|finish|clean|email|pay|send|write|schedule|wrap|ship|return|look|find|try|start|set|sign|apply|print|mail|move|wash|check|update|research|shop|cancel|renew|fill|prep|cook|bake|pack|drop|grab|learn|practice|finish|organize|sort|hang|put|take)"
+const VERB = "(?:cut|make|order|book|figure|reach|call|text|buy|get|plan|pick|go|fix|finish|clean|email|pay|send|write|schedule|wrap|ship|return|look|find|try|start|set|sign|apply|print|mail|move|wash|check|update|research|shop|cancel|renew|fill|prep|cook|bake|pack|drop|grab|learn|practice|finish|organize|sort|hang|put|take|submit|upload|finalize|draft|review|export)"
 /** Verbs that are rarely a noun, so one in the middle of a run-on starts a new to-do. */
 const RUN_ON = /\s+(?=(?:reach|call|text|book|order|buy|cut|make|figure|plan|fix|finish|email|schedule|pick)\s+(?:out|up|a|an|the|my|some|everyone|everybody|\w+s\b))/i
 
@@ -27,6 +27,11 @@ const HEADER = /^(?:also\s+)?(?:to\s*-?\s*dos?|todo|tdl)\s*(?::|-|\bis\b|\blist\
 
 /** A short Inbox-free line that is only an order ("Go look for birthday gifts"). */
 const IMPERATIVE = new RegExp(`^(?:also\\s+)?(?:gotta\\s+|have\\s+to\\s+|need\\s+to\\s+)?${VERB}\\b`, "i")
+
+/** " also submit", " and also send": where one to-do said in prose gives way to the next. */
+const ALSO_STEP = new RegExp(`\\s+(?:and\\s+)?also\\s+(?=${VERB}\\b)`, "i")
+/** A clause that is only a step: "submit cds", "also send it to Ada". */
+const STEP_ON = new RegExp(`^(?:also\\s+)?${VERB}\\b`, "i")
 
 const today = (scan: Scan) => dayKey(scan.ctx.now)
 
@@ -197,16 +202,28 @@ function readTripPlan(scan: Scan, payload: string): boolean {
 
 /** A must, a fix, a need, a maybe, said in prose. */
 function readProse(scan: Scan): void {
+  let mustAt = -2
   scan.clauses.forEach((c, i) => {
     // "i must finish the garden stuff today", "have to figure out the insurance".
     const must = new RegExp(`\\b(must|have\\s+to|need\\s+to|got\\s+to)\\s+(${VERB}(?:\\s+out|\\s+up)?)\\s+(.+)$`, "i").exec(c)
     if (must && !/\b(?:add|log)\b/i.test(must[3]!)) {
       const strong = /must/i.test(must[1]!) || scan.push >= 2
-      const title = tidy(scan, `${must[2]} ${must[3]}`)
+      // "make the mockups and submit also submit cds": a bare "also" before a verb starts the next to-do.
+      const [first, ...more] = must[3]!.split(ALSO_STEP)
+      const title = tidy(scan, `${must[2]} ${first}`)
       const due = /\b(?:today|tonight|tn+)\b/i.test(c) || strong ? today(scan) : undefined
       const known = itemAsKnown(scan, must[3]!.replace(/\b(?:my|stuff|today)\b/gi, "").trim())
       if (strong) scan.facts.must = known ?? title.replace(/^\w+\s+/, "")
       pushTodo(scan, { title, ...(due ? { due } : {}), ...(strong ? { priority: true } : {}), ...(known ? { links: [known] } : {}), why: strong ? `"${must[1]}" said hard: the day's priority.` : `"${must[1]} ${must[2]}" is a to-do.`, source: c }, i)
+      for (const step of more) pushTodo(scan, { title: tidy(scan, step), ...(due ? { due } : {}), why: `"also ${step.split(/\s+/)[0]}" after a to-do is another to-do.`, source: c }, i)
+      mustAt = i
+      return
+    }
+    // "need to make the mockups and also submit cds": the clause cut at "and also" is the next to-do.
+    if (mustAt === i - 1 && STEP_ON.test(c) && c.split(/\s+/).length >= 2 && c.split(/\s+/).length <= 14) {
+      const prev = scan.filings.filter((f) => f.lane === "lists" && f.file?.as === "todo").at(-1)?.file
+      pushTodo(scan, { title: tidy(scan, c.replace(/^also\s+/i, "")), ...(prev?.due ? { due: prev.due } : {}), why: "A bare step right after a to-do is another to-do.", source: c }, i)
+      mustAt = i
       return
     }
     // "maybe get a new phone plan?"

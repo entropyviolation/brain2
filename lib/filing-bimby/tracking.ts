@@ -76,12 +76,15 @@ function readStart(scan: Scan): void {
   scan.clauses.forEach((c, i) => {
     const m = /\b(?:gonna|going\s+to|about\s+to|bout\s+to|finna)\s+(?:go\s+)?(practice|play|start|do)\s+(?:some\s+|my\s+|the\s+)?([a-z]+(?:\s+[a-z]+)?)\s*(?:now|right\s+now)?\s*(first)?\b/i.exec(c)
     if (!m || /\b(?:later|tomorrow|tonight)\b/i.test(c)) return
+    // A step said for after something else ("then I'm going to do more runs") is not a start now (2026-12-06).
+    if (scan.taken.has(i) || /\b(?:then|after\s+(?:that|this)|afterwards?|next|once|eventually|potentially|maybe)\b/i.test(c.slice(0, m.index))) return
     const thing = m[2]!.replace(/\s+(?:now|first)$/i, "").toLowerCase()
     const activity = m[1]!.toLowerCase() === "practice" ? `${thing} practice` : m[1]!.toLowerCase() === "play" ? `playing ${thing}` : thing
     const first = !!m[3] || /\bfirst\b/i.test(c)
     scan.facts.start = { activity, first }
     file(scan, { lane: "tracking", title: `Activity: ${activity} from ${clockSay(scan.ctx.now)}. End stays open until your next line.`, line: `switch: to ${activity} ${clock12(scan.ctx.now)}`, why: `"${m[0].trim()}" starts it now.`, source: c }, i)
-    file(scan, { lane: "items", title: `${titleCase(thing)}: this session counts toward your practice streak`, file: { as: "note", title: titleCase(thing), list: "Activities", note: `Practice session from ${clockSay(scan.ctx.now)}.` }, why: "A practice session is kept on the activity's item.", source: c })
+    // Only practice keeps a streak: "do more runs" or "start the dishes" is not a practice session.
+    if (m[1]!.toLowerCase() === "practice") file(scan, { lane: "items", title: `${titleCase(thing)}: this session counts toward your practice streak`, file: { as: "note", title: titleCase(thing), list: "Activities", note: `Practice session from ${clockSay(scan.ctx.now)}.` }, why: "A practice session is kept on the activity's item.", source: c })
     const habit = scan.ctx.habits.find((h) => new RegExp(`\\b${thing.split(/\s+/)[0]}\\b`, "i").test(h.name))
     if (habit) file(scan, { lane: "lists", title: `Habit: ${habit.name}, checked for today`, habit: { id: habit.id, name: habit.name, day: dayKey(scan.ctx.now) }, why: `"${habit.name}" is a habit and you are doing it now.`, source: c })
   })

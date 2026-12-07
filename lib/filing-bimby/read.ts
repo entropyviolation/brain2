@@ -15,6 +15,7 @@ import { readLists } from "./lists"
 import { readQuestions } from "./questions"
 import { replyFor, type TalkDial } from "./reply"
 import { file, scanLine, type Scan } from "./scan"
+import { readSteps } from "./steps"
 import { readTracking } from "./tracking"
 import type { FilingContext, FilingRead } from "./types"
 import { clock12 } from "./words"
@@ -27,6 +28,8 @@ const FILLER = /^(?:lol|lmao|haha|ok|okay|i\s+forgot|lol\s+i\s+forgot|idk|hmm+|y
 export function readFiling(text: string, ctx: FilingContext, dial: TalkDial = "balanced"): FilingRead {
   const scan = scanLine(text, ctx)
   readQuestions(scan)
+  // Before Tracking: a step said for later ("then I'm going to do more runs") is not an activity started now.
+  readSteps(scan)
   readTracking(scan)
   readLists(scan)
   readItems(scan)
@@ -35,7 +38,7 @@ export function readFiling(text: string, ctx: FilingContext, dial: TalkDial = "b
   const f = scan.facts
   const lanes = new Set(scan.filings.filter((x) => !/^(?:Mood|Company|Kept as a log):/.test(x.title)).map((x) => x.lane))
   const todos = scan.filings.filter((x) => x.file?.as === "todo").length
-  const rich = lanes.size >= 2 || todos >= 2 || !!(f.backs?.length || f.late || f.trip || f.plannedTrip || f.event || f.must || f.fixFirst || f.start || f.need || f.wake || f.did || f.bug || f.ideas?.length || f.company || f.working || f.planned || f.status) || scan.filings.some((x) => x.habit || x.back)
+  const rich = lanes.size >= 2 || todos >= 2 || !!(f.backs?.length || f.late || f.trip || f.plannedTrip || f.event || f.must || f.fixFirst || f.start || f.need || f.wake || f.did || f.bug || f.ideas?.length || f.company || f.working || f.planned || f.status || f.steps) || scan.filings.some((x) => x.habit || x.back)
   return {
     rich, clauses: scan.clauses, filings: scan.filings, reply, choices: dedupeChoices(scan.choices).slice(0, 4), mended: scan.mended, trace: scan.trace, answered: !!scan.facts.answer?.length, owed: OWED.test(scan.text) }
 }
