@@ -24,6 +24,8 @@ import { isSecret } from "@/lib/secrets"
 import { secretsShown } from "@/lib/secrets-store"
 import { persistKey } from "@/lib/storage-keys"
 import { useTaskStore } from "@/lib/task-store"
+import { operationTime } from "@/lib/operation-links"
+import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import type { FieldEstimate, Task } from "@/lib/types"
 import { logTime, setPartCurrentStage } from "@/components/Operations/operation-actions"
 import { codeAnswer } from "./answer"
@@ -41,7 +43,10 @@ export const lineId = (who: string) => `${who === "you" ? "y" : "b"}-${Date.now(
 export function liveWorld(operationId: string, now = new Date()): OpWorld | null {
   const { tasks, lists } = useTaskStore.getState()
   const op = tasks.find((t) => t.id === operationId)
-  return op ? operationWorld(op, tasks, lists, now) : null
+  if (!op) return null
+  const { scopes, entries } = useTimeTrackingStore.getState()
+  const time = operationTime(op, tasks, scopes, entries)
+  return operationWorld(op, tasks, lists, now, { total: time.total, days: time.days.length, sources: time.sources })
 }
 
 // ---------------------------------------------------------------- writes

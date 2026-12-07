@@ -87,3 +87,13 @@ describe("what was not done (2026-12-01)", () => {
     expect(readPassing("about an hour out from the reset I'm using as an excuse even though Ada has believed I've been working on her paperwork for forever", NOW).filter((n) => n.kind === "activity")).toEqual([])
   })
 })
+
+describe("questions are asked, not told", () => {
+  it("notes nothing from a question, and only the told part of a mixed line", () => {
+    expect(readPassing("what operation have I spent the most time on?", NOW)).toEqual([])
+    expect(readPassing("how many hours have i spent working on brain2", NOW)).toEqual([])
+    const mixed = readPassing("spent 3 hrs building playlists this morning. how long did the laundry take?", NOW)
+    expect(mixed.map((n) => n.kind)).toEqual(["activity"])
+    expect(noteText(mixed[0]!)).toMatch(/building playlists/)
+  })
+})

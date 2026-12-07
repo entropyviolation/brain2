@@ -222,16 +222,26 @@ function readLabel(text: string): { label: string; index: number } | null {
   return m ? { label: m[1]!.trim(), index: m.index } : null
 }
 
+/**
+ * A question, not a thing done: "what operation have I spent the most time on?" was noted on Tracking as the
+ * activity "what operation have" (2026-12-06).
+ */
+const QUESTION = /\?\s*$|^\s*(?:so\s+|and\s+|ok(?:ay)?\s+|hey\s+|bim,?\s+)?(?:what|which|how|where|who|whom|whose|why|did\s+i|do\s+i|have\s+i|had\s+i|am\s+i|was\s+i|is\s+(?:it|there|that)|are\s+(?:there|they|we)|can\s+(?:you|i)|could\s+you|tell\s+me|show\s+me)\b/i
+
 /** Every note one message carries, in the order said, once each. */
 export function readPassing(text: string, now: Date): PassingNote[] {
   // A told day is not a fragment. The Recap BIMBY places it; shredding it onto today made "least" and "pick up the".
   if (isDayStory(text)) return []
+  // A one-sentence question is asked, not told.
+  if (QUESTION.test(text.trim()) && !/[.!;\n]\s*\S/.test(text.trim().replace(/[.!?]+\s*$/, ""))) return []
   const out: PassingNote[] = []
   const label = readLabel(text)
   const parts = clauses(text)
   let labelUsed = false
   for (const clause of parts) {
     if (label && clause.includes(label.label)) continue
+    // "spent 3 hrs on playlists. how long did the laundry take?": only the told part is noted.
+    if (QUESTION.test(clause.trim())) continue
     // The label names the activity said just before it ("… building this morning (… id label …)").
     const nextHasLabel = !!label && !labelUsed && text.indexOf(clause) < label.index && text.indexOf(clause) + clause.length + 160 > label.index
     const act = readActivity(clause, null)

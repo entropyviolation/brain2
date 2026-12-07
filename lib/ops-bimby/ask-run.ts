@@ -30,7 +30,7 @@ import { useTaskStore } from "@/lib/task-store"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import type { Task } from "@/lib/types"
 import { addOperationListTask } from "@/components/Operations/operation-actions"
-import { namedIn, readOpsQuestion, readOpsUpdate, type OpsUpdate } from "./ask"
+import { namedIn, readOpsQuestion, readOpsRanking, readOpsUpdate, type OpsUpdate } from "./ask"
 import { nameKey } from "./read"
 import { rememberOperation, type OpsReply } from "./run"
 
@@ -195,9 +195,44 @@ function applyUpdate(op: Task, update: OpsUpdate, raw: string, now: Date): OpsRe
   })
 }
 
+/**
+ * Every operation's time, each counted as the Operations board counts it, biggest first ("most", "all") or smallest
+ * first among those with any ("least"). Archived ones are in it, marked.
+ */
+function rankAnswer(all: readonly Task[], order: "most" | "least" | "all", now: Date): OpsReply {
+  const rows = all.map((op) => ({ op, time: readTime(op) })).filter((r) => r.time.total > 0)
+  if (!rows.length) {
+    return say(
+      all.length ? `None of your ${all.length} operation${all.length === 1 ? " has" : "s have"} any time logged yet.` : "You have no operations yet.",
+      "time · ranked",
+    )
+  }
+  rows.sort((a, b) => (order === "least" ? a.time.total - b.time.total : b.time.total - a.time.total))
+  const top = rows[0]!
+  const name = (op: Task) => `${itemTitle(op)}${isArchivedOperation(op) ? " (archived)" : ""}`
+  const last = (t: OperationTime) => (t.days.length ? `, last ${daysAgo(t.days.at(-1)!, now)}` : "")
+  const shown = rows.slice(0, 8)
+  const lines = [
+    order === "least"
+      ? `Least time, of the ${rows.length} with any: ${name(top.op)}, ${formatDuration(top.time.total)}.`
+      : `Most time: ${name(top.op)}, ${formatDuration(top.time.total)} over ${top.time.days.length} day${top.time.days.length === 1 ? "" : "s"}${last(top.time)}.`,
+    "",
+    ...shown.map((r, i) => `${i + 1}. ${name(r.op)}: ${formatDuration(r.time.total)}, ${r.time.days.length} day${r.time.days.length === 1 ? "" : "s"}${last(r.time)}`),
+    ...(rows.length > shown.length ? [`and ${rows.length - shown.length} more with less.`] : []),
+    ...(all.length > rows.length ? [`${all.length - rows.length} other operation${all.length - rows.length === 1 ? " has" : "s have"} no time logged.`] : []),
+    "Counted as the Operations board counts it: its own clock and logs, pens named for it, and items clocked on them.",
+  ]
+  return say(lines.join("\n"), `time · ranked · ${order}`, {
+    show: { title: "Operations by time", itemIds: shown.map((r) => r.op.id) },
+    evidence: shown.map((r) => `${itemTitle(r.op)}: ${formatDuration(r.time.total)} (${r.time.sources.map((s) => `${s.label} ${formatDuration(s.minutes)}`).join("; ")})`),
+  })
+}
+
 /** The lane body. Null leaves the line for the next lane. */
 export function tryOpsAsk(text: string, now = new Date()): OpsReply | null {
   const all = tasks().filter((t) => isOperation(t))
+  const ranking = readOpsRanking(text)
+  if (ranking && !namedIn(text, all, itemTitle)) return rankAnswer(all, ranking, now)
   // A live operation wins a tie with an archived one by the same name.
   const ordered = [...all.filter((t) => !isArchivedOperation(t)), ...all.filter((t) => isArchivedOperation(t))]
   const named = namedIn(text, ordered, itemTitle)

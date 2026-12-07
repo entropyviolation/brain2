@@ -79,6 +79,26 @@ export function readOpsQuestion(text: string): OpsQuestion | null {
   return null
 }
 
+const RANK_OPS = /\b(?:operations?|projects?|ops)\b/i
+const RANK_MOST = /\b(?:most|longest|biggest|top|ranked?|ranking|rank\s+(?:my|the)|sorted|by\s+(?:time|hours))\b/i
+const RANK_LEAST = /\b(?:least|fewest|shortest|smallest|neglected)\b/i
+const RANK_TIME = /\b(?:time|hours?|hrs?|minutes?|spent|work|worked|working|put\s+in(?:to)?|logged)\b/i
+
+/**
+ * "What operation have I spent the most time on?", "which projects did I work on least", "rank my operations by
+ * hours": the time question asked across every operation, not of one. Why (2026-12-06, live): it went to the
+ * model ladder with no model up, and the Passing BIMBY noted "what operation have" as an activity.
+ */
+export function readOpsRanking(text: string): "most" | "least" | "all" | null {
+  const t = text.trim()
+  if (!t || t.length > 200 || !(ASKING.test(t) || /^\s*(?:rank|sort|list|show)\b/i.test(t)) || !RANK_OPS.test(t) || !RANK_TIME.test(t)) return null
+  if (RANK_LEAST.test(t)) return "least"
+  if (RANK_MOST.test(t)) return "most"
+  // "how much time have i spent on each operation", "time on all my operations".
+  if (/\b(?:each|every|all\s+(?:my|the|of\s+my)?|per)\s+(?:operation|project|op)s?\b|\b(?:operations?|projects?)\s+by\s+time\b/i.test(t)) return "all"
+  return null
+}
+
 /** What may come before the name: "for the", "ok so on my", "update:". */
 const HEAD = /^[\s,:;.-]*(?:(?:ok(?:ay)?|so|also|and|update|status|re|regarding|about|for|on|with|in|as\s+for)\b[\s,:;.-]*)*(?:the|my|our)?\s*$/i
 const NEED = /\b(?:i\s+|we\s+)?(?:still\s+|just\s+|only\s+)?(?:need|have|got|gotta)\s+to\s+|\b(?:i\s+|we\s+)?(?:still\s+)?gotta\s+|\b(?:left\s+to\s+do|still\s+to\s+do|to\s+do|todo|what'?s\s+left)\s*(?:is|are|:)\s*/i

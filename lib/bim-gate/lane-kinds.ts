@@ -26,6 +26,7 @@ export const LANE_KINDS: Record<ChatLaneId, LaneKinds> = {
   commands: ["command", "ask"],
   notes: ["paste", "ask", "list"],
   ops: ["build", "list", "todo", "plan-day", "command"],
+  "ops-ask": ["ask", "todo", "list", "command"],
   "list-actions": ["build", "command", "list"],
   song: "any",
   "link-back": "any",

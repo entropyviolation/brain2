@@ -89,11 +89,22 @@ export function leftAnswer(w: OpWorld): CodeAnswer {
 }
 
 export function timeAnswer(w: OpWorld): CodeAnswer {
+  const t = w.tracked
+  const logged = w.work.reduce((s, x) => s + x.minutes, 0)
+  // Tracking blocks on its pens and the items clocked on them count too: a log-only total said 3 min for an
+  // operation with hours painted on a pen named for it (2026-12-06). Only the sittings alone keep the old answer.
+  if (t && t.total > 0 && t.sources.some((s) => s.label !== "its own clock and logs")) {
+    const lines = [
+      `${hours(t.total)} in all on ${t.days} day${t.days === 1 ? "" : "s"}, counted as the Operations board counts it:`,
+      ...t.sources.map((s) => `${s.label}: ${hours(s.minutes)}`),
+      ...(w.work.length ? [`Sittings logged on it: ${hours(logged)}, the last on ${w.work[0]!.date}.`] : []),
+    ]
+    return { text: lines.join("\n"), cites: w.work.slice(0, 3).map((x) => x.ref) }
+  }
   if (!w.work.length) return { text: `No work is logged on ${w.title} yet. Tell me "worked 2 hours on it today" and I will log it.`, cites: [] }
-  const total = w.work.reduce((s, x) => s + x.minutes, 0)
   const days = new Set(w.work.map((x) => x.date)).size
   const lines = [
-    `${hours(total)} logged across ${w.work.length} sitting${w.work.length === 1 ? "" : "s"} on ${days} day${days === 1 ? "" : "s"}${w.work.length >= 30 ? " (the last 30)" : ""}.`,
+    `${hours(logged)} logged across ${w.work.length} sitting${w.work.length === 1 ? "" : "s"} on ${days} day${days === 1 ? "" : "s"}${w.work.length >= 30 ? " (the last 30)" : ""}.`,
     ...w.work.slice(0, 5).map((x) => `${x.date}: ${hours(x.minutes)}${x.notes ? `, ${x.notes.slice(0, 90)}` : ""}`),
   ]
   return { text: lines.join("\n"), cites: w.work.slice(0, 5).map((x) => x.ref) }

@@ -233,3 +233,17 @@ describe("to-dos named Part — stage with no part behind them", () => {
     expect(task("t-p-back-mockup")).toMatchObject({ completed: true, completedCertainty: "unknown" })
   })
 })
+
+describe("time counted as the board counts it", () => {
+  it("leads with the tracked total and its sources when pens or items add to the sittings", async () => {
+    const { timeAnswer } = await import("./answer")
+    const w = {
+      id: "op", title: "Ferry Map", stage: "active", mission: "", target: "", categories: [], todos: [], phases: [], parts: [], notes: [], today: "2026-12-06",
+      work: [{ ref: "W1", date: "2026-12-01", minutes: 3, on: "" }],
+      tracked: { total: 125, days: 3, sources: [{ label: "Ferry Map design (pen)", minutes: 122 }, { label: "its own clock and logs", minutes: 3 }] },
+    }
+    expect(timeAnswer(w as never).text).toBe(
+      "2 h 5 min in all on 3 days, counted as the Operations board counts it:\nFerry Map design (pen): 2 h 2 min\nits own clock and logs: 3 min\nSittings logged on it: 3 min, the last on 2026-12-01.",
+    )
+  })
+})

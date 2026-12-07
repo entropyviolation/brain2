@@ -87,6 +87,11 @@ export interface OpWorld {
   work: OpWork[]
   notes: { ref: string; date: string; text: string }[]
   today: string
+  /**
+   * All its time, counted as the Operations board counts it (`operationTime` in `lib/operation-links.ts`): Tracking
+   * blocks on pens named for it and items clocked on them, not only the sittings in `work`. Absent in a pure read.
+   */
+  tracked?: { total: number; days: number; sources: { label: string; minutes: number }[] }
 }
 
 const attr = (t: Pick<Task, "attributes">, key: string): string => {
@@ -107,7 +112,7 @@ export function splitMirrorTitle(title: string): [string, string] | null {
   return [title.slice(0, i).trim(), title.slice(i + 3).trim()]
 }
 
-export function operationWorld(operation: Task, tasks: readonly Task[], lists: readonly List[], now = new Date()): OpWorld {
+export function operationWorld(operation: Task, tasks: readonly Task[], lists: readonly List[], now = new Date(), tracked?: OpWorld["tracked"]): OpWorld {
   const all = tasks as Task[]
   const formulas: PartFormula[] = readPartFormulas(operation.attributes?.[PARTS_ATTR.formulas])
   const instances: PartInstance[] = readPartInstances(operation.attributes?.[PARTS_ATTR.instances])
@@ -241,6 +246,7 @@ export function operationWorld(operation: Task, tasks: readonly Task[], lists: r
     work,
     notes,
     today: formatLocalDateKey(now),
+    ...(tracked ? { tracked } : {}),
   }
 }
 

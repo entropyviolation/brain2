@@ -8,7 +8,7 @@ import { itemTitle } from "@/lib/item-utils"
 import type { Task } from "@/lib/types"
 import type { TimeEntry } from "@/lib/time-entries"
 import { addOperationListTask, addPhase, createOperation } from "@/components/Operations/operation-actions"
-import { namedIn, readOpsQuestion, readOpsUpdate, splitTodos } from "./ask"
+import { namedIn, readOpsQuestion, readOpsRanking, readOpsUpdate, splitTodos } from "./ask"
 import { resetOpsForTests } from "./run"
 
 const now = new Date(2026, 11, 6, 16, 40)
@@ -89,6 +89,15 @@ describe("reading", () => {
     expect(readOpsQuestion("worked on lighthouse film for 2 hours")).toBeNull()
   })
 
+  it("reads a time question across every operation", () => {
+    expect(readOpsRanking("what operation have I spent the most time on?")).toBe("most")
+    expect(readOpsRanking("which projects did i work on the least")).toBe("least")
+    expect(readOpsRanking("rank my operations by hours")).toBe("most")
+    expect(readOpsRanking("how much time have i spent on each operation?")).toBe("all")
+    expect(readOpsRanking("what operation should I do next?")).toBeNull()
+    expect(readOpsRanking("spent most of the day on operations stuff")).toBeNull()
+  })
+
   it("reads an update that leads with the name", () => {
     const line = "for the lighthouse film i need to redo the inside titles and add dedication, submit, and make invoice and everything else is done"
     const at = line.indexOf("lighthouse")
@@ -125,6 +134,17 @@ describe("in BIM chat", () => {
     expect(r.text).toContain("- Lighthouse Film edit (pen): 1h 15m")
     expect(r.text).toContain("- Finish the film cut (item clocked on it): 1h")
     // The question is not a thing you did today.
+    expect(r.text).not.toContain("Noted on today's Tracking")
+  })
+
+  it("ranks every operation by time, and the question is not noted as a thing done", async () => {
+    seed()
+    createOperation("Harbor Zine")
+    const r = await sendToBim("what operation have I spent the most time on?", now, { llm: false })
+    expect(r.route).toBe("OPS · time · ranked · most · code")
+    expect(r.text).toContain("Most time: Lighthouse Film, 2h 30m over 3 days, last 3 days ago.")
+    expect(r.text).toContain("1. Lighthouse Film: 2h 30m, 3 days, last 3 days ago")
+    expect(r.text).toContain("1 other operation has no time logged.")
     expect(r.text).not.toContain("Noted on today's Tracking")
   })
 
