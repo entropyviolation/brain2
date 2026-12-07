@@ -43,3 +43,14 @@ export async function pushHeard(rows: readonly unknown[]): Promise<{ added: numb
     return null
   }
 }
+
+/** The hub serves at most 31 days a call; this pages a longer window in 30-day pieces. Null when any piece fails. */
+export async function loadHeardSpan(from: number, to: number): Promise<HeardRow[] | null> {
+  const PIECE = 30 * 86_400_000
+  const pieces: [number, number][] = []
+  for (let a = from; a < to; a += PIECE) pieces.push([a, Math.min(to, a + PIECE)])
+  const got = await Promise.all(pieces.map(([a, b]) => loadHeard(a, b)))
+  if (got.some((g) => g === null)) return null
+  const seen = new Set<string>()
+  return got.flatMap((g) => g!).filter((r) => (seen.has(r.id) ? false : (seen.add(r.id), true))).sort((a, b) => a.at - b.at)
+}

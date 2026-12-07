@@ -4,6 +4,7 @@
  * Categories live on a studio index; the views of the selected group sit
  * beneath. Item Types is a first-class Library view (Settings still edits types).
  * Sources hosts reports built from outside data exports (Instagram).
+ * Transcripts is what the iPhone heard (`lib/ambient/`), searchable.
  */
 export const ANALYTICS_TAB_GROUPS = [
   {
@@ -71,6 +72,14 @@ export const ANALYTICS_TAB_GROUPS = [
     id: "texts",
     label: "Texts",
     tabs: [{ id: "texts-report", label: "Report" }],
+  },
+  {
+    id: "transcripts",
+    label: "Transcripts",
+    tabs: [
+      { id: "ambient-transcripts", label: "Ambient" },
+      { id: "call-transcripts", label: "Phone calls" },
+    ],
   },
   {
     id: "library",
@@ -197,6 +206,10 @@ export const ANALYTICS_TAB_HELP: Record<AnalyticsTab, string> = {
     "A rundown of this window, chosen from the live vault. A section is included only when a shape clears its floor: a habit day at least 25 points from the window median (n ≥ 5), a current streak of 3 or more fully met habit days, tracking coverage at least 25 points from the median of painted days (n ≥ 5), a sleep night at least 90 minutes from the median (n ≥ 5), one wellbeing series that rose or fell once n clears 7, a week grade at least 8 points from its raw grade, planned minutes and tracked minutes both present, a text-pipeline stamp beside the other rows, the longest gratitude list, or a why / blocked-reason note (a repeat, or a plain count). A thin sample keeps the studio floor sentence and is not captioned as a trend. Counts only — no sentiment score.",
   "texts-report":
     "Every iMessage and SMS on this Mac since 2018, read from a local copy of the Messages database by scripts/texts-analysis. The report keeps its own look. It updates itself every Sunday at 21:00 while Brain2 is open (or the next time it opens), adding the new week. Update now runs it at once. Message text stays on this Mac.",
+  "ambient-transcripts":
+    "Every talk the iPhone heard while Ambient listening was on, off a call. Lines less than 5 minutes apart are one talk. Search keeps talks that hold every word you type (a person on the talk counts); put a phrase in quotes to match it whole. Matching lines show with one line either side; Show all opens the rest. 'you' is your voice by your voice print, 'someone' another voice, '?' not sure. The shared range applies; Last 365 days widens a search. No audio is kept, only the words the phone understood.",
+  "call-transcripts":
+    "Every phone call: the phone's own call marks and iPhone Calls blocks in Tracking, joined when they overlap, with who and how long. Search by a name or a word said. Most calls have no words: iOS keeps the microphone from other apps during a call, so only lines heard over a speaker show here. The shared range applies; Last 365 days widens a search.",
   "item-types":
     "Every item type by count. Settings still edits schemas. Open in Lists jumps to those items.",
   "lists-areas":

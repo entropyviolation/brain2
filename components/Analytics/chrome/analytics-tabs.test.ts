@@ -19,6 +19,7 @@ describe("analytics tabs", () => {
       "accuracy",
       "meta",
       "texts",
+      "transcripts",
       "library",
       "sources",
     ])
@@ -79,6 +80,8 @@ describe("analytics tabs", () => {
     expect(groupForTab("velocity").id).toBe("behavior")
     expect(firstTabInGroup("meta")).toBe("observatory")
     expect(groupForTab("texts-report").id).toBe("texts")
+    expect(groupForTab("ambient-transcripts").id).toBe("transcripts")
+    expect(tabLabel("call-transcripts")).toBe("Phone calls")
     expect(tabLabel("texts-report")).toBe("Report")
     expect(firstTabInGroup("texts")).toBe("texts-report")
   })

@@ -52,6 +52,8 @@ export const ANALYTICS_VIEWS: Record<AnalyticsTab, LazyExoticComponent<Component
   goals: view(() => import("../accuracy/GoalsAnalytics").then((m) => ({ default: m.GoalsAnalytics }))),
   operations: view(() => import("../time/OperationsAnalytics").then((m) => ({ default: m.OperationsAnalytics }))),
   "texts-report": view(() => import("../TextsReportView").then((m) => ({ default: m.TextsReportView }))),
+  "ambient-transcripts": view(() => import("../transcripts/TranscriptsView").then((m) => ({ default: m.AmbientTranscriptsView }))),
+  "call-transcripts": view(() => import("../transcripts/TranscriptsView").then((m) => ({ default: m.CallTranscriptsView }))),
   "item-types": view(() => import("../library/ItemTypesLibrary").then((m) => ({ default: m.ItemTypesLibrary }))),
   "lists-areas": view(() => import("../library/ListsAreasView").then((m) => ({ default: m.ListsAreasView }))),
   attributes: view(() => import("../library/AttributesView").then((m) => ({ default: m.AttributesView }))),
