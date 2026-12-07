@@ -71,13 +71,13 @@ describe("integration: completion + scheduling", () => {
 
     uncompleteTask("a")
     expect(taskRepository.getById("a")?.completed).toBe(false)
-    // Points ledger is append-only; reopening doesn't claw points back.
-    expect(usePointsStore.getState().getTotalPoints()).toBe(10)
+    // Reopening takes the points back (commit eb0158a3), so a reopen and redo nets once.
+    expect(usePointsStore.getState().getTotalPoints()).toBe(0)
 
     // Re-completing awards again (a fresh transition).
     toggleCompletion("a")
     expect(taskRepository.getById("a")?.completed).toBe(true)
-    expect(usePointsStore.getState().getTotalPoints()).toBe(20)
+    expect(usePointsStore.getState().getTotalPoints()).toBe(10)
   })
 
   it("counts repeated 'count' tasks and only completes at the total", () => {
