@@ -56,7 +56,9 @@ export function periodElapsedFraction(
   if (formatLocalDateKey(periodDate) !== formatLocalDateKey(now)) {
     return formatLocalDateKey(periodDate) < formatLocalDateKey(now) ? 1 : 0
   }
-  return clampFraction((now.getTime() - start.getTime()) / DAY_MS)
+  // The real length of this day: 23 or 25 hours on a clock-change day.
+  const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1)
+  return clampFraction((now.getTime() - start.getTime()) / (end.getTime() - start.getTime()))
 }
 
 /**

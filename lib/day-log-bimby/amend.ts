@@ -43,11 +43,25 @@ const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "
  * day before yesterday, N days ago, a weekday (the latest one before today,
  * "last monday" too), `2026-11-24`, `11/24`, `nov 24`, `24 nov`.
  */
+/** A real calendar day, or null: no Feb 30, no month 13. */
+function realDay(year: number, month: number, day: number): Date | null {
+  if (month < 1 || month > 12 || day < 1) return null
+  const d = new Date(year, month - 1, day)
+  return d.getMonth() === month - 1 && d.getDate() === day ? d : null
+}
+
+/** A day with no year said: this year, or last year when that would be in the future. */
+function dayWithoutYear(month: number, day: number, now: Date): Date | null {
+  const d = realDay(now.getFullYear(), month, day)
+  if (d && +d <= +now + 86_400_000) return d
+  return realDay(now.getFullYear() - 1, month, day) ?? d
+}
+
 export function readDay(text: string, now = new Date()): string | null {
   const t = text.toLowerCase()
   const at = (offset: number) => formatLocalDateKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset))
   const iso = /\b(\d{4})-(\d{2})-(\d{2})\b/.exec(t)
-  if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`
+  if (iso) return realDay(Number(iso[1]), Number(iso[2]), Number(iso[3])) ? `${iso[1]}-${iso[2]}-${iso[3]}` : null
   if (/\bday before yesterday\b/.test(t)) return at(-2)
   if (/\byesterday'?s?\b|\blast night\b/.test(t)) return at(-1)
   if (/\btoday'?s?\b|\btonight\b|\bthis morning\b/.test(t)) return at(0)
@@ -65,16 +79,19 @@ export function readDay(text: string, now = new Date()): string | null {
   }
   const slash = /\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/.exec(t)
   if (slash) {
-    const year = slash[3] ? (slash[3].length === 2 ? 2000 + Number(slash[3]) : Number(slash[3])) : now.getFullYear()
-    return formatLocalDateKey(new Date(year, Number(slash[1]) - 1, Number(slash[2])))
+    const month = Number(slash[1])
+    const day = Number(slash[2])
+    const d = slash[3]
+      ? realDay(slash[3].length === 2 ? 2000 + Number(slash[3]) : Number(slash[3]), month, day)
+      : dayWithoutYear(month, day, now)
+    return d ? formatLocalDateKey(d) : null
   }
   const named = new RegExp(`\\b(${MONTHS.join("|")})[a-z]*\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b|\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(${MONTHS.join("|")})[a-z]*\\b`).exec(t)
   if (named) {
     const mon = MONTHS.indexOf((named[1] ?? named[4])!)
     const day = Number(named[2] ?? named[3])
-    let d = new Date(now.getFullYear(), mon, day)
-    if (+d > +now + 86_400_000) d = new Date(now.getFullYear() - 1, mon, day)
-    return formatLocalDateKey(d)
+    const d = dayWithoutYear(mon + 1, day, now)
+    return d ? formatLocalDateKey(d) : null
   }
   return null
 }

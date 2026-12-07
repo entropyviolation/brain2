@@ -48,12 +48,13 @@ function toDate(value: string | Date): Date | null {
 export function periodIndex(date: Date, unit: StreakUnit): number {
   switch (unit) {
     case "day": {
-      const local = new Date(date.getFullYear(), date.getMonth(), date.getDate())
-      return Math.floor(local.getTime() / MS_PER_DAY)
+      // The calendar day as a UTC day number: local midnight drifts an hour
+      // across a clock change, which east of UTC folds two days into one.
+      return Math.round(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / MS_PER_DAY)
     }
     case "week": {
       const start = getWeekStartDate(date)
-      return Math.floor(start.getTime() / MS_PER_DAY / 7)
+      return Math.floor(Math.round(Date.UTC(start.getFullYear(), start.getMonth(), start.getDate()) / MS_PER_DAY) / 7)
     }
     case "month":
       return date.getFullYear() * 12 + date.getMonth()
