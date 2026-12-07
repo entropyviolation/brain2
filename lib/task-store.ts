@@ -137,6 +137,11 @@ interface TaskState {
    * follow after a list merge.
    */
   removedListIds: string[]
+  /**
+   * Tombstones for deleted folder ids. Folders union by id on the hub like
+   * lists, so a delete needs its own tombstone or the other copy brings it back.
+   */
+  removedFolderIds: string[]
   priorityFormula: {
     urgencyWeight: number
     importanceWeight: number
@@ -349,6 +354,7 @@ export const useTaskStore = create<TaskState>()(
       folders: [],
       removedTaskIds: [],
       removedListIds: [],
+      removedFolderIds: [],
       priorityFormula: {
         urgencyWeight: 1,
         importanceWeight: 1,
@@ -735,7 +741,7 @@ export const useTaskStore = create<TaskState>()(
           }
         }),
       clearAllData: () =>
-        set(() => ({ tasks: [], lists: [], folders: [], removedTaskIds: [], removedListIds: [] })),
+        set(() => ({ tasks: [], lists: [], folders: [], removedTaskIds: [], removedListIds: [], removedFolderIds: [] })),
       addFolder: (folder) =>
         set((state) => {
           if (state.folders.some((f) => f.id === folder.id)) return state
@@ -780,7 +786,11 @@ export const useTaskStore = create<TaskState>()(
         }
         return state
       }),
-      deleteFolder: (id) => set((state) => ({ folders: state.folders.filter((f) => f.id !== id) })),
+      deleteFolder: (id) =>
+        set((state) => ({
+          folders: state.folders.filter((f) => f.id !== id),
+          removedFolderIds: appendTombstoneIds(state.removedFolderIds ?? [], [id]),
+        })),
       addListToFolder: (folderId, categoryId) => set((state) => {
         // Already filed: keep the same state so nothing re-renders or re-persists.
         // Module Lists sync calls this for every module list on each Lists mount.
@@ -852,6 +862,8 @@ export const useTaskStore = create<TaskState>()(
           lists?: List[]
           removedTaskIds?: string[]
           removedListIds?: string[]
+          folders?: Folder[]
+          removedFolderIds?: string[]
         }
         const live = current.tasks ?? []
         const diskTasks = Array.isArray(disk.tasks) ? disk.tasks : []
@@ -869,13 +881,20 @@ export const useTaskStore = create<TaskState>()(
         const lists = (Array.isArray(diskLists) ? diskLists : []).filter(
           (list) => list?.id && !removedLists.has(list.id),
         )
+        const removedFolders = new Set([...(disk.removedFolderIds ?? []), ...(current.removedFolderIds ?? [])])
+        const diskFolders = Array.isArray(disk.folders) ? disk.folders : current.folders
+        const folders = (Array.isArray(diskFolders) ? diskFolders : []).filter(
+          (folder) => folder?.id && !removedFolders.has(folder.id),
+        )
         return {
           ...current,
           ...disk,
           tasks: [...byId.values()],
           lists,
+          folders,
           removedTaskIds: [...removed].slice(-TOMBSTONE_CAP),
           removedListIds: [...removedLists].slice(-TOMBSTONE_CAP),
+          removedFolderIds: [...removedFolders].slice(-TOMBSTONE_CAP),
         }
       },
       // Add version to handle schema changes
@@ -1023,6 +1042,9 @@ export const useTaskStore = create<TaskState>()(
         }
         if (!Array.isArray(persistedState.removedListIds)) {
           persistedState.removedListIds = []
+        }
+        if (!Array.isArray(persistedState.removedFolderIds)) {
+          persistedState.removedFolderIds = []
         }
         return persistedState
       },

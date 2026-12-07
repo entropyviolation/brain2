@@ -393,8 +393,33 @@ function nextWeekdayDate(sentAt: Date, now: Date): Date {
   return new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate())
 }
 
-function nextMonthDate(sentAt: Date, now: Date): Date {
-  const day = sentAt.getDate()
+function lastDayOf(year: number, month: number): number {
+  return new Date(year, month + 1, 0).getDate()
+}
+
+/** "MM-DD" of a local day: the anchor a monthly / yearly reminder returns to. */
+export function reminderAnchorDay(at: Date): string {
+  return `${pad(at.getMonth() + 1)}-${pad(at.getDate())}`
+}
+
+/**
+ * The month and day a reminder steps from. A stored anchor counts only while
+ * `sentAt` is that anchor clamped to its month, so an edited date wins.
+ */
+function anchorFor(sentAt: Date, anchor: string | undefined, yearly: boolean): { month: number; day: number } {
+  const own = { month: sentAt.getMonth(), day: sentAt.getDate() }
+  const m = /^(\d{2})-(\d{2})$/.exec(anchor ?? "")
+  if (!m) return own
+  const month = Number(m[1]) - 1
+  const day = Number(m[2])
+  if (day < 1 || day > 31 || month < 0 || month > 11) return own
+  if (yearly && month !== own.month) return own
+  if (Math.min(day, lastDayOf(sentAt.getFullYear(), own.month)) !== own.day) return own
+  return { month, day }
+}
+
+function nextMonthDate(sentAt: Date, now: Date, anchor?: string): Date {
+  const { day } = anchorFor(sentAt, anchor, false)
   let year = sentAt.getFullYear()
   let month = sentAt.getMonth()
   for (let i = 0; i < 60; i++) {
@@ -403,40 +428,38 @@ function nextMonthDate(sentAt: Date, now: Date): Date {
       month = 0
       year += 1
     }
-    const last = new Date(year, month + 1, 0).getDate()
-    const d = Math.min(day, last)
+    const d = Math.min(day, lastDayOf(year, month))
     const at = new Date(year, month, d, sentAt.getHours(), sentAt.getMinutes(), 0, 0)
     if (at.getTime() > now.getTime()) return new Date(year, month, d)
   }
-  return new Date(year, month, Math.min(day, new Date(year, month + 1, 0).getDate()))
+  return new Date(year, month, Math.min(day, lastDayOf(year, month)))
 }
 
-function nextYearDate(sentAt: Date, now: Date): Date {
-  const month = sentAt.getMonth()
-  const day = sentAt.getDate()
+function nextYearDate(sentAt: Date, now: Date, anchor?: string): Date {
+  const { month, day } = anchorFor(sentAt, anchor, true)
   for (let year = sentAt.getFullYear() + 1; year < sentAt.getFullYear() + 12; year++) {
-    const last = new Date(year, month + 1, 0).getDate()
-    const d = Math.min(day, last)
+    const d = Math.min(day, lastDayOf(year, month))
     const at = new Date(year, month, d, sentAt.getHours(), sentAt.getMinutes(), 0, 0)
     if (at.getTime() > now.getTime()) return new Date(year, month, d)
   }
-  return new Date(sentAt.getFullYear() + 1, month, day)
+  return new Date(sentAt.getFullYear() + 1, month, Math.min(day, lastDayOf(sentAt.getFullYear() + 1, month)))
 }
 
 /**
  * Next local calendar day for a recurring reminder after an occurrence.
  * Daily / weekdays / weekly / monthly / yearly step from `sentAt`'s clock.
  * New / full moon use the next 18:00 local on that phase's day after `now`
- * (`nextMoonReminderEvening`).
+ * (`nextMoonReminderEvening`). `anchorDay` ("MM-DD") brings a clamped
+ * monthly / yearly reminder back to its first day of the month.
  */
-export function nextReminderDate(repeat: RecurringReminderRepeat, sentAt: Date, now: Date): Date {
+export function nextReminderDate(repeat: RecurringReminderRepeat, sentAt: Date, now: Date, anchorDay?: string): Date {
   if (repeat === "new-moon" || repeat === "full-moon") {
     const evening = nextMoonReminderEvening(lunarKindForRepeat(repeat), now)
     return new Date(evening.getFullYear(), evening.getMonth(), evening.getDate())
   }
   if (repeat === "weekdays") return nextWeekdayDate(sentAt, now)
-  if (repeat === "monthly") return nextMonthDate(sentAt, now)
-  if (repeat === "yearly") return nextYearDate(sentAt, now)
+  if (repeat === "monthly") return nextMonthDate(sentAt, now, anchorDay)
+  if (repeat === "yearly") return nextYearDate(sentAt, now, anchorDay)
   const step = repeat === "weekly" ? 7 : 1
   const cursor = new Date(sentAt.getFullYear(), sentAt.getMonth(), sentAt.getDate())
   for (let i = 0; i < 366 * 5; i++) {
@@ -621,9 +644,10 @@ export function dismissReminder(taskId: string, now: Date = new Date()): boolean
   const sittingKey = sitting ? reminderOccurrenceKey(sitting) : null
   const repeat = task.reminder.repeat
   const recurring = isRecurringReminderRepeat(repeat)
+  const anchorDay = task.reminder.anchorDay ?? reminderAnchorDay(occurrence.at)
   const scheduledDate =
     sittingKey === occurrence.key && recurring
-      ? nextReminderDate(repeat, occurrence.at, now)
+      ? nextReminderDate(repeat, occurrence.at, now, anchorDay)
       : task.scheduledDate
   const scheduledTime =
     sittingKey === occurrence.key && recurring
@@ -636,6 +660,7 @@ export function dismissReminder(taskId: string, now: Date = new Date()): boolean
     scheduledTime,
     reminder: {
       ...task.reminder,
+      ...(recurring ? { anchorDay } : {}),
       deliveredKey: occurrence.key,
       dismissedKey: occurrence.key,
     },
@@ -711,8 +736,9 @@ export async function deliverDueReminders(
 
       const freshRepeat = fresh.reminder.repeat
       const recurring = isRecurringReminderRepeat(freshRepeat)
+      const anchorDay = fresh.reminder.anchorDay ?? reminderAnchorDay(slot.at)
       const scheduledDate = recurring
-        ? nextReminderDate(freshRepeat, slot.at, now)
+        ? nextReminderDate(freshRepeat, slot.at, now, anchorDay)
         : fresh.scheduledDate
       const scheduledTime = recurring ? nextScheduledTime(fresh, fresh.reminder.repeat) : fresh.scheduledTime
 
@@ -724,6 +750,7 @@ export async function deliverDueReminders(
           reminder: {
             ...fresh.reminder,
             repeat: fresh.reminder?.repeat ?? "once",
+            ...(recurring ? { anchorDay } : {}),
             deliveredKey: slot.key,
             telegramNote,
           },
@@ -831,6 +858,7 @@ export function upcomingReminderFires(
     const repeat = reminder.repeat
     const body = itemTitle(task).trim() || "Reminder"
     let at = reminderInstant(task)
+    const anchorDay = reminder.anchorDay ?? (at ? reminderAnchorDay(at) : undefined)
     for (let i = 0; at && i < max; i++) {
       if (at.getTime() > until) break
       const key = reminderOccurrenceKey(at)
@@ -838,7 +866,7 @@ export function upcomingReminderFires(
         fires.push({ id: `rem-${task.id}-${key}`, title: "Reminder", body, at })
       }
       if (!isRecurringReminderRepeat(repeat)) break
-      const day = nextReminderDate(repeat, at, at.getTime() > now.getTime() ? at : now)
+      const day = nextReminderDate(repeat, at, at.getTime() > now.getTime() ? at : now, anchorDay)
       const clock = parseClock(nextScheduledTime(task, repeat))
       if (!clock) break
       const next = new Date(day.getFullYear(), day.getMonth(), day.getDate(), clock.hours, clock.minutes, 0, 0)

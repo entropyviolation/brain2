@@ -280,6 +280,11 @@ export interface Task extends Item {
     repeat: "once" | "daily" | "weekdays" | "weekly" | "monthly" | "yearly" | "new-moon" | "full-moon"
     deliveredKey?: string
     dismissedKey?: string
+    /**
+     * "MM-DD" of the first occurrence. Monthly / yearly reminders clamp to a
+     * short month (31st to Apr 30, Feb 29 to Feb 28) and use this to go back.
+     */
+    anchorDay?: string
     telegramNote?: string
     /** Telegram text for a due occurrence. Omitted means yes. */
     textMe?: boolean

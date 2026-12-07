@@ -248,3 +248,4 @@ lib/workflow-hooks.test.ts
 lib/workflows-store.test.ts
 lib/yield-bimby/apply.test.ts
 lib/e2e/kitchen-loop.test.ts
+lib/tasks-lists.gaps.test.ts

@@ -8,6 +8,7 @@
  */
 
 import { applyListsToInboxItems, clarifyInboxItems } from "@/lib/inbox-batch"
+import { withCompleted } from "@/lib/completion-status"
 import { applyItemMerge, defaultItemMergePlan, type ItemMergePlan } from "@/lib/item-merge"
 import type { List, Task } from "@/lib/types"
 
@@ -56,7 +57,7 @@ export function applySplit(tasks: Task[], taskId: string, parts: readonly string
 /** Done: a passed reminder is finished and leaves the Inbox. */
 export function applyDone(tasks: Task[], taskId: string, now: Date): Task[] {
   return clarifyInboxItems(
-    tasks.map((t) => (t.id === taskId ? { ...t, completed: true, completedAt: now } : t)),
+    tasks.map((t) => (t.id === taskId ? { ...withCompleted(t, true), completedDate: now } : t)),
     [taskId],
   )
 }
