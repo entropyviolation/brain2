@@ -40,6 +40,7 @@ import { WireCard } from "@/components/Bim/wire-card"
 import { DayCard } from "@/components/Bim/day-card"
 import { HabitCard } from "@/components/Bim/habit-card"
 import { TimerCard } from "@/components/Bim/timer-card"
+import { TimerPins } from "@/components/Bim/timer-pin"
 import { ListCard } from "@/components/Bim/list-card"
 import { jumpToLine, sentText, useLineMenu } from "@/components/Bim/line-menu"
 import { quoteOf } from "@/lib/ingest/line-reply"
@@ -376,7 +377,7 @@ function ChatPane({ onThought }: { onThought: (line: BimLine) => void }) {
       </div>
       <div className="bim-bezel">
         <div className="bim-glass bim-scroll" ref={logRef} role="log" aria-live="polite" onClick={keepTyping}>
-          {showPast ? <ConvoList onDone={() => setShowPast(false)} /> : null}
+          {showPast ? <ConvoList onDone={() => setShowPast(false)} /> : <TimerPins onSend={submit} />}
           {/* The log stays mounted under the list: closing "chats" mid-turn no longer rebuilds every line and card at once. */}
           <div className="bim-log-keep" style={{ display: showPast ? "none" : "contents" }}>
             <ChatLog lines={lines} onTry={startWith} onThought={onThought} onRetry={submit} onReply={onReplyLine} onAnswer={(text) => submit(text)} />

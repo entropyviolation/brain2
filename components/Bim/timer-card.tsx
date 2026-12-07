@@ -6,16 +6,18 @@
  * plus Cancel while it runs. The keys send "pause the timer", "resume the timer", "stop the timer" and "cancel the
  * timer" as your own line, so each is a normal turn: the span is logged and BIM says how long it took. Those lines
  * skip the slow turn queue (`lib/ingest/bim-fast-command.ts`). A timer the store no longer keeps (only the last 20
- * are) draws nothing. The same timer sits in the top bar while it runs (`timer-now-row.tsx`).
+ * are) draws nothing. The same timer sits in the top bar while it runs (`timer-now-row.tsx`), and once this card
+ * scrolls out of the log it is pinned to the log's top until stopped (`timer-pin.tsx`).
  */
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { DvdTransportKey } from "@/components/dvd-transport-keys"
 import { timerTitle, timerView } from "@/lib/timer-bimby/face"
 import { useTimerStore } from "@/lib/timer-bimby/store"
 import "./report-card.css"
 import "./timer-card.css"
+import { useTimerCardSeen } from "./timer-pin"
 
 export function TimerCard({ timerId, onSend }: { timerId: string; onSend: (text: string) => void }) {
   const timer = useTimerStore((s) => s.timers.find((t) => t.id === timerId))
@@ -27,11 +29,14 @@ export function TimerCard({ timerId, onSend }: { timerId: string; onSend: (text:
     const id = window.setInterval(() => setNowMs(Date.now()), 1000)
     return () => window.clearInterval(id)
   }, [ticking])
+  // Out of view while it runs, the timer is pinned to the top of the log (`timer-pin.tsx`).
+  const box = useRef<HTMLDivElement>(null)
+  useTimerCardSeen(box, timerId)
   if (!timer) return null
   const view = timerView(timer, ticking ? nowMs : Date.now())
   const live = !timer.stoppedAt
   return (
-    <div className="rc tc" data-state={view.phase}>
+    <div className="rc tc" data-state={view.phase} data-timer-card={timer.id} ref={box}>
       <div className="tc-head">
         <b>{timerTitle(timer)}</b>
         <span className="rc-status">{view.state}</span>

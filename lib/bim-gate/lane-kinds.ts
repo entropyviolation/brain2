@@ -49,6 +49,8 @@ export const LANE_KINDS: Record<ChatLaneId, LaneKinds> = {
   "list-about": ["ask"],
   wants: ["ask"],
   "list-show": ["ask", "list", "shopping", "command"],
+  // Owns a thread (the list card just shown): any kind of line may be its add.
+  "list-add-shown": "any",
   "item-show": ["ask", "command"],
   "item-attrs": ["ask"],
   kitchen: ["shopping", "list", "ask"],

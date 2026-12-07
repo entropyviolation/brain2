@@ -22,6 +22,7 @@ import { WireCard } from "@/components/Bim/wire-card"
 import { DayCard } from "@/components/Bim/day-card"
 import { HabitCard } from "@/components/Bim/habit-card"
 import { TimerCard } from "@/components/Bim/timer-card"
+import { TimerPins } from "@/components/Bim/timer-pin"
 import { ListCard } from "@/components/Bim/list-card"
 import { OnboardCard } from "@/components/Bim/onboard-card"
 import { GoKeys, GoNow, OpenItemNow } from "@/components/Bim/go-keys"
@@ -142,7 +143,7 @@ export function BimPhoneScreen() {
       </header>
 
       <div className="bim-phone-screen" ref={logRef} role="log" aria-live="polite">
-        {showPast ? <ConvoList onDone={() => setShowPast(false)} /> : null}
+        {showPast ? <ConvoList onDone={() => setShowPast(false)} /> : <TimerPins onSend={submit} phone />}
         {/* Kept mounted under the list, so "chats" mid-turn does not rebuild the log. */}
         <div className="bim-log-keep" style={{ display: showPast ? "none" : "contents" }}>
           <PhoneLog lines={lines} onRetry={submit} onReply={onReplyLine} onAnswer={(text) => submit(text)} />

@@ -76,6 +76,7 @@ import { tryLinkBack } from "@/lib/stream-bimby/link-back"
 import { tryDump } from "@/lib/dump-bimby/run"
 import { tryBefore } from "@/lib/before-bimby/run"
 import { fileListAdd, readFromStore as readListAddFromStore } from "@/lib/list-add-bimby/run"
+import { readShownAddAsk } from "@/lib/list-add-bimby/shown"
 import { tryListBuild } from "@/lib/list-build-bimby/run"
 import { tryOps, type OpsReply } from "@/lib/ops-bimby/run"
 import { tryOpsAsk } from "@/lib/ops-bimby/ask-run"
@@ -479,6 +480,15 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
   "list-show": ({ text, now }) => {
     const shown = tryListShow(text, now)
     return shown ? bimLine(shown.text, { route: shown.route, kind: "tell", listShow: shown.show }) : null
+  },
+  "list-add-shown": async ({ text, now, opts }) => {
+    const show = recentListShow(text, now)
+    const ask = readShownAddAsk(text, show, now)
+    if (!ask || !show) return null
+    const [title] = await tidyTodos([ask.title], !!opts.llm)
+    const added = fileListAdd({ ...ask, title: title || ask.title }, now, text)
+    notePhoneWrite(BIM_CHAT_SOURCE.channel, BIM_CHAT_SOURCE.chatId, added.undoLabel)
+    return bimLine(added.text, { route: added.route.replace(/^LIST ADD/, "LIST ADD · shown"), kind: added.kind, listShow: show })
   },
   "item-show": ({ text }) => {
     const shown = tryItemShow(text)

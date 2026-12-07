@@ -153,6 +153,7 @@ describe("CHAT_LANES", () => {
       "list-about",
       "wants",
       "list-show",
+      "list-add-shown",
       "item-show",
       "item-attrs",
       "kitchen",
