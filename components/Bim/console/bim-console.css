@@ -144,11 +144,15 @@
   box-shadow: 0 0 5px #74c695;
 }
 
-/* Primary (SEND): the app's primary cap, silver with a navy edge, ring, and square lamp. */
+/* Primary (SEND): the app's primary cap, silver with its square lamp. No navy ring or edge (2026-12-06: no blue rim on
+   any key); only keyboard focus draws a ring. */
 .bim-crt button.is-primary {
-  --cap-edge: #2a3570;
   color: #1a2556;
-  outline: 2px solid #1d2a6b;
+  outline: none;
+}
+
+.bim-crt button.is-primary:focus-visible {
+  outline: 2px solid var(--bim-ink, #5cf2d6);
   outline-offset: 1px;
 }
 
