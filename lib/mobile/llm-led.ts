@@ -44,7 +44,9 @@ export function llmLedState(s: LlmStatus): LlmLedState {
   return s.up ? "idle" : "down"
 }
 
-export function llmLedWords(state: LlmLedState, s?: Pick<LlmStatus, "models" | "error">): string {
+/** `macOff` is the cloud model chat uses from the phone while the Mac is off (`lib/bim-flow/phone-cloud.ts`), if any. */
+export function llmLedWords(state: LlmLedState, s?: Pick<LlmStatus, "models" | "error">, macOff?: string | null): string {
+  if (macOff && (state === "off" || state === "down")) return `LLM: the Mac's models are not answering; BIM asks ${macOff} from this phone`
   if (state === "busy") return "LLM: a model call is running on the Mac"
   if (state === "idle") return `LLM: Ollama is up on the Mac${s?.models ? ` (${s.models} models)` : ""}, idle`
   if (state === "down") return `LLM: the Mac answered, Ollama is not running${s?.error ? ` (${s.error})` : ""}`

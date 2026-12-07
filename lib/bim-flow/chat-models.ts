@@ -3,14 +3,16 @@
  *
  * The Mac (Electron, a desktop tab) asks its own Ollama. The iPhone app asks the
  * Mac it syncs with, through `/api/ollama` (`scripts/persist-api.mjs`) and the
- * hub token, and runs the flow on its own copy of the vault. No Mac, no Ollama,
- * or nothing installed means null: chat stays on the grammar ladder.
+ * hub token, and runs the flow on its own copy of the vault. With the Mac off it runs
+ * every step on a cloud model straight from the phone, when the phone holds a key
+ * (`phone-cloud.ts`). No models at all means null: chat stays on the grammar ladder.
  */
 
 import { isPhoneWebStorage } from "@/lib/phone-device"
-import { withCloudRung } from "./cloud"
+import { cloudOnlyCrew, withCloudRung } from "./cloud"
 import { crewFor, type Crew } from "./crew"
 import { listOllamaModels, setModelEndpoint } from "./ollama"
+import { copyKeysFromMac, macOffModel, setDirectCloud } from "./phone-cloud"
 
 const TTL_MS = 60_000
 let cached: { at: number; crew: Crew | null } | null = null
@@ -54,19 +56,35 @@ export async function chatCrew(): Promise<Crew | null> {
 
 async function localCrew(): Promise<Crew | null> {
   if (cached && Date.now() - cached.at < TTL_MS) return cached.crew
-  if (isPhoneWebStorage()) {
-    const { phoneHubRoute } = await import("@/lib/phone-window")
-    const hub = await phoneHubRoute()
-    if (!hub.url) {
-      cached = { at: Date.now(), crew: null }
-      return null
-    }
-    setModelEndpoint({ base: `${hub.url}/api/ollama`, headers: hub.headers })
-  }
-  const installed = await listOllamaModels()
-  const crew = installed ? residentCrew(crewFor(installed, savedMainModel())) : null
+  const crew = isPhoneWebStorage() ? await phoneCrew() : await macCrew()
   cached = { at: Date.now(), crew }
   return crew
+}
+
+async function macCrew(): Promise<Crew | null> {
+  const installed = await listOllamaModels()
+  return installed ? residentCrew(crewFor(installed, savedMainModel())) : null
+}
+
+/**
+ * The iPhone: the Mac's models through the hub while it answers (and a fresh copy of its cloud keys). With no
+ * Mac, or no Ollama on it, every step runs on one cloud model called from the phone (`phone-cloud.ts`).
+ */
+async function phoneCrew(): Promise<Crew | null> {
+  const { phoneHubRoute } = await import("@/lib/phone-window")
+  const hub = await phoneHubRoute()
+  if (hub.url) {
+    setModelEndpoint({ base: `${hub.url}/api/ollama`, headers: hub.headers })
+    const crew = await macCrew()
+    if (crew) {
+      setDirectCloud(false)
+      void copyKeysFromMac(hub)
+      return crew
+    }
+  }
+  const model = macOffModel()
+  setDirectCloud(!!model)
+  return model ? cloudOnlyCrew(model) : null
 }
 
 /** Forget the last check, so the next line looks again (after the Mac comes back). */

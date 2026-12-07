@@ -1,7 +1,7 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { crewFor } from "./crew"
 import { residentCrew } from "./chat-models"
-import { keepAliveFor } from "./ollama"
+import { BIG_IDLE_KEY, keepAliveFor } from "./ollama"
 
 describe("the chat crew stays resident", () => {
   const all = ["qwen2.5:3b-instruct", "qwen2.5:14b-instruct", "qwen3:30b-a3b"]
@@ -18,9 +18,26 @@ describe("the chat crew stays resident", () => {
     expect(residentCrew(crewFor(["qwen3:30b-a3b"]))!.prose).toEqual(["qwen3:30b-a3b"])
   })
 
-  it("keeps the 3B router loaded for good, the rest for 15 minutes", () => {
+  it("keeps the 3B router loaded for good, the rest for 5 idle minutes", () => {
     expect(keepAliveFor("qwen2.5:3b-instruct")).toBe(-1)
-    expect(keepAliveFor("qwen2.5:14b-instruct")).toBe(-1)
-    expect(keepAliveFor("qwen3:30b-a3b")).toBe("15m")
+    expect(keepAliveFor("qwen2.5:14b-instruct")).toBe("5m")
+    expect(keepAliveFor("qwen3:30b-a3b")).toBe("5m")
+  })
+
+  it("lets a roomier machine pin the big models or pick another idle time", () => {
+    const store = new Map<string, string>()
+    const fake = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) }
+    vi.stubGlobal("localStorage", fake)
+    try {
+      store.set(BIG_IDLE_KEY, "-1")
+      expect(keepAliveFor("qwen2.5:14b-instruct")).toBe(-1)
+      store.set(BIG_IDLE_KEY, "15m")
+      expect(keepAliveFor("qwen3:30b-a3b")).toBe("15m")
+      store.set(BIG_IDLE_KEY, "soon")
+      expect(keepAliveFor("qwen2.5:14b-instruct")).toBe("5m")
+      expect(keepAliveFor("qwen2.5:3b-instruct")).toBe(-1)
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })

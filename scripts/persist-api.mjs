@@ -63,7 +63,7 @@ import { fileURLToPath } from "node:url"
 import { guardBrowserOrigin } from "../lib/ingest/request-origin.mjs"
 import { guardVaultRequest, readHubToken, vaultRequestAllowed } from "../lib/ingest/lan-gate.mjs"
 import { webSearch } from "../lib/bim-flow/web-search.mjs"
-import { cloudChat, cloudProviders, listCloudModels } from "../lib/bim-flow/cloud-llm.mjs"
+import { cloudChat, cloudKeys, cloudProviders, listCloudModels } from "../lib/bim-flow/cloud-llm.mjs"
 import { AMBIENT_MAX_BODY, ambientFile, appendHeard, readHeard } from "../lib/ambient/store.mjs"
 import { phoneFeedFile, pushNotice, readSince as readPhoneFeedSince } from "../lib/phone-feed/store.mjs"
 import { applyVaultPatch } from "../lib/vault-guard.js"
@@ -1648,6 +1648,24 @@ async function handleCloudLlm(req, res, pathname) {
 }
 
 /**
+ * `GET /api/cloud-llm/keys`: this Mac's cloud keys, for the iPhone app to keep for when the Mac is off
+ * (`lib/bim-flow/phone-cloud.ts`). Owner only. A remote caller needs the hub token; with no hub token set,
+ * only this Mac may read them.
+ */
+async function handleCloudKeys(req, res) {
+  if (req.method === "OPTIONS") {
+    sendJson(res, 204, {})
+    return true
+  }
+  if (!ollamaProxyAuthorized(req)) {
+    sendJson(res, 401, { ok: false, error: "hub token required" })
+    return true
+  }
+  sendJson(res, 200, { ok: true, keys: cloudKeys() })
+  return true
+}
+
+/**
  * BIM chat on the iPhone runs its flows on the phone and sends only model calls
  * here, to this Mac's Ollama. Two paths, no streaming, a body cap. Not used by Telegram.
  */
@@ -1761,6 +1779,7 @@ function persistRoute(name, paths, methods, auth, handle, match = "exact") {
 export const PERSIST_ROUTES = [
   persistRoute("ollama", [...OLLAMA_PATHS], ["GET", "POST"], "user", handleOllamaProxy),
   persistRoute("cloud-llm", ["/api/cloud-llm/models", "/api/cloud-llm/chat"], ["GET", "POST"], "user", handleCloudLlm),
+  persistRoute("cloud-keys", ["/api/cloud-llm/keys"], ["GET"], "owner", handleCloudKeys),
   persistRoute("phone-texts", ["/api/phone-texts"], ["GET"], "owner", handlePhoneTexts),
   persistRoute("ambient", ["/api/ambient"], ["GET", "POST"], "owner", handleAmbient),
   persistRoute("phone-feed", ["/api/phone-feed"], ["GET", "POST"], "owner", handlePhoneFeed),

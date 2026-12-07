@@ -96,15 +96,17 @@ export function withCloudRung(crew: Crew | null, state: Pick<CloudState, "mode" 
   if (!cloudReady(state)) return crew
   const model = state.model
   const first = big || state.mode === "always"
-  if (!crew) {
-    if (!first) return null
-    return { ...(Object.fromEntries(ALL.map((r) => [r, [model]])) as Record<CrewRole, string[]>), main: model }
-  }
+  if (!crew) return first ? cloudOnlyCrew(model) : null
   if (!first && state.mode !== "unsure") return crew
   const out: Crew = { ...crew }
   for (const role of THINKING) out[role] = first ? [model] : [...crew[role].filter((m) => m !== model), model]
   if (first) out.main = model
   return out
+}
+
+/** Every step on one cloud model: a big turn with no local models, or the iPhone with the Mac off (`phone-cloud.ts`). */
+export function cloudOnlyCrew(model: string): Crew {
+  return { ...(Object.fromEntries(ALL.map((r) => [r, [model]])) as Record<CrewRole, string[]>), main: model }
 }
 
 // ---------------------------------------------------------------- the call

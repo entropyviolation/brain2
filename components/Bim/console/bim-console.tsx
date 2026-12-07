@@ -29,6 +29,7 @@ import { useIngestStore } from "@/lib/ingest/ingest-store"
 import { useBimLlmMode } from "@/lib/ingest/bim-switchboard"
 import { TALK_DIALS, useBimTalkDial } from "@/lib/filing-bimby/dial"
 import { CLOUD_FALLBACK_MODELS, CLOUD_MODE_HINT, CLOUD_MODES, listCloudChatModels, useCloudModels } from "@/lib/bim-flow/cloud"
+import { macOffModel, usePhoneCloud } from "@/lib/bim-flow/phone-cloud"
 import { SecretsToggle } from "@/components/Secrets/SecretsToggle"
 import { useBimChat, useFirstRunIntro } from "@/components/Bim/use-bim-chat"
 import { quickTip, useQuickKeys } from "@/lib/bim-quick-keys"
@@ -511,7 +512,8 @@ function ModeSwitch({ llm, setLlm }: { llm: boolean; setLlm: (on: boolean) => vo
   // runs, grey when they cannot be reached. Off (grey) in router mode, as before.
   const [lamp, lampCheck] = useLlmLamp(llm)
   const dead = llm && (lamp === "off" || lamp === "down")
-  const lampWords = llm && lamp ? llmLedWords(lamp) : undefined
+  const macOff = usePhoneCloud((s) => (isIosApp() ? macOffModel(s) : null))
+  const lampWords = llm && lamp ? llmLedWords(lamp, undefined, macOff) : undefined
   return (
     <div className="bim-mode">
       <span className="bim-mode-label">MODE</span>
@@ -716,6 +718,35 @@ function BigModelDial() {
   )
 }
 
+/**
+ * MAC OFF, iPhone app only: with the Mac off, asleep or out of reach, chat runs on a free cloud model called from
+ * this phone (`lib/bim-flow/phone-cloud.ts`). The keys are copied from the Mac while it answers.
+ */
+function MacOffDial() {
+  const { on, keys, copiedAt, setOn } = usePhoneCloud()
+  const model = macOffModel({ on: true, keys })
+  return (
+    <dd className="bim-big-model">
+      <span className="bim-talk-dial" role="radiogroup" aria-label="What BIM uses when the Mac is off">
+        {([true, false] as const).map((v) => (
+          <button key={String(v)} type="button" role="radio" data-no95 aria-checked={on === v} className={on === v ? "is-lit" : undefined} onClick={() => setOn(v)} title={v ? "A free cloud model, called from this phone" : "No models: lines are filed by the router"}>
+            {v ? "cloud" : "router"}
+          </button>
+        ))}
+      </span>
+      {on ? (
+        model ? (
+          <small>
+            {model}. Key copied from the Mac {copiedAt ? new Date(copiedAt).toLocaleDateString() : ""}. Free tiers may log what they read. Secrets never go.
+          </small>
+        ) : (
+          <small>No key on this phone yet. Open BIM once while the Mac answers and has a GROQ_API_KEY, CEREBRAS_API_KEY or OPENROUTER_API_KEY.</small>
+        )
+      ) : null}
+    </dd>
+  )
+}
+
 function Dossier() {
   const pending = useIngestStore((s) => s.pendingByChat[`simulate:${BIM_CHAT_ID}`])
   const count = useIngestStore((s) => s.events.filter((e) => e.chatId === BIM_CHAT_ID).length)
@@ -749,6 +780,12 @@ function Dossier() {
           </dd>
           <dt>BIG</dt>
           <BigModelDial />
+          {isIosApp() ? (
+            <>
+              <dt>MAC OFF</dt>
+              <MacOffDial />
+            </>
+          ) : null}
           <dt>OPEN THREAD</dt>
           <dd>{pending ? (pending.ritual?.flow ?? pending.kind) : "none"}</dd>
           <dt>LOGGED</dt>

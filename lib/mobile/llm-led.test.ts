@@ -30,6 +30,8 @@ describe("llmLedState", () => {
     expect(llmLedWords("down", { error: "fetch failed" })).toContain("not running")
     expect(llmLedWords("idle", { models: 3 })).toContain("3 models")
     expect(llmLedWords("off")).toContain("did not answer")
+    expect(llmLedWords("off", undefined, "groq/openai/gpt-oss-120b")).toContain("asks groq/openai/gpt-oss-120b from this phone")
+    expect(llmLedWords("idle", { models: 3 }, "groq/openai/gpt-oss-120b")).toContain("Ollama is up")
   })
 })
 

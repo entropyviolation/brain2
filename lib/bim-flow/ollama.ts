@@ -16,6 +16,7 @@
 import { archive } from "./archive"
 import { stripSecretSpans } from "@/lib/secrets"
 import { askCloud, isCloudModel } from "./cloud"
+import { askCloudDirect, directCloud } from "./phone-cloud"
 
 export const OLLAMA_URL = "http://127.0.0.1:11434"
 
@@ -261,12 +262,28 @@ function tell(call: ModelCallSeen): void {
 }
 
 /**
- * How long Ollama keeps a model loaded after a call. The 3B router and the 14B stay for good (-1): every chat turn
- * asks the 3B first and the router climbs to the 14B, so a reload there is pure wait (3–80 s on lines that ended
- * "Logged", 2026-12-04 review). Everything else stays 15 minutes.
+ * How long Ollama keeps a model loaded after a call. The 3B router stays for good (-1): every chat turn asks it first,
+ * and it is 2 GB. Every other model (the 14B, the 30B) unloads after `bigModelIdle()`, 5 minutes by default.
+ *
+ * 2026-12-06: the 14B had been pinned too (2026-12-04). On a 32 GB Mac that kept about 11 GB of shared memory off
+ * limits to every other app, and macOS swapped hard (Photoshop would not run). Now the first line after a quiet spell
+ * waits a few seconds for the 14B to load. A machine with memory to spare (the planned home Mac mini) sets
+ * `localStorage["bimflow-big-idle"]` to "-1" to pin it again, or to any Ollama duration ("15m", "1h").
  */
+export const BIG_IDLE_KEY = "bimflow-big-idle"
+export const BIG_IDLE_DEFAULT = "5m"
+
+export function bigModelIdle(): string | number {
+  try {
+    const raw = typeof localStorage === "undefined" ? null : localStorage.getItem(BIG_IDLE_KEY)?.trim()
+    if (raw === "-1") return -1
+    if (raw && /^\d+(s|m|h)$/.test(raw)) return raw
+  } catch {}
+  return BIG_IDLE_DEFAULT
+}
+
 export function keepAliveFor(model: string): string | number {
-  return /:(3b|14b)\b|(3b|14b)-instruct/.test(model) ? -1 : "15m"
+  return /:3b\b|3b-instruct/.test(model) ? -1 : bigModelIdle()
 }
 
 const nsToMs = (ns: unknown) => (typeof ns === "number" && ns > 0 ? Math.round(ns / 1e6) : undefined)
@@ -409,7 +426,7 @@ export function ollamaCall(bound: string, signal?: AbortSignal, opts: { fresh?: 
       if (cloud && opts.background) throw new Error("cloud models only answer the line you are waiting on")
       const ask = (s?: AbortSignal) => askOllama(model, system, user, schema, maxTokens, temperature, s)
       const { parsed, times } = cloud
-        ? { parsed: await askCloud({ model, system, user, schema, maxTokens, temperature }, cloudHub(), signal), times: {} }
+        ? { parsed: directCloud() ? await askCloudDirect({ model, system, user, schema, maxTokens, temperature }, signal) : await askCloud({ model, system, user, schema, maxTokens, temperature }, cloudHub(), signal), times: {} }
         : opts.background
           ? await asBackground(ask, signal)
           : await asForeground(() => ask(signal))
