@@ -26,7 +26,7 @@ import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { dumpLocalStorage, fillLocalStorage, installPhoneHubGlobals } from "./phone-hub-polyfill.mjs"
 import { handlePersistApi, mergeSharedPersistItems, readSharedPersist } from "./persist-api.mjs"
-import { claimedUserOf, currentUser, runAsUser, sessionTokenOf } from "./user-scope.mjs"
+import { currentUser, hubServesRequest, runAsUser } from "./user-scope.mjs"
 import { deviceOwnerId, sessionAccount } from "./accounts.mjs"
 import { open as openSealed } from "./sealed-box.mjs"
 import { hydrateTelegramUpdate } from "./telegram-file.mjs"
@@ -590,9 +590,7 @@ async function onRequest(req: HttpRequest, res: ServerResponse) {
   // This process holds the device owner's vault (Telegram, scan door, persist).
   // That is user 1, or the first account that kept this computer's existing
   // data. Anyone else is refused, so they cannot read that vault.
-  const claim = claimedUserOf(req)
-  const session = sessionTokenOf(req)
-  if ((claim && claim !== owner) || (session && sessionAccount(session)?.id !== owner)) {
+  if (!hubServesRequest(req, owner, sessionAccount)) {
     sendJson(res, 403, { ok: false, error: "This hub serves the account that owns this computer. Use the main Brain2 hub." })
     return
   }

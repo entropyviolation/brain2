@@ -124,9 +124,16 @@ export function isOwnerRequest() {
   return isDeviceOwner()
 }
 
+let rootOverride = null
+
+/** Tests: serve every user's files from another root. No argument restores the real one. */
+export function _setDataRootForTests(root) {
+  rootOverride = root || null
+}
+
 /** `<root>/data` for the device owner, `<root>/data/users/<id>` for anyone else. */
 export function userDataDir(root, user = currentUser()) {
-  const base = path.join(root, "data")
+  const base = path.join(rootOverride ?? root, "data")
   return isDeviceOwner(user) ? base : path.join(base, "users", user)
 }
 
@@ -134,6 +141,19 @@ export function userDataDir(root, user = currentUser()) {
 export function userScopedFile(ownerFile, user = currentUser()) {
   if (isDeviceOwner(user)) return ownerFile
   return path.join(path.dirname(ownerFile), "users", user, path.basename(ownerFile))
+}
+
+/**
+ * Whether the always-on phone hub (`scripts/phone-hub.ts`) may answer a request.
+ * That process holds the device owner's vault only, so a request that claims
+ * or signs in as anyone else is refused. `accountOf(token)` returns `{ id }` or null.
+ */
+export function hubServesRequest(req, owner, accountOf) {
+  const claim = claimedUserOf(req)
+  const session = sessionTokenOf(req)
+  if (claim && claim !== owner) return false
+  if (session && accountOf(session)?.id !== owner) return false
+  return true
 }
 
 /** True when it answered. For feeds that read the owner's Mac or phone. */
