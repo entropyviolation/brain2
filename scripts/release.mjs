@@ -109,6 +109,17 @@ function walk(dir, base = dir, out = []) {
   return out
 }
 
+/** Move a build file (a rename on one disk). A build is over 1 GB; a copy would need that much free again. */
+function moveFile(from, to) {
+  try {
+    fs.renameSync(from, to)
+  } catch (err) {
+    if (err?.code !== "EXDEV") throw err
+    fs.copyFileSync(from, to)
+    fs.rmSync(from, { force: true })
+  }
+}
+
 export function readLatest(dir = RELEASES_DIR) {
   try {
     return JSON.parse(fs.readFileSync(path.join(dir, "latest.json"), "utf8"))
@@ -218,6 +229,8 @@ async function buildAndPublish({ env, version, hubUrl, notes, commit, archs, wit
   }
   if (!fs.existsSync(path.join(ROOT, "out", "index.html"))) throw new Error("No web export in out/. Run without --skip-build.")
 
+  const free = fs.statfsSync ? (() => { const st = fs.statfsSync(ROOT); return st.bavail * st.bsize })() : Infinity
+  if (free < 4e9) throw new Error(`Only ${(free / 1e9).toFixed(1)} GB free. A release needs about 4 GB while it builds.`)
   const stageRoot = path.join(ROOT, "dist", `release-${version}`)
   fs.rmSync(stageRoot, { recursive: true, force: true })
   run(
@@ -247,14 +260,14 @@ async function buildAndPublish({ env, version, hubUrl, notes, commit, archs, wit
       const match = built.find((n) => n.endsWith(`.${kind}`) && (arch === "x64" ? !/arm64/.test(n) : /arm64/.test(n)))
       if (!match) throw new Error(`electron-builder made no ${arch} ${kind} in ${stageRoot}`)
       const name = `Brain2-${version}-mac-${arch}.${kind}`
-      fs.copyFileSync(path.join(stageRoot, match), path.join(dest, name))
+      moveFile(path.join(stageRoot, match), path.join(dest, name))
       files[`mac-${arch}-${kind}`] = { name }
     }
   }
   if (withIos) {
     const kit = packIosKit(stageRoot, version)
     const name = path.basename(kit)
-    fs.copyFileSync(kit, path.join(dest, name))
+    moveFile(kit, path.join(dest, name))
     files["iphone-kit"] = { name }
   }
   for (const f of Object.values(files)) {

@@ -32,8 +32,23 @@ const isDev = !app.isPackaged
 // Pin userData before ready. package.json `name` is now brain2; the live vault
 // still lives in Application Support/cogs. A rename that follows the product
 // name would boot an empty profile (seed lists, missing habits).
-app.setPath("userData", resolveElectronUserData(app.getPath("appData")))
+// A downloaded build (packaged with `release.json`) keeps its own vault folder (`Brain2-app`), so it
+// never opens the `cogs` vault a checkout uses, and updates keep finding the same folder.
+const isReleaseBuild = app.isPackaged && Boolean(require("./updater").readReleaseInfo())
+app.setPath("userData", resolveElectronUserData(app.getPath("appData"), { release: isReleaseBuild }))
 console.log("[brain2] vault", app.getPath("userData"))
+// One running copy per vault: a second copy (say, one left in Downloads) hands off to the first.
+if (isReleaseBuild && !app.requestSingleInstanceLock()) {
+  app.quit()
+  process.exit(0)
+}
+app.on("second-instance", () => {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    if (mainWindow.isMinimized()) mainWindow.restore()
+    mainWindow.show()
+    mainWindow.focus()
+  }
+})
 // Must stay on localhost (not 127.0.0.1) — localStorage is origin-scoped and all
 // persisted Zustand data lives under http://localhost:3000.
 const DEV_SERVER_URL = "http://localhost:3000"

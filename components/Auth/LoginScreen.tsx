@@ -4,8 +4,12 @@
  * Shown by `AuthGate` on a device with no session: right after install, on a
  * new browser, or after Sign out. One screen, two keys: **Log in** (email or
  * username + password) and **Create account** (email, username, password).
- * The hub address is asked only when the app is not served by the hub (the
- * iPhone app), prefilled from what the phone already knows.
+ * The hub address is never asked up front. The app already knows its hub:
+ * this page's origin, the downloaded desktop build's `release.json`, or the
+ * iPhone build's bundled `mobile-hub.json` (`defaultHubUrl` in `lib/auth.ts`).
+ * The **Hub address** field appears only when that hub does not answer, or
+ * when the person presses **Use another hub**. Once shown it stays, so it
+ * does not vanish mid-typing.
  *
  * Create account needs one small **I agree to the Terms and Conditions**
  * checkbox (`lib/terms.mjs`). The terms stay closed behind **Read the terms**
@@ -42,6 +46,8 @@ type Mode = "login" | "signup"
 export function LoginScreen() {
   const [mode, setMode] = useState<Mode>("login")
   const [hub, setHub] = useState("")
+  const [served, setServed] = useState(true)
+  const [reach, setReach] = useState<"checking" | "ok" | "down">("checking")
   const [askHub, setAskHub] = useState(false)
   const [status, setStatus] = useState<AuthStatus | null>(null)
   const [login, setLogin] = useState("")
@@ -59,21 +65,26 @@ export function LoginScreen() {
   useEffect(() => {
     const start = defaultHubUrl()
     setHub(start)
-    setAskHub(!/^https?:$/.test(window.location.protocol) || start !== window.location.origin)
+    const isServed = /^https?:$/.test(window.location.protocol) && start === window.location.origin
+    setServed(isServed)
+    if (!start && !isServed) setAskHub(true)
   }, [])
 
   useEffect(() => {
     if (!hub) return
     let live = true
+    setReach("checking")
     void authStatus(cleanHubUrl(hub)).then((s) => {
       if (!live) return
       setStatus(s.ok ? s : null)
+      setReach(s.ok ? "ok" : "down")
+      if (!s.ok && !served) setAskHub(true)
       if (s.ok && s.accounts === 0) setMode("signup")
     })
     return () => {
       live = false
     }
-  }, [hub])
+  }, [hub, served])
 
   const keepChoice = mode === "signup" && status?.canClaimOwner === true && status?.legacyVault === true
 
@@ -136,7 +147,11 @@ export function LoginScreen() {
           <label className="login-label">
             Hub address
             <input className="login-field" value={hub} onChange={(e) => setHub(e.target.value)} placeholder="192.168.1.20:3000" autoCapitalize="none" autoCorrect="off" />
-            <span className="login-hint">The Mac that runs Brain2. Shown in its terminal as “phone:”.</span>
+            <span className="login-hint">
+              {reach === "down"
+                ? "No Brain2 Mac answers there. Check that it is on, or type its address."
+                : "The Mac that runs Brain2."}
+            </span>
           </label>
         ) : null}
 
@@ -214,6 +229,11 @@ export function LoginScreen() {
         <Keycap type="submit" className="login-go" disabled={busy}>
           {busy ? "One moment" : mode === "login" ? "Log in" : "Create account"}
         </Keycap>
+        {!served && !askHub && reach === "ok" ? (
+          <button type="button" className="login-link" onClick={() => setAskHub(true)}>
+            Use another hub
+          </button>
+        ) : null}
       </form>
       ) : (
         <Keycap type="button" className="login-restore pointer-events-auto" onClick={() => setPlate(true)}>
