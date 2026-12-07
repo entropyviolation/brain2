@@ -36,6 +36,7 @@ export function modelEvent(call: ModelCallSeen, actor: string, at: number): Even
   if (call.loadMs) parts.push(`load ${call.loadMs}ms`)
   if (call.promptMs) parts.push(`prompt ${call.promptMs}ms`)
   if (call.evalMs) parts.push(`answer ${call.evalMs}ms`)
+  if (call.tokensIn !== undefined || call.tokensOut !== undefined) parts.push(`${call.tokensIn ?? 0} in / ${call.tokensOut ?? 0} out tokens`)
   if (call.error) parts.push(call.error)
   return {
     kind: "model-reply",
@@ -45,7 +46,7 @@ export function modelEvent(call: ModelCallSeen, actor: string, at: number): Even
     t0: Math.max(0, at - call.ms),
     t1: at,
     note: parts.join(" · "),
-    data: { ...(call.loadMs !== undefined ? { loadMs: call.loadMs } : {}), ...(call.promptMs !== undefined ? { promptMs: call.promptMs } : {}), ...(call.evalMs !== undefined ? { evalMs: call.evalMs } : {}), ...(call.cached ? { cached: true } : {}), ...(call.system ? { system: clip(call.system, 4000) } : {}), ...(call.user ? { user: clip(call.user, 4000) } : {}), ...(call.output !== undefined ? { output: clip(call.output, 3000) } : {}) },
+    data: { ...(call.loadMs !== undefined ? { loadMs: call.loadMs } : {}), ...(call.promptMs !== undefined ? { promptMs: call.promptMs } : {}), ...(call.evalMs !== undefined ? { evalMs: call.evalMs } : {}), ...(call.tokensIn !== undefined ? { tokensIn: call.tokensIn } : {}), ...(call.tokensOut !== undefined ? { tokensOut: call.tokensOut } : {}), ...(call.cached ? { cached: true } : {}), ...(call.system ? { system: clip(call.system, 4000) } : {}), ...(call.user ? { user: clip(call.user, 4000) } : {}), ...(call.output !== undefined ? { output: clip(call.output, 3000) } : {}) },
   }
 }
 

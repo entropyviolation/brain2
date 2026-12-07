@@ -65,6 +65,10 @@ export interface TraceCost {
   calls: number
   ms: number
   models: Record<string, { calls: number; ms: number }>
+  /** Calls answered from the in-memory cache (no daemon time). Left out when none were. */
+  cached?: number
+  /** Tokens the models read and wrote, from Ollama's own counts. Left out when no call reported any (cached and cloud calls do not). */
+  tokens?: { in: number; out: number }
 }
 
 export interface TraceResult {
@@ -168,14 +172,21 @@ export function recorder(
 export function costOf(events: TraceEvent[], ms: number): TraceCost {
   const models: TraceCost["models"] = {}
   let calls = 0
+  let cached = 0
+  let tokIn = 0
+  let tokOut = 0
   for (const e of events) {
     if (e.kind !== "model-reply" || !e.model) continue
     calls += 1
     const row = (models[e.model] ??= { calls: 0, ms: 0 })
     row.calls += 1
     row.ms += e.t1 - e.t0
+    const d = e.data as { cached?: unknown; tokensIn?: unknown; tokensOut?: unknown } | null | undefined
+    if (d?.cached === true) cached += 1
+    if (typeof d?.tokensIn === "number") tokIn += d.tokensIn
+    if (typeof d?.tokensOut === "number") tokOut += d.tokensOut
   }
-  return { calls, ms, models }
+  return { calls, ms, models, ...(cached ? { cached } : {}), ...(tokIn || tokOut ? { tokens: { in: tokIn, out: tokOut } } : {}) }
 }
 
 /** The actor that took the input: the last `ok` decision at the top level. Null when nothing did. */

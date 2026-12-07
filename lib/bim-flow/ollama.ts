@@ -240,6 +240,9 @@ export interface ModelCallSeen {
   loadMs?: number
   promptMs?: number
   evalMs?: number
+  /** Ollama's own `prompt_eval_count` and `eval_count`: tokens read and written. Absent on a cached or cloud call. */
+  tokensIn?: number
+  tokensOut?: number
   /** The prompt and the reply, for the turn's Trace (the Thought popup). Clipped where they are kept. */
   system?: string
   user?: string
@@ -450,7 +453,7 @@ async function askOllama(
   maxTokens: number,
   temperature: number,
   signal?: AbortSignal,
-): Promise<{ parsed: unknown; times: Pick<ModelCallSeen, "loadMs" | "promptMs" | "evalMs"> }> {
+): Promise<{ parsed: unknown; times: Pick<ModelCallSeen, "loadMs" | "promptMs" | "evalMs" | "tokensIn" | "tokensOut"> }> {
   const res = await modelFetch(`${endpoint.base}/api/chat`, {
     method: "POST",
     signal,
@@ -470,8 +473,9 @@ async function askOllama(
     }),
   })
   if (!res.ok) throw new Error(`Ollama ${res.status}`)
-  const body = (await res.json()) as { message?: { content?: string }; done_reason?: string; load_duration?: number; prompt_eval_duration?: number; eval_duration?: number }
-  const times = { loadMs: nsToMs(body.load_duration), promptMs: nsToMs(body.prompt_eval_duration), evalMs: nsToMs(body.eval_duration) }
+  const body = (await res.json()) as { message?: { content?: string }; done_reason?: string; load_duration?: number; prompt_eval_duration?: number; eval_duration?: number; prompt_eval_count?: number; eval_count?: number }
+  const count = (n: unknown) => (typeof n === "number" && n >= 0 ? n : undefined)
+  const times = { loadMs: nsToMs(body.load_duration), promptMs: nsToMs(body.prompt_eval_duration), evalMs: nsToMs(body.eval_duration), tokensIn: count(body.prompt_eval_count), tokensOut: count(body.eval_count) }
   const content = body.message?.content?.trim() ?? ""
   if (!content) throw new Error(`${model} gave no JSON${body.done_reason === "length" ? " (hit the token cap)" : ""}`)
   let parsed: unknown

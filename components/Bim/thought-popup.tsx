@@ -16,6 +16,7 @@ import { useEffect, useMemo, useState } from "react"
 import { getTrace } from "@/lib/agents/trace-store"
 import { maskSecrets, useSecretsShown } from "@/lib/secrets-store"
 import type { Trace, TraceEvent } from "@/lib/agents/trace"
+import { readBudget } from "@/lib/agents/bimby-contract"
 import type { BimLine } from "@/lib/ingest/bim-chat"
 import "./thought-popup.css"
 
@@ -168,6 +169,7 @@ export function ThoughtPopup({ line: asWritten, said: saidRaw, trace: given, onC
   }
 
   const models = trace ? Object.entries(trace.cost.models) : []
+  const budget = useMemo(() => (trace ? readBudget(trace) : null), [trace])
 
   return (
     <div className="bim-th-scrim" role="presentation" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
@@ -215,9 +217,15 @@ export function ThoughtPopup({ line: asWritten, said: saidRaw, trace: given, onC
                 <dt>Models</dt>
                 <dd>
                   {trace.cost.calls
-                    ? `${trace.cost.calls} call${trace.cost.calls === 1 ? "" : "s"} · ${ms(trace.cost.ms)}${models.length ? " · " + models.map(([m, c]) => `${m} ×${c.calls}`).join(", ") : ""}`
+                    ? `${trace.cost.calls} call${trace.cost.calls === 1 ? "" : "s"} · ${ms(trace.cost.ms)}${models.length ? " · " + models.map(([m, c]) => `${m} ×${c.calls}`).join(", ") : ""}${trace.cost.tokens ? ` · ${trace.cost.tokens.in} in / ${trace.cost.tokens.out} out tokens` : ""}${trace.cost.cached ? ` · ${trace.cost.cached} cached` : ""}`
                     : "none: code only"}
                 </dd>
+                {budget ? (
+                  <>
+                    <dt>Budget</dt>
+                    <dd>{budget.over.length ? `over: ${budget.over.join("; ")}` : `${budget.contract.name}: within ${budget.contract.budget.maxModelCalls} call${budget.contract.budget.maxModelCalls === 1 ? "" : "s"}, ${ms(budget.contract.budget.maxMs)}`}</dd>
+                  </>
+                ) : null}
                 <dt>Wrote</dt>
                 <dd>{trace.result.wrote.length ? trace.result.wrote.join(", ") : "nothing"}</dd>
                 {trace.result.proposals ? (
