@@ -51,6 +51,24 @@ describe("tally", () => {
     const t = tally([ballot("a", "x", ["find-items"], 3), ballot("b", "y", ["merge-items"]), ballot("c", "z", ["merge-items"])])
     expect(t.standings[0]!.action).toBe("find-items")
   })
+
+  it("gives a short ballot the same say as a long one", () => {
+    const t = tally([
+      ballot("big", "x", ["merge-items"]),
+      ballot("small", "y", ["exclusive-type", "find-items", "view-feature", "merge-items", "retype-items"]),
+    ])
+    const score = (a: string) => t.standings.find((s) => s.action === a)!.score
+    expect(score("merge-items")).toBe(score("exclusive-type") + 2)
+    expect(t.standings[0]!.action).toBe("merge-items")
+  })
+
+  it("counts an abstaining voter against agreement", () => {
+    const t = tally([ballot("a", "x", ["find-items"]), ballot("b", "y", []), ballot("c", "z", [])])
+    expect(t.voters).toBe(1)
+    expect(t.abstained).toBe(2)
+    expect(t.agreement).toBeCloseTo(1 / 3)
+    expect(t.verdict).toBe("split")
+  })
 })
 
 describe("earlyStop", () => {

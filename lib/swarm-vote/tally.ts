@@ -3,6 +3,10 @@
  *
  * Borda count over rankings, with plurality (top-1) kept beside it so the lab can compare. Agreement and margin
  * are the confidence read from the spread (`docs/BIMBY_IDEAS.md` §2). Nothing here writes.
+ *
+ * Every ballot is scored on one scale: k is the number of distinct actions any voter listed, a first place is
+ * worth k, the next k - 1, and an unlisted action 0. Scoring by each ballot's own length gave a voter that listed
+ * five choices five times the say of a voter that listed one.
  */
 
 import type { Ballot, Standing, Tally } from "./types"
@@ -31,12 +35,13 @@ export function tally(ballots: Ballot[], opts: TallyOptions = {}): Tally {
   const { clearAgreement = 0.7, clearMargin = 0.3 } = opts
   const rows = new Map<string, Standing>()
   const live = ballots.filter((b) => b.ranking.length > 0)
+  const abstained = ballots.length - live.length
+  const k = new Set(live.flatMap((b) => b.ranking)).size
   for (const b of live) {
     const w = b.voter.weight ?? 1
-    const n = b.ranking.length
     b.ranking.forEach((action, i) => {
       const s = rows.get(action) ?? { action, score: 0, listedBy: 0, firstBy: 0 }
-      s.score += (n - i) * w
+      s.score += (k - i) * w
       s.listedBy += 1
       if (i === 0) s.firstBy += 1
       rows.set(action, s)
@@ -46,13 +51,14 @@ export function tally(ballots: Ballot[], opts: TallyOptions = {}): Tally {
     (a, b) => b.score - a.score || b.firstBy - a.firstBy || a.action.localeCompare(b.action),
   )
   const families = new Set(live.map((b) => b.voter.family)).size
-  if (!standings.length) return { standings, voters: live.length, families, agreement: 0, margin: 0, verdict: "empty" }
+  if (!standings.length) return { standings, voters: live.length, abstained, families, agreement: 0, margin: 0, verdict: "empty" }
   const top = standings[0]!
   const next = standings[1]
-  const agreement = top.firstBy / live.length
+  // A voter that answered with nothing on the list still counts: it did not back the winner.
+  const agreement = top.firstBy / (live.length + abstained)
   const margin = next ? (top.score - next.score) / top.score : 1
   const verdict = agreement >= clearAgreement && margin >= clearMargin ? "clear" : "split"
-  return { standings, voters: live.length, families, agreement, margin, verdict }
+  return { standings, voters: live.length, abstained, families, agreement, margin, verdict }
 }
 
 /** The actions most of the swarm had in common: listed by at least `share` of voters. These go to the reword. */

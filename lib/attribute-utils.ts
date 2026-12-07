@@ -27,7 +27,7 @@ const LEGACY_TYPE_MAP: Record<LegacyAttributeType, AttributeType> = {
 }
 
 export function isLegacyAttributeType(type: string): type is LegacyAttributeType {
-  return type in LEGACY_TYPE_MAP
+  return Object.prototype.hasOwnProperty.call(LEGACY_TYPE_MAP, type)
 }
 
 /** Resolve any stored type string to a canonical AttributeType. */
@@ -99,6 +99,7 @@ export function migrateAttributeValue(def: AttributeDefinition, value: Attribute
       return value
     case "number":
       if (typeof value === "string") {
+        if (!value.trim()) return undefined
         const n = Number(value.replace(/[$,]/g, ""))
         return Number.isFinite(n) ? n : undefined
       }
@@ -107,7 +108,7 @@ export function migrateAttributeValue(def: AttributeDefinition, value: Attribute
       if (typeof value === "string") return value === "true" || value === "yes" || value === "1"
       return !!value
     case "datetime":
-      if (value instanceof Date) return value.toISOString()
+      if (value instanceof Date) return Number.isNaN(value.getTime()) ? undefined : value.toISOString()
       return typeof value === "string" ? value : String(value)
     case "goal":
       return asGoal(value)

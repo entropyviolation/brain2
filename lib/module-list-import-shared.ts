@@ -194,7 +194,11 @@ function sameAttrMap(
   a: Record<string, AttributeValue> | undefined,
   b: Record<string, AttributeValue> | undefined,
 ): boolean {
-  return JSON.stringify(a ?? {}) === JSON.stringify(b ?? {})
+  const left = a ?? {}
+  const right = b ?? {}
+  const keys = Object.keys(left)
+  if (keys.length !== Object.keys(right).length) return false
+  return keys.every((k) => Object.prototype.hasOwnProperty.call(right, k) && JSON.stringify(left[k]) === JSON.stringify(right[k]))
 }
 
 function sameStringArr(a: string[] | undefined, b: string[] | undefined): boolean {

@@ -94,8 +94,9 @@ function estimateSkew(img: HTMLImageElement, width: number, height: number): num
     gray[p] = (pixels[i]! * 0.299 + pixels[i + 1]! * 0.587 + pixels[i + 2]! * 0.114) | 0
   }
 
+  // Level is the baseline: a tilt must score strictly better, so a blank page stays put.
   let bestAngle = 0
-  let bestScore = -1
+  let bestScore = projectionVariance(gray, width, height, 0)
   for (let angle = -8; angle <= 8; angle += 0.5) {
     const score = projectionVariance(gray, width, height, angle)
     if (score > bestScore) {

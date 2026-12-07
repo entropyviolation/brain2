@@ -112,6 +112,12 @@ export function migrateSlotsToEntries(state: LegacyState): LegacyState {
         if (runStart < 0 || !runPen) return
         const startMin = runStart * LEGACY_SLOT_MINUTES
         const endMin = Math.min(MINUTES_PER_DAY, (endSlot + 1) * LEGACY_SLOT_MINUTES)
+        // Slots past 95 lie outside the day; never write an entry that ends before it starts.
+        if (startMin >= endMin) {
+          runStart = -1
+          runPen = null
+          return
+        }
         const detail = details.find(
           (d) =>
             d.date === date &&

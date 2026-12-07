@@ -199,7 +199,7 @@ export function filledArcSectionIds(arc: PeriodArcReflection | undefined): strin
     const value = arc[key]
     if (typeof value === "string" && filled(value)) ids.push(id)
   }
-  if (filled(arc.inspired) || (arc.inspiredPhotos?.length ?? 0) > 0) ids.push("arc:inspired")
+  if (filled(arc.inspired) || (arc.inspiredPhotos ?? []).some((photo) => photo?.uri)) ids.push("arc:inspired")
   if (filled(arc.fear) || filled(arc.fearReframe)) ids.push("arc:fear")
   return ids
 }

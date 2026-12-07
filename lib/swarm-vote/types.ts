@@ -23,7 +23,7 @@ export interface Ballot {
 
 export interface Standing {
   action: string
-  /** Borda points: first of n scores n, last scores 1, unlisted 0. Weighted. */
+  /** Borda points on one scale for every ballot: first scores k (distinct actions listed by anyone), next k - 1, unlisted 0. Weighted. */
   score: number
   /** Voters that listed it at all. */
   listedBy: number
@@ -33,10 +33,13 @@ export interface Standing {
 
 export interface Tally {
   standings: Standing[]
+  /** Voters whose ballot listed at least one action. */
   voters: number
+  /** Voters that answered but listed nothing on the closed list. They count against agreement. */
+  abstained: number
   /** Distinct families that answered. */
   families: number
-  /** Share of voters whose first pick is the winner (plurality agreement), 0 to 1. */
+  /** Share of answering voters (abstainers included) whose first pick is the winner, 0 to 1. */
   agreement: number
   /** Winner's score minus the runner-up's, as a share of the winner's score. 0 when one action stands alone. */
   margin: number
