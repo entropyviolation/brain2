@@ -19,6 +19,7 @@
 import { readMobileSyncUrl } from "@/lib/mobile-sync"
 import { desktopRelease } from "@/lib/desktop-release"
 import { TERMS_VERSION } from "@/lib/terms.mjs"
+import { FIRST_RUN_KEY, startsFirstRun } from "@/lib/first-run"
 import {
   ACCOUNT_KEY,
   HUB_URL_KEY,
@@ -178,9 +179,11 @@ async function claimScope(account: Brain2Account, legacyScope: boolean): Promise
   r.set(`${prefix}${SCOPE_MARKER}`, account.email)
 }
 
-async function enter(hub: string, token: string, account: Brain2Account, legacyScope: boolean): Promise<void> {
+async function enter(hub: string, token: string, account: Brain2Account, legacyScope: boolean, firstRun = false): Promise<void> {
   await claimScope(account, legacyScope)
   const r = raw()
+  // A brand-new account opens on the Demo profile once (`lib/first-run.ts`).
+  if (firstRun && account.id !== OWNER_USER_ID) r.set(`${scopePrefix(account.id)}${FIRST_RUN_KEY}`, "1")
   r.set(SESSION_KEY, token)
   r.set(ACCOUNT_KEY, JSON.stringify(account))
   r.set(HUB_URL_KEY, hub)
@@ -213,7 +216,10 @@ export async function signUp(
   const hub = cleanHubUrl(hubUrl)
   if (!hub) return { ok: false, error: "Enter the hub address." }
   const r = await call<AuthResult>(hub, "/api/auth/signup", { method: "POST", body: JSON.stringify({ ...fields, device: deviceLabel() }) })
-  if (r.ok && r.token && r.account) await enter(hub, r.token, r.account, r.legacyScope === true)
+  if (r.ok && r.token && r.account) {
+    const first = startsFirstRun({ owner: fields.owner, keepExisting: fields.keepExisting, legacyScope: r.legacyScope })
+    await enter(hub, r.token, r.account, r.legacyScope === true, first)
+  }
   return r
 }
 

@@ -78,6 +78,7 @@ import { DEFAULT_PCB_MODE, PCB_BACKDROP_BOOT_SCRIPT, pcbInkFor } from "@/lib/pcb
 import { NAV_BOOT_SCRIPT } from "@/lib/nav-boot"
 import { USER_SCOPE_BOOT_SCRIPT } from "@/lib/user-scope"
 import { AuthGate } from "@/components/Auth/AuthGate"
+import { FirstRunHost } from "@/components/Auth/FirstRunHost"
 import { DesktopUpdateHost } from "@/components/Release/DesktopUpdateHost"
 import { AppHealthHost } from "@/components/AppHealth/AppHealthHost"
 
@@ -130,6 +131,7 @@ export default function RootLayout({
         <AuthGate>
           {/* Crashes and screen opens per user, for the admin (`lib/app-health.ts`). */}
           <AppHealthHost />
+          <FirstRunHost />
           <AlwaysMic />
           {children}
           <CompletionPopupHost />
