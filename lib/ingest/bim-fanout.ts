@@ -258,6 +258,23 @@ function wishGoesOn(c: string, i: number, all: readonly string[]): { what: strin
   return what.split(/\s+/).length >= 2 ? { what } : null
 }
 
+/**
+ * "need to make the mockups and submit also submit cds": a bare step right after a To Do is another To Do, on the same
+ * day as the one before. Not a clause with its own subject ("it was fun"), a gerund, or a past tense.
+ */
+const NOT_STEP = /^(?:i|i'?m|im|i'?ve|ive|we|you|u|he|she|they|it|it'?s|its|this|that|there|the|a|an|my|our|so|but|or|and|then|was|were|is|are|been|had|just|maybe|lol|ok(?:ay)?|yes|no|not|\p{L}+ing|\p{L}+ed|\p{L}+'s)$/iu
+export function todoGoesOn(c: string, i: number, all: readonly string[]): { what: string } | null {
+  if (i === 0 || /\?\s*$/.test(c) || readDayStream(c)) return null
+  const first = c.trim().split(/\s+/)[0] ?? ""
+  if (!/^\p{L}{2,}$/u.test(first) || NOT_STEP.test(first) || words(c) < 2 || words(c) > 14) return null
+  const before = readDayStream(all[i - 1]!)?.find((p) => p.kind === "todo")
+  if (!before || before.kind !== "todo") return null
+  const read = readDayStream(`need to ${c}`)?.[0]
+  if (!read || read.kind !== "todo") return null
+  const day = before.dayOffset === 1 ? " tomorrow" : before.dayOffset === 0 ? " today" : ""
+  return { what: `need to ${c.replace(/[\s.!]+$/, "")}${day}` }
+}
+
 const GRAMMAR_ASPECT: Partial<Record<GrammarPiece["kind"], FanAspect>> = { todo: "todo", want: "want", intake: "intake", start: "activity", stop: "activity", habit: "habit" }
 
 interface Reader {
@@ -407,10 +424,14 @@ export const FAN_READERS: readonly Reader[] = [
       id,
       join: "never",
       via: { lane: "grammar" },
-      read: (c) => {
+      read: (c, i, all) => {
         const pieces = readDayStream(c)
         const hit = pieces?.find((p) => GRAMMAR_ASPECT[p.kind] === id)
         if (hit) return { score: 0.7, why: `day-stream grammar: ${hit.kind} “${hit.what}”` }
+        if (id === "todo") {
+          const more = todoGoesOn(c, i, all)
+          return more ? { score: 0.65, item: more.what, why: `a bare step right after a To Do, so another To Do (“${c.slice(0, 40)}”)` } : null
+        }
         return id === "activity" ? readSoon(c) : null
       },
       build: (texts, items) => items[0] ?? texts.join(" "),

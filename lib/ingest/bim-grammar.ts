@@ -5,7 +5,8 @@
  * every day. Before this, every one of them fell to a plain log. Each part of a line becomes one of BIM's own
  * commands, so the executor writes it and `undo` takes it back:
  *
- *   to do    "need to / have to / gotta / must X"            → `todo today: X` (tomorrow when the line says so)
+ *   to do    "need to / have to / gotta / must X"            → a To Do with no day; `todo today: X` only when the line
+ *                                                               says today / tonight / asap / now / later, tomorrow's when it says so
  *            "need to X before monday (hanukkah at our house)" → To Do X due before Monday, and the brackets
  *                                                               planned on Monday (a Plan event)
  *            "figure out / plan / look into / research X"    → `todo today: <the same words>`
@@ -30,7 +31,8 @@ import type { IntakeClass } from "@/lib/time-entries"
 
 export type GrammarPiece =
   /** `before`: the day words it is due before ("monday"); `by` when said "by monday", so that day still counts. */
-  | { kind: "todo"; what: string; dayOffset: 0 | 1; before?: string; by?: true }
+  /** `dayOffset` null: a To Do with no day. Only a said day ("today", "asap", "tomorrow") puts it on one. */
+  | { kind: "todo"; what: string; dayOffset: 0 | 1 | null; before?: string; by?: true }
   | { kind: "plan"; what: string; day: string }
   | { kind: "want"; what: string }
   | { kind: "intake"; what: string; cls: IntakeClass }
@@ -61,7 +63,7 @@ const SMILEY = /(?:\s*(?:[:;=]-?[)(DPp3]+|\(+:|<3+))+\s*$/
 
 const clean = (s: string) => s.replace(/\s*\bbtw\b/gi, "").replace(LEAD, "").replace(SMILEY, "").replace(/[\s!.,;]+$/g, "").trim()
 
-const TODO = /^(?:i\s+)?(?:(?:really|still|def(?:initely)?|seriously|actually)\s+)*(?:need to|have to|has to|gotta|got to|must(?:\s+must)*|ha(?:ve|s) got to)\s+(.+)$/i
+const TODO = /^(?:(?:today|tonight|tomorrow|tmrw|tmr)\s*,?\s+)?(?:i\s+)?(?:(?:really|still|def(?:initely)?|seriously|actually)\s+)*(?:need to|have to|has to|gotta|got to|must(?:\s+must)*|ha(?:ve|s) got to)\s+(.+)$/i
 const TODO_HEAD = /^(?:to[\s-]?do|todo)\s*[:\-–]\s*(.+)$/i
 /** A plan said as an order to yourself: "figure out what i want from staples", "plan holiday card with carl". */
 const PLAN_DO = /^((?:figure|sort|find)\s+out|plan|look\s+into|research|decide(?:\s+on|\s+what|\s+which)?)\s+(?!(?:is|was|are|were|says|shows|for\s+today|to\b|on\s+(?:it|that))\b)(.{3,})$/i
@@ -91,7 +93,9 @@ const NOT_YET = /^(?:i'?m\s+)?(?:gonna|going to|about to|was gonna|will|might|ma
 const QUESTION = /^(?:did|do|does|what|when|where|why|how|is|are|am|can|could|would|was|were|who|which|have i|has)\b/i
 
 const DAY_WORDS = /\b(?:today|tonight|later(?:\s+today)?|soon|asap|tn)\b/gi
-const TOMORROW = /\btomorrow(?:\s+(?:morning|afternoon|evening|night))?\b/i
+const TOMORROW = /\b(?:tomorrow|tmrw|tmr)(?:\s+(?:morning|afternoon|evening|night))?\b/i
+/** Words that put a To Do on today, and a "before" that names no day ("before carl gets home"). Without one (or "tomorrow"), "need to X" is a To Do with no day. */
+const TODAY_SAID = /\b(?:today|tonight|tn|asap|rn|right\s+now|now|later(?!\s+(?:this|next|in)\b)|this\s+(?:morning|afternoon|evening)|first\s+thing|immediately)\b|\bbefore\s+(?!(?:next|this)\s|(?:mon|tues|wednes|thurs|fri|satur|sun)day|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d|\d|the\s+\d|tomorrow|tmrw|next\b)\p{L}/iu
 
 /**
  * A day said after "before" / "by": a weekday, "dec 9", "12/9", "the 9th". Not "before carl gets home".
@@ -118,14 +122,21 @@ function dueOf(what: string): GrammarPiece[] | null {
 /** "have to roll with it", "gotta live with it": giving in, said as a must. Not a To Do. */
 const GIVING_IN = /^(?:roll|go|live|deal|run|make\s+do|put\s+up|suck\s+it\s+up|accept\s+it|let\s+it\s+go)(?:\s+with\s+(?:it|that|this))?\b(?:\s+(?:i\s+guess|ig|tbh|lol))?$/i
 
-function todoOf(what: string): GrammarPiece | null {
+/** `said`: the whole part as typed, so a day word the tidy-up cut ("…today", "today i have to …") still counts. */
+function todoOf(what: string, said = what): GrammarPiece | null {
   if (GIVING_IN.test(clean(what))) return null
-  const tomorrow = TOMORROW.test(what)
+  const tomorrow = TOMORROW.test(said)
+  const today = !tomorrow && TODAY_SAID.test(said)
   const w = clean(what.replace(TOMORROW, " ").replace(DAY_WORDS, " ").replace(/\s+/g, " "))
   if (w.length < 2) return null
   const buy = BUY.exec(w)
   if (buy) return { kind: "want", what: clean(buy[1]!) }
-  return { kind: "todo", what: w, dayOffset: tomorrow ? 1 : 0 }
+  return { kind: "todo", what: oneOfEach(w), dayOffset: tomorrow ? 1 : today ? 0 : null }
+}
+
+/** "a full long long long long long menu" → "a full long menu": the stretch is force (`forceOf`), not the name. */
+function oneOfEach(s: string): string {
+  return s.replace(/\b(\p{L}+)(?:\s+\1\b)+/giu, "$1")
 }
 
 /** "taking a shower" → "shower", "doing the dishes" → "dishes": the activity, not the sentence. */
@@ -162,14 +173,14 @@ export function readPart(part: string): GrammarPiece | null {
     if (cls) return { kind: "intake", what: p.replace(/^(?:(?:i|we)(?:\s+all|\s+both)?\s+)?(?:just\s+)?(?:took|taking|take|takin|having|had|drinking|drank|sipping|sip|hitting|hit|smoking|smoked|smokin|finishing|popped|popping)\s+/i, "").replace(AGO_TAIL, "").trim() || p, cls }
   }
   const head = TODO_HEAD.exec(p)
-  if (head) return todoOf(head[1]!)
+  if (head) return todoOf(head[1]!, part)
   const want = WANT.exec(p)
   // "need more ibuprofen" is a refill to get done, not a thing to shop for.
-  if (want && want[1]!.trim().length >= 2) return DRUG_RE.test(want[1]!) ? { kind: "todo", what: `refill ${clean(want[1]!)}`, dayOffset: 0 } : { kind: "want", what: clean(want[1]!) }
+  if (want && want[1]!.trim().length >= 2) return DRUG_RE.test(want[1]!) ? { kind: "todo", what: `refill ${clean(want[1]!)}`, dayOffset: TODAY_SAID.test(part) ? 0 : null } : { kind: "want", what: clean(want[1]!) }
   const todo = TODO.exec(p)
-  if (todo) return todoOf(todo[1]!)
+  if (todo) return todoOf(todo[1]!, part)
   const plan = PLAN_DO.exec(p)
-  if (plan) return todoOf(`${plan[1]!} ${plan[2]!}`)
+  if (plan) return todoOf(`${plan[1]!} ${plan[2]!}`, part)
   const since = SINCE.exec(p)
   if (since) {
     const what = activityName(since[1]!)

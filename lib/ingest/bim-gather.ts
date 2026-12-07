@@ -10,7 +10,10 @@
 
 /** Words after "with" that are not a person. */
 const NOT_PERSON = new Set(
-  "them him her me you us everyone everybody people friends family the my a an some it this that all both".split(" "),
+  ("them him her me you us everyone everybody people friends family the my a an some it this that all both " +
+    // Words that count or point, never a name: "come up with more designs", "with any luck".
+    "more most less any another other others each every few many much several no none our your their his its these those what which new old lots lot " +
+    "feeling feelings").split(" "),
 )
 
 const cap = (w: string) => (w ? w[0]!.toUpperCase() + w.slice(1) : w)
@@ -33,7 +36,7 @@ const OVER = /\b(\p{L}{2,})(?:'s|\s+(?:has|is|was))\s+(?:been\s+)?(?:over|here|a
 
 /** People named in a clause: "with Ada and Carl", "Ada's been over". */
 /** "no prob with entropy", "happy with the cover", "done with brain2": "with" after these is about a thing, not company. */
-const NOT_COMPANY = /\b(?:no\s+)?(?:probs?|problems?|issues?|done|happy|fine|ok(?:ay)?|wrong|deal(?:ing)?|dealt|wrap(?:ped)?|bored|obsessed|annoyed|mad|upset|satisfied|stuck|struggling|messing|playing|working)\s*$/i
+const NOT_COMPANY = /\b(?:no\s+)?(?:probs?|problems?|issues?|done|happy|fine|ok(?:ay)?|wrong|deal(?:ing)?|dealt|wrap(?:ped)?|bored|obsessed|annoyed|mad|upset|satisfied|stuck|struggling|messing|playing|working|come\s+up|came\s+up|coming\s+up|put\s+up|along)\s*$/i
 
 export function peopleIn(clause: string): string[] {
   const out: string[] = []

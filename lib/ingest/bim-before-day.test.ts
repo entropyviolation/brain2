@@ -12,12 +12,12 @@ const NOW = new Date(2026, 11, 5, 6, 47)
 describe("grammar: a to-do due before a day, with what that day is", () => {
   it("reads the to-do, the day, and the event in the brackets", () => {
     expect(readDayStream("need to go shopping before monday (hanukkah at our house)")).toEqual([
-      { kind: "todo", what: "go shopping", dayOffset: 0, before: "monday" },
+      { kind: "todo", what: "go shopping", dayOffset: null, before: "monday" },
       { kind: "plan", what: "hanukkah at our house", day: "monday" },
     ])
   })
   it("reads a due day with no brackets, and leaves a non-day 'before' alone", () => {
-    expect(readDayStream("gotta clean the car by friday")).toEqual([{ kind: "todo", what: "clean the car", dayOffset: 0, before: "friday", by: true }])
+    expect(readDayStream("gotta clean the car by friday")).toEqual([{ kind: "todo", what: "clean the car", dayOffset: null, before: "friday", by: true }])
     expect(readDayStream("need to shower before carl gets home")).toEqual([{ kind: "todo", what: "shower before carl gets home", dayOffset: 0 }])
   })
 })

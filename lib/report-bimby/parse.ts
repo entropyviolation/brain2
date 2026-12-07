@@ -156,8 +156,26 @@ export function parseDuration(text: string): { minutes?: number; vague: boolean 
 }
 
 /** "baby animal game" → "Baby animal game"; "youtube" is always "YouTube". */
+/** "to help me come up with more designs", "so that I can …": why it was done, not what. Kept in the phrase. */
+const PURPOSE = /\s+(?:in\s+order\s+to|to\s+(?:help|make\s+it|let|get\s+me|see\s+if)|so\s+(?:that\s+)?(?:i|we|it|they)\b)\b.*$/i
+/** "X alongside making Y", "X while also Y": two things at once, named as one block "X + Y". */
+const ALONGSIDE = /\s+(?:alongside|along\s+with|as\s+well\s+as|while\s+(?:also\s+)?|and\s+also|plus)\s+/i
+const GERUND_LEAD = /^(?:making|building|coding|writing|designing|doing|working\s+on|finishing|fixing|prepping|preparing|setting\s+up)\s+/i
+const LITTLE = /^(?:(?:a|an|the|my|our|some)\s+)?(?:(?:little|lil|small|quick|new|big)\s+)?/i
+
+/** The object said, as a block name: the purpose cut, two things at once joined with " + ". */
+export function objectName(object: string): string {
+  return object
+    .replace(/[\s.!,;]+$/, "")
+    .replace(PURPOSE, "")
+    .split(ALONGSIDE)
+    .map((part, i) => (i === 0 ? part : part.replace(GERUND_LEAD, "").replace(LITTLE, "")).trim())
+    .filter(Boolean)
+    .join(" + ")
+}
+
 export function labelFrom(verb: string, object: string): string {
-  const obj = object.trim().replace(/\s+/g, " ").replace(/\byoutube\b/gi, "YouTube")
+  const obj = objectName(object.trim().replace(/\s+/g, " ")).replace(/\byoutube\b/gi, "YouTube")
   const text = /^working on$/i.test(verb) ? obj : `${verb} ${obj}`
   return text.charAt(0).toUpperCase() + text.slice(1)
 }

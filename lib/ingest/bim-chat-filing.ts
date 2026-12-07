@@ -92,8 +92,9 @@ export function matchActivityPen(what: string): string | null {
 export function grammarCommand(piece: GrammarPiece, now: Date): { text: string; at: Date } {
   switch (piece.kind) {
     case "todo": {
+      // A To Do with no day is filed by `grammarLine` (`applyTodoLater`); as a command it is today's.
       const day = new Date(now)
-      day.setDate(day.getDate() + piece.dayOffset)
+      day.setDate(day.getDate() + (piece.dayOffset ?? 0))
       return { text: `todo today: ${piece.what}`, at: day }
     }
     case "want":
@@ -174,6 +175,15 @@ export async function grammarLine(pieces: GrammarPiece[], now: Date): Promise<Bi
         said.push(planned.text)
         continue
       }
+    }
+    // "need to X" with no day said: a To Do with no day, not today's. One undo step, like a typed command.
+    if (piece.kind === "todo" && piece.dayOffset === null) {
+      const result = runAsAction("BIM: to do", () => applyTodoLater(piece.what, now))
+      if (result.status !== "ok") status = result.status
+      kind ??= result.kind
+      kinds.push("todo")
+      said.push(bimReplyText(result))
+      continue
     }
     const cmd = grammarCommand(piece, now)
     let result = await ingestIncomingAsync({ source: BIM_CHAT_SOURCE, text: cmd.text, receivedAt: cmd.at.toISOString() }, cmd.at)

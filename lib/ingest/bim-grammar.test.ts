@@ -14,9 +14,9 @@ describe("day-stream grammar", () => {
   })
 
   it("reads a plan said as an order to yourself as a To Do (2026-12-01: both were only logged)", () => {
-    expect(readDayStream("also figure out what i want from staples")).toEqual([{ kind: "todo", what: "figure out what i want from staples", dayOffset: 0 }])
+    expect(readDayStream("also figure out what i want from staples")).toEqual([{ kind: "todo", what: "figure out what i want from staples", dayOffset: null }])
     expect(readDayStream("plan holiday card with carl (another good amex expense)")).toEqual([
-      { kind: "todo", what: "plan holiday card with carl (another good amex expense)", dayOffset: 0 },
+      { kind: "todo", what: "plan holiday card with carl (another good amex expense)", dayOffset: null },
     ])
     expect(readDayStream("plan is to sleep early")).toBeNull()
     expect(readDayStream("research shows coffee helps")).toBeNull()
