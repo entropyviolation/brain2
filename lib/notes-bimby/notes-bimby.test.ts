@@ -86,7 +86,7 @@ describe("reading a line", () => {
     const q = "what were the options for keeping my mac always on?"
     expect(isQuestion(q)).toBe(true)
     expect(strongMatch(q, coverage(q, note))).toBe(true)
-    for (const other of ["what time do I shower on average?", "what are my options for dinner tonight?", "how much sodium have I had this week?"]) {
+    for (const other of ["what time do I shower on average?", "what are my options for dinner tonight?", "how much sodium have I had this week?", "what all needs to be done for brain2"]) {
       expect(strongMatch(other, coverage(other, note)), other).toBe(false)
     }
   })

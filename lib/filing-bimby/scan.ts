@@ -39,6 +39,8 @@ export interface Facts {
   trip?: { title: string; want?: string; linked?: string }
   plannedTrip?: { say: string }
   did?: string
+  /** Open to-dos a clause said were finished (`done.ts`). */
+  done?: string[]
   /** "Added under Christmas gifts." */
   under?: string
   event?: { title: string; day: Date }

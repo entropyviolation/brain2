@@ -24,7 +24,7 @@ import type { Task } from "@/lib/types"
 const ASK =
   /^(?:(?:so|ok(?:ay)?|and|hey|bim)[\s,]+)*(?:what|whats|what's|what\s+is|what\s+are|which|show\s+me|tell\s+me|list)\b(.*?)\b(?:for|on|with)\s+(?:the\s+|my\s+|our\s+|this\s+|that\s+)?([^?!.]{2,60}?)\s*[?!.]*$/i
 /** The middle must ask what is left to do. */
-const TODO_ASK = /\b(?:to\s*-?\s*do|todo|left|remaining|still|else|next|need\s+to|have\s+to|got\s+to|gotta|open)\b/i
+const TODO_ASK = /\b(?:to\s*-?\s*do|todo|left|remaining|still|else|next|needs?\s+(?:to|doing)|needed|be\s+done|have\s+to|got\s+to|gotta|open)\b/i
 /** A window of time is a period ask (`readPeriod`), not a thing. */
 const PERIOD = /^(?:today|tonight|tomorrow|(?:this|next|the)\s+(?:week|month|weekend)|monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|may|june|july|august|september|october|november|december)$/i
 

@@ -43,6 +43,8 @@ describe("readTopicAsk", () => {
     expect(readTopicAsk("what do i have to do for lighthouse")).toBe("lighthouse")
     expect(readTopicAsk("what else to i have left to do for the CD design?")).toBe("CD design")
     expect(readTopicAsk("whats left for the cds")).toBe("cds")
+    expect(readTopicAsk("what all needs to be done for brain2")).toBe("brain2")
+    expect(readTopicAsk("what still needs doing on the garden")).toBe("garden")
     expect(readTopicAsk("what do i still need to do on the poster?")).toBe("poster")
   })
   it("leaves periods, rooms and other questions", () => {

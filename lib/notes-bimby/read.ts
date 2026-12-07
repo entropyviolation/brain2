@@ -256,7 +256,7 @@ const ALSO: Record<string, string[]> = {
  * ideas I was going to try if I had time?". On 2026-12-05 two such questions about one album's CDs were answered from a
  * kept note of episode ideas for the same band, on "ideas" and "design" alone.
  */
-const VAGUE = new Set(["different", "aspect", "project", "idea", "other", "try", "time", "going", "kind", "sort", "stuff", "any", "all"])
+const VAGUE = new Set(["different", "aspect", "project", "idea", "other", "try", "time", "going", "kind", "sort", "stuff", "any", "all", "need", "done", "left", "remain"])
 
 export function questionTerms(question: string): string[] {
   return [...new Set(terms(question))].filter((w) => !VAGUE.has(w))

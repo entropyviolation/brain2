@@ -10,7 +10,6 @@
 export const KNOWN_MISSES: Record<string, string> = {
   // S2: the Split BIMBY is not built. A line is filed whole, so the second part rides inside the first.
   "s2-habits-and-coffee": "the habit grammar reads 'habits),' as a habit name; nothing is checked off, coffee lost",
-  "s2-two-texts": "one To Do holds both texts",
   "s2-pill-and-walk": "the pill is carded as intake; the walk ending is lost",
   "s2-card-and-money": "one To Do; the expense note is not kept",
   "s2-dentist-ortho": "one To Do holds both visits",
