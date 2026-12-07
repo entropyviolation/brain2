@@ -37,6 +37,7 @@
     "screenshot-targets": "node scripts/screenshot-targets.mjs",
     "capture-screenshots": "node scripts/capture-screenshots.mjs",
     "screenshot:add": "node scripts/screenshot-add.mjs",
+    "agent:clean": "node scripts/agent-clean.mjs",
     "screenshot:ios": "node scripts/capture-ios-screenshots.mjs",
     "screenshot-reel": "node scripts/screenshot-reel-server.mjs",
     "speed": "node scripts/speed-timings.mjs",
