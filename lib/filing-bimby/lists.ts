@@ -19,7 +19,7 @@ import { filedToday, findFiled, peopleToday } from "./thread"
 import { capFirst, titleCase } from "./words"
 
 /** Verbs a to-do starts with. */
-const VERB = "(?:cut|make|order|book|figure|reach|call|text|buy|get|plan|pick|go|fix|finish|clean|email|pay|send|write|schedule|wrap|ship|return|look|find|try|start|set|sign|apply|print|mail|move|wash|check|update|research|shop|cancel|renew|fill|prep|cook|bake|pack|drop|grab|learn|practice|finish|organize|sort|hang|put|take|submit|upload|finalize|draft|review|export)"
+const VERB = "(?:cut|make|order|book|figure|reach|call|text|buy|get|plan|pick|go|fix|finish|clean|email|pay|send|write|schedule|wrap|ship|return|look|find|try|start|set|sign|apply|print|mail|move|wash|check|update|research|shop|cancel|renew|fill|prep|cook|bake|pack|drop|grab|learn|practice|finish|organize|sort|hang|put|take|submit|upload|finalize|draft|review|export|(?:ask|remind|invite|visit|meet|drive|message|ping|tell|give|wish|thank|see)(?!\\s+(?:me|you|u|ya|us|yourself)\\b))"
 /** Verbs that are rarely a noun, so one in the middle of a run-on starts a new to-do. */
 const RUN_ON = /\s+(?=(?:reach|call|text|book|order|buy|cut|make|figure|plan|fix|finish|email|schedule|pick)\s+(?:out|up|a|an|the|my|some|everyone|everybody|\w+s\b))/i
 
@@ -52,12 +52,22 @@ function tidy(scan: Scan, s: string): string {
     .trim()
   t = namesUp(scan, t)
   // A name before a noun is whose it is: "Carl birthday cards" → "Carl's birthday cards".
+  // Not before a small word ("Call Carl also the printer", "Text Carl back"), and not after a verb that
+  // hands something to a person ("Send Carl the photos", "Buy Ada flowers"): there the name is who.
   for (const p of scan.people) {
     const first = p.split(/\s+/)[0]!
-    t = t.replace(new RegExp(`\\b${first}\\s+(?!and\\b|or\\b|with\\b|to\\b|for\\b|is\\b|was\\b)([a-z])`, "g"), `${first}'s $1`)
+    t = t.replace(new RegExp(`(\\b\\w+\\s+)?\\b${first}\\s+([a-z][a-z']*)`, "g"), (all, before: string | undefined, next: string) =>
+      NOT_OWNED.test(next) || (before && GIVE.test(before.trim())) ? all : `${before ?? ""}${first}'s ${next}`,
+    )
   }
   return capFirst(t)
 }
+
+/** Words after a name that are never the thing the name owns: joins, places in time, the next step. */
+const NOT_OWNED = /^(?:and|or|but|nor|so|yet|also|too|then|plus|with|without|to|for|from|at|in|on|by|about|re|of|off|into|onto|over|after|before|until|till|since|during|because|if|when|while|once|whether|than|that|what|who|how|why|where|which|is|was|are|were|will|would|can|could|should|has|had|have|does|did|do|the|a|an|this|that|these|those|some|any|back|again|later|soon|now|today|tonight|tomorrow|yesterday|asap|first|next|still|just|already|home|up|out|down|ok|okay|[a-z]+ly)$/i
+
+/** Verbs whose name after them is the person (who gets it, who is helped or met), never an owner. */
+const GIVE = /^(?:send|give|show|hand|lend|owe|pay|tell|teach|bring|buy|text|email|mail|ask|remind|help|wish|thank|meet|see|visit|invite|drive)$/i
 
 /** One "To do:" payload cut into to-dos. */
 export function splitTodoList(payload: string): string[] {

@@ -122,6 +122,29 @@ describe("fan-out: one line, every lane", () => {
     // "also" before a word that is not a step stays in the title.
     expect(titles(readFiling("need to call the bank also the printer", ctx(at(14, 0))))).toMatch(/To-do: Call the bank also the printer/)
   })
+
+  it("a name takes 's only before a thing it owns, never before a small word or after a verb that names who", () => {
+    const todo = (line: string) => readFiling(line, ctx(at(14, 0))).filings.filter((f) => f.lane === "lists").map((f) => f.title)
+    expect(todo("need to call carl also the printer")).toEqual(["To-do: Call Carl also the printer"])
+    expect(todo("need to print carl birthday cards")).toEqual(["To-do: Print Carl's birthday cards"])
+    expect(todo("need to fix carl laptop")).toEqual(["To-do: Fix Carl's laptop"])
+    expect(todo("need to call carl about the trip")).toEqual(["To-do: Call Carl about the trip"])
+    expect(todo("need to text carl back")).toEqual(["To-do: Text Carl back"])
+    expect(todo("need to call carl tomorrow")[0]).not.toMatch(/Carl's/)
+    expect(todo("need to call carl later")).toEqual(["To-do: Call Carl later"])
+    expect(todo("need to pick up carl from work")).toEqual(["To-do: Pick up Carl from work"])
+    expect(todo("need to send carl the photos")).toEqual(["To-do: Send Carl the photos"])
+    expect(todo("need to buy ada flowers")).toEqual(["To-do: Buy Ada flowers"])
+    expect(todo("need to wish carl happy birthday")).toEqual(["To-do: Wish Carl happy birthday"])
+  })
+
+  it("a to-do can start with a people verb, but chat to BIM is not a to-do", () => {
+    const todo = (line: string) => readFiling(line, ctx(at(14, 0))).filings.filter((f) => f.lane === "lists").map((f) => f.title)
+    expect(todo("need to ask carl if he wants dinner")).toEqual(["To-do: Ask Carl if he wants dinner"])
+    expect(todo("remind carl about the dentist")).toEqual(["To-do: Remind Carl about the dentist"])
+    expect(todo("meet ada at 3")).toEqual(["To-do: Meet Ada at 3"])
+    for (const chat of ["thank you so much", "see you tomorrow", "tell me about my day", "help me plan the week", "give me a sec"]) expect(todo(chat)).toEqual([])
+  })
 })
 
 describe("real answers", () => {

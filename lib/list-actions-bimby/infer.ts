@@ -177,12 +177,16 @@ function one(phrase: string, ctx: InferCtx): { effects: SelectionEffect[]; label
   }
   const tag = /^(?:tag|tags|label)s? (?:as |with )?#?([\p{L}\p{N} _-]+)$/u.exec(p)
   if (tag) return { effects: [{ kind: "add-tag", tag: tag[1]!.trim() }], label: `Tag ${tag[1]!.trim()}`, notes: [] }
-  const set = /^(?:set|sets|change|changes) (.+?) to (.+)$/.exec(p)
+  const set = /^(?:set|sets|change|changes) (.+ to .+)$/.exec(p)
   if (set) {
-    const def = fieldBy(set[1]!, ctx.defs)
-    const value = def ? valueFor(def, set[2]!) : null
-    if (!def || value === null) return null
-    return { effects: [{ kind: "set-attribute", attributeId: def.id, value, name: def.name }], label: `${cap(def.name ?? def.id)}: ${String(value)}`, notes: [] }
+    // A field name may hold "to" ("Where to buy"): try each split, shortest field first.
+    const parts = set[1]!.split(" to ")
+    for (let i = 1; i < parts.length; i++) {
+      const def = fieldBy(parts.slice(0, i).join(" to "), ctx.defs)
+      const value = def ? valueFor(def, parts.slice(i).join(" to ")) : null
+      if (def && value !== null) return { effects: [{ kind: "set-attribute", attributeId: def.id, value, name: def.name }], label: `${cap(def.name ?? def.id)}: ${String(value)}`, notes: [] }
+    }
+    return null
   }
   // A bare word is a state only when it reads as one ("owned", "read", "seen"); after "mark" or "as" any word is.
   const state = /^((?:mark|marks|marked|make|makes|flag|flags|set|sets|call)\s+)?(as\s+)?([a-z]+)$/.exec(p)

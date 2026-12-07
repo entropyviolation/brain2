@@ -287,7 +287,15 @@ export function parseLogPayload(payload: string, sent: Date, keywords: readonly 
       location,
     )
   }
-  const when = peelLogLineWhen(text, sent)
+  const when = laterClock(text, peelLogLineWhen(text, sent), sent)
+  // "clean until 6:51": a block from the send to that clock, not a past moment.
+  const until = when ? /^(.*\S)\s+(?:until|till|til)$/i.exec(when.title) : null
+  if (when && until && when.at.getTime() > sent.getTime()) {
+    return withLocation(
+      withCertainty(withNote({ shape: "range", title: until[1]!, start: sent, end: when.at }, note), clockCertainty),
+      location,
+    )
+  }
   if (when) {
     return withLocation(
       withCertainty(withNote({ shape: "point", title: when.title, at: when.at }, note), clockCertainty),
@@ -308,6 +316,21 @@ export function parseLogPayload(payload: string, sent: Date, keywords: readonly 
     withCertainty(withNote({ shape: "point", title: text, at: sent }, note), clockCertainty),
     location,
   )
+}
+
+/** Words that put a line in the future: "going to clean until 6:51", "gonna walk at 7". */
+const LATER_CUE = /^(?:(?:i|we|i'm|im|i am|we're)\s+)?(?:going\s+to|gonna|will|about\s+to|plan(?:ning)?\s+to)\b|\s(?:until|till|til)$/i
+
+/**
+ * A bare clock is military time ("left home at 3:30" is 3:30 AM). On a line said
+ * about later, a bare 1:00–11:59 already behind the send is the pm one ahead.
+ */
+function laterClock(text: string, when: { title: string; at: Date } | null, sent: Date): { title: string; at: Date } | null {
+  if (!when || when.at.getTime() >= sent.getTime() || !LATER_CUE.test(when.title)) return when
+  if (!/(?:^|\s)(?:at\s+)?(?:[1-9]|1[01]):[0-5]\d$/i.test(text)) return when
+  const pm = new Date(when.at.getTime())
+  pm.setHours(pm.getHours() + 12)
+  return pm.getTime() > sent.getTime() ? { title: when.title, at: pm } : when
 }
 
 /**

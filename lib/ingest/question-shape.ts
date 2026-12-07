@@ -16,7 +16,10 @@ export function stripStrayTail(text: string): string {
   return text.trim().replace(/\?[\s\p{P}\p{S}]*(?:\b\p{L}{1,2}\b)?[\s\p{P}\p{S}]*$/u, "?")
 }
 
-const WH_AUX = /^(what|whats|what's|when|where|who|why|how|which)\s+(do|does|did|is|are|was|were|has|have|had|can|could|should|would|will)\b/i
+const WH_AUX =
+  /^(what|whats|what's|when|where|who|why|how|which)\s+(?:(?:much|many|long|often|far|time|day|days|else|all)\s+)?(do|does|did|is|are|was|were|has|have|had|can|could|should|would|will)\b/i
+/** "what all needs to be done for X", "what is left on X": asks for what remains, about anything. */
+const WH_REMAINS = /^(what|which)\s+(?:all\s+|else\s+)?(?:needs|need|is\s+left|remains|has\s+to\s+be|still\s+needs)\b/i
 const SELF = /\b(i|i'm|im|i've|my|me|mine|myself)\b/i
 
 /**
@@ -25,5 +28,5 @@ const SELF = /\b(i|i'm|im|i've|my|me|mine|myself)\b/i
  */
 export function asksAboutSelf(text: string): boolean {
   const t = text.trim()
-  return WH_AUX.test(t) && SELF.test(t)
+  return (WH_AUX.test(t) && SELF.test(t)) || WH_REMAINS.test(t)
 }

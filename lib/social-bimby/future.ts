@@ -319,6 +319,7 @@ export function buildFuturePlan(read: FutureRead, message: string, now: Date, de
           { key: "kind", label: "Kind", type: "select", value: intent.kind, options: ["hang", "trip"] },
           field("text", "Intention", what),
           { key: "horizon", label: "By", type: "select", value: intent.horizon, options: ["week", "season", "year"] },
+          field("date", "Said on", ymd(now)),
         ]),
       )
       effects.push(

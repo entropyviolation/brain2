@@ -432,6 +432,21 @@ function bareThings(one: string): ShopItem[] | null {
  */
 const APP_WORD = /^(?:list|goals?|todos?|tracking|people|notes?|money|calendar|home|data|bim|undo)$/i
 
+/**
+ * Lines a kitchen chat must not take as a thing or a dish, by class (2026-12-06 replay):
+ * a sentence with its own verb ("the dishes are done"), a verb on an object ("resubmit the form",
+ * not "half a lemon"), an edit command ("remove E8, E9"), and codes like "E8".
+ */
+const NOT_KITCHEN_LINE = new RegExp(
+  [
+    String.raw`\b(?:is|are|was|were|am|been|being|isn't|aren't|wasn't|got|gets)\b`,
+    String.raw`^(?!(?:half|quarter|third|bunch|bag|box|can|jar|bottle|pack|loaf|dozen|pound|lb|cup|piece|head|clove|bit|couple|few|lot|slice|stick|tub)\b)[a-z']+\s+(?:the|a|an|my|our|your|this|that|these|those|his|her|their)\b`,
+    String.raw`^(?:remove|delete|add|move|rename|submit|resubmit|resend|redo|retry|reschedule|renew|fix|update|change|cancel|clear|check|uncheck|mark|edit|send|sign|file|print|scan|upload|download|install|reply|respond|forward)\b`,
+    String.raw`(?:^|[\s,])[a-z]{1,3}\d+(?=$|[\s,.;])`,
+  ].join("|"),
+  "i",
+)
+
 /** What a kitchen chat reads that a plain chat leaves alone. Null when the line is not about food. */
 function readInKitchenChat(one: string, ctx: KitchenContext): KitchenAsk | null {
   // A command ("habits", "lists", "groc", "today") stays a command. A kitchen chat was filing it as an item.
@@ -452,6 +467,7 @@ function readInKitchenChat(one: string, ctx: KitchenContext): KitchenAsk | null 
     const items = readShopItems(buy[1]!)
     if (items.length) return { kind: "shop", target: { kind: "grocery" }, items }
   }
+  if (NOT_KITCHEN_LINE.test(one.replace(/^(?:also|and|plus|oh and|\+)\s+/i, ""))) return null
   if (ctx.lean !== "cook") {
     const items = bareThings(one)
     if (items) return { kind: "shop", target: { kind: "grocery" }, items }

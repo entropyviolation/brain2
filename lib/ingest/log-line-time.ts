@@ -2,7 +2,8 @@
  * lib/ingest/log-line-time.ts — Clocks and US dates on log and switch lines
  *
  * A clock with no am/pm is military time: `12:04` is noon, `18:37` is 6:37pm,
- * `1:00` is 1:00am. `1pm`, `1:00pm`, `1 PM`, `1:00 PM`, and `1:00 p.m.` are
+ * `1:00` is 1:00am. A line said about later ("going to clean until 6:51") reads its
+ * bare clock as the next one ahead (`parse-tracking-note.ts`). `1pm`, `1:00pm`, `1 PM`, `1:00 PM`, and `1:00 p.m.` are
  * 13:00. Spaces and dots in the meridian are ignored. `7/4/26` and `7/4/2026`
  * are July 4, 2026 (month/day/year).
  *
@@ -97,7 +98,8 @@ export function peelLogLineWhen(text: string, sent: Date): { title: string; at: 
   if (clock) {
     const at = parseLogWhen(clock[2]!, sent)
     const title = clock[1]!.trim()
-    if (at && title) return { title, at }
+    // "at 1pm" alone: "at" is the clock's own word, not a title.
+    if (at && title && !/^at$/i.test(title)) return { title, at }
   }
 
   const atThenDate = new RegExp(

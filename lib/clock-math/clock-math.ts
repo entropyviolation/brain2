@@ -329,6 +329,17 @@ export function parseClockAsk(text: string, now: Date): ClockAsk | null {
     }
     return { kind: "until-thing", unit, subject: said }
   }
+  // "minutes until 5:30", "hours left till 9pm": the bare form counts only when it names a clock or a day.
+  // "to" is left out here so "days to go" and "hours to spare" stay plain lines.
+  m = new RegExp(`^${UNIT} ${FILL}(?:until|till|til|'?til|before) (.+)$`, "i").exec(t)
+  if (m) {
+    const unit = unitOf(m[1])
+    const said = m[2]!.trim()
+    const clock = parseClock(said, now)
+    if (clock) return { kind: "until-clock", unit, target: clock, said }
+    const when = resolveWhen(said, now)
+    if (when) return { kind: "until-day", unit, target: new Date(when.at), said, ...(when.dayOnly ? { label: when.label } : {}), dayOnly: when.dayOnly }
+  }
   m =
     new RegExp(`^how many ${UNIT} ago (?:did|was|were|is it since) (.+)$`, "i").exec(t) ??
     new RegExp(`^how many ${UNIT} (?:has it been|have passed|is it|it'?s been) since (.+)$`, "i").exec(t) ??

@@ -222,7 +222,9 @@ function applyIntention(effect: Effect, now: Date): SocialApplied {
       const live = current(person.id)!
       const had = live.personProfile?.intentions ?? []
       if (had.some((i) => !i.done && i.text.toLowerCase() === what.toLowerCase())) return { ok: true, message: `${name} already has "${what}".` }
-      const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+      // The day it was said, not the day Accept was pressed.
+      const said = fieldValue(effect, "date").trim()
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(said) ? said : `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
       const intentions = [...had, { id: rowId("si"), date, text: what, kind, horizon } as const]
       useTaskStore.getState().updateTask({ ...live, personProfile: presentPersonProfile({ ...(live.personProfile ?? {}), intentions }) })
       return { ok: true, message: `${made ? `Made ${name}. ` : ""}Kept on ${name}'s page: ${what}.` }
