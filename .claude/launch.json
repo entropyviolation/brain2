@@ -60,6 +60,15 @@
         "PORT=3010 BRAIN2_ALLOW_SECOND_SERVER=1 NEXT_PUBLIC_BRAIN2_SKIP_LOGIN=1 exec npm run dev"
       ],
       "port": 3010
+    },
+    {
+      "name": "dev-3021",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "PORT=3021 BRAIN2_STRICT_PORT=1 exec npm run dev"
+      ],
+      "port": 3021
     }
   ]
 }
