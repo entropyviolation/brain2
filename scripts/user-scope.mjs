@@ -26,13 +26,14 @@ import path from "node:path"
 export const OWNER_USER_ID = "1"
 export const USER_HEADER = "x-brain2-user"
 export const USER_QUERY = "brain2User"
-/** Feeds that read user 1's Mac or phone. Another user gets 403. */
+/** Feeds that read user 1's Mac or phone, and the private docs library. Another user gets 403. */
 export const OWNER_ONLY_API = [
   "/api/notes",
   "/api/screentime",
   "/api/chrome-history",
   "/api/instagram",
   "/api/phone-sync",
+  "/api/code-docs",
 ]
 /**
  * Rows anyone may call with no session (`auth: "public"` in `scripts/api/router.mjs`).

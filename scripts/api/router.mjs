@@ -56,7 +56,7 @@ export const API_ROUTES = [
   { name: "chrome-history", paths: ["/api/chrome-history", "/api/chrome-history/ack"], match: "exact", methods: ["GET", "POST"], auth: "owner", surfaces: WINDOW, handle: handleChromeHistoryApi },
   { name: "instagram", paths: ["/api/instagram"], match: "prefix", methods: ["GET", "HEAD", "POST"], auth: "owner", surfaces: WINDOW, handle: handleInstagramApi },
   { name: "phone-sync", paths: ["/api/phone-sync/status", "/api/phone-sync/enabled"], match: "exact", methods: ["GET", "POST"], auth: "owner", surfaces: WINDOW, handle: handlePhoneSyncApi },
-  { name: "code-docs", paths: ["/api/code-docs"], match: "prefix", methods: ["GET"], auth: "user", surfaces: WINDOW, handle: handleCodeDocsApi },
+  { name: "code-docs", paths: ["/api/code-docs"], match: "prefix", methods: ["GET"], auth: "owner", surfaces: WINDOW, handle: handleCodeDocsApi },
   { name: "speed-read", paths: ["/api/speed-read"], match: "prefix", methods: ["GET", "POST", "PATCH", "DELETE"], auth: "user", surfaces: WINDOW, handle: handleSpeedReadApi },
   { name: "bim-chats", paths: ["/api/bim-chats"], match: "exact", methods: ["GET", "POST"], auth: "user", surfaces: WINDOW, handle: handleBimChatsApi },
   { name: "app-health", paths: ["/api/app-health"], match: "exact", methods: ["POST"], auth: "user", surfaces: WINDOW, handle: handleAppHealthApi },

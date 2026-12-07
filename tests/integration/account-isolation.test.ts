@@ -201,6 +201,13 @@ describe("a request cannot reach another account's door", () => {
   })
 })
 
+describe("doors added after the first isolation pass", () => {
+  it("keeps the private docs library from a non-owner account", async () => {
+    expect((await hit("GET", "/api/code-docs", ada)).status).toBe(403)
+    expect((await hit("GET", "/api/code-docs/raw/TEST_ACCOUNT.md", ada)).status).toBe(403)
+  })
+})
+
 describe("the always-on phone hub", () => {
   const req = (headers: Record<string, string>, url = "/api/persist") => ({ headers, url })
   it("serves the device owner and refuses every other account", () => {
@@ -211,5 +218,14 @@ describe("the always-on phone hub", () => {
     expect(hubServesRequest(req({ "x-brain2-session": "forged" }), "1", lookup)).toBe(false)
     expect(hubServesRequest(req({ "x-brain2-user": "2" }), "1", lookup)).toBe(false)
     expect(hubServesRequest(req({}, "/api/persist?brain2User=2"), "1", lookup)).toBe(false)
+  })
+
+  it("serves a device owner who is not user 1, and refuses user 1", () => {
+    const lookup = (t: string) => (t === "a" ? { id: "2" } : t === "b" ? { id: "1" } : null)
+    expect(hubServesRequest(req({}), "2", lookup)).toBe(true)
+    expect(hubServesRequest(req({ "x-brain2-session": "a" }), "2", lookup)).toBe(true)
+    expect(hubServesRequest(req({ "x-brain2-session": "b" }), "2", lookup)).toBe(false)
+    expect(hubServesRequest(req({ "x-brain2-user": "1" }), "2", lookup)).toBe(false)
+    expect(hubServesRequest(req({}, "/api/persist?brain2User=1"), "2", lookup)).toBe(false)
   })
 })
