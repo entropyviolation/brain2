@@ -29,6 +29,12 @@ export interface SwarmRequest {
   /** Stop waiting once the remaining voters cannot change the winner. */
   stopEarly?: boolean
   tally?: TallyOptions
+  /**
+   * Token cap per voter. Default 400: a ranking over a long list (the 77 chat lanes) runs past 120 tokens, and a
+   * cut-off answer is a dropped voter. Found on a rented GPU, 2026-12-06: at 120, Qwen 3B lost 14 of 18 lane ballots.
+   * A normal answer is under 30 tokens, so the higher cap costs nothing.
+   */
+  maxTokens?: number
   /** Called as each ballot lands, so a screen can light voters up while the rest are still out. */
   onBallot?: (ballot: Ballot) => void
 }
@@ -70,7 +76,7 @@ export async function runSwarm(voters: SwarmVoter[], req: SwarmRequest): Promise
         system: v.system ?? req.system,
         user: req.line,
         schema,
-        maxTokens: 120,
+        maxTokens: req.maxTokens ?? 400,
       })
         .then((out) => {
           const ranking = cleanBallot((out as { ranking?: unknown } | null)?.ranking, actions)

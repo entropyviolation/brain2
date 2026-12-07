@@ -73,6 +73,44 @@ const ASK_VOTE_CASES: Case[] = [
 
 const PAIR_VOTE_CASES: Case[] = PAIR_CASES.map((c) => ({ line: `${c.line} · A: ${c.a} · B: ${c.b}`, expected: c.same ? "same" : "different" }))
 
+/**
+ * Simulated BIMBY outputs, half right and half wrong in one small way (a dropped item, the wrong list, the wrong
+ * day, a made-up detail, a filing on a question). Demo fiction only. Binary on purpose: the place to compare a
+ * crowd of small judges with one big one (`lib/swarm-lab/`).
+ */
+export const JUDGE_CASES: Case[] = [
+  { line: "Line: add oat milk and eggs to groceries · Reply: Added oat milk and eggs to Groceries.", expected: "good" },
+  { line: "Line: add oat milk and eggs to groceries · Reply: Added oat milk to Groceries.", expected: "bad" },
+  { line: "Line: remind me at 5pm to call Ada Lovelace · Reply: Reminder set for 5:00 PM today: call Ada Lovelace.", expected: "good" },
+  { line: "Line: remind me at 5pm to call Ada Lovelace · Reply: Reminder set for 5:00 AM tomorrow: call Ada Lovelace.", expected: "bad" },
+  { line: "Line: what books do I own? · Reply: You have 3 books on the Books list: Dune, Emma, Ulysses.", expected: "good" },
+  { line: "Line: what books do I own? · Reply: Added \"what books do I own\" to To Do.", expected: "bad" },
+  { line: "Line: drank 2 glasses of water · Reply: Logged water: 2 glasses.", expected: "good" },
+  { line: "Line: drank 2 glasses of water · Reply: Logged water: 12 glasses.", expected: "bad" },
+  { line: "Line: put dishes away, wipe counters · Reply: Added 2 To Dos: put dishes away; wipe counters.", expected: "good" },
+  { line: "Line: put dishes away, wipe counters · Reply: Added 1 To Do: put dishes away, wipe counters, clean oven.", expected: "bad" },
+  { line: "Line: spent $40 on takeout · Reply: Logged $40.00 under Food: takeout.", expected: "good" },
+  { line: "Line: spent $40 on takeout · Reply: Logged $400.00 under Food: takeout.", expected: "bad" },
+  { line: "Line: started reading Emma · Reply: Marked Emma as Reading on the Books list.", expected: "good" },
+  { line: "Line: started reading Emma · Reply: Marked Emma as Finished on the Books list.", expected: "bad" },
+  { line: "Line: move the dentist to Friday · Reply: Moved Dentist from Wednesday to Friday.", expected: "good" },
+  { line: "Line: move the dentist to Friday · Reply: Moved Dentist from Wednesday to Thursday.", expected: "bad" },
+  { line: "Line: how long did I sleep last night? · Reply: About 7 h 10 min, from 11:40 PM to 6:50 AM.", expected: "good" },
+  { line: "Line: how long did I sleep last night? · Reply: Logged sleep: 0 min.", expected: "bad" },
+  { line: "Line: text Carl Jung back about Saturday · Reply: Added to Owed: text Carl Jung back about Saturday.", expected: "good" },
+  { line: "Line: text Carl Jung back about Saturday · Reply: Sent a text to Carl Jung: see you Saturday.", expected: "bad" },
+  { line: "Line: went for a 30 minute run · Reply: Logged Running, 30 min, ending now.", expected: "good" },
+  { line: "Line: went for a 30 minute run · Reply: Logged Running, 3 h, ending now.", expected: "bad" },
+  { line: "Line: buy garlic (bulbs) · Reply: Added garlic (bulbs) to Groceries.", expected: "good" },
+  { line: "Line: buy garlic (bulbs) · Reply: Added garlic to Groceries and bulbs to Hardware.", expected: "bad" },
+  { line: "Line: cancel the gym membership ASAP · Reply: Added to To Do, due today: cancel the gym membership.", expected: "good" },
+  { line: "Line: cancel the gym membership ASAP · Reply: Added to Someday: cancel the gym membership.", expected: "bad" },
+  { line: "Line: did skincare and stretched · Reply: Checked off 2 habits: Skincare, Stretch.", expected: "good" },
+  { line: "Line: did skincare and stretched · Reply: Checked off 1 habit: Skincare.", expected: "bad" },
+  { line: "Line: what's on my list for the trip? · Reply: Trip list, 4 open: passport, charger, socks, sunscreen.", expected: "good" },
+  { line: "Line: what's on my list for the trip? · Reply: Your trip is on March 3. Have a great time!", expected: "bad" },
+]
+
 export const VOTE_POINTS: VotePoint[] = [
   {
     id: "lists-tool",
@@ -123,6 +161,17 @@ export const VOTE_POINTS: VotePoint[] = [
       { name: "different", does: "A and B are different people, or one of them is not a person at all" },
     ],
     cases: PAIR_VOTE_CASES,
+  },
+  {
+    id: "output-good",
+    name: "Is this output good",
+    where: "No check today: a BIMBY's reply goes out as written. Simulated pairs (`JUDGE_CASES`).",
+    intro: `A helper in a personal assistant read the person's line and replied. Decide whether the reply did exactly what the line asked, with nothing dropped, changed or made up. ${RANK}`,
+    actions: [
+      { name: "good", does: "the reply does what the line asked, with the right items, numbers, times and place" },
+      { name: "bad", does: "the reply drops, changes or invents something, files the wrong thing, or does not answer" },
+    ],
+    cases: JUDGE_CASES,
   },
 ]
 
