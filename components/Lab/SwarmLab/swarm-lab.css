@@ -1,0 +1,90 @@
+/* components/Lab/SwarmLab/swarm-lab.css — The Swarm lab, on the swarm vote's board (`swarm-vote-lab.css`).
+   Cool paper, hairline charts, seafoam and cornflower lamps. No yellow, no orange, no emoji. */
+
+.sl-board { max-width: 1440px; }
+.sl-main { padding: 18px 22px 40px; background: var(--sheet); min-width: 0; overflow: auto; }
+.sl-tab { display: grid; gap: 12px; }
+.sl-tab h3 { margin: 6px 0 0; font-size: 15px; }
+.sl-empty { padding: 28px; border: 1px dashed var(--rule); border-radius: 6px; background: var(--paper); }
+.sl-empty code, .sl-tab code { font: 11px/1.3 ui-monospace, Menlo, monospace; background: #fff; border: 1px solid var(--rule-soft); border-radius: 2px; padding: 0 3px; }
+.sl-err { color: #8a3b4a; font-size: 12px; margin: 0; }
+.sl-warn { color: #8a3b4a; font-weight: 700; }
+.sl-warnline { margin: 0; padding: 6px 10px; border-left: 3px solid #7c6fb4; background: #f1eff8; font-size: 12px; }
+
+.sl-sets { display: grid; gap: 4px; max-height: 300px; overflow: auto; }
+.sl-set { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: start; padding: 6px 8px; border: 1px solid var(--rule-soft); border-radius: 4px; background: var(--sheet); cursor: pointer; }
+.sl-set.is-on { border-color: #2b3036; background: #fff; }
+.sl-set b { display: block; font-size: 12px; line-height: 1.3; }
+.sl-set small { color: #6b7177; font-size: 11px; }
+
+.sl-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.sl-chip { border: 1px solid var(--rule-soft); border-radius: 3px; background: var(--sheet); color: #6b7177; padding: 2px 7px; font-size: 12px; cursor: pointer; }
+.sl-chip.is-on { color: var(--ink); border-color: var(--ink, #2b3036); border-color: #2b3036; box-shadow: inset 3px 0 0 var(--ink, #2b3036); background: #fff; }
+
+.sl-field { display: grid; gap: 3px; font-size: 12px; color: var(--ink-2); }
+.sl-field input:not([type="range"]), .sl-side select, .sv-side select { width: 100%; box-sizing: border-box; padding: 4px 6px; border: 1px solid var(--rule); border-radius: 3px; background: #fff; }
+.sl-inline { display: flex; align-items: center; gap: 6px; }
+.sl-inline input { width: 70px; padding: 3px 6px; border: 1px solid var(--rule); border-radius: 3px; }
+.sl-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+.sl-chart { width: 100%; max-width: 760px; height: auto; background: #fff; border: 1px solid var(--rule-soft); border-radius: 4px; }
+.sl-square { max-width: 340px; }
+.sl-hist { max-width: 340px; border: 0; background: none; }
+.sl-grid { stroke: #e1e4e7; }
+.sl-ref { stroke: #2b3036; stroke-dasharray: 3 3; opacity: 0.7; }
+.sl-half { stroke: #8f959b; stroke-dasharray: 2 3; }
+.sl-tick { font: 10px ui-monospace, Menlo, monospace; fill: #6b7177; }
+.sl-axis { font: 11px Karla, system-ui, sans-serif; fill: var(--ink-2); }
+.sl-reflabel { font: 700 10px Karla, system-ui, sans-serif; }
+.sl-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; }
+.sl-legend i { display: inline-block; width: 14px; height: 3px; margin-right: 5px; vertical-align: middle; }
+.sl-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+
+.sl-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.sl-table th { text-align: left; font: 700 10px/1.2 Karla, system-ui, sans-serif; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); border-bottom: 1px solid var(--rule); padding: 6px; }
+.sl-table td { border-bottom: 1px solid #e4e7ea; padding: 5px 6px; vertical-align: top; }
+.sl-table tr.is-first td { border-top: 1px solid var(--rule-soft); }
+.sl-lines td:first-child { max-width: 420px; }
+.sl-groups input, .sl-groups select { width: 100%; box-sizing: border-box; padding: 3px 5px; border: 1px solid var(--rule); border-radius: 3px; background: #fff; }
+
+.sl-stats { display: flex; flex-wrap: wrap; gap: 8px; }
+.sl-stat { padding: 8px 12px; border: 1px solid var(--rule-soft); border-radius: 4px; background: #fff; min-width: 140px; }
+.sl-stat b { font-size: 22px; }
+.sl-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.sl-list { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 3px; }
+
+.sl-share { display: flex; width: 260px; height: 16px; border: 1px solid var(--rule-soft); border-radius: 2px; overflow: hidden; background: #fff; }
+.sl-share i { display: block; height: 100%; color: #fff; font: 700 9px/16px Karla, sans-serif; font-style: normal; white-space: nowrap; overflow: hidden; padding-left: 3px; box-sizing: border-box; }
+.sl-share i.is-right { box-shadow: inset 0 0 0 2px #1f2226; }
+
+.sl-cal { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.sl-calcard { padding: 10px; background: #fff; border: 1px solid var(--rule-soft); border-radius: 4px; display: grid; gap: 4px; }
+.sl-calrow { display: grid; grid-template-columns: 70px minmax(0, 1fr) 40px 40px; gap: 6px; align-items: center; font-size: 12px; }
+.sl-calbar { height: 10px; background: #eef0f2; border-radius: 2px; overflow: hidden; }
+.sl-calbar i { display: block; height: 100%; }
+
+.sl-sliders { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.sl-fromdata { display: grid; gap: 6px; padding-top: 6px; border-top: 1px solid var(--rule-soft); }
+
+.sl-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.sl-bar > input { padding: 4px 8px; border: 1px solid var(--rule); border-radius: 3px; min-width: 240px; }
+.sl-btn { border: 1px solid var(--rule); border-radius: 4px; background: var(--sheet); padding: 6px 12px; font-weight: 700; cursor: pointer; box-shadow: inset 0 1px 0 #fff, 0 1px 0 rgba(0, 0, 0, 0.12); }
+.sl-btn.is-primary { background: #2b3036; color: #eef3f5; border-color: #2b3036; }
+.sl-btn:disabled { opacity: 0.5; cursor: default; }
+.sl-linkbtn { border: 0; background: none; color: var(--corn); cursor: pointer; font-size: 12px; padding: 0; }
+
+.sl-points { display: grid; gap: 4px; }
+.sl-pt { padding: 6px 10px; border: 1px solid var(--rule-soft); border-radius: 4px; background: var(--paper); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px; }
+.sl-pt.is-on { background: #fff; border-color: #2b3036; }
+.sl-pt label { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.sl-caselist { grid-column: 1 / -1; margin: 4px 0 0; padding: 0; list-style: none; max-height: 240px; overflow: auto; font-size: 12px; display: grid; gap: 2px; }
+.sl-caselist label { font-size: 12px; align-items: flex-start; }
+
+.sl-progress { height: 6px; background: #e2e5e8; border-radius: 3px; overflow: hidden; }
+.sl-progress i { display: block; height: 100%; background: #3f9b8f; transition: width 0.2s; }
+.sl-ticker { margin: 0; padding: 0; list-style: none; font-size: 12px; display: grid; gap: 2px; }
+.sl-ticker li { padding: 2px 6px; border-left: 3px solid #b5bbc1; }
+.sl-ticker li.is-ok { border-left-color: #3f9b8f; }
+.sl-ticker li.is-bad { border-left-color: #8a3b4a; }
+
+@media (max-width: 900px) { .sl-two { grid-template-columns: 1fr; } }

@@ -39,6 +39,7 @@ export function AgentsDesk() {
         <nav className="ad-top-keys" aria-label="Lab rooms">
           <a className="ad-key" href="/lab/agents" data-testid="agents-open-bench">Agent bench</a>
           <a className="ad-key" href={SWARM_VOTE_HREF}>Swarm vote</a>
+          <a className="ad-key" href="/lab/swarm">Swarm lab</a>
           <a className="ad-key" href="/lab/bim-tests" data-testid="agents-open-test-runs">Test runs</a>
           <a className="ad-key" href="/lab/tests" data-testid="agents-open-all-tests">All tests</a>
         </nav>

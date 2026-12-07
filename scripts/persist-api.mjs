@@ -71,6 +71,7 @@ import { readBody } from "./local-api-json.mjs"
 import { deviceOwnerId } from "./accounts.mjs"
 import { currentUser, refuseUnlessOwner, runAsUser, userDataDir, userScopedFile } from "./user-scope.mjs"
 import { handleTestRuns } from "./test-runs-api.mjs"
+import { handleSwarmLab } from "./swarm-lab-api.mjs"
 import { handleBimLaneCoverage, handleBimTestComments, handleBimTestReplay } from "./bim-tests-replay-api.mjs"
 import { handleBimChatTest } from "./bim-chat-test-api.mjs"
 import { dispatchRoutes } from "./api/route-match.mjs"
@@ -1792,6 +1793,9 @@ export const PERSIST_ROUTES = [
     handleTestRuns(req, res, { archiveDir: bimFlowRunsDir(), scorecardDir: SCORECARDS_DIR, exportDir: path.join(ROOT, "data", "bim-log-export"), sendJson }),
   ),
   persistRoute("bim-test-runs", ["/api/bim-test-runs"], ["GET"], "owner", handleBimTestRuns),
+  persistRoute("swarm-lab", ["/api/swarm-lab"], ["GET", "POST"], "user", (req, res) =>
+    handleSwarmLab(req, res, { dir: path.join(userDataDir(ROOT), "swarm-lab"), sendJson, readBody }),
+  ),
   persistRoute("bim-test-replay", ["/api/bim-test-replay"], ["GET", "POST"], "owner", (req, res) =>
     handleBimTestReplay(req, res, { root: ROOT, archiveDir: bimFlowRunsDir(), sendJson, readBody }),
   ),
