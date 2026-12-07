@@ -2,7 +2,7 @@
  * components/Home/home-solar-tile.tsx — Solar remainder on the Home strip
  *
  * Live clock against today's sunrise and sunset at the weather pin (else
- * Settings city / San Diego). Off by default.
+ * Settings city). Off by default.
  */
 "use client"
 
@@ -12,7 +12,7 @@ import { useEffect, useMemo, useState } from "react"
 import { formatLocalDateKey } from "@/lib/date-utils"
 import { useHomeWeatherStore } from "@/lib/home-weather-store"
 import { clockMinutesOnDay, solarTargetFace } from "@/lib/solar-remainder"
-import { SAN_DIEGO_COORDS, computeDaySun } from "@/lib/sun-times"
+import { computeDaySun } from "@/lib/sun-times"
 import { sunPlaceForCity, useSunTimesStore } from "@/lib/sun-times-store"
 import { useUserSettingsStore } from "@/lib/user-settings-store"
 import { HomeWidgetDialog, TileHide, TileOpen, WidgetWell, WidgetWells } from "@/components/Home/home-widget-dialog"
@@ -42,11 +42,11 @@ export function SolarRemainderTile({ onHide }: { onHide: () => void }) {
       if (own) return own
     }
     if (lat != null && lng != null) return { lat, lng }
-    return sunPlaceForCity(settingsCity, places) ?? SAN_DIEGO_COORDS
+    return sunPlaceForCity(settingsCity, places)
   }, [place, placeLat, placeLng, lat, lng, settingsCity, places])
 
   const dateKey = formatLocalDateKey(now)
-  const sun = useMemo(() => computeDaySun(dateKey, pin.lat, pin.lng), [dateKey, pin.lat, pin.lng])
+  const sun = useMemo(() => (pin ? computeDaySun(dateKey, pin.lat, pin.lng) : null), [dateKey, pin])
 
   useEffect(() => {
     if (sun) rememberIfAbsent(sun)

@@ -10,8 +10,6 @@
  * Polar days with no rise or set return `null` rather than a fake noon.
  */
 
-export const SAN_DIEGO_COORDS = { lat: 32.7157, lng: -117.1611 } as const
-
 export type DaySunTimes = {
   date: string
   lat: number

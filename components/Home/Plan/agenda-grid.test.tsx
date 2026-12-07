@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { CalendarEvent, Task } from "@/lib/types"
 import { fetchDayClimate } from "@/lib/weather-client"
-import { DEFAULT_HOME_CITY, useUserSettingsStore } from "@/lib/user-settings-store"
+import { useUserSettingsStore } from "@/lib/user-settings-store"
 import { beginPlanDrag, finishPlanPointerDrag, notePlanPointerMove, resetPlanDrag, writePlanDrag } from "@/lib/plan-drag"
 import { AgendaGrid, HOUR_HEIGHT, planAgendaScrollTop } from "./agenda-grid"
 
@@ -55,7 +55,7 @@ describe("AgendaGrid", () => {
 
   beforeEach(() => {
     resetPlanDrag()
-    useUserSettingsStore.getState().resetHomeLocation()
+    useUserSettingsStore.getState().setHomeCity("Lisbon, Portugal")
     fetchDayClimateMock.mockResolvedValue({
       weather: "Clear",
       sunrise: "5:41 AM",
@@ -106,7 +106,7 @@ describe("AgendaGrid", () => {
     expect(await screen.findByText("Sunrise 5:41 AM")).toBeInTheDocument()
     expect(screen.getByText("Sunset 7:59 PM")).toBeInTheDocument()
     await waitFor(() => {
-      expect(fetchDayClimateMock).toHaveBeenCalledWith(DEFAULT_HOME_CITY, "2026-06-20")
+      expect(fetchDayClimateMock).toHaveBeenCalledWith("Lisbon, Portugal", "2026-06-20")
     })
   })
 

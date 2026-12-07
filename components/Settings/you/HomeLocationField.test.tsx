@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { DEFAULT_HOME_CITY, useUserSettingsStore } from "@/lib/user-settings-store"
+import { useUserSettingsStore } from "@/lib/user-settings-store"
 import { HomeLocationField } from "./HomeLocationField"
 
 vi.mock("@/lib/city-search", () => ({
@@ -14,9 +14,10 @@ describe("HomeLocationField", () => {
     useUserSettingsStore.getState().resetHomeLocation()
   })
 
-  it("shows San Diego as the default home city", () => {
+  it("starts empty, with no default city", () => {
     render(<HomeLocationField />)
-    expect(screen.getByLabelText("City")).toHaveValue(DEFAULT_HOME_CITY)
-    expect(screen.getByText(/Defaults to San Diego/i)).toBeInTheDocument()
+    expect(screen.getByLabelText("City")).toHaveValue("")
+    expect(screen.getByText(/stay off/i)).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: /current location/i })).toBeInTheDocument()
   })
 })

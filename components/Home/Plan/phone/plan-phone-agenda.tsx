@@ -35,7 +35,7 @@ import { useTaskStore } from "@/lib/task-store"
 import { MINUTES_PER_DAY } from "@/lib/time-entries"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import type { CalendarEvent, Task } from "@/lib/types"
-import { DEFAULT_HOME_CITY, useUserSettingsStore } from "@/lib/user-settings-store"
+import { useUserSettingsStore } from "@/lib/user-settings-store"
 import { fetchDayClimate, minutesFromHhmm } from "@/lib/weather-client"
 import { PLAN_TASK_COLOR, planEventTimeLabel, resolvePlanColor } from "../plan-chip"
 import { planGemChipTaskIds, planGemTokensForDay, type PlanGemToken } from "../gem/plan-gem-day"
@@ -119,7 +119,8 @@ export function PhoneAgenda({
 
   useEffect(() => {
     let cancelled = false
-    const city = homeCity.trim() || DEFAULT_HOME_CITY
+    const city = homeCity.trim()
+    if (!city) return
     fetchDayClimate(city, dayKey)
       .then((clim) => {
         if (cancelled || !clim?.sunrise || !clim?.sunset) return

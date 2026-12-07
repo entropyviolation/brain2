@@ -2,14 +2,14 @@
  * components/Home/ToDo/use-rites-sun.ts — Today's sunset for Rites follow the sun
  *
  * Sunset comes from `computeDaySun` at the Home weather pin, else the home
- * city, else San Diego (the weather tile's order). `now` re-renders once at
+ * city, else nothing (no default city; the weather tile's order). `now` re-renders once at
  * sunset and once at midnight, so the Morning and Night rows swap without a
  * reload or a minute tick.
  */
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
-import { computeDaySun, SAN_DIEGO_COORDS } from "@/lib/sun-times"
+import { computeDaySun } from "@/lib/sun-times"
 import { sunPlaceForCity, useSunTimesStore } from "@/lib/sun-times-store"
 import { useHomeWeatherStore } from "@/lib/home-weather-store"
 import { useUserSettingsStore } from "@/lib/user-settings-store"
@@ -25,8 +25,8 @@ export function useRitesSun(enabled: boolean): { now: Date; sunsetMinutes: numbe
   const dayKey = localDayKey(now)
 
   const sunsetMinutes = useMemo(() => {
-    const pin = lat != null && lng != null ? { lat, lng } : (sunPlaceForCity(settingsCity, places) ?? SAN_DIEGO_COORDS)
-    return computeDaySun(dayKey, pin.lat, pin.lng)?.sunsetMinutes ?? FALLBACK_SUNSET_MINUTES
+    const pin = lat != null && lng != null ? { lat, lng } : sunPlaceForCity(settingsCity, places)
+    return (pin ? computeDaySun(dayKey, pin.lat, pin.lng)?.sunsetMinutes : undefined) ?? FALLBACK_SUNSET_MINUTES
   }, [dayKey, lat, lng, settingsCity, places])
 
   useEffect(() => {

@@ -11,6 +11,7 @@
  */
 
 import type { WidgetKind, WidgetKindId, WidgetSettingField, WidgetSettings, WidgetSize } from "@/lib/widgets/types"
+import { defaultTemperatureUnit } from "@/lib/temperature-unit"
 
 const BUILT_IN_KINDS: WidgetKind[] = [
   {
@@ -219,7 +220,7 @@ const BUILT_IN_KINDS: WidgetKind[] = [
         key: "units",
         label: "Units",
         type: "choice",
-        default: "f",
+        default: defaultTemperatureUnit(),
         options: [
           { value: "f", label: "°F" },
           { value: "c", label: "°C" },

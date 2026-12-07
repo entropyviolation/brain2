@@ -22,7 +22,7 @@ import { format } from "date-fns"
 import { formatDateKey, formatLocalDateKey, isToday, sameCalendarDay } from "@/lib/date-utils"
 import { getBannerEvents, getMustBeDoneBefore } from "@/lib/event-links"
 import { fetchDayClimate, minutesFromHhmm } from "@/lib/weather-client"
-import { DEFAULT_HOME_CITY, useUserSettingsStore } from "@/lib/user-settings-store"
+import { useUserSettingsStore } from "@/lib/user-settings-store"
 import type { CalendarEvent, Task, TimeLogEntry } from "@/lib/types"
 import { readPlanDrag, writePlanDrag, type PlanDragPayload } from "@/lib/plan-drag"
 import type { TrackedAgendaBlock } from "@/components/Home/Tracking/tracked-agenda-blocks"
@@ -264,7 +264,8 @@ export function AgendaGrid({
     }
     let cancelled = false
     setSun(null)
-    const city = homeCity.trim() || DEFAULT_HOME_CITY
+    const city = homeCity.trim()
+    if (!city) return
     fetchDayClimate(city, formatLocalDateKey(date))
       .then((clim) => {
         if (cancelled || !clim?.sunrise || !clim?.sunset) return

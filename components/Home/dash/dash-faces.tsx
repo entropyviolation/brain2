@@ -78,7 +78,7 @@ import { listAvailableStarLordSlots } from "@/lib/star-lord"
 import { useSleepStore } from "@/lib/sleep-store"
 import { previousDateKey, sleepMinutes } from "@/lib/sleep-log"
 import { clockMinutesOnDay, formatRemainSpan, solarRemainderFace } from "@/lib/solar-remainder"
-import { SAN_DIEGO_COORDS, computeDaySun } from "@/lib/sun-times"
+import { computeDaySun } from "@/lib/sun-times"
 import { sunPlaceForCity, useSunTimesStore } from "@/lib/sun-times-store"
 import { revisitInboxTasks, openTodosOnDay } from "@/lib/item-slices"
 import { itemTitleOrUntitled } from "@/lib/item-utils"
@@ -101,6 +101,7 @@ import {
 } from "@/lib/vocab-words"
 import { isThousandLang, isVocabKnown, thousandListId } from "@/lib/vocab-lists"
 import { cn } from "@/lib/utils"
+import { defaultTemperatureUnit } from "@/lib/temperature-unit"
 
 /* ---- Contract ----------------------------------------------------------- */
 
@@ -564,7 +565,7 @@ function WeatherFace(props: DashFaceProps) {
   const { currentDate, size, settings, copy } = props
   const settingsCity = useUserSettingsStore((s) => s.homeCity)
   const pinned = useHomeWeatherStore((s) => s)
-  const units = pick(settings, "units", ["f", "c"] as const, "f")
+  const units = pick(settings, "units", ["f", "c"] as const, defaultTemperatureUnit())
   const foot = pick(settings, "foot", ["glance", "range", "rain"] as const, "glance")
   const place = text(settings, "place") || (copy.key ?? "")
   const city = place || resolveWeatherCity(pinned, settingsCity)
@@ -768,8 +769,8 @@ function NightFace(props: DashFaceProps) {
   const lng = useHomeWeatherStore((s) => s.lng)
   const places = useSunTimesStore((s) => s.places)
   const night = pickHomeNight(nights, currentDate)
-  const pin = lat != null && lng != null ? { lat, lng } : sunPlaceForCity(settingsCity, places) ?? SAN_DIEGO_COORDS
-  const sunset = night ? computeDaySun(previousDateKey(night.date), pin.lat, pin.lng)?.sunsetMinutes : undefined
+  const pin = lat != null && lng != null ? { lat, lng } : sunPlaceForCity(settingsCity, places)
+  const sunset = night && pin ? computeDaySun(previousDateKey(night.date), pin.lat, pin.lng)?.sunsetMinutes : undefined
   const face = nightWellFace(night, sunset)
   const formatPick = pick(settings, "format", ["hm", "decimal"] as const, "hm")
   const minutes = sleepMinutes(night)
@@ -897,10 +898,10 @@ function SolarFace(props: DashFaceProps) {
       if (named) return named
     }
     if (lat != null && lng != null) return { lat, lng }
-    return sunPlaceForCity(settingsCity, places) ?? SAN_DIEGO_COORDS
+    return sunPlaceForCity(settingsCity, places)
   }, [place, lat, lng, settingsCity, places])
   const dateKey = formatLocalDateKey(now)
-  const sun = useMemo(() => computeDaySun(dateKey, pin.lat, pin.lng), [dateKey, pin.lat, pin.lng])
+  const sun = useMemo(() => (pin ? computeDaySun(dateKey, pin.lat, pin.lng) : null), [dateKey, pin])
   const nowMin = clockMinutesOnDay(now)
   let reading: string
   let foot: string

@@ -44,7 +44,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { useSleepStore } from "@/lib/sleep-store"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
-import { DEFAULT_HOME_CITY, useUserSettingsStore } from "@/lib/user-settings-store"
+import { useUserSettingsStore } from "@/lib/user-settings-store"
 import {
   peekOrComputeDaySun,
   sunPlaceForCity,
@@ -304,7 +304,7 @@ export function SleepAnalytics() {
   const sunDays = useSunTimesStore((s) => s.days)
   const firstKeyByDate = useSunTimesStore((s) => s.firstKeyByDate)
   const rememberManyIfAbsent = useSunTimesStore((s) => s.rememberManyIfAbsent)
-  const place = sunPlaceForCity(homeCity.trim() || DEFAULT_HOME_CITY, useSunTimesStore((s) => s.places))
+  const place = sunPlaceForCity(homeCity, useSunTimesStore((s) => s.places))
   // Both stores feed this, so painting sleep on the grid updates the tab with no
   // extra step — and a stated time always beats a painted one.
   const nights = useMemo(

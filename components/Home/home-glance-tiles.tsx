@@ -13,7 +13,7 @@ import { useMemo, useState } from "react"
 import { harvestFace, inboxMillFace, nightWellFace, pickHomeNight } from "@/lib/home-glances"
 import { previousDateKey, sleepMinutes } from "@/lib/sleep-log"
 import { itemTitleOrUntitled } from "@/lib/item-utils"
-import { computeDaySun, SAN_DIEGO_COORDS } from "@/lib/sun-times"
+import { computeDaySun } from "@/lib/sun-times"
 import { sunPlaceForCity, useSunTimesStore } from "@/lib/sun-times-store"
 import { useHomeWeatherStore } from "@/lib/home-weather-store"
 import { useUserSettingsStore } from "@/lib/user-settings-store"
@@ -37,9 +37,9 @@ export function NightWellTile({
   const places = useSunTimesStore((s) => s.places)
   const [open, setOpen] = useState(false)
   const night = pickHomeNight(nights, currentDate)
-  const pin = lat != null && lng != null ? { lat, lng } : sunPlaceForCity(settingsCity, places) ?? SAN_DIEGO_COORDS
+  const pin = lat != null && lng != null ? { lat, lng } : sunPlaceForCity(settingsCity, places)
   const sunset = night
-    ? computeDaySun(previousDateKey(night.date), pin.lat, pin.lng)?.sunsetMinutes
+    && pin ? computeDaySun(previousDateKey(night.date), pin.lat, pin.lng)?.sunsetMinutes
     : undefined
   const nightFace = nightWellFace(night, sunset)
   const format = useCopySetting<string>("format", "hm")

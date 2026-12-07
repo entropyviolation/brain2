@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest"
-import { computeDaySun, SAN_DIEGO_COORDS, sunCacheKey } from "./sun-times"
+import { computeDaySun, sunCacheKey } from "./sun-times"
+
+/** A fixture pin whose clocks suit the runner's timezone. Not a default. */
+const TEST_PIN = { lat: 32.7157, lng: -117.1611 } as const
 
 describe("sun times", () => {
   it("keys the cache by calendar day and pin", () => {
@@ -11,9 +14,9 @@ describe("sun times", () => {
   })
 
   it("gives different clocks on two dates unless astronomy says they match", () => {
-    const sep14 = computeDaySun("2026-09-14", SAN_DIEGO_COORDS.lat, SAN_DIEGO_COORDS.lng)
-    const sep21 = computeDaySun("2026-09-21", SAN_DIEGO_COORDS.lat, SAN_DIEGO_COORDS.lng)
-    const jun21 = computeDaySun("2026-06-21", SAN_DIEGO_COORDS.lat, SAN_DIEGO_COORDS.lng)
+    const sep14 = computeDaySun("2026-09-14", TEST_PIN.lat, TEST_PIN.lng)
+    const sep21 = computeDaySun("2026-09-21", TEST_PIN.lat, TEST_PIN.lng)
+    const jun21 = computeDaySun("2026-06-21", TEST_PIN.lat, TEST_PIN.lng)
     expect(sep14).toBeTruthy()
     expect(sep21).toBeTruthy()
     expect(jun21).toBeTruthy()

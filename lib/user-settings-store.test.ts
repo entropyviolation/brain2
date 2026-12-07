@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest"
-import { DEFAULT_HOME_CITY, useUserSettingsStore } from "./user-settings-store"
+import { NO_HOME_CITY, useUserSettingsStore } from "./user-settings-store"
 
 describe("user-settings-store", () => {
   beforeEach(() => {
@@ -8,9 +8,9 @@ describe("user-settings-store", () => {
     useUserSettingsStore.getState().setBirthday("")
   })
 
-  it("defaults home location to San Diego", () => {
-    expect(useUserSettingsStore.getState().homeCity).toBe(DEFAULT_HOME_CITY)
-    expect(DEFAULT_HOME_CITY).toMatch(/San Diego/i)
+  it("has no default home location", () => {
+    expect(useUserSettingsStore.getState().homeCity).toBe(NO_HOME_CITY)
+    expect(NO_HOME_CITY).toBe("")
   })
 
   it("defaults ritual points and the goal-focus multiplier", () => {
@@ -33,7 +33,7 @@ describe("user-settings-store", () => {
     useUserSettingsStore.getState().setHomeCity("Lisbon, Portugal")
     expect(useUserSettingsStore.getState().homeCity).toBe("Lisbon, Portugal")
     useUserSettingsStore.getState().setHomeCity("   ")
-    expect(useUserSettingsStore.getState().homeCity).toBe(DEFAULT_HOME_CITY)
+    expect(useUserSettingsStore.getState().homeCity).toBe(NO_HOME_CITY)
   })
 
   it("stores a birthday as a date and clears it", () => {

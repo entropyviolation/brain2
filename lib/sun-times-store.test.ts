@@ -1,8 +1,11 @@
 import { beforeEach, describe, expect, it } from "vitest"
-import { computeDaySun, SAN_DIEGO_COORDS, sunCacheKey } from "./sun-times"
+import { computeDaySun, sunCacheKey } from "./sun-times"
+
+/** A fixture pin whose clocks suit the runner's timezone. Not a default. */
+const TEST_PIN = { lat: 32.7157, lng: -117.1611 } as const
 import { peekOrComputeDaySun, peekStoredSun, useSunTimesStore } from "./sun-times-store"
 
-const PIN = SAN_DIEGO_COORDS
+const PIN = TEST_PIN
 
 beforeEach(() => {
   useSunTimesStore.getState().resetSunTimes()

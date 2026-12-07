@@ -2,7 +2,8 @@
  * components/Settings/you/HomeLocationField.tsx — Home city for Plan sun times
  *
  * City autocomplete (Open-Meteo) writing `useUserSettingsStore.homeCity`.
- * Empty/cleared values snap back to San Diego.
+ * There is no default city. Empty means unset. "Use my current location" asks the
+ * device (`lib/home-location.ts`); a granted browser also fills it on first open.
  */
 "use client"
 
@@ -11,7 +12,9 @@ import { MapPin } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { resolveCityLabel, searchCities, type CitySuggestion } from "@/lib/city-search"
-import { DEFAULT_HOME_CITY, useUserSettingsStore } from "@/lib/user-settings-store"
+import { useUserSettingsStore } from "@/lib/user-settings-store"
+import { applyHomeFix, ensureHomePlace, locateHome } from "@/lib/home-location"
+import { Button } from "@/components/ui/button"
 
 export function HomeLocationField() {
   const homeCity = useUserSettingsStore((s) => s.homeCity)
@@ -55,10 +58,21 @@ export function HomeLocationField() {
     return () => document.removeEventListener("mousedown", onDoc)
   }, [])
 
+  const [locating, setLocating] = useState("")
+  const useHere = async () => {
+    setLocating("Asking this device where it is…")
+    const fix = await locateHome()
+    if (fix) {
+      applyHomeFix(fix)
+      setLocating("")
+    } else setLocating("Could not get your location. Type a city instead.")
+  }
+
   const commit = (label: string) => {
-    const next = label.trim() || DEFAULT_HOME_CITY
+    const next = label.trim()
     setValue(next)
     setHomeCity(next)
+    void ensureHomePlace(next)
     setOpen(false)
     setHits([])
   }
@@ -75,11 +89,11 @@ export function HomeLocationField() {
     }
     const raw = value.trim()
     if (!raw) {
-      commit(DEFAULT_HOME_CITY)
+      commit("")
       return
     }
     const resolved = await resolveCityLabel(raw)
-    commit(resolved || DEFAULT_HOME_CITY)
+    commit(resolved || raw)
   }
 
   return (
@@ -89,14 +103,20 @@ export function HomeLocationField() {
         <h3 className="font-semibold">Home location</h3>
       </div>
       <p className="text-sm text-muted-foreground">
-        Sunrise and sunset on the Plan day itinerary use this city. Defaults to San Diego.
+        Sunrise and sunset on the Plan day itinerary use this city. Leave it empty and they stay off.
       </p>
       <div className="relative space-y-1.5 overflow-visible" ref={wrapRef}>
         <Label htmlFor="home-location">City</Label>
+        <div className="flex items-center gap-2">
+          <Button type="button" size="sm" variant="outline" onClick={() => void useHere()}>
+            Use my current location
+          </Button>
+          {locating ? <span className="text-xs text-muted-foreground">{locating}</span> : null}
+        </div>
         <Input
           id="home-location"
           value={value}
-          placeholder={DEFAULT_HOME_CITY}
+          placeholder="City, region"
           autoComplete="off"
           role="combobox"
           aria-expanded={open && hits.length > 0}

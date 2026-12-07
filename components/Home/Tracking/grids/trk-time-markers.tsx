@@ -11,7 +11,7 @@
 
 import { useEffect, useMemo, useState, type CSSProperties } from "react"
 import { formatLocalDateKey } from "@/lib/date-utils"
-import { DEFAULT_HOME_CITY, useUserSettingsStore } from "@/lib/user-settings-store"
+import { useUserSettingsStore } from "@/lib/user-settings-store"
 import { minutesToLabel } from "@/lib/time-entries"
 import type { DaySunTimes } from "@/lib/sun-times"
 import {
@@ -43,7 +43,7 @@ function toTrackingSun(sun: DaySunTimes | null | undefined): TrackingSunTimes | 
 function useHomeSunPlace() {
   const homeCity = useUserSettingsStore((s) => s.homeCity)
   const places = useSunTimesStore((s) => s.places)
-  const city = homeCity.trim() || DEFAULT_HOME_CITY
+  const city = homeCity.trim()
   return sunPlaceForCity(city, places)
 }
 

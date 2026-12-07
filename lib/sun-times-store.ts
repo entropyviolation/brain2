@@ -17,10 +17,8 @@ import { create } from "zustand"
 import { persist } from "zustand/middleware"
 import { createCogsJSONStorage } from "@/lib/persist-storage"
 import { persistKey } from "@/lib/storage-keys"
-import { DEFAULT_HOME_CITY } from "@/lib/user-settings-store"
 import {
   computeDaySun,
-  SAN_DIEGO_COORDS,
   sunCacheKey,
   type DaySunTimes,
 } from "@/lib/sun-times"
@@ -42,24 +40,12 @@ interface SunTimesState {
   resetSunTimes: () => void
 }
 
-function isSanDiegoCity(city: string): boolean {
-  const n = city.trim().toLowerCase()
-  return n === "" || n === DEFAULT_HOME_CITY.toLowerCase() || n.startsWith("san diego")
-}
-
-export function defaultPlaceForCity(city: string): SunPlace | null {
-  if (isSanDiegoCity(city)) {
-    return { ...SAN_DIEGO_COORDS, name: DEFAULT_HOME_CITY }
-  }
-  return null
-}
-
 export function sunPlaceForCity(
   city: string,
   places: Record<string, SunPlace>,
 ): SunPlace | null {
-  const name = city.trim() || DEFAULT_HOME_CITY
-  return places[name] ?? defaultPlaceForCity(name)
+  const name = city.trim()
+  return name ? (places[name] ?? null) : null
 }
 
 /** Exact pin, else the first sun stored for that date, else undefined. */
@@ -129,8 +115,8 @@ export const useSunTimesStore = create<SunTimesState>()(
         })
       },
       rememberPlaceIfAbsent: (city, place) => {
-        const name = city.trim() || DEFAULT_HOME_CITY
-        if (get().places[name]) return
+        const name = city.trim()
+        if (!name || get().places[name]) return
         set((state) => ({
           places: {
             ...state.places,
