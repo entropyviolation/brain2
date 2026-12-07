@@ -136,11 +136,11 @@ describe("mutuals", () => {
   })
 
   it("matches every word of the name, then a handle that holds the first name", () => {
-    const m: Mutual[] = [{ name: "Ada Lovelace", username: "x1" }, { name: "Other", username: "mashaaa.v" }, { name: "Jo Park", username: "jjj" }]
-    expect(mutualCandidates("Ada", m).map((x) => x.username)).toEqual(["x1"])
-    // No display name has both words, so the handle that holds "ada" is offered (and asked about, not filled, when there are several).
-    expect(mutualCandidates("Ada K", m).map((x) => x.username)).toEqual(["mashaaa.v"])
-    expect(mutualCandidates("Mashaaa", m).map((x) => x.username)).toEqual(["mashaaa.v"])
+    const m: Mutual[] = [{ name: "Marilyn Monroe", username: "x1" }, { name: "Other", username: "norma.marilyn.v" }, { name: "Jo Park", username: "jjj" }]
+    expect(mutualCandidates("Marilyn", m).map((x) => x.username)).toEqual(["x1"])
+    // No display name has both words, so the handle that holds "marilyn" is offered (and asked about, not filled, when there are several).
+    expect(mutualCandidates("Marilyn K", m).map((x) => x.username)).toEqual(["norma.marilyn.v"])
+    expect(mutualCandidates("Norma", m).map((x) => x.username)).toEqual(["norma.marilyn.v"])
     expect(mutualCandidates("Jo", [{ name: "Joanna", username: "jo.anna" }])).toEqual([])
   })
 })

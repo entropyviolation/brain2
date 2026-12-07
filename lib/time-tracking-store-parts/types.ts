@@ -101,7 +101,7 @@ export interface TrackPen {
   image?: string
   /**
    * Named level category in this view (`TrackScope.levels`, `lib/pen-levels.ts`):
-   * Ocean Beach is a Neighborhood, San Diego a City. `""` clears a built-in one.
+   * a neighborhood is a Neighborhood, its city a City. `""` clears a built-in one.
    */
   levelId?: string
   /** Detail fields every block on this pen asks for (`lib/pen-fields.ts`). */

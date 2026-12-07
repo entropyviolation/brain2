@@ -4,7 +4,7 @@
  * "Hang out with Ada" with no handle on Ada: look in the accounts you and Ada both follow. An account is
  * a mutual when it is on the **Instagram mutuals** list (from the analysis import), or on **People I follow on
  * Instagram** with "follows me back" ticked. A name matches the account's display name word for word ("Ada"
- * matches "Ada Lovelace"), or the handle when it holds the name ("mashaaa.v" for Ada).
+ * matches "Ada Lovelace"), or the handle when it holds the name ("norma.marilyn.v" for Marilyn).
  *
  * `mutualsFrom` reads tasks and lists; `mutualCandidates` is pure.
  */
