@@ -12,6 +12,9 @@
  * well has been on screen and then leaves it, the sitting ends: the block
  * gets an end, and the task and step stay open.
  *
+ * The Timer BIMBY's running timer has its own small well here (`components/Bim/timer-now-row.tsx`), loaded only
+ * while a timer runs, so it stays in view while BIM Chat is closed or minimized.
+ *
  * Sessions (slice H2): a running or parked To Do session shows a small
  * **Session** chip that opens it, and the box hosts `SessionDock`, loaded
  * only once `lib/session-open-store.ts` holds a request.
@@ -23,8 +26,21 @@ import { usePenColorSessionStore } from "@/lib/pen-color-session-store"
 import { useWorkSessionStore } from "@/lib/work-session-store"
 import { openSession, useSessionOpenStore } from "@/lib/session-open-store"
 import { useSessionPlanStore } from "@/lib/session-plan-store"
+import { useTimerStore } from "@/lib/timer-bimby/store"
 
 const SessionDock = lazy(() => import("@/components/Home/ToDo/SessionDock"))
+const TimerNowRow = lazy(() => import("@/components/Bim/timer-now-row"))
+
+/** The Timer BIMBY's well: its chunk loads only while a timer runs. */
+function TimerHost() {
+  const live = useTimerStore((s) => s.timers.some((t) => !t.stoppedAt))
+  if (!live) return null
+  return (
+    <Suspense fallback={null}>
+      <TimerNowRow />
+    </Suspense>
+  )
+}
 
 /** "Session" while one runs or is in review; parked ones live on the To do shelves, not here. */
 function SessionChip() {
@@ -104,6 +120,7 @@ export function HeaderNowBox() {
     <>
       <SessionChip />
       {live && Rows ? <Rows /> : null}
+      <TimerHost />
       <SessionHost />
     </>
   )

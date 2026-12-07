@@ -644,6 +644,22 @@ body.win95-app .b2-shell-system button.b2-code-docs-key {
     0 0 0 1px #1a1e1c;
 }
 
+/* The Timer BIMBY's well (components/Bim/timer-now-row.tsx): red past zero, blinking while paused. */
+.b2-now-timer[data-phase="over"] .b2-shell-now-elapsed {
+  color: #ff6b6b;
+  text-shadow: 0 0 3px #ff6b6b;
+}
+
+.b2-now-timer[data-phase="paused"] .b2-shell-now-elapsed {
+  animation: b2-timer-blink 1.2s steps(2, jump-none) infinite;
+}
+
+@keyframes b2-timer-blink {
+  50% {
+    opacity: 0.4;
+  }
+}
+
 .b2-shell-capture .b2-shell-go {
   margin-left: 0;
 }

@@ -33,3 +33,18 @@
   letter-spacing: 0.04em;
   color: #9fb6bb;
 }
+
+.tc[data-state="paused"] .tc-face {
+  color: var(--bim-legend, #9aa);
+  animation: tc-blink 1.2s steps(2, jump-none) infinite;
+}
+
+@keyframes tc-blink {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.tc-keys {
+  align-items: center;
+}

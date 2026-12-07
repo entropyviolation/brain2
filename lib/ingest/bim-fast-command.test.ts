@@ -11,4 +11,10 @@ describe("isFastBimCommand", () => {
     expect(isFastBimCommand("inbox: buy stamps", now)).toBe(false)
     expect(isFastBimCommand("groc: miso", now)).toBe(false)
   })
+
+  it("takes the timer's keys, never a start", () => {
+    for (const s of ["pause the timer", "resume the timer", "stop the timer", "cancel the timer", "timer?"]) expect(isFastBimCommand(s, now)).toBe(true)
+    expect(isFastBimCommand("start a timer", now)).toBe(false)
+    expect(isFastBimCommand("countdown to 6:50", now)).toBe(false)
+  })
 })
