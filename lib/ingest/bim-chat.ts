@@ -254,7 +254,9 @@ export async function sendToBim(
     // A kitchen line (KITCHEN) is filed whole: "… ok go tomorrow" became "Can get, about 1 PM" on Tracking.
     // A recap correction is about that day. Passing used to shred it onto today ("least · pick up the").
     // A line that says it was another day ("went to the gym a week ago") is not today's (2026-12-04 review).
-    const passing = filedTracking || /^(STREAM|PERSON|GRAPH|KITCHEN|RECAP|YIELD|SHORT)/.test(line.route ?? "") || line.status === "needs_clarify" || daysBack(text) ? null : notePassing(text, now)
+    // An Operations reply is about that operation: "how much time have i spent working on <it>?" put "working on
+    // <it>" on today's Tracking (2026-12-06).
+    const passing = filedTracking || /^(STREAM|PERSON|GRAPH|KITCHEN|RECAP|YIELD|SHORT|OPS)/.test(line.route ?? "") || line.status === "needs_clarify" || daysBack(text) ? null : notePassing(text, now)
     rec.add({ kind: "tool-call", actor: "passing", status: passing ? "ok" : "pass", t0, ...(passing ? { note: `${passing.notes.length} note(s) on ${passing.date}` } : {}) })
     const said = passing ? { ...line, text: `${line.text}\n\n${passing.reply}` } : line
     turn.stage = "cues"

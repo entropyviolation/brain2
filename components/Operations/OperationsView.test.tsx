@@ -83,6 +83,20 @@ describe("OperationsView", () => {
     expect(screen.getAllByRole("button", { name: /Inbox zero/ })).toHaveLength(1)
   })
 
+  it("cards show progress and last worked, and a multi-category copy names the other groups", () => {
+    seedOperation("op_fox", "Foxtide rebuild", ["paid", "foxtide job"])
+    render(<OperationsView />)
+
+    const [underFoxtide, underPaid] = screen.getAllByRole("button", { name: /Foxtide rebuild/ })
+    expect(underFoxtide).toHaveTextContent(/Also in\s*paid/)
+    expect(underPaid).toHaveTextContent(/Also in\s*foxtide job/)
+    expect(underFoxtide).toHaveTextContent("0% · no to-dos")
+    // Seeded in January and never worked: past the neglect line, so it says how long.
+    expect(underFoxtide).toHaveTextContent(/Untouched \d+ days/)
+    expect(underFoxtide).not.toHaveTextContent("Never worked")
+    expect(underFoxtide).not.toHaveTextContent(/panels/i)
+  })
+
   it("filters by category checkbox and can hide the uncategorized bucket", async () => {
     const user = userEvent.setup()
     seedOperation("op_trip", "Iceland", ["trip"])

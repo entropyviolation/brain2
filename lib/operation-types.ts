@@ -95,6 +95,7 @@ export const OPERATION_PANEL_IDS = [
   "locations",
   "plan",
   "resources",
+  "docs",
   "log",
   "bimby",
   "queue",
@@ -174,6 +175,16 @@ export const OPERATION_PANELS: readonly OperationPanelDefinition[] = [
     label: "Resources",
     description: "Links, files, and file references — the item's own resources, with a note on what each one is for here.",
     surface: "tab",
+  },
+  {
+    id: "docs",
+    label: "Docs",
+    description:
+      "This operation's own Docs folder (operations/<name>): name, upload, open and write docs here; the Docs tab shows the same folder.",
+    surface: "tab",
+    locked: true,
+    default: true,
+    wide: true,
   },
   {
     id: "log",

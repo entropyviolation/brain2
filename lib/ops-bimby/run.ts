@@ -16,7 +16,7 @@ import { itemTitle } from "@/lib/item-utils"
 import { makeNoteEntry } from "@/lib/item-notes"
 import { withItemWriteSource } from "@/lib/item-write-source"
 import { OP_REL, getPhases, isOperation } from "@/lib/operations"
-import { getOperationCategories } from "@/lib/operation-types"
+import { OPERATION_ATTR, getOperationCategories, type OperationStage } from "@/lib/operation-types"
 import { useTaskStore } from "@/lib/task-store"
 import type { Task } from "@/lib/types"
 import {
@@ -26,9 +26,12 @@ import {
   addPhaseStep,
   createOperation,
   linkChild,
+  setStage,
 } from "@/components/Operations/operation-actions"
 import { attachNote, notesKeptWithin } from "@/lib/notes-bimby/run"
 import { nameKey, readOpsAsk, readPlan, type OpsAsk } from "./read"
+import { COMPUTER_WORK, readMany, readStatus, type ManyAsk } from "./status"
+import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 
 export interface OpsReply {
   text: string
@@ -49,6 +52,11 @@ let last: { id: string; at: number } | null = null
 
 export function resetOpsForTests(): void {
   last = null
+}
+
+/** The operation a following "goal: …" goes on. Set by every reply that names one. */
+export function rememberOperation(id: string, now: Date): void {
+  last = { id, at: now.getTime() }
 }
 
 const tasks = (): Task[] => useTaskStore.getState().tasks
@@ -177,8 +185,100 @@ function plan(op: Task, body: string, raw: string, now: Date): OpsReply | null {
   return say(lines.join("\n"), "plan", { undoLabel: label, show: { title, itemIds: [op.id] }, evidence: [`Operation: ${title}`] })
 }
 
+/** "Lighthouse Film", "lighthousefilm" and "LighthouseFilm" are one name. */
+const squash = (s: string) => nameKey(s).replace(/\s+/g, "")
+
+/**
+ * How the vault already spells this name: the most used spelling among items and Tracking pens whose letters
+ * match ("Lighthouse Film" for "lighthousefilm"). Else the words as said, with a capital first letter when they were all lower case.
+ */
+export function spellingFor(name: string): string {
+  const key = squash(name)
+  const said = name.trim()
+  if (said !== said.toLowerCase()) return said
+  const seen: string[] = [
+    ...tasks().filter((t) => !t.completed).map(itemTitle),
+    ...useTimeTrackingStore.getState().scopes.flatMap((sc) => sc.pens.map((p) => p.name)),
+  ]
+  // The spelling used most wins ("LighthouseFilm" on 40 items beats one "Lighthouse film").
+  const counts = new Map<string, number>()
+  for (const t of seen) if (t && t !== t.toLowerCase() && squash(t) === key) counts.set(t.trim(), (counts.get(t.trim()) ?? 0) + 1)
+  const hit = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0]
+  return hit ?? said[0]!.toUpperCase() + said.slice(1)
+}
+
+const STAGE_WORD: Record<OperationStage, string> = { planning: "planning", active: "active", paused: "paused", done: "done", abandoned: "abandoned" }
+
+/**
+ * "create 2 new operations, 1 for A and 1 for B. A status is …, B status …": each operation made (or the one you
+ * have by that name), on the Project panels when its status reads as software, its stage from the status, its
+ * phases from what is done, being done now, and still needed (done ones checked), and the status on its Notes.
+ * One undo step for all of it.
+ */
+function createMany(ask: ManyAsk, now: Date): OpsReply {
+  const names = ask.ops.map((o) => spellingFor(o.name))
+  const label = `BIM: operations ${names.join(", ")}`
+  const made: { op: Task; existed: boolean; stage?: OperationStage; done: string[]; left: string[]; status?: string }[] = []
+  write(label, () => {
+    ask.ops.forEach((o, i) => {
+      const name = names[i]!
+      const have = ops().filter((t) => squash(itemTitle(t)) === squash(name))
+      const read = o.status ? readStatus(o.status) : null
+      const software = COMPUTER_WORK.test(`${o.status ?? ""}`)
+      const op = have[0] ?? createOperation(name, software ? { presetId: "project" } : {})
+      const row: (typeof made)[number] = { op, existed: have.length > 0, done: [], left: [], ...(o.status ? { status: o.status } : {}) }
+      if (read) {
+        if ((op.attributes?.[OPERATION_ATTR.stage] as string | undefined) !== read.stage) setStage(op.id, read.stage)
+        row.stage = read.stage
+        const phases = getPhases(op.id, tasks())
+        for (const ph of read.phases) {
+          let phase = phases.find((p) => nameKey(itemTitle(p)) === nameKey(ph.title)) ?? null
+          if (!phase) phase = addPhase(op.id, ph.title)
+          if (!phase) continue
+          if (ph.done && !phase.completed) {
+            const cur = byId(phase.id)
+            if (cur) useTaskStore.getState().updateTask({ ...cur, completed: true, completedDate: now })
+          }
+          ;(ph.done || phase.completed ? row.done : row.left).push(ph.title)
+        }
+        noteOn(op.id, `Status: ${o.status!.replace(/[.\s]+$/, "")}.`, now)
+      }
+      made.push(row)
+    })
+  })
+  const last1 = made.at(-1)
+  if (last1) last = { id: last1.op.id, at: now.getTime() }
+
+  const fresh = made.filter((m) => !m.existed).length
+  const lines: string[] = [
+    fresh === made.length
+      ? `Made ${made.length === 1 ? "the operation" : `${made.length} operations`} in Operations.`
+      : `${fresh ? `Made ${fresh}, and ` : ""}${made.length - fresh} ${made.length - fresh === 1 ? "was" : "were"} already there, so I updated ${made.length - fresh === 1 ? "it" : "them"}.`,
+  ]
+  for (const m of made) {
+    const title = itemTitle(byId(m.op.id) ?? m.op)
+    const bits = [
+      m.stage ? `Stage ${STAGE_WORD[m.stage]}` : "Stage planning (no status said)",
+      ...(m.done.length ? [`Done: ${m.done.join(", ")}`] : []),
+      ...(m.left.length ? [`Next: ${m.left.join(" → ")}`] : []),
+    ]
+    lines.push(`${title}: ${bits.join(". ")}.`)
+  }
+  if (ask.count && ask.count !== made.length) lines.push(`You said ${ask.count}; I found ${made.length} name${made.length === 1 ? "" : "s"}. Tell me the rest and I'll add them.`)
+  if (made.some((m) => m.status)) lines.push("Each status is on its Notes as you said it. Undo takes it all back.")
+  const ids = made.map((m) => m.op.id)
+  return say(lines.join("\n"), fresh === made.length ? "create many" : "create many · had some", {
+    undoLabel: label,
+    show: { title: names.join(" · "), itemIds: ids },
+    ...(ids.length === 1 ? { openItemId: ids[0] } : {}),
+    evidence: made.flatMap((m) => [`Operation: ${itemTitle(byId(m.op.id) ?? m.op)}`, ...(m.status ? [`Status said: ${m.status}`] : [])]),
+  })
+}
+
 /** The lane body. Null leaves the line for the next lane. */
 export function tryOps(text: string, now = new Date()): OpsReply | null {
+  const many = readOpsAsk(text) ? null : readMany(text)
+  if (many) return createMany(many, now)
   const ask = readOpsAsk(text)
   if (!ask) return null
   if (ask.kind === "create") return create(ask, text, now)

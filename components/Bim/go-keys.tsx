@@ -23,7 +23,7 @@ export function GoKeys({ go }: { go: BimGo[] }) {
   return (
     <div className="ob-go" role="group" aria-label="Go to a page">
       {go.map((g) => (
-        <button key={`${g.page}-${g.label ?? ""}`} type="button" data-no95 className="ob-go-key" title={`Go to ${BIM_PAGES[g.page].label}`} onClick={() => goToPage(g.page)}>
+        <button key={`${g.page}-${g.opsId ?? ""}-${g.label ?? ""}`} type="button" data-no95 className="ob-go-key" title={`Go to ${BIM_PAGES[g.page].label}`} onClick={() => goToPage(g.page, g.opsId ? { opsId: g.opsId } : {})}>
           {g.label ?? `${BIM_PAGES[g.page].label} ⇱`}
         </button>
       ))}

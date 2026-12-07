@@ -40,6 +40,7 @@ import { OperationTasksPanel } from "./panels/OperationTasksPanel"
 import { PhasesPanel } from "./panels/PhasesPanel"
 import { PartsPanel } from "./panels/PartsPanel"
 import { ResourcesPanel } from "./panels/ResourcesPanel"
+import { OperationDocsPanel } from "./panels/OperationDocsPanel"
 import { OperationLogFeed } from "./panels/OperationLogFeed"
 import { OperationBimbyPanel } from "./panels/OperationBimbyPanel"
 import { ToDoNextRail } from "./ToDoNextRail"
@@ -85,6 +86,8 @@ function PanelBody({
       return <OperationPlanDocPanel operation={operation} />
     case "resources":
       return <ResourcesPanel operation={operation} onOpenItem={onOpenItem} />
+    case "docs":
+      return <OperationDocsPanel operation={operation} />
     case "log":
       return <OperationLogFeed operation={operation} />
     case "bimby":

@@ -13,8 +13,12 @@
 import { formatLocalDateKey } from "@/lib/date-utils"
 import { makeNoteEntry } from "@/lib/item-notes"
 import { trackedTimeForItems } from "@/lib/tracked-time"
+import { operationTimeContributors } from "@/lib/operation-links"
 import { isOperation } from "@/lib/operations"
 import { useTaskStore } from "@/lib/task-store"
+import { itemTitle } from "@/lib/item-utils"
+import { operationDocsFolder, renamedDocsFolder } from "@/lib/operation-docs"
+import { documentFolder, listDocuments, setDocumentFolder } from "@/components/Docs/doc-actions"
 import { useReviewsStore, type OperationReviewInput, type OperationReview } from "@/lib/reviews-store"
 import { addLink, removeLinkByTarget } from "@/lib/links"
 import {
@@ -179,9 +183,24 @@ export function setMission(operationId: string, mission: string): void {
 export function renameOperation(operationId: string, title: string): void {
   const next = title.trim()
   if (!next) return
+  const nameNow = () => itemTitle(useTaskStore.getState().tasks.find((t) => t.id === operationId))
+  const prev = nameNow()
   patchOperation(operationId, { description: next })
   // The backing Tasks list carries the operation's name in the Lists tab.
   syncOperationTaskListName(operationId, next)
+  moveOperationDocs(prev, nameNow())
+}
+
+/** The operation's Docs folder (`operations/<name>`) follows a rename. */
+function moveOperationDocs(prevName: string, nextName: string): void {
+  if (!prevName.trim()) return
+  const from = operationDocsFolder(prevName)
+  const to = operationDocsFolder(nextName)
+  if (from === to) return
+  for (const doc of listDocuments(useTaskStore.getState().tasks)) {
+    const moved = renamedDocsFolder(documentFolder(doc), from, to)
+    if (moved !== null) setDocumentFolder(doc.id, moved)
+  }
 }
 
 /** Target date is stored as a `YYYY-MM-DD` string (empty clears it). */
@@ -414,8 +433,9 @@ export function saveOperationPostMortem(
 ): OperationReview | null {
   const taskStore = useTaskStore.getState()
   const op = taskStore.tasks.find((t) => t.id === operationId)
-  const tree = op ? getOperationTaskTree(operationId, taskStore.tasks) : []
-  const totalMinutes = trackedTimeForItems(op ? [op, ...tree] : tree, useTimeTrackingStore.getState().entries).total
+  const { entries, scopes } = useTimeTrackingStore.getState()
+  const contributors = op ? operationTimeContributors(op, taskStore.tasks, scopes, entries).contributors : []
+  const totalMinutes = trackedTimeForItems(contributors, entries).total
   const hoursLogged = input.hoursLogged ?? Math.round((totalMinutes / 60) * 10) / 10
 
   const reviews = useReviewsStore.getState() as {

@@ -10,7 +10,8 @@ import {
   sortOperationPanelIds,
 } from "@/lib/operation-types"
 import type { Task } from "@/lib/types"
-import { applyOperationPreset, createOperation } from "./operation-actions"
+import { applyOperationPreset, createOperation, renameOperation } from "./operation-actions"
+import { createDocument, documentFolder } from "@/components/Docs/doc-actions"
 
 const createdAt = new Date("2026-06-01T12:00:00")
 
@@ -53,7 +54,7 @@ describe("operation presets", () => {
     applyOperationPreset(seed.id, "blank")
     const blank = useTaskStore.getState().tasks.find((row) => row.id === seed.id)!
     expect(getOperationCategories(blank)).toEqual(["foxtide job", "paid"])
-    expect(resolveOperationPanels(blank)).toEqual(["home", "bimby"])
+    expect(resolveOperationPanels(blank)).toEqual(["home", "docs", "bimby"])
 
     applyOperationPreset(seed.id, "nope")
     expect(useTaskStore.getState().tasks.find((row) => row.id === seed.id)).toBe(blank)
@@ -74,6 +75,22 @@ describe("operation presets", () => {
 
     const untitled = createOperation("  ", { presetId: "blank" })
     expect(untitled.description).toBe("New operation")
-    expect(resolveOperationPanels(untitled)).toEqual(["home", "bimby"])
+    expect(resolveOperationPanels(untitled)).toEqual(["home", "docs", "bimby"])
+  })
+})
+
+describe("operation docs folder", () => {
+  beforeEach(() => resetAllStores())
+
+  it("moves the operation's docs when the operation is renamed", () => {
+    const op = createOperation("Engine notes", { presetId: "blank" })
+    const mine = createDocument("Plan", "operations/Engine notes")
+    const nested = createDocument("Draft", "operations/Engine notes/drafts")
+    const other = createDocument("Other", "operations/Engine notes 2")
+    renameOperation(op.id, "Analytical Engine")
+    const folderOf = (id: string) => documentFolder(useTaskStore.getState().tasks.find((t) => t.id === id)!)
+    expect(folderOf(mine.id)).toBe("operations/Analytical Engine")
+    expect(folderOf(nested.id)).toBe("operations/Analytical Engine/drafts")
+    expect(folderOf(other.id)).toBe("operations/Engine notes 2")
   })
 })

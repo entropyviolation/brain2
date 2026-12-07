@@ -11,21 +11,22 @@
 "use client"
 
 import { trackedTimeForItems } from "@/lib/tracked-time"
+import { operationTimeContributors } from "@/lib/operation-links"
+import { itemTitle } from "@/lib/item-utils"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { useTaskStore } from "@/lib/task-store"
 import {
   buildHeatmap,
   foldOperationHomeNotes,
-  getOperationTaskTree,
   getPhases,
   minutesToHours,
   neglectedDays,
   operationProgress,
   type HeatCell,
-  type PhaseProgress,
 } from "@/lib/operations"
 import { collectOperationTodoTasks } from "@/lib/operation-parts"
+import { operationProgressPercent } from "@/lib/operation-card"
 import { findOperationTaskList } from "@/lib/operation-lists"
 import {
   OPERATION_ATTR,
@@ -39,21 +40,6 @@ import { ItemNotesLog } from "@/components/ItemDetail/tabs/notes/ItemNotesLog"
 import { KeeperChip } from "@/components/keeper-chip"
 import { TaskDetailPopup } from "@/components/ItemDetail/ItemDetailPopup"
 import "@/components/ItemDetail/chrome/item-detail-chrome.css"
-
-/**
- * The bar is the mean of the phase rollup and the to-do list, skipping a side
- * whose total is zero so an empty list does not drag the other to 0%. Phases
- * come from `operationProgress` (only when the operation has phases — the
- * parts fallback is the to-do list, not a phase count). To-dos are
- * `collectOperationTodoTasks`. Same two readings the workspace already keeps.
- */
-function homeProgressPercent(phase: PhaseProgress, todoDone: number, todoTotal: number): number {
-  const fractions: number[] = []
-  if (phase.total > 0) fractions.push(phase.done / phase.total)
-  if (todoTotal > 0) fractions.push(todoDone / todoTotal)
-  if (fractions.length === 0) return 0
-  return Math.round((fractions.reduce((sum, fraction) => sum + fraction, 0) / fractions.length) * 100)
-}
 
 /** Cold days read hotter (neglect signal); worked days stay phosphor green. */
 const HEAT_COLORS: Record<number, string> = {
@@ -97,6 +83,7 @@ export function OperationHome({ operation }: { operation: Task }) {
   const allTasks = useTaskStore((s) => s.tasks)
   const lists = useTaskStore((s) => s.lists)
   const trackingEntries = useTimeTrackingStore((s) => s.entries)
+  const trackingScopes = useTimeTrackingStore((s) => s.scopes)
   const live = allTasks.find((task) => task.id === operation.id) ?? operation
   const [detailOpen, setDetailOpen] = useState(false)
   const notes = useMemo(() => foldOperationHomeNotes(live), [live])
@@ -122,9 +109,10 @@ export function OperationHome({ operation }: { operation: Task }) {
 
   const stage = (operation.attributes?.[OPERATION_ATTR.stage] as OperationStage) ?? "planning"
 
-  const { cells, hours, neglected, phaseDone, phaseTotal, todoDone, todoTotal, percent } = useMemo(() => {
-    const tree = getOperationTaskTree(operation.id, allTasks)
-    const timeContributors = [operation, ...tree]
+  const { cells, hours, neglected, phaseDone, phaseTotal, todoDone, todoTotal, percent, countsFrom } = useMemo(() => {
+    // The tree, plus the pens and items named for it ("Lighthouse Film edit" and "Finish the cut" for Lighthouse Film).
+    const linked = operationTimeContributors(live, allTasks, trackingScopes, trackingEntries)
+    const timeContributors = linked.contributors
     const cells = buildHeatmap(timeContributors, { days: 35 })
     const totalMinutes = trackedTimeForItems(timeContributors, trackingEntries).total
     const phases = getPhases(operation.id, allTasks)
@@ -143,10 +131,14 @@ export function OperationHome({ operation }: { operation: Task }) {
       phaseTotal: phase.total,
       todoDone,
       todoTotal: todos.length,
-      percent: homeProgressPercent(phase, todoDone, todos.length),
+      percent: operationProgressPercent(phase, todoDone, todos.length),
       totalMinutes,
+      countsFrom: [
+        ...linked.pens.filter((p) => p.why !== "linked").map((p) => p.pen.name),
+        ...linked.items.map((t) => itemTitle(t)),
+      ],
     }
-  }, [operation, allTasks, lists, live, trackingEntries])
+  }, [operation, allTasks, lists, live, trackingEntries, trackingScopes])
 
   return (
     <div className="ops-panel ops-home-instrument">
@@ -248,6 +240,11 @@ export function OperationHome({ operation }: { operation: Task }) {
           ))}
           <span>hot</span>
         </div>
+        {countsFrom.length > 0 && (
+          <p className="ops-scope-from" title="Pens named for this operation, their variants and child pens, and items clocked on them or named for it">
+            Counts time from {countsFrom.join(" · ")}
+          </p>
+        )}
       </div>
 
       <TaskDetailPopup taskId={operation.id} open={detailOpen} onClose={() => setDetailOpen(false)} />

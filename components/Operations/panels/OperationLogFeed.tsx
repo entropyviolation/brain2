@@ -18,6 +18,7 @@
 
 import { endOfLocalDay, formatLocalDateKey, parseLocalDate } from "@/lib/date-utils"
 import { trackedTimeForItems, findPen } from "@/lib/tracked-time"
+import { operationTimeContributors } from "@/lib/operation-links"
 import { useTimeTrackingStore, type TimeEntry } from "@/lib/time-tracking-store"
 import { MINUTES_PER_DAY, timeStringToMinutes } from "@/lib/time-entries"
 import { useEffect, useMemo, useRef, useState } from "react"
@@ -266,8 +267,7 @@ export function OperationLogFeed({ operation }: { operation: Task }) {
   }, [pickingPens, penCursorIndex, filteredPens])
 
   const { lines, totalHours, timeCount } = useMemo(() => {
-    const tree = getOperationTaskTree(live.id, allTasks)
-    const contributors = [live, ...tree]
+    const { contributors } = operationTimeContributors(live, allTasks, scopes, trackingEntries)
     const lines = operationLogLines(live, allTasks)
     const totalMinutes = trackedTimeForItems(contributors, trackingEntries).total
     return {
@@ -275,7 +275,7 @@ export function OperationLogFeed({ operation }: { operation: Task }) {
       timeCount: lines.filter((line) => line.kind === "time").length,
       totalHours: minutesToHours(totalMinutes),
     }
-  }, [live, allTasks, trackingEntries])
+  }, [live, allTasks, trackingEntries, scopes])
 
   const openEntry = openEntryId ? trackingEntries.find((entry) => entry.id === openEntryId) : undefined
   useEffect(() => {

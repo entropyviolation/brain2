@@ -77,7 +77,8 @@ import { tryDump } from "@/lib/dump-bimby/run"
 import { tryBefore } from "@/lib/before-bimby/run"
 import { fileListAdd, readFromStore as readListAddFromStore } from "@/lib/list-add-bimby/run"
 import { tryListBuild } from "@/lib/list-build-bimby/run"
-import { tryOps } from "@/lib/ops-bimby/run"
+import { tryOps, type OpsReply } from "@/lib/ops-bimby/run"
+import { tryOpsAsk } from "@/lib/ops-bimby/ask-run"
 import { tryGraphTell, tryPersonTell } from "@/lib/graph-bimby/run"
 import { tryOwed } from "./bim-owed-run"
 import { asksBeforeOrOwed } from "./bim-question-owner"
@@ -303,6 +304,20 @@ export async function fanoutLane(ctx: LaneCtx): Promise<BimLine | null> {
   })
 }
 
+/** An Operations BIMBY reply as a chat line: its undo is the phone's too, and the item it opened is the one "open it" means. */
+function opsLine(said: OpsReply | null): BimLine | null {
+  if (!said) return null
+  if (said.undoLabel) notePhoneWrite(BIM_CHAT_SOURCE.channel, BIM_CHAT_SOURCE.chatId, said.undoLabel)
+  if (said.openItemId) noteItem(said.openItemId)
+  return bimLine(said.text, {
+    route: said.route,
+    kind: "tell",
+    ...(said.show ? { listShow: said.show } : {}),
+    ...(said.choices?.length ? { choices: said.choices } : {}),
+    ...(said.evidence?.length ? { evidence: said.evidence } : {}),
+  })
+}
+
 /**
  * A body for every lane in `CHAT_LANES`. The order, the guards and what each lane is for live in that table;
  * this is only what each one runs. A body returns null to leave the line for the next lane.
@@ -335,19 +350,13 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
     if (opts.photos?.length) return null
     return notesLine(await tryNotes(text, now, { llm: !!opts.llm, isVerb: (t) => looksLikeVerb(t, now), notPaste: (t) => looksLikeFlightConfirmation(t, now) }))
   },
+  "ops-ask": ({ text, now, opts }) => {
+    if (opts.photos?.length) return null
+    return opsLine(tryOpsAsk(text, now))
+  },
   ops: ({ text, now, opts }) => {
     if (opts.photos?.length) return null
-    const said = tryOps(text, now)
-    if (!said) return null
-    if (said.undoLabel) notePhoneWrite(BIM_CHAT_SOURCE.channel, BIM_CHAT_SOURCE.chatId, said.undoLabel)
-    if (said.openItemId) noteItem(said.openItemId)
-    return bimLine(said.text, {
-      route: said.route,
-      kind: "tell",
-      ...(said.show ? { listShow: said.show } : {}),
-      ...(said.choices?.length ? { choices: said.choices } : {}),
-      ...(said.evidence?.length ? { evidence: said.evidence } : {}),
-    })
+    return opsLine(tryOps(text, now))
   },
   song: async ({ text, now }) => {
     if (!claimsPeriodSongFollowUp({ source: BIM_CHAT_SOURCE }, text, now)) return null
@@ -480,6 +489,7 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
           kind: "tell",
           ...(shown.show ? { listShow: shown.show } : {}),
           ...(shown.openItemId ? { openItemId: shown.openItemId } : {}),
+          ...(shown.go?.length ? { go: shown.go } : {}),
         })
       : null
   },

@@ -128,6 +128,7 @@ describe("CHAT_LANES", () => {
       "reframe",
       "graph-tell",
       "commands",
+      "ops-ask",
       "notes",
       "ops",
       "list-actions",

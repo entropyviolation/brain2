@@ -27,7 +27,6 @@ import {
   OPERATION_PRESETS,
   getOperationCategories,
   operationCategoryKey,
-  resolveOperationPanels,
   type OperationStage,
 } from "@/lib/operation-types"
 import {
@@ -40,6 +39,8 @@ import {
   type OperationSortMode,
 } from "@/lib/operations"
 import { itemTitleOrUntitled } from "@/lib/item-utils"
+import { lastWorkedLabel, operationCardFacts, targetLabel, type OperationCardFacts } from "@/lib/operation-card"
+import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import type { Task } from "@/lib/types"
 import { OperationWorkspace } from "./OperationWorkspace"
 import { createOperation } from "./operation-actions"
@@ -61,42 +62,96 @@ const SORT_LABELS: Record<OperationSortMode, string> = {
   modified: "Recently modified",
 }
 
-function OperationCard({ operation, onOpen }: { operation: Task; onOpen: () => void }) {
+function OperationCard({
+  operation,
+  facts,
+  groupKey,
+  onOpen,
+}: {
+  operation: Task
+  facts: OperationCardFacts | undefined
+  /** The category group this copy sits in; its chip is left off and the rest read "Also in". */
+  groupKey?: string
+  onOpen: () => void
+}) {
   const stage = (operation.attributes?.[OPERATION_ATTR.stage] as OperationStage) ?? "planning"
   const mission =
     typeof operation.attributes?.[OPERATION_ATTR.mission] === "string"
-      ? (operation.attributes[OPERATION_ATTR.mission] as string)
+      ? (operation.attributes[OPERATION_ATTR.mission] as string).trim()
       : ""
   const categories = getOperationCategories(operation)
-  const panelCount = resolveOperationPanels(operation).length
+  const grouped = groupKey !== undefined
+  const chips = grouped ? categories.filter((name) => operationCategoryKey(name) !== groupKey) : categories
+  const target = facts ? targetLabel(facts.daysToTarget) : null
+  const overdue = (facts?.daysToTarget ?? 0) < 0
 
   return (
-    <button type="button" className="ops-card" onClick={onOpen}>
+    <button
+      type="button"
+      className={`ops-card${facts?.neglectedFor != null ? " is-neglected" : ""}`}
+      onClick={onOpen}
+    >
       <div className="ops-card-head">
-        <span>{itemTitleOrUntitled(operation)}</span>
+        <span className="ops-card-name">{itemTitleOrUntitled(operation)}</span>
         <span className={`ops-stage ops-stage-${stage}`}>{stage}</span>
       </div>
-      <div className="ops-card-body">{mission.trim() ? mission : "No mission set."}</div>
-      <div className="ops-card-foot">
-        <span className="ops-chip-row">
-          {categories.length === 0 ? (
-            <span className="ops-chip ops-chip-muted">uncategorized</span>
-          ) : (
-            categories.map((name) => (
-              <span key={name} className="ops-chip ops-chip-static">
-                {name}
+      <div className="ops-card-body">
+        <p className={`ops-card-mission${mission ? "" : " is-empty"}`}>{mission || "No mission yet."}</p>
+        {facts && (
+          <>
+            <div className="ops-card-progress">
+              <span className="ops-progress" aria-hidden>
+                <span style={{ width: `${facts.percent}%` }} />
               </span>
-            ))
-          )}
-        </span>
-        <span className="ops-card-meta">{panelCount} panels</span>
+              <span>
+                {facts.percent}%
+                {facts.todoTotal > 0 ? ` · ${facts.todoDone}/${facts.todoTotal} to-dos` : " · no to-dos"}
+              </span>
+            </div>
+            <ul className="ops-card-facts">
+              {target && (
+                <li className={overdue ? "is-overdue" : undefined} title={facts.targetDate ?? undefined}>
+                  {target}
+                </li>
+              )}
+              {facts.hours > 0 && <li>{facts.hours} h logged</li>}
+              {facts.neglectedFor == null && (
+                <li title={facts.lastWorked ?? undefined}>{lastWorkedLabel(facts.daysSinceWorked)}</li>
+              )}
+            </ul>
+            {facts.neglectedFor != null && (
+              <span className="ops-card-neglect" title={facts.lastWorked ? `Last worked ${facts.lastWorked}` : "Never worked"}>
+                Untouched {facts.neglectedFor} days
+              </span>
+            )}
+          </>
+        )}
       </div>
+      {(chips.length > 0 || (!grouped && categories.length === 0)) && (
+        <div className="ops-card-foot">
+          <span className="ops-chip-row">
+            {grouped && <span className="ops-card-also">Also in</span>}
+            {chips.length === 0 ? (
+              <span className="ops-chip ops-chip-muted">uncategorized</span>
+            ) : (
+              chips.map((name) => (
+                <span key={name} className="ops-chip ops-chip-static">
+                  {name}
+                </span>
+              ))
+            )}
+          </span>
+        </div>
+      )}
     </button>
   )
 }
 
 export function OperationsView() {
   const tasks = useTaskStore((s) => s.tasks)
+  const lists = useTaskStore((s) => s.lists)
+  const trackingEntries = useTimeTrackingStore((s) => s.entries)
+  const trackingScopes = useTimeTrackingStore((s) => s.scopes)
   const hydrated = usePersistHydrated(useTaskStore.persist)
   const [selectedId, setSelectedId] = useState<string | null>(() => readStoredId(APP_NAV_KEYS.opsId))
   const [query, setQuery] = useState("")
@@ -117,6 +172,10 @@ export function OperationsView() {
     return showArchived ? operations : operations.filter((op) => !isArchivedOperation(op))
   }, [operations, showArchived, searching, query])
   const categories = useMemo(() => collectOperationCategories(boardOps), [boardOps])
+  const facts = useMemo(() => {
+    const now = new Date()
+    return new Map(boardOps.map((op) => [op.id, operationCardFacts(op, tasks, lists, trackingEntries, now, trackingScopes)]))
+  }, [boardOps, tasks, lists, trackingEntries, trackingScopes])
 
   useEffect(() => {
     writeStoredId(APP_NAV_KEYS.opsId, selectedId)
@@ -318,7 +377,13 @@ export function OperationsView() {
                   </h3>
                   <div className="ops-board">
                     {group.operations.map((op) => (
-                      <OperationCard key={op.id} operation={op} onOpen={() => setSelectedId(op.id)} />
+                      <OperationCard
+                        key={op.id}
+                        operation={op}
+                        facts={facts.get(op.id)}
+                        groupKey={group.key}
+                        onOpen={() => setSelectedId(op.id)}
+                      />
                     ))}
                   </div>
                 </section>
@@ -327,7 +392,7 @@ export function OperationsView() {
           ) : (
             <div className="ops-board">
               {flat.map((op) => (
-                <OperationCard key={op.id} operation={op} onOpen={() => setSelectedId(op.id)} />
+                <OperationCard key={op.id} operation={op} facts={facts.get(op.id)} onOpen={() => setSelectedId(op.id)} />
               ))}
             </div>
           )}

@@ -58,6 +58,8 @@ export interface BimGo {
   page: BimPageId
   /** What the key says, when not the page's own label ("See your 4 daily habits"). */
   label?: string
+  /** On `operations`: the operation to open in its detail view ("open the brain2 operations page"). */
+  opsId?: string
 }
 
 export function isBimPage(id: string): id is BimPageId {
@@ -79,7 +81,7 @@ export function foldBim(): void {
  * Take the app to a page. Never throws. Returns false for an unknown page or outside a browser.
  * The pins are written as a tab click writes them, then mounted views re-read them.
  */
-export function goToPage(page: string): boolean {
+export function goToPage(page: string, opts: { opsId?: string } = {}): boolean {
   if (typeof window === "undefined" || !isBimPage(page)) return false
   const def: BimPage = BIM_PAGES[page]
   try {
@@ -87,6 +89,7 @@ export function goToPage(page: string): boolean {
     writeStoredId(APP_NAV_KEYS.appItemId, null)
     writeStoredTab(APP_NAV_KEYS.appTab, def.appTab)
     for (const [key, value] of def.pins ?? []) writeStoredTab(key, value)
+    if (page === "operations" && opts.opsId) writeStoredId(APP_NAV_KEYS.opsId, opts.opsId)
     window.dispatchEvent(new CustomEvent(COGS_NAV_RESTORE_EVENT, { detail: { from: "bim-go" } }))
   } catch {
     /* the event below still minimizes BIM and moves the phone tab */

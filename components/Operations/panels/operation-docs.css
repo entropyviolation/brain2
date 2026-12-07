@@ -1,0 +1,147 @@
+/* Operations → Docs: one folder of Docs notes beside the shared editor. */
+.ops95 .ops-docs-deck {
+  min-height: 560px;
+}
+
+.ops95 .ops-docs-body {
+  display: grid;
+  grid-template-columns: minmax(180px, 240px) minmax(0, 1fr);
+  gap: 10px;
+  min-height: 0;
+  flex: 1;
+}
+
+.ops95 .ops-docs-side {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ops95 .ops-docs-new {
+  display: flex;
+  gap: 6px;
+}
+
+.ops95 .ops-docs-new .ops-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.ops95 .ops-docs-upload {
+  width: 100%;
+}
+
+.ops95 .ops-docs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  max-height: 520px;
+  overflow: auto;
+}
+
+.ops95 .ops-docs-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--chrome-ink, #222);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ops95 .ops-docs-row:hover {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+.ops95 .ops-docs-row[aria-current="true"] {
+  background: rgba(0, 0, 0, 0.1);
+  box-shadow: inset 2px 0 0 var(--chrome-ink-soft, #555);
+}
+
+.ops95 .ops-docs-row-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.ops95 .ops-docs-row-date {
+  flex: none;
+  font-size: 11px;
+  color: var(--chrome-ink-soft, #666);
+}
+
+.ops95 .ops-docs-main {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.ops95 .ops-docs-titlebar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ops95 .ops-docs-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.ops95 .ops-docs-save {
+  flex: none;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--chrome-ink-soft, #666);
+}
+
+.ops95 .ops-docs-save.is-error {
+  color: #a23a2c;
+}
+
+.ops95 .ops-docs-editor {
+  flex: 1;
+  min-height: 480px;
+  display: flex;
+  flex-direction: column;
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--chrome-lip, rgba(0, 0, 0, 0.2));
+  overflow: hidden;
+}
+
+.ops95 .ops-docs-empty {
+  padding: 24px 8px;
+}
+
+@media (max-width: 767px) {
+  .ops95 .ops-docs-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ops95 .ops-docs-list {
+    max-height: 220px;
+  }
+
+  .ops95 .ops-docs-new .ops-input,
+  .ops95 .ops-docs-title {
+    font-size: 16px;
+  }
+}

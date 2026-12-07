@@ -11,6 +11,8 @@ import { secretsShown } from "@/lib/secrets-store"
 import { useItemTypeStore } from "@/lib/item-type-store"
 import { useTaskStore } from "@/lib/task-store"
 import type { ListShow } from "@/lib/list-show-bimby/run"
+import { isOperation } from "@/lib/operations"
+import type { BimGo } from "@/lib/bim-go"
 import type { ItemTypeDefinition, Task } from "@/lib/types"
 import { notedItem } from "./attrs"
 import { readItemAsk } from "./read"
@@ -21,6 +23,8 @@ export interface ItemShowReply {
   /** The item card. None on a miss: an empty card with To Do keys said the item was a to-do. */
   show?: ListShow
   openItemId?: string
+  /** A page key, for "open the brain2 operations page": Operations with that operation open. */
+  go?: BimGo[]
 }
 
 export interface ItemShowDeps {
@@ -99,6 +103,31 @@ export function findItemsNamed(name: string, tasks: readonly Task[]): Task[] {
   return findHits([name], undefined, tasks).map((h) => h.task)
 }
 
+/**
+ * "open up the brain2 operations page": a page, not an item card. 2026-12-06: "page" was read as part of the
+ * name, so the line matched two long notes holding "brain2" and "page" and offered them on a card.
+ * Only operations (and computer projects, which Operations shows) are looked at. The reply is one key that opens
+ * Operations with that operation's detail view (`opsId` on the key, `goToPage` in `lib/bim-go.ts`).
+ */
+function askOpsPage(page: boolean | undefined, typeId: string | undefined, names: string[], tasks: readonly Task[]): ItemShowReply | null {
+  if (!page) return null
+  const ops = tasks.filter((t) => isOperation(t))
+  const hits = findHits(names, undefined, ops)
+  const name = names[0]!
+  if (!hits.length) {
+    if (typeId !== "operation") return null
+    return {
+      text: `I don't have an operation called ${name}. If it is under another name, say that name.`,
+      route: "ITEM · ops page · miss · code",
+      go: [{ page: "operations" }],
+    }
+  }
+  if (typeId !== "operation" && hits[0]!.score < 100) return null
+  const go: BimGo[] = hits.slice(0, 4).map((h) => ({ page: "operations", opsId: h.task.id, label: `${itemTitle(h.task)} · Operations ⇱` }))
+  if (hits.length > 1) return { text: `A few operations match “${name}”. Pick one.`, route: "ITEM · ops page · several · code", go }
+  return { text: `${itemTitle(hits[0]!.task)} is on Operations. The key opens its page.`, route: "ITEM · ops page · code", go }
+}
+
 /** The lane body. Null leaves the line for the next lane. */
 export function tryItemShow(text: string, deps: ItemShowDeps = storeDeps): ItemShowReply | null {
   if (asksOpenIt(text)) {
@@ -112,6 +141,8 @@ export function tryItemShow(text: string, deps: ItemShowDeps = storeDeps): ItemS
   if (!ask) return null
   const tasks = deps.tasks()
   const types = deps.types()
+  const opsPage = askOpsPage(ask.page, ask.typeId, ask.names, tasks)
+  if (opsPage) return opsPage
   const hits = findHits(ask.names, ask.typeId, tasks)
   const name = ask.names[0]!
   const kind = ask.typeId ? typeLabel(ask.typeId, types) : "item"

@@ -72,12 +72,13 @@ describe("OperationWorkspace", () => {
     expect(screen.getByText("To do next")).toBeInTheDocument()
   })
 
-  it("renders a minimal operation as Home and its BIMBY only", () => {
+  it("renders a minimal operation as Home, its Docs and its BIMBY only", () => {
     seedOperation({ [OPERATION_ATTR.panels]: ["home"] })
     render(<OperationWorkspace operationId="op_1" />)
 
-    expect(screen.getAllByRole("tab")).toHaveLength(2)
+    expect(screen.getAllByRole("tab")).toHaveLength(3)
     expect(screen.getByRole("tab", { name: "Home" })).toBeInTheDocument()
+    expect(screen.getByRole("tab", { name: "Docs" })).toBeInTheDocument()
     expect(screen.getByRole("tab", { name: "BIMBY" })).toBeInTheDocument()
     expect(screen.queryByText("To do next")).not.toBeInTheDocument()
   })

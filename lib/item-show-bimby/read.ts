@@ -15,6 +15,8 @@ export interface ItemAsk {
    * Without this, the lane only takes the line when a name is already an item's exact title.
    */
   must: boolean
+  /** The line asks for a page ("the brain2 operations page"), not the item popup. */
+  page?: boolean
 }
 
 const LEAD = /^(?:(?:hey|hi|ok(?:ay)?|so|also|and|but|wait|quick question|question)\b[\s,:-]*)*(?:bim\b[\s,:-]*)?/i
@@ -24,6 +26,8 @@ const OPEN =
 
 const CARD = /\b(?:item cards?|item popups?|item details?|detail cards?)\b/i
 const CONCEPT = /\b(?:the )?concept of\b/i
+/** "the brain2 operations page": a page to go to. 2026-12-06: "page" was read as part of the name. */
+const PAGE = /\b(?:page|view|screen|tab|workspace|dashboard|detail view)\b/i
 
 const TYPE_PHRASES: { re: RegExp; id: string }[] = [
   { re: /\bcomputer[-\s]?projects?\b/i, id: "computer-project" },
@@ -65,6 +69,7 @@ export function readItemAsk(raw: string): ItemAsk | null {
   const card = CARD.test(text)
   const concept = CONCEPT.test(text)
   const type = TYPE_PHRASES.find((p) => p.re.test(text))
+  const page = PAGE.test(text)
   if (!opened && !card && !concept) return null
 
   const names: string[] = []
@@ -82,9 +87,15 @@ export function readItemAsk(raw: string): ItemAsk | null {
   let rest = text
   if (opened) rest = rest.replace(OPEN, " ")
   rest = rest.replace(CARD, " ").replace(CONCEPT, " ")
+  if (page) rest = rest.replace(new RegExp(PAGE.source, "gi"), " ")
   for (const p of TYPE_PHRASES) rest = rest.replace(p.re, " ")
   addName(names, rest)
 
   if (!names.length) return null
-  return { names, ...(type ? { typeId: type.id } : {}), must: card || concept || !!type || /\b(?:pull up|bring up)\b/i.test(text) }
+  return {
+    names,
+    ...(type ? { typeId: type.id } : {}),
+    must: card || concept || !!type || /\b(?:pull up|bring up)\b/i.test(text),
+    ...(page ? { page: true } : {}),
+  }
 }
