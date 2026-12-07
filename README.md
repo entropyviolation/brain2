@@ -15,7 +15,12 @@ export on desktop; a Capacitor shell runs it on iPhone.
 ```bash
 npm install --legacy-peer-deps
 npm run dev            # http://localhost:3000
-npm test               # vitest
+npm test               # vitest, all three projects
+npm run test:unit      # pure lib/, node, about 45 s
+npm run test:ui        # components, hooks, jsdom lib tests
+npm run test:integration
+npm run test:prepush   # only tests touched since origin/main
+npm run budget         # size gate on out/ (after npm run build)
 npm run build          # static export to out/
 npm run electron:dev   # dev server + Electron window
 ```

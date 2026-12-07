@@ -22,10 +22,10 @@ const localStorageMock = (() => {
   }
 })()
 
-Object.defineProperty(window, "localStorage", { value: localStorageMock })
+if (typeof window !== "undefined") Object.defineProperty(window, "localStorage", { value: localStorageMock })
 
 // matchMedia is used by some UI primitives
-Object.defineProperty(window, "matchMedia", {
+if (typeof window !== "undefined") Object.defineProperty(window, "matchMedia", {
   writable: true,
   value: (query: string) => ({
     matches: false,

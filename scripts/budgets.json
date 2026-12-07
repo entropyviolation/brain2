@@ -1,0 +1,11 @@
+{
+  "imageLimitKb": 300,
+  "max": {
+    "firstLoadJsGzKb": 2327,
+    "totalJsGzKb": 6236,
+    "largestChunkKb": 1679,
+    "cssKb": 2873,
+    "imagesOverLimit": 553,
+    "imagesTotalMb": 439
+  }
+}

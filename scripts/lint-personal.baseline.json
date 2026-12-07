@@ -1,0 +1,83 @@
+{
+  "note": "Known single-person defaults. Counts may only go down. See scripts/lint-personal.mjs.",
+  "files": {
+    "components/Home/dash/dash-faces.tsx": {
+      "fixed-unit": 1
+    },
+    "components/Home/home-solar-tile.tsx": {
+      "home-city": 1
+    },
+    "components/Home/moon/home-sky-scale.tsx": {
+      "home-city": 1
+    },
+    "components/Home/ToDo/use-rites-sun.ts": {
+      "home-city": 1
+    },
+    "components/Home/Tracking/pen-chain-visual.tsx": {
+      "home-city": 1
+    },
+    "components/Home/Tracking/pen-settings/pen-parent-picker.tsx": {
+      "home-city": 1
+    },
+    "components/Home/Tracking/settings/tracking-view-settings-dialog.tsx": {
+      "home-city": 1
+    },
+    "components/Modules/workspace/itinerary/ItineraryDocumentView.tsx": {
+      "fixed-unit": 1,
+      "home-city": 1
+    },
+    "lib/bim-flow/web-lane.ts": {
+      "home-city": 2
+    },
+    "lib/city-search.ts": {
+      "home-city": 1
+    },
+    "lib/flight-bimby/airports.ts": {
+      "tz-literal": 79,
+      "home-city": 2
+    },
+    "lib/flight-bimby/extract.ts": {
+      "home-city": 1
+    },
+    "lib/flight-bimby/fixture.ts": {
+      "home-city": 2
+    },
+    "lib/home-widgets.ts": {
+      "home-city": 1
+    },
+    "lib/pen-levels.ts": {
+      "home-city": 1
+    },
+    "lib/pen-place.ts": {
+      "home-city": 1
+    },
+    "lib/sky-scale.ts": {
+      "home-city": 10
+    },
+    "lib/tide-client.ts": {
+      "home-city": 12
+    },
+    "lib/time-entries.ts": {
+      "home-city": 1
+    },
+    "lib/time-tracking-store.ts": {
+      "home-city": 1
+    },
+    "lib/trip-itinerary.ts": {
+      "home-city": 1
+    },
+    "lib/user-settings-store.ts": {
+      "home-city": 1
+    },
+    "lib/weather-client.ts": {
+      "fixed-unit": 4
+    },
+    "lib/widgets/kinds.ts": {
+      "fixed-unit": 1,
+      "home-city": 1
+    },
+    "scripts/capture-screenshots.mjs": {
+      "home-city": 1
+    }
+  }
+}
