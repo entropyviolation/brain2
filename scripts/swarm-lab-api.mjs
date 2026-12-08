@@ -59,3 +59,37 @@ export async function handleSwarmLab(req, res, { dir, sendJson, readBody }) {
   }
   return true
 }
+
+/**
+ * `/api/swarm-lab/ollama/api/chat` and `/api/tags`: a pass-through to any Ollama daemon on this Mac's loopback,
+ * named by the `x-swarm-base` header. A rented GPU is an SSH tunnel to a local port, and the browser cannot call
+ * it directly (the daemon refuses this page's origin). Loopback only: this is not an open proxy.
+ */
+const PREFIX = "/api/swarm-lab/ollama"
+const LOOPBACK = new Set(["127.0.0.1", "localhost", "[::1]"])
+
+export async function handleSwarmOllama(req, res, { sendJson, readBody }) {
+  try {
+    const url = new URL(req.url ?? "/", "http://x")
+    const base = new URL(String(req.headers["x-swarm-base"] ?? "http://127.0.0.1:11434"))
+    if (base.protocol !== "http:" || !LOOPBACK.has(base.hostname)) return sendJson(res, 400, { ok: false, error: "Only a loopback Ollama (a local port or SSH tunnel)" }), true
+    const sub = url.pathname.slice(PREFIX.length)
+    if (sub !== "/api/chat" && sub !== "/api/tags") return sendJson(res, 404, { ok: false, error: "No such path" }), true
+    const target = `${base.origin}${sub}`
+    const up =
+      sub === "/api/tags"
+        ? await fetch(target, { signal: AbortSignal.timeout(5000) })
+        : await fetch(target, { method: "POST", headers: { "Content-Type": "application/json" }, body: await readBody(req) })
+    const text = await up.text()
+    let parsed
+    try {
+      parsed = JSON.parse(text)
+    } catch {
+      parsed = { ok: false, error: text.slice(0, 200) }
+    }
+    sendJson(res, up.status, parsed)
+  } catch (e) {
+    sendJson(res, 502, { ok: false, error: `Ollama: ${String(e?.message ?? e).slice(0, 160)}` })
+  }
+  return true
+}

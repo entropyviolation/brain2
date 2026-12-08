@@ -62,6 +62,7 @@ import { createRequire } from "node:module"
 import { fileURLToPath } from "node:url"
 import { guardBrowserOrigin } from "../lib/ingest/request-origin.mjs"
 import { guardVaultRequest, readHubToken, vaultRequestAllowed } from "../lib/ingest/lan-gate.mjs"
+import { brain2Env, brain2EnvLine } from "../lib/brain2-env.mjs"
 import { webSearch } from "../lib/bim-flow/web-search.mjs"
 import { cloudChat, cloudKeys, cloudProviders, listCloudModels } from "../lib/bim-flow/cloud-llm.mjs"
 import { AMBIENT_MAX_BODY, ambientFile, appendHeard, readHeard } from "../lib/ambient/store.mjs"
@@ -71,7 +72,7 @@ import { readBody } from "./local-api-json.mjs"
 import { deviceOwnerId } from "./accounts.mjs"
 import { currentUser, refuseUnlessOwner, runAsUser, userDataDir, userScopedFile } from "./user-scope.mjs"
 import { handleTestRuns } from "./test-runs-api.mjs"
-import { handleSwarmLab } from "./swarm-lab-api.mjs"
+import { handleSwarmLab, handleSwarmOllama } from "./swarm-lab-api.mjs"
 import { handleBimLaneCoverage, handleBimTestComments, handleBimTestReplay } from "./bim-tests-replay-api.mjs"
 import { handleBimChatTest } from "./bim-chat-test-api.mjs"
 import { dispatchRoutes } from "./api/route-match.mjs"
@@ -1542,7 +1543,21 @@ async function handleFileActivity(req, res) {
   return true
 }
 
-const OLLAMA_DAEMON = "http://127.0.0.1:11434"
+/** `BRAIN2_OLLAMA_URL` (env or `.env.local`), else this Mac's daemon. Another host is a tailnet box, never a public port. */
+const OLLAMA_DAEMON = readOllamaUrl()
+
+function readOllamaUrl() {
+  let url = brain2Env("OLLAMA_URL") || ""
+  for (const name of [".env.local", ".env"]) {
+    if (url) break
+    try {
+      url = brain2EnvLine(fs.readFileSync(path.join(ROOT, name), "utf8"), "OLLAMA_URL")
+    } catch {
+      /* no file */
+    }
+  }
+  return (url || "http://127.0.0.1:11434").trim().replace(/\/+$/, "")
+}
 // `embed` is for the idea swarm (`lib/idea-swarm/embed.ts`); a batch of 32 texts of 2,000 chars fits the 256 KB body cap.
 const OLLAMA_PATHS = new Set(["/api/ollama/api/chat", "/api/ollama/api/embed", "/api/ollama/api/tags", "/api/ollama/status"])
 
@@ -1793,6 +1808,7 @@ export const PERSIST_ROUTES = [
     handleTestRuns(req, res, { archiveDir: bimFlowRunsDir(), scorecardDir: SCORECARDS_DIR, exportDir: path.join(ROOT, "data", "bim-log-export"), sendJson }),
   ),
   persistRoute("bim-test-runs", ["/api/bim-test-runs"], ["GET"], "owner", handleBimTestRuns),
+  persistRoute("swarm-lab-ollama", ["/api/swarm-lab/ollama/api/chat", "/api/swarm-lab/ollama/api/tags"], ["GET", "POST"], "user", (req, res) => handleSwarmOllama(req, res, { sendJson, readBody })),
   persistRoute("swarm-lab", ["/api/swarm-lab"], ["GET", "POST"], "user", (req, res) =>
     handleSwarmLab(req, res, { dir: path.join(userDataDir(ROOT), "swarm-lab"), sendJson, readBody }),
   ),

@@ -25,7 +25,8 @@ export async function askVoter(ep: Endpoint, job: Job, numCtx: number, signal?: 
     point: job.point.id,
     line: c.line,
     expected: c.expected,
-    temperature: job.group.temperature,
+    ...(c.also?.length ? { also: c.also } : {}),
+    temperature: job.temperature,
     maxTokens: job.group.maxTokens,
     variant: String(job.group.variant),
     copy: job.copy,
@@ -41,9 +42,9 @@ export async function askVoter(ep: Endpoint, job: Job, numCtx: number, signal?: 
       body: JSON.stringify({
         model: job.group.model,
         stream: false,
-        format: rankingSchema(actions),
+        format: rankingSchema(actions, job.point.maxPicks),
         think: false,
-        options: { temperature: job.group.temperature, num_ctx: numCtx, num_predict: job.group.maxTokens },
+        options: { temperature: job.temperature, num_ctx: numCtx, num_predict: job.group.maxTokens },
         messages: [
           { role: "system", content: stripSecretSpans(job.system) },
           { role: "user", content: stripSecretSpans(c.line) },
@@ -51,10 +52,14 @@ export async function askVoter(ep: Endpoint, job: Job, numCtx: number, signal?: 
       }),
     })
     const ms = Date.now() - t0
-    if (!res.ok) return { ...base, ms, error: `HTTP ${res.status}` }
+    if (!res.ok) {
+      // Keep the daemon's own reason (e.g. a schema it cannot build) so a 400 can be told from a bad request.
+      const why = (await res.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 160)
+      return { ...base, ms, error: why ? `HTTP ${res.status}: ${why}` : `HTTP ${res.status}` }
+    }
     const b = (await res.json()) as { message?: { content?: string }; done_reason?: string; eval_count?: number }
     const content = b.message?.content?.trim() ?? ""
-    const out = { ...base, ms, done: b.done_reason, tokensOut: b.eval_count }
+    const out = { ...base, ms, done: b.done_reason, tokensOut: b.eval_count, ...(content ? { raw: content.slice(0, 800) } : {}) }
     try {
       return { ...out, ranking: cleanBallot((JSON.parse(content) as { ranking?: unknown }).ranking, actions) }
     } catch {

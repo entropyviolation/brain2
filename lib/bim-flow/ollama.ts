@@ -1,7 +1,9 @@
 /**
  * lib/bim-flow/ollama.ts — Structured calls to the local Ollama daemon
  *
- * `127.0.0.1:11434` only. Every call sends a JSON schema in `format`, so the
+ * `OLLAMA_URL`: this Mac's daemon (`127.0.0.1:11434`) unless `BRAIN2_OLLAMA_URL`
+ * (server code) or `NEXT_PUBLIC_BRAIN2_OLLAMA_URL` (the window) names another,
+ * such as a tailnet box (`deploy/oracle/install-ollama.sh`). Every call sends a JSON schema in `format`, so the
  * model can only answer in that shape. Arrays carry `maxItems`: a small model
  * under a grammar will otherwise repeat items until it runs out of tokens.
  * `num_ctx` stays fixed, because a new value reloads the model (about 25s).
@@ -18,7 +20,15 @@ import { stripSecretSpans } from "@/lib/secrets"
 import { askCloud, isCloudModel } from "./cloud"
 import { askCloudDirect, directCloud } from "./phone-cloud"
 
-export const OLLAMA_URL = "http://127.0.0.1:11434"
+/** This Mac's own daemon: the default, and what the Mac-side setup scripts check. */
+export const LOCAL_OLLAMA_URL = "http://127.0.0.1:11434"
+
+/** Where Ollama is. Set `BRAIN2_OLLAMA_URL` in `.env.local` (and `NEXT_PUBLIC_BRAIN2_OLLAMA_URL` for the window). */
+export const OLLAMA_URL = (
+  process.env.NEXT_PUBLIC_BRAIN2_OLLAMA_URL ||
+  (typeof window === "undefined" ? process.env.BRAIN2_OLLAMA_URL : "") ||
+  LOCAL_OLLAMA_URL
+).replace(/\/+$/, "")
 
 /**
  * Where model calls go. The Mac asks its own daemon. The iPhone app has no
@@ -264,6 +274,69 @@ function tell(call: ModelCallSeen): void {
     } catch {}
 }
 
+// ---------------------------------------------------------------- live
+
+/**
+ * A foreground call while it runs: `text` is what the model has written so far (empty until the first token, and
+ * only filled when the call streams). Background calls are never told, so a waiting chat line shows its own call.
+ */
+export interface ModelLive {
+  model: string
+  task: string
+  startedAt: number
+  text: string
+}
+
+const liveWatchers = new Set<(live: ModelLive) => void>()
+
+/** Hear foreground model calls as they run, until the returned function is called. */
+export function watchModelLive(fn: (live: ModelLive) => void): () => void {
+  liveWatchers.add(fn)
+  return () => void liveWatchers.delete(fn)
+}
+
+function tellLive(live: ModelLive): void {
+  for (const fn of liveWatchers)
+    try {
+      fn(live)
+    } catch {}
+}
+
+export const STREAM_KEY = "bimflow-stream"
+
+/**
+ * Stream a call's tokens? Yes when Ollama is on another machine (`BRAIN2_OLLAMA_URL`, a slow CPU box): the
+ * waiting line can show words as they come. `localStorage["bimflow-stream"]` "on" or "off" overrides. The hub's
+ * `/api/ollama` proxy answers whole, so a phone call never streams (`askOllama` reads either shape).
+ */
+export function streamWanted(base = endpoint.base): boolean {
+  try {
+    const set = typeof localStorage === "undefined" ? null : localStorage.getItem(STREAM_KEY)
+    if (set === "on") return true
+    if (set === "off") return false
+  } catch {}
+  if (base.endsWith("/api/ollama")) return false
+  try {
+    return !/^(?:127\.|localhost$|\[::1\]$)/.test(new URL(base).hostname)
+  } catch {
+    return false
+  }
+}
+
+/**
+ * The readable part of a partial JSON reply: each string field so far as `key: value`, joined by " · ". A reply
+ * is mostly structure (`{"lane":"lists","why":"…`); this shows the words. Never throws.
+ */
+export function liveText(partial: string): string {
+  const out: string[] = []
+  const re = /"([A-Za-z_][\w-]*)"\s*:\s*"((?:[^"\\]|\\.)*)("?)/g
+  for (const m of partial.matchAll(re)) {
+    const value = m[2]!.replace(/\\n/g, " ").replace(/\\(.)/g, "$1").trim()
+    if (value) out.push(`${m[1]}: ${value}`)
+  }
+  return out.join(" · ")
+}
+
 /**
  * How long Ollama keeps a model loaded after a call. The 3B router stays for good (-1): every chat turn asks it first,
  * and it is 2 GB. Every other model (the 14B, the 30B) unloads after `bigModelIdle()`, 5 minutes by default.
@@ -427,7 +500,10 @@ export function ollamaCall(bound: string, signal?: AbortSignal, opts: { fresh?: 
     try {
       // A cloud model (`lib/bim-flow/cloud.ts`) skips Ollama's one-at-a-time lanes, and never runs a background job.
       if (cloud && opts.background) throw new Error("cloud models only answer the line you are waiting on")
-      const ask = (s?: AbortSignal) => askOllama(model, system, user, schema, maxTokens, temperature, s)
+      const task = taskOf(system)
+      const onText = opts.background ? undefined : (text: string) => tellLive({ model, task, startedAt, text })
+      onText?.("")
+      const ask = (s?: AbortSignal) => askOllama(model, system, user, schema, maxTokens, temperature, s, onText)
       const { parsed, times } = cloud
         ? { parsed: directCloud() ? await askCloudDirect({ model, system, user, schema, maxTokens, temperature }, signal) : await askCloud({ model, system, user, schema, maxTokens, temperature }, cloudHub(), signal), times: {} }
         : opts.background
@@ -453,14 +529,16 @@ async function askOllama(
   maxTokens: number,
   temperature: number,
   signal?: AbortSignal,
+  onText?: (text: string) => void,
 ): Promise<{ parsed: unknown; times: Pick<ModelCallSeen, "loadMs" | "promptMs" | "evalMs" | "tokensIn" | "tokensOut"> }> {
+  const stream = !!onText && streamWanted()
   const res = await modelFetch(`${endpoint.base}/api/chat`, {
     method: "POST",
     signal,
     headers: { "Content-Type": "application/json", ...endpoint.headers },
     body: JSON.stringify({
       model,
-      stream: false,
+      stream,
       format: schema,
       // qwen3 thinks by default and spends `num_predict` on it, leaving `content` empty. Others ignore the flag.
       think: false,
@@ -473,7 +551,7 @@ async function askOllama(
     }),
   })
   if (!res.ok) throw new Error(`Ollama ${res.status}`)
-  const body = (await res.json()) as { message?: { content?: string }; done_reason?: string; load_duration?: number; prompt_eval_duration?: number; eval_duration?: number; prompt_eval_count?: number; eval_count?: number }
+  const body = stream && res.body && /ndjson/.test(res.headers.get("content-type") ?? "") ? await readStream(res.body, onText!) : ((await res.json()) as OllamaReply)
   const count = (n: unknown) => (typeof n === "number" && n >= 0 ? n : undefined)
   const times = { loadMs: nsToMs(body.load_duration), promptMs: nsToMs(body.prompt_eval_duration), evalMs: nsToMs(body.eval_duration), tokensIn: count(body.prompt_eval_count), tokensOut: count(body.eval_count) }
   const content = body.message?.content?.trim() ?? ""
@@ -485,6 +563,45 @@ async function askOllama(
     throw new Error(`${model} gave cut-off JSON${body.done_reason === "length" ? " (hit the token cap)" : ""}`)
   }
   return { parsed, times }
+}
+
+type OllamaReply = { message?: { content?: string }; done_reason?: string; load_duration?: number; prompt_eval_duration?: number; eval_duration?: number; prompt_eval_count?: number; eval_count?: number }
+
+/**
+ * Reads Ollama's streamed reply (one JSON object per line), tells `onText` the readable words at most every
+ * `LIVE_EVERY_MS`, and returns the last line with the whole content, the shape a non-streamed reply has.
+ */
+const LIVE_EVERY_MS = 120
+export async function readStream(stream: ReadableStream<Uint8Array>, onText: (text: string) => void): Promise<OllamaReply> {
+  const reader = stream.getReader()
+  const decode = new TextDecoder()
+  let pending = ""
+  let content = ""
+  let last: OllamaReply = {}
+  let toldAt = 0
+  let told = ""
+  const take = (line: string) => {
+    if (!line.trim()) return
+    const chunk = JSON.parse(line) as OllamaReply & { error?: string }
+    if (chunk.error) throw new Error(`Ollama: ${chunk.error}`)
+    content += chunk.message?.content ?? ""
+    last = chunk
+  }
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (value) pending += decode.decode(value, { stream: true })
+    const lines = pending.split("\n")
+    pending = done ? "" : lines.pop()!
+    for (const line of lines) take(line)
+    const now = Date.now()
+    if (done || now - toldAt >= LIVE_EVERY_MS) {
+      const text = liveText(content)
+      if (text !== told) onText((told = text))
+      toldAt = now
+    }
+    if (done) break
+  }
+  return { ...last, message: { content } }
 }
 
 /** Installed model names, or `null` when the daemon does not answer. */
@@ -512,11 +629,11 @@ export async function embedScores(query: string, texts: string[], signal?: Abort
     for (let i = 0; i < need.length; i += 64) {
       const batch = need.slice(i, i + 64)
       const res = await modelFetch(
-        `${OLLAMA_URL}/api/embed`,
+        `${endpoint.base}/api/embed`,
         {
           method: "POST",
           signal,
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...endpoint.headers },
           body: JSON.stringify({ model: EMBED_MODEL, input: batch.map((t) => stripSecretSpans(t).slice(0, 400)) }),
         },
         { timeoutMs: 60_000 },

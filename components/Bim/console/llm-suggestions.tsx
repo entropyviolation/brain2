@@ -21,6 +21,7 @@ import { decidedIds, loadVerdicts, recordVerdict, type Verdict } from "@/lib/bim
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import { SUGGESTION_KINDS, type Suggestion } from "@/lib/bim-flow/suggestions"
 import { loadTexts } from "@/lib/bim-flow/texts-client"
+import { OLLAMA_URL } from "@/lib/bim-flow/ollama"
 import { localDay, type TextRow } from "@/lib/bim-flow/texts"
 import { snapshotFromStores } from "@/lib/bim-flow/store-snapshot"
 import { hydrateSuggestionRun, startSuggestionRun, stopSuggestionRun, useSuggestionRun } from "./suggestion-run"
@@ -164,7 +165,7 @@ export function LlmSuggestions() {
           </button>
         )}
       </div>
-      {phase === "no-ollama" ? <p style={{ color: "var(--bim-fault)" }}>Ollama did not answer on 127.0.0.1:11434. Start it, then run again.</p> : null}
+      {phase === "no-ollama" ? <p style={{ color: "var(--bim-fault)" }}>Ollama did not answer on {OLLAMA_URL}. Start it, then run again.</p> : null}
       {note ? <p>{note}</p> : null}
       {progress && phase !== "no-ollama" ? <p className="bim-dim">{progress}</p> : null}
       {verdicts.length || runId ? (

@@ -16,7 +16,7 @@ import { driveBoard, driveDataset, driveSources, loadDrive, loadSeen, readDrive,
 import { entryDef } from "@/lib/bim-flow/entries"
 import { FLOWS, FLOW_REV, flowDef, type FlowId } from "@/lib/bim-flow/flows"
 import { augment, AUGMENT_LABEL, DEFAULT_INPUT, GROUPING_LABEL, group, parsePasted, questionMessage, type Augment, type Grouping, type InputSpec } from "@/lib/bim-flow/inputs"
-import { DEFAULT_MODEL, embedScores, listOllamaModels, ollamaCall } from "@/lib/bim-flow/ollama"
+import { DEFAULT_MODEL, embedScores, listOllamaModels, OLLAMA_URL, ollamaCall } from "@/lib/bim-flow/ollama"
 import { CORE_TEST_IDS, loadResults, runTest, saveResults, TESTS, type TestResult } from "@/lib/bim-flow/tests"
 import { runFlow } from "@/lib/bim-flow/run-flow"
 import { DEFAULT_INTERVIEW_QUESTION } from "@/lib/bim-flow/task-flows"
@@ -530,7 +530,7 @@ export function BimFlowLab() {
           {isAnalysis ? <option value={flowId}>Analysis: {def.name}</option> : null}
         </select>
         <span className="bf-k">{storeRows.length > 0 ? "vault: this window" : hub ? "vault: hub copy" : "vault: loading"}</span>
-        <span className={`bf-lamp ${models ? "is-on" : "is-off"}`} title={models ? "Ollama answering" : "Ollama not answering on 127.0.0.1:11434"} />
+        <span className={`bf-lamp ${models ? "is-on" : "is-off"}`} title={models ? "Ollama answering" : `Ollama not answering on ${OLLAMA_URL}`} />
         <select className="bf-input on-mill" value={model} onChange={(e) => setModel(e.target.value)} aria-label="Model">
           {[...new Set([model, ...(models ?? [])])].map((m) => <option key={m}>{m}</option>)}
         </select>

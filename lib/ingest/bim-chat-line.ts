@@ -159,6 +159,18 @@ export const executorSend = (text: string, now: Date) => ingestIncomingAsync({ s
 /** The stage of a turn that is running now, so a model call can say who asked for it. */
 export type TurnStage = { stage: string }
 
+/** A model call running in a turn: the stage that asked, the model, and its words so far (empty until it streams). */
+export type TurnLive = { stage: string; model: string; text: string }
+
+/** The waiting line's text for a live call, cut to `LIVE_CHARS` from the end so the newest words show. */
+export const LIVE_CHARS = 140
+export function liveLine(live: TurnLive): string {
+  const head = `${live.stage} · ${live.model}`
+  if (!live.text) return head
+  const words = live.text.length > LIVE_CHARS ? `…${live.text.slice(-LIVE_CHARS)}` : live.text
+  return `${head} · ${words}`
+}
+
 export type SendOpts = {
   llm?: boolean
   lastBim?: string
@@ -171,6 +183,12 @@ export type SendOpts = {
   raw?: { seen: string; said: string }
   /** This line is one part of a fanned-out line: the `fanout` lane does not read it again. */
   inFanout?: boolean
+  /**
+   * The swarm's lane nominations for a line (`lib/swarm-vote/`): voters name the lanes with a part of it and
+   * `nominate` keeps those at a share. Off unless a caller supplies it, since it asks many small models. The
+   * `fanout` lane uses it only for a line its code readers left whole and that has more than one clause.
+   */
+  nominateLanes?: (text: string) => Promise<{ picked: string[]; fanOut: boolean } | null>
   /** Aborted when the turn passes `TURN_LIMIT_MS`: every stage, lane and executor write after that is refused. */
   signal?: AbortSignal
 }

@@ -35,7 +35,7 @@ import { CHAT_LANES, runLanes, type ChatLaneId } from "./bim-lanes"
 import { BIM_CHAT_AGENT_ID, BIM_CHAT_REV } from "@/lib/agents/adapters/bim-chat"
 import { recorder, type StopReason, type TraceOrigin, type TraceRecorder } from "@/lib/agents/trace"
 import { saveTrace } from "@/lib/agents/trace-store"
-import { watchModelCalls } from "@/lib/bim-flow/ollama"
+import { watchModelCalls, watchModelLive } from "@/lib/bim-flow/ollama"
 import { ingestIncomingAsync } from "./executor"
 import { useIngestStore } from "./ingest-store"
 import { trySetup, type SetupReply } from "@/lib/onboard-bimby/run"
@@ -61,7 +61,7 @@ import { openAskBudget, type AskBudget } from "./ask-budget"
 import { observeLine } from "@/lib/follow-through/run"
 import { followLedger } from "@/lib/follow-through/store"
 import type { IncomingAttachment } from "./types"
-import { BIM_CHAT_ID, BIM_CHAT_SOURCE, type BimLine, CONVO_CAP, type LaneCtx, type SendOpts, TRANSCRIPT_CAP, TURN_LIMIT_MS, TurnCancelled, type TurnStage, bimChoices, bimLine, bimReplyText, executorSend, lineId, replyFailed } from "./bim-chat-line"
+import { BIM_CHAT_ID, BIM_CHAT_SOURCE, type BimLine, CONVO_CAP, type LaneCtx, type SendOpts, TRANSCRIPT_CAP, TURN_LIMIT_MS, TurnCancelled, type TurnLive, type TurnStage, bimChoices, liveLine, bimLine, bimReplyText, executorSend, lineId, replyFailed } from "./bim-chat-line"
 import { attachmentTag } from "./chat-drop"
 import { type BimChatState, type BimConvo, type ConvoMeta, NEW_META, allBimLines, earlierTurns, byLastAt, convoEntries, convoId, convoLinesWhere, convoRecord, convoTitle, inConvo, metaOf, openEntry, pairOf, shelve, unwaited, withMeta } from "./bim-chat-convos"
 import { forgetConvo, mem, memoryOwnerId, useMemoryOf } from "./bim-chat-memory"
@@ -127,7 +127,7 @@ async function inContext(text: string, now: Date, opts: SendOpts & { line?: unkn
 export async function sendToBim(
   text: string,
   now = new Date(),
-  opts: { llm?: boolean; lastBim?: string; photos?: IncomingAttachment[]; origin?: TraceOrigin; about?: CardRef; line?: LineRef & { pair?: string }; search?: WebSearch; chatId?: string; learned?: { query: string }; lineId?: string; signal?: AbortSignal } = {},
+  opts: { llm?: boolean; lastBim?: string; photos?: IncomingAttachment[]; origin?: TraceOrigin; about?: CardRef; line?: LineRef & { pair?: string }; search?: WebSearch; chatId?: string; learned?: { query: string }; lineId?: string; signal?: AbortSignal; onLive?: (live: TurnLive) => void } = {},
 ): Promise<BimLine> {
   // Secret spans (`docs/SECRETS.md`): unless this line EXPLICITLY includes secrets (passphrase typed), every reader
   // of the turn — router, lanes, patterns, cues, follow-through, learning, the Trace — gets the line with its
@@ -154,7 +154,13 @@ export async function sendToBim(
   // turn runs is an event of its own, named by the stage that asked (`turn.stage`), so `cost.calls` is the real count.
   const rec = recorder({ blueprint: { id: BIM_CHAT_AGENT_ID, rev: BIM_CHAT_REV }, input: text, origin: opts.origin ?? "app" })
   const turn: TurnStage = { stage: "correct" }
-  const unwatch = watchModelCalls((call) => rec.add(modelEvent(call, turn.stage, rec.clock())))
+  const unwatchCalls = watchModelCalls((call) => rec.add(modelEvent(call, turn.stage, rec.clock())))
+  // The waiting line's live text: which step asks which model, and its words as they stream (`watchModelLive`).
+  const unwatchLive = opts.onLive ? watchModelLive((live) => opts.onLive!({ stage: turn.stage, model: live.model, text: live.text })) : () => {}
+  const unwatch = () => {
+    unwatchCalls()
+    unwatchLive()
+  }
   // A cancelled turn stops counting model calls at once: a call it still makes is not the next turn's (2026-12-05).
   opts.signal?.addEventListener("abort", unwatch, { once: true })
   const newestBefore = useIngestStore.getState().events[0]?.id
@@ -581,8 +587,14 @@ function bimChatActions(set: StoreApi<BimChatState>["setState"], get: StoreApi<B
         // failed (with "try again") and the next one runs.
         // The timer also aborts the turn's signal: every later stage, lane and ladder write is refused, so a late
         // turn never writes or touches `mem` while the next line runs (2026-12-05).
+        // The slot shows what the turn is doing while it waits: "route · qwen2.5:3b-instruct · lane: lists".
+        const onLive = (live: TurnLive) => {
+          if (stop.signal.aborted) return
+          const said = liveLine(live)
+          set((s) => inConvo(s, hasSlot, (ls) => ls.map((l) => (l.id === slot.id && l.waiting && l.text !== said ? { ...l, text: said } : l))))
+        }
         reply = await Promise.race([
-          sendToBim(text, sentAt, { llm: useBimLlmMode.getState().on, lastBim, photos, chatId: convo, lineId: mine.id, signal: stop.signal, ...(lookup ? { learned: lookup } : {}), ...(about ? { about } : line ? { line: { ...line, pair: pairOf(line, own) } } : {}) }),
+          sendToBim(text, sentAt, { llm: useBimLlmMode.getState().on, lastBim, photos, chatId: convo, lineId: mine.id, signal: stop.signal, onLive, ...(lookup ? { learned: lookup } : {}), ...(about ? { about } : line ? { line: { ...line, pair: pairOf(line, own) } } : {}) }),
           new Promise<BimLine>((done) => {
             timer = setTimeout(() => {
               stop.abort(new TurnCancelled())
