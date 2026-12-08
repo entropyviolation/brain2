@@ -179,6 +179,25 @@
 .tr-hist-src { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tr-hist-got { font-family: ui-monospace, Menlo, monospace; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+/* Where you are: Tests › set › run › case, with a step to the older and newer run. */
+.tr-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 0; color: var(--ink-3); }
+.lf-board .tr-crumbs > button { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: #2f4f8f; cursor: pointer; text-decoration: underline; }
+.tr-crumbs .is-here { color: var(--ink); font-weight: 700; }
+.tr-crumb-case { max-width: 320px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tr-crumb-step { margin-left: auto; display: inline-flex; gap: 6px; }
+.tr-crumb-step .lf-key:disabled { opacity: 0.4; cursor: default; }
+
+/* A day of runs under its own heading. */
+.tr-day { padding: 5px 10px; background: var(--paper); border-top: 1px solid var(--rule-soft); font: 700 10px/1.2 Karla, system-ui, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-2); }
+.tr-table > .tr-day:first-of-type { border-top: 0; }
+
+/* The run rail while a run is open: the runs of its set. */
+.lf-board .tr-setruns button { grid-template-columns: minmax(0, 1fr) 0 44px; }
+.tr-setruns [aria-current="true"] { box-shadow: inset 3px 0 0 var(--corn); }
+
+/* A case opened in place, under its row. */
+.tr-inline { padding: 0 10px 10px; }
+
 @media (max-width: 900px) {
   .lf-board .tr-tr { grid-template-columns: 14px minmax(0, 1fr) 48px 100px; }
   .lf-board .tr-tr > :nth-child(2), .lf-board .tr-tr > :nth-child(4), .lf-board .tr-tr > :nth-child(7) { display: none; }

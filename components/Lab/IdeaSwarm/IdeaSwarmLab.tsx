@@ -304,6 +304,7 @@ export function IdeaSwarmLab() {
           {(["pipeline", "map", "gold", "scores", "book"] as Tab[]).map((t) => <button key={t} type="button" aria-pressed={tab === t} className={tab === t ? "is-on" : ""} onClick={() => setTab(t)}>{{ pipeline: "Pipeline", map: "Map", gold: `Gold${gold ? ` · ${gold.versions.length}` : ""}`, scores: "Scores", book: "Book" }[t]}</button>)}
         </nav>
         <div className="is-top-right">
+          <a className="is-ghost is-link" href="/lab/tests" title="Every stored test, line by line">All tests</a>
           <button type="button" className="is-ghost" onClick={() => setSide(!side)} aria-pressed={side} title="Show or hide the passage and runs">Passage &amp; runs</button>
           <select value="" onChange={(e) => { const p = presets.find((x) => x.id === e.target.value); if (p) setCfg(() => structuredClone(p)) }} aria-label="Load a saved setup">
             <option value="">Saved setups{presets.length ? ` (${presets.length})` : ""}</option>{presets.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}

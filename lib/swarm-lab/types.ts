@@ -11,6 +11,8 @@ export interface VoterGroup {
   model: string
   copies: number
   temperature: number
+  /** Spread the copies over temperature ± this, evenly, so a crowd is not all at one setting. 0 or missing: all at `temperature`. */
+  tempSpread?: number
   maxTokens: number
   /** Prompt variant: 0 is the point's own prompt; 1 and 2 are rewordings (`plan.ts`). */
   variant: number
@@ -33,6 +35,8 @@ export interface SwarmSample {
   point: string
   line: string
   expected: string
+  /** Other right answers at a point where several lanes can have a part of a line. */
+  also?: string[]
   temperature: number
   maxTokens: number
   variant: string
@@ -44,6 +48,8 @@ export interface SwarmSample {
   /** Ollama's `done_reason`: `length` means the token cap cut the answer. */
   done?: string
   error?: string
+  /** The model's reply as it came, cut to 800 characters. Datasets before 2026-12-07 have none. */
+  raw?: string
 }
 
 export interface SwarmDataset {

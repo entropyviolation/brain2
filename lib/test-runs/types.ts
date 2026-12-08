@@ -17,6 +17,7 @@ export type TestSource =
   | "agent-bench"
   | "swarm-vote"
   | "swarm-bench"
+  | "swarm-lab"
   | "critic-gold"
   | "flow-bench"
   | "idea-swarm"
@@ -35,6 +36,7 @@ export const SOURCE_LABEL: Record<TestSource, string> = {
   "agent-bench": "Agent bench",
   "swarm-vote": "Swarm vote",
   "swarm-bench": "Swarm bench",
+  "swarm-lab": "Swarm lab",
   "critic-gold": "Critic gold",
   "flow-bench": "BIM flow bench",
   "idea-swarm": "Idea swarm",

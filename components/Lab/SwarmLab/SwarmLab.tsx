@@ -6,21 +6,25 @@
  * verdict rule). Tabs: Scaling, Swarm vs big, Agreement, Lines, Models, Theory, New run.
  * A swarm of N is N recorded samples of a line, drawn again for every size: no model is called to read a dataset.
  * New run calls Ollama (this Mac, or a tunnel to a rented GPU) and stores every sample under `data/swarm-lab/`.
- * Engine: `lib/swarm-lab/`. Esc goes back to the swarm vote.
+ * Every number, chart point, line and model row opens the drill-down (`SwarmLabDrill.tsx`): the lines, swarms and
+ * answers behind it. Engine: `lib/swarm-lab/`. Esc closes the drill-down, else goes back to the swarm vote.
  */
 "use client"
 
 import { useRouter } from "next/navigation"
 import { useEffect, useMemo, useRef, useState } from "react"
-import { listOllamaModels } from "@/lib/bim-flow/ollama"
 import { calibration, compare, health, pools, scaling, shares, type Rule } from "@/lib/swarm-lab/analyze"
 import { runPlan } from "@/lib/swarm-lab/call"
-import { jobsOf, planWarnings, VARIANTS } from "@/lib/swarm-lab/plan"
+import { jobsOf, planWarnings, tempOf, VARIANTS } from "@/lib/swarm-lab/plan"
 import { crowdCurve, majority } from "@/lib/swarm-lab/theory"
 import type { SwarmDataset, SwarmDatasetHead, SwarmPlan, SwarmSample, VoterGroup } from "@/lib/swarm-lab/types"
+import { fromSwarmDataset } from "@/lib/test-runs/sources"
+import { recordTestRun } from "@/lib/test-runs/record"
+import { isRight } from "@/lib/swarm-vote/bench"
 import { VOTE_POINTS } from "@/lib/swarm-vote/points"
 import { inkOf, pct } from "@/components/Lab/SwarmVote/SwarmVoteParts"
 import { Hist, Legend, LineChart, Scatter, ShareBar, type Series } from "./SwarmLabCharts"
+import { pointInk, pointName, SwarmLabDrill, type DrillScope } from "./SwarmLabDrill"
 import "@/components/Lab/SwarmVote/swarm-vote-lab.css"
 import "./swarm-lab.css"
 
@@ -35,8 +39,7 @@ const TABS: [Tab, string][] = [
   ["run", "New run"],
 ]
 const POINT_IDS = VOTE_POINTS.map((p) => p.id)
-const pointInk = (id: string) => inkOf(id, POINT_IDS)
-const pointName = (id: string) => VOTE_POINTS.find((p) => p.id === id)?.name ?? id
+type Open = (scope: DrillScope) => void
 const isBinary = (id: string) => (VOTE_POINTS.find((p) => p.id === id)?.actions.length ?? 0) === 2
 const KEY = "swarm-lab-v1"
 
@@ -88,6 +91,7 @@ export function SwarmLab() {
   const [heads, setHeads] = useState<SwarmDatasetHead[] | null>(null)
   const [loaded, setLoaded] = useState<Record<string, SwarmDataset>>({})
   const [err, setErr] = useState("")
+  const [drill, setDrill] = useState<DrillScope | null>(null)
 
   const loadHeads = () =>
     fetch("/api/swarm-lab")
@@ -111,7 +115,7 @@ export function SwarmLab() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return
+      if (e.key !== "Escape" || document.querySelector(".sl-drill")) return
       const a = document.activeElement as HTMLElement | null
       if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return a.blur()
       router.push("/lab/swarm-vote")
@@ -140,7 +144,7 @@ export function SwarmLab() {
   const scale = useMemo(() => [...byPoint.entries()].map(([point, ps]) => ({ point, lines: ps.length, perLine: Math.round(ps.reduce((a, p) => a + p.samples.length, 0) / ps.length), rows: scaling(ps, sizes, opts) })), [byPoint, sizes, s.draws, s.seed, s.rule, s.clearAgreement, s.clearMargin]) // eslint-disable-line react-hooks/exhaustive-deps
   const refAcc = (point: string) => {
     const xs = ref.filter((x) => x.point === point)
-    return xs.length ? xs.filter((x) => !x.error && x.ranking[0] === x.expected).length / xs.length : null
+    return xs.length ? xs.filter((x) => !x.error && isRight(x, x.ranking[0])).length / xs.length : null
   }
 
   return (
@@ -149,6 +153,12 @@ export function SwarmLab() {
         <header className="sv-top">
           <a className="sv-back" href="/lab/swarm-vote" data-no95>
             ← Swarm vote
+          </a>
+          <a className="sv-back" href="/lab/agents?from=/lab/swarm" data-no95>
+            Agent bench
+          </a>
+          <a className="sv-back" href="/lab/tests" data-no95>
+            All tests
           </a>
           <div className="sv-title">
             <h1>SWARM LAB</h1>
@@ -276,31 +286,41 @@ export function SwarmLab() {
                 <p className="sv-dim">No data yet? Open New run, or run a plan from the terminal: <code>npx tsx scripts/swarm-lab-run.mts plan.json</code>.</p>
               </div>
             )}
-            {tab === "scaling" && samples.length > 0 && <ScalingTab scale={scale} refAcc={refAcc} refModel={s.refModel} />}
-            {tab === "big" && samples.length > 0 && <BigTab samples={samples} ref={ref} refModel={s.refModel} />}
-            {tab === "agree" && samples.length > 0 && <AgreeTab byPoint={byPoint} n={s.calN} setN={(n) => set((o) => ({ ...o, calN: n }))} rule={s.rule} seed={s.seed} draws={s.draws} />}
-            {tab === "lines" && samples.length > 0 && <LinesTab samples={samples} ref={ref} />}
-            {tab === "models" && samples.length > 0 && <ModelsTab samples={[...samples, ...ref]} />}
+            {tab === "scaling" && samples.length > 0 && <ScalingTab scale={scale} refAcc={refAcc} refModel={s.refModel} open={setDrill} />}
+            {tab === "big" && samples.length > 0 && <BigTab samples={samples} ref={ref} refModel={s.refModel} open={setDrill} />}
+            {tab === "agree" && samples.length > 0 && <AgreeTab byPoint={byPoint} n={s.calN} setN={(n) => set((o) => ({ ...o, calN: n }))} rule={s.rule} seed={s.seed} draws={s.draws} open={setDrill} />}
+            {tab === "lines" && samples.length > 0 && <LinesTab samples={samples} ref={ref} open={setDrill} />}
+            {tab === "models" && samples.length > 0 && <ModelsTab samples={[...samples, ...ref]} inPool={new Set(samples.map((x) => x.model))} open={setDrill} />}
             {tab === "theory" && <TheoryTab byPoint={byPoint} sizes={sizes} />}
             {tab === "run" && <RunTab onSaved={(id) => { void loadHeads(); set((o) => ({ ...o, pool: [...new Set([...o.pool, id])] })) }} />}
           </main>
         </div>
       </div>
+      {drill && <SwarmLabDrill scope={drill} onClose={() => setDrill(null)} samples={samples} ref={ref} refModel={s.refModel} sizes={sizes} opts={opts} />}
     </div>
+  )
+}
+
+/** A table cell that opens the drill-down. */
+function Hit({ open, scope, className = "", title, children }: { open: Open; scope: DrillScope; className?: string; title?: string; children: React.ReactNode }) {
+  return (
+    <td className={`${className} sl-hitcell`} title={title ?? "Show the lines and answers behind this"} onClick={() => open(scope)}>
+      <button type="button" data-no95 className="sl-hit" onClick={(e) => (e.stopPropagation(), open(scope))}>{children}</button>
+    </td>
   )
 }
 
 /* ── Scaling ─────────────────────────────────────────────────────────────── */
 
-function ScalingTab({ scale, refAcc, refModel }: { scale: { point: string; lines: number; perLine: number; rows: ReturnType<typeof scaling> }[]; refAcc: (p: string) => number | null; refModel: string }) {
-  const series: Series[] = scale.map((x) => ({ name: pointName(x.point), color: pointInk(x.point), points: x.rows.map((r) => ({ x: r.n, y: r.accuracy, lo: r.lo, hi: r.hi })) }))
+function ScalingTab({ scale, refAcc, refModel, open }: { scale: { point: string; lines: number; perLine: number; rows: ReturnType<typeof scaling> }[]; refAcc: (p: string) => number | null; refModel: string; open: Open }) {
+  const series: Series[] = scale.map((x) => ({ id: x.point, name: pointName(x.point), color: pointInk(x.point), points: x.rows.map((r) => ({ x: r.n, y: r.accuracy, lo: r.lo, hi: r.hi })) }))
   const one = scale.length === 1 ? refAcc(scale[0]!.point) : null
   return (
     <div className="sl-tab">
       <h3>Accuracy as the swarm grows</h3>
-      <p className="sv-dim sv-small">Each point is the mean over the draws; the band runs from the 10th to the 90th percentile. A size past a line's sample count re-uses samples.</p>
-      <LineChart series={series} refs={one !== null ? [{ y: one, label: refModel, color: "#2b3036" }] : []} />
-      <Legend series={series} />
+      <p className="sv-dim sv-small">Each point is the mean over the draws; the band runs from the 10th to the 90th percentile. A size past a line's sample count re-uses samples. Click a point, a name or any number to see the lines, swarms and answers behind it.</p>
+      <LineChart series={series} refs={one !== null ? [{ y: one, label: refModel, color: "#2b3036" }] : []} onPoint={(point, n) => open({ point, n })} />
+      <Legend series={series} onPick={(point) => open({ point })} />
       <table className="sl-table">
         <thead>
           <tr>
@@ -311,6 +331,7 @@ function ScalingTab({ scale, refAcc, refModel }: { scale: { point: string; lines
             <th>Spread</th>
             <th>Clear</th>
             <th>Right when clear</th>
+            <th title="Share of swarms whose selected lanes were exactly the right set. Only differs from Right where a line can have several right lanes.">Exact set</th>
             <th>Lost ballots</th>
             <th>{refModel || "Reference"}</th>
           </tr>
@@ -319,15 +340,23 @@ function ScalingTab({ scale, refAcc, refModel }: { scale: { point: string; lines
           {scale.flatMap((x) =>
             x.rows.map((r, i) => (
               <tr key={`${x.point}-${r.n}`} className={i === 0 ? "is-first" : ""}>
-                <td>{i === 0 && <span className="sl-dot" style={{ background: pointInk(x.point) }} />}{i === 0 ? pointName(x.point) : ""}</td>
-                <td className="sv-num">{i === 0 ? `${x.lines} × ${x.perLine}` : ""}</td>
-                <td className="sv-num">{r.n}</td>
-                <td className="sv-num"><b>{pct(r.accuracy)}</b></td>
-                <td className="sv-num sv-dim">{pct(r.lo)}–{pct(r.hi)}</td>
-                <td className="sv-num">{pct(r.clearRate)}</td>
-                <td className="sv-num">{r.clearRate ? pct(r.rightWhenClear) : "–"}</td>
-                <td className={`sv-num${r.lost > 0.1 ? " sl-warn" : ""}`}>{pct(r.lost)}</td>
-                <td className="sv-num">{i === 0 ? (refAcc(x.point) === null ? "–" : pct(refAcc(x.point)!)) : ""}</td>
+                {i === 0 ? (
+                  <Hit open={open} scope={{ point: x.point }} title="Every line and every sample of this context">
+                    <span className="sl-dot" style={{ background: pointInk(x.point) }} />
+                    {pointName(x.point)}
+                  </Hit>
+                ) : (
+                  <td />
+                )}
+                {i === 0 ? <Hit open={open} scope={{ point: x.point }} className="sv-num" title={`${x.lines} lines, about ${x.perLine} samples each`}>{`${x.lines} × ${x.perLine}`}</Hit> : <td />}
+                <Hit open={open} scope={{ point: x.point, n: r.n }} className="sv-num">{r.n}</Hit>
+                <Hit open={open} scope={{ point: x.point, n: r.n }} className="sv-num"><b>{pct(r.accuracy)}</b></Hit>
+                <Hit open={open} scope={{ point: x.point, n: r.n }} className="sv-num sv-dim">{pct(r.lo)}–{pct(r.hi)}</Hit>
+                <Hit open={open} scope={{ point: x.point, n: r.n, show: "clear" }} className="sv-num">{pct(r.clearRate)}</Hit>
+                <Hit open={open} scope={{ point: x.point, n: r.n, show: "clear" }} className="sv-num">{r.clearRate ? pct(r.rightWhenClear) : "–"}</Hit>
+                <Hit open={open} scope={{ point: x.point, n: r.n }} className="sv-num sv-dim" title={`Held ${pct(r.recall)} of the right lanes on average`}>{pct(r.setMatch)}</Hit>
+                <Hit open={open} scope={{ point: x.point, n: r.n, show: "lost" }} className={`sv-num${r.lost > 0.1 ? " sl-warn" : ""}`}>{pct(r.lost)}</Hit>
+                {i === 0 && refAcc(x.point) !== null ? <Hit open={open} scope={{ point: x.point, ref: true }} className="sv-num">{pct(refAcc(x.point)!)}</Hit> : <td className="sv-num">{i === 0 ? "–" : ""}</td>}
               </tr>
             )),
           )}
@@ -339,7 +368,7 @@ function ScalingTab({ scale, refAcc, refModel }: { scale: { point: string; lines
 
 /* ── Swarm vs big ────────────────────────────────────────────────────────── */
 
-function BigTab({ samples, ref, refModel }: { samples: SwarmSample[]; ref: SwarmSample[]; refModel: string }) {
+function BigTab({ samples, ref, refModel, open }: { samples: SwarmSample[]; ref: SwarmSample[]; refModel: string; open: Open }) {
   const rows = useMemo(() => compare(pools(samples), pools(ref)), [samples, ref])
   if (!ref.length) return <div className="sl-empty"><p>Pick a reference model in 03. Best is the same lines asked several times at a nonzero temperature, so the big model has a spread of its own.</p></div>
   if (!rows.length) return <div className="sl-empty"><p>The reference has none of the pool's lines.</p></div>
@@ -362,6 +391,7 @@ function BigTab({ samples, ref, refModel }: { samples: SwarmSample[]; ref: Swarm
           points={rows.map((r) => ({ x: r.swarmRight, y: r.refRight, color: pointInk(r.point), title: `${r.line}\nswarm ${pct(r.swarmRight)} · ${refModel} ${pct(r.refRight)}` }))}
           xLabel="small voters' share on the right answer"
           yLabel="big model's share"
+          onPick={(i) => open({ point: rows[i]!.point, line: rows[i]!.line })}
         />
         <div className="sv-small">
           <p>One dot per line. On the diagonal the two agree in share, not just in winner. The upright rule marks 50%: a dot left of it is a line the swarm gets wrong more often as it grows, whatever its size, because its majority sits on a wrong answer.</p>
@@ -371,7 +401,9 @@ function BigTab({ samples, ref, refModel }: { samples: SwarmSample[]; ref: Swarm
           <ul className="sl-list">
             {flip.slice(0, 12).map((r) => (
               <li key={r.key}>
-                <span className="sl-dot" style={{ background: pointInk(r.point) }} /> {r.line} <span className="sv-dim">→ swarm {r.swarmTop}, expected {r.expected}</span>
+                <button type="button" data-no95 className="sl-hit" onClick={() => open({ point: r.point, line: r.line })}>
+                  <span className="sl-dot" style={{ background: pointInk(r.point) }} /> {r.line} <span className="sv-dim">→ swarm {r.swarmTop}, expected {r.expected}</span>
+                </button>
               </li>
             ))}
           </ul>
@@ -392,7 +424,7 @@ function Stat({ k, v }: { k: string; v: string }) {
 
 /* ── Agreement ───────────────────────────────────────────────────────────── */
 
-function AgreeTab({ byPoint, n, setN, rule, seed, draws }: { byPoint: Map<string, ReturnType<typeof pools>>; n: number; setN: (n: number) => void; rule: Rule; seed: number; draws: number }) {
+function AgreeTab({ byPoint, n, setN, rule, seed, draws, open }: { byPoint: Map<string, ReturnType<typeof pools>>; n: number; setN: (n: number) => void; rule: Rule; seed: number; draws: number; open: Open }) {
   return (
     <div className="sl-tab">
       <h3>When the swarm agrees, is it right?</h3>
@@ -406,7 +438,7 @@ function AgreeTab({ byPoint, n, setN, rule, seed, draws }: { byPoint: Map<string
             <div key={point} className="sl-calcard">
               <p className="sv-k"><span className="sl-dot" style={{ background: pointInk(point) }} />{pointName(point)}</p>
               {b.map((x) => (
-                <div key={x.from} className="sl-calrow">
+                <div key={x.from} className="sl-calrow sl-hitcell" role="button" tabIndex={0} title="Show the swarms in this band" onClick={() => x.count && open({ point, n, band: [x.from, x.to] })}>
                   <span className="sv-num sv-dim">{pct(x.from)}–{pct(x.to)}</span>
                   <span className="sl-calbar">
                     <i style={{ width: `${x.accuracy * 100}%`, background: pointInk(point) }} />
@@ -426,7 +458,7 @@ function AgreeTab({ byPoint, n, setN, rule, seed, draws }: { byPoint: Map<string
 
 /* ── Lines ───────────────────────────────────────────────────────────────── */
 
-function LinesTab({ samples, ref }: { samples: SwarmSample[]; ref: SwarmSample[] }) {
+function LinesTab({ samples, ref, open }: { samples: SwarmSample[]; ref: SwarmSample[]; open: Open }) {
   const rows = useMemo(() => {
     const refBy = new Map(pools(ref).map((p) => [p.key, p]))
     return pools(samples).map((p) => ({ p, a: shares(p.samples), r: refBy.get(p.key) }))
@@ -457,10 +489,10 @@ function LinesTab({ samples, ref }: { samples: SwarmSample[]; ref: SwarmSample[]
             const all = VOTE_POINTS.find((v) => v.id === p.point)?.actions.map((x) => x.name) ?? []
             return (
               <tr key={p.key}>
-                <td>
+                <Hit open={open} scope={{ point: p.point, line: p.line }} title="Every sample of this line">
                   <span className="sl-dot" style={{ background: pointInk(p.point) }} />
                   {p.line} <span className="sv-dim">({p.samples.length})</span>
-                </td>
+                </Hit>
                 <td><code>{p.expected}</code></td>
                 <td><ShareBar shares={a} right={p.expected} inkOf={(k) => inkOf(k, all)} /></td>
                 <td>{r ? <ShareBar shares={shares(r.samples)} right={p.expected} inkOf={(k) => inkOf(k, all)} /> : <span className="sv-dim">–</span>}</td>
@@ -475,8 +507,9 @@ function LinesTab({ samples, ref }: { samples: SwarmSample[]; ref: SwarmSample[]
 
 /* ── Models ──────────────────────────────────────────────────────────────── */
 
-function ModelsTab({ samples }: { samples: SwarmSample[] }) {
+function ModelsTab({ samples, inPool, open }: { samples: SwarmSample[]; inPool: Set<string>; open: Open }) {
   const rows = useMemo(() => health(samples).sort((a, b) => b.right - a.right), [samples])
+  const sc = (model: string, show?: "lost"): DrillScope => ({ model, ...(inPool.has(model) ? {} : { ref: true }), ...(show ? { show } : {}) })
   return (
     <div className="sl-tab">
       <h3>Each model alone</h3>
@@ -495,11 +528,11 @@ function ModelsTab({ samples }: { samples: SwarmSample[] }) {
         <tbody>
           {rows.map((r) => (
             <tr key={r.model}>
-              <td><code>{r.model}</code></td>
-              <td className="sv-num">{r.n}</td>
-              <td className="sv-num"><b>{pct(r.right)}</b></td>
-              <td className={`sv-num${r.cut > 0.05 ? " sl-warn" : ""}`}>{pct(r.cut)}</td>
-              <td className={`sv-num${r.errors > 0.05 ? " sl-warn" : ""}`}>{pct(r.errors)}</td>
+              <Hit open={open} scope={sc(r.model)}><code>{r.model}</code></Hit>
+              <Hit open={open} scope={sc(r.model)} className="sv-num">{r.n}</Hit>
+              <Hit open={open} scope={sc(r.model)} className="sv-num"><b>{pct(r.right)}</b></Hit>
+              <Hit open={open} scope={sc(r.model, "lost")} className={`sv-num${r.cut > 0.05 ? " sl-warn" : ""}`}>{pct(r.cut)}</Hit>
+              <Hit open={open} scope={sc(r.model, "lost")} className={`sv-num${r.errors > 0.05 ? " sl-warn" : ""}`}>{pct(r.errors)}</Hit>
               <td className="sv-num">{(r.medianMs / 1000).toFixed(2)} s</td>
               <td className="sv-num">{r.medianTokens}</td>
             </tr>
@@ -573,7 +606,10 @@ function TheoryTab({ byPoint, sizes }: { byPoint: Map<string, ReturnType<typeof 
 
 function RunTab({ onSaved }: { onSaved: (id: string) => void }) {
   const [installed, setInstalled] = useState<string[]>([])
-  const [base, setBase] = useState("http://127.0.0.1:11434")
+  const [where, setWhere] = useState<"gpu" | "mac" | "other">("gpu")
+  const [gpuBase, setGpuBase] = useState("http://127.0.0.1:11435")
+  const [otherBase, setOtherBase] = useState("http://127.0.0.1:11436")
+  const [reach, setReach] = useState<"checking" | "up" | "down">("checking")
   const [title, setTitle] = useState("")
   const [points, setPoints] = useState<string[]>(["output-good"])
   const [lines, setLines] = useState<Record<string, number[]>>({})
@@ -587,8 +623,35 @@ function RunTab({ onSaved }: { onSaved: (id: string) => void }) {
   const [running, setRunning] = useState(false)
 
   useEffect(() => {
-    void listOllamaModels().then((m) => m && setInstalled(m.filter((x) => !/embed/.test(x))))
+    const saved = window.localStorage.getItem("swarm-lab-gpu-base")
+    if (saved) setGpuBase(saved)
   }, [])
+  const base = where === "mac" ? "http://127.0.0.1:11434" : where === "gpu" ? gpuBase : otherBase
+  // Every run goes through the app's own loopback pass-through: the daemon behind an SSH tunnel refuses this page's origin.
+  const ep = { base: "/api/swarm-lab/ollama", headers: { "x-swarm-base": base.replace(/\/+$/, "") } }
+  useEffect(() => {
+    let live = true
+    setReach("checking")
+    const t = setTimeout(() => {
+      fetch(`${ep.base}/api/tags`, { headers: ep.headers })
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+        .then((b: { models?: { name: string }[] }) => {
+          if (!live) return
+          setInstalled((b.models ?? []).map((m) => m.name).filter((x) => !/embed/.test(x)))
+          setReach("up")
+        })
+        .catch(() => {
+          if (!live) return
+          setInstalled([])
+          setReach("down")
+        })
+    }, 300)
+    return () => {
+      live = false
+      clearTimeout(t)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [base])
 
   const plan: SwarmPlan = { points, groups, numCtx, concurrency: conc, lines }
   const total = jobsOf(plan).length
@@ -600,13 +663,13 @@ function RunTab({ onSaved }: { onSaved: (id: string) => void }) {
     stop.current = ac
     setRunning(true)
     const id = `lab-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}`
-    const name = title.trim() || `${groups.map((g) => `${g.model} x${g.copies} @${g.temperature}`).join(" + ")}: ${points.map(pointName).join(", ")}`
+    const name = title.trim() || `${groups.map((g) => `${g.model} x${g.copies} @${g.temperature}${g.tempSpread ? `±${g.tempSpread}` : ""}`).join(" + ")}: ${points.map(pointName).join(", ")}`
     const got: SwarmSample[] = []
     const save = () =>
-      fetch("/api/swarm-lab", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dataset: { id, title: name, at: new Date().toISOString(), origin: "lab", where: base.includes("127.0.0.1:11434") ? "this Mac" : "other endpoint", plan, samples: got } satisfies SwarmDataset }) })
+      fetch("/api/swarm-lab", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dataset: { id, title: name, at: new Date().toISOString(), origin: "lab", where: where === "gpu" ? "rented GPU" : where === "mac" ? "this Mac" : "other endpoint", plan, samples: got } satisfies SwarmDataset }) })
     setMsg("")
     setProg({ done: 0, total, last: [] })
-    await runPlan(plan, { base: base.replace(/\/+$/, "") }, {
+    await runPlan(plan, ep, {
       signal: ac.signal,
       onSample: (x, done) => {
         got.push(x)
@@ -615,6 +678,7 @@ function RunTab({ onSaved }: { onSaved: (id: string) => void }) {
       },
     })
     await save()
+    if (got.length) recordTestRun(fromSwarmDataset({ id, title: name, at: new Date().toISOString(), origin: "lab", where: where === "gpu" ? "rented GPU" : where === "mac" ? "this Mac" : "other endpoint", plan, samples: got }))
     stop.current = null
     setRunning(false)
     setMsg(`${ac.signal.aborted ? "Stopped" : "Done"}: ${got.length} samples kept as ${id}. It is in 01 now.`)
@@ -664,6 +728,7 @@ function RunTab({ onSaved }: { onSaved: (id: string) => void }) {
             <th>Model</th>
             <th>Copies</th>
             <th>Temperature</th>
+            <th title="Copies are spread evenly over temperature ± this">± spread</th>
             <th>Token cap</th>
             <th>Prompt</th>
             <th />
@@ -684,6 +749,9 @@ function RunTab({ onSaved }: { onSaved: (id: string) => void }) {
               </td>
               <td>
                 <input type="number" min={0} max={2} step={0.1} value={g.temperature} onChange={(e) => setG(i, { temperature: Number(e.target.value) })} />
+              </td>
+              <td>
+                <input type="number" min={0} max={2} step={0.1} value={g.tempSpread ?? 0} title={g.copies > 1 && g.tempSpread ? `copies run at ${[...new Set(Array.from({ length: g.copies }, (_, k) => tempOf(g, k)))].join(", ")}` : "0 = every copy at the temperature"} onChange={(e) => setG(i, { tempSpread: Number(e.target.value) || undefined })} />
               </td>
               <td>
                 <input type="number" min={20} max={2000} step={20} value={g.maxTokens} onChange={(e) => setG(i, { maxTokens: Number(e.target.value) })} />
@@ -711,15 +779,24 @@ function RunTab({ onSaved }: { onSaved: (id: string) => void }) {
         <button type="button" data-no95 className="sl-btn" onClick={() => setGroups((gs) => [...gs, { ...(gs[gs.length - 1] ?? { model: installed[0] ?? "", copies: 10, temperature: 0.8, maxTokens: 400, variant: 0 }) }])}>
           Add a group
         </button>
-        <span className="sv-dim sv-small">Installed here: {installed.join(", ") || "none found"}</span>
+        <span className="sv-dim sv-small">Installed there: {installed.join(", ") || "none found"}</span>
       </div>
       <div className="sl-sliders">
-        <label className="sl-field">Ollama at <input value={base} onChange={(e) => setBase(e.target.value)} /></label>
+        <label className="sl-field">Run on
+          <select value={where} onChange={(e) => { const w = e.target.value as "gpu" | "mac" | "other"; setWhere(w); setConc(w === "gpu" ? 8 : 4) }}>
+            <option value="gpu">Rented GPU</option>
+            <option value="mac">This Mac</option>
+            <option value="other">Other (local port)</option>
+          </select>
+        </label>
+        {where === "gpu" && <label className="sl-field">GPU tunnel <input value={gpuBase} onChange={(e) => { setGpuBase(e.target.value); window.localStorage.setItem("swarm-lab-gpu-base", e.target.value) }} /></label>}
+        {where === "other" && <label className="sl-field">Ollama at <input value={otherBase} onChange={(e) => setOtherBase(e.target.value)} /></label>}
+        <span className={`sv-small ${reach === "down" ? "sl-warnline" : "sv-dim"}`}>{reach === "checking" ? "checking…" : reach === "up" ? `reachable, ${installed.length} models` : "not reachable: open the SSH tunnel to this port"}</span>
         <label className="sl-field">Context <input type="number" step={1024} value={numCtx} onChange={(e) => setNumCtx(Number(e.target.value))} /></label>
         <label className="sl-field">In flight <input type="number" min={1} max={32} value={conc} onChange={(e) => setConc(Number(e.target.value))} /></label>
         <label className="sl-field">Title <input value={title} placeholder="named from the plan" onChange={(e) => setTitle(e.target.value)} /></label>
       </div>
-      <p className="sv-dim sv-small">A context other than the one a model is loaded with reloads it, and while the app holds it loaded the run can wait a long time: keep 4096 on this Mac. A rented GPU is an SSH tunnel: put its local port here.</p>
+      <p className="sv-dim sv-small">A context other than the one a model is loaded with reloads it, and while the app holds it loaded the run can wait a long time: keep 4096 on this Mac. A rented GPU is an SSH tunnel (`ssh -L 11435:127.0.0.1:11434 …`) with Ollama running on the box: put that local address in "GPU tunnel". Spread runs copy 1 at temperature minus the spread and the last copy at plus the spread, evenly between, so one crowd covers a band of settings.</p>
       {warns.map((w) => (
         <p key={w} className="sl-warnline">{w}</p>
       ))}
@@ -739,7 +816,7 @@ function RunTab({ onSaved }: { onSaved: (id: string) => void }) {
           <div className="sl-progress"><i style={{ width: `${(prog.done / Math.max(1, prog.total)) * 100}%` }} /></div>
           <ul className="sl-ticker">
             {prog.last.map((x, i) => (
-              <li key={i} className={x.error ? "is-bad" : x.ranking[0] === x.expected ? "is-ok" : ""}>
+              <li key={i} className={x.error ? "is-bad" : isRight(x, x.ranking[0]) ? "is-ok" : ""}>
                 <code>{x.model}</code> {x.line.slice(0, 70)} → {x.error ?? x.ranking.slice(0, 3).join(", ")} <span className="sv-dim">{x.ms} ms</span>
               </li>
             ))}

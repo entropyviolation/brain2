@@ -10,7 +10,7 @@
  */
 "use client"
 
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react"
 import { diffRuns, filterHeads, passRate, seriesOf, type CaseDiff, type Flip } from "@/lib/test-runs/ops"
 import { SOURCE_LABEL, type CaseStatus, type TestCase, type TestRun, type TestRunHead, type TestSource } from "@/lib/test-runs/types"
 import { LabCols, LabFrame, Plate, RailStep, Sheet } from "../LabFrame"
@@ -45,6 +45,16 @@ function writeUrl(run: string | null, kase: string | null) {
   if (kase) u.searchParams.set("case", kase)
   else u.searchParams.delete("case")
   window.history.replaceState(null, "", u.toString())
+}
+
+/** "Today", "Yesterday", or the date: the heading a day of runs sits under. */
+function dayLabel(iso: string) {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return iso
+  const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime()
+  const diff = Math.round((day(new Date()) - day(d)) / 86400000)
+  const date = d.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })
+  return diff === 0 ? `Today · ${date}` : diff === 1 ? `Yesterday · ${date}` : date
 }
 
 const isNarrowCode = (h: TestRunHead) => h.source === "vitest" && h.set !== "vitest:suite"
@@ -251,6 +261,34 @@ export function TestRunsLab() {
     })
   }, [run, view, caseQ])
 
+  const setRuns = useMemo(() => siblings.slice().reverse(), [siblings])
+  const runRail = (
+    <>
+      <RailStep n={1} title="Back">
+        <button data-no95 type="button" className="lf-key" onClick={() => openRun(null)}>
+          ← All runs
+        </button>
+        <p>Your filters are kept for when you go back.</p>
+      </RailStep>
+      <RailStep n={2} title="Runs of this set" em={setRuns.length ? `${setRuns.length}` : undefined}>
+        <ol className="tr-sets tr-setruns">
+          {setRuns.slice(0, 60).map((h) => (
+            <li key={h.id}>
+              <button data-no95 type="button" className={h.id === runId ? "is-on" : undefined} aria-current={h.id === runId ? "true" : undefined} onClick={() => openRun(h.id)}>
+                <span className="tr-set-name">
+                  <b>{when(h.at)}</b>
+                  <span className="lf-dim lf-small">{h.variant ?? SOURCE_LABEL[h.source] ?? h.source}</span>
+                </span>
+                <span />
+                <span className="tr-set-rate lf-num">{pct(passRate(h))}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      </RailStep>
+    </>
+  )
+
   const rail = (
     <>
       <RailStep n={1} title="Find" em={heads ? `${all.length} runs` : undefined}>
@@ -379,7 +417,7 @@ export function TestRunsLab() {
         ) : undefined
       }
     >
-      <LabCols rail={rail}>
+      <LabCols rail={runId ? runRail : rail}>
         {error ? (
           <div className="lf-empty">
             <b>No runs to show.</b>
@@ -444,10 +482,14 @@ export function TestRunsLab() {
                     <span>Pass</span>
                     <span className="lf-num">Neurons</span>
                   </div>
-                  {shown.slice(0, limit).map((h) => {
+                  {shown.slice(0, limit).map((h, i, arr) => {
                     const r = passRate(h)
+                    const day = dayLabel(h.at)
+                    const newDay = i === 0 || day !== dayLabel(arr[i - 1]!.at)
                     return (
-                      <button data-no95 type="button" key={h.id} className="tr-tr" role="row" onClick={() => openRun(h.id)}>
+                      <Fragment key={h.id}>
+                        {newDay ? <div className="tr-day" role="row">{day}</div> : null}
+                      <button data-no95 type="button" className="tr-tr" role="row" onClick={() => openRun(h.id)}>
                         <StatusLamp s={h.fail ? "fail" : h.pass ? "pass" : "review"} />
                         <span className="lf-num lf-small">{when(h.at)}</span>
                         <span className="tr-run-name">
@@ -466,6 +508,7 @@ export function TestRunsLab() {
                         </span>
                         <span className="lf-num lf-dim">{h.neurons || ""}</span>
                       </button>
+                      </Fragment>
                     )
                   })}
                 </div>
@@ -562,10 +605,36 @@ function RunView(p: {
   const { run, head } = p
   if (!run || !head) return <div className="lf-empty"><b>Opening the run…</b>{head ? head.title : "It may have been removed from the archive."}</div>
   const rate = passRate(head)
+  const counts: Record<CaseView, number> = {
+    all: run.cases.length,
+    fail: run.cases.filter((c) => c.status === "fail" || c.status === "error").length,
+    pass: run.cases.filter((c) => c.status === "pass").length,
+    other: run.cases.filter((c) => c.status !== "pass" && c.status !== "fail" && c.status !== "error").length,
+  }
   const flips = (p.diff ?? []).reduce<Record<string, number>>((m, d) => ((m[d.flip] = (m[d.flip] ?? 0) + 1), m), {})
   const changed = (p.diff ?? []).filter((d) => d.flip === "gained" || d.flip === "lost" || d.flip === "changed")
+  const at = p.siblings.findIndex((h) => h.id === run.id)
+  const older = at > 0 ? p.siblings[at - 1] : undefined
+  const newer = at >= 0 ? p.siblings[at + 1] : undefined
   return (
     <>
+      <nav className="tr-crumbs lf-small" aria-label="Where you are">
+        <button data-no95 type="button" onClick={() => p.openRun(null)}>Tests</button>
+        <span aria-hidden>›</span>
+        <button data-no95 type="button" onClick={() => p.openRun(run.id)}>{run.title}</button>
+        <span aria-hidden>›</span>
+        <span className={p.openCase ? undefined : "is-here"}>{when(run.at)}</span>
+        {p.openCase ? (
+          <>
+            <span aria-hidden>›</span>
+            <span className="is-here tr-crumb-case">{p.openCase.input}</span>
+          </>
+        ) : null}
+        <span className="tr-crumb-step">
+          <button data-no95 type="button" className="lf-key is-small" disabled={!older} onClick={() => older && p.openRun(older.id)}>← Older run</button>
+          <button data-no95 type="button" className="lf-key is-small" disabled={!newer} onClick={() => newer && p.openRun(newer.id)}>Newer run →</button>
+        </span>
+      </nav>
       <Plate
         lamp={head.fail ? (head.pass ? "split" : "dim") : head.pass ? "on" : "off"}
         word={rate === null ? `${head.n} to read` : pct(rate)}
@@ -659,13 +728,12 @@ function RunView(p: {
           ) : null}
         </Sheet>
       ) : null}
-      {p.openCase ? <CaseSheet c={p.openCase} runId={run.id} onClose={() => p.setCaseId(null)} onOpen={(r, c) => (r === run.id ? p.setCaseId(c) : p.openRun(r, c))} /> : null}
       <Sheet k="Cases" aside={`${p.caseRows.length} of ${run.cases.length}`}>
         <div className="lf-row">
           <div className="lf-tabs tr-seg" role="group" aria-label="Cases">
             {(["all", "fail", "pass", "other"] as CaseView[]).map((v) => (
               <button data-no95 key={v} type="button" className={p.view === v ? "is-on" : ""} aria-pressed={p.view === v} onClick={() => p.setView(v)}>
-                {{ all: "All", fail: "Failed", pass: "Passed", other: "To read" }[v]}
+                {{ all: "All", fail: "Failed", pass: "Passed", other: "To read" }[v]} <span className="lf-num lf-dim">{counts[v]}</span>
               </button>
             ))}
           </div>
@@ -679,10 +747,8 @@ function RunView(p: {
                 <button
                   data-no95
                   type="button"
-                  onClick={() => {
-                    p.setCaseId(p.openCase?.id === c.id ? null : c.id)
-                    window.scrollTo({ top: 0, behavior: "smooth" })
-                  }}
+                  onClick={() => p.setCaseId(p.openCase?.id === c.id ? null : c.id)}
+                  aria-expanded={p.openCase?.id === c.id}
                 >
                   <StatusLamp s={c.status} />
                   <span className="tr-case-text">
@@ -699,6 +765,11 @@ function RunView(p: {
                     {c.neurons.length ? <span className="lf-dim"> · {c.neurons.length} n</span> : null}
                   </span>
                 </button>
+                {p.openCase?.id === c.id ? (
+                  <div className="tr-inline" ref={(el) => el?.scrollIntoView({ block: "nearest" })}>
+                    <CaseSheet c={c} runId={run.id} onClose={() => p.setCaseId(null)} onOpen={(r, id) => (r === run.id ? p.setCaseId(id) : p.openRun(r, id))} />
+                  </div>
+                ) : null}
               </li>
             )
           })}

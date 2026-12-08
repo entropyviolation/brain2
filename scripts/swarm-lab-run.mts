@@ -31,7 +31,7 @@ const save = () => {
 const total = jobsOf(plan).length
 const t0 = Date.now()
 process.stderr.write(`${id}: ${total} calls\n`)
-await runPlan(plan, { base: process.env.OLLAMA ?? "http://127.0.0.1:11434" }, {
+await runPlan(plan, { base: process.env.OLLAMA ?? process.env.BRAIN2_OLLAMA_URL ?? "http://127.0.0.1:11434" }, {
   onSample: (s, done) => {
     samples.push(s)
     if (done % 100 === 0) {

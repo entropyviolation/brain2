@@ -12,6 +12,8 @@ export interface Pt {
   hi?: number
 }
 export interface Series {
+  /** What a click on a point names; the name when missing. */
+  id?: string
   name: string
   color: string
   points: Pt[]
@@ -24,7 +26,7 @@ const M = { l: 44, r: 16, t: 12, b: 34 }
 
 const fmt = (y: number) => `${Math.round(y * 100)}%`
 
-export function LineChart({ series, xLog = true, refs = [], xLabel = "voters in the swarm", yMin = 0 }: { series: Series[]; xLog?: boolean; refs?: { y: number; label: string; color?: string }[]; xLabel?: string; yMin?: number }) {
+export function LineChart({ series, xLog = true, refs = [], xLabel = "voters in the swarm", yMin = 0, onPoint }: { series: Series[]; xLog?: boolean; refs?: { y: number; label: string; color?: string }[]; xLabel?: string; yMin?: number; onPoint?: (series: string, x: number) => void }) {
   const xs = series.flatMap((s) => s.points.map((p) => p.x))
   if (!xs.length) return <p className="sv-dim sv-small">Nothing to draw yet.</p>
   const x0 = Math.min(...xs)
@@ -60,11 +62,19 @@ export function LineChart({ series, xLog = true, refs = [], xLabel = "voters in 
           <g key={s.name}>
             {area && <path d={area} fill={s.color} opacity={0.14} />}
             <path d={d} fill="none" stroke={s.color} strokeWidth={2} strokeDasharray={s.dashed ? "5 4" : undefined} />
-            {s.points.map((p) => (
-              <circle key={p.x} cx={X(p.x)} cy={Y(p.y)} r={3} fill={s.color}>
-                <title>{`${s.name} · ${p.x}: ${fmt(p.y)}`}</title>
-              </circle>
-            ))}
+            {s.points.map((p) =>
+              onPoint ? (
+                <g key={p.x} className="sl-hitdot" role="button" tabIndex={0} onClick={() => onPoint(s.id ?? s.name, p.x)} onKeyDown={(e) => e.key === "Enter" && onPoint(s.id ?? s.name, p.x)}>
+                  <circle cx={X(p.x)} cy={Y(p.y)} r={10} fill="transparent" />
+                  <circle className="sl-dotv" cx={X(p.x)} cy={Y(p.y)} r={3.5} fill={s.color} />
+                  <title>{`${s.name} · ${p.x}: ${fmt(p.y)} · click for the swarms`}</title>
+                </g>
+              ) : (
+                <circle key={p.x} cx={X(p.x)} cy={Y(p.y)} r={3} fill={s.color}>
+                  <title>{`${s.name} · ${p.x}: ${fmt(p.y)}`}</title>
+                </circle>
+              ),
+            )}
           </g>
         )
       })}
@@ -72,21 +82,28 @@ export function LineChart({ series, xLog = true, refs = [], xLabel = "voters in 
   )
 }
 
-export function Legend({ series }: { series: { name: string; color: string; dashed?: boolean }[] }) {
+export function Legend({ series, onPick }: { series: { id?: string; name: string; color: string; dashed?: boolean }[]; onPick?: (id: string) => void }) {
   return (
     <div className="sl-legend">
-      {series.map((s) => (
-        <span key={s.name}>
-          <i style={{ background: s.color, opacity: s.dashed ? 0.55 : 1 }} />
-          {s.name}
-        </span>
-      ))}
+      {series.map((s) =>
+        onPick ? (
+          <button key={s.name} type="button" data-no95 className="sl-hit" onClick={() => onPick(s.id ?? s.name)}>
+            <i style={{ background: s.color, opacity: s.dashed ? 0.55 : 1 }} />
+            {s.name}
+          </button>
+        ) : (
+          <span key={s.name}>
+            <i style={{ background: s.color, opacity: s.dashed ? 0.55 : 1 }} />
+            {s.name}
+          </span>
+        ),
+      )}
     </div>
   )
 }
 
 /** x and y from 0 to 1, with the diagonal: on it, the swarm and the big model put the same share on the right answer. */
-export function Scatter({ points, xLabel, yLabel }: { points: { x: number; y: number; color: string; title: string }[]; xLabel: string; yLabel: string }) {
+export function Scatter({ points, xLabel, yLabel, onPick }: { points: { x: number; y: number; color: string; title: string }[]; xLabel: string; yLabel: string; onPick?: (i: number) => void }) {
   const S = 300
   const m = 36
   const P = (v: number) => m + v * (S - m - 10)
@@ -104,7 +121,7 @@ export function Scatter({ points, xLabel, yLabel }: { points: { x: number; y: nu
       <line x1={P(0)} y1={Q(0)} x2={P(1)} y2={Q(1)} className="sl-ref" />
       <line x1={P(0.5)} y1={Q(0)} x2={P(0.5)} y2={Q(1)} className="sl-half" />
       {points.map((p, i) => (
-        <circle key={i} cx={P(p.x)} cy={Q(p.y)} r={4} fill={p.color} opacity={0.8}>
+        <circle key={i} cx={P(p.x)} cy={Q(p.y)} r={4} fill={p.color} opacity={0.8} className={onPick ? "sl-hitdot" : undefined} onClick={onPick && (() => onPick(i))}>
           <title>{p.title}</title>
         </circle>
       ))}

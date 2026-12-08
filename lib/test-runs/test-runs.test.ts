@@ -107,3 +107,15 @@ describe("test runs", () => {
   })
 
 })
+
+describe("fromSwarmDataset", () => {
+  it("makes a case per line with the plurality pick and a neuron per sample", async () => {
+    const { fromSwarmDataset } = await import("./sources")
+    const s = (copy: number, pick: string) => ({ model: "m", point: "p", line: "buy milk", expected: "add", temperature: 0.5, maxTokens: 400, variant: "0", copy, ranking: [pick], ms: 10 })
+    const run = fromSwarmDataset({ id: "x", title: "t", at: "2026-12-07T00:00:00.000Z", origin: "lab", samples: [s(0, "add"), s(1, "add"), s(2, "del")] })
+    expect(run.source).toBe("swarm-lab")
+    expect(run.cases).toHaveLength(1)
+    expect(run.cases[0]!.status).toBe("pass")
+    expect(run.cases[0]!.neurons).toHaveLength(3)
+  })
+})

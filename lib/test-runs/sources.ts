@@ -8,6 +8,7 @@
 
 import type { Row, Scorecard } from "@/lib/agents/bench"
 import type { Recorded, SweepRow } from "@/lib/swarm-vote/bench"
+import type { SwarmDataset } from "@/lib/swarm-lab/types"
 import type { Ballot, Tally } from "@/lib/swarm-vote/types"
 import { cut } from "./ops"
 import type { CaseStatus, TestCase, TestNeuron, TestRun } from "./types"
@@ -211,6 +212,65 @@ export function fromSwarmBench(b: SwarmBenchInput): TestRun {
     origin: "lab",
     link: "/lab/swarm-vote",
     summary,
+    cases,
+  }
+}
+
+// ── Swarm lab ────────────────────────────────────────────────────────────────
+
+/** One Swarm lab dataset: a case per (point, line) with the plurality first pick, one neuron per recorded sample. */
+export function fromSwarmDataset(d: SwarmDataset): TestRun {
+  const groups = new Map<string, typeof d.samples>()
+  for (const x of d.samples) {
+    const k = `${x.point}\u0000${x.line}`
+    groups.set(k, [...(groups.get(k) ?? []), x])
+  }
+  const cases: TestCase[] = [...groups.values()].map((xs, i) => {
+    const first = xs[0]!
+    const votes = new Map<string, number>()
+    for (const x of xs) if (!x.error && x.ranking[0]) votes.set(x.ranking[0], (votes.get(x.ranking[0]) ?? 0) + 1)
+    const top = [...votes.entries()].sort((a, b) => b[1] - a[1])[0]
+    const right = top ? top[0] === first.expected || !!first.also?.includes(top[0]) : false
+    const status: CaseStatus = !top ? (xs.every((x) => x.error) ? "error" : "decline") : right ? "pass" : "fail"
+    const rightN = xs.filter((x) => !x.error && (x.ranking[0] === first.expected || first.also?.includes(x.ranking[0] ?? ""))).length
+    return {
+      id: `${first.point}-${slug(first.line)}`,
+      input: first.line,
+      expected: first.expected,
+      got: top ? `${top[0]} (${top[1]} of ${xs.length})` : "(no answer)",
+      status,
+      ms: Math.max(0, ...xs.map((x) => x.ms)),
+      models: uniq(xs.map((x) => x.model)),
+      tags: [first.point],
+      note: `${rightN} of ${xs.length} samples first-pick right`,
+      neurons: xs.map((x, j): TestNeuron => ({
+        id: `sl-${i}.${j}`,
+        kind: "ballot",
+        actor: `${x.model}${x.copy !== undefined ? `#${x.copy}` : ""}`,
+        t0: 0,
+        t1: x.ms,
+        status: x.error ? "error" : x.ranking[0] === first.expected || first.also?.includes(x.ranking[0] ?? "") ? "ok" : "miss",
+        model: x.model,
+        note: x.error ?? `${x.variant} · t=${x.temperature}${x.done === "length" ? " · cut by the token cap" : ""}`,
+        data: cut({ ranking: x.ranking, tokensOut: x.tokensOut, raw: x.raw }),
+      })),
+    }
+  })
+  const models = uniq(d.samples.map((x) => x.model))
+  return {
+    v: 1,
+    id: `swarm-lab-${d.id}`,
+    source: "swarm-lab",
+    set: `swarm-lab:${uniq(d.samples.map((x) => x.point)).sort().join("+")}`,
+    title: `Swarm lab · ${d.title}`,
+    agent: "swarm-vote",
+    variant: `${d.samples.length} samples${d.where ? ` · ${d.where}` : ""}`,
+    at: d.at,
+    models,
+    tags: uniq(d.samples.map((x) => x.point)),
+    origin: d.origin === "script" ? "cli" : "lab",
+    link: "/lab/swarm",
+    summary: { samples: d.samples.length, errors: d.samples.filter((x) => x.error).length, ...(d.plan ? { concurrency: d.plan.concurrency, numCtx: d.plan.numCtx } : {}) },
     cases,
   }
 }

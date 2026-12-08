@@ -6,7 +6,8 @@
  * spread, and the same seed draws the same swarms again.
  */
 
-import { tally, type TallyOptions } from "@/lib/swarm-vote/tally"
+import { isRight, setScore } from "@/lib/swarm-vote/bench"
+import { survivors, tally, type TallyOptions } from "@/lib/swarm-vote/tally"
 import type { Ballot } from "@/lib/swarm-vote/types"
 import type { SwarmSample } from "./types"
 
@@ -26,6 +27,7 @@ export interface LinePool {
   point: string
   line: string
   expected: string
+  also?: string[]
   samples: SwarmSample[]
 }
 
@@ -36,7 +38,7 @@ export function pools(samples: readonly SwarmSample[]): LinePool[] {
   const m = new Map<string, LinePool>()
   for (const s of samples) {
     const k = lineKey(s)
-    const p = m.get(k) ?? { key: k, point: s.point, line: s.line, expected: s.expected, samples: [] }
+    const p = m.get(k) ?? { key: k, point: s.point, line: s.line, expected: s.expected, ...(s.also?.length ? { also: s.also } : {}), samples: [] }
     p.samples.push(s)
     m.set(k, p)
   }
@@ -68,6 +70,8 @@ export type Rule = "borda" | "plurality"
 
 export interface SwarmScore {
   winner: string | null
+  /** The lanes at least half the drawn voters listed, for a point where several can be right. Winner first. */
+  picked: string[]
   agreement: number
   verdict: "clear" | "split" | "empty"
   /** Share of drawn voters that gave no usable ballot (cut off, bad JSON, nothing on the list). */
@@ -83,7 +87,8 @@ export function scoreSwarm(drawn: readonly SwarmSample[], rule: Rule, opts: Tall
     for (const s of drawn) if (!s.error && s.ranking[0]) firsts.set(s.ranking[0], (firsts.get(s.ranking[0]) ?? 0) + 1)
     winner = [...firsts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? null
   }
-  return { winner, agreement: t.agreement, verdict: t.verdict, lost }
+  const picked = t.voters ? survivors(t, 0.5) : []
+  return { winner, picked: winner && !picked.includes(winner) ? [winner, ...picked] : picked, agreement: t.agreement, verdict: t.verdict, lost }
 }
 
 export interface ScaleRow {
@@ -95,6 +100,10 @@ export interface ScaleRow {
   clearRate: number
   rightWhenClear: number
   lost: number
+  /** Share of swarms whose selected lanes were exactly the right set (`expected` plus `also`). Equals accuracy where no line has an `also`. */
+  setMatch: number
+  /** Mean share of the right lanes the selection held. */
+  recall: number
 }
 
 const pct = (xs: number[], q: number) => {
@@ -111,12 +120,17 @@ export function scaling(ps: readonly LinePool[], sizes: readonly number[], o: { 
     let clearRight = 0
     let lost = 0
     let all = 0
+    let exact = 0
+    let recall = 0
     for (let d = 0; d < draws; d++) {
       let right = 0
       for (const p of ps) {
         const s = scoreSwarm(draw(p.samples, n, r), rule, o.tally)
-        const ok = s.winner === p.expected
+        const ok = isRight(p, s.winner)
         if (ok) right++
+        const sc = setScore(p, s.picked)
+        if (sc.exact) exact++
+        recall += sc.recall
         if (s.verdict === "clear") {
           clear++
           if (ok) clearRight++
@@ -126,8 +140,39 @@ export function scaling(ps: readonly LinePool[], sizes: readonly number[], o: { 
       }
       accs.push(ps.length ? right / ps.length : 0)
     }
-    return { n, accuracy: accs.reduce((a, b) => a + b, 0) / (accs.length || 1), lo: pct(accs, 0.1), hi: pct(accs, 0.9), clearRate: all ? clear / all : 0, rightWhenClear: clear ? clearRight / clear : 0, lost: all ? lost / all : 0 }
+    return { n, accuracy: accs.reduce((a, b) => a + b, 0) / (accs.length || 1), lo: pct(accs, 0.1), hi: pct(accs, 0.9), clearRate: all ? clear / all : 0, rightWhenClear: clear ? clearRight / clear : 0, lost: all ? lost / all : 0, setMatch: all ? exact / all : 0, recall: all ? recall / all : 0 }
   })
+}
+
+export interface DrawnSwarm {
+  key: string
+  /** Which of the `draws` this was, from 0. */
+  draw: number
+  drawn: SwarmSample[]
+  score: SwarmScore
+  right: boolean
+}
+
+/**
+ * The exact swarms `scaling` drew at size `n`, line by line. It walks the same seeded generator through every
+ * smaller size first (a draw's use of the generator depends only on pool size and N), so the swarms shown here
+ * are the ones behind the table's numbers.
+ */
+export function swarmsAt(ps: readonly LinePool[], sizes: readonly number[], n: number, o: { draws?: number; seed?: number; rule?: Rule; tally?: TallyOptions } = {}): DrawnSwarm[] {
+  const { draws = 40, seed = 7, rule = "borda" } = o
+  const r = rng(seed)
+  const out: DrawnSwarm[] = []
+  for (const size of sizes) {
+    for (let d = 0; d < draws; d++)
+      for (const p of ps) {
+        const drawn = draw(p.samples, size, r)
+        if (size !== n) continue
+        const score = scoreSwarm(drawn, rule, o.tally)
+        out.push({ key: p.key, draw: d, drawn, score, right: isRight(p, score.winner) })
+      }
+    if (size === n) break
+  }
+  return out
 }
 
 /** First-pick shares of one line's samples. A sample with no usable pick counts under `(none)`. */
@@ -196,7 +241,7 @@ export function calibration(ps: readonly LinePool[], n: number, o: { draws?: num
       const s = scoreSwarm(draw(p.samples, n, r), rule)
       const i = Math.min(buckets - 1, Math.floor(s.agreement * buckets))
       b[i]!.count++
-      if (s.winner === p.expected) b[i]!.right++
+      if (isRight(p, s.winner)) b[i]!.right++
     }
   }
   return b.map((x) => ({ from: x.from, to: x.to, count: x.count, accuracy: x.count ? x.right / x.count : 0 }))
@@ -219,7 +264,7 @@ export function health(samples: readonly SwarmSample[]): ModelHealth[] {
   return [...by.entries()].map(([model, xs]) => ({
     model,
     n: xs.length,
-    right: xs.filter((s) => !s.error && s.ranking[0] === s.expected).length / xs.length,
+    right: xs.filter((s) => !s.error && isRight(s, s.ranking[0])).length / xs.length,
     cut: xs.filter((s) => s.done === "length").length / xs.length,
     errors: xs.filter((s) => s.error).length / xs.length,
     medianMs: pct(xs.map((s) => s.ms), 0.5),

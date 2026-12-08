@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { calibration, compare, draw, health, pools, rng, scaling, shares, tv } from "./analyze"
-import { jobsOf, planWarnings } from "./plan"
+import { calibration, compare, draw, health, pools, rng, scaling, shares, swarmsAt, tv } from "./analyze"
+import { jobsOf, planWarnings, tempOf } from "./plan"
 import { crowdCurve, majority } from "./theory"
 import type { SwarmSample } from "./types"
 
@@ -77,5 +77,35 @@ describe("plan", () => {
   it("warns on copies at temperature 0 and on a short token cap", () => {
     const w = planWarnings({ points: [], groups: [{ model: "m", copies: 5, temperature: 0, maxTokens: 120, variant: 0 }], numCtx: 4096, concurrency: 1 })
     expect(w).toHaveLength(2)
+  })
+})
+
+describe("swarmsAt", () => {
+  it("shows the very swarms behind a scaling row", () => {
+    const xs: SwarmSample[] = []
+    for (let l = 0; l < 6; l++) for (let k = 0; k < 9; k++) xs.push(s(`line ${l}`, "a", (k + l) % 3 ? "a" : "b", { copy: k }))
+    const ps = pools(xs)
+    const sizes = [1, 3, 5]
+    const rows = scaling(ps, sizes, { draws: 12, seed: 5 })
+    for (const n of sizes) {
+      const sw = swarmsAt(ps, sizes, n, { draws: 12, seed: 5 })
+      expect(sw.length).toBe(12 * ps.length)
+      expect(sw.every((x) => x.drawn.length === n)).toBe(true)
+      expect(sw.filter((x) => x.right).length / sw.length).toBeCloseTo(rows.find((r) => r.n === n)!.accuracy, 10)
+    }
+  })
+})
+
+describe("temperature spread", () => {
+  const g = { temperature: 0.8, copies: 5, tempSpread: 0.4 }
+  it("spreads copies evenly over temperature ± spread, kept in 0 to 2", () => {
+    expect([0, 1, 2, 3, 4].map((i) => tempOf(g, i))).toEqual([0.4, 0.6, 0.8, 1, 1.2])
+    expect(tempOf({ temperature: 0.2, copies: 3, tempSpread: 0.5 }, 0)).toBe(0)
+    expect(tempOf({ temperature: 0.8, copies: 5 }, 3)).toBe(0.8)
+    expect(tempOf({ ...g, copies: 1 }, 0)).toBe(0.8)
+  })
+  it("jobs carry the copy's temperature", () => {
+    const jobs = jobsOf({ points: ["bim-lane"], groups: [{ model: "m", maxTokens: 400, variant: 0, ...g }], numCtx: 4096, concurrency: 1, lines: { "bim-lane": [0] } })
+    expect(jobs.map((j) => j.temperature)).toEqual([0.4, 0.6, 0.8, 1, 1.2])
   })
 })
