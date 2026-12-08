@@ -11,6 +11,9 @@ import { ASK_CASES, COLLISION_CASES, PAIR_CASES, SPLIT_CASES, WHOLE_LINES } from
 import { CHAT_LANES } from "@/lib/ingest/bim-lanes"
 import { TOOLS } from "@/lib/lists-helper/tools"
 import type { Case } from "./bench"
+import { JUDGE_CASES } from "./judge-cases"
+import { LANE_CASES_MORE } from "./lane-cases"
+import { brief, FEW12, STRICT } from "./lane-prompts"
 
 export interface VoteAction {
   name: string
@@ -26,13 +29,20 @@ export interface VotePoint {
   intro: string
   actions: VoteAction[]
   cases: Case[]
+  /** Voters may select several actions: a line can be more than one job. A swarm's selection is what most voters listed. */
+  multi?: boolean
+  /** Text after the choices (examples). Read by `pointSystem`. */
+  outro?: string
+  /** Most actions a voter may list (the answer schema's cap); default every action. */
+  maxPicks?: number
 }
 
 /** The voters' prompt: the point's intro, then one line per action still on the list. */
-export function pointSystem(intro: string, actions: readonly VoteAction[]): string {
-  return `${intro}\n${actions.map((a) => `- ${a.name}: ${a.does}`).join("\n")}`
+export function pointSystem(intro: string, actions: readonly VoteAction[], outro?: string): string {
+  return `${intro}\n${actions.map((a) => `- ${a.name}: ${a.does}`).join("\n")}${outro ? `\n${outro}` : ""}`
 }
 
+const MULTI = "A line can be more than one job. Select every choice that has a part of it, most fitting first, and leave out choices that have no part of it. Most lines need only one."
 const RANK = "Rank the choices below, most fitting first, and leave out choices that do not fit."
 
 /** Lines taken from the reasons beside each lane in `bim-lanes.ts`: each one once went to the wrong lane. */
@@ -73,43 +83,10 @@ const ASK_VOTE_CASES: Case[] = [
 
 const PAIR_VOTE_CASES: Case[] = PAIR_CASES.map((c) => ({ line: `${c.line} · A: ${c.a} · B: ${c.b}`, expected: c.same ? "same" : "different" }))
 
-/**
- * Simulated BIMBY outputs, half right and half wrong in one small way (a dropped item, the wrong list, the wrong
- * day, a made-up detail, a filing on a question). Demo fiction only. Binary on purpose: the place to compare a
- * crowd of small judges with one big one (`lib/swarm-lab/`).
- */
-export const JUDGE_CASES: Case[] = [
-  { line: "Line: add oat milk and eggs to groceries · Reply: Added oat milk and eggs to Groceries.", expected: "good" },
-  { line: "Line: add oat milk and eggs to groceries · Reply: Added oat milk to Groceries.", expected: "bad" },
-  { line: "Line: remind me at 5pm to call Ada Lovelace · Reply: Reminder set for 5:00 PM today: call Ada Lovelace.", expected: "good" },
-  { line: "Line: remind me at 5pm to call Ada Lovelace · Reply: Reminder set for 5:00 AM tomorrow: call Ada Lovelace.", expected: "bad" },
-  { line: "Line: what books do I own? · Reply: You have 3 books on the Books list: Dune, Emma, Ulysses.", expected: "good" },
-  { line: "Line: what books do I own? · Reply: Added \"what books do I own\" to To Do.", expected: "bad" },
-  { line: "Line: drank 2 glasses of water · Reply: Logged water: 2 glasses.", expected: "good" },
-  { line: "Line: drank 2 glasses of water · Reply: Logged water: 12 glasses.", expected: "bad" },
-  { line: "Line: put dishes away, wipe counters · Reply: Added 2 To Dos: put dishes away; wipe counters.", expected: "good" },
-  { line: "Line: put dishes away, wipe counters · Reply: Added 1 To Do: put dishes away, wipe counters, clean oven.", expected: "bad" },
-  { line: "Line: spent $40 on takeout · Reply: Logged $40.00 under Food: takeout.", expected: "good" },
-  { line: "Line: spent $40 on takeout · Reply: Logged $400.00 under Food: takeout.", expected: "bad" },
-  { line: "Line: started reading Emma · Reply: Marked Emma as Reading on the Books list.", expected: "good" },
-  { line: "Line: started reading Emma · Reply: Marked Emma as Finished on the Books list.", expected: "bad" },
-  { line: "Line: move the dentist to Friday · Reply: Moved Dentist from Wednesday to Friday.", expected: "good" },
-  { line: "Line: move the dentist to Friday · Reply: Moved Dentist from Wednesday to Thursday.", expected: "bad" },
-  { line: "Line: how long did I sleep last night? · Reply: About 7 h 10 min, from 11:40 PM to 6:50 AM.", expected: "good" },
-  { line: "Line: how long did I sleep last night? · Reply: Logged sleep: 0 min.", expected: "bad" },
-  { line: "Line: text Carl Jung back about Saturday · Reply: Added to Owed: text Carl Jung back about Saturday.", expected: "good" },
-  { line: "Line: text Carl Jung back about Saturday · Reply: Sent a text to Carl Jung: see you Saturday.", expected: "bad" },
-  { line: "Line: went for a 30 minute run · Reply: Logged Running, 30 min, ending now.", expected: "good" },
-  { line: "Line: went for a 30 minute run · Reply: Logged Running, 3 h, ending now.", expected: "bad" },
-  { line: "Line: buy garlic (bulbs) · Reply: Added garlic (bulbs) to Groceries.", expected: "good" },
-  { line: "Line: buy garlic (bulbs) · Reply: Added garlic to Groceries and bulbs to Hardware.", expected: "bad" },
-  { line: "Line: cancel the gym membership ASAP · Reply: Added to To Do, due today: cancel the gym membership.", expected: "good" },
-  { line: "Line: cancel the gym membership ASAP · Reply: Added to Someday: cancel the gym membership.", expected: "bad" },
-  { line: "Line: did skincare and stretched · Reply: Checked off 2 habits: Skincare, Stretch.", expected: "good" },
-  { line: "Line: did skincare and stretched · Reply: Checked off 1 habit: Skincare.", expected: "bad" },
-  { line: "Line: what's on my list for the trip? · Reply: Trip list, 4 open: passport, charger, socks, sunscreen.", expected: "good" },
-  { line: "Line: what's on my list for the trip? · Reply: Your trip is on March 3. Have a great time!", expected: "bad" },
-]
+export { JUDGE_CASES } from "./judge-cases"
+
+/** The same labelled replies under the words right and wrong, to test whether the wording moves accuracy. */
+const JUDGE_CASES_RIGHT: Case[] = JUDGE_CASES.map((c) => ({ ...c, expected: c.expected === "good" ? "right" : "wrong" }))
 
 export const VOTE_POINTS: VotePoint[] = [
   {
@@ -124,9 +101,15 @@ export const VOTE_POINTS: VotePoint[] = [
     id: "bim-lane",
     name: "BIM chat lane",
     where: "BIM chat offers a line to each lane in order; the first that answers takes it (`lib/ingest/bim-lanes.ts`).",
-    intro: `You choose which lane of a personal assistant chat should take the person's line. ${RANK}`,
-    actions: CHAT_LANES.map((l) => ({ name: l.id, does: l.does })),
-    cases: LANE_CASES,
+    // Tuned 2026-12-07 on Qwen 2.5 3B (`scripts/lane-nominate-bench.mts`, `lane-prompts.ts`): short lane descriptions
+    // (the full ones are 6,000 tokens, past a 4,096 context), "one lane unless plainly more", twelve examples, at most
+    // three picks, and a nominate share of 0.6. Held-out lines: 59 to 64% exact set, 6 to 11% false fan-out.
+    intro: STRICT,
+    actions: CHAT_LANES.map((l) => ({ name: l.id, does: brief(l.does) })),
+    outro: FEW12,
+    maxPicks: 3,
+    cases: [...LANE_CASES, ...LANE_CASES_MORE],
+    multi: true,
   },
   {
     id: "split-or-whole",
@@ -165,13 +148,24 @@ export const VOTE_POINTS: VotePoint[] = [
   {
     id: "output-good",
     name: "Is this output good",
-    where: "No check today: a BIMBY's reply goes out as written. Simulated pairs (`JUDGE_CASES`).",
+    where: "No check today: a BIMBY's reply goes out as written. Simulated pairs in four tiers (`judge-cases.ts`).",
     intro: `A helper in a personal assistant read the person's line and replied. Decide whether the reply did exactly what the line asked, with nothing dropped, changed or made up. ${RANK}`,
     actions: [
       { name: "good", does: "the reply does what the line asked, with the right items, numbers, times and place" },
       { name: "bad", does: "the reply drops, changes or invents something, files the wrong thing, or does not answer" },
     ],
     cases: JUDGE_CASES,
+  },
+  {
+    id: "output-right",
+    name: "Is this output right",
+    where: "Same replies as `output-good`, worded right or wrong. A wording test: run both in the swarm lab and compare.",
+    intro: `A helper in a personal assistant read the person's line and replied. Decide whether the reply is right: it did exactly what the line asked, with nothing dropped, changed or made up. ${RANK}`,
+    actions: [
+      { name: "right", does: "the reply does what the line asked, with the right items, numbers, times and place" },
+      { name: "wrong", does: "the reply drops, changes or invents something, files the wrong thing, or does not answer" },
+    ],
+    cases: JUDGE_CASES_RIGHT,
   },
 ]
 

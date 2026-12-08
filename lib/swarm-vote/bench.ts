@@ -14,6 +14,24 @@ export interface Case {
   line: string
   /** The action a person would say is right. */
   expected: string
+  /** Other actions that also rightly have a part of the line, at a point where voters may select several. */
+  also?: string[]
+  /** Optional difficulty label, so results can be cut by tier. */
+  tier?: string
+}
+
+type Labelled = { expected: string; also?: string[] }
+
+/** Every action that is right for a case: `expected` first, then `also`. */
+export const rightSet = (c: Labelled): string[] => [c.expected, ...(c.also ?? [])]
+/** True when `action` is right for the case. A single-label case accepts only `expected`. */
+export const isRight = (c: Labelled, action: string | null | undefined): boolean => !!action && rightSet(c).includes(action)
+
+/** How a selected set of actions compares with the right set: exact match, and precision and recall of its members. */
+export function setScore(c: Labelled, picked: readonly string[]): { exact: boolean; precision: number; recall: number } {
+  const want = new Set(rightSet(c))
+  const hit = picked.filter((a) => want.has(a)).length
+  return { exact: hit === want.size && picked.length === want.size, precision: picked.length ? hit / picked.length : 0, recall: want.size ? hit / want.size : 0 }
 }
 
 export interface Recorded {
@@ -77,9 +95,9 @@ export function sweep(recorded: Recorded[], counts: number[], picks: Pick[] = ["
       for (const r of recorded) {
         const bs = subset(r.ballots, n, pick)
         const t = tally(bs, opts)
-        const right = t.standings[0]?.action === r.case.expected
+        const right = isRight(r.case, t.standings[0]?.action)
         if (right) borda += 1
-        if (pluralityWinner(bs) === r.case.expected) plural += 1
+        if (isRight(r.case, pluralityWinner(bs))) plural += 1
         if (t.verdict === "clear") {
           clear += 1
           if (right) clearRight += 1

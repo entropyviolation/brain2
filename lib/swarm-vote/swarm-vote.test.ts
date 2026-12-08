@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { VOTE_POINTS } from "./points"
 import { runSwarm } from "./run"
-import { cleanBallot, earlyStop, survivors, tally } from "./tally"
+import { cleanBallot, earlyStop, nominate, survivors, tally } from "./tally"
 import type { Ballot } from "./types"
 
 const ACTIONS = ["merge-items", "exclusive-type", "retype-items", "find-items"]
@@ -192,4 +192,72 @@ describe("vote points from the line checks", () => {
     expect(kinds("ask-or-file")).toEqual(new Set(["file-now", "ask-first", "reply-only"]))
     expect(kinds("same-person")).toEqual(new Set(["same", "different"]))
   }, 30_000)
+})
+
+describe("output-good and output-right", () => {
+  it("are balanced, tiered, on closed lists, and the right/wrong point mirrors the good/bad one", () => {
+    const good = VOTE_POINTS.find((p) => p.id === "output-good")!
+    const right = VOTE_POINTS.find((p) => p.id === "output-right")!
+    expect(good.cases.filter((c) => c.expected === "good").length).toBe(good.cases.length / 2)
+    expect(new Set(good.cases.map((c) => c.tier))).toEqual(new Set(["plain", "shorthand", "context", "subtle"]))
+    expect(new Set(good.cases.map((c) => c.line)).size).toBe(good.cases.length)
+    expect(good.cases.length).toBeGreaterThanOrEqual(90)
+    expect(right.cases.map((c) => c.line)).toEqual(good.cases.map((c) => c.line))
+    expect(right.cases.every((c, i) => c.expected === (good.cases[i].expected === "good" ? "right" : "wrong"))).toBe(true)
+  })
+})
+
+import { isRight, rightSet, setScore } from "./bench"
+import { LANE_CASES_MORE } from "./lane-cases"
+import { VOTE_POINTS as POINTS } from "./points"
+import { CHAT_LANES } from "@/lib/ingest/bim-lanes"
+
+describe("multi-lane point", () => {
+  it("scores a selection against the whole right set", () => {
+    const c = { expected: "remind", also: ["kitchen"] }
+    expect(rightSet(c)).toEqual(["remind", "kitchen"])
+    expect(isRight(c, "kitchen")).toBe(true)
+    expect(isRight(c, "food")).toBe(false)
+    expect(setScore(c, ["remind", "kitchen"]).exact).toBe(true)
+    expect(setScore(c, ["remind"])).toMatchObject({ exact: false, precision: 1, recall: 0.5 })
+    expect(setScore(c, ["remind", "kitchen", "food"]).exact).toBe(false)
+  })
+  it("the lane set names only real lanes, has no repeated line, and covers most lanes", () => {
+    const p = POINTS.find((x) => x.id === "bim-lane")!
+    const ids = new Set(CHAT_LANES.map((l) => l.id as string))
+    expect(p.multi).toBe(true)
+    const lines = p.cases.map((c) => c.line)
+    expect(new Set(lines).size).toBe(lines.length)
+    for (const c of p.cases) for (const a of [c.expected, ...(c.also ?? [])]) expect(ids.has(a), `${a} in "${c.line}"`).toBe(true)
+    expect(LANE_CASES_MORE.filter((c) => c.also).length).toBeGreaterThanOrEqual(10)
+    expect(new Set(p.cases.map((c) => c.expected)).size).toBeGreaterThanOrEqual(55)
+  })
+})
+
+describe("nominate (multi-pick)", () => {
+  const ballot = (i: number, ranking: string[]) => ({ voter: { id: `v${i}`, family: "f" }, ranking, ms: 1 })
+  // 10 voters: 10 name remind, 4 name kitchen, 2 name food, 1 answers nothing on the list.
+  const ballots = [
+    ...Array.from({ length: 6 }, (_, i) => ballot(i, ["remind"])),
+    ...Array.from({ length: 4 }, (_, i) => ballot(10 + i, ["remind", "kitchen"])),
+    ballot(20, ["food"]),
+    ballot(21, ["food"]),
+    ballot(22, []),
+  ]
+  it("picks every action nominated by at least the share of answering voters", () => {
+    const n = nominate(ballots, 0.3)
+    expect(n.picked).toEqual(["remind", "kitchen"])
+    expect(n.fanOut).toBe(true)
+    expect(n.shares.remind).toBeCloseTo(10 / 13)
+  })
+  it("a higher share leaves one pick and no fan-out", () => {
+    const n = nominate(ballots, 0.5)
+    expect(n.picked).toEqual(["remind"])
+    expect(n.fanOut).toBe(false)
+  })
+  it("always keeps the top action and caps the fan-out", () => {
+    expect(nominate(ballots, 1).picked).toEqual(["remind"])
+    expect(nominate(ballots, 0, 2).picked).toEqual(["remind", "kitchen"])
+    expect(nominate([], 0.3).picked).toEqual([])
+  })
 })

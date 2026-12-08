@@ -484,3 +484,6 @@ kbd {
   .sv-side { border-right: 0; border-bottom: 1px solid var(--rule); }
   .sv-split, .sv-meters { grid-template-columns: 1fr; }
 }
+
+.sv-nominated { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--corn); border-radius: 4px; }
+.sv-nominated p { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0; }

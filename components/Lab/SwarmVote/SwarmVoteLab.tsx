@@ -19,7 +19,7 @@ import { sweep, type Case, type Pick, type Recorded } from "@/lib/swarm-vote/ben
 import { parseCustom, pointSystem, VOTE_POINTS, type VoteAction } from "@/lib/swarm-vote/points"
 import { rewordSplit, type RewordKey } from "@/lib/swarm-vote/reword"
 import { runSwarm, type SwarmVoter } from "@/lib/swarm-vote/run"
-import { tally } from "@/lib/swarm-vote/tally"
+import { nominate, tally } from "@/lib/swarm-vote/tally"
 import type { Ballot } from "@/lib/swarm-vote/types"
 import { recordTestRun } from "@/lib/test-runs/record"
 import { fromSwarmBench, fromSwarmLine } from "@/lib/test-runs/sources"
@@ -62,6 +62,8 @@ interface Saved {
   timeoutS: number
   clearAgreement: number
   clearMargin: number
+  /** Multi-pick points: an action is picked when this share of voters nominated it. */
+  nominateShare: number
   customActions: string
   customCases: string
 }
@@ -78,6 +80,7 @@ const DEFAULTS: Saved = {
   timeoutS: 12,
   clearAgreement: 0.7,
   clearMargin: 0.3,
+  nominateShare: 0.6,
   customActions: "yes: the line agrees\nno: the line disagrees\nunsure: the line does not say",
   customCases: "sure, let's do it => yes\nnope => no",
 }
@@ -124,7 +127,7 @@ export function SwarmVoteLab() {
   const off = new Set(s.off[s.pointId] ?? [])
   const actions = allActions.filter((a) => !off.has(a.name))
   const actionNames = allActions.map((a) => a.name)
-  const system = pointSystem(point?.intro ?? "You choose which of these the person's line means. Rank the choices below, most fitting first, and leave out choices that do not fit.", actions)
+  const system = pointSystem(point?.intro ?? "You choose which of these the person's line means. Rank the choices below, most fitting first, and leave out choices that do not fit.", actions, point?.outro)
 
   // A new point starts on its first labelled line.
   useEffect(() => {
@@ -169,6 +172,7 @@ export function SwarmVoteLab() {
     setLive({ voterIds, ballots: [] })
     const r = await runSwarm(voters, {
       actions: actions.map((a) => a.name),
+      maxPicks: point?.maxPicks,
       system,
       line: text,
       stopEarly: s.stopEarly,
@@ -216,7 +220,7 @@ export function SwarmVoteLab() {
     setBench({ recorded: [], of: picked.length, voters: voters.length, pointId: s.pointId, running: true })
     for (const c of picked) {
       if (stopBench.current) break
-      const r = await runSwarm(voters, { actions: actions.map((a) => a.name), system, line: c.line, timeoutMs: Math.max(20, s.timeoutS) * 1000 })
+      const r = await runSwarm(voters, { actions: actions.map((a) => a.name), maxPicks: point?.maxPicks, system, line: c.line, timeoutMs: Math.max(20, s.timeoutS) * 1000 })
       recorded.push({ case: c, ballots: r.ballots })
       setBench((b) => (b ? { ...b, recorded: [...recorded] } : b))
     }
@@ -279,6 +283,7 @@ export function SwarmVoteLab() {
           <a className="sv-back" href={BACK} onClick={(e) => { e.preventDefault(); router.push(BACK) }}>
             <span aria-hidden>←</span> Agent lab <kbd>esc</kbd>
           </a>
+          <a className="sv-back" href="/lab/tests">All tests</a>
           <div className="sv-title">
             <h1>Swarm vote</h1>
             <p>Several small models rank a closed list for one line. Code merges the rankings. Nothing is written.</p>
@@ -436,6 +441,13 @@ export function SwarmVoteLab() {
                 <input type="range" min={0} max={1} step={0.05} value={s.clearMargin} onChange={(e) => set("clearMargin", Number(e.target.value))} />
                 <b>{pct(s.clearMargin)}</b>
               </label>
+              {point?.multi && (
+                <label className="sv-slider">
+                  <span className="sv-k">Nominate at</span>
+                  <input type="range" min={0.05} max={1} step={0.05} value={s.nominateShare} onChange={(e) => set("nominateShare", Number(e.target.value))} />
+                  <b>{pct(s.nominateShare)}</b>
+                </label>
+              )}
               <p className="sv-dim sv-small">Moving the rule re-tallies what is on screen and the bench at once. No model is asked again.</p>
             </section>
           </aside>
@@ -504,6 +516,18 @@ export function SwarmVoteLab() {
                         {shown?.stoppedEarly && <span>stopped early</span>}
                       </div>
                     </div>
+                    {point?.multi && (() => {
+                      const n = nominate(view.ballots, s.nominateShare)
+                      return (
+                        <div className="sv-nominated">
+                          <h3 className="sv-k">Nominated by {pct(s.nominateShare)} or more of {view.ballots.length} voters</h3>
+                          <p>
+                            {n.picked.map((a) => <span key={a} className="sv-chip"><b>{a}</b> {pct(n.shares[a] ?? 0)}</span>)}
+                            {n.fanOut && <em className="sv-dim sv-small"> fan out: {n.picked.length} parts, one per pick</em>}
+                          </p>
+                        </div>
+                      )
+                    })()}
                     {shown?.rewording && <p className="sv-dim sv-small">Split. Rewording the survivors into keys…</p>}
                     {shown && <Keys keys={shown.keys} onPick={(sentence) => { setLine(sentence); lineRef.current?.focus() }} />}
                     <div className="sv-split">

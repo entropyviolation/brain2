@@ -17,6 +17,8 @@ export interface SwarmVoter {
   model?: string
   /** A phrasing of the system prompt; voters may differ here on purpose. */
   system?: string
+  /** This voter's temperature; falls back to the request's, then to the call's own default (0). */
+  temperature?: number
 }
 
 export interface SwarmRequest {
@@ -35,6 +37,10 @@ export interface SwarmRequest {
    * A normal answer is under 30 tokens, so the higher cap costs nothing.
    */
   maxTokens?: number
+  /** Most actions a voter may list; default every action. */
+  maxPicks?: number
+  /** Temperature for voters that set none of their own. */
+  temperature?: number
   /** Called as each ballot lands, so a screen can light voters up while the rest are still out. */
   onBallot?: (ballot: Ballot) => void
 }
@@ -48,15 +54,15 @@ export interface SwarmResult {
 }
 
 /** The schema every voter fills: a ranking over the closed list. */
-export const rankingSchema = (actions: readonly string[]): Record<string, unknown> => ({
+export const rankingSchema = (actions: readonly string[], cap?: number): Record<string, unknown> => ({
   type: "object",
   required: ["ranking"],
-  properties: { ranking: { type: "array", maxItems: actions.length, items: { type: "string", enum: [...actions] } } },
+  properties: { ranking: { type: "array", maxItems: Math.min(cap ?? actions.length, actions.length), items: { type: "string", enum: [...actions] } } },
 })
 
 export async function runSwarm(voters: SwarmVoter[], req: SwarmRequest): Promise<SwarmResult> {
   const { actions, timeoutMs = 8000, stopEarly = false } = req
-  const schema = rankingSchema(actions)
+  const schema = rankingSchema(actions, req.maxPicks)
   const ballots: Ballot[] = []
   const missed = new Set(voters.map((v) => v.voter.id))
   let stoppedEarly = false
@@ -77,6 +83,7 @@ export async function runSwarm(voters: SwarmVoter[], req: SwarmRequest): Promise
         user: req.line,
         schema,
         maxTokens: req.maxTokens ?? 400,
+        temperature: v.temperature ?? req.temperature,
       })
         .then((out) => {
           const ranking = cleanBallot((out as { ranking?: unknown } | null)?.ranking, actions)
