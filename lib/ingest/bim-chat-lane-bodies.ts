@@ -16,7 +16,7 @@ import { tryReframe } from "@/lib/reframe-bimby/run"
 import { routable } from "./bim-switchboard"
 import { tryHabitAuto, tryHabitPurge, tryHandoff } from "./bimby-handoff"
 import { readDayStream } from "./bim-grammar"
-import { fanoutReasons, planFanout, type FanPart } from "./bim-fanout"
+import { fanoutClauses, fanoutReasons, planFanout, type FanPart } from "./bim-fanout"
 import { fanoutOpener, fanoutReplyByModel, gatheredLines, recordGathered } from "./bim-fanout-gather"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import { appUse, appUseText, asksScreenTime, namedApps } from "@/lib/screentime/app-use"
@@ -35,6 +35,7 @@ import { tryTimer } from "@/lib/timer-bimby/run"
 import { tryStats } from "@/lib/stats-bimby/ask"
 import { askNutrients } from "@/lib/nutrient-bimby/run"
 import { tryListShow, visibleTasks } from "@/lib/list-show-bimby/run"
+import { tryRecall } from "@/lib/recall-bimby/run"
 import { tryItemShow } from "@/lib/item-show-bimby/run"
 import { noteItem, tryItemAttrs } from "@/lib/item-show-bimby/attrs"
 import { tryWants } from "@/lib/wants-bimby/run"
@@ -249,7 +250,7 @@ export async function fanoutLane(ctx: LaneCtx): Promise<BimLine | null> {
   const { text, now, opts } = ctx
   if (opts.inFanout) return null
   const plan = planFanout(text)
-  if (!plan) return null
+  if (!plan) return swarmFanout(ctx)
   const reasons = fanoutReasons(plan)
   for (const c of plan.claims) opts.rec?.add({ kind: "decision", actor: `fanout:${c.reader}`, status: "ok", note: `${c.why} · “${plan.clauses[c.clauses[0]!]!.slice(0, 60)}”` })
   for (const d of plan.dropped) opts.rec?.add({ kind: "decision", actor: `fanout:${d.reader}`, status: "skip", note: d.why })
@@ -302,6 +303,49 @@ export async function fanoutLane(ctx: LaneCtx): Promise<BimLine | null> {
     ...(failed ? { status: "error" as const } : {}),
     ...(choices.length ? { choices } : {}),
     ...(cards.length ? { more: cards.map((d) => d.line) } : {}),
+  })
+}
+
+/**
+ * The swarm's fan-out (off unless `opts.nominateLanes` is set): when the code readers left a multi-clause line whole,
+ * the swarm names the lanes with a part of it. If more than one is picked, each clause is offered only to those lanes
+ * (in ladder order); a clause none of them takes is kept as a `log:` line. One pick or no nomination returns null and
+ * the ladder has the line whole, as before. Each pick and each clause leave an event on the Trace.
+ */
+export async function swarmFanout(ctx: LaneCtx): Promise<BimLine | null> {
+  const { text, now, opts } = ctx
+  if (!opts.nominateLanes || opts.inFanout || opts.signal?.aborted) return null
+  const clauses = fanoutClauses(text)
+  if (!clauses) return null
+  const nom = await opts.nominateLanes(text).catch(() => null)
+  const known = new Set<string>(CHAT_LANES.map((l) => l.id))
+  const picked = (nom?.picked ?? []).filter((id) => known.has(id) && id !== "fanout")
+  opts.rec?.add({ kind: "decision", actor: "fanout:swarm", status: nom?.fanOut && picked.length > 1 ? "ok" : "skip", note: `nominated ${picked.join(", ") || "nothing"}` })
+  if (!nom?.fanOut || picked.length < 2) return null
+  const lanes = CHAT_LANES.filter((l) => picked.includes(l.id))
+  const done: { label: string; line: BimLine }[] = []
+  const left: string[] = []
+  for (const clause of clauses) {
+    opts.signal?.throwIfAborted()
+    const c: LaneCtx = { text: clause, now, opts: { ...opts, inFanout: true, raw: undefined } }
+    const hit = await runLanes(lanes, LANE_BODIES, c, { is: (guard) => guardHolds(guard, c), rec: opts.rec, note: (l) => l.route ?? l.kind, signal: opts.signal })
+    if (hit) done.push({ label: hit.lane.toUpperCase(), line: hit.line })
+    else left.push(clause)
+  }
+  // One lane took everything, or none did: that is not a fan-out, so the ladder gets the whole line.
+  if (new Set(done.map((d) => d.label)).size < 2 && !left.length) return null
+  if (!done.length) return null
+  if (left.length) {
+    const result = await executorSend(`log: ${left.join(" ")}`, now)
+    done.push({ label: "Kept", line: bimLine(bimReplyText(result), { status: result.status, kind: result.kind, route: "LOG · rest · code" }) })
+  }
+  const lines = done.map((d) => `• ${d.label}: ${d.line.text.split("\n").filter(Boolean).join(" ")}`)
+  const failed = done.find((d) => d.line.status === "error")
+  return bimLine([`That had ${done.length} things in it, so each went its own way:`, ...lines].join("\n"), {
+    route: `FAN-OUT · swarm · ${done.map((d) => d.label.toLowerCase()).join(" + ")}`,
+    kind: "tell",
+    evidence: [`swarm nominated ${picked.join(", ")}`, ...done.map((d) => `${d.label} → ${d.line.route ?? d.line.kind ?? "reply"}`)],
+    ...(failed ? { status: "error" as const } : {}),
   })
 }
 
@@ -451,6 +495,18 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
   "list-actions": ({ text, now }) => {
     const r = tryListButtons(text, now, recentListShow(text, now))
     return r ? bimLine(r.text, { route: r.route, kind: "tell", ...(r.show ? { listShow: r.show } : {}), ...(r.choices?.length ? { choices: r.choices } : {}) }) : null
+  },
+  recall: ({ text, now }) => {
+    const said = tryRecall(
+      text,
+      {
+        tasks: visibleTasks,
+        lists: () => useTaskStore.getState().lists,
+        chat: () => allBimLines().filter((l) => l.who === "you"),
+      },
+      now,
+    )
+    return said ? bimLine(said.text, { route: said.route, kind: "tell", evidence: said.evidence }) : null
   },
   "list-about": async ({ text, now, opts }) => {
     const lists = useTaskStore.getState().lists

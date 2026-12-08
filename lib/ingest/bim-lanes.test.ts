@@ -150,6 +150,7 @@ describe("CHAT_LANES", () => {
       "habits",
       "follow-through",
       "timer",
+      "recall",
       "list-about",
       "wants",
       "list-show",

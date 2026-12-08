@@ -579,6 +579,14 @@ function isOneThing(text: string): boolean {
 const MIN_LENGTH = 50
 const MAX_LENGTH = 2000
 
+/** The clauses of a line long enough and mixed enough to be worth a swarm's nomination, or null (same gates as `planFanout`). */
+export function fanoutClauses(raw: string): string[] | null {
+  const text = raw.trim()
+  if (text.length < MIN_LENGTH || text.length > MAX_LENGTH || isOneThing(text)) return null
+  const clauses = splitClauses(text)
+  return clauses.length < 2 ? null : clauses
+}
+
 /**
  * The fan-out plan for a line, or null when the ladder should have it whole: the line is short, a list or a paste,
  * or only one reader has anything in it and the rest is too small to be a second thing.

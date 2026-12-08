@@ -46,6 +46,7 @@ export const LANE_KINDS: Record<ChatLaneId, LaneKinds> = {
   habits: ["ask", "habit"],
   "follow-through": "any",
   timer: ["command", "track"],
+  recall: ["ask"],
   "list-about": ["ask"],
   wants: ["ask"],
   "list-show": ["ask", "list", "shopping", "command"],

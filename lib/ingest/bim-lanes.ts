@@ -115,6 +115,9 @@ export const CHAT_LANES = [
   { id: "follow-through", cost: "code", does: "A one-tap follow-through answer, or “day's end”, “findings”, “mine follow-through”." },
   // Before the shape lanes: "start a timer now and let's see how long it takes me" was logged whole; only lines that say timer, stopwatch or "time me" come here.
   { id: "timer", cost: "code", skipWhen: OPEN, does: "“Start a timer now and let's see how long it takes me”, “set a timer for 20 minutes”, “how long has the timer been going?”, “stop the timer” run a timer with a live face in chat; a pen you have goes on the Tracking clock, a countdown texts you when it is up, and Stop logs how long it took." },
+  // Before list-about, wants, list-show and kitchen: on 2026-12-07 a question for every merch piece ever thought of for a
+  // band got 54 cooking ideas (Kitchen read "thinking about making" as cooking). Reads only, so no guard.
+  { id: "recall", cost: "code", does: "“What were all the merch pieces I was ever thinking about making for Moth Parade?”, “list every merch idea” or “what are all my Moth Parade merch ideas?” reads every item, to-do, log, thought, doc, list and line you typed in BIM chat, and gathers each piece you named (hoodies, tote bags, a custom bandana…) by group, with how often and when, the lines around it that name no piece, and a numbered source for each. Nothing is filed." },
   // Before every shape lane and the Ask: "what books do I own?" was answered from log rows and never read the list itself.
   // No guard: it only reads, and an old open question let "what books do I own?" fall through to the Ask.
   // Right before list-show, which would read "what kinds of books do I own?" as a plain show. Reads only, so no guard.
