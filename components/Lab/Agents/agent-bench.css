@@ -9,7 +9,16 @@
 .ab-step { display: inline-flex; align-items: center; border: 1px solid var(--rule); border-radius: 3px; background: var(--sheet); }
 .ab-step button { width: 22px; height: 22px; border: 0; background: none; cursor: pointer; font-weight: 700; }
 .ab-step button:hover { background: #fff; }
-.ab-step b { min-width: 20px; text-align: center; font-variant-numeric: tabular-nums; border-left: 1px solid var(--rule-soft); border-right: 1px solid var(--rule-soft); }
+.ab-step input { width: 40px; height: 22px; text-align: center; font: 700 13px/1 inherit; font-variant-numeric: tabular-nums; border: 0; border-left: 1px solid var(--rule-soft); border-right: 1px solid var(--rule-soft); background: #fff; border-radius: 0; -moz-appearance: textfield; }
+.ab-step input::-webkit-outer-spin-button, .ab-step input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.ab-step button:disabled { opacity: 0.35; cursor: default; }
+
+.ab-field { display: grid; grid-template-columns: minmax(0, 1fr) 84px; gap: 2px 8px; align-items: center; font-size: 13px; margin: 6px 0; }
+.ab-field input { width: 84px; }
+.ab-field small { grid-column: 1 / -1; color: var(--ink-3); font-size: 12px; }
+.ab-settings { margin: 8px 0; padding: 6px 8px; border: 1px solid var(--rule-soft); border-radius: 3px; background: #fff; }
+.ab-settings summary { cursor: pointer; font-weight: 700; }
+.ab-settings .lf-switch, .ab-settings .lf-key { margin-top: 6px; }
 
 .ab-variants small { display: block; color: var(--ink-3); font-size: 12px; }
 
@@ -52,3 +61,17 @@
 @media (max-width: 900px) {
   .ab-cmp { grid-template-columns: 1fr; }
 }
+
+/* The run dock: fixed to the bottom so progress stays in view after Run is clicked. */
+.ab-dock { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 50; width: min(760px, calc(100vw - 24px)); display: grid; gap: 6px; padding: 10px 12px; background: #f4f6f8; border: 1px solid var(--rule); border-bottom-width: 3px; border-radius: 5px; box-shadow: 0 6px 24px rgba(20, 28, 36, 0.22); }
+.ab-dock.is-done { border-color: var(--sea); }
+.ab-dock.is-error { border-color: #1c2024; }
+.ab-dock-top { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.ab-dock-what { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); }
+.ab-dock .lf-progress { height: 22px; }
+.ab-dock .lf-progress b { line-height: 22px; font-size: 12px; }
+.ab-dock.is-running .lf-progress span { background-image: repeating-linear-gradient(135deg, rgba(255,255,255,0.35) 0 8px, transparent 8px 16px); background-size: 22px 22px; animation: ab-dock-move 0.9s linear infinite; }
+.ab-dock.is-done .lf-progress span { background: var(--sea); }
+@keyframes ab-dock-move { to { background-position: 22px 0; } }
+.ab-dock-err { margin: 0; font-size: 12px; color: #1c2024; font-weight: 700; }
+.ab-dock-res { margin: 0; padding-left: 18px; font-size: 12px; max-height: 120px; overflow: auto; }

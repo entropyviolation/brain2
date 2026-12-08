@@ -16,6 +16,10 @@ export interface BenchCase {
   input: string
   /** The answer a person says is right. */
   expect: string
+  /** Other answers that are also right (a line that is more than one job). */
+  also?: string[]
+  /** The family the rail groups this line under (a use case, a tier). Falls back to the right answer's use case. */
+  group?: string
   tags?: string[]
 }
 
@@ -82,7 +86,7 @@ export async function runSuite(variant: Variant, cases: BenchCase[], opts: { now
     let row: Row
     try {
       const a = await variant.run(c.input)
-      row = { caseId: c.id, input: c.input, expect: c.expect, pick: a.pick, pass: a.pick === c.expect, ms: now() - t0, confidence: a.confidence, note: a.note, tags: c.tags ?? [] }
+      row = { caseId: c.id, input: c.input, expect: c.expect, pick: a.pick, pass: a.pick === c.expect || (a.pick !== null && !!c.also?.includes(a.pick)), ms: now() - t0, confidence: a.confidence, note: a.note, tags: c.tags ?? [] }
     } catch (e) {
       row = { caseId: c.id, input: c.input, expect: c.expect, pick: null, pass: false, ms: now() - t0, error: e instanceof Error ? e.message : String(e), tags: c.tags ?? [] }
     }

@@ -83,3 +83,36 @@ describe("LISTS_CASES", () => {
     expect(new Set(LISTS_CASES.map((c) => c.id)).size).toBe(LISTS_CASES.length)
   })
 })
+
+import { callsOf, cleanSettings, MAX_VOTERS, PROMPTS, roomFor, selectCases, setCopies, tempFor, useCaseOf } from "./bench-config"
+
+describe("bench config", () => {
+  it("caps the swarm at 50 voters across every model", () => {
+    let p = setCopies({}, "a", 40)
+    p = setCopies(p, "b", 30)
+    expect(p).toEqual({ a: 40, b: 10 })
+    expect(roomFor(p, "a")).toBe(40)
+    expect(setCopies({}, "a", 99)).toEqual({ a: MAX_VOTERS })
+    expect(setCopies({}, "a", -3)).toEqual({ a: 0 })
+  })
+  it("gives every tool in the list a use case and filters lines by it", () => {
+    for (const t of TOOLS) expect(useCaseOf(t.name)).not.toBe("other")
+    const all = selectCases(LISTS_CASES, { offUseCases: {}, offCases: {}, perUseCase: 0 })
+    expect(all).toHaveLength(LISTS_CASES.length)
+    const noFind = selectCases(LISTS_CASES, { offUseCases: { find: true }, offCases: {}, perUseCase: 0 })
+    expect(noFind.some((c) => useCaseOf(c.expect) === "find")).toBe(false)
+    const one = selectCases(LISTS_CASES, { offUseCases: {}, offCases: { "ex-1": true }, perUseCase: 1 })
+    expect(one.length).toBeLessThanOrEqual(4)
+    expect(one.find((c) => c.id === "ex-1")).toBeUndefined()
+  })
+  it("builds each prompt with every tool name, and spreads temperature", () => {
+    const list = { actions: TOOLS.map((t) => t.name), does: TOOLS.map((t) => t.does), system: "" }
+    for (const p of PROMPTS) for (const a of list.actions) expect(p.build(list)).toContain(a)
+    expect([0, 1, 2].map((i) => tempFor(0.5, 0.3, i, 3))).toEqual([0.2, 0.5, 0.8])
+    expect(tempFor(0.5, 0.3, 0, 1)).toBe(0.5)
+  })
+  it("cleans stored settings and counts calls", () => {
+    expect(cleanSettings({ maxTokens: -5, temperature: 9 })).toMatchObject({ maxTokens: 20, temperature: 2, timeoutSec: 30 })
+    expect(callsOf({ lines: 10, voters: 50, singles: 1, prompts: 2, swarm: true, clear: true })).toBe(2020)
+  })
+})

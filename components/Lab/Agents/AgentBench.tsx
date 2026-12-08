@@ -13,19 +13,26 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { listOllamaModels, ollamaCall } from "@/lib/bim-flow/ollama"
 import { compareCards, confusions, runSuite, trimHistory, type BenchCase, type Scorecard, type Variant } from "@/lib/agents/bench"
 import { LISTS_CASES } from "@/lib/agents/bench-cases"
+import { callsOf, cleanSettings, countByUseCase, DEFAULT_SETTINGS, MAX_VOTERS, phrasing, promptOf, PROMPTS, roomFor, selectCases, setCopies, tempFor, USE_CASES, useCaseOf, type BenchSettings } from "@/lib/agents/bench-config"
 import { keywordBaseline, singleModelVariant, swarmVariant, type ClosedList } from "@/lib/agents/bench-variants"
 import { TOOLS } from "@/lib/lists-helper/tools"
+import { pointSystem, VOTE_POINTS } from "@/lib/swarm-vote/points"
 import type { SwarmVoter } from "@/lib/swarm-vote/run"
 import { recordTestRun } from "@/lib/test-runs/record"
 import { fromAgentScorecard } from "@/lib/test-runs/sources"
 import { Lamp, LabCols, LabFrame, Plate, RailStep, Sheet } from "../LabFrame"
 import "./agent-bench.css"
 
-const LIST: ClosedList = {
-  actions: TOOLS.map((t) => t.name),
-  does: TOOLS.map((t) => t.does),
-  system: `You choose which tools could do what the person asks. Rank the tools below, most fitting first, and leave out tools that do not fit.\n${TOOLS.map((t) => `- ${t.name}: ${t.does}`).join("\n")}`,
-}
+const BASE = { actions: TOOLS.map((t) => t.name), does: TOOLS.map((t) => t.does) }
+const LISTS_POINT = "lists-tool"
+/** Prompt styles that make sense for every question; the rest are worded for the Lists BIMBY's tools. */
+const GENERIC_PROMPTS = ["plain", "terse"]
+const TIER_ABOUT = "Lines of this difficulty."
+/** Labs the bench can send you back to, by `?from=`. Only these paths, so a link cannot send you elsewhere. */
+const BACKS: Record<string, string> = { "/lab/swarm": "Swarm lab", "/lab/swarm-vote": "Swarm vote" }
+const CONFIG_KEY = "brain2:agent-bench:config:v1"
+/** One thing the person can tick. A prompted one runs once for every picked prompt style. */
+interface Option { key: string; label: string; about: string; prompted: boolean; make: (promptId: string, tag: string) => Variant }
 const CASES_KEY = "brain2:agent-bench:cases:v1"
 const CARDS_KEY = "brain2:agent-bench:cards:v1"
 /** Cards already sent to the test store, so a reload does not send them twice. */
@@ -33,7 +40,8 @@ const SENT_KEY = "brain2:agent-bench:sent:v1"
 const AGENT = "lists-helper"
 const QUESTION = "Lists BIMBY: which tool"
 /** The models behind a variant id: `one:<model>` is one; a swarm is every picked model; the keyword baseline has none. */
-const modelsOfVariant = (id: string, picked: string[] = []): string[] => (id.startsWith("one:") ? [id.slice(4)] : id.startsWith("swarm") ? picked : [])
+const modelsOfVariant = (rawId: string, picked: string[] = []): string[] => modelsOfId(rawId.replace(/^[a-z-]+~/, ""), picked)
+const modelsOfId = (id: string, picked: string[]): string[] => (id.startsWith("one:") ? [id.slice(4).split("@")[0]!] : id.startsWith("swarm") ? picked : [])
 const family = (m: string) => m.split(/[:/-]/)[0] ?? m
 
 function load<T>(key: string, fallback: T): T {
@@ -56,23 +64,83 @@ const pct = (x: number) => `${Math.round(x * 100)}%`
 const when = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
 const label = (c: Scorecard) => `${c.label} · ${pct(c.passRate)} of ${c.n} · ${when(c.at)}`
 
+/** The run's status, fixed to the bottom of the screen so it stays in view while the page is scrolled: a bar for the whole run, which variant, time, Stop. After the run it says so and keeps the results until dismissed. */
+function RunDock({ job, now, progress, onStop, onClose }: { job: { at: number; end?: number; idx: number; of: number; label: string; lines: number; state: "running" | "done" | "stopped" | "error"; results: string[]; error?: string }; now: number; progress: number; onStop: () => void; onClose: () => void }) {
+  const total = Math.max(1, job.of * job.lines)
+  const doneLines = job.state === "done" ? total : Math.min(total, job.idx * job.lines + progress)
+  const share = doneLines / total
+  const secs = Math.max(0, Math.round(((job.end ?? now) - job.at) / 1000))
+  const word = { running: "Running", done: "Finished", stopped: "Stopped", error: "Failed" }[job.state]
+  return (
+    <div className={`ab-dock is-${job.state}`} role="status" aria-live="polite">
+      <div className="ab-dock-top">
+        <b>{word}</b>
+        <span className="ab-dock-what">
+          {job.state === "running" ? `${job.label} · run ${job.idx + 1} of ${job.of} · line ${Math.min(progress, job.lines)} of ${job.lines}` : `${job.results.length} of ${job.of} run${job.of === 1 ? "" : "s"} kept`}
+        </span>
+        <span className="lf-num">{Math.floor(secs / 60)}:{String(secs % 60).padStart(2, "0")}</span>
+        {job.state === "running" ? (
+          <button data-no95 type="button" className="lf-key is-small" onClick={onStop}>Stop</button>
+        ) : (
+          <>
+            <a className="lf-key is-small" href="/lab/tests">Open in Tests</a>
+            <button data-no95 type="button" className="lf-key is-small" onClick={onClose}>Dismiss</button>
+          </>
+        )}
+      </div>
+      <div className="lf-progress">
+        <span style={{ width: `${Math.round(share * 100)}%` }} />
+        <b>{Math.round(share * 100)}%{job.state === "running" && progress === 0 && job.idx === 0 ? " · waiting for the first answer" : ""}</b>
+      </div>
+      {job.error ? <p className="ab-dock-err">{job.error}</p> : null}
+      {job.state !== "running" && job.results.length ? <ul className="ab-dock-res">{job.results.map((r) => <li key={r}>{r}</li>)}</ul> : null}
+    </div>
+  )
+}
+
 export function AgentBench() {
   const [models, setModels] = useState<string[] | null>(null)
   const [picked, setPicked] = useState<Record<string, number>>({})
   const [chosen, setChosen] = useState<Record<string, boolean>>({ "code-keywords": true })
   const [mine, setMine] = useState<BenchCase[]>([])
   const [off, setOff] = useState<Record<string, boolean>>({})
+  const [offUse, setOffUse] = useState<Record<string, boolean>>({})
+  const [prompts, setPrompts] = useState<Record<string, boolean>>({ plain: true })
+  const [settings, setSettings] = useState<BenchSettings>(DEFAULT_SETTINGS)
   const [cards, setCards] = useState<Scorecard[]>([])
   const [busy, setBusy] = useState<string | null>(null)
   const [progress, setProgress] = useState(0)
+  /** The run in flight (or just finished): stays on screen in the dock until dismissed. */
+  const [job, setJob] = useState<{ at: number; end?: number; idx: number; of: number; label: string; lines: number; state: "running" | "done" | "stopped" | "error"; results: string[]; error?: string } | null>(null)
+  const [now, setNow] = useState(0)
   const [open, setOpen] = useState<string | null>(null)
   const [a, setA] = useState<string>("")
   const [b, setB] = useState<string>("")
-  const [draft, setDraft] = useState({ input: "", expect: LIST.actions[0]!, tags: "" })
+  const [draft, setDraft] = useState<{ input: string; expect: string; tags: string }>({ input: "", expect: BASE.actions[0]!, tags: "" })
   const stop = useRef<AbortController | null>(null)
+  const [from, setFrom] = useState<string | null>(null)
+  const [pointId, setPointId] = useState(LISTS_POINT)
+  const point = VOTE_POINTS.find((x) => x.id === pointId) ?? VOTE_POINTS[0]!
+  const isLists = point.id === LISTS_POINT
+  const base = useMemo(() => ({ actions: point.actions.map((a) => a.name), does: point.actions.map((a) => a.does) }), [point])
+  /** The list with the system prompt of one prompt style. Other questions use their own intro (plain) or bare names (terse). */
+  const listFor = (promptId: string): ClosedList => {
+    if (isLists) return { ...BASE, system: promptOf(promptId).build({ ...BASE, system: "" }) }
+    const system = promptId === "terse" ? `Rank these choices for the person's line, best first; leave out what does not fit: ${base.actions.join(", ")}.` : pointSystem(point.intro, point.actions, point.outro)
+    return { ...base, system }
+  }
+  const LIST = listFor("plain")
 
   useEffect(() => {
+    const f = new URLSearchParams(window.location.search).get("from")
+    setFrom(f && BACKS[f] ? f : null)
+    const pt = new URLSearchParams(window.location.search).get("point")
+    if (pt && VOTE_POINTS.some((x) => x.id === pt)) setPointId(pt)
     setMine(load<BenchCase[]>(CASES_KEY, []))
+    const cfg = load<{ offUse?: Record<string, boolean>; prompts?: Record<string, boolean>; settings?: Partial<BenchSettings> }>(CONFIG_KEY, {})
+    if (cfg.offUse) setOffUse(cfg.offUse)
+    if (cfg.prompts && Object.values(cfg.prompts).some(Boolean)) setPrompts(cfg.prompts)
+    setSettings(cleanSettings(cfg.settings))
     const kept = load<Scorecard[]>(CARDS_KEY, [])
     setCards(kept)
     // Cards kept on this device before the store existed go to the store once (`lib/test-runs/`).
@@ -83,40 +151,108 @@ export function AgentBench() {
     void listOllamaModels().then((m) => setModels(m ?? []))
   }, [])
 
-  const cases = useMemo(() => [...LISTS_CASES, ...mine].filter((c) => !off[c.id]), [mine, off])
-  const voters = (): SwarmVoter[] =>
-    Object.entries(picked).flatMap(([model, n]) =>
-      Array.from({ length: n }, (_, i) => ({
+  const everyCase = useMemo<BenchCase[]>(
+    () => (isLists ? [...LISTS_CASES, ...mine] : point.cases.map((c, i) => ({ id: `${point.id}:${i}`, input: c.line, expect: c.expected, also: c.also, group: c.tier ?? "all", tags: c.tier ? [c.tier] : [] }))),
+    [isLists, mine, point],
+  )
+  /** The families the "Use cases" step lists: the Lists BIMBY's use cases, or a question's difficulty tiers. */
+  const groups = useMemo(() => (isLists ? USE_CASES.map((u) => ({ id: u.id, label: u.label, about: u.about })) : [...new Set(everyCase.map((c) => c.group ?? "all"))].map((g) => ({ id: g, label: g === "all" ? "All lines" : g, about: g === "all" ? "Every line of this question." : TIER_ABOUT }))), [isLists, everyCase])
+  const promptList = isLists ? PROMPTS : PROMPTS.filter((p) => GENERIC_PROMPTS.includes(p.id))
+  const cases = useMemo(() => selectCases(everyCase, { offUseCases: offUse, offCases: off, perUseCase: settings.perUseCase }), [everyCase, offUse, off, settings.perUseCase])
+  const inRun = useMemo(() => new Set(cases.map((c) => c.id)), [cases])
+  const perUse = useMemo(() => countByUseCase(everyCase), [everyCase])
+  const pickedModels = Object.keys(picked).filter((k) => picked[k]! > 0)
+  const total = pickedModels.reduce((x, k) => x + picked[k]!, 0)
+  const promptIds = promptList.filter((p) => prompts[p.id]).map((p) => p.id).length ? promptList.filter((p) => prompts[p.id]).map((p) => p.id) : ["plain"]
+  const timeoutMs = settings.timeoutSec * 1000
+  const keep = (next: { offUse?: Record<string, boolean>; prompts?: Record<string, boolean>; settings?: BenchSettings }) => {
+    const o = { offUse, prompts, settings, ...next }
+    if (next.offUse) setOffUse(next.offUse)
+    if (next.prompts) setPrompts(next.prompts)
+    if (next.settings) setSettings(next.settings)
+    save(CONFIG_KEY, o)
+  }
+
+  /** The voters of one prompt style: every copy of every picked model, at its own temperature and, if asked, its own phrasing. */
+  const voters = (promptId: string): SwarmVoter[] => {
+    const system = listFor(promptId).system
+    return pickedModels.flatMap((model) =>
+      Array.from({ length: picked[model]! }, (_, i) => ({
         voter: { id: `${model}#${i + 1}`, family: family(model) },
         call: ollamaCall(model, undefined, { fresh: true }),
         model,
-        system: i === 0 ? LIST.system : `${LIST.system}\nPhrasing ${i + 1}: think about what the person wants changed before you rank.`,
+        system: settings.rephrase && phrasing(i) ? `${system}\n${phrasing(i)}` : system,
+        temperature: tempFor(settings.temperature, settings.tempSpread, i, picked[model]!),
       })),
     )
-  const variants = (): Variant[] => {
-    const vs = voters()
-    const out: Variant[] = [keywordBaseline(LIST)]
-    for (const m of Object.keys(picked).filter((k) => picked[k]! > 0)) out.push(singleModelVariant(m, ollamaCall(m, undefined, { fresh: true }), LIST))
-    if (vs.length > 1) {
-      out.push(swarmVariant(`swarm:${vs.length}`, `Swarm of ${vs.length}`, LIST, vs))
-      out.push(swarmVariant(`swarm-clear:${vs.length}`, `Swarm of ${vs.length}, clear only`, LIST, vs, { declineOnSplit: true, about: "Answers only when the vote is clear; a split is a decline, which the person would settle with keys." }))
-    }
-    return out
   }
-  const options = variants()
+  const options: Option[] = [
+    { key: "code-keywords", label: "Code keywords", about: "Word overlap with each choice's sentence. Free. The floor a model must beat.", prompted: false, make: () => keywordBaseline(LIST) },
+    ...pickedModels.map((m): Option => ({
+      key: `one:${m}`,
+      label: `One ${m}`,
+      about: "One small model, one ranking.",
+      prompted: true,
+      make: (p, tag) => singleModelVariant(m, ollamaCall(m, undefined, { fresh: true }), listFor(p), family(m), { id: `one:${m}@${p}`, label: `One ${m}${tag}`, temperature: settings.temperature, timeoutMs, maxTokens: settings.maxTokens }),
+    })),
+    ...(total > 1
+      ? [
+          { key: "swarm", label: `Swarm of ${total}`, about: `${total} voters, Borda merged.`, prompted: true, make: (p: string, tag: string) => swarmVariant(`swarm:${total}@${p}`, `Swarm of ${total}${tag}`, listFor(p), voters(p), { timeoutMs, maxTokens: settings.maxTokens, stopEarly: settings.stopEarly }) },
+          { key: "swarm-clear", label: `Swarm of ${total}, clear only`, about: "Answers only when the vote is clear; a split is a decline, which the person would settle with keys.", prompted: true, make: (p: string, tag: string) => swarmVariant(`swarm-clear:${total}@${p}`, `Swarm of ${total}, clear only${tag}`, listFor(p), voters(p), { declineOnSplit: true, timeoutMs, maxTokens: settings.maxTokens, stopEarly: settings.stopEarly, about: "Answers only when the vote is clear; a split is a decline." }) },
+        ]
+      : []),
+  ]
+  const ticked = options.filter((o) => chosen[o.key])
+  /** Every variant the ticked options and picked prompts make. A prompt style tags the label only when more than one runs. */
+  const plan = (): Variant[] => {
+    const raw = ticked.flatMap((o) => (o.prompted ? promptIds.map((p) => o.make(p, promptIds.length > 1 ? ` · ${promptOf(p).label}` : "")) : [o.make("plain", "")]))
+    return isLists ? raw : raw.map((v) => ({ ...v, id: `${point.id}~${v.id}`, label: `${point.name}: ${v.label}` }))
+  }
+  const calls = callsOf({
+    lines: cases.length,
+    voters: total,
+    singles: ticked.filter((o) => o.key.startsWith("one:")).length,
+    prompts: promptIds.length,
+    swarm: !!chosen.swarm && total > 1,
+    clear: !!chosen["swarm-clear"] && total > 1,
+  })
+  const runs = ticked.reduce((n, o) => n + (o.prompted ? promptIds.length : 1), 0)
+
+  useEffect(() => {
+    if (job?.state !== "running") return
+    setNow(Date.now())
+    const t = setInterval(() => setNow(Date.now()), 500)
+    return () => clearInterval(t)
+  }, [job?.state])
 
   async function run() {
-    const todo = options.filter((v) => chosen[v.id])
+    const todo = plan()
     if (!todo.length || !cases.length) return
     const ctl = new AbortController()
     stop.current = ctl
     let next = cards
+    const at = Date.now()
+    const results: string[] = []
+    // Say it started at once, before the first model answers.
+    setBusy(todo[0]!.label)
+    setProgress(0)
+    setJob({ at, idx: 0, of: todo.length, label: todo[0]!.label, lines: cases.length, state: "running", results })
+    let i = 0
     for (const v of todo) {
       setBusy(v.label)
       setProgress(0)
-      const card = await runSuite(v, cases, { signal: ctl.signal, onRow: (_r, done) => setProgress(done) })
+      setJob((j) => (j ? { ...j, idx: i, label: v.label } : j))
+      i++
+      let card: Scorecard
+      try {
+        card = await runSuite(v, cases, { signal: ctl.signal, onRow: (_r, done) => setProgress(done) })
+      } catch (e) {
+        setJob((j) => (j ? { ...j, state: "error", end: Date.now(), error: `${v.label}: ${e instanceof Error ? e.message : String(e)}` } : j))
+        break
+      }
       if (ctl.signal.aborted) break
-      recordTestRun(fromAgentScorecard(card, { agent: AGENT, question: QUESTION, models: modelsOfVariant(v.id, Object.keys(picked).filter((k) => picked[k]! > 0)) }))
+      results.push(`${v.label}: ${pct(card.passRate)} of ${card.n}`)
+      recordTestRun(fromAgentScorecard(card, { agent: isLists ? AGENT : point.id, question: isLists ? QUESTION : point.name, models: modelsOfVariant(v.id, pickedModels) }))
       save(SENT_KEY, [...load<string[]>(SENT_KEY, []), card.at + card.variantId].slice(-200))
       next = trimHistory([card, ...next])
       setCards(next)
@@ -124,6 +260,7 @@ export function AgentBench() {
     }
     save(CARDS_KEY, next)
     setBusy(null)
+    setJob((j) => (j ? (j.state === "error" ? j : { ...j, state: ctl.signal.aborted ? "stopped" : "done", end: Date.now(), results: [...results] }) : j))
   }
 
   function addCase() {
@@ -144,28 +281,28 @@ export function AgentBench() {
   const cardA = cards.find((c) => keyOf(c) === a)
   const cardB = cards.find((c) => keyOf(c) === b)
   const cmp = cardA && cardB ? compareCards(cardA, cardB) : null
-  const total = Object.values(picked).reduce((x, y) => x + y, 0)
 
   const best = cards.length ? cards.reduce((x, y) => (y.passRate > x.passRate ? y : x)) : null
 
   return (
     <LabFrame
       title="Agent bench"
-      note="Ask different ways of answering the same lines, then score them. The question here is the Lists BIMBY's: which tool does this line mean? Nothing is written."
-      back="/"
-      backLabel="Agents desk"
+      note="Ask different ways of answering the same lines, then score them. Pick the question in 01: the Lists BIMBY's tool, the BIM chat lane, one thing or several, and the rest of the swarm's use cases. Nothing is written."
+      back={from ?? "/"}
+      backLabel={from ? BACKS[from]! : "Agents desk"}
       data-ui-name="Agent bench"
       data-ui-docs="components/Lab/Agents/README.md"
       right={
-        <a className="lf-key" href="/lab/tests">
-          All tests
-        </a>
+        <>
+          {from !== "/lab/swarm" && <a className="lf-key" href="/lab/swarm">Swarm lab</a>}{" "}
+          <a className="lf-key" href="/lab/tests">All tests</a>
+        </>
       }
     >
       <LabCols
         rail={
           <>
-            <RailStep n={1} title="Models" em={total ? `${total} voter${total === 1 ? "" : "s"}` : undefined}>
+            <RailStep n={1} title="Models" em={total ? `${total} of ${MAX_VOTERS} voters` : `up to ${MAX_VOTERS} voters`}>
               {models === null && <p><Lamp state="wait" /> Looking for local models…</p>}
               {models?.length === 0 && <p>No local models found. The code baseline still runs.</p>}
               <ul className="ab-models">
@@ -174,57 +311,135 @@ export function AgentBench() {
                     <Lamp state={picked[m] ? "on" : "off"} />
                     <code>{m}</code>
                     <span className="ab-step">
-                      <button data-no95 type="button" aria-label={`fewer ${m}`} onClick={() => setPicked({ ...picked, [m]: Math.max(0, (picked[m] ?? 0) - 1) })}>−</button>
-                      <b>{picked[m] ?? 0}</b>
-                      <button data-no95 type="button" aria-label={`more ${m}`} onClick={() => setPicked({ ...picked, [m]: Math.min(10, (picked[m] ?? 0) + 1) })}>+</button>
+                      <button data-no95 type="button" aria-label={`fewer ${m}`} onClick={() => setPicked(setCopies(picked, m, (picked[m] ?? 0) - 1))}>−</button>
+                      <input type="number" min={0} max={roomFor(picked, m)} value={picked[m] ?? 0} aria-label={`copies of ${m}`} onChange={(e) => setPicked(setCopies(picked, m, Number(e.target.value)))} />
+                      <button data-no95 type="button" aria-label={`more ${m}`} disabled={(picked[m] ?? 0) >= roomFor(picked, m)} onClick={() => setPicked(setCopies(picked, m, (picked[m] ?? 0) + 1))}>+</button>
                     </span>
                   </li>
                 ))}
               </ul>
+              {total > 0 && (
+                <div className="lf-row">
+                  <small className="lf-dim">{total >= MAX_VOTERS ? "The swarm is full. " : ""}The 50 are shared by every model.</small>
+                  <button data-no95 type="button" className="lf-key" onClick={() => setPicked({})}>Clear</button>
+                </div>
+              )}
             </RailStep>
 
-            <RailStep n={2} title="Variants to run" em={`${options.filter((v) => chosen[v.id]).length} of ${options.length}`}>
+            <RailStep n={2} title={isLists ? "Use cases" : "Tiers"} em={`${groups.filter((u) => !offUse[u.id] && perUse[u.id]).length} of ${groups.length} · ${cases.length} lines`}>
+              <ul className="ab-variants">
+                {groups.map((u) => (
+                  <li key={u.id}>
+                    <label className="lf-switch">
+                      <input type="checkbox" checked={!offUse[u.id]} disabled={!perUse[u.id]} onChange={(e) => keep({ offUse: { ...offUse, [u.id]: !e.target.checked } })} />
+                      <span><b>{u.label}</b> <span className="lf-dim lf-small">{perUse[u.id] ?? 0} lines</span><small>{u.about}</small></span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+              <label className="ab-field">
+                <span>Lines per use case</span>
+                <input type="number" min={0} max={500} value={settings.perUseCase} onChange={(e) => keep({ settings: cleanSettings({ ...settings, perUseCase: Number(e.target.value) }) })} />
+                <small>0 takes every line. A number takes that many from each use case or tier, first to last, for a quick pass.</small>
+              </label>
+            </RailStep>
+
+            <RailStep n={3} title="Prompts" em={`${promptIds.length} of ${promptList.length}`}>
+              <ul className="ab-variants">
+                {promptList.map((p) => (
+                  <li key={p.id}>
+                    <label className="lf-switch">
+                      <input
+                        type="checkbox"
+                        checked={!!prompts[p.id]}
+                        onChange={(e) => {
+                          const next = { ...prompts, [p.id]: e.target.checked }
+                          keep({ prompts: Object.values(next).some(Boolean) ? next : { plain: true } })
+                        }}
+                      />
+                      <span><b>{p.label}</b><small>{p.about}</small></span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+              <small className="lf-dim">Each ticked prompt runs every model variant once, on the same lines.</small>
+            </RailStep>
+
+            <RailStep n={4} title="Variants to run" em={`${ticked.length} of ${options.length}`}>
               <ul className="ab-variants">
                 {options.map((v) => (
-                  <li key={v.id}>
+                  <li key={v.key}>
                     <label className="lf-switch">
-                      <input type="checkbox" checked={!!chosen[v.id]} onChange={(e) => setChosen({ ...chosen, [v.id]: e.target.checked })} />
+                      <input type="checkbox" checked={!!chosen[v.key]} onChange={(e) => setChosen({ ...chosen, [v.key]: e.target.checked })} />
                       <span><b>{v.label}</b><small>{v.about}</small></span>
                     </label>
                   </li>
                 ))}
               </ul>
+              <details className="ab-settings">
+                <summary>Settings</summary>
+                <label className="ab-field">
+                  <span>Temperature</span>
+                  <input type="number" step={0.1} min={0} max={2} value={settings.temperature} onChange={(e) => keep({ settings: cleanSettings({ ...settings, temperature: Number(e.target.value) }) })} />
+                  <small>0 gives every copy of a model the same ballot. Raise it for a swarm of one model.</small>
+                </label>
+                <label className="ab-field">
+                  <span>Temperature spread</span>
+                  <input type="number" step={0.1} min={0} max={2} value={settings.tempSpread} onChange={(e) => keep({ settings: cleanSettings({ ...settings, tempSpread: Number(e.target.value) }) })} />
+                  <small>Copies of a model are spread evenly over temperature ± this.</small>
+                </label>
+                <label className="ab-field">
+                  <span>Token cap per ballot</span>
+                  <input type="number" step={20} min={20} max={4000} value={settings.maxTokens} onChange={(e) => keep({ settings: cleanSettings({ ...settings, maxTokens: Number(e.target.value) }) })} />
+                </label>
+                <label className="ab-field">
+                  <span>Wait per line (seconds)</span>
+                  <input type="number" min={2} max={300} value={settings.timeoutSec} onChange={(e) => keep({ settings: cleanSettings({ ...settings, timeoutSec: Number(e.target.value) }) })} />
+                  <small>A swarm goes ahead with whoever answered in time.</small>
+                </label>
+                <label className="lf-switch">
+                  <input type="checkbox" checked={settings.rephrase} onChange={(e) => keep({ settings: { ...settings, rephrase: e.target.checked } })} />
+                  <span><b>Reword each copy</b><small>Every copy after the first of a model gets a different closing sentence.</small></span>
+                </label>
+                <label className="lf-switch">
+                  <input type="checkbox" checked={settings.stopEarly} onChange={(e) => keep({ settings: { ...settings, stopEarly: e.target.checked } })} />
+                  <span><b>Stop early</b><small>Quit waiting once the rest of the voters cannot change the winner. Faster; the answered count is lower.</small></span>
+                </label>
+                <button data-no95 type="button" className="lf-key" onClick={() => keep({ settings: DEFAULT_SETTINGS })}>Reset settings</button>
+              </details>
               <div className="lf-row">
-                <button data-no95 type="button" className="lf-key is-go" disabled={!!busy || !cases.length || !options.some((v) => chosen[v.id])} onClick={() => void run()}>
+                <button data-no95 type="button" className="lf-key is-go" disabled={!!busy || !cases.length || !ticked.length} onClick={() => void run()}>
                   Run on {cases.length} lines
                 </button>
                 {busy && <button data-no95 type="button" className="lf-key" onClick={() => stop.current?.abort()}>Stop</button>}
               </div>
+              <small className="lf-dim">{runs} run{runs === 1 ? "" : "s"} · {calls} model call{calls === 1 ? "" : "s"}{calls > 0 && settings.stopEarly ? " at most" : ""}</small>
             </RailStep>
 
-            <RailStep n={3} title="Lines" em={`${cases.length} of ${LISTS_CASES.length + mine.length}`}>
+            <RailStep n={5} title="Lines" em={`${cases.length} of ${everyCase.length}`}>
               <ul className="ab-cases">
-                {[...LISTS_CASES, ...mine].map((c) => (
-                  <li key={c.id} className={off[c.id] ? "is-off" : undefined}>
-                    <input type="checkbox" aria-label={`use ${c.id}`} checked={!off[c.id]} onChange={(e) => setOff({ ...off, [c.id]: !e.target.checked })} />
+                {everyCase.map((c) => (
+                  <li key={c.id} className={!inRun.has(c.id) ? "is-off" : undefined}>
+                    <input type="checkbox" aria-label={`use ${c.id}`} checked={inRun.has(c.id)} disabled={!!offUse[c.group ?? useCaseOf(c.expect)]} onChange={(e) => setOff({ ...off, [c.id]: !e.target.checked })} />
                     <span className="ab-in">{c.input}{c.tags?.length ? <small>{c.tags.join(" · ")}</small> : null}</span>
                     <span className="lf-chip is-corn">{c.expect}</span>
                     {c.id.startsWith("mine-") ? <button data-no95 type="button" className="ab-x" aria-label={`remove ${c.id}`} onClick={() => dropCase(c.id)}>×</button> : <span />}
                   </li>
                 ))}
               </ul>
-              <div className="ab-add">
+              {isLists && <div className="ab-add">
                 <input value={draft.input} onChange={(e) => setDraft({ ...draft, input: e.target.value })} placeholder="A line a person might type" aria-label="New line" />
                 <select value={draft.expect} onChange={(e) => setDraft({ ...draft, expect: e.target.value })} aria-label="Right tool">
-                  {LIST.actions.map((x) => <option key={x}>{x}</option>)}
+                  {BASE.actions.map((x) => <option key={x}>{x}</option>)}
                 </select>
                 <input value={draft.tags} onChange={(e) => setDraft({ ...draft, tags: e.target.value })} placeholder="tags, comma" aria-label="Tags" />
                 <button data-no95 type="button" className="lf-key" disabled={!draft.input.trim()} onClick={addCase}>Add line</button>
-              </div>
+              </div>}
             </RailStep>
           </>
         }
       >
+        {job ? <RunDock job={job} now={now} progress={progress} onStop={() => stop.current?.abort()} onClose={() => setJob(null)} /> : null}
         {busy ? (
           <Sheet k="Running" aside={busy}>
             <div className="lf-progress">
@@ -242,7 +457,7 @@ export function AgentBench() {
         ) : (
           <div className="lf-empty">
             <b>No runs yet.</b>
-            Pick models in 01 (the code baseline needs none), tick variants in 02, then Run. The last five runs of each variant are kept in this browser.
+            Pick models in 01 (the code baseline needs none), the use cases and prompts to test in 02 and 03, tick variants in 04, then Run. The last five runs of each variant are kept in this browser.
           </div>
         )}
 

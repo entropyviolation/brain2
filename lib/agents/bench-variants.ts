@@ -42,13 +42,13 @@ export function keywordBaseline(list: ClosedList): Variant {
 }
 
 /** The best-agreeing pick of one or many voters. With `declineOnSplit`, a `split` or `empty` tally is a decline. */
-export function swarmVariant(id: string, label: string, list: ClosedList, voters: SwarmVoter[], opts: { declineOnSplit?: boolean; timeoutMs?: number; about?: string } = {}): Variant {
+export function swarmVariant(id: string, label: string, list: ClosedList, voters: SwarmVoter[], opts: { declineOnSplit?: boolean; timeoutMs?: number; maxTokens?: number; stopEarly?: boolean; about?: string } = {}): Variant {
   return {
     id,
     label,
     about: opts.about ?? `${voters.length} voter${voters.length === 1 ? "" : "s"}, Borda merged${opts.declineOnSplit ? ", declines on a split" : ""}.`,
     run: async (input): Promise<Answer> => {
-      const r = await runSwarm(voters, { actions: list.actions, system: list.system, line: input, timeoutMs: opts.timeoutMs })
+      const r = await runSwarm(voters, { actions: list.actions, system: list.system, line: input, timeoutMs: opts.timeoutMs, maxTokens: opts.maxTokens, stopEarly: opts.stopEarly })
       const top = r.tally.standings[0]
       const note = `${r.tally.verdict} · agree ${Math.round(r.tally.agreement * 100)}% · ${r.tally.voters}/${voters.length} answered`
       if (!top || r.tally.verdict === "empty") return { pick: null, note }
@@ -59,6 +59,6 @@ export function swarmVariant(id: string, label: string, list: ClosedList, voters
 }
 
 /** One model, one ballot. The control for "does the swarm add anything?". */
-export function singleModelVariant(model: string, call: ModelCall, list: ClosedList, family = model.split(/[:/-]/)[0] ?? model): Variant {
-  return swarmVariant(`one:${model}`, `One ${model}`, list, [{ voter: { id: `${model}#1`, family }, call, model }], { about: "One small model, one ranking." })
+export function singleModelVariant(model: string, call: ModelCall, list: ClosedList, family = model.split(/[:/-]/)[0] ?? model, opts: { id?: string; label?: string; temperature?: number; timeoutMs?: number; maxTokens?: number } = {}): Variant {
+  return swarmVariant(opts.id ?? `one:${model}`, opts.label ?? `One ${model}`, list, [{ voter: { id: `${model}#1`, family }, call, model, temperature: opts.temperature }], { about: "One small model, one ranking.", timeoutMs: opts.timeoutMs, maxTokens: opts.maxTokens })
 }
