@@ -32,6 +32,8 @@ import { attachNote, notesKeptWithin } from "@/lib/notes-bimby/run"
 import { nameKey, readOpsAsk, readPlan, type OpsAsk } from "./read"
 import { COMPUTER_WORK, readMany, readStatus, type ManyAsk } from "./status"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
+import { collectOperationTodoTasks } from "@/lib/operation-parts"
+import { findOperationTaskList } from "@/lib/operation-lists"
 
 export interface OpsReply {
   text: string
@@ -218,7 +220,7 @@ const STAGE_WORD: Record<OperationStage, string> = { planning: "planning", activ
 function createMany(ask: ManyAsk, now: Date): OpsReply {
   const names = ask.ops.map((o) => spellingFor(o.name))
   const label = `BIM: operations ${names.join(", ")}`
-  const made: { op: Task; existed: boolean; stage?: OperationStage; done: string[]; left: string[]; status?: string }[] = []
+  const made: { op: Task; existed: boolean; stage?: OperationStage; done: string[]; left: string[]; status?: string; added: string[]; kept: string[] }[] = []
   write(label, () => {
     ask.ops.forEach((o, i) => {
       const name = names[i]!
@@ -226,7 +228,7 @@ function createMany(ask: ManyAsk, now: Date): OpsReply {
       const read = o.status ? readStatus(o.status) : null
       const software = COMPUTER_WORK.test(`${o.status ?? ""}`)
       const op = have[0] ?? createOperation(name, software ? { presetId: "project" } : {})
-      const row: (typeof made)[number] = { op, existed: have.length > 0, done: [], left: [], ...(o.status ? { status: o.status } : {}) }
+      const row: (typeof made)[number] = { op, existed: have.length > 0, done: [], left: [], added: [], kept: [], ...(o.status ? { status: o.status } : {}) }
       if (read) {
         if ((op.attributes?.[OPERATION_ATTR.stage] as string | undefined) !== read.stage) setStage(op.id, read.stage)
         row.stage = read.stage
@@ -242,6 +244,16 @@ function createMany(ask: ManyAsk, now: Date): OpsReply {
           ;(ph.done || phase.completed ? row.done : row.left).push(ph.title)
         }
         noteOn(op.id, `Status: ${o.status!.replace(/[.\s]+$/, "")}.`, now)
+      }
+      if (o.todos?.length) {
+        // An open to-do it already has by that name is kept, never doubled.
+        const listId = findOperationTaskList(byId(op.id) ?? op, useTaskStore.getState().lists)?.id ?? null
+        const open = collectOperationTodoTasks(op.id, tasks(), listId).filter((t) => !t.completed)
+        for (const what of o.todos) {
+          const had = open.find((t) => nameKey(itemTitle(t)) === nameKey(what))
+          if (had) row.kept.push(itemTitle(had))
+          else if (addOperationListTask(op.id, what)) row.added.push(what)
+        }
       }
       made.push(row)
     })
@@ -263,6 +275,8 @@ function createMany(ask: ManyAsk, now: Date): OpsReply {
       ...(m.left.length ? [`Next: ${m.left.join(" → ")}`] : []),
     ]
     lines.push(`${title}: ${bits.join(". ")}.`)
+    if (m.added.length) lines.push(`On ${title}'s To do (${m.added.length}):`, ...m.added.map((a, i) => `${i + 1}. ${a}`))
+    if (m.kept.length) lines.push(`Already on its To do, kept: ${m.kept.join("; ")}.`)
   }
   if (ask.count && ask.count !== made.length) lines.push(`You said ${ask.count}; I found ${made.length} name${made.length === 1 ? "" : "s"}. Tell me the rest and I'll add them.`)
   if (made.some((m) => m.status)) lines.push("Each status is on its Notes as you said it. Undo takes it all back.")
@@ -271,15 +285,21 @@ function createMany(ask: ManyAsk, now: Date): OpsReply {
     undoLabel: label,
     show: { title: names.join(" · "), itemIds: ids },
     ...(ids.length === 1 ? { openItemId: ids[0] } : {}),
-    evidence: made.flatMap((m) => [`Operation: ${itemTitle(byId(m.op.id) ?? m.op)}`, ...(m.status ? [`Status said: ${m.status}`] : [])]),
+    evidence: made.flatMap((m) => [
+      `Operation: ${itemTitle(byId(m.op.id) ?? m.op)}`,
+      ...(m.status ? [`Status said: ${m.status}`] : []),
+      ...m.added.map((a) => `To do: ${a}`),
+    ]),
   })
 }
 
 /** The lane body. Null leaves the line for the next lane. */
 export function tryOps(text: string, now = new Date()): OpsReply | null {
-  const many = readOpsAsk(text) ? null : readMany(text)
-  if (many) return createMany(many, now)
+  // A create with "called" is the single create. Any other read (a "<x> - …" prefix inside a long create line)
+  // gives way to a create-many read.
   const ask = readOpsAsk(text)
+  const many = ask?.kind === "create" ? null : readMany(text)
+  if (many) return createMany(many, now)
   if (!ask) return null
   if (ask.kind === "create") return create(ask, text, now)
   if (ask.kind === "todo") {

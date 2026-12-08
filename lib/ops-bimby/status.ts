@@ -14,6 +14,8 @@ export interface ManyOp {
   name: string
   /** The words said about this one, as said ("finished designing … launching now"). */
   status?: string
+  /** "Put on its to do list "A" "B"": each one, as said. */
+  todos?: string[]
 }
 
 export interface ManyAsk {
@@ -35,6 +37,7 @@ export interface ReadStatus {
 
 const NUM: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, couple: 2, pair: 2 }
 const clean = (s: string) => s.replace(/\s+/g, " ").replace(/^[\s,:;.-]+|[\s,:;.!-]+$/g, "").trim()
+const unquote = (s: string) => clean(s).replace(/^["“'‘]+|["”'’]+$/g, "").trim()
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 
 const MANY_HEAD = new RegExp(
@@ -44,6 +47,54 @@ const MANY_HEAD = new RegExp(
     String.raw`(operations?|projects?|ops?)\b\s*([\s\S]*)$`,
   "i",
 )
+/** "if it doesn't already exist", "if there isn't one yet", "unless it's there": make-or-use is what create does anyway. */
+const IF_MISSING =
+  /\s*,?\s*\b(?:(?:only\s+)?if|unless)\s+(?:it|one|that|there)\s*(?:'s|’s|is|does|isn'?t|isn’t|doesn'?t|doesn’t|does\s+not|is\s+not)?\s*(?:not\s+)?(?:already\s+)?(?:exists?|there|made|one|in\s+there)(?:\s+(?:yet|already))?\b|\s*,?\s*\bif\s+(?:not|needed|missing)(?:\s+(?:already\s+)?(?:there|made))?\b/gi
+
+/**
+ * Where a to-do list starts: "put on (the) to do list for operation", "add to its to-dos:", "to do: …".
+ * Group 1 is what follows.
+ */
+const TODO_LEAD =
+  /(?:^|[.;!]\s*|\s+(?:and|also|then)\s+)(?:(?:please|also|and|then)\s+)*(?:(?:put|add|stick|throw)\s+(?:(?:these|this|the\s+following|them)\s+)?(?:on(?:to)?|to|in(?:to)?)\s+(?:the\s+|its\s+|my\s+|their\s+|that\s+)?(?:operation'?s\s+)?to[\s-]?do(?:s|\s+list)?(?:\s+(?:for|of|on)\s+(?:the\s+|that\s+)?(?:operation|op|project|it)\b)?|(?:its\s+|the\s+)?to[\s-]?do(?:s|\s+list)?\s*(?:is|are)?(?=\s*[:\-–—]))\s*[:\-–—]?\s*([\s\S]*)$/i
+
+/** Commas and semicolons outside brackets. */
+function splitOutside(s: string, sep: RegExp): string[] {
+  const out: string[] = []
+  let depth = 0
+  let cur = ""
+  for (const ch of s) {
+    if (ch === "(" || ch === "[") depth++
+    else if ((ch === ")" || ch === "]") && depth > 0) depth--
+    if (depth === 0 && sep.test(ch)) {
+      out.push(cur)
+      cur = ""
+    } else cur += ch
+  }
+  out.push(cur)
+  return out
+}
+
+function closeParens(s: string): string {
+  const open = (s.match(/\(/g) ?? []).length - (s.match(/\)/g) ?? []).length
+  return open > 0 ? `${s}${")".repeat(open)}` : s
+}
+
+/**
+ * The items of a to-do list said in a line. Quoted ones are each an item ("A" "B" "C", the last quote may be
+ * left open). Else commas, semicolons and new lines split it, outside brackets.
+ */
+export function readTodoItems(body: string): string[] {
+  const tidy = (x: string) => {
+    const t = closeParens(clean(x.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, "").replace(/^(?:and|&)\s+/i, "")))
+    return t ? t[0]!.toUpperCase() + t.slice(1) : ""
+  }
+  const quoted = [...body.matchAll(/["“”]([^"“”]+)(?:["“”]|$)/g)].map((m) => m[1]!)
+  const parts = quoted.length ? quoted : splitOutside(body, /[,;\n]/)
+  const seen = new Set<string>()
+  return parts.map(tidy).filter((t) => t.length >= 2 && !seen.has(t.toLowerCase()) && !!seen.add(t.toLowerCase()))
+}
+
 /** "1 for A and 1 for B", "one for A, another for B", "the other for C". */
 const EACH_FOR = /\b(?:\d+|one|another|the\s+other|a\s+second|a\s+third)\s+(?:for|called|named)\s+["“'‘]?([^,;."”'’]+?)["”'’]?(?=\s*(?:,|;|\.(?:\s|$)|\band\b|$))/gi
 /** "for A and B", "called A, B and C", ": A and B". */
@@ -76,12 +127,21 @@ export function readMany(text: string): ManyAsk | null {
   const said = (m[1] ?? m[2] ?? "").toLowerCase()
   const count = said ? (Number(said) || NUM[said]) : undefined
   const noun = m[3]!.toLowerCase()
-  const rest = m[4] ?? ""
+  let rest = m[4] ?? ""
+  // A to-do list said at the end is cut off first, so its items are not read as statuses.
+  const todo = TODO_LEAD.exec(rest)
+  const todoBody = todo ? todo[1]! : ""
+  if (todo) rest = rest.slice(0, todo.index)
   // The names are in the first sentence; the statuses come after.
   const cut = /\.(?:\s|$)|;/.exec(rest)
-  const head = cut ? rest.slice(0, cut.index) : rest
+  const head = (cut ? rest.slice(0, cut.index) : rest).replace(IF_MISSING, "")
   const tail = cut ? rest.slice(cut.index + 1) : ""
-  const names = [...new Map(namesFrom(head).filter((n) => n.length <= 60).map((n) => [n.toLowerCase(), n])).values()]
+  let names = [...new Map(namesFrom(head).filter((n) => n.length <= 60).map((n) => [n.toLowerCase(), n])).values()]
+  // "create operation Ferry Map": one bare name right after the word operation (singular only).
+  if (!names.length && /^(?:operation|project|op)$/.test(noun)) {
+    const bare = unquote(head)
+    if (bare && bare.split(/\s+/).length <= 6 && bare.length <= 60 && !/^(?:for|called|named|titled|to|that|which|about|with|and|so|of|the\s+\w+\s+(?:i|we))\b/i.test(bare)) names = [bare]
+  }
   if (!names.length) return null
   // One name needs "new" or the word operation: "start a project for my sister" is a thought, not a command.
   if (names.length === 1 && !/\bnew\b/i.test(m[0].slice(0, m[0].length - rest.length)) && !/^op/.test(noun)) return null
@@ -98,13 +158,29 @@ export function readMany(text: string): ManyAsk | null {
   })
   // One operation and a bare "status is …" after it.
   if (names.length === 1 && !status.size) {
-    const bare = /^\s*(?:(?:its|the)\s+)?status\s*(?:is|=|:)?\s*([\s\S]+)$/i.exec(tail)
+    const bare = /^\s*(?:(?:its|the|our|my)\s+)?(?:current\s+)?status\s*(?:is|=|:)?\s*([\s\S]+)$/i.exec(tail)
     if (bare) status.set(names[0]!, clean(bare[1]!))
   }
+  // The to-dos go on the operation named right after the lead ("to do list for B: …"), else the last one named.
+  let todoFor = names.at(-1)!
+  let todoText = todoBody
+  for (const n of names) {
+    const lead = new RegExp(String.raw`^\s*(?:for\s+|of\s+|on\s+)?(?:the\s+)?(?:operation\s+|op\s+|project\s+)?["“]?${esc(n)}["”]?\s*[:\-–—]?\s*`, "i").exec(todoText)
+    if (lead) {
+      todoFor = n
+      todoText = todoText.slice(lead[0].length)
+      break
+    }
+  }
+  const todos = todoText ? readTodoItems(todoText) : []
   return {
     kind: "create-many",
     ...(count ? { count } : {}),
-    ops: names.map((name) => ({ name, ...(status.get(name) ? { status: status.get(name)! } : {}) })),
+    ops: names.map((name) => ({
+      name,
+      ...(status.get(name) ? { status: status.get(name)! } : {}),
+      ...(todos.length && name === todoFor ? { todos } : {}),
+    })),
   }
 }
 
@@ -204,12 +280,51 @@ export function readStatus(status: string): ReadStatus {
     ...before.filter((b, i, all) => all.indexOf(b) === i && !doneKeys.has(b.toLowerCase())).map((title) => ({ title, done: false })),
   ]
 
+  // Nothing read as a phase word, but the status says what is being done: "making the menu site and
+  // finishing the mockups while still brainstorming more" → one open phase per thing being done.
+  if (!phases.length) for (const title of doingNow(status)) phases.push({ title, done: false })
+
   let stage: OperationStage = "active"
   if (DROPPED.test(s)) stage = "abandoned"
   else if (PAUSED.test(s)) stage = "paused"
   else if (ALL_DONE.test(s.trim())) stage = "done"
   else if (NOT_STARTED.test(s) && !done.length) stage = "planning"
   return { stage, phases }
+}
+
+/** Where one thing being done ends and the next starts: a comma or a joining word, then an -ing verb. */
+const DOING_JOIN = /(?:\s*[,;]\s*(?:and\s+|while\s+|plus\s+)?|\s+(?:and|while|whilst|plus|as\s+well\s+as|alongside)\s+)(?=(?:(?:still|also|then|currently|now|at\s+the\s+same\s+time)\s+)*[a-z]+ing\b)/gi
+const DOING_LEAD = /^(?:(?:still|also|then|currently|now|right\s+now|at\s+the\s+same\s+time|i'?m|i\s+am|we'?re|we\s+are|busy)\s+)*([a-z]+ing)\b\s*(.*)$/i
+
+/**
+ * "making the merch menu website and finishing the design mockups and variations while still also brainstorming
+ * more (both adding and pruning)" → "Make the merch menu website", "Finish the design mockups and variations",
+ * "Brainstorm more (both adding and pruning)". Only clauses that open on an -ing verb; brackets stay whole.
+ */
+export function doingNow(status: string): string[] {
+  const s = clean(status)
+  // Mask brackets so "(both adding and pruning)" is not split.
+  let depth = 0
+  const masked = [...s].map((ch) => {
+    if (ch === "(" || ch === "[") depth++
+    const out = depth > 0 ? "_" : ch
+    if ((ch === ")" || ch === "]") && depth > 0) depth--
+    return out
+  }).join("")
+  const cuts = [0]
+  for (const m of masked.matchAll(DOING_JOIN)) cuts.push(m.index!, m.index! + m[0].length)
+  cuts.push(s.length)
+  const out: string[] = []
+  for (let i = 0; i < cuts.length; i += 2) {
+    const clause = clean(s.slice(cuts[i], cuts[i + 1]))
+    const m = DOING_LEAD.exec(clause)
+    if (!m || NOUN_ING.has(m[1]!.toLowerCase()) || m[1]!.length <= 5) continue
+    const verb = phaseTitle(m[1]!)
+    const rest = closeParens(clean(m[2]!))
+    const title = rest ? `${verb} ${rest}` : verb
+    out.push(title.length <= 90 ? title : `${title.slice(0, 88).replace(/\s+\S*$/, "")}…`)
+  }
+  return out.length >= 1 && out.length <= 6 ? out : []
 }
 
 /** Words that say the operation is software, so it gets the Project panels. */

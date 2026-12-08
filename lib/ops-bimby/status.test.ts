@@ -7,7 +7,8 @@ import { itemTitle } from "@/lib/item-utils"
 import { getPhases } from "@/lib/operations"
 import { OPERATION_ATTR, getOperationCategories, resolveOperationPanels } from "@/lib/operation-types"
 import type { Task } from "@/lib/types"
-import { phaseTitle, readMany, readStatus } from "./status"
+import { doingNow, phaseTitle, readMany, readStatus, readTodoItems } from "./status"
+import { collectOperationTodoTasks } from "@/lib/operation-parts"
 import { resetOpsForTests } from "./run"
 
 const LINE =
@@ -125,5 +126,88 @@ describe("in BIM chat", () => {
     // "lighthouse film" found the "Lighthousefilm" made from "lighthousefilm" a minute ago.
     const film = tasks.find((t) => t.type === "operation" && itemTitle(t) === "Lighthousefilm")!
     expect(getPhases(film.id, tasks).map((p) => `${p.completed ? "x" : " "} ${itemTitle(p)}`)).toEqual(["x Design", "x Code", "  Private beta", "x Refine", "  Launch"])
+  })
+})
+
+// 2026-12-07: one create line with "if it doesn't already exist", a status of things being done, and a quoted
+// to-do list (the last quote left open). It had no "called", so no lane read it.
+const MERCH =
+  `create operation Lighthouse Merch if it doesn't already exist. Current status is making the merch menu website and finishing a ton of design mockups and variations while still also brainstorming more of different types (both proliferating and pruning). Put on to do list for operation "upload and sort new image likes" "add new mockups to the image board" "create design files in photoshop for best designs" "find more photos of the crew (silhouette shots, baby photos)`
+
+describe("create one operation with its status and a to-do list", () => {
+  it("reads the name, the status, and each to-do", () => {
+    expect(readMany(MERCH)).toEqual({
+      kind: "create-many",
+      ops: [{
+        name: "Lighthouse Merch",
+        status: "making the merch menu website and finishing a ton of design mockups and variations while still also brainstorming more of different types (both proliferating and pruning)",
+        todos: [
+          "Upload and sort new image likes",
+          "Add new mockups to the image board",
+          "Create design files in photoshop for best designs",
+          "Find more photos of the crew (silhouette shots, baby photos)",
+        ],
+      }],
+    })
+  })
+
+  it("reads what is being done as open phases, brackets whole", () => {
+    expect(doingNow("making the menu site and finishing the mockups while still also brainstorming more (both adding and pruning)")).toEqual([
+      "Make the menu site", "Finish the mockups", "Brainstorm more (both adding and pruning)",
+    ])
+    // A status with phase words keeps the old reading.
+    expect(readStatus("mostly works but still needs refinement").phases.map((p) => p.title)).toEqual(["Build", "Refine"])
+  })
+
+  it("reads other to-do list shapes", () => {
+    expect(readTodoItems("write the pilot, cast it (two leads, one cameo); book a room")).toEqual(["Write the pilot", "Cast it (two leads, one cameo)", "Book a room"])
+    expect(readMany("create operation Ferry Map. to do: draw the routes, price the tickets")?.ops).toEqual([{ name: "Ferry Map", todos: ["Draw the routes", "Price the tickets"] }])
+    expect(readMany("create new operation Ferry Map unless it's already there")?.ops).toEqual([{ name: "Ferry Map" }])
+  })
+
+  it("makes it once in BIM chat, with phases, status and to-dos, and a second send doubles nothing", async () => {
+    const r = await sendToBim(MERCH, now, { llm: false })
+    expect(r.route).toBe("OPS · create many · code")
+    const read = () => {
+      const tasks = useTaskStore.getState().tasks
+      const ops = tasks.filter((t) => t.type === "operation")
+      const op = ops[0]!
+      return {
+        ops: ops.map(itemTitle),
+        stage: op.attributes?.[OPERATION_ATTR.stage],
+        phases: getPhases(op.id, tasks).map((p) => `${p.completed ? "x" : " "} ${itemTitle(p)}`),
+        todos: collectOperationTodoTasks(op.id, tasks, null).filter((t) => !t.completed).map(itemTitle),
+        notes: (op.noteLog ?? []).map((n) => n.text),
+      }
+    }
+    const first = read()
+    expect(first.ops).toEqual(["Lighthouse Merch"])
+    expect(first.stage).toBe("active")
+    expect(first.phases).toEqual([
+      "  Make the merch menu website",
+      "  Finish a ton of design mockups and variations",
+      "  Brainstorm more of different types (both proliferating and pruning)",
+    ])
+    expect(first.todos).toEqual([
+      "Upload and sort new image likes",
+      "Add new mockups to the image board",
+      "Create design files in photoshop for best designs",
+      "Find more photos of the crew (silhouette shots, baby photos)",
+    ])
+    expect(first.notes).toEqual([`Status: ${readMany(MERCH)!.ops[0]!.status}.`])
+    expect(r.text).toContain("On Lighthouse Merch's To do (4):")
+
+    const again = await sendToBim(MERCH, new Date(now.getTime() + 60_000), { llm: false })
+    expect(again.route).toBe("OPS · create many · had some · code")
+    const second = read()
+    expect(second.ops).toEqual(["Lighthouse Merch"])
+    expect(second.phases).toEqual(first.phases)
+    expect(second.todos).toEqual(first.todos)
+    expect(again.text).toContain("Already on its To do, kept:")
+
+    // Each send is one undo step.
+    await sendToBim("undo", new Date(now.getTime() + 120_000), { llm: false })
+    await sendToBim("undo", new Date(now.getTime() + 180_000), { llm: false })
+    expect(useTaskStore.getState().tasks.some((t) => t.type === "operation")).toBe(false)
   })
 })
