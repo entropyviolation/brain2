@@ -8,6 +8,7 @@
 
 import { closeNames } from "@/lib/close-names"
 import { holidaysForYears } from "@/lib/holidays"
+import { drugIn } from "./meds"
 import type { Choice, Filing, FilingContext } from "./types"
 import { clausesOf, destretch, mendWords, pushOf, titleCase, unshort } from "./words"
 import { peopleToday, wordsToday } from "./thread"
@@ -89,8 +90,8 @@ function holidayWords(now: Date): string[] {
 }
 
 export function scanLine(raw: string, ctx: FilingContext): Scan {
-  const people = knownPeople(ctx)
-  const firstNames = people.map((p) => p.split(/\s+/)[0]!)
+  const vault = knownPeople(ctx)
+  const firstNames = vault.map((p) => p.split(/\s+/)[0]!)
   // Common spellings of Hanukkah are one word; the one-letter mend below is too strict for them.
   const pre = unshort(destretch(raw)).replace(/\b(?:hann?ukk?ah?|hann?uka|chanukk?ah?)\b/gi, "Hanukkah")
   const known = [...firstNames, ...holidayWords(ctx.now), ...wordsToday(ctx.thread).filter((w) => w.length >= 5), ...ctx.items.flatMap((i) => i.title.split(/\s+/)), "gifts", "Christmas", "Hanukkah", "dinner", "family"]
@@ -98,15 +99,20 @@ export function scanLine(raw: string, ctx: FilingContext): Scan {
   const clauses = clausesOf(text)
   const rawClauses = clausesOf(raw)
   const named: string[] = []
-  for (const p of people) {
+  for (const p of vault) {
     const first = p.split(/\s+/)[0]!
     if (STOP_NAMES.has(first.toLowerCase()) && !/^[A-Z]/.test(first)) continue
     if (new RegExp(`\\b${first.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(text)) named.push(p)
   }
+  // A short medicine name after a taking word ("take another addy") is the medicine, not a person called that.
+  const asDrug = new Set(clauses.map(drugIn).filter((d) => d?.slang).map((d) => d!.word.toLowerCase()))
+  // One person said once: "Carl" from close names and "Carl Jung" from the vault are the same person, the longer name kept.
+  const people = named.filter((p) => !asDrug.has(p.split(/\s+/)[0]!.toLowerCase())).filter((p, _, all) => !all.some((q) => q !== p && q.length > p.length && q.split(/\s+/)[0]!.toLowerCase() === p.split(/\s+/)[0]!.toLowerCase()))
   const trace = [`Read ${clauses.length} clause${clauses.length === 1 ? "" : "s"}.`]
+  for (const d of asDrug) if (named.some((p) => p.split(/\s+/)[0]!.toLowerCase() === d)) trace.push(`"${d}" here is a medicine, not a person.`)
   if (fixed.length) trace.push(`Mended: ${fixed.map(([a, b]) => `${a} → ${b}`).join(", ")}.`)
-  if (named.length) trace.push(`People: ${named.join(", ")}.`)
-  return { raw, text, clauses, rawClauses, ctx, people: named, push: pushOf(raw), filings: [], choices: [], facts: {}, trace, mended: fixed, taken: new Set() }
+  if (people.length) trace.push(`People: ${people.join(", ")}.`)
+  return { raw, text, clauses, rawClauses, ctx, people, push: pushOf(raw), filings: [], choices: [], facts: {}, trace, mended: fixed, taken: new Set() }
 }
 
 /** The person "he", "she" or "they" means: the last person named before it on this line, else today's most named. */

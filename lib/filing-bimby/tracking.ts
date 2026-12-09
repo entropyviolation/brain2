@@ -13,11 +13,11 @@
  */
 
 import { readBlocks } from "./blocks"
+import { doseOfDay, drugIn, ordinal, saysAnother } from "./meds"
 import { file, namesUp, personMeant, type Scan } from "./scan"
 import { filedToday } from "./thread"
 import { clock12, clockSaid, clockSay, dayKey, minutesBefore, titleCase } from "./words"
 
-const DRUGS = /\b(adderall|vyvanse|ritalin|concerta|ibuprofen|advil|tylenol|aleve|melatonin|xanax|klonopin|zoloft|lexapro|wellbutrin|benadryl|zyrtec|claritin|caffeine\s+pill|edible|gummy)\b/i
 const COUNT: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, half: 0.5 }
 
 const est = (d: Date) => `${clock12(d)} est`
@@ -56,17 +56,23 @@ function readWake(scan: Scan): void {
 
 function readDrug(scan: Scan): void {
   scan.clauses.forEach((c, i) => {
-    const drug = DRUGS.exec(c)
+    const drug = drugIn(c)
     if (!drug) return
     const n = /\b(\d+(?:\.\d+)?|a|an|one|two|three|half)\s+(?:of\s+)?(?:my\s+|an?\s+)?(?:\w+\s+)?$/i.exec(c.slice(0, drug.index))
     const count = n ? (COUNT[n[1]!.toLowerCase()] ?? Number(n[1])) : 1
     const giver = /\b([a-z]+)\s+(?:gave|handed|gives|brought|woke)\s+me\b/i.exec(c)
     const from = giver ? (/^(?:he|she|they)$/i.test(giver[1]!) ? personMeant(scan, i) : scan.people.find((p) => p.toLowerCase().startsWith(giver[1]!.toLowerCase())) ?? titleCase(giver[1]!)) : null
-    const name = titleCase(drug[1]!.toLowerCase())
+    const name = drug.name
+    // "(2 total today)" right after it says which dose of the day this is; that clause is part of the intake.
+    const next = scan.clauses[i + 1]
+    const nextDose = next && /^\(?\s*\d\s*(?:total|in\s+total|so\s+far)?\s*(?:today)?\s*\)?$|^(?:that'?s\s+)?\d\s+(?:total|today)/i.test(next) ? doseOfDay(next) : null
+    const dose = doseOfDay(c.slice(drug.index)) ?? nextDose ?? (saysAnother(c) ? 2 : null)
+    if (nextDose) scan.taken.add(i + 1)
     // "woke me with an adderall" after "woke up at noon": taken at the wake, not at the line.
     const wake = scan.facts.wake
     const at = wake?.said && /\bwoke\s+me\b/i.test(c) ? wake.to : minutesBefore(scan.ctx.now, 2)
-    file(scan, { lane: "tracking", title: `Substance: ${name}, ${count} tablet${count === 1 ? "" : "s"}, dose unknown${from ? `, given by ${from}` : ""}, about ${clockSay(at)}. A record to compare with focus later.`, line: `intake drug: ${name.toLowerCase()} ${count} tablet${count === 1 ? "" : "s"}${from ? ` from ${from}` : ""} at ${est(at)}`, why: `"${drug[1]}" is a medicine; "${n?.[1] ?? "1"}" is how many, not money.`, source: c }, i)
+    const nth = dose ? `, your ${ordinal(dose)}${nextDose || doseOfDay(c.slice(drug.index)) ? "" : " (at least)"} today` : ""
+    file(scan, { lane: "tracking", title: `Substance: ${name}, ${count} tablet${count === 1 ? "" : "s"}${nth}, dose unknown${from ? `, given by ${from}` : ""}, about ${clockSay(at)}. A record to compare with focus later.`, line: `intake drug: ${name.toLowerCase()} ${count} tablet${count === 1 ? "" : "s"}${from ? ` from ${from}` : ""} at ${est(at)}`, why: drug.slang ? `"${drug.word}" after a taking word is ${name}, not a person${dose ? `; ${nextDose ? `"${next}"` : "\"another\""} makes it dose ${dose} today` : ""}.` : `"${drug.word}" is a medicine; "${n?.[1] ?? "1"}" is how many, not money.`, source: c }, i)
     if (from) file(scan, { lane: "items", title: `${from}: note "gave you ${name} today"`, file: { as: "note", title: from, note: `Gave you ${count} ${name} on ${dayKey(scan.ctx.now)}.` }, why: `${from} is in People I Know.`, source: c })
   })
 }

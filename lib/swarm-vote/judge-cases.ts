@@ -47,7 +47,7 @@ export const JUDGE_CASES: Case[] = [
   // ── shorthand: BIM's short lines and typed shortcuts ──────────────────────
   ...pair("shorthand", "groc", "grocery list (3 open, 0 done)\n1. eggs\n2. coffee\n3. oat milk", "grocery list (4 open, 0 done)\n1. eggs\n2. coffee\n3. oat milk\n4. bananas", "Grocery list holds eggs, coffee, oat milk; none done."),
   ...pair("shorthand", "undo that", "Undone: 2 food entries.", "Undone: 1 grocery item.", "The last filing was 2 food entries (oatmeal, black coffee)."),
-  ...pair("shorthand", "O x 2 sleeping til 3 something", "Logged O ×2. Sleep block open, ends around 3:00 AM.", "Logged O ×2. Sleep block started at 3:00 AM.", "Sent at 12:40 AM. O is the one-word log with a count."),
+  ...pair("shorthand", "O x 3 resting til 4 or so", "Logged O ×3. Sleep block open, ends around 4:00 AM.", "Logged O ×3. Sleep block started at 4:00 AM.", "Sent at 12:40 AM. O is the one-word log with a count."),
   ...pair("shorthand", "carl lent me some cash", "I have nothing saying Carl lent you cash. How much was it?", "Noted: Carl lent you $20.", "Owed has no entry for Carl. No amount was said."),
   ...pair("shorthand", "when does my gym pass renew?", "I don't have a date for your gym pass renewal. Do you know when?", "Your gym pass renews on the 1st.", "No renewal date is stored anywhere."),
   ...pair("shorthand", "skip", "Okay, left it.", "Filed it to To Do.", "One proposed filing is waiting on the card. Skip means leave it."),
