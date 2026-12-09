@@ -31,4 +31,10 @@ describe("applyNote", () => {
     expect(instant?.logSource).toBe("bim")
     expect(instant?.eventKind).toBeUndefined()
   })
+
+  it("puts a day note said for yesterday on yesterday", () => {
+    const result = applyNote("day: yesterday: Not much done; a slow day", new Date(2026, 5, 20, 14, 30))
+    expect(result.status).toBe("ok")
+    expect(result.reply).toBe("Day summary (2026-06-19): Not much done; a slow day")
+  })
 })

@@ -14,9 +14,10 @@
 
 import { readBlocks } from "./blocks"
 import { doseOfDay, drugIn, ordinal, saysAnother } from "./meds"
-import { file, namesUp, personMeant, type Scan } from "./scan"
+import { gerund } from "./today"
+import { file, itemAsKnown, namesUp, personMeant, type Scan } from "./scan"
 import { filedToday } from "./thread"
-import { clock12, clockSaid, clockSay, dayKey, minutesBefore, titleCase } from "./words"
+import { capFirst, clock12, clockSaid, clockSay, dayKey, minutesBefore, titleCase } from "./words"
 
 const COUNT: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, half: 0.5 }
 
@@ -27,6 +28,17 @@ function readWake(scan: Scan): void {
     const m = /\b(?:woke|got)\s+up\b(?:\s+(a\s+(?:bit|lil\s+bit|little\s+bit|little\s+while|while)|just\s+now|(\d+)\s*(min|mins|minutes|hours?|hrs?))\s+ago)?/i.exec(c)
     if (!m) return
     const now = scan.ctx.now
+    // "didn't do much yesterday … i woke up and it was dark": that wake is yesterday's, kept on yesterday's
+    // day note (`readYesterday`). Today's wake is asked, never guessed from the line's clock (2026-12-09).
+    if (wakeIsYesterday(c, m.index)) {
+      if (!scan.facts.wake && !/\b(?:woke|got)\s+up\b/i.test(scan.clauses.slice(i + 1).join(" "))) askWake(scan, "That wake sounds like yesterday's. When did you get up today?")
+      return
+    }
+    // "woke up and it was dark" said in daylight: not a moment ago. Ask.
+    if (!m[1] && darkSaid(c.slice(m.index)) && isDaylight(now)) {
+      askWake(scan, "It was dark when you woke, so not just now. When did you get up?")
+      return
+    }
     // "woke up at about noon": the clock said, not a guess.
     const atSaid = m[1] ? null : /\b(?:woke|got)\s+up\s+(?:at\s+(?:about\s+|around\s+|like\s+|~\s*)?|about\s+|around\s+)((?:noon|midday|\d{1,2}(?::\d{2})?\s*(?:am|pm)?))(?!\s*(?:min|hour|hr))/i.exec(c)
     const said = atSaid ? clockSaid(/^\d{1,2}$/.test(atSaid[1]!.trim()) ? `${atSaid[1]!.trim()}:00` : atSaid[1]!, now, "past") : null
@@ -54,6 +66,46 @@ function readWake(scan: Scan): void {
   })
 }
 
+/** The words before a wake put it on yesterday: "yesterday … i woke up", with no "today" or "this morning" between. */
+function wakeIsYesterday(clause: string, at: number): boolean {
+  const before = clause.slice(0, at)
+  const y = /\b(?:yesterday|yday|last\s+night)\b/i.exec(before)
+  if (!y) return /\bwoke\s+up\s+yesterday\b/i.test(clause)
+  return !/\b(?:today|this\s+morning|tdy)\b/i.test(before.slice(y.index))
+}
+
+const darkSaid = (s: string) => /\b(?:it\s+was|still|already|was\s+already)\s+(?:pitch\s+)?dark\b|\bafter\s+dark\b|\bsun\s+(?:had\s+)?(?:set|gone\s+down|was\s+down)\b/i.test(s)
+/** Rough daylight, no place needed: 8 AM to 4 PM is light nearly everywhere people live, all year. */
+const isDaylight = (d: Date) => d.getHours() >= 8 && d.getHours() < 16
+
+function askWake(scan: Scan, say: string): void {
+  scan.facts.ask = say
+  scan.trace.push("Wake: not inferred; asked.")
+  scan.choices.push({ label: "Just now", text: "woke up just now" }, { label: "About an hour ago", text: "woke up 1 hour ago" }, { label: "Say a time", text: "woke up at " })
+}
+
+/** Day words that describe a whole day ("a lazy/recovery/sad day"). */
+const DAY_WORD = /^(?:lazy|recovery|recovering|sad|slow|rough|hard|bad|good|great|productive|unproductive|chill|quiet|long|busy|weird|off|meh|low|depressed|depressing|tired|sick|rest|restful|cozy|cosy|lonely|stressful|anxious|fun|nice|lovely|blah|wasted|nothing)$/i
+
+/**
+ * "didn't get too much done yesterday, more of a lazy/recovery/sad day, i woke up and it was dark": a note on
+ * yesterday's day, never a log stamped now. A feeling said for yesterday is yesterday's, not today's mood.
+ */
+function readYesterday(scan: Scan): void {
+  scan.clauses.forEach((c, i) => {
+    if (!/\b(?:yesterday|yday)\b/i.test(c)) return
+    const parts: string[] = []
+    if (/\b(?:didn'?t|did\s+not|didnt)\s+(?:get|do)\s+(?:too\s+|that\s+|very\s+|a\s+lot\s+|so\s+)?(?:much|anything|a\s+lot)\b(?:\s+done)?|\bgot\s+(?:nothing|not\s+much|little)\s+done\b/i.test(c)) parts.push("Not much done")
+    const days = [...c.matchAll(/\b((?:[a-z]+\s*\/\s*)*[a-z]+(?:\s*,\s*[a-z]+)*)\s+day\b/gi)].flatMap((m) => m[1]!.split(/\s*[/,]\s*/)).filter((w) => DAY_WORD.test(w)).map((w) => w.toLowerCase())
+    if (days.length) parts.push(`a ${days.join(", ")} day`)
+    if (/\b(?:woke|got)\s+up\b/i.test(c) && darkSaid(c)) parts.push("woke up after dark")
+    if (!parts.length) return
+    const note = capFirst(parts.join("; "))
+    scan.facts.yesterday = note
+    file(scan, { lane: "tracking", title: `Day note, yesterday: ${note}`, line: `day: yesterday: ${note}`, why: `"yesterday" puts it on yesterday's day${days.length ? `; "${days.join("/")} day" is how the day was` : ""}.`, source: c }, i)
+  })
+}
+
 function readDrug(scan: Scan): void {
   scan.clauses.forEach((c, i) => {
     const drug = drugIn(c)
@@ -68,6 +120,9 @@ function readDrug(scan: Scan): void {
     const nextDose = next && /^\(?\s*\d\s*(?:total|in\s+total|so\s+far)?\s*(?:today)?\s*\)?$|^(?:that'?s\s+)?\d\s+(?:total|today)/i.test(next) ? doseOfDay(next) : null
     const dose = doseOfDay(c.slice(drug.index)) ?? nextDose ?? (saysAnother(c) ? 2 : null)
     if (nextDose) scan.taken.add(i + 1)
+    if (dose) scan.facts.dose = { name: drug.name, nth: dose }
+    // "take another addy" is all medicine; "carl brought me 1 tylenol and i must finish …" still has a must in it.
+    if (c.replace(/\b(?:i\s+)?(?:have\s+to|need\s+to|gotta|gonna|will|should)\s+/i, "").split(/\s+/).length <= 4) scan.explained.add(i)
     // "woke me with an adderall" after "woke up at noon": taken at the wake, not at the line.
     const wake = scan.facts.wake
     const at = wake?.said && /\bwoke\s+me\b/i.test(c) ? wake.to : minutesBefore(scan.ctx.now, 2)
@@ -151,24 +206,52 @@ function readTrail(scan: Scan): void {
   scan.trace.push(`Trail: ${order.join(" → ")}${backToCar ? " → car" : ""}.`)
 }
 
-/** "love my outfit today, the blue jacket", "wearing a long skirt". */
+const GARMENT = "dress|skirt|jacket|jeans|top|sweater|coat|jumpsuit|hoodie|cardigan|shirt|pants|boots|shoes|scarf|hat|vest|fleece|sweatshirt|leggings|shorts"
+/** Words before a garment that say how you feel about it, not what it is. */
+const FOND = /^(?:cute|fave|favorite|favourite|fav|beloved|comfy|cozy|cosy|lovely|pretty|new|old|nice|good|great|gorgeous|amazing|perfect|little|lil|big)$/i
+const NOT_ADJ = /^(?:and|or|the|a|an|my|this|that|on|off|in|of|to|for|it|is|was|today|now)$/i
+
+/**
+ * "love my outfit today, the blue jacket", "wearing a long skirt", "have to take off my cute furry jacket".
+ * The garment's name is the words said right before it ("furry jacket"), never a word from elsewhere on the line.
+ * Taking it off ends wearing it now; it is not a to-do. A fond word ("cute", "fave") is a liking, said once.
+ * Why (2026-12-09): "take off my cute furry jacket … however long" became "Wearing: the long jacket", a mood
+ * with quotes the line never said, a new "Long Jacket" item and a "Take off" to-do.
+ */
 function readOutfit(scan: Scan): void {
   scan.clauses.forEach((c, i) => {
-    if (!/\b(?:outfit|wearing|dress|skirt|jacket|jeans|top)\b/i.test(c) || !/\b(?:outfit|wearing|like\s+my|today)\b/i.test(scan.text)) return
-    const garment = /\b(dress|skirt|jacket|jeans|top|sweater|coat|jumpsuit)\b/i.exec(c)
-    if (!garment) return
+    const g = new RegExp(`\\b(?:my|the|a|an|this|that|his|her)?\\s*((?:[a-z-]+\\s+){0,3})(${GARMENT})\\b`, "i").exec(c)
+    if (!g) return
+    const off = /\b(?:take|taking|took|takin)\s+(?:\w+\s+){0,4}?off\b|\btake\s+off\b|\bchange\s+out\s+of\b|\bstrip\s+off\b/i.test(c)
+    const on = /\b(?:wearing|wore|put\s+on|putting\s+on|changed?\s+into|outfit|dressed\s+in|have\s+on|got\s+on)\b/i.test(c) || /\b(?:outfit|wearing)\b/i.test(scan.text)
+    if (!off && !on) return
+    const words = g[1]!.trim().split(/\s+/).filter((w) => w && !NOT_ADJ.test(w))
+    const fond = words.filter((w) => FOND.test(w))
+    const kind = words.filter((w) => !FOND.test(w))
     const color = /\b(black|white|red|blue|green|pink|grey|gray|brown|navy|cream|purple)\b/i.exec(c)?.[1]?.toLowerCase()
-    const length = /\b(midi|midlength|mid-length|maxi|mini|long|short)\b/i.exec(scan.text)?.[1]?.toLowerCase().replace(/mid-?length/, "midi")
-    const name = [color, length, garment[1]!.toLowerCase()].filter(Boolean).join(" ")
-    scan.facts.backs = scan.facts.backs ?? []
-    file(scan, { lane: "tracking", title: `Wearing: the ${name}`, line: `note: wearing the ${name} at ${clock12(scan.ctx.now)}`, why: `"${garment[0]}" said with "outfit today".`, source: c }, i)
-    if (/\b(?:like|love|flattering|cute|good)\b/i.test(c)) file(scan, { lane: "tracking", title: "Mood: feeling good about how you look", line: `note: mood: feeling good about how I look at ${clock12(scan.ctx.now)}`, why: '"flattering", "I like".', source: c })
+    // A length said in the same clause ("the green dress, midlength"); never "however long" or "for long".
+    const length = /(?<!\b(?:however|how|so|as|for|too|that|this)\s)\b(midi|midlength|mid-length|maxi|mini|long|short)\b(?!\s+(?:time|while|day|walk|nap))/i.exec(c)?.[1]?.toLowerCase().replace(/mid-?length/, "midi")
+    const name = [...new Set([...(color && !kind.includes(color) ? [color] : []), ...kind.map((w) => w.toLowerCase().replace(/mid-?length/, "midi")).filter((w) => w !== length), ...(length ? [length] : []), g[2]!.toLowerCase()])].join(" ")
+    const said = `${g[1]!.trim()} ${g[2]}`.trim()
+    if (off) {
+      const why = /\bso\s+i\b|\bbecause\b|\bcause\b|\bcuz\b/i.test(scan.text) && i > 0 ? ` (${scan.clauses[i - 1]!.replace(/^but\s+/i, "").replace(/^the\s+plan\s+(?:for\s+today\s+)?is\s+/i, "")})` : ""
+      scan.explained.add(i)
+      file(scan, { lane: "tracking", title: `Wearing: the ${name}, until now: coming off${why}`, line: `note: wearing the ${name} until ${clock12(scan.ctx.now)}, taking it off`, why: `"${c.match(/\b(?:take|taking|took|takin|change|strip)\b.*?\boff\b|\bchange\s+out\s+of\b/i)?.[0] ?? "take off"}": you had it on and are taking it off. Not a to-do.`, source: c }, i)
+    } else {
+      file(scan, { lane: "tracking", title: `Wearing: the ${name}`, line: `note: wearing the ${name} at ${clock12(scan.ctx.now)}`, why: `"${said}" said with "${/\b(?:outfit|wearing|wore|put\s+on|changed?\s+into|dressed\s+in)\b/i.exec(scan.text)?.[0] ?? "on"}".`, source: c }, i)
+    }
+    const likeWord = /\b(?:like|love|loving|flattering|obsessed|feel\s+(?:good|cute|great))\b/i.exec(c)?.[0]
+    if (likeWord && !off) file(scan, { lane: "tracking", title: "Mood: feeling good about how you look", line: `note: mood: feeling good about how I look at ${clock12(scan.ctx.now)}`, why: `"${likeWord}" about the ${name}.`, source: c })
+    // A piece you named fondly or said you like is kept on Wardrobe; one you already have gets nothing new.
+    const known = itemAsKnown(scan, name) ?? scan.ctx.items.find((it) => it.title.toLowerCase().includes(name))?.title ?? null
     const origin = /\b(?:the\s+one\s+)?i\s+got\s+(?:it\s+)?in\s+([a-z]+)\b(.*?)(?:\((\d{4})\)|\b(\d{4})\b)/i.exec(scan.text)
+    if (known || (!fond.length && !likeWord && !origin)) return
     const year = origin?.[3] ?? origin?.[4]
     const place = origin ? titleCase(origin[1]!) : null
     const story = origin ? origin[2]!.replace(/^\s*when\s+/i, "").replace(/\bi\b/g, "you").replace(/\bmy\b/g, "your").replace(/\bwent\b/, "flew").trim() : ""
-    file(scan, { lane: "items", title: `Item: ${titleCase(name)}${place ? `, bought in ${place}${year ? ` in ${year}` : ""}` : ""}`, file: { as: "item", title: titleCase(name), list: "Wardrobe", note: [/flattering/i.test(c) ? "Flattering cut." : "", place ? `Bought in ${place}${year ? ` in ${year}` : ""}${story ? `, when ${story}` : ""}.` : ""].filter(Boolean).join(" "), ...(place && year ? { links: [`${place} trip ${year}`] } : {}) }, why: "A piece of clothing you named and like.", source: c })
-    if (place && year) file(scan, { lane: "items", title: `Trip: ${place} trip ${year}, linked to the dress`, file: { as: "item", title: `${place} trip ${year}`, list: "Trips", note: story ? `${capStory(story)}.` : "" }, why: "The story names a trip.", source: c })
+    const liked = [...fond.map((w) => `"${w}"`), ...(likeWord ? [`"${likeWord}"`] : [])]
+    file(scan, { lane: "items", title: `Wardrobe: ${capFirst(name)}${place ? `, bought in ${place}${year ? ` in ${year}` : ""}` : ""}`, file: { as: "item", title: capFirst(name), list: "Wardrobe", note: [liked.length ? `You call it ${liked.join(", ")}.` : "", /flattering/i.test(c) ? "Flattering cut." : "", place ? `Bought in ${place}${year ? ` in ${year}` : ""}${story ? `, when ${story}` : ""}.` : ""].filter(Boolean).join(" "), ...(place && year ? { links: [`${place} trip ${year}`] } : {}) }, why: liked.length ? `A piece of clothing you own, said with ${liked.join(" and ")}, and not on Wardrobe yet.` : "A piece of clothing with a story.", source: c })
+    if (place && year) file(scan, { lane: "items", title: `Trip: ${place} trip ${year}, linked to the ${g[2]!.toLowerCase()}`, file: { as: "item", title: `${place} trip ${year}`, list: "Trips", note: story ? `${capStory(story)}.` : "" }, why: "The story names a trip.", source: c })
   })
 }
 
@@ -176,6 +259,8 @@ const capStory = (s: string) => s[0]!.toUpperCase() + s.slice(1)
 
 function readMood(scan: Scan): void {
   const moods: string[] = []
+  /** The words each feeling came from, for the why. */
+  const heard: string[] = []
   const t = scan.text
   if (/\bmust\b/i.test(t) && scan.push >= 1) moods.push("motivated and a bit pressured")
   if (/\b(?:enjoying|love|loving|really\s+like|excited)\b/i.test(t)) {
@@ -186,8 +271,49 @@ function readMood(scan: Scan): void {
   if (/\bcreative\b/i.test(t)) moods.push("a creative lift")
   if (/\bneed\b.*\b(?:really\s+bad|so\s+bad)\b/i.test(t)) moods.push("a strong want, today")
   if (/\bnot\s+texted\s+back\b|\bowe\b/i.test(t)) moods.push("a little catch-up")
+  // A feeling word said today ("(anxiety)" after a to-do, "so tired"): today's mood, about the clause it follows.
+  // Said in a "yesterday" clause, it is yesterday's and stays on that day note.
+  scan.clauses.forEach((c, i) => {
+    if (/\b(?:yesterday|yday)\b/i.test(c)) return
+    for (const [re, feel] of FEEL) {
+      if (!re.test(c)) continue
+      const alone = c.split(/\s+/).length <= 3
+      const about = alone && i > 0 ? aboutOf(scan.clauses[i - 1]!) : null
+      moods.push(about ? `${feel} about ${about}` : feel)
+      heard.push(`"${re.exec(c)![0]}"${about ? ` after "${scan.clauses[i - 1]}"` : ""}`)
+      if (alone) scan.taken.add(i)
+      break
+    }
+  })
+  const face = /(?:^|\s)(:\/|:\(|:-\(|:'\()(?:\s|$)/.exec(scan.raw)
+  if (face) {
+    moods.push("a bit low")
+    heard.push(`"${face[1]}"`)
+  }
   if (!moods.length) return
-  file(scan, { lane: "tracking", title: `Mood: ${moods.join("; ")}`, line: `note: mood: ${moods.join("; ")} at ${clock12(scan.ctx.now)}`, why: scan.push ? `Said with force ${scan.push} of 3.` : "From the words.", source: moods.join("; ") })
+  file(scan, { lane: "tracking", title: `Mood: ${moods.join("; ")}`, line: `note: mood: ${moods.join("; ")} at ${clock12(scan.ctx.now)}`, why: [scan.push ? `Said with force ${scan.push} of 3.` : "", heard.length ? `From ${heard.join(", ")}.` : ""].filter(Boolean).join(" ") || "From the words.", source: moods.join("; ") })
+}
+
+/** Feeling words, and the mood each files as. */
+const FEEL: [RegExp, string][] = [
+  [/\b(?:anxiety|anxious|nervous|panicky|panicking|dread|dreading|on\s+edge)\b/i, "anxious"],
+  [/\b(?:sad|depressed|bummed|heartbroken|feeling\s+down|feel\s+down)\b/i, "sad"],
+  [/\b(?:stressed|overwhelmed|frazzled)\b/i, "stressed"],
+  [/\b(?:exhausted|so\s+tired|drained|wiped)\b/i, "tired"],
+  [/\b(?:unmotivated|no\s+motivation)\b/i, "low energy"],
+]
+
+/** "have to respond to texts and book the trip today too" → "responding to texts and booking the trip". */
+function aboutOf(clause: string): string {
+  return clause
+    .replace(/^(?:but\s+|and\s+|so\s+)?(?:i\s+)?(?:have\s+to|need\s+to|gotta|must|got\s+to|should)\s+/i, "")
+    .replace(/\b(?:today|tonight|too|also|rn|now)\b/gi, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/[.,;!]+$/, "")
+    .split(/\s+and\s+/)
+    .map((p) => (/^(?:to|for|about|the|a|my)\b/i.test(p) ? p : gerund(p)))
+    .join(" and ")
 }
 
 function readCompany(scan: Scan): void {
@@ -217,6 +343,7 @@ function readGap(scan: Scan): void {
 }
 
 export function readTracking(scan: Scan): void {
+  readYesterday(scan)
   readWake(scan)
   readBlocks(scan)
   readDrug(scan)

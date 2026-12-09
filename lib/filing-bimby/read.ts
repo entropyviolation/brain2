@@ -17,6 +17,7 @@ import { readQuestions } from "./questions"
 import { replyFor, type TalkDial } from "./reply"
 import { file, scanLine, type Scan } from "./scan"
 import { readSteps } from "./steps"
+import { readToday } from "./today"
 import { readTracking } from "./tracking"
 import type { FilingContext, FilingRead } from "./types"
 import { clock12 } from "./words"
@@ -31,6 +32,8 @@ export function readFiling(text: string, ctx: FilingContext, dial: TalkDial = "b
   readQuestions(scan)
   // Before Tracking: a step said for later ("then I'm going to do more runs") is not an activity started now.
   readSteps(scan)
+  // A day's plan in prose: someone's ask, a thing started now for a while, what comes next, named works.
+  readToday(scan)
   readTracking(scan)
   readDone(scan)
   readLists(scan)
@@ -40,7 +43,7 @@ export function readFiling(text: string, ctx: FilingContext, dial: TalkDial = "b
   const f = scan.facts
   const lanes = new Set(scan.filings.filter((x) => !/^(?:Mood|Company|Kept as a log):/.test(x.title)).map((x) => x.lane))
   const todos = scan.filings.filter((x) => x.file?.as === "todo").length
-  const rich = lanes.size >= 2 || todos >= 2 || !!(f.backs?.length || f.late || f.trip || f.plannedTrip || f.event || f.must || f.fixFirst || f.start || f.need || f.wake || f.did || f.done?.length || f.bug || f.ideas?.length || f.company || f.working || f.planned || f.status || f.steps) || scan.filings.some((x) => x.habit || x.back)
+  const rich = lanes.size >= 2 || todos >= 2 || !!(f.backs?.length || f.late || f.trip || f.plannedTrip || f.event || f.must || f.fixFirst || f.start || f.need || f.wake || f.did || f.done?.length || f.bug || f.ideas?.length || f.company || f.working || f.planned || f.status || f.steps || f.ask || f.yesterday || f.asked || f.span || f.dose) || scan.filings.some((x) => x.habit || x.back)
   return {
     rich, clauses: scan.clauses, filings: scan.filings, reply, choices: dedupeChoices(scan.choices).slice(0, 4), mended: scan.mended, trace: scan.trace, answered: !!scan.facts.answer?.length, owed: OWED.test(scan.text) }
 }

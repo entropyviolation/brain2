@@ -29,14 +29,17 @@ export function applyNote(payload: string, now = new Date()): ApplyResult {
   }
 
   if (peeled.target === "day") {
-    const date = formatLocalDateKey(now)
-    const entry = appendDayNote(date, peeled.text, now)
+    // "day: yesterday: a slow day" goes on yesterday's note (the Filing BIMBY files it so, 2026-12-09).
+    const back = /^(?:yesterday|yday)\s*[:—-]\s*/i.exec(peeled.text)
+    const text = back ? peeled.text.slice(back[0].length).trim() : peeled.text
+    const date = formatLocalDateKey(back ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12) : now)
+    const entry = appendDayNote(date, text, now)
     if (!entry) return { status: "error", kind: "note", reply: "Could not save that day summary." }
     useTimeTrackingStore.getState().setDayNotes(date, getDayNote(date))
     return {
       status: "ok",
       kind: "note",
-      reply: `Day summary (${date}): ${peeled.text}`,
+      reply: `Day summary (${date}): ${text}`,
       summary: "Day summary",
     }
   }

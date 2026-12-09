@@ -19,7 +19,7 @@ import { filedToday, findFiled, peopleToday } from "./thread"
 import { capFirst, titleCase } from "./words"
 
 /** Verbs a to-do starts with. */
-const VERB = "(?:cut|make|order|book|figure|reach|call|text|buy|get|plan|pick|go|fix|finish|clean|email|pay|send|write|schedule|wrap|ship|return|look|find|try|start|set|sign|apply|print|mail|move|wash|check|update|research|shop|cancel|renew|fill|prep|cook|bake|pack|drop|grab|learn|practice|finish|organize|sort|hang|put|take|submit|upload|finalize|draft|review|export|(?:ask|remind|invite|visit|meet|drive|message|ping|tell|give|wish|thank|see)(?!\\s+(?:me|you|u|ya|us|yourself)\\b))"
+const VERB = "(?:cut|make|order|book|figure|reach|call|text|buy|get|plan|pick|go|fix|finish|clean|email|pay|send|write|schedule|wrap|ship|return|look|find|try|start|set|sign|apply|print|mail|move|wash|check|update|research|shop|cancel|renew|fill|prep|cook|bake|pack|drop|grab|learn|practice|finish|organize|sort|hang|put|take|submit|upload|finalize|draft|review|export|respond|reply|answer|paint|draw|tidy|vacuum|(?:ask|remind|invite|visit|meet|drive|message|ping|tell|give|wish|thank|see)(?!\\s+(?:me|you|u|ya|us|yourself)\\b))"
 /** Verbs that are rarely a noun, so one in the middle of a run-on starts a new to-do. */
 const RUN_ON = /\s+(?=(?:reach|call|text|book|order|buy|cut|make|figure|plan|fix|finish|email|schedule|pick)\s+(?:out|up|a|an|the|my|some|everyone|everybody|\w+s\b))/i
 
@@ -30,6 +30,8 @@ const IMPERATIVE = new RegExp(`^(?:also\\s+)?(?:gotta\\s+|have\\s+to\\s+|need\\s
 
 /** " also submit", " and also send": where one to-do said in prose gives way to the next. */
 const ALSO_STEP = new RegExp(`\\s+(?:and\\s+)?also\\s+(?=${VERB}\\b)`, "i")
+/** " and book": a new verb after "and" in a prose to-do starts the next one. */
+const AND_STEP = new RegExp(`\\s+and\\s+(?=${VERB}\\b)`, "i")
 /** A clause that is only a step: "submit cds", "also send it to Ada". */
 const STEP_ON = new RegExp(`^(?:also\\s+)?${VERB}\\b`, "i")
 
@@ -46,6 +48,7 @@ function objectOf(title: string): string {
 function tidy(scan: Scan, s: string): string {
   let t = s
     .replace(/\b(?:today|tonight|tn+|real\s+quick|asap|rn|now|first)\b/gi, "")
+    .replace(/\s+(?:too|also|as\s+well)\s*$/i, "")
     .replace(/\bmy\s+/gi, "")
     .replace(/\s+/g, " ")
     .replace(/[\s,.;!?-]+$/, "")
@@ -214,18 +217,25 @@ function readTripPlan(scan: Scan, payload: string): boolean {
 function readProse(scan: Scan): void {
   let mustAt = -2
   scan.clauses.forEach((c, i) => {
+    // A clause another reader already explained ("have to take off my jacket" is wearing it, "take another
+    // addy" is a medicine) is not a to-do too (2026-12-09).
+    if (scan.explained.has(i)) return
     // "i must finish the garden stuff today", "have to figure out the insurance".
     const must = new RegExp(`\\b(must|have\\s+to|need\\s+to|got\\s+to)\\s+(${VERB}(?:\\s+out|\\s+up)?)\\s+(.+)$`, "i").exec(c)
     if (must && !/\b(?:add|log)\b/i.test(must[3]!)) {
       const strong = /must/i.test(must[1]!) || scan.push >= 2
       // "make the mockups and submit also submit cds": a bare "also" before a verb starts the next to-do.
-      const [first, ...more] = must[3]!.split(ALSO_STEP)
+      const [first, ...more] = andSteps(must[3]!)
       const title = tidy(scan, `${must[2]} ${first}`)
       const due = /\b(?:today|tonight|tn+)\b/i.test(c) || strong ? today(scan) : undefined
       const known = itemAsKnown(scan, must[3]!.replace(/\b(?:my|stuff|today)\b/gi, "").trim())
       if (strong) scan.facts.must = known ?? title.replace(/^\w+\s+/, "")
       pushTodo(scan, { title, ...(due ? { due } : {}), ...(strong ? { priority: true } : {}), ...(known ? { links: [known] } : {}), why: strong ? `"${must[1]}" said hard: the day's priority.` : `"${must[1]} ${must[2]}" is a to-do.`, source: c }, i)
-      for (const step of more) pushTodo(scan, { title: tidy(scan, step), ...(due ? { due } : {}), why: `"also ${step.split(/\s+/)[0]}" after a to-do is another to-do.`, source: c }, i)
+      for (const step of more) {
+        const t = tidy(scan, step)
+        const trip = bookedTrip(scan, t)
+        pushTodo(scan, { title: trip ? t.replace(new RegExp(`\\b${trip.word}\\b`, "i"), trip.word[0]!.toUpperCase() + trip.word.slice(1)) : t, ...(due ? { due } : {}), ...(trip ? { links: [trip.item] } : {}), why: `"${step.split(/\s+/)[0]}" after a to-do is another to-do${trip ? `, for ${trip.item}` : ""}.`, source: c }, i)
+      }
       mustAt = i
       return
     }
@@ -264,6 +274,30 @@ function readProse(scan: Scan): void {
       }
     }
   })
+}
+
+/** "to texts and book the trip" → ["to texts", "book the trip"]; "the mockups and submit also submit cds" → ["the mockups and submit", "submit cds"]. */
+function andSteps(rest: string): string[] {
+  const out: string[] = []
+  for (const piece of rest.split(ALSO_STEP)) {
+    const parts = piece.split(AND_STEP)
+    out.push(parts[0]!)
+    // A lone verb after "and" ("and submit") is a stumble, not a step: it stays where it was said.
+    for (const p of parts.slice(1)) {
+      if (p.trim().split(/\s+/).length < 2) out[out.length - 1] += ` and ${p}`
+      else out.push(p)
+    }
+  }
+  return out
+}
+
+/** "Book arkansas" → the trip item it is for ("Arkansas trip"), by a word of four letters or more. */
+function bookedTrip(scan: Scan, title: string): { item: string; word: string } | null {
+  const m = /^book\s+(?:a\s+|the\s+|my\s+)?(?:trip\s+to\s+|flights?\s+to\s+)?([a-z][a-z'-]{3,})\b/i.exec(title)
+  if (!m || /^(?:flights?|hotel|tickets?|trip|appointment|table|room|car)$/i.test(m[1]!)) return null
+  const word = m[1]!.toLowerCase()
+  const item = scan.ctx.items.find((it) => new RegExp(`\\b${word}\\b`, "i").test(it.title))?.title
+  return item ? { item, word } : null
 }
 
 interface Problem {

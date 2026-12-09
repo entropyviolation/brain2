@@ -6,6 +6,7 @@
  */
 
 import { daySay } from "./calendar"
+import { ordinal } from "./meds"
 import { clockSay } from "./words"
 import type { Scan } from "./scan"
 
@@ -15,7 +16,11 @@ export function replyFor(scan: Scan, dial: TalkDial = "balanced"): string[] {
   const f = scan.facts
   const out: string[] = []
   if (f.answer) out.push(...f.answer)
-  if (f.wake) out.push("Morning.")
+  if (f.wake || (f.ask && /\bget\s+up\b/i.test(f.ask))) out.push("Morning.")
+  if (f.yesterday) out.push(`Kept on yesterday: ${f.yesterday[0]!.toLowerCase()}${f.yesterday.slice(1)}.`)
+  if (f.asked) out.push(`${f.asked.what} is on today's to-dos, as ${f.asked.who}'s ask.`)
+  if (f.span) out.push(`${cap(f.span.activity)} from now, about ${f.span.mins} min${f.span.open ? " or longer" : ""}${f.span.with ? `, with ${f.span.with}` : ""}.`)
+  if (f.dose) out.push(`${f.dose.name} logged${f.dose.nth ? `, your ${ordinal(f.dose.nth)} today` : ""}.`)
   if (f.company) out.push(`${f.company.who} until ${clockSay(f.company.to)}${f.away ? ", then on your own" : ""}.`)
   if (f.working) out.push(`${f.working.what} from ${clockSay(f.working.from)}, still going.${f.working.operation ? "" : ` It's not an operation yet; accepting makes it one so the time counts.`}`)
   if (f.planned) out.push(`Next: ${f.planned.what}, about ${clockSay(f.planned.from)}.`)
@@ -49,6 +54,7 @@ export function replyFor(scan: Scan, dial: TalkDial = "balanced"): string[] {
   if (f.dial) out.push("Made a 'log ↔ chat' dial idea. I'd default to filing quietly and talk when you ask something or when something's urgent.")
   else if (f.ideas?.length && !f.answer?.length && !f.bug) out.push(`Kept ${f.ideas.length === 1 ? "a Brain2 idea" : `${f.ideas.length} Brain2 ideas`}: ${f.ideas.join("; ")}.`)
   for (const b of f.backs ?? []) if (/\?$/.test(b)) out.push(b)
+  if (f.ask) out.push(f.ask)
   const todos = scan.filings.filter((x) => x.file?.as === "todo").map((x) => x.file!.title)
   if (!out.length && todos.length) out.push(todos.length === 1 ? `Added a to-do: ${todos[0]}.` : `Added ${todos.length} to-dos: ${todos.join("; ")}.`)
   if (!out.length) {

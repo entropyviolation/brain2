@@ -53,6 +53,16 @@ export interface Facts {
   steps?: { project: string | null; now: string | null; count: number; first: string; maybe: string[] }
   /** Earlier filings this line goes back to. */
   backs?: string[]
+  /** One question BIM could not answer from the line ("When did you get up today?"), asked last. */
+  ask?: string
+  /** A note filed on yesterday's day (`readYesterday`). */
+  yesterday?: string
+  /** "<person> wants me to …" (`today.ts`). */
+  asked?: { who: string; what: string }
+  /** An activity started now for a while (`today.ts`): "cleaning, about 45 min, or longer, with music". */
+  span?: { activity: string; mins: number; open: boolean; with?: string }
+  /** A medicine logged, and which dose of the day it is. */
+  dose?: { name: string; nth: number | null }
 }
 
 export interface Scan {
@@ -73,6 +83,8 @@ export interface Scan {
   mended: [string, string][]
   /** Clauses a reader claimed, by index. */
   taken: Set<number>
+  /** Clauses a reader explained whole ("have to take off my jacket" is wearing it): no to-do is read from them. */
+  explained: Set<number>
 }
 
 const STOP_NAMES = new Set(["will", "may", "june", "april", "august", "mark", "bill", "grant", "rob", "pat"])
@@ -112,7 +124,7 @@ export function scanLine(raw: string, ctx: FilingContext): Scan {
   for (const d of asDrug) if (named.some((p) => p.split(/\s+/)[0]!.toLowerCase() === d)) trace.push(`"${d}" here is a medicine, not a person.`)
   if (fixed.length) trace.push(`Mended: ${fixed.map(([a, b]) => `${a} → ${b}`).join(", ")}.`)
   if (people.length) trace.push(`People: ${people.join(", ")}.`)
-  return { raw, text, clauses, rawClauses, ctx, people, push: pushOf(raw), filings: [], choices: [], facts: {}, trace, mended: fixed, taken: new Set() }
+  return { raw, text, clauses, rawClauses, ctx, people, push: pushOf(raw), filings: [], choices: [], facts: {}, trace, mended: fixed, taken: new Set(), explained: new Set() }
 }
 
 /** The person "he", "she" or "they" means: the last person named before it on this line, else today's most named. */
