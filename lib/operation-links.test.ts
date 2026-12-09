@@ -3,7 +3,7 @@ import type { Task } from "@/lib/types"
 import type { TimeEntry } from "@/lib/time-entries"
 import type { TrackScope } from "@/lib/time-tracking-store"
 import { trackedTimeForItems } from "@/lib/tracked-time"
-import { nameWords, operationPens, operationTimeContributors, penNamedFor } from "./operation-links"
+import { nameWords, operationPens, operationRelatedItems, operationTimeContributors, penNamedFor } from "./operation-links"
 
 const op = (title: string, extra: Partial<Task> = {}): Task =>
   ({ id: "op1", title, description: title, type: "operation", stage: "clarified", createdAt: new Date(2026, 9, 1), completed: false, lists: [], links: [], ...extra }) as Task
@@ -52,5 +52,30 @@ describe("operation links", () => {
     expect(read.items.map((t) => t.id)).toEqual(["t1"])
     // 30 (variant pen) + 30 (design pen, clocked) + 30 (the item's own block on Maps). Not the 300 on Maps alone.
     expect(trackedTimeForItems(read.contributors, entries).total).toBe(90)
+  })
+})
+
+describe("operationRelatedItems", () => {
+  const item = (id: string, description: string, extra: Partial<Task> = {}): Task =>
+    ({ id, title: description, description, type: "task", stage: "inbox", createdAt: new Date(2026, 9, 2), completed: false, lists: [], links: [], ...extra }) as Task
+
+  it("finds items and ideas whose name or notes hold every word of the operation name", () => {
+    const all = [
+      op("Ferry Maps"),
+      item("a", "Print the ferry map poster"),
+      item("b", "idea: a fold-out map", { notes: "for the Ferry project" }),
+      item("c", "Buy maps"),
+      item("d", "Call Ada Lovelace", { type: "person" }),
+      item("e", "Ferry map", { type: "operation" }),
+      item("f", "thought", { noteLog: [{ id: "n", date: "2026-10-03", text: "ferry maps could be risograph" }] }),
+    ]
+    expect(operationRelatedItems(all[0], all).map((t) => t.id).sort()).toEqual(["a", "b", "f"])
+  })
+
+  it("skips a short one-word name and its own tree", () => {
+    expect(operationRelatedItems(op("Art"), [op("Art"), item("a", "art supplies")])).toEqual([])
+    const tree = item("p", "Ferry map phase one", { links: [{ id: "l", relation: "phase-of", targetId: "op1" }] })
+    const root = op("Ferry Maps", { links: [{ id: "l2", relation: "has-phase", targetId: "p" }] })
+    expect(operationRelatedItems(root, [root, tree]).map((t) => t.id)).toEqual([])
   })
 })

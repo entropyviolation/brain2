@@ -13,7 +13,7 @@
 import { formatLocalDateKey } from "@/lib/date-utils"
 import { makeNoteEntry } from "@/lib/item-notes"
 import { trackedTimeForItems } from "@/lib/tracked-time"
-import { operationTimeContributors } from "@/lib/operation-links"
+import { operationRelatedItems, operationTimeContributors } from "@/lib/operation-links"
 import { isOperation } from "@/lib/operations"
 import { useTaskStore } from "@/lib/task-store"
 import { itemTitle } from "@/lib/item-utils"
@@ -96,7 +96,24 @@ export function upgradeTaskToOperation(taskId: string): Task | null {
     },
   }
   store.updateTask(updated)
-  return updated
+  return linkOperationRelated(updated.id) ?? updated
+}
+
+/**
+ * Link an operation to the items and ideas already about it (`operationRelatedItems`): one `related` edge
+ * each, written on the operation, so its Graph tab is full the moment it exists. Runs on create and upgrade.
+ * An edge already there is kept; nothing is unlinked. Returns the operation as written.
+ */
+export function linkOperationRelated(operationId: string): Task | null {
+  const store = useTaskStore.getState()
+  const op = store.tasks.find((t) => t.id === operationId)
+  if (!op) return null
+  let links = op.links ?? []
+  for (const item of operationRelatedItems(op, store.tasks)) links = addLink(links, "related", item.id, op.id)
+  if (links === (op.links ?? [])) return op
+  const next: Task = { ...op, links }
+  store.updateTask(next)
+  return next
 }
 
 export interface CreateOperationOptions {
@@ -136,7 +153,7 @@ export function createOperation(title: string, options: CreateOperationOptions =
     links: [],
   }
   store.addTask(op)
-  return op
+  return linkOperationRelated(op.id) ?? op
 }
 
 function patchOperation(operationId: string, patch: Partial<Task>): void {

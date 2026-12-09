@@ -9,7 +9,7 @@
  */
 import type { List, Task } from "@/lib/types"
 import type { TimeEntry } from "@/lib/time-entries"
-import { OPERATION_ATTR } from "@/lib/operation-types"
+import { DEFAULT_OPERATION_STAGE, OPERATION_ATTR, getOperationCategories } from "@/lib/operation-types"
 import {
   getPhases,
   isArchivedOperation,
@@ -142,4 +142,46 @@ export function targetLabel(days: number | null): string | null {
   if (days === 1) return "Due tomorrow"
   if (days > 1) return `Due in ${days} days`
   return days === -1 ? "1 day overdue" : `${-days} days overdue`
+}
+
+/**
+ * What an operation's row says in a list's Default display: stage, progress
+ * (phases + to-do, no Tracking read, so a long list stays cheap), the target
+ * countdown, its categories, and the mission. Pure.
+ */
+export interface OperationRowFacts {
+  stage: string
+  /** Null when the operation has no phases and no to-dos yet. */
+  percent: number | null
+  todoDone: number
+  todoTotal: number
+  /** "Due in 5 days", "3 days overdue", or null when unset. */
+  target: string | null
+  overdue: boolean
+  categories: string[]
+  mission: string
+}
+
+export function operationRowFacts(operation: Task, allTasks: Task[], lists: List[], now: Date = new Date()): OperationRowFacts {
+  const attrs = operation.attributes ?? {}
+  const stage = typeof attrs[OPERATION_ATTR.stage] === "string" && attrs[OPERATION_ATTR.stage] ? String(attrs[OPERATION_ATTR.stage]) : DEFAULT_OPERATION_STAGE
+  const phase = getPhases(operation.id, allTasks).length > 0 ? operationProgress(operation.id, allTasks) : { done: 0, total: 0 }
+  const listId = findOperationTaskList(operation, lists)?.id ?? null
+  const todos = collectOperationTodoTasks(operation.id, allTasks, listId)
+  const todoDone = todos.filter((task) => task.completed).length
+  const targetDate = dayKey(attrs[OPERATION_ATTR.targetDate])
+  const days = targetDate ? daysBetween(localDayKey(now), targetDate) : null
+  const live = !isArchivedOperation(operation)
+  const mission = typeof attrs[OPERATION_ATTR.mission] === "string" ? String(attrs[OPERATION_ATTR.mission]).trim() : ""
+  return {
+    stage,
+    percent: phase.total > 0 || todos.length > 0 ? operationProgressPercent(phase, todoDone, todos.length) : null,
+    todoDone,
+    todoTotal: todos.length,
+    // A finished operation's date is history, not a countdown.
+    target: live ? targetLabel(days) : null,
+    overdue: live && days !== null && days < 0,
+    categories: getOperationCategories(operation),
+    mission,
+  }
 }

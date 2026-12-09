@@ -252,7 +252,7 @@ export function OperationSettingsDialog({
           <fieldset className="ops-group">
             <legend>Tracking & habits</legend>
             <p className="ops-hint">
-              These are the same tags pens carry on Home → Tracking. "Working on this now"
+              These are the same tags pens carry on Home → Tracking. &quot;Working on this now&quot;
               paints the Activity grid with them, so any daily habit linked to a tag here
               auto-fills from the minutes.
             </p>

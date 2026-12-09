@@ -10,7 +10,7 @@ import {
   sortOperationPanelIds,
 } from "@/lib/operation-types"
 import type { Task } from "@/lib/types"
-import { applyOperationPreset, createOperation, renameOperation } from "./operation-actions"
+import { applyOperationPreset, createOperation, renameOperation, upgradeTaskToOperation } from "./operation-actions"
 import { createDocument, documentFolder } from "@/components/Docs/doc-actions"
 
 const createdAt = new Date("2026-06-01T12:00:00")
@@ -92,5 +92,27 @@ describe("operation docs folder", () => {
     expect(folderOf(mine.id)).toBe("operations/Analytical Engine")
     expect(folderOf(nested.id)).toBe("operations/Analytical Engine/drafts")
     expect(folderOf(other.id)).toBe("operations/Engine notes 2")
+  })
+})
+
+describe("operation auto-links", () => {
+  beforeEach(() => resetAllStores())
+
+  it("links a new operation to the items and ideas about it", () => {
+    const store = useTaskStore.getState()
+    store.addTask({ ...operation({ id: "idea", description: "Foxtide merch: enamel pins" }), type: "task", attributes: {} })
+    store.addTask({ ...operation({ id: "other", description: "Groceries" }), type: "task", attributes: {} })
+    const op = createOperation("Foxtide Merch")
+    const saved = useTaskStore.getState().tasks.find((t) => t.id === op.id)!
+    expect(saved.links?.map((l) => `${l.relation}:${l.targetId}`)).toEqual(["related:idea"])
+  })
+
+  it("links on upgrade too, and keeps links already there", () => {
+    const store = useTaskStore.getState()
+    store.addTask({ ...operation({ id: "idea", description: "Foxtide merch: enamel pins" }), type: "task", attributes: {} })
+    store.addTask({ ...operation({ id: "t", description: "Foxtide Merch" }), type: "task", attributes: {}, links: [{ id: "k", relation: "related", targetId: "idea" }] })
+    const up = upgradeTaskToOperation("t")!
+    expect(up.type).toBe(OPERATION_TYPE_ID)
+    expect(up.links).toHaveLength(1)
   })
 })

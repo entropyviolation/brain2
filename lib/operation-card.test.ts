@@ -5,6 +5,7 @@ import {
   lastWorkedLabel,
   operationCardFacts,
   operationProgressPercent,
+  operationRowFacts,
   targetLabel,
 } from "@/lib/operation-card"
 import { OPERATION_ATTR, OPERATION_TYPE_ID } from "@/lib/operation-types"
@@ -87,5 +88,23 @@ describe("labels", () => {
     expect(targetLabel(-1)).toBe("1 day overdue")
     expect(targetLabel(-4)).toBe("4 days overdue")
     expect(daysBetween("2026-12-31", "2027-01-02")).toBe(2)
+  })
+})
+
+describe("operationRowFacts", () => {
+  it("reads stage, target, categories and mission; no progress before any work exists", () => {
+    const facts = operationRowFacts(
+      op({}, { [OPERATION_ATTR.targetDate]: "2026-12-04", [OPERATION_ATTR.categories]: ["computer work"], [OPERATION_ATTR.mission]: " Ship it " }),
+      [],
+      [],
+      NOW,
+    )
+    expect(facts).toMatchObject({ stage: "active", percent: null, target: "2 days overdue", overdue: true, categories: ["computer work"], mission: "Ship it" })
+  })
+
+  it("does not count down on a finished operation", () => {
+    const facts = operationRowFacts(op({}, { [OPERATION_ATTR.stage]: "done", [OPERATION_ATTR.targetDate]: "2026-12-04" }), [], [], NOW)
+    expect(facts.target).toBeNull()
+    expect(facts.overdue).toBe(false)
   })
 })

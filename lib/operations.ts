@@ -57,6 +57,9 @@ export function isOperation(task: Pick<Task, "type"> | null | undefined): boolea
   return task?.type === OPERATION_TYPE_ID || task?.type === COMPUTER_PROJECT_TYPE_ID
 }
 
+/** Type cards that open the item's detail screen in Operations (item detail fascia). */
+export const OPERATION_DOOR_TYPE_IDS: readonly string[] = [OPERATION_TYPE_ID, COMPUTER_PROJECT_TYPE_ID]
+
 // --- Hours rollup ----------------------------------------------------------
 
 /** Total logged minutes on a single task (sum of `timeLogs[].durationMinutes`). */

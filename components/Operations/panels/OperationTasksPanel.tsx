@@ -96,7 +96,7 @@ export function OperationTasksPanel({
 
       <p className="ops-hint">
         Tasks for this operation, including steps from phases and to-dos filed on a part.
-        A part's stage checklist and notes stay on the part. Items live in the{" "}
+        A part&apos;s stage checklist and notes stay on the part. Items live in the{" "}
         <strong>{list.name}</strong> list, so they show up in Lists and search too.
       </p>
 

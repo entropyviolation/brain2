@@ -461,6 +461,37 @@ const OPERATION_ATTRIBUTES: AttributeDefinition[] = [
     name: "Tracking tags",
     type: "multistring",
   },
+  // The rest are the operation's own wiring. They are typed so the Details tab
+  // shows a real editor (a panel picker, the to-do list) instead of a raw
+  // "Other attributes" string.
+  {
+    id: OPERATION_ATTR.panels,
+    name: "Panels",
+    type: "selection",
+    optionSource: "manual",
+    allowMultiple: true,
+    options: [...OPERATION_PANEL_IDS],
+  },
+  { id: OPERATION_ATTR.taskListId, name: "To do list", type: "list" },
+  { id: OPERATION_ATTR.trackingPenId, name: "Clock pen", type: "string" },
+  { id: OPERATION_ATTR.itineraryModuleId, name: "Itinerary module", type: "string" },
+  { id: OPERATION_ATTR.partFormulas, name: "Part formulas", type: "string" },
+  { id: OPERATION_ATTR.partInstances, name: "Part instances", type: "string" },
+  { id: OPERATION_ATTR.partsGlance, name: "Parts glance", type: "multistring" },
+]
+
+/**
+ * Operation attributes the Details tab leaves out: ids and JSON the
+ * workspace panels own (clock pen, itinerary module, parts). They stay typed
+ * schema fields, so they never fall into "Other attributes".
+ */
+export const OPERATION_WIRING_ATTRS: readonly string[] = [
+  OPERATION_ATTR.trackingPenId,
+  OPERATION_ATTR.itineraryModuleId,
+  OPERATION_ATTR.partFormulas,
+  OPERATION_ATTR.partInstances,
+  OPERATION_ATTR.partsGlance,
+  OPERATION_ATTR.homeNotes,
 ]
 
 /** The Operation item-type definition (built-in; seeded at integration). */

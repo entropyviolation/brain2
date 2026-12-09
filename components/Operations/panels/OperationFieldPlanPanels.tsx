@@ -28,7 +28,7 @@ function useOperationFieldModule(operation: Task): ModuleInstance | null {
   const modules = useModulesStore((s) => s.modules)
   const linkedId = String(operation.attributes?.[OPERATION_ATTR.itineraryModuleId] ?? "").trim()
 
-  const module = useMemo(() => {
+  const moduleInstance = useMemo(() => {
     if (linkedId) {
       const byId = modules.find((m) => m.id === linkedId)
       if (byId) return byId
@@ -37,10 +37,10 @@ function useOperationFieldModule(operation: Task): ModuleInstance | null {
   }, [modules, linkedId, operation.id])
 
   useEffect(() => {
-    if (!module) ensureOperationItineraryModule(operation.id)
-  }, [operation.id, module])
+    if (!moduleInstance) ensureOperationItineraryModule(operation.id)
+  }, [operation.id, moduleInstance])
 
-  return module
+  return moduleInstance
 }
 
 function LoadingFieldPlan() {
@@ -60,17 +60,17 @@ export function OperationTimelinePanel({
   operation: Task
   onOpenItem?: (id: string) => void
 }) {
-  const module = useOperationFieldModule(operation)
-  if (!module) return <LoadingFieldPlan />
+  const moduleInstance = useOperationFieldModule(operation)
+  if (!moduleInstance) return <LoadingFieldPlan />
 
-  const { timelineView } = operationItineraryViews(module)
+  const { timelineView } = operationItineraryViews(moduleInstance)
   const view = timelineView ?? stubView("itinerary-doc", "Timeline")
 
   return (
     <div className="ops-deck">
       <div className="ops-deck-head">Timeline</div>
       <div className="ops-field-plan">
-        <ItineraryDocumentView view={view} module={module} onOpenItem={onOpenItem} />
+        <ItineraryDocumentView view={view} module={moduleInstance} onOpenItem={onOpenItem} />
       </div>
     </div>
   )
@@ -83,11 +83,11 @@ export function OperationLocationsPanel({
   operation: Task
   onOpenItem?: (id: string) => void
 }) {
-  const module = useOperationFieldModule(operation)
-  if (!module) return <LoadingFieldPlan />
+  const moduleInstance = useOperationFieldModule(operation)
+  if (!moduleInstance) return <LoadingFieldPlan />
 
-  const placesId = module.config.placesCategoryId
-  const { locationsView } = operationItineraryViews(module)
+  const placesId = moduleInstance.config.placesCategoryId
+  const { locationsView } = operationItineraryViews(moduleInstance)
   const view =
     locationsView ??
     stubView("trip-map", "Locations", {
@@ -99,24 +99,24 @@ export function OperationLocationsPanel({
     <div className="ops-deck">
       <div className="ops-deck-head">Locations</div>
       <div className="ops-field-plan">
-        <TripActivitiesView view={view} module={module} onOpenItem={onOpenItem} />
+        <TripActivitiesView view={view} module={moduleInstance} onOpenItem={onOpenItem} />
       </div>
     </div>
   )
 }
 
 export function OperationPlanDocPanel({ operation }: { operation: Task }) {
-  const module = useOperationFieldModule(operation)
-  if (!module) return <LoadingFieldPlan />
+  const moduleInstance = useOperationFieldModule(operation)
+  if (!moduleInstance) return <LoadingFieldPlan />
 
-  const { planView } = operationItineraryViews(module)
-  const view = planView ?? stubView("doc", "Plan", { docId: module.config.planDocId })
+  const { planView } = operationItineraryViews(moduleInstance)
+  const view = planView ?? stubView("doc", "Plan", { docId: moduleInstance.config.planDocId })
 
   return (
     <div className="ops-deck">
       <div className="ops-deck-head">Plan</div>
       <div className="ops-field-plan">
-        <DocPlanView view={view} planDocId={module.config.planDocId} />
+        <DocPlanView view={view} planDocId={moduleInstance.config.planDocId} />
       </div>
     </div>
   )

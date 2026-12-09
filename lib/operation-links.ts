@@ -161,3 +161,33 @@ export function operationTime(op: Task, allTasks: readonly Task[], scopes: reado
   sources.sort((a, b) => b.minutes - a.minutes)
   return { total: read.total, days: [...days].sort(), pens, items, sources }
 }
+
+/** Item types that are never "about" an operation: people, log lines, accounts. */
+const NOT_RELATED = new Set(["log", "episode", "instagram-account", "person"])
+
+/** How many items a new operation links on its own. More is noise, not a graph. */
+export const OPERATION_RELATED_LIMIT = 40
+
+function itemProse(t: Task): string {
+  const notes = (t.noteLog ?? []).map((n) => n.text).join(" ")
+  return [itemTitle(t), t.notes ?? "", notes].join(" ")
+}
+
+/**
+ * Items and ideas (Inbox lines, notes) about this operation: their name, notes or note log hold every word
+ * of its name. A one-word name needs at least four letters, so "Op" or "Art" does not grab half the vault.
+ * Never the operation, its own tree, another operation, a person, or a log line. Newest first, capped.
+ */
+export function operationRelatedItems(op: Task, allTasks: readonly Task[], limit = OPERATION_RELATED_LIMIT): Task[] {
+  const words = nameWords(itemTitle(op))
+  if (!words.length || (words.length === 1 && words[0].length < 4)) return []
+  const tree = new Set([op.id, ...getOperationTaskTree(op.id, allTasks as Task[]).map((t) => t.id)])
+  const ms = (t: Task) => {
+    const at = t.createdAt ? new Date(t.createdAt).getTime() : 0
+    return Number.isFinite(at) ? at : 0
+  }
+  return allTasks
+    .filter((t) => !tree.has(t.id) && !isOperation(t) && !NOT_RELATED.has(t.type ?? "") && holdsAll(nameWords(itemProse(t)), words))
+    .sort((a, b) => ms(b) - ms(a))
+    .slice(0, limit)
+}

@@ -76,7 +76,7 @@ export function ensureOperationItineraryModule(operationId: string): ModuleInsta
   const planDoc = built.seedTasks.find((t) => t.id === planDocId)
   const placesId = built.module.config.placesCategoryId
 
-  const module: ModuleInstance = {
+  const moduleInstance: ModuleInstance = {
     ...built.module,
     title,
     description:
@@ -98,7 +98,7 @@ export function ensureOperationItineraryModule(operationId: string): ModuleInsta
 
   const placesList = built.lists.find((list) => placesId && list.id === placesId)
   if (placesList) {
-    addModuleCreatedLists(taskStoreModuleListsMutators(), module, [
+    addModuleCreatedLists(taskStoreModuleListsMutators(), moduleInstance, [
       {
         ...placesList,
         name: `Places — ${op.description.trim() || "Operation"}`,
@@ -126,14 +126,14 @@ export function ensureOperationItineraryModule(operationId: string): ModuleInsta
     })
   }
 
-  modStore.addModuleInstance(module)
+  modStore.addModuleInstance(moduleInstance)
   taskStore.updateTask({
     ...op,
     attributes: {
       ...(op.attributes ?? {}),
-      [OPERATION_ATTR.itineraryModuleId]: module.id,
+      [OPERATION_ATTR.itineraryModuleId]: moduleInstance.id,
     },
   })
 
-  return module
+  return moduleInstance
 }

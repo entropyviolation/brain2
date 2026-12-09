@@ -20,6 +20,8 @@ import { itemTitle } from "@/lib/item-utils"
 import { reminderRowCaption } from "@/lib/reminders"
 import type { AttributeDefinition, List, Task } from "@/lib/types"
 import { InstagramProfileKey } from "./InstagramProfileKey"
+import { OpenOperationKey, OperationRowMeta } from "./OperationRowMeta"
+import { isOperation } from "@/lib/operations"
 import { ItemSelectCheckbox, activateListItem } from "./item-select"
 import type { ListContentDefaultProps } from "./types"
 import { useWindowedSlice } from "./use-windowed-slice"
@@ -140,6 +142,8 @@ export function ListContentDefault({
         const when = reminderWhen || (show.date && task.scheduledDate ? safeDateFormat(task.scheduledDate) : "")
         const igUser = instagramProfileKeyHandle(task, openCategory)
         const ranked = lead?.byTask.get(task.id)
+        // An operation reads as a project card: its own facts replace the schema chips.
+        const op = isOperation(task)
         return (
           <div
             key={task.id}
@@ -198,13 +202,15 @@ export function ListContentDefault({
                   {text}
                 </span>
               ))}
-              {autoChips.map(({ d, text }) => (
+              {op ? <OperationRowMeta task={task} /> : null}
+              {(op ? [] : autoChips).map(({ d, text }) => (
                 <span key={d.id} className="fm-attr-chip" title={d.name}>
                   {text}
                 </span>
               ))}
             </div>
             {igUser ? <InstagramProfileKey handle={igUser} /> : null}
+            {op ? <OpenOperationKey task={task} /> : null}
           </div>
         )
       })}
