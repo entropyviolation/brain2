@@ -42,7 +42,7 @@ describe("penHandle", () => {
   it("reads the stamp, a number name, or an email name", () => {
     expect(penHandle({ name: "Mom", handle: "5551234567" })).toBe("+15551234567")
     expect(penHandle({ name: "+1 (555) 123-4567" })).toBe("+15551234567")
-    expect(penHandle({ name: "Eva@Example.com" })).toBe("ana@example.com")
+    expect(penHandle({ name: "Eva@Example.com" })).toBe("eva@example.com")
     expect(penHandle({ name: "Mom" })).toBe("")
   })
 })
@@ -98,7 +98,7 @@ describe("phone sync with links", () => {
     applyPhoneRecords([call("c2", "+15551234567")], [{ id: "p1", name: "Eva Jablonka", phones: ["5551234567"] }])
     const callPens = pens("iphone-calls")
     expect(callPens).toHaveLength(1)
-    expect(callPens[0]).toMatchObject({ id: "iphone-call-ana", name: "Eva Jablonka", personId: "p1" })
+    expect(callPens[0]).toMatchObject({ id: "iphone-call-eva", name: "Eva Jablonka", personId: "p1" })
   })
 
   it("does not stamp a number on a pen matched by name only", () => {

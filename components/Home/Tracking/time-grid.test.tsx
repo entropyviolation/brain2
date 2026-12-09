@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { useState } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { resetAllStores } from "@/tests/test-utils"
+import { resetAllStores, setTestHomePlace } from "@/tests/test-utils"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import { useSleepStore } from "@/lib/sleep-store"
 import { fetchDayClimate } from "@/lib/weather-client"
@@ -337,6 +337,8 @@ describe("TimeGrid", () => {
   })
 
   it("draws sunrise and sunset as horizontal markers across the day", async () => {
+
+    setTestHomePlace()
     useSunTimesStore.getState().rememberIfAbsent({
       date: "2026-06-20",
       lat: 32.7157,
@@ -677,6 +679,8 @@ describe("TimeGrid", () => {
   })
 
   it("hides sunrise / sunset lines when the sun key is on, and keeps the now line", async () => {
+
+    setTestHomePlace()
     render(<TimeGrid />)
     await act(async () => {
       await Promise.resolve()

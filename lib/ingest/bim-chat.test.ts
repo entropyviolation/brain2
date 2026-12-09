@@ -7,7 +7,7 @@ afterEach(() => {
 import { HOME_ASK, resetWebAsk, useHomeStore } from "@/lib/bim-flow/web-ask"
 import { resetAllStores } from "@/tests/test-utils"
 import { useIngestStore } from "./ingest-store"
-import { mem, useMemoryOf } from "./bim-chat-memory"
+import { mem, switchMemoryTo } from "./bim-chat-memory"
 import { TURN_LIMIT_MS } from "./bim-chat-line"
 import { getTrace } from "@/lib/agents/trace-store"
 import {
@@ -131,7 +131,12 @@ describe("BIM Chat", () => {
   beforeEach(() => {
     resetAllStores()
     useBimChatStore.setState({ lines: [], busy: false })
+    // No model on the network, as in CI: a Mac running Ollama made these turns slow and model-dependent.
+    vi.stubGlobal("fetch", async () => {
+      throw new Error("no network in tests")
+    })
   })
+  afterEach(() => vi.unstubAllGlobals())
 
   it("groc shows the grocery list as a card, not a numbered dump", async () => {
     useTaskStore.setState({
@@ -968,7 +973,7 @@ describe("BIM Chat: deleting the open chat while idle", () => {
   it("drops its open question, so the fresh chat does not show it", async () => {
     await useBimChatStore.getState().send("ping")
     const id = useBimChatStore.getState().openId
-    useMemoryOf(id)
+    switchMemoryTo(id)
     mem.ask = { kind: "doing", question: "What are you doing right now?" }
     useBimChatStore.getState().dropConvo(id)
     expect(useBimChatStore.getState().openId).not.toBe(id)

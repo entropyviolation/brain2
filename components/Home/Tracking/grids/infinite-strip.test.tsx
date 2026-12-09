@@ -3,7 +3,7 @@
  */
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { resetAllStores } from "@/tests/test-utils"
+import { resetAllStores, setTestHomePlace } from "@/tests/test-utils"
 import { formatLocalDateKey } from "@/lib/date-utils"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import { InfiniteStrip } from "./infinite-strip"
@@ -123,6 +123,8 @@ describe("InfiniteStrip", () => {
   })
 
   it("labels sunrise from each row's date, not a single today stamp", () => {
+
+    setTestHomePlace()
     render(<InfiniteStrip centerDate={WED} onDateChange={vi.fn()} mode="week" />)
     const sep14 = document.querySelector('[data-day-row="2026-09-14"] .trk-marker-sunrise .trk-marker-label')
     const sep21 = document.querySelector('[data-day-row="2026-09-21"] .trk-marker-sunrise .trk-marker-label')

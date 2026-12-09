@@ -1,3 +1,4 @@
+import { _resetPersistHydratedForTests } from "@/lib/use-persist-hydrated"
 import { fireEvent, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
@@ -456,6 +457,7 @@ describe("WeeklyTaskTracker", () => {
   })
 
   it("does not paint the seed grid before persist hydrates", () => {
+    _resetPersistHydratedForTests()
     vi.spyOn(useHabitsStore.persist, "hasHydrated").mockReturnValue(false)
     render(<WeeklyTaskTracker currentDate={new Date("2026-06-20T12:00:00")} />)
     expect(screen.queryByTestId("task-grid")).not.toBeInTheDocument()

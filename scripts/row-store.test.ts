@@ -81,7 +81,7 @@ describe("row store", () => {
       setHeader() {},
       end(b?: string) { this.body += b ?? "" },
     })
-    const req = Object.assign(new EventEmitter(), { method: "GET", url: "/api/persist/rows?since=0", headers: {} })
+    const req = Object.assign(new EventEmitter(), { method: "GET", url: "/api/persist/rows?since=0", headers: {}, socket: { remoteAddress: "127.0.0.1" } })
     await handlePersistApi(req as never, res as never, "/api/persist/rows")
     const out = JSON.parse(res.body)
     expect(res.statusCode).toBe(200)
@@ -115,7 +115,7 @@ describe("phone patch with a patch id", () => {
       setHeader() {},
       end(b?: string) { this.body += b ?? "" },
     })
-    const req = Object.assign(new EventEmitter(), { method: "POST", url: "/api/persist", headers: {} })
+    const req = Object.assign(new EventEmitter(), { method: "POST", url: "/api/persist", headers: {}, socket: { remoteAddress: "127.0.0.1" } })
     const done = handlePersistApi(req as never, res as never, "/api/persist")
     setImmediate(() => { req.emit("data", Buffer.from(JSON.stringify(body))); req.emit("end") })
     return done.then(() => ({ status: res.statusCode, json: JSON.parse(res.body) }))
@@ -166,7 +166,7 @@ describe("phone patch with a patch id", () => {
 
   async function handlePull(): Promise<number> {
     const res = Object.assign(new EventEmitter(), { statusCode: 0, body: "", writeHead(s: number) { this.statusCode = s }, setHeader() {}, end(b?: string) { this.body += b ?? "" } })
-    const req = Object.assign(new EventEmitter(), { method: "GET", url: "/api/persist/rows?since=0", headers: {} })
+    const req = Object.assign(new EventEmitter(), { method: "GET", url: "/api/persist/rows?since=0", headers: {}, socket: { remoteAddress: "127.0.0.1" } })
     await handlePersistApi(req as never, res as never, "/api/persist/rows")
     return JSON.parse(res.body).head
   }

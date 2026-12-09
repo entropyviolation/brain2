@@ -14,6 +14,7 @@ import { resetLocalStorage } from "@/tests/test-utils"
 import { useBabyAnimalsStore } from "@/lib/baby-animals-store"
 import { useTaskStore } from "@/lib/task-store"
 import { rollBabyAnimalFriend } from "@/lib/baby-animal-friend"
+import { useGeniusesStore } from "@/lib/geniuses/store"
 import { useUiNamesStore } from "@/lib/ui-names-store"
 import { AppHeader } from "./AppHeader"
 import { resetScreenHistoryForTests } from "@/lib/screen-history-controller"
@@ -73,6 +74,8 @@ describe("AppHeader", () => {
     resetScreenHistoryForTests()
     useBabyAnimalsStore.getState().resetGallery()
     useBabyAnimalsStore.getState().addAndWear(friend)
+    // A plain friend: no genius wears the hedgehog face here (the default pool has one).
+    useGeniusesStore.setState({ geniuses: [] })
     useTaskStore.getState().clearAllData()
     useTaskStore.getState().addTask(inboxTask())
     useUiNamesStore.setState({ mode: "off" })
@@ -274,7 +277,9 @@ describe("AppHeader", () => {
 
   it("opens a menu for the destinations that are not the section switcher", () => {
     render(<AppHeader onTaskSelect={() => {}} />)
-    const menu = screen.getByRole("button", { name: "Menu", hidden: true })
+    // The phone toolbar is display:none at desktop width, so it has no accessible name to query by.
+    const menu = screen.getByTestId("app-header").querySelector<HTMLButtonElement>(".b2-shell-menu")!
+    expect(menu).toHaveAttribute("aria-label", "Menu")
     expect(menu).toHaveAttribute("aria-expanded", "false")
     expect(menu).toHaveAttribute("aria-controls", "b2-shell-tools")
     expect(screen.getByTestId("app-header")).toHaveAttribute("data-tools", "closed")

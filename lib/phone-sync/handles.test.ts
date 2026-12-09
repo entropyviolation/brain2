@@ -12,7 +12,7 @@ describe("normalizeHandle", () => {
     expect(normalizeHandle("+44 20 7946 0958")).toBe("+442079460958")
     expect(normalizeHandle("0044 20 7946 0958")).toBe("+442079460958")
     expect(normalizeHandle("72975")).toBe("72975")
-    expect(normalizeHandle(" Hedy@Example.COM ")).toBe("jane@example.com")
+    expect(normalizeHandle(" Hedy@Example.COM ")).toBe("hedy@example.com")
     expect(isEmailHandle("jane@example.com")).toBe(true)
     expect(normalizeHandle("")).toBe("")
   })

@@ -498,7 +498,8 @@ describe("persist HTTP canon and phone patch", () => {
     await flushSharedPersist()
     const disk = JSON.parse(readFileSync(file, "utf8"))
     expect(disk.items["brain2-task-storage"]).toBe(patched)
-    expect(disk.items["cogs-task-storage"]).toBe(patched)
+    // One copy per vault on disk, under `brain2-*` (file header); GET still answers to both names.
+    expect(disk.items["cogs-task-storage"]).toBeUndefined()
     const row = JSON.parse(disk.items["brain2-task-storage"]).state.tasks[0]
     expect(row).toMatchObject({ id: "a", title: "New", notes: "keep" })
 

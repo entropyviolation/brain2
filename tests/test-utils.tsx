@@ -216,3 +216,15 @@ export function useCleanStores() {
     resetAllStores()
   })
 }
+
+/** The made-up home a sun test reads. Same pin the sun fixtures use (`lat`/`lng` in the tests). */
+export const TEST_HOME = { name: "Test City", lat: 32.7157, lng: -117.1611 } as const
+
+/**
+ * Sun lines need a home city (Settings → You): the app ships with none. A test that
+ * draws sunrise or sunset sets this made-up one first.
+ */
+export function setTestHomePlace() {
+  useUserSettingsStore.getState().setHomeCity(TEST_HOME.name)
+  useSunTimesStore.getState().rememberPlaceIfAbsent(TEST_HOME.name, { ...TEST_HOME })
+}

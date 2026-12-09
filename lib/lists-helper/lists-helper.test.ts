@@ -470,18 +470,19 @@ describe("apply a type to a list's items; pick when unsure", () => {
   const rows = () => [task("a", "alice", { lists: ["mut"], type: "task" }), task("b", "bob", { lists: ["mut"], type: "task" }), task("c", "milk", { lists: ["misc"], type: "task" })]
   const typeOf = (h: ReturnType<typeof harness>, id: string) => h.state.tasks.find((t) => t.id === id)?.type
 
+  // "Instagram Account" is a built-in type now, which the tool reuses; a new type needs a name nothing has.
   it("makes a new item type and applies it to every item in the list, undoable", () => {
     const h = harness(rows(), lists)
-    const r = h.say('apply new item type "Instagram Account" to all items in instagram mutuals list')
+    const r = h.say('apply new item type "Mutual Account" to all items in instagram mutuals list')
     expect(JSON.stringify(r)).toContain("new item type")
     h.say("yes")
-    expect(typeOf(h, "a")).toBe("instagram-account")
-    expect(typeOf(h, "b")).toBe("instagram-account")
+    expect(typeOf(h, "a")).toBe("mutual-account")
+    expect(typeOf(h, "b")).toBe("mutual-account")
     expect(typeOf(h, "c")).toBe("task")
-    expect(h.state.types.some((t) => t.name === "Instagram Account")).toBe(true)
+    expect(h.state.types.some((t) => t.name === "Mutual Account")).toBe(true)
     h.say("undo")
     expect(typeOf(h, "a")).toBe("task")
-    expect(h.state.types.some((t) => t.name === "Instagram Account")).toBe(false)
+    expect(h.state.types.some((t) => t.name === "Mutual Account")).toBe(false)
   })
 
   it("offers the closest lists plus Other when the id lookup finds no exact name", () => {
@@ -550,21 +551,21 @@ describe("apply a type to a list's items; pick when unsure", () => {
 
     it("merges all three into one list, keeps every item, and makes the new item type; undo restores", () => {
       const h = harness(items(), mut, folders)
-      const plan = h.say('Merge all 3 instagram mutuals lists into 1 list (keep all items) and make the item type new item type "Instagram Account"')[0] as { kind: string; plan: { title: string; changes: unknown[]; dropLists: unknown[] } }
+      const plan = h.say('Merge all 3 instagram mutuals lists into 1 list (keep all items) and make the item type new item type "Mutual Account"')[0] as { kind: string; plan: { title: string; changes: unknown[]; dropLists: unknown[] } }
       expect(plan.kind).toBe("plan")
       expect(plan.plan.dropLists).toHaveLength(2)
       h.say("yes")
       expect(h.state.lists.map((l) => l.id)).toEqual(["m1"])
       expect(h.state.tasks).toHaveLength(4)
       expect(h.state.tasks.every((t) => t.lists?.length === 1 && t.lists[0] === "m1")).toBe(true)
-      const made = h.state.types.find((t) => t.name === "Instagram Account")!
+      const made = h.state.types.find((t) => t.name === "Mutual Account")!
       expect(h.state.tasks.every((t) => t.type === String(made.id))).toBe(true)
       h.say("undo")
       expect(h.state.lists.map((l) => l.id).sort()).toEqual(["m1", "m2", "m3"])
       expect(h.state.folders[0]!.listIds).toEqual(expect.arrayContaining(["m1", "m2"]))
       expect(h.state.tasks.find((t) => t.id === "b")!.lists).toEqual(["m1", "m2"])
       expect(h.state.tasks.find((t) => t.id === "d")!.type).toBe("book")
-      expect(h.state.types.some((t) => t.name === "Instagram Account")).toBe(false)
+      expect(h.state.types.some((t) => t.name === "Mutual Account")).toBe(false)
     })
 
     it("says so when the stated count is not the count found", () => {

@@ -82,7 +82,11 @@ describe("weather client (live)", () => {
   }, 20000)
 
   it("falls back to typical weather for far-future dates", async () => {
-    const label = await fetchWeatherForCityDate("Lima, Peru", "2026-12-15")
+    // Past the 16-day forecast, always: a fixed date stops being far-future.
+    const far = new Date()
+    far.setDate(far.getDate() + 90)
+    const date = `${far.getFullYear()}-${String(far.getMonth() + 1).padStart(2, "0")}-${String(far.getDate()).padStart(2, "0")}`
+    const label = await fetchWeatherForCityDate("Lima, Peru", date)
     expect(label).toBeTruthy()
     expect(label!).toMatch(/°F/)
     expect(label!).toMatch(/Typically/i)

@@ -33,6 +33,12 @@ describe("carryProposals", () => {
     expect(out[1].proposed?.expectedLane).toBe("todo")
     expect(out[0].proposed).toBeUndefined()
   })
+
+  it("reads a bare-string expectWrites as a list of one", () => {
+    const loose = { expectedLane: "chat", expectedAction: "nothing is logged", expectWrites: "none" } as unknown as LoopDraft["proposed"]
+    const out = carryProposals([draft("wait", { proposed: loose })], [])
+    expect(out[0].proposed?.expectWrites).toEqual(["none"])
+  })
 })
 
 describe("confirmRows", () => {

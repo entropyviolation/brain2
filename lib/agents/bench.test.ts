@@ -84,7 +84,7 @@ describe("LISTS_CASES", () => {
   })
 })
 
-import { callsOf, cleanSettings, MAX_VOTERS, PROMPTS, roomFor, selectCases, setCopies, tempFor, useCaseOf } from "./bench-config"
+import { callsOf, cleanSettings, MAX_VOTERS, PROMPTS, roomFor, selectCases, setCopies, tempFor, whichUseCase } from "./bench-config"
 
 describe("bench config", () => {
   it("caps the swarm at 50 voters across every model", () => {
@@ -96,11 +96,11 @@ describe("bench config", () => {
     expect(setCopies({}, "a", -3)).toEqual({ a: 0 })
   })
   it("gives every tool in the list a use case and filters lines by it", () => {
-    for (const t of TOOLS) expect(useCaseOf(t.name)).not.toBe("other")
+    for (const t of TOOLS) expect(whichUseCase(t.name)).not.toBe("other")
     const all = selectCases(LISTS_CASES, { offUseCases: {}, offCases: {}, perUseCase: 0 })
     expect(all).toHaveLength(LISTS_CASES.length)
     const noFind = selectCases(LISTS_CASES, { offUseCases: { find: true }, offCases: {}, perUseCase: 0 })
-    expect(noFind.some((c) => useCaseOf(c.expect) === "find")).toBe(false)
+    expect(noFind.some((c) => whichUseCase(c.expect) === "find")).toBe(false)
     const one = selectCases(LISTS_CASES, { offUseCases: {}, offCases: { "ex-1": true }, perUseCase: 1 })
     expect(one.length).toBeLessThanOrEqual(4)
     expect(one.find((c) => c.id === "ex-1")).toBeUndefined()

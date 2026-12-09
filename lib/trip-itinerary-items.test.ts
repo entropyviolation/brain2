@@ -40,11 +40,11 @@ function mod(trip: TripItineraryData): ModuleInstance {
 describe("trip-itinerary-items", () => {
   it("overlays schedule rows from Items onto the config day shell", () => {
     const trip = sampleTrip()
-    const module = mod(trip)
-    const plan = planTripModuleLists(module, trip)
-    expect(hasTripRecordItems(module.id, plan.items)).toBe(true)
+    const moduleInstance = mod(trip)
+    const plan = planTripModuleLists(moduleInstance, trip)
+    expect(hasTripRecordItems(moduleInstance.id, plan.items)).toBe(true)
 
-    const merged = mergeTripScheduleFromItems(module.id, trip, plan.items, plan.lists)
+    const merged = mergeTripScheduleFromItems(moduleInstance.id, trip, plan.items, plan.lists)
     expect(merged.days[0].city).toBe("Lima, Peru")
     expect(merged.days[0].schedule.some((e) => e.text === "Walk the plaza")).toBe(true)
     expect(merged.days[0].schedule.some((e) => e.text === "Bring cash")).toBe(true)
@@ -52,8 +52,8 @@ describe("trip-itinerary-items", () => {
 
   it("resolveTripItinerary falls back to config when no Items exist", () => {
     const trip = sampleTrip()
-    const module = mod(trip)
-    const resolved = resolveTripItinerary(module, [], [])
+    const moduleInstance = mod(trip)
+    const resolved = resolveTripItinerary(moduleInstance, [], [])
     expect(resolved.days[0].schedule).toEqual(trip.days[0].schedule)
   })
 })

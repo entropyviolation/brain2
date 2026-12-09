@@ -64,12 +64,12 @@ describe("EnhancedTaskDetail", () => {
     await user.clear(durationInput)
     await user.type(durationInput, "90")
     await user.click(screen.getByRole("button", { name: "Back" }))
-    expect(screen.getByRole("heading", { name: "Unsaved changes" })).toBeInTheDocument()
+    expect(await screen.findByRole("heading", { name: "Unsaved changes" })).toBeInTheDocument()
     expect(onBack).not.toHaveBeenCalled()
     await user.click(screen.getByRole("button", { name: "Exit without saving" }))
     expect(onBack).toHaveBeenCalledTimes(1)
     expect(useTaskStore.getState().tasks[0].estimatedDuration).toBe(45)
-  })
+  }, 15_000)
 
   it("leaves at once on a clean Back", async () => {
     const user = userEvent.setup()

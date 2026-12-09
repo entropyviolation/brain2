@@ -72,7 +72,7 @@ describe("desktop updater", () => {
     const script = path.join(dir, "swap.sh")
     fs.writeFileSync(script, SWAP_SCRIPT, { mode: 0o755 })
     const gone = spawnSync("/bin/sh", ["-c", "echo $$"], { encoding: "utf8" }).stdout.trim()
-    const r = spawnSync("/bin/sh", [script, gone, old, fresh], { env: { PATH: `${bin}:/usr/bin:/bin` }, encoding: "utf8" })
+    const r = spawnSync("/bin/sh", [script, gone, old, fresh], { env: { PATH: `${bin}:/usr/bin:/bin`, NODE_ENV: "test" }, encoding: "utf8" })
     expect(r.status).toBe(0)
     expect(fs.readFileSync(path.join(old, "Contents", "v"), "utf8")).toBe("new")
     expect(fs.existsSync(`${old}.brain2-old`)).toBe(false)

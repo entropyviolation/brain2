@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { resetAllStores } from "@/tests/test-utils"
+import { resetAllStores, setTestHomePlace } from "@/tests/test-utils"
 import { useHomeDaysUntilStore } from "@/lib/home-days-until-store"
 import { useHomeWidgetsStore } from "@/lib/home-widgets-store"
 import { useHabitsStore } from "@/lib/habits-store"
@@ -330,6 +330,7 @@ describe("HomeOverview", () => {
   })
 
   it("keeps the weather tile intact when the forecast is empty", async () => {
+    setTestHomePlace()
     fetchHomeDayWeatherMock.mockResolvedValueOnce(null)
     fetchHomeTideMock.mockResolvedValueOnce(null)
     useHomeWidgetsStore.getState().showWidget("weather")

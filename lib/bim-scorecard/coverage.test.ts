@@ -18,6 +18,13 @@ describe("coverage map", () => {
     expect(formatCoverage(map)).toContain("| money | 1 (thin) | 6")
   })
 
+  it("leaves out a set row with no lane instead of making an undefined area", () => {
+    const rows = [...lines, { text: "a line check" } as unknown as { expectedLane: string }, { expectedLane: "" }]
+    const map = coverageMap({ lines: rows, drafts, lanes: ["track", "money"] })
+    expect(map.areas.every((x) => typeof x.area === "string" && x.area.length > 0)).toBe(true)
+    expect(map.areas.find((x) => x.area === "track")!.tests).toBe(40)
+  })
+
   it("reads an unlabelled line by what BIM did, and skips a skipped one", () => {
     expect(usageArea({ text: "x", replyKind: undefined })).toBe("unread")
     expect(usageArea({ text: "x", proposed: { skip: true } })).toBeNull()

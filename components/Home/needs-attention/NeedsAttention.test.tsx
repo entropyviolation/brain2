@@ -1,6 +1,7 @@
 /**
  * NeedsAttention — Home card omits the stale reason.
  */
+import { _resetPersistHydratedForTests } from "@/lib/use-persist-hydrated"
 import { fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { resetAllStores } from "@/tests/test-utils"
@@ -167,6 +168,7 @@ describe("NeedsAttention", () => {
   })
 
   it("keeps the count at zero until the task vault has hydrated", () => {
+    _resetPersistHydratedForTests()
     vi.spyOn(useTaskStore.persist, "hasHydrated").mockReturnValue(false)
     taskRepository.add(task({ id: "overdue", description: "Late report", deadline: daysAgo(2) }))
 

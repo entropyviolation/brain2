@@ -9,7 +9,7 @@ describe("plansFirst", () => {
   const subject = row("posters · working on the fronts", at(4, 25))
   const plan = row("Text log · planned: add texture to the red border", at(4, 25))
   const far = row("Text log · planned: repaint the kitchen", at(9))
-  const ranked = { rows: [subject], primary: [subject] }
+  const ranked: { rows: (typeof subject)[]; primary: (typeof subject)[]; note?: string } = { rows: [subject], primary: [subject] }
 
   it("takes a plan said with the subject, and lists plans first with a note", () => {
     const out = plansFirst(ranked, "any other ideas I was going to try for the posters if i had time?", [subject, plan, far], ["poster"])

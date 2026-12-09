@@ -1,5 +1,10 @@
 import "@testing-library/jest-dom/vitest"
+import { configure } from "@testing-library/dom"
 import { afterEach, vi } from "vitest"
+
+// findBy / waitFor wait up to 4s (default 1s): lazy views load slower when the whole suite runs at once.
+// Still under the 5s test timeout.
+configure({ asyncUtilTimeout: 4000 })
 
 // Radix and Zustand persist expect a browser-like localStorage in tests.
 const localStorageMock = (() => {

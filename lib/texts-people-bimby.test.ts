@@ -34,7 +34,7 @@ describe("planTextPeople", () => {
   it("creates one person per Contacts name, skipping unnamed, owned and done numbers", () => {
     const steps = planTextPeople(
       [row("+15551110001"), row("+15551110002"), row("+15551110003"), row("+15551110004"), row("+15551110005")],
-      { "+15551110001": "Eva Jablonka", "+15551110002": "ana ruiz", "+15551110004": "Bo", "+15551110005": "Cy" },
+      { "+15551110001": "Eva Jablonka", "+15551110002": "eva jablonka", "+15551110004": "Bo", "+15551110005": "Cy" },
       [{ id: "p1", names: ["Someone"], handles: ["+15551110004"] }],
       new Set(["+15551110005"]),
     )

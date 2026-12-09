@@ -262,8 +262,8 @@ function memoryMut(): ModuleListImportMutators & ModuleListsMutators & { lists: 
 }
 
 describe("Tidy → Module Lists mapping", () => {
-  const module = workspace("mod-tidy", "Tidy", { config: { houseCleaning: sampleTidyHouse() } })
-  const plan = planModuleLists(module)
+  const moduleInstance = workspace("mod-tidy", "Tidy", { config: { houseCleaning: sampleTidyHouse() } })
+  const plan = planModuleLists(moduleInstance)
   const kitchenId = moduleImportAreaListId("mod-tidy", "kitchen")
   const livingId = moduleImportAreaListId("mod-tidy", "living")
   const bedroomId = moduleImportAreaListId("mod-tidy", "bedroom")
@@ -356,13 +356,13 @@ describe("Tidy → Module Lists mapping", () => {
 describe("Tidy import sync", () => {
   it("files lists under Module Lists / Tidy Lists and is idempotent", () => {
     const mut = memoryMut()
-    const module = workspace("mod-tidy", "Tidy", { config: { houseCleaning: sampleTidyHouse() } })
-    syncModuleListContents(mut, [module])
+    const moduleInstance = workspace("mod-tidy", "Tidy", { config: { houseCleaning: sampleTidyHouse() } })
+    syncModuleListContents(mut, [moduleInstance])
     const count = mut.tasks.length
     const listCount = mut.lists.length
     expect(mut.folders.some((f) => f.id === MODULE_LISTS_FOLDER_ID)).toBe(true)
     expect(mut.folders.find((f) => f.id === moduleChildFolderId("mod-tidy"))?.listIds.length).toBeGreaterThan(0)
-    syncModuleListContents(mut, [module])
+    syncModuleListContents(mut, [moduleInstance])
     expect(mut.tasks.length).toBe(count)
     expect(mut.lists.length).toBe(listCount)
   })
@@ -370,8 +370,8 @@ describe("Tidy import sync", () => {
   it("updates in place and preserves user notes + extra list membership", () => {
     const mut = memoryMut()
     const house = sampleTidyHouse()
-    const module = workspace("mod-tidy", "Tidy", { config: { houseCleaning: house } })
-    syncModuleListContents(mut, [module])
+    const moduleInstance = workspace("mod-tidy", "Tidy", { config: { houseCleaning: house } })
+    syncModuleListContents(mut, [moduleInstance])
     const dishesId = moduleImportTidyItemId("mod-tidy", "k-dishes")
     const dishes = mut.tasks.find((t) => t.id === dishesId)!
     mut.upsertImportedItem({
@@ -384,7 +384,7 @@ describe("Tidy import sync", () => {
       ...house,
       tasks: house.tasks.map((t) => (t.id === "k-dishes" ? { ...t, title: "Do ALL the dishes", estMin: 20 } : t)),
     }
-    syncModuleListContents(mut, [{ ...module, config: { houseCleaning: nextHouse } }])
+    syncModuleListContents(mut, [{ ...moduleInstance, config: { houseCleaning: nextHouse } }])
     const updated = mut.tasks.find((t) => t.id === dishesId)!
     expect(updated.title).toBe("Do ALL the dishes")
     expect(updated.estimatedDuration).toBe(20)
@@ -395,11 +395,11 @@ describe("Tidy import sync", () => {
 
   it("does not duplicate forever when addModuleCreatedLists already ran", () => {
     const mut = memoryMut()
-    const module = workspace("mod-tidy", "Tidy", { config: { houseCleaning: sampleTidyHouse() } })
-    const plan = planModuleLists(module)
-    addModuleCreatedLists(mut, module, plan.lists)
-    syncModuleListContents(mut, [module])
-    syncModuleListContents(mut, [module])
+    const moduleInstance = workspace("mod-tidy", "Tidy", { config: { houseCleaning: sampleTidyHouse() } })
+    const plan = planModuleLists(moduleInstance)
+    addModuleCreatedLists(mut, moduleInstance, plan.lists)
+    syncModuleListContents(mut, [moduleInstance])
+    syncModuleListContents(mut, [moduleInstance])
     expect(mut.lists.filter((l) => l.name === "Kitchen")).toHaveLength(1)
     expect(mut.tasks.filter((t) => t.title === "Do dishes")).toHaveLength(1)
   })
@@ -416,8 +416,8 @@ describe("mergeImportedItem", () => {
 
 describe("Trip itinerary → Module Lists", () => {
   it("nests days under Itinerary and ports timed plans + flights", () => {
-    const module = workspace("mod-trip", "Portugal 2026", { config: { tripItinerary: sampleTrip() } })
-    const plan = planModuleLists(module)
+    const moduleInstance = workspace("mod-trip", "Portugal 2026", { config: { tripItinerary: sampleTrip() } })
+    const plan = planModuleLists(moduleInstance)
     const root = plan.lists.find((l) => l.name === "Itinerary")
     const day = plan.lists.find((l) => l.name.startsWith("2026-07-10"))
     expect(root).toBeTruthy()

@@ -263,7 +263,7 @@ describe("PersonDetail", () => {
       />,
     )
     await user.type(screen.getByLabelText("Full name"), "Carl ")
-    expect(onLive).toHaveBeenCalledTimes(7)
+    expect(onLive).toHaveBeenCalledTimes("Carl ".length)
     expect(onChange).not.toHaveBeenCalled()
     expect(draft.personProfile?.fullName).toBe("Carl ")
 

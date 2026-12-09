@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { resetAllStores } from "@/tests/test-utils"
+import { resetAllStores, setTestHomePlace } from "@/tests/test-utils"
 import { useSleepStore } from "@/lib/sleep-store"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import type { SleepNight } from "@/lib/sleep-log"
@@ -197,6 +197,8 @@ describe("SleepAnalytics", () => {
   })
 
   it("reports wake after that morning's stored sunrise, not today's sun on every night", () => {
+
+    setTestHomePlace()
     useSleepStore.setState({
       nights: {
         "2026-09-14": night("2026-09-14", -30, 7 * 60),

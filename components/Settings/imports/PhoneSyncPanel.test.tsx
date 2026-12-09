@@ -27,7 +27,8 @@ describe("PhoneSyncPanel", () => {
     expect(screen.getByText("On the iPhone")).toBeInTheDocument()
     expect(screen.getAllByText("Not built yet").length).toBeGreaterThan(0)
     const ons = screen.getAllByRole("button", { name: "On" })
-    expect(ons).toHaveLength(3)
+    // Three built sources, plus the text-people BIMBY toggle under them.
+    expect(ons).toHaveLength(4)
     expect(ons[0]).toHaveAttribute("aria-pressed", "true")
     vi.unstubAllGlobals()
   })

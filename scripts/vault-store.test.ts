@@ -112,7 +112,7 @@ describe("hub in sqlite mode", () => {
     const file = seededFile({ "brain2-notes": item(2) })
     _resetSharedPersistForTests(file, { store: "sqlite" })
     const res = Object.assign(new EventEmitter(), { statusCode: 0, body: "", writeHead(s: number) { this.statusCode = s }, setHeader() {}, end(b?: string) { this.body += b ?? "" } })
-    const req = Object.assign(new EventEmitter(), { method: "GET", url: "/api/persist/health", headers: {} })
+    const req = Object.assign(new EventEmitter(), { method: "GET", url: "/api/persist/health", headers: {}, socket: { remoteAddress: "127.0.0.1" } })
     await handlePersistApi(req as never, res as never, "/api/persist/health")
     expect(JSON.parse(res.body).store.mode).toBe("sqlite")
   })

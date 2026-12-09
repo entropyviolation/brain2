@@ -95,12 +95,12 @@ describe("the person page the chat lane reads", () => {
     const page = personPage({
       id: "egc",
       title: "Carl Jung",
-      personProfile: { fullName: "Carl Jung", nicknames: ["Carl"], relation: "boyfriend", dateMet: "2021-06-06" },
-      attributes: { notes: "You and Carl live together currently\nElijah is the lead singer in a band called Foxtide" },
+      personProfile: { fullName: "Carl Gustav Jung", nicknames: ["Carl"], relation: "boyfriend", dateMet: "2021-06-06" },
+      attributes: { notes: "You and Carl live together currently\nCarl is the lead singer in a band called Foxtide" },
     } as never)
     expect(page).toEqual([
       "Carl Jung is your boyfriend.",
-      "Full name: Carl Jung.",
+      "Full name: Carl Gustav Jung.",
       "Also called: Carl.",
       "You met on 2021-06-06.",
       "You and Carl live together currently",

@@ -1,6 +1,10 @@
 /**
  * @vitest-environment jsdom
  */
+/**
+ * A full digest against a local Ollama model (minutes). Opt in:
+ * `DOC_LIVE=1 npx vitest run lib/doc-ask-bimby/live.scratch.test.ts`
+ */
 import { it } from "vitest"
 import { DOC_ASK_SCHEMA, docAskPrompt, docFacts, checkReply } from "./ask"
 import { digestTree } from "./digest"
@@ -31,7 +35,7 @@ async function chat(system: string, user: string, schema: Record<string, unknown
   return JSON.parse((await r.json()).message.content)
 }
 
-it("live digest", async () => {
+it.skipIf(process.env.DOC_LIVE !== "1")("live digest", async () => {
   const tree = digestTree(facts)
   console.log(`paragraphs ${facts.length}, levels ${tree.map((l) => l.length).join(" > ")}`)
   const t = Date.now()

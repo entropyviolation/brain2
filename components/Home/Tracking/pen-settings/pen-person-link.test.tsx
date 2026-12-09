@@ -31,7 +31,7 @@ describe("PenPersonLink", () => {
 
   it("links the number to a person found by search, moving it off anyone else", () => {
     render(<PenPersonLink scopeId="iphone-texts" penId={PEN.id} />)
-    fireEvent.change(screen.getByLabelText("Search People I Know"), { target: { value: "an" } })
+    fireEvent.change(screen.getByLabelText("Search People I Know"), { target: { value: "ev" } })
     fireEvent.click(screen.getByRole("option", { name: /Eva/ }))
     expect(profile("ana")?.phones).toEqual(["+15551234567"])
     expect(profile("bo")?.phones).toBeUndefined()

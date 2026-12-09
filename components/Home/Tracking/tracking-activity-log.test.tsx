@@ -1,5 +1,5 @@
 import { render, screen, fireEvent, within } from "@testing-library/react"
-import { beforeEach, describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import { resetAllStores } from "@/tests/test-utils"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import { TrackingActivityLog } from "./tracking-activity-log"
@@ -112,9 +112,13 @@ describe("TrackingActivityLog", () => {
 
     fireEvent.click(screen.getByText("9:00 AM – 10:00 AM"))
     const dialog = screen.getByRole("dialog")
+    // Delete asks first ("This cannot be undone").
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true)
     fireEvent.click(within(dialog).getByRole("button", { name: "Delete block" }))
 
+    expect(confirm).toHaveBeenCalledTimes(1)
     expect(useTimeTrackingStore.getState().entriesFor(KEY, "activity")).toHaveLength(0)
+    confirm.mockRestore()
   })
 
   it("agrees with the grid on the day total", () => {

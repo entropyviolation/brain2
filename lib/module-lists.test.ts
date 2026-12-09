@@ -122,8 +122,8 @@ describe("module-lists helpers", () => {
     const mut = memoryMut()
     const packing = list("pack", "Packing")
     mut.addList(packing)
-    const module = workspace("mod-1", "Itinerary Creator")
-    addModuleCreatedLists(mut, module, [packing])
+    const moduleInstance = workspace("mod-1", "Itinerary Creator")
+    addModuleCreatedLists(mut, moduleInstance, [packing])
 
     expect(mut.folders.some((f) => f.id === MODULE_LISTS_FOLDER_ID && f.name === MODULE_LISTS_FOLDER_NAME)).toBe(true)
     const child = mut.folders.find((f) => f.id === moduleChildFolderId("mod-1"))
@@ -137,10 +137,10 @@ describe("module-lists helpers", () => {
     const mut = memoryMut()
     mut.addList(list("reading", "Reading List"))
     mut.addFolder(folder({ id: "user-work", name: "Work", listIds: ["reading"] }))
-    const module = workspace("mod-2", "Book Tasting", {
+    const moduleInstance = workspace("mod-2", "Book Tasting", {
       views: [{ id: "v", title: "Books", kind: "spreadsheet", config: { categoryId: "reading" } }],
     })
-    placeListsForModule(mut, module, ["reading"])
+    placeListsForModule(mut, moduleInstance, ["reading"])
     expect(mut.folders.find((f) => f.id === "user-work")?.listIds).toContain("reading")
     const child = mut.folders.find((f) => f.id === moduleChildFolderId("mod-2"))
     expect(child?.listIds ?? []).not.toContain("reading")
@@ -212,10 +212,10 @@ describe("module-lists helpers", () => {
   it("syncs existing unfiled lists referenced by a workspace", () => {
     const mut = memoryMut()
     mut.addList(list("films", "Films"))
-    const module = workspace("mod-film", "Film DNA Lab", {
+    const moduleInstance = workspace("mod-film", "Film DNA Lab", {
       views: [{ id: "v", title: "Films", kind: "spreadsheet", config: { categoryId: "films" } }],
     })
-    syncModuleListFolders(mut, [module])
+    syncModuleListFolders(mut, [moduleInstance])
     const child = mut.folders.find((f) => f.id === moduleChildFolderId("mod-film"))
     expect(child?.listIds).toContain("films")
     expect(mut.lists.find((c) => c.id === "films")?.createdByModuleId).toBe("mod-film")
@@ -223,9 +223,9 @@ describe("module-lists helpers", () => {
 
   it("renames the child folder when the module title changes", () => {
     const mut = memoryMut()
-    const module = workspace("mod-1", "Trip")
-    syncModuleListFolders(mut, [module])
-    syncModuleListFolders(mut, [{ ...module, title: "Portugal 2026" }])
+    const moduleInstance = workspace("mod-1", "Trip")
+    syncModuleListFolders(mut, [moduleInstance])
+    syncModuleListFolders(mut, [{ ...moduleInstance, title: "Portugal 2026" }])
     expect(mut.folders.find((f) => f.id === moduleChildFolderId("mod-1"))?.name).toBe("Portugal 2026 Lists")
   })
 })

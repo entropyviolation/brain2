@@ -3,7 +3,7 @@
  */
 import { fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { resetAllStores } from "@/tests/test-utils"
+import { resetAllStores, setTestHomePlace } from "@/tests/test-utils"
 import { undoLastAction } from "@/lib/action-history"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import { TimeGrid } from "../time-grid"
@@ -278,6 +278,8 @@ describe("WeekGrid", () => {
   })
 
   it("looks up sunrise for the column's date, not only today", () => {
+
+    setTestHomePlace()
     renderWeek()
     const mon = document.querySelector('[data-day="2026-09-14"] .trk-marker-sunrise .trk-marker-label')
     const sunday = document.querySelector('[data-day="2026-09-20"] .trk-marker-sunrise .trk-marker-label')

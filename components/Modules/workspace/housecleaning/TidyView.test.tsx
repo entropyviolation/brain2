@@ -8,7 +8,7 @@ import { seedHouseCleaning, blankHouseCleaning, emptyPlan, planAdd, startPlan } 
 import type { ModuleInstance } from "@/lib/modules-store"
 import { TidyView } from "./TidyView"
 
-const module: ModuleInstance = {
+const moduleInstance: ModuleInstance = {
   id: "mod-tidy-test",
   type: "workspace",
   kind: "workspace",
@@ -19,7 +19,7 @@ const module: ModuleInstance = {
 
 describe("TidyView", () => {
   it("renders the Tidy home with area cards, stuck, and plan actions", () => {
-    render(<TidyView module={module} />)
+    render(<TidyView module={moduleInstance} />)
     expect(screen.getByRole("heading", { name: "Tidy" })).toBeInTheDocument()
     expect(screen.getByText("Kitchen")).toBeInTheDocument()
     expect(screen.getByText("Living Room")).toBeInTheDocument()
@@ -34,7 +34,7 @@ describe("TidyView", () => {
 
   it("opens an area and shows seeded chores", async () => {
     const user = userEvent.setup()
-    render(<TidyView module={module} />)
+    render(<TidyView module={moduleInstance} />)
     await user.click(screen.getByText("Kitchen", { selector: ".name" }))
     expect(screen.getByRole("heading", { name: "Kitchen" })).toBeInTheDocument()
     expect(screen.getByText("Do dishes")).toBeInTheDocument()
@@ -43,7 +43,7 @@ describe("TidyView", () => {
 
   it("starts stuck mode from the home CTA", async () => {
     const user = userEvent.setup()
-    render(<TidyView module={module} />)
+    render(<TidyView module={moduleInstance} />)
     await user.click(screen.getByRole("button", { name: "Stuck" }))
     expect(screen.getByRole("dialog")).toBeInTheDocument()
     expect(screen.getByRole("button", { name: /Start|Resume/i })).toBeInTheDocument()
@@ -51,7 +51,7 @@ describe("TidyView", () => {
 
   it("lets you add a subarea and start a perfect session with a checklist", async () => {
     const user = userEvent.setup()
-    render(<TidyView module={module} />)
+    render(<TidyView module={moduleInstance} />)
     await user.click(screen.getByText("Kitchen", { selector: ".name" }))
     expect(screen.getByRole("heading", { name: "Subareas" })).toBeInTheDocument()
     await user.type(screen.getByPlaceholderText(/Add a subarea/), "Sink")
@@ -85,7 +85,7 @@ describe("TidyView", () => {
 
   it("lets you add subtasks under a perfect checklist item", async () => {
     const user = userEvent.setup()
-    render(<TidyView module={module} />)
+    render(<TidyView module={moduleInstance} />)
     await user.click(screen.getByText("Kitchen", { selector: ".name" }))
     await user.type(screen.getByPlaceholderText(/Add a subarea/), "Sink")
     await user.click(screen.getByRole("button", { name: "Add subarea" }))
@@ -129,7 +129,7 @@ describe("TidyView", () => {
         ],
       },
     }
-    render(<TidyView module={{ ...module, config: { houseCleaning: house } }} />)
+    render(<TidyView module={{ ...moduleInstance, config: { houseCleaning: house } }} />)
     expect(screen.getByRole("heading", { name: "Perfect the Sink" })).toBeInTheDocument()
     expect(screen.getByText(/Bar 60%/)).toBeInTheDocument()
     expect(screen.getByText(/Banked 30%/)).toBeInTheDocument()
@@ -143,7 +143,7 @@ describe("TidyView", () => {
 
   it("shows a Sidequests section on an area and can add one", async () => {
     const user = userEvent.setup()
-    render(<TidyView module={module} />)
+    render(<TidyView module={moduleInstance} />)
     await user.click(screen.getByText("Kitchen", { selector: ".name" }))
     expect(screen.getByRole("heading", { name: "Sidequests" })).toBeInTheDocument()
     const input = screen.getByPlaceholderText(/Paint that mug/)
@@ -156,7 +156,7 @@ describe("TidyView", () => {
     const user = userEvent.setup()
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(true)
     try {
-      render(<TidyView module={module} />)
+      render(<TidyView module={moduleInstance} />)
       await user.click(screen.getByText("Kitchen", { selector: ".name" }))
       await user.type(screen.getByPlaceholderText(/Add a subarea/), "Sink")
       await user.click(screen.getByRole("button", { name: "Add subarea" }))
@@ -203,7 +203,7 @@ describe("TidyView", () => {
     house = { ...house, plan: emptyPlan(1) }
     house = planAdd(house, "min", dishes.id)
     house = startPlan(house, Date.now())
-    render(<TidyView module={{ ...module, config: { houseCleaning: house } }} />)
+    render(<TidyView module={{ ...moduleInstance, config: { houseCleaning: house } }} />)
 
     await user.click(screen.getByText("Kitchen", { selector: ".name" }))
     const addInput = screen.getByPlaceholderText("Add a task…")

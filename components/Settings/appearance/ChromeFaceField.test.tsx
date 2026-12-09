@@ -137,7 +137,7 @@ describe("ChromeFaceField", () => {
   it("reduced motion commits a timed shift to the whole app immediately", () => {
     vi.useFakeTimers()
     vi.spyOn(Date, "now").mockReturnValue(0)
-    vi.spyOn(window, "matchMedia").mockReturnValue({ matches: true } as MediaQueryList)
+    vi.spyOn(window, "matchMedia").mockReturnValue({ matches: true, media: "", addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {} } as unknown as MediaQueryList)
     renderPanel()
     fireEvent.click(screen.getByRole("radio", { name: "Timed" }))
     fireEvent.change(screen.getByLabelText("Warmth"), { target: { value: "70" } })

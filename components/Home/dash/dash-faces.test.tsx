@@ -1,6 +1,6 @@
 import { render, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { resetAllStores } from "@/tests/test-utils"
+import { resetAllStores, setTestHomePlace } from "@/tests/test-utils"
 import { usePointsStore } from "@/lib/points-store"
 import { EMPTY_HOME_DAYS_UNTIL_ITEM, useHomeDaysUntilStore } from "@/lib/home-days-until-store"
 import { useSleepStore } from "@/lib/sleep-store"
@@ -165,7 +165,10 @@ describe("kind settings change the face", () => {
   it("flow: readout", () => differs("flow", "2x1", { readout: "word" }, { readout: "counts" }))
   it("paint: readout", () => differs("paint", "2x1", { readout: "word" }, { readout: "plan" }))
   it("tracking: lane", () => differs("tracking", "2x1", { lane: "activity" }, { lane: "mood" }))
-  it("solar: target", () => differs("solar", "2x1", { target: "sunset" }, { target: "sunrise" }))
+  it("solar: target", () => {
+    setTestHomePlace()
+    differs("solar", "2x1", { target: "sunset" }, { target: "sunrise" })
+  })
   it("inbox: foot", () => {
     expect(html("inbox", "2x1", { foot: "oldest" })).toContain("dash-foot")
   })
