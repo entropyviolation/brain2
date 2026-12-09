@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { LaneSlip, LoopDraft } from "./loop"
-import { freshSuggestions, mergeSuggestions, weekByUser, weekReport, type Suggestion } from "./suggestions"
+import { freshSuggestions, mergeSuggestions, weekByUser, weekReport, type Suggestion, shiftSuggestions } from "./suggestions"
 
 const NOW = Date.parse("2026-12-05T12:00:00Z")
 const draft = (text: string, extra: Partial<LoopDraft> = {}): LoopDraft => ({
@@ -24,6 +24,30 @@ const slip: LaneSlip = {
   failing: [{ text: "when do I fly to see Ada Lovelace?", expected: "ask", laneRight: false, actionRight: true, observed: "asked", chatLane: "tell", reply: "Do you know when?" }],
   branch: "fix/bim-flight-ask-2026-12-05",
 }
+
+describe("shiftSuggestions", () => {
+  const row = (text: string, extra: Record<string, unknown>) => ({ text, expected: "ask", laneRight: false, actionRight: false, observed: "log", reply: "Logged", ...extra })
+  const files = [{ file: "d.jsonl", drafts: [draft("how long until Friday noon", { n: 1, user: "3", proposed: { expectedLane: "ask", expectedAction: "says it", expectedChatLane: "clock" } })] }]
+  const base = { firstSeen: "2026-12-09", lastSeen: "2026-12-09", status: "open" as const }
+
+  it("leaves out a line that is right now, and splits code rules from model tuning", () => {
+    const out = shiftSuggestions(
+      [
+        row("how long until Friday noon", { expectedChatLane: "clock", chatLane: "ladder" }),
+        row("what did Ada Lovelace talk about at dinner", { expectedChatLane: "heard", chatLane: "ladder" }),
+        row("what are my habits", { expectedChatLane: "habits", chatLane: "habits", laneRight: true, actionRight: true }),
+        row("what time is it", { expectedChatLane: "clock", chatLane: "list-show", observed: "answer" }),
+      ],
+      files,
+      base,
+    )
+    expect(out.map((s) => [s.id, s.count])).toEqual([
+      ["code-rule|clock", 2],
+      ["model-tune|heard", 1],
+    ])
+    expect(out[0]).toMatchObject({ kind: "code-rule", users: ["1", "3"] })
+  })
+})
 
 describe("freshSuggestions", () => {
   const out = freshSuggestions({

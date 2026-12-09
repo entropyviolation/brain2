@@ -10,11 +10,19 @@
  * - `code-fix`: a lane still misses confirmed lines on the loop set's newest card. Scorecard-proven, so it is the
  *   only kind a fix branch starts from.
  * - `reliability`: a user had turns that errored, found no model, got no reply or were slow this week.
+ * - `code-rule`: waiting proposals (not yet confirmed) that today's code misses, or that a code lane should own but
+ *   today go to the model. Teach code that class of line, so BIM needs a model less each week.
+ * - `model-tune`: waiting proposals that a local-model lane should own, or that no lane owns, and that go to the
+ *   model today. Tune that lane's prompt or routing for a cheap local model, then judge it with a model run (`--llm`).
+ * Both come from replaying the waiting proposals on today's code (`proposed-check.jsonl`). A line that is right
+ * now drops out, so a suggestion made from lines fixed since they were said resolves itself.
  */
 
-import type { LaneSlip, HealthTurn, LoopDraft } from "./loop"
+import { CHAT_LANES } from "@/lib/ingest/bim-lanes"
+import type { CardRow, LaneSlip, HealthTurn, LoopDraft } from "./loop"
+import { rowRight } from "./loop"
 
-export type SuggestionKind = "label" | "code-fix" | "reliability"
+export type SuggestionKind = "label" | "code-fix" | "reliability" | "code-rule" | "model-tune"
 export type SuggestionStatus = "open" | "queued" | "working" | "branch-ready" | "needs-you" | "resolved" | "dismissed"
 
 export interface SuggestionLine {
@@ -74,6 +82,8 @@ export function freshSuggestions(x: {
   slips: readonly LaneSlip[]
   /** Who said a confirmed line, from the loop set. */
   userOf?: (text: string) => string | undefined
+  /** The waiting proposals replayed on today's code (code only), when the check ran. */
+  checked?: readonly (CardRow & { expectedChatLane?: string })[] | null
 }): Suggestion[] {
   const out: Suggestion[] = []
   const base = { firstSeen: x.day, lastSeen: x.day, status: "open" as const }
@@ -93,6 +103,8 @@ export function freshSuggestions(x: {
       draftsFile: file,
     })
   }
+
+  out.push(...shiftSuggestions(x.checked ?? [], x.draftFiles, base))
 
   for (const s of x.slips) {
     out.push({
@@ -206,4 +218,41 @@ export function weekReport(weeks: readonly UserWeek[], suggestions: readonly Sug
   if (!fixes.length) out.push("No lane misses a confirmed line.", "")
   for (const s of fixes) out.push(`- [${s.status}] ${s.title}${s.branch ? ` · \`${s.branch}\`` : ""}`)
   return out.join("\n")
+}
+
+const laneCost = new Map<string, string>(CHAT_LANES.map((l) => [l.id, l.cost]))
+
+/**
+ * `code-rule` and `model-tune` suggestions from the replayed proposals: one per lane that should own the lines.
+ * A line right on today's code is left out (fixed since it was said, or the miss was the model or a slow turn).
+ */
+export function shiftSuggestions(
+  checked: readonly (CardRow & { expectedChatLane?: string })[],
+  draftFiles: readonly { file: string; drafts: readonly LoopDraft[] }[],
+  base: Pick<Suggestion, "firstSeen" | "lastSeen" | "status">,
+): Suggestion[] {
+  const byText = new Map<string, LoopDraft>()
+  for (const f of draftFiles) for (const d of f.drafts) if (d.proposed && !d.confirmedAt) byText.set(d.text, d)
+  const groups = new Map<string, { kind: SuggestionKind; lane: string; rows: CardRow[] }>()
+  for (const r of checked) {
+    if (rowRight(r)) continue
+    const lane = r.expectedChatLane || byText.get(r.text)?.proposed?.expectedChatLane || ""
+    const toModel = r.chatLane === "ladder"
+    const codeLane = lane && laneCost.get(lane) === "code"
+    const kind: SuggestionKind = !toModel || codeLane ? "code-rule" : "model-tune"
+    const key = `${kind}|${lane || r.expected}`
+    const g = groups.get(key) ?? { kind, lane: lane || r.expected, rows: [] }
+    g.rows.push(r)
+    groups.set(key, g)
+  }
+  return [...groups.entries()]
+    .sort((a, b) => b[1].rows.length - a[1].rows.length || a[0].localeCompare(b[0]))
+    .map(([id, g]) => {
+      const users = [...new Set(g.rows.map((r) => byText.get(r.text)?.user ?? "1"))].sort()
+      const n = g.rows.length
+      const lines = g.rows.map((r) => ({ text: cutLine(r.text, 300), reply: cutLine(`${r.observed}${r.chatLane ? ` · chat ${r.chatLane}` : ""} · ${r.reply}`, 200), ...(byText.get(r.text)?.proposed ? { proposed: proposalText(byText.get(r.text)!.proposed!) } : {}) }))
+      return g.kind === "code-rule"
+        ? { ...base, id, kind: g.kind, users, lane: g.lane, title: `Teach code the ${g.lane} lines: ${n} waiting line${n === 1 ? "" : "s"} miss in code today`, detail: "From proposed labels, not yet confirmed. Name the class of line, not one sentence; a rule in code needs no model next time.", count: n, lines }
+        : { ...base, id, kind: g.kind, users, lane: g.lane, title: `Tune the ${g.lane} prompt or routing: ${n} waiting line${n === 1 ? "" : "s"} need the model`, detail: "From proposed labels, not yet confirmed. Make a cheap local model get these right (prompt, examples, routing), or find a code rule for part of them; check with a model run (--llm).", count: n, lines }
+    })
 }

@@ -10,6 +10,18 @@
  */
 
 const PREFIX = /^(brain2|log|inbox|todo|to-?do|plan|note|groc|groceries|idea)\s*:\s*/i
+/** A prefix with a kind word before the colon: "brain2 note:", "brain2 bug:", "log note:". Same place as the bare prefix. */
+const NOUNED = /^(brain2|log|inbox|todo|to-?do|plan|groc|groceries)\s+(?:note|idea|bug|fix|item|thought|request)s?\s*:\s*/i
+
+/**
+ * The line with a kind-word prefix written as the bare one ("brain2 note: x" → "brain2: x"), so the executor files it
+ * on that list. Any other line comes back as it was. Before this, "brain2 note: …" went to Inbox.
+ */
+export function canonicalPrefix(text: string): string {
+  const line = text.trim()
+  const m = NOUNED.exec(line)
+  return m ? `${m[1]!.toLowerCase()}: ${line.slice(m[0].length).trim()}` : text
+}
 
 export interface LinePrefix {
   /** The prefix as the app writes it: `brain2`, `log`, `inbox`, `todo`, `plan`, `note`, `groc`, `idea`. */
@@ -22,7 +34,7 @@ export interface LinePrefix {
 
 /** The prefix a line carries, or null. */
 export function readLinePrefix(text: string): LinePrefix | null {
-  const line = text.trim()
+  const line = canonicalPrefix(text).trim()
   const m = PREFIX.exec(line)
   if (!m) return null
   const name = m[1]!.toLowerCase().replace(/^to-?do$/, "todo").replace(/^groceries$/, "groc")

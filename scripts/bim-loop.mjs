@@ -7,6 +7,7 @@
  *                                             covered, so a missed or failed night is pulled again the next night)
  *   npm run bim:loop -- --no-score                skip the scorecard
  *   npm run bim:loop -- --report                  rebuild the report only (after labels were proposed)
+ *   npm run bim:loop -- --report --no-check       … without replaying the waiting proposals on today's code
  *   npm run bim:loop -- --confirm all             add every proposed label in the newest drafts file to the loop set
  *   npm run bim:loop -- --confirm 1,3 --drafts 2026-12-05   those numbers, from that day's drafts file
  *                                             (then it scores the loop set and rebuilds the report)
@@ -131,7 +132,39 @@ if (args.includes("--confirm-convos")) {
   run("node", ["scripts/bim-scorecard.mjs", "--convos"])
   process.exit(fileStep("report", draftsFile).status ?? 1)
 }
-if (args.includes("--report")) process.exit(fileStep("report", draftsFile).status ?? 1)
+/**
+ * The waiting proposals (flagged, proposed, not a skip, not confirmed) as a line set, replayed on today's code
+ * (code only) before the report. A line flagged days ago may already be fixed: the report's "now" column says which
+ * still miss, so a fix branch is named only for those. The set and its card stay under `data/`.
+ */
+const checkFile = (drafts) => path.join(LOOP, day, "proposed-check.jsonl")
+function checkProposals(drafts) {
+  if (args.includes("--no-check") || !drafts || !fs.existsSync(drafts)) return ""
+  const rows = []
+  for (const l of fs.readFileSync(drafts, "utf8").split("\n")) {
+    if (!l.trim()) continue
+    let d
+    try {
+      d = JSON.parse(l)
+    } catch {
+      continue
+    }
+    const p = d.proposed
+    if (!d.flags?.length || d.confirmedAt || !p || p.skip || !p.expectedLane || !p.expectedAction) continue
+    const writes = Array.isArray(p.expectWrites) ? p.expectWrites : typeof p.expectWrites === "string" && p.expectWrites.trim() ? [p.expectWrites] : []
+    rows.push({ text: d.text, ts: d.ts, source: d.source, expectedLane: p.expectedLane, expectedAction: p.expectedAction, ...(p.expectedChatLane ? { expectedChatLane: p.expectedChatLane } : {}), ...(writes.length ? { expectWrites: writes } : {}), labelConfidence: 0.5, user: d.user, missedAs: (d.flags ?? []).join(",") })
+  }
+  if (!rows.length) return ""
+  const file = checkFile(drafts)
+  fs.mkdirSync(path.dirname(file), { recursive: true })
+  fs.writeFileSync(file, rows.map((r) => JSON.stringify(r)).join("\n") + "\n")
+  console.log(`[bim-loop] replaying ${rows.length} waiting proposals on today's code → ${file}`)
+  // A draft set changes every night (new lines, changed labels), so it holds no floor: --accept-loss keeps this
+  // file's own floor from failing the run. The real sets keep theirs.
+  run("node", ["scripts/bim-scorecard.mjs", "--file", file, "--no-regressions", "--accept-loss"])
+  return file
+}
+if (args.includes("--report")) process.exit(fileStep("report", draftsFile, { BIM_LOOP_CHECK: checkProposals(draftsFile) }).status ?? 1)
 
 // The night run.
 fs.mkdirSync(path.dirname(health), { recursive: true })
@@ -160,7 +193,7 @@ if (!args.includes("--no-score")) {
   run("node", ["scripts/bim-scorecard.mjs", "--convos", ...(args.includes("--judge") ? ["--judge"] : [])])
 }
 
-const r = fileStep("report", drafts)
+const r = fileStep("report", drafts, { BIM_LOOP_CHECK: checkProposals(drafts) })
 fs.writeFileSync(STATE, JSON.stringify({ lastRunDay: day, lastRunAt: new Date().toISOString(), since, open: r.status !== 0, drafts, health }, null, 1))
 console.log(`[bim-loop] done · drafts ${drafts} · report ${path.join(LOOP, "latest.md")}`)
 process.exit(r.status ?? 1)

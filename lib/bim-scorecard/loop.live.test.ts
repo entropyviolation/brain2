@@ -34,6 +34,8 @@ const DAY = process.env.BIM_LOOP_DAY ?? new Date().toISOString().slice(0, 10)
 const SINCE = process.env.BIM_LOOP_SINCE ?? DAY
 const DRAFTS = process.env.BIM_LOOP_DRAFTS ?? ""
 const HEALTH = process.env.BIM_LOOP_HEALTH ?? ""
+/** The waiting proposals as a line set, replayed by `bim-loop.mjs` before the report; empty when it did not run. */
+const CHECK = process.env.BIM_LOOP_CHECK ?? ""
 const CARDS = "data/bim-scorecards"
 
 const jsonl = <T,>(file: string): T[] =>
@@ -55,16 +57,16 @@ const writeJsonl = (file: string, rows: readonly unknown[]) => {
   fs.writeFileSync(file, rows.map((r) => JSON.stringify(r)).join("\n") + (rows.length ? "\n" : ""))
 }
 
-/** The newest two cards that ran the loop set, newest first. */
-function loopCards(): { path: string; at: string; rows: CardRow[] }[] {
+/** The newest two cards that ran the loop set (or `file`), newest first. */
+function loopCards(file = LOOP_SET, max = 2): { path: string; at: string; rows: CardRow[] }[] {
   if (!fs.existsSync(CARDS)) return []
   const out: { path: string; at: string; rows: CardRow[] }[] = []
   for (const f of fs.readdirSync(CARDS).filter((f) => f.endsWith(".json")).sort().reverse()) {
     try {
       const card = JSON.parse(fs.readFileSync(path.join(CARDS, f), "utf8"))
-      if (card.file && path.resolve(card.file) === path.resolve(LOOP_SET)) out.push({ path: path.join(CARDS, f), at: card.at, rows: card.rows ?? [] })
+      if (card.file && path.resolve(card.file) === path.resolve(file)) out.push({ path: path.join(CARDS, f), at: card.at, rows: card.rows ?? [] })
     } catch {}
-    if (out.length === 2) break
+    if (out.length === max) break
   }
   return out
 }
@@ -154,7 +156,7 @@ describe.skipIf(!MODE)("BIM loop (live, opt-in)", () => {
       .filter((f) => f.endsWith("-new-lines.jsonl"))
       .map((f) => path.join(draftsDir, f))
       .map((file) => ({ file, drafts: file === DRAFTS ? drafts : carryProposals(jsonl<LoopDraft>(file), []) }))
-    const suggestions = mergeSuggestions(kept, freshSuggestions({ day: DAY, now: Date.now(), draftFiles, health, slips, userOf: (t) => userOf.get(t) }), DAY)
+    const suggestions = mergeSuggestions(kept, freshSuggestions({ day: DAY, now: Date.now(), draftFiles, health, slips, userOf: (t) => userOf.get(t), checked: CHECK ? (loopCards(CHECK, 1)[0]?.rows ?? null) : null }), DAY)
     fs.mkdirSync(LOOP_DIR, { recursive: true })
     fs.writeFileSync(`${SUGGESTIONS}.tmp`, JSON.stringify(suggestions, null, 1))
     fs.renameSync(`${SUGGESTIONS}.tmp`, SUGGESTIONS)
@@ -171,6 +173,7 @@ describe.skipIf(!MODE)("BIM loop (live, opt-in)", () => {
       card: card ? { ...card, n: card.rows.length } : null,
       slips,
       setSize: loopSet.length,
+      now: CHECK ? (loopCards(CHECK, 1)[0]?.rows ?? null) : null,
     }) + `\n${convoSection(convoDrafts, convoFile, convoSets.length)}\n\n${formatCoverage(coverage)}\n` + `\n## 4. Suggestions\n\n${open.length} open in \`${SUGGESTIONS}\` (Suggestions page of the admin dashboard, http://127.0.0.1:4791/loop). The week per user: \`${path.join(LOOP_DIR, "weekly", `${DAY}.md`)}\`.\n\n${open.map((s) => `- [${s.kind} · ${s.status}] ${s.title}`).join("\n")}\n`
     const out = path.join(LOOP_DIR, "reports", `${DAY}.md`)
     fs.mkdirSync(path.dirname(out), { recursive: true })

@@ -90,6 +90,12 @@ describe("tryListShow", () => {
   it("passes on a line that is not a show", () => {
     expect(tryListShow("starting dishes", now, deps)).toBeNull()
   })
+  it("leaves a clock question to the clock, even with a list named for it", () => {
+    const timed = { lists: () => [...lists, { id: "tm", name: "Time" }, { id: "dy", name: "Day" }], tasks: () => tasks }
+    expect(tryListShow("what time is it?", now, timed)).toBeNull()
+    expect(tryListShow("what day is it?", now, timed)).toBeNull()
+    expect(tryListShow("show my time list", now, timed)?.show.listIds).toEqual(["tm"])
+  })
   it("leaves a cooking-ideas ask for the kitchen lane, even when a list is named cooking idea", () => {
     const cookDeps = { lists: () => [...lists, { id: "ck", name: "cooking idea" }], tasks: () => tasks }
     expect(tryListShow("what are my cooking ideas", now, cookDeps)).toBeNull()

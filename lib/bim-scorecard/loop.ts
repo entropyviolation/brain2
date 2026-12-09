@@ -202,6 +202,21 @@ export interface ReportInput {
   slips: readonly LaneSlip[]
   /** Lines in the loop set. */
   setSize: number
+  /** The waiting proposals replayed on today's code (code only), when the check ran. */
+  now?: readonly CardRow[] | null
+}
+
+/**
+ * What today's code does with a waiting proposal's line: "right now" (fixed since the line was said, or never
+ * broken in code), "model" when code passes it to the model (`ladder`), so only a model run can judge it, or
+ * "misses → <lane>". Empty when the check did not run or did not hold the line.
+ */
+export function nowCell(d: Pick<LoopDraft, "text">, now: readonly CardRow[] | null | undefined): string {
+  const r = now?.find((x) => x.text === d.text)
+  if (!r) return ""
+  if (rowRight(r)) return "right now"
+  if (r.chatLane === "ladder") return "model"
+  return `misses → ${r.observed}${r.chatLane ? ` (${r.chatLane})` : ""}`
 }
 
 /** The morning report, as Markdown. It holds real lines: it is written only under gitignored `data/`. */
@@ -221,8 +236,13 @@ export function loopReport(x: ReportInput): string {
   const waiting = flagged.filter((d) => !d.confirmedAt)
   out.push("## 2. Labels to confirm", "")
   out.push(`${x.drafts.length} new lines, ${flagged.length} flagged, ${waiting.filter((d) => d.proposed).length} with a proposed label waiting, ${flagged.filter((d) => d.confirmedAt).length} confirmed.`, "")
+  if (x.now?.length) {
+    const cells = waiting.filter((d) => d.proposed && !d.proposed.skip).map((d) => nowCell(d, x.now))
+    const n = (c: string) => cells.filter((s) => s === c).length
+    out.push(`Today's code (no model) on the ${cells.filter(Boolean).length} proposed lines: ${n("right now")} right now (fixed since, or the miss was the model or a slow turn), ${cells.filter((s) => s.startsWith("misses")).length} still miss in code, ${n("model")} left to the model.`, "")
+  }
   if (waiting.length) {
-    out.push("| # | user | flags | line | BIM did | proposed | problem |", "|---|---|---|---|---|---|---|")
+    out.push("| # | user | flags | line | BIM did | proposed | now | problem |", "|---|---|---|---|---|---|---|---|")
     for (const d of waiting) {
       const p = d.proposed
       const label = p?.skip
@@ -231,7 +251,7 @@ export function loopReport(x: ReportInput): string {
         ? [p.expectedLane, p.expectedChatLane && `chat ${p.expectedChatLane}`, p.expectWrites?.length && `writes ${p.expectWrites.join("; ")}`, p.expectedAction && `“${p.expectedAction}”`].filter(Boolean).join(" · ")
         : "(none yet)"
       const problems = proposalProblems(d).join(" ")
-      out.push(`| ${d.n} | ${d.user ?? "1"} | ${(d.flags ?? []).join(", ")} | ${cut(d.text, 90)} | ${cut(d.reply, 70)} | ${cut(label, 110)}${p?.why ? ` (${cut(p.why, 80)})` : ""} | ${problems} |`)
+      out.push(`| ${d.n} | ${d.user ?? "1"} | ${(d.flags ?? []).join(", ")} | ${cut(d.text, 90)} | ${cut(d.reply, 70)} | ${cut(label, 110)}${p?.why ? ` (${cut(p.why, 80)})` : ""} | ${nowCell(d, x.now)} | ${problems} |`)
     }
     out.push("")
     const fileDay = /(\d{4}-\d{2}-\d{2})-new-lines/.exec(x.draftsFile)?.[1] ?? x.day

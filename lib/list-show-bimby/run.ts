@@ -17,6 +17,7 @@ import { skipListIdsFor } from "@/lib/bim-flow/vault-search"
 import { groceryScore, pickGroceryList } from "@/lib/ingest/apply-grocery"
 import type { Task } from "@/lib/types"
 import { asksCookIdeas } from "@/lib/kitchen-bimby/parse"
+import { parseClockAsk } from "@/lib/clock-math/clock-math"
 import { asksToSee, findList, readPeriod, type ShowPeriod } from "./find"
 import { alsoSay, findTopic, readTopicAsk } from "./topic"
 
@@ -119,6 +120,8 @@ export function tryListShow(text: string, now: Date, deps: ShowDeps = storeDeps)
   // "what are my cooking ideas" matches a list named "cooking idea" and would hide every other cooking list.
   // The Kitchen BIMBY shows them all.
   if (asksCookIdeas(text)) return null
+  // "What time is it?" and "what day is it?" are the clock's, even when a list is named Time or Day.
+  if (parseClockAsk(text, now)) return null
   // "What (else) do I have (left) to do for X?": X as a list, an operation, or the open items named for it.
   const topic = readTopicAsk(text)
   if (topic) {

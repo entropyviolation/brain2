@@ -15,8 +15,10 @@ lib/bim-feedback.test.tsx
 lib/bim-flow/accept.test.ts
 lib/bim-flow/run-history.test.ts
 lib/bim-line-checks/line-checks.test.ts
+lib/bim-scorecard/convos.live.test.ts
 lib/bim-scorecard/convos.test.ts
 lib/bim-scorecard/gate.test.ts
+lib/bim-scorecard/real-lines.live.test.ts
 lib/bim-scorecard/real-lines.test.ts
 lib/bim-scorecard/s1-regression.test.ts
 lib/book-lookup.test.ts

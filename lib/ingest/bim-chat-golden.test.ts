@@ -14,7 +14,7 @@ import { TaskType, type WeeklyTask } from "@/lib/types"
 import { isBrain2IdeaLine } from "./brain2-chat-idea"
 import { sendToBim, useBimChatStore } from "./bim-chat"
 import { askWhichReading, fixOnlyWhenFixShaped } from "./bim-chat-ladder"
-import { carriedPrefix, emptyPrefixReply, readLinePrefix } from "./bim-chat-prefix"
+import { canonicalPrefix, carriedPrefix, emptyPrefixReply, readLinePrefix } from "./bim-chat-prefix"
 import { habitsAnswer, readHabitsAsk } from "./bim-chat-habits"
 import { readKeyAsk } from "@/lib/key-help"
 import { readPatterns } from "@/lib/thought-patterns/patterns"
@@ -68,6 +68,22 @@ describe("turn 3: a question about the app is answered, never filed", () => {
     const line = await sendToBim("brain2: create a shortcut in bimchat for creating a new chat", NOW, { llm: false })
     expect(line.route ?? "").not.toMatch(/^KEYS/)
     expect(line.text).not.toContain("⌘J")
+  })
+})
+
+describe("a prefix with a kind word", () => {
+  it("reads \"brain2 note:\" as \"brain2:\"", () => {
+    expect(canonicalPrefix("brain2 note: test the phone build")).toBe("brain2: test the phone build")
+    expect(canonicalPrefix("Brain2 bug: scroll jumps")).toBe("brain2: scroll jumps")
+    expect(canonicalPrefix("brain2 is great")).toBe("brain2 is great")
+    expect(readLinePrefix("brain2 idea: a darker keypad")).toMatchObject({ name: "brain2", body: "a darker keypad" })
+  })
+
+  it("files it on the Brain2 list, not Inbox", async () => {
+    await sendToBim("brain2 note: phone build untested", NOW, { llm: false })
+    const filed = useTaskStore.getState().tasks.find((t) => /phone build untested/i.test(t.title ?? ""))
+    const lists = useTaskStore.getState().lists
+    expect(filed?.lists?.map((id) => lists.find((l) => l.id === id)?.name.toLowerCase())).toContain("brain2")
   })
 })
 
