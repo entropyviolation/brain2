@@ -290,7 +290,7 @@ export function ResendFinder() {
                 <thead>
                   <tr>
                     <th />
-                    <th>Your line and BIM's reply</th>
+                    <th>Your line and BIM&apos;s reply</th>
                     <th>Comments</th>
                     <th>When</th>
                   </tr>

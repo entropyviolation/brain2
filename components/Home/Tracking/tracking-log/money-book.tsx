@@ -341,7 +341,7 @@ function AheadPanel({
   const cents = parseSpendAmount(amount)
   return (
     <section aria-label="Ahead">
-      <p className="trk-spending-note">A plan stays out of this month's received spent.</p>
+      <p className="trk-spending-note">A plan stays out of this month&apos;s received spent.</p>
       <form
         className="trk-money-form"
         onSubmit={(event) => {

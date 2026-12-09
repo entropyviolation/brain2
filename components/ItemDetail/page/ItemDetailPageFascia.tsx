@@ -23,7 +23,8 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { IsolatedInput } from "@/components/ui/isolated-text-field"
 import { isClearedFromWork } from "@/lib/completion-status"
-import { isOperation } from "@/lib/operations"
+import { OPERATION_DOOR_TYPE_IDS, isOperation } from "@/lib/operations"
+import { goToPage } from "@/lib/bim-go"
 import type { ItemType, ItemTypeCapabilities, ItemTypeDefinition, Task } from "@/lib/types"
 import {
   ArrowLeft,
@@ -207,13 +208,23 @@ export function ItemDetailPageFascia({
       <ItemDoneBanner task={task} onReopen={handleReopen} onEditReview={() => setReviewOpen(true)} />
         {reviewOpen ? <CompletionDialog taskId={task.id} basePoints={0} edit onClose={() => setReviewOpen(false)} /> : null}
       <div className="id-fascia-row id-meta">
-        {itemTypesAssigned.length > 1 ? (
+        {itemTypesAssigned.length > 1 || isOperation(task) ? (
           <ItemTypeViewCards
             types={itemTypesAssigned}
             activeId={activeTypeId}
             primaryId={String(primaryTypeId)}
             onSelect={(typeId) => setTypePick({ itemId: task.id, typeId })}
             onEdit={setEditingItemType}
+            opensTypeIds={OPERATION_DOOR_TYPE_IDS}
+            onOpen={
+              isOperation(task)
+                ? () => {
+                    // Save, then the page gives way to the operation's own screen.
+                    handleSave()
+                    goToPage("operations", { opsId: task.id })
+                  }
+                : undefined
+            }
           />
         ) : null}
         <Badge variant={task.completed ? "default" : "secondary"} className="id-chip">

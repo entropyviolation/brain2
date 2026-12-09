@@ -10,6 +10,7 @@
 import { parseMirrorCommand } from "@/lib/text-mirror/text-mirror"
 import { ensureDoc } from "@/lib/rules/sink-doc-append"
 import { useRulesStore } from "@/lib/rules/rules-store"
+import { itemTitle } from "@/lib/item-utils"
 import type { TellReply } from "./apply-tell"
 
 export function applyTextMirror(text: string): TellReply | null {
@@ -26,17 +27,18 @@ export function applyTextMirror(text: string): TellReply | null {
   }
 
   const { task, created } = ensureDoc(cmd.title)
+  const name = itemTitle(task) || cmd.title
   const trigger = { kind: "typed-text" as const, overWords: cmd.overWords }
-  const sink = { kind: "doc-append" as const, docId: task.id, title: task.description }
-  const same = store.rules.find((r) => r.trigger.kind === "typed-text" && r.sink.title.toLowerCase() === task.description.toLowerCase())
+  const sink = { kind: "doc-append" as const, docId: task.id, title: name }
+  const same = store.rules.find((r) => r.trigger.kind === "typed-text" && r.sink.title.toLowerCase() === name.toLowerCase())
   if (same) store.update(same.id, { on: true, trigger, sink })
-  else store.add({ name: `Add typed text to ${task.description}`, trigger, sink })
+  else store.add({ name: `Add typed text to ${name}`, trigger, sink })
   return {
     text:
-      `${created ? "Made" : "Using"} "${task.description}" in Docs. From now on, anything you type by hand ` +
+      `${created ? "Made" : "Using"} "${name}" in Docs. From now on, anything you type by hand ` +
       `anywhere in the app that runs over ${cmd.overWords} words is added to it, with where and when as a header. ` +
       `Pasted text and text in a Docs page are skipped. Say "stop auto-adding typed text" to turn it off.`,
     status: "ok",
-    summary: `Rule → ${task.description}`,
+    summary: `Rule → ${name}`,
   }
 }

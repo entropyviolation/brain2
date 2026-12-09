@@ -1791,6 +1791,7 @@ function persistRoute(name, paths, methods, auth, handle, match = "exact") {
 /**
  * Every route this file answers, as rows of the one `/api` table (`scripts/api/router.mjs`).
  * The phone hub mounts the same rows through `handlePersistApi`.
+ * @type {import("./api/route-match.mjs").ApiRoute[]}
  */
 export const PERSIST_ROUTES = [
   persistRoute("ollama", [...OLLAMA_PATHS], ["GET", "POST"], "user", handleOllamaProxy),

@@ -54,17 +54,16 @@ export function PackingChecklistView({
 
   const filtered = filter === "all" ? tasks : tasks.filter((t) => String(t.attributes?.packKind ?? "Other") === filter)
 
-  const groups = useMemo(() => {
-    const map = new Map<string, Task[]>()
-    for (const k of PACK_KINDS) map.set(k, [])
-    for (const t of filtered) {
-      const k = String(t.attributes?.packKind ?? "Other")
-      const arr = map.get(k) ?? []
-      arr.push(t)
-      map.set(k, arr)
-    }
-    return [...map.entries()].filter(([, items]) => items.length > 0 || filter === "all")
-  }, [filtered, filter])
+  // Plain work, not a hook: this runs after the early return above.
+  const groupMap = new Map<string, Task[]>()
+  for (const k of PACK_KINDS) groupMap.set(k, [])
+  for (const t of filtered) {
+    const k = String(t.attributes?.packKind ?? "Other")
+    const arr = groupMap.get(k) ?? []
+    arr.push(t)
+    groupMap.set(k, arr)
+  }
+  const groups = [...groupMap.entries()].filter(([, items]) => items.length > 0 || filter === "all")
 
   const add = () => {
     const d = desc.trim()

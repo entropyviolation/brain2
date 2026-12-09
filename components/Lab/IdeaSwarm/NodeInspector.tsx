@@ -70,7 +70,7 @@ function LensEditor({ lens, models, onChange, onDrop }: { lens: Lens; models: st
           </label>
           <label>Own temperature {lens.temperature !== undefined ? <b>{lens.temperature.toFixed(2)}</b> : <em>same as readers</em>}
             <input type="range" min="0" max="1.5" step="0.05" value={lens.temperature ?? 0.7} onChange={(e) => onChange({ ...lens, temperature: Number(e.target.value) })} />
-            {lens.temperature !== undefined ? <button type="button" onClick={() => onChange({ ...lens, temperature: undefined })}>Use readers' temperature</button> : null}
+            {lens.temperature !== undefined ? <button type="button" onClick={() => onChange({ ...lens, temperature: undefined })}>Use readers&apos; temperature</button> : null}
           </label>
           <button type="button" onClick={onDrop}>Delete this lens</button>
         </div>
@@ -142,7 +142,7 @@ export function NodeInspector({ node, config, set, models, stage, passageLen, sc
           ))}
         </div>
         <label>Phrases per method <input type="number" min="3" max="30" value={config.keyphrases.top} onChange={(e) => set((c) => ({ ...c, keyphrases: { ...c.keyphrases, top: Number(e.target.value) || 12 } }))} /></label>
-        <label className="is-check"><input type="checkbox" checked={config.keyphrases.feed} onChange={(e) => set((c) => ({ ...c, keyphrases: { ...c.keyphrases, feed: e.target.checked } }))} /> Tell each reader the topics found (the first method's)</label>
+        <label className="is-check"><input type="checkbox" checked={config.keyphrases.feed} onChange={(e) => set((c) => ({ ...c, keyphrases: { ...c.keyphrases, feed: e.target.checked } }))} /> Tell each reader the topics found (the first method&apos;s)</label>
         {meta}
         <div className="is-cols">{config.keyphrases.methods.map((m) => (
           <div key={m}><h4>{KEYPHRASE_METHODS.find((x) => x.id === m)?.label} <ScoreChip s={scores[`keyphrases:${m}`]} /></h4><ol className="is-plain">{byMethod(m).map((i) => <li key={i.id}>{i.text}</li>)}</ol></div>

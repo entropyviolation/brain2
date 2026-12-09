@@ -88,7 +88,7 @@ export function ModuleBuilderDialog({
     if (instanceId) onOpenWorkspace(instanceId)
   }
 
-  const useDefinition = (def: ModuleDefinition) => {
+  const applyDefinition = (def: ModuleDefinition) => {
     const instanceId = instantiateDefinition(def.id)
     onClose()
     if (instanceId) onOpenWorkspace(instanceId)
@@ -162,7 +162,7 @@ export function ModuleBuilderDialog({
                           <p className="truncate text-xs text-muted-foreground">{def.description}</p>
                         )}
                       </div>
-                      <Button size="sm" variant="outline" onClick={() => useDefinition(def)}>
+                      <Button size="sm" variant="outline" onClick={() => applyDefinition(def)}>
                         Create workspace
                       </Button>
                     </div>

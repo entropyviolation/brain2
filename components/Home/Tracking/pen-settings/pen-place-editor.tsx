@@ -126,7 +126,7 @@ export function PenPlaceEditor({ scopeId, penId }: { scopeId: string; penId: str
 
   const parsed = parseCoordPair(pair)
 
-  const useHere = () => {
+  const fillFromHere = () => {
     if (!("geolocation" in navigator)) {
       setStatus("This device does not share its location.")
       return
@@ -269,7 +269,7 @@ export function PenPlaceEditor({ scopeId, penId }: { scopeId: string; penId: str
           <button type="button" data-no95="" disabled={!parsed} onClick={() => parsed && addCoord({ ...parsed, label: pairLabel.trim() || undefined })}>
             Attach
           </button>
-          <button type="button" data-no95="" onClick={useHere}>
+          <button type="button" data-no95="" onClick={fillFromHere}>
             This device
           </button>
         </div>

@@ -3348,3 +3348,58 @@ body.win95-app .fm98:not(.fm-phone) :is(.fm-toolbar, .fm-sidebar) button.fm-btn.
   line-height: 1.3;
   color: var(--fm-button-shadow);
 }
+
+/* Operation rows (OperationRowMeta): stage lamp, progress meter, target. */
+.fm98 .fm-read-op-stage,
+.fm98 .fm-read-op-meter {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.fm98 .fm-read-op-lamp {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1px solid var(--fm-button-shadow);
+  background: var(--fm-surface);
+}
+
+.fm98 .fm-read-op-stage[data-stage="active"] .fm-read-op-lamp {
+  background: #1f9d55;
+  box-shadow: 0 0 3px #1f9d55;
+}
+
+.fm98 .fm-read-op-stage[data-stage="planning"] .fm-read-op-lamp {
+  background: #8fa3b8;
+}
+
+.fm98 .fm-read-op-stage[data-stage="done"] .fm-read-op-lamp {
+  background: #000;
+}
+
+.fm98 .fm-read-op-bar {
+  position: relative;
+  width: 40px;
+  height: 6px;
+  border: 1px solid;
+  border-color: var(--fm-button-shadow) #fff #fff var(--fm-button-shadow);
+  background: #fff;
+}
+
+.fm98 .fm-read-op-bar > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: #121266;
+}
+
+.fm98 .fm-read-when.is-overdue {
+  color: #a01b1b;
+  font-weight: 600;
+}
+
+.fm98 .fm-read-op-open {
+  margin-left: 4px;
+}

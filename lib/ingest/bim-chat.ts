@@ -64,7 +64,7 @@ import type { IncomingAttachment } from "./types"
 import { BIM_CHAT_ID, BIM_CHAT_SOURCE, type BimLine, CONVO_CAP, type LaneCtx, type SendOpts, TRANSCRIPT_CAP, TURN_LIMIT_MS, TurnCancelled, type TurnLive, type TurnStage, bimChoices, liveLine, bimLine, bimReplyText, executorSend, lineId, replyFailed } from "./bim-chat-line"
 import { attachmentTag } from "./chat-drop"
 import { type BimChatState, type BimConvo, type ConvoMeta, NEW_META, allBimLines, earlierTurns, byLastAt, convoEntries, convoId, convoLinesWhere, convoRecord, convoTitle, inConvo, metaOf, openEntry, pairOf, shelve, unwaited, withMeta } from "./bim-chat-convos"
-import { forgetConvo, mem, memoryOwnerId, useMemoryOf } from "./bim-chat-memory"
+import { forgetConvo, mem, memoryOwnerId, switchMemoryTo } from "./bim-chat-memory"
 import { checkInLine, rememberLearned } from "./bim-chat-asks"
 import { cutReplyText, noteTurn, tryCorrect, undoTop, writesSince } from "./bim-chat-correct-run"
 import { cueGate, learnModelRead, learnQuietly, modelEvent, resolveGate } from "./bim-chat-models"
@@ -571,7 +571,7 @@ function bimChatActions(set: StoreApi<BimChatState>["setState"], get: StoreApi<B
         // And a slow turn waits for fast commands still running, so it never swaps `mem` under them either.
         while (fastInFlight.size) await Promise.all([...fastInFlight])
       }
-      useMemoryOf(convo)
+      switchMemoryTo(convo)
       // Started: from here on a closed page saves it as cut short, never runs it twice (`unwaited`).
       set((s) => inConvo(s, hasSlot, (ls) => ls.map((l) => (l.id === slot.id ? { ...l, text: "…", ...(l.resume ? { resume: { ...l.resume, started: true } } : {}) } : l))))
       let reply: BimLine
@@ -626,7 +626,7 @@ function bimChatActions(set: StoreApi<BimChatState>["setState"], get: StoreApi<B
       release(slot.id)
       if (!get().queued) quiet()
       // Idle again: the open chat's memory is the one screens read (its open question, check-ins).
-      if (!get().queued && !get().busy) useMemoryOf(get().openId)
+      if (!get().queued && !get().busy) switchMemoryTo(get().openId)
       // The reply is in: the Title BIMBY names the chat it landed in (after the first reply, again at RETITLE_AT).
       const owner = hasSlot(get().lines) ? get().openId : get().past.find((c) => hasSlot(c.lines))?.id
       if (owner) void titleConvo(owner)
@@ -652,7 +652,7 @@ function bimChatActions(set: StoreApi<BimChatState>["setState"], get: StoreApi<B
           const id = cardsDemoId(now)
           const lines = buildCardsDemo(now)
           set((s) => ({ past: shelve(s).filter((c) => c.id !== id), lines, openId: id, openStartedAt: lines[0]!.at, openMeta: { title: CARDS_DEMO_TITLE, titleBy: "you", titledAt: now.getTime() } }))
-          if (!get().busy) useMemoryOf(id)
+          if (!get().busy) switchMemoryTo(id)
           return
         }
         const tag = attachmentTag(photos)
@@ -700,7 +700,7 @@ function bimChatActions(set: StoreApi<BimChatState>["setState"], get: StoreApi<B
           return
         }
         set((s) => ({ past: shelve(s), lines: [], openId: convoId(), openStartedAt: "", openMeta: NEW_META }))
-        if (!get().busy) useMemoryOf(get().openId)
+        if (!get().busy) switchMemoryTo(get().openId)
       },
       openConvo: (id) => {
         const target = get().past.find((c) => c.id === id)
@@ -712,7 +712,7 @@ function bimChatActions(set: StoreApi<BimChatState>["setState"], get: StoreApi<B
           openStartedAt: target.startedAt,
           openMeta: { title: target.title, ...(target.titleBy ? { titleBy: target.titleBy } : {}), ...(target.titledAt != null ? { titledAt: target.titledAt } : {}) },
         }))
-        if (!get().busy) useMemoryOf(id)
+        if (!get().busy) switchMemoryTo(id)
       },
       dropConvo: (id) => {
         const cur = get()
@@ -736,7 +736,7 @@ function bimChatActions(set: StoreApi<BimChatState>["setState"], get: StoreApi<B
           const live = cur.past.filter((c) => !c.archived).sort(byLastAt).slice(0, CONVO_CAP)
           const rest = cur.past.filter((c) => c.archived)
           set({ past: [...live, archived, ...rest], lines: [], openId: convoId(), openStartedAt: "", openMeta: NEW_META })
-          if (!get().busy) useMemoryOf(get().openId)
+          if (!get().busy) switchMemoryTo(get().openId)
           return
         }
         set((s) => ({ past: s.past.map((c) => (c.id === id ? archived : c)) }))

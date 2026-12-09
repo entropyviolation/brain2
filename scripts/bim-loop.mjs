@@ -3,7 +3,8 @@
  * scripts/bim-loop.mjs — `npm run bim:loop`: the nightly loop that turns every user's BIM misses into test lines and fixes.
  *
  *   npm run bim:loop                              the night run: health, new lines, the loop set's scorecard, the report
- *   npm run bim:loop -- --since 2026-12-01        lines since that day (default: the last run's day)
+ *   npm run bim:loop -- --since 2026-12-01        lines since that day (default: the first day no finished night
+ *                                             covered, so a missed or failed night is pulled again the next night)
  *   npm run bim:loop -- --no-score                skip the scorecard
  *   npm run bim:loop -- --report                  rebuild the report only (after labels were proposed)
  *   npm run bim:loop -- --confirm all             add every proposed label in the newest drafts file to the loop set
@@ -63,7 +64,10 @@ const day = localDay()
 const twoDaysAgo = localDay(new Date(Date.now() - 2 * 86400000))
 const named = opt("--drafts")
 const draftsFile = named ? (named.endsWith(".jsonl") ? named : path.join(DRAFTS, `${named}-new-lines.jsonl`)) : state.drafts || newestDrafts()
-const since = opt("--since") || (args.includes("--report") || args.includes("--confirm") ? state.since : state.lastRunDay) || twoDaysAgo
+// Pull every line no finished night has seen. The window moves on only after a run that finished (`open` false);
+// a failed night, or a second run the same day, starts from the same day again instead of from today.
+const keepWindow = args.includes("--report") || args.includes("--confirm") || state.open || state.lastRunDay === day
+const since = opt("--since") || (keepWindow ? state.since : state.lastRunDay) || twoDaysAgo
 const health = path.join(LOOP, day, "health.jsonl")
 
 const SUGGESTIONS = path.join(LOOP, "suggestions.json")
@@ -157,6 +161,6 @@ if (!args.includes("--no-score")) {
 }
 
 const r = fileStep("report", drafts)
-fs.writeFileSync(STATE, JSON.stringify({ lastRunDay: day, lastRunAt: new Date().toISOString(), since, drafts, health }, null, 1))
+fs.writeFileSync(STATE, JSON.stringify({ lastRunDay: day, lastRunAt: new Date().toISOString(), since, open: r.status !== 0, drafts, health }, null, 1))
 console.log(`[bim-loop] done · drafts ${drafts} · report ${path.join(LOOP, "latest.md")}`)
 process.exit(r.status ?? 1)

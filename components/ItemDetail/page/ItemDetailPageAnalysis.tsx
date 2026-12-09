@@ -42,7 +42,7 @@ export function ItemDetailPageAnalysis({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="consequences">What happens if you don't do it?</Label>
+            <Label htmlFor="consequences">What happens if you don&apos;t do it?</Label>
             {isEditing ? (
               <IsolatedTextarea
                 id="consequences"

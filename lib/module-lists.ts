@@ -325,8 +325,8 @@ export function syncModuleListFolders(mut: ModuleListsMutators, modules: ModuleI
   const workspaces = modules.filter(isWorkspaceModule)
   if (workspaces.length === 0) return
   ensureRootFolder(mut)
-  for (const module of workspaces) {
-    placeListsForModule(mut, module)
+  for (const moduleInstance of workspaces) {
+    placeListsForModule(mut, moduleInstance)
   }
 }
 

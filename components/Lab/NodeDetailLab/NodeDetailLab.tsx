@@ -26,6 +26,7 @@ import "./lace.css"
 import "./arcade.css"
 import { homePixelFaces } from "@/lib/fonts/home-pixel-faces"
 import { useStampFontVariables } from "@/lib/fonts/stamp-font-variables"
+import Link from "next/link"
 
 const CONCEPTS = [
   { id: "discharge", no: "I", name: "Discharge", line: "Gas tubes, nixies, scope trace, bearings, patch bay", C: MockDischarge },
@@ -108,9 +109,9 @@ export function NodeDetailLab() {
   return (
     <div className={`lab ${homePixelFaces}${calm ? " is-calm" : ""}`}>
       <header className="lab-bar">
-        <a className="lab-back" href="/" title="Back to the app">
+        <Link className="lab-back" href="/" title="Back to the app">
           ← Brain2
-        </a>
+        </Link>
         <div className="lab-title">
           <b>Node detail lab</b>
           <small>Right bar of the task card · four studies</small>

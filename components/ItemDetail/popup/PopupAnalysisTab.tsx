@@ -49,7 +49,7 @@ export function PopupAnalysisTab({
 
                         <div className="space-y-2">
                           <Label htmlFor="consequences" className="text-sm font-semibold">
-                            What happens if you don't do it?
+                            What happens if you don&apos;t do it?
                           </Label>
                           <IsolatedTextarea
                             id="consequences"

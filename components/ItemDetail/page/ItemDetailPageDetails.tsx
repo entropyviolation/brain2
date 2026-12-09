@@ -1,6 +1,8 @@
 // Page-only Details tab for the full-screen item detail. Not for ItemDetailPopup, the To do drawer, or the task card.
 "use client"
 
+import { isOperation } from "@/lib/operations"
+import { OPERATION_WIRING_ATTRS } from "@/lib/operation-types"
 import { useCallback, type Dispatch, type SetStateAction } from "react"
 import { ComputerProjectDetail } from "@/components/ItemDetail/type-views/ComputerProjectDetail"
 import { HabitLinkedDetail } from "@/components/ItemDetail/type-views/HabitLinkedDetail"
@@ -249,6 +251,7 @@ export function ItemDetailPageDetails({
                 ...(activeTypeId === COMPUTER_PROJECT_TYPE_ID || task.type === COMPUTER_PROJECT_TYPE_ID
                   ? [...COMPUTER_PROJECT_DESK_ATTRS]
                   : []),
+                ...(isOperation(task) ? OPERATION_WIRING_ATTRS : []),
               ]}
               onLiveValue={(id, value) =>
                 touchDraft({ attributes: { ...(getDraft()?.attributes ?? {}), [id]: value } })

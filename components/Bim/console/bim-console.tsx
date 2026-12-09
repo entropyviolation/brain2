@@ -880,7 +880,7 @@ function SettingsPane() {
               </button>
             ))}
           </div>
-          <p className="bim-dim">Kept on this device. The console's keys and, on the iPhone, the keycap deck use it while BIM is open. The ringer switch still mutes it.</p>
+          <p className="bim-dim">Kept on this device. The console&apos;s keys and, on the iPhone, the keycap deck use it while BIM is open. The ringer switch still mutes it.</p>
         </div>
       </div>
     </div>

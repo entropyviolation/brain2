@@ -78,7 +78,8 @@ export function usageArea(d: Pick<DraftLine, "text" | "replyKind"> & { proposed?
 export function coverageMap(x: CoverageInput): CoverageMap {
   const tests = new Map<string, number>()
   const bump = (m: Map<string, number>, k: string, n = 1) => m.set(k, (m.get(k) ?? 0) + n)
-  for (const l of x.lines) bump(tests, l.expectedLane)
+  // A set row with no lane (a line-check row, a half-made draft) tests no area; counting it made an `undefined` area.
+  for (const l of x.lines) if (typeof l.expectedLane === "string" && l.expectedLane) bump(tests, l.expectedLane)
   let convoTurns = 0
   for (const c of x.convos ?? [])
     for (const t of c.turns) {

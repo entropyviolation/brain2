@@ -69,7 +69,7 @@ export function DataProfileField() {
             data-testid="demo-fill-day"
             onClick={() => setFilled(fillDemoAround(readStoredDate(APP_NAV_KEYS.homeDate) ?? new Date()))}
           >
-            Fill around the day I'm on
+            Fill around the day I&apos;m on
           </Button>
           <p className="text-xs text-muted-foreground">
             {filled

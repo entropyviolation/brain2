@@ -31,7 +31,7 @@ export function AttributeValuesEditor({
   if (definitions.length === 0) {
     return (
       <p className="text-xs text-muted-foreground">
-        This item's lists don't define any attributes yet. Add some in a list's settings.
+        This item&apos;s lists don&apos;t define any attributes yet. Add some in a list&apos;s settings.
       </p>
     )
   }

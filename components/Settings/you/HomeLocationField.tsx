@@ -59,7 +59,7 @@ export function HomeLocationField() {
   }, [])
 
   const [locating, setLocating] = useState("")
-  const useHere = async () => {
+  const fillFromHere = async () => {
     setLocating("Asking this device where it is…")
     const fix = await locateHome()
     if (fix) {
@@ -108,7 +108,7 @@ export function HomeLocationField() {
       <div className="relative space-y-1.5 overflow-visible" ref={wrapRef}>
         <Label htmlFor="home-location">City</Label>
         <div className="flex items-center gap-2">
-          <Button type="button" size="sm" variant="outline" onClick={() => void useHere()}>
+          <Button type="button" size="sm" variant="outline" onClick={() => void fillFromHere()}>
             Use my current location
           </Button>
           {locating ? <span className="text-xs text-muted-foreground">{locating}</span> : null}

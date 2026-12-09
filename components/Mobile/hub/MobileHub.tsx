@@ -29,6 +29,7 @@ import {
 } from "@/lib/phone-window"
 import "@/components/Mobile/mobile.css"
 import "./mobile-hub.css"
+import Link from "next/link"
 
 const PING_MS = 6000
 const OFF_LOCATION: LocationStatus = { available: false, permission: "unknown", recording: false, configured: false, queued: 0, dropped: 0 }
@@ -125,7 +126,7 @@ export function MobileHub() {
             <span>Phone links</span>
           </div>
           <div className="cogs-mobile-topbar-actions">
-            <a className="m-keycap" href="/">Desk</a>
+            <Link className="m-keycap" href="/">Desk</Link>
             <a className="m-keycap" href="/mobile/">Home</a>
           </div>
         </div>

@@ -2,7 +2,7 @@
  * lib/ingest/bim-chat-memory.ts — What BIM holds between messages, per conversation
  *
  * Split out of `bim-chat.ts` on 2026-12-03. The open questions, the to-do aside and the last turn were five
- * module variables; they are now the fields of `mem`, swapped per conversation by `useMemoryOf`.
+ * module variables; they are now the fields of `mem`, swapped per conversation by `switchMemoryTo`.
  */
 import type { TellPending } from "./apply-tell"
 import type { Fact } from "./bim-facts"
@@ -40,7 +40,7 @@ export type LastTurn = {
 
 /**
  * Each conversation keeps its own memory between messages. Turns run one at a time, so the memory a turn reads
- * is swapped in when it starts (`useMemoryOf`): a line in one chat never answers another chat's open question,
+ * is swapped in when it starts (`switchMemoryTo`): a line in one chat never answers another chat's open question,
  * and switching chats no longer wipes the memory of a turn that is still thinking.
  */
 type ConvoMemory = {
@@ -88,7 +88,7 @@ function takeMemory(): ConvoMemory {
   return { ...mem, focus: useBimThread.getState().focus }
 }
 
-export function useMemoryOf(id: string): void {
+export function switchMemoryTo(id: string): void {
   const owner = memoryOwner ?? chatStore().getState().openId
   if (owner === id) {
     memoryOwner = id

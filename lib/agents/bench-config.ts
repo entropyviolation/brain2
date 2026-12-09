@@ -58,7 +58,7 @@ export const USE_CASES: readonly UseCase[] = [
 ]
 
 /** The use case a tool (a case's right answer) belongs to. A tool in no family is `other`. */
-export function useCaseOf(expect: string): string {
+export function whichUseCase(expect: string): string {
   return USE_CASES.find((u) => u.tools.includes(expect))?.id ?? "other"
 }
 
@@ -195,7 +195,7 @@ export interface CaseFilter {
 export function selectCases(all: BenchCase[], f: CaseFilter): BenchCase[] {
   const taken: Record<string, number> = {}
   return all.filter((c) => {
-    const u = c.group ?? useCaseOf(c.expect)
+    const u = c.group ?? whichUseCase(c.expect)
     if (f.offUseCases[u] || f.offCases[c.id]) return false
     taken[u] = (taken[u] ?? 0) + 1
     return !f.perUseCase || taken[u]! <= f.perUseCase
@@ -205,7 +205,7 @@ export function selectCases(all: BenchCase[], f: CaseFilter): BenchCase[] {
 /** Lines per use case, for the rail. */
 export function countByUseCase(all: BenchCase[]): Record<string, number> {
   const out: Record<string, number> = {}
-  for (const c of all) out[c.group ?? useCaseOf(c.expect)] = (out[c.group ?? useCaseOf(c.expect)] ?? 0) + 1
+  for (const c of all) out[c.group ?? whichUseCase(c.expect)] = (out[c.group ?? whichUseCase(c.expect)] ?? 0) + 1
   return out
 }
 

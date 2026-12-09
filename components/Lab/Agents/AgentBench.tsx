@@ -13,7 +13,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { listOllamaModels, ollamaCall } from "@/lib/bim-flow/ollama"
 import { compareCards, confusions, runSuite, trimHistory, type BenchCase, type Scorecard, type Variant } from "@/lib/agents/bench"
 import { LISTS_CASES } from "@/lib/agents/bench-cases"
-import { callsOf, cleanSettings, countByUseCase, DEFAULT_SETTINGS, MAX_VOTERS, phrasing, promptOf, PROMPTS, roomFor, selectCases, setCopies, tempFor, USE_CASES, useCaseOf, type BenchSettings } from "@/lib/agents/bench-config"
+import { callsOf, cleanSettings, countByUseCase, DEFAULT_SETTINGS, MAX_VOTERS, phrasing, promptOf, PROMPTS, roomFor, selectCases, setCopies, tempFor, USE_CASES, whichUseCase, type BenchSettings } from "@/lib/agents/bench-config"
 import { keywordBaseline, singleModelVariant, swarmVariant, type ClosedList } from "@/lib/agents/bench-variants"
 import { TOOLS } from "@/lib/lists-helper/tools"
 import { pointSystem, VOTE_POINTS } from "@/lib/swarm-vote/points"
@@ -420,7 +420,7 @@ export function AgentBench() {
               <ul className="ab-cases">
                 {everyCase.map((c) => (
                   <li key={c.id} className={!inRun.has(c.id) ? "is-off" : undefined}>
-                    <input type="checkbox" aria-label={`use ${c.id}`} checked={inRun.has(c.id)} disabled={!!offUse[c.group ?? useCaseOf(c.expect)]} onChange={(e) => setOff({ ...off, [c.id]: !e.target.checked })} />
+                    <input type="checkbox" aria-label={`use ${c.id}`} checked={inRun.has(c.id)} disabled={!!offUse[c.group ?? whichUseCase(c.expect)]} onChange={(e) => setOff({ ...off, [c.id]: !e.target.checked })} />
                     <span className="ab-in">{c.input}{c.tags?.length ? <small>{c.tags.join(" · ")}</small> : null}</span>
                     <span className="lf-chip is-corn">{c.expect}</span>
                     {c.id.startsWith("mine-") ? <button data-no95 type="button" className="ab-x" aria-label={`remove ${c.id}`} onClick={() => dropCase(c.id)}>×</button> : <span />}

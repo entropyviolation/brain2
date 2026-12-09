@@ -484,7 +484,7 @@ body.win95-app .plan-phone :is(
   border: 1px solid #6e7378 !important;
   border-radius: 4px !important;
   background: #dfe2e6 !important;
-  background-image: linear-gradient(180deg, #f1f3f5, #dfe2e6) !important;
+  background-image: linear-gradient(180deg, var(--keycap-top), var(--keycap-top2)) !important;
   box-shadow:
     inset 2px 0 0 #b3b8be,
     inset -2px 0 0 #b3b8be,
@@ -640,7 +640,7 @@ body.win95-app .plan-phone :is(.plan-phone-seg, .append-log-views, .append-log-v
       rgba(196, 180, 154, 0.28) 6px,
       rgba(196, 180, 154, 0.28) 7px
     ),
-    linear-gradient(180deg, #f1f3f5, #dfe2e6) !important;
+    linear-gradient(180deg, var(--keycap-top), var(--keycap-top2)) !important;
 }
 
 .plan95 .plan-phone :is(.plan-rail-filters button, .plan-add button, .append-log-views button, .append-log-copy, .append-log-submit) {

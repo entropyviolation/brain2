@@ -349,7 +349,7 @@ function commitBoundPackage(raw: JsonRecord, bindings: Record<string, string>, l
     version,
     slots: Object.fromEntries(slotIds),
   }
-  const module: ModuleInstance = {
+  const moduleInstance: ModuleInstance = {
     id: moduleId,
     type: "workspace",
     kind: "workspace",
@@ -360,9 +360,9 @@ function commitBoundPackage(raw: JsonRecord, bindings: Record<string, string>, l
   }
 
   if (newLists.length > 0) {
-    addModuleCreatedLists(taskStoreModuleListsMutators(), module, newLists)
+    addModuleCreatedLists(taskStoreModuleListsMutators(), moduleInstance, newLists)
   }
-  useModulesStore.getState().addModuleInstance(module)
+  useModulesStore.getState().addModuleInstance(moduleInstance)
   for (const workflow of workflows) useWorkflowsStore.getState().addWorkflowDefinition(workflow)
   return moduleId
 }

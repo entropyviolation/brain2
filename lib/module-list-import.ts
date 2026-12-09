@@ -152,11 +152,11 @@ export function syncModuleListContents(mut: ModuleListsMutators, modules: Module
   if (typeof itemMut.upsertImportedItem !== "function" || typeof itemMut.deleteImportedItem !== "function") return
   if (!Array.isArray(itemMut.tasks)) return
   const workspaces = modules.filter(isWorkspaceModule)
-  for (const module of workspaces) {
-    const plan = planModuleLists(module)
+  for (const moduleInstance of workspaces) {
+    const plan = planModuleLists(moduleInstance)
     if (plan.lists.length === 0 && plan.items.length === 0) continue
-    applyListPlan(mut, module, plan.lists)
-    applyItemPlan(itemMut, module.id, plan.items)
-    pruneOrphanImportLists(itemMut, module.id, new Set(plan.lists.map((l) => l.id)))
+    applyListPlan(mut, moduleInstance, plan.lists)
+    applyItemPlan(itemMut, moduleInstance.id, plan.items)
+    pruneOrphanImportLists(itemMut, moduleInstance.id, new Set(plan.lists.map((l) => l.id)))
   }
 }

@@ -233,7 +233,6 @@ export class IpcDataSource implements DataSource {
    * a *named, server-side* atomic workflow exposed as its own channel, rather
    * than streaming individual ops inside a renderer-held `transaction()`.
    */
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   async transaction<T>(_fn: (tx: DataSourceTransaction) => Promise<T>): Promise<T> {
     // TODO(phase-10/11): expose discrete atomic workflows as dedicated channels
     // (e.g. cogs:tx:renameTag, cogs:tx:carryOverReview) that run inside a Mongo

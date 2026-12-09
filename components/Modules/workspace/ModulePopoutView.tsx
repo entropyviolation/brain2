@@ -19,7 +19,7 @@ const EnhancedTaskDetail = lazy(() =>
 )
 
 export function ModulePopoutView({ moduleId }: { moduleId: string }) {
-  const module = useModulesStore((s) => s.modules.find((m) => m.id === moduleId))
+  const moduleInstance = useModulesStore((s) => s.modules.find((m) => m.id === moduleId))
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null)
   // Persisted stores hydrate synchronously, but guard one tick for safety so a
   // freshly-opened window doesn't flash "not found" before hydration completes.
@@ -30,15 +30,15 @@ export function ModulePopoutView({ moduleId }: { moduleId: string }) {
   }, [])
 
   useEffect(() => {
-    if (!module || typeof document === "undefined") return
+    if (!moduleInstance || typeof document === "undefined") return
     const previous = document.title
-    document.title = module.title
+    document.title = moduleInstance.title
     return () => {
       document.title = previous
     }
-  }, [module])
+  }, [moduleInstance])
 
-  if (!module) {
+  if (!moduleInstance) {
     return (
       <main className="min-h-screen bg-background">
         <div className="container mx-auto px-6 py-10">
@@ -61,7 +61,7 @@ export function ModulePopoutView({ moduleId }: { moduleId: string }) {
           </Suspense>
         ) : (
           <ModuleWorkspace
-            module={module}
+            module={moduleInstance}
             popout
             onBack={() => {
               if (typeof window !== "undefined") window.close()

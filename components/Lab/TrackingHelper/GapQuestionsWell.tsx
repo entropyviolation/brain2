@@ -70,7 +70,7 @@ export function GapQuestionsWell({ onUseSeed }: { onUseSeed: (seed: string) => v
           </ol>
         </>
       ) : (
-        <p className="th-help">Measures how much awake time in the past 7 days Activity, Location and Company cover, counts food entries, and asks about the biggest holes. Use puts a question's opening words in Try it, so the answer becomes blocks. Nothing is written.</p>
+        <p className="th-help">Measures how much awake time in the past 7 days Activity, Location and Company cover, counts food entries, and asks about the biggest holes. Use puts a question&apos;s opening words in Try it, so the answer becomes blocks. Nothing is written.</p>
       )}
     </section>
   )

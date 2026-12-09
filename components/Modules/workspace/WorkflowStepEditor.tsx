@@ -262,7 +262,7 @@ export function WorkflowStepEditor({
               onChange={(e) => setAttrId(e.target.value)}
               placeholder="e.g. status"
             />
-            <p className="text-[11px] text-muted-foreground">Fires when this attribute's value changes.</p>
+            <p className="text-[11px] text-muted-foreground">Fires when this attribute&apos;s value changes.</p>
           </div>
         )}
         {triggerKind === "manual" && (

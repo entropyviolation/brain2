@@ -90,7 +90,7 @@ export function CopySettingsPanel({
             onChange={(event) => updateCopy(copy.id, { title: event.target.value })}
           />
         </label>
-        <p className="home-widget-note">Empty keeps the widget's own caption.</p>
+        <p className="home-widget-note">Empty keeps the widget&apos;s own caption.</p>
         <fieldset className="home-widget-fieldset vd-lamps">
           <legend>Lamp</legend>
           {WIDGET_LAMPS.map((lamp) => (

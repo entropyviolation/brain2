@@ -237,7 +237,7 @@ export function ModuleConfigDialog({
                 ))}
               </div>
               <p className="text-[10px] text-muted-foreground">
-                Rules are checked top-to-bottom; the first match decides the item's badge.
+                Rules are checked top-to-bottom; the first match decides the item&apos;s badge.
               </p>
             </div>
           )}

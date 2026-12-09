@@ -17,6 +17,7 @@ import { ItemSaveFlag } from "@/components/ItemDetail/chrome/ItemSaveFlag"
 import { ItemExpertKey } from "@/components/ItemDetail/chrome/ItemExpertKey"
 import { ItemSettingsKey } from "@/components/ItemDetail/chrome/ItemSettingsKey"
 import { ItemTypeViewCards } from "@/components/ItemDetail/type-views/ItemTypeViewCards"
+import { OPERATION_DOOR_TYPE_IDS } from "@/lib/operations"
 import { WorkingNowBanner } from "@/components/ItemDetail/chrome/WorkingNowBanner"
 import { ItemKeeperChip } from "@/components/keeper-chip"
 import { KeycapClose } from "@/components/keycap-close"
@@ -54,6 +55,7 @@ export function PopupFascia({
   cardTarget,
   stackAbove,
   handleDelete,
+  openInOperations,
 }: {
   task: Task
   writeDraft: (patch: Partial<Task>) => void
@@ -80,6 +82,8 @@ export function PopupFascia({
   cardTarget: { taskId: string; stepId: string | undefined } | null
   stackAbove: boolean
   handleDelete: () => void
+  /** Set on an operation: its type card opens the operation's detail screen. */
+  openInOperations?: () => void
 }) {
   return (
           <div className="id-fascia">
@@ -121,6 +125,8 @@ export function PopupFascia({
                 primaryId={String(primaryTypeId)}
                 onSelect={(typeId) => setTypePick({ itemId: task.id, typeId })}
                 onEdit={setEditingItemType}
+                opensTypeIds={OPERATION_DOOR_TYPE_IDS}
+                onOpen={openInOperations}
               />
               <Badge variant={task.completed ? "default" : "secondary"} className="id-chip">
                 {task.completed ? "Completed" : task.stage}

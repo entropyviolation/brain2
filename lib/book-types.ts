@@ -65,7 +65,7 @@ const BOOK_ATTRIBUTES: AttributeDefinition[] = [
   { id: BOOK_ATTR.files, name: "Files", type: "multifile" },
 ]
 
-/** Size fields a book saved before they existed still needs. */
+/** Size fields and the left-off page: a book saved before they existed still needs them. */
 export const BOOK_SIZE_ATTRIBUTES: AttributeDefinition[] = BOOK_ATTRIBUTES.filter((attribute) =>
   attribute.id === BOOK_ATTR.heightCm || attribute.id === BOOK_ATTR.widthCm || attribute.id === BOOK_ATTR.thicknessCm || attribute.id === BOOK_ATTR.lastPage,
 )

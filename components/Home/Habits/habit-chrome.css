@@ -27,7 +27,7 @@
   --hab-ink: #111111;
   --hab-muted: var(--chrome-ink-deep);
   /* Shared CRT phosphor — Week grade / Perfect output, Home strip, streak wells. */
-  --hab-crt-green: #74c695;
+  --hab-crt-green: var(--crt-phosphor);
   --hab-crt-glow: 0 0 3px var(--hab-crt-green);
   --hab-raised: var(
     --w95-raised,

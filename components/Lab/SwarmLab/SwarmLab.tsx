@@ -318,7 +318,7 @@ function ScalingTab({ scale, refAcc, refModel, open }: { scale: { point: string;
   return (
     <div className="sl-tab">
       <h3>Accuracy as the swarm grows</h3>
-      <p className="sv-dim sv-small">Each point is the mean over the draws; the band runs from the 10th to the 90th percentile. A size past a line's sample count re-uses samples. Click a point, a name or any number to see the lines, swarms and answers behind it.</p>
+      <p className="sv-dim sv-small">Each point is the mean over the draws; the band runs from the 10th to the 90th percentile. A size past a line&apos;s sample count re-uses samples. Click a point, a name or any number to see the lines, swarms and answers behind it.</p>
       <LineChart series={series} refs={one !== null ? [{ y: one, label: refModel, color: "#2b3036" }] : []} onPoint={(point, n) => open({ point, n })} />
       <Legend series={series} onPick={(point) => open({ point })} />
       <table className="sl-table">
@@ -371,7 +371,7 @@ function ScalingTab({ scale, refAcc, refModel, open }: { scale: { point: string;
 function BigTab({ samples, ref, refModel, open }: { samples: SwarmSample[]; ref: SwarmSample[]; refModel: string; open: Open }) {
   const rows = useMemo(() => compare(pools(samples), pools(ref)), [samples, ref])
   if (!ref.length) return <div className="sl-empty"><p>Pick a reference model in 03. Best is the same lines asked several times at a nonzero temperature, so the big model has a spread of its own.</p></div>
-  if (!rows.length) return <div className="sl-empty"><p>The reference has none of the pool's lines.</p></div>
+  if (!rows.length) return <div className="sl-empty"><p>The reference has none of the pool&apos;s lines.</p></div>
   const mean = (f: (r: (typeof rows)[number]) => number) => rows.reduce((a, r) => a + f(r), 0) / rows.length
   const swarmMaj = mean((r) => (r.swarmTop === r.expected ? 1 : 0))
   const refMaj = mean((r) => (r.refTop === r.expected ? 1 : 0))
@@ -396,7 +396,7 @@ function BigTab({ samples, ref, refModel, open }: { samples: SwarmSample[]; ref:
         <div className="sv-small">
           <p>One dot per line. On the diagonal the two agree in share, not just in winner. The upright rule marks 50%: a dot left of it is a line the swarm gets wrong more often as it grows, whatever its size, because its majority sits on a wrong answer.</p>
           <p>
-            <b>{flip.length}</b> line{flip.length === 1 ? "" : "s"} the big model gets right and the swarm's majority gets wrong:
+            <b>{flip.length}</b> line{flip.length === 1 ? "" : "s"} the big model gets right and the swarm&apos;s majority gets wrong:
           </p>
           <ul className="sl-list">
             {flip.slice(0, 12).map((r) => (
@@ -480,7 +480,7 @@ function LinesTab({ samples, ref, open }: { samples: SwarmSample[]; ref: SwarmSa
           <tr>
             <th>Line</th>
             <th>Expected</th>
-            <th>Small voters' first picks</th>
+            <th>Small voters&apos; first picks</th>
             <th>Reference</th>
           </tr>
         </thead>
@@ -564,7 +564,7 @@ function TheoryTab({ byPoint, sizes }: { byPoint: Map<string, ReturnType<typeof 
     <div className="sl-tab">
       <h3>A crowd with no model in it</h3>
       <p className="sv-small">
-        Each line has its own chance p that one voter is right. A majority of N independent voters is right with the binomial chance Σ<sub>k&gt;N/2</sub> C(N,k) p<sup>k</sup>(1−p)<sup>N−k</sup>. As N grows that goes to 1 when p &gt; 50% and to 0 when p &lt; 50%. So the crowd's ceiling is the share of lines with p over one half, not 100%, and not the big model's accuracy.
+        Each line has its own chance p that one voter is right. A majority of N independent voters is right with the binomial chance Σ<sub>k&gt;N/2</sub> C(N,k) p<sup>k</sup>(1−p)<sup>N−k</sup>. As N grows that goes to 1 when p &gt; 50% and to 0 when p &lt; 50%. So the crowd&apos;s ceiling is the share of lines with p over one half, not 100%, and not the big model&apos;s accuracy.
       </p>
       <div className="sl-sliders">
         <label className="sl-field">Typical voter right: {pct(mean)}<input type="range" min={0.1} max={0.95} step={0.01} value={mean} onChange={(e) => setMean(Number(e.target.value))} /></label>
@@ -576,9 +576,9 @@ function TheoryTab({ byPoint, sizes }: { byPoint: Map<string, ReturnType<typeof 
           <LineChart series={[{ name: "simulated crowd", color: "#5d83d0", points: sim.rows.map((r) => ({ x: r.n, y: r.accuracy })) }]} refs={[{ y: sim.ceiling, label: "ceiling", color: "#3f9b8f" }, { y: sim.single, label: "one voter", color: "#8f959b" }]} />
         </div>
         <div>
-          <p className="sv-k">Each line's p</p>
+          <p className="sv-k">Each line&apos;s p</p>
           <Hist values={sim.ps} />
-          <p className="sv-dim sv-small">Green lines get surer as the crowd grows; grey ones get surely wrong. "Move as one" is copies at temperature 0, or voters that share a training set: Kim et al. (2025) found models agree on 60% of their errors.</p>
+          <p className="sv-dim sv-small">Green lines get surer as the crowd grows; grey ones get surely wrong. &quot;Move as one&quot; is copies at temperature 0, or voters that share a training set: Kim et al. (2025) found models agree on 60% of their errors.</p>
         </div>
       </div>
       <h3>From the pool: independent voters against what was measured</h3>
@@ -796,7 +796,7 @@ function RunTab({ onSaved }: { onSaved: (id: string) => void }) {
         <label className="sl-field">In flight <input type="number" min={1} max={32} value={conc} onChange={(e) => setConc(Number(e.target.value))} /></label>
         <label className="sl-field">Title <input value={title} placeholder="named from the plan" onChange={(e) => setTitle(e.target.value)} /></label>
       </div>
-      <p className="sv-dim sv-small">A context other than the one a model is loaded with reloads it, and while the app holds it loaded the run can wait a long time: keep 4096 on this Mac. A rented GPU is an SSH tunnel (`ssh -L 11435:127.0.0.1:11434 …`) with Ollama running on the box: put that local address in "GPU tunnel". Spread runs copy 1 at temperature minus the spread and the last copy at plus the spread, evenly between, so one crowd covers a band of settings.</p>
+      <p className="sv-dim sv-small">A context other than the one a model is loaded with reloads it, and while the app holds it loaded the run can wait a long time: keep 4096 on this Mac. A rented GPU is an SSH tunnel (`ssh -L 11435:127.0.0.1:11434 …`) with Ollama running on the box: put that local address in &quot;GPU tunnel&quot;. Spread runs copy 1 at temperature minus the spread and the last copy at plus the spread, evenly between, so one crowd covers a band of settings.</p>
       {warns.map((w) => (
         <p key={w} className="sl-warnline">{w}</p>
       ))}

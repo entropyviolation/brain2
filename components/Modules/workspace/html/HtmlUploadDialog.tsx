@@ -67,7 +67,7 @@ export function HtmlUploadDialog({
     const docId = useModuleHtmlStore.getState().addDoc(file.name, file.html)
     const name = title.trim() || htmlModuleName(file.html, file.name)
     const id = `mod-${Date.now()}`
-    const module: ModuleInstance = {
+    const moduleInstance: ModuleInstance = {
       id,
       type: "workspace",
       kind: "workspace",
@@ -84,7 +84,7 @@ export function HtmlUploadDialog({
         },
       ],
     }
-    useModulesStore.getState().addModuleInstance(module)
+    useModulesStore.getState().addModuleInstance(moduleInstance)
     reset()
     onClose()
     onOpenWorkspace(id)

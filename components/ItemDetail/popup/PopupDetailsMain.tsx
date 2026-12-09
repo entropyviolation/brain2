@@ -6,6 +6,8 @@
  */
 "use client"
 
+import { isOperation } from "@/lib/operations"
+import { OPERATION_WIRING_ATTRS } from "@/lib/operation-types"
 import type { Dispatch, SetStateAction } from "react"
 import type { AttributeDefinition, AttributeValue, ItemTypeCapabilities, List, Task } from "@/lib/types"
 import { AlertTriangle, FileText, Star } from "lucide-react"
@@ -131,6 +133,7 @@ export function PopupDetailsMain({
                             ...(activeTypeId === COMPUTER_PROJECT_TYPE_ID || task.type === COMPUTER_PROJECT_TYPE_ID
                               ? [...COMPUTER_PROJECT_DESK_ATTRS]
                               : []),
+                            ...(isOperation(task) ? OPERATION_WIRING_ATTRS : []),
                           ]}
                           onLiveValue={(id, value) =>
                             touchDraft({ attributes: { ...(getDraft()?.attributes ?? {}), [id]: value } })

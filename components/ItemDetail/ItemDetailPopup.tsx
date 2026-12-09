@@ -60,6 +60,8 @@ import { PopupTimeTab } from "@/components/ItemDetail/popup/PopupTimeTab"
 import "@/components/ItemDetail/chrome/item-detail-chrome.css"
 import { dmMonoFace } from "@/lib/fonts/dm-mono"
 import { useStampFontVariables } from "@/lib/fonts/stamp-font-variables"
+import { goToPage } from "@/lib/bim-go"
+import { isOperation } from "@/lib/operations"
 
 interface TaskDetailPopupProps {
   taskId: string | null
@@ -310,6 +312,14 @@ function ItemDetailWindow({
 
   useItemDetailSaveHotkey(detailRef, handleSave, Boolean(task))
   useItemDetailUndoHotkey(detailRef, undo, redo, Boolean(task))
+
+  // The Operation type card is a door: save, close, and open the operation in Operations.
+  const openInOperations = useCallback(() => {
+    if (!task) return
+    handleSave()
+    onClose()
+    goToPage("operations", { opsId: task.id })
+  }, [task, handleSave, onClose])
 
   const handleDelete = useCallback(() => {
     if (!task) return
@@ -621,6 +631,7 @@ function ItemDetailWindow({
             cardTarget={cardTarget}
             stackAbove={stackAbove}
             handleDelete={handleDelete}
+            openInOperations={task && isOperation(task) ? openInOperations : undefined}
           />
           <ItemDoneBanner task={task} onReopen={handleReopen} onEditReview={() => setReviewOpen(true)} />
           {reviewOpen ? <CompletionDialog taskId={task.id} basePoints={0} edit onClose={() => setReviewOpen(false)} /> : null}

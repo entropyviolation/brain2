@@ -121,7 +121,14 @@ async function fetchLatest(release, preferredHub, fetchImpl = fetch) {
   throw new Error(lastError)
 }
 
-/** Download `url` to `dest`, checking size and SHA-512. Calls `onProgress(received, total)`. */
+/**
+ * Download `url` to `dest`, checking size and SHA-512. Calls `onProgress(received, total)`.
+ * @param {string} url
+ * @param {string} dest
+ * @param {{ size: number, sha512: string }} file
+ * @param {(received: number, total: number) => void} [onProgress]
+ * @param {typeof fetch} [fetchImpl]
+ */
 async function downloadVerified(url, dest, { size, sha512 }, onProgress = () => {}, fetchImpl = fetch) {
   fs.mkdirSync(path.dirname(dest), { recursive: true })
   if (fs.existsSync(dest) && fs.statSync(dest).size === size && (await sha512File(fs, dest)) === sha512) return dest

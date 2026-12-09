@@ -36,13 +36,24 @@ export interface HealthTurn {
 
 export const draftKey = (d: Pick<DraftLine, "user" | "ts" | "text">) => `${d.user ?? "1"}|${d.ts}|${d.text}`
 
+/**
+ * A proposal as the loop reads it. A labeller may write one `expectWrites` as a bare string (`"none"`) instead of a
+ * list; it is read as a list of one, so the report and confirm never see a string.
+ */
+export function tidyProposal(p: Proposal): Proposal {
+  const w = (p as { expectWrites?: unknown }).expectWrites
+  if (w === undefined || Array.isArray(w)) return p
+  return { ...p, expectWrites: typeof w === "string" && w.trim() ? [w] : [] }
+}
+
 /** Numbers the drafts (1-based, file order) and fills a proposal from an earlier night's file for the same line. */
 export function carryProposals(today: readonly LoopDraft[], earlier: readonly LoopDraft[]): LoopDraft[] {
   const before = new Map<string, LoopDraft>()
   for (const d of earlier) if (d.proposed) before.set(draftKey(d), d)
   return today.map((d, i) => {
     const old = d.proposed ? undefined : before.get(draftKey(d))
-    return { ...d, n: i + 1, ...(old ? { proposed: old.proposed, proposedBy: old.proposedBy } : {}) }
+    const proposed = d.proposed ?? old?.proposed
+    return { ...d, n: i + 1, ...(old ? { proposedBy: old.proposedBy } : {}), ...(proposed ? { proposed: tidyProposal(proposed) } : {}) }
   })
 }
 

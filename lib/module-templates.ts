@@ -356,7 +356,7 @@ function buildItinerary(uid: Uid): BuiltModuleTemplate {
   ]
 
   const moduleId = uid("module")
-  const module: ModuleInstance = {
+  const moduleInstance: ModuleInstance = {
     id: moduleId,
     type: "workspace",
     kind: "workspace",
@@ -393,12 +393,12 @@ function buildItinerary(uid: Uid): BuiltModuleTemplate {
     }),
   ]
 
-  return { lists: [places, packing, todo], seedTasks, module, workflows }
+  return { lists: [places, packing, todo], seedTasks, module: moduleInstance, workflows }
 }
 
 function buildHouseCleaning(uid: Uid): BuiltModuleTemplate {
   const moduleId = uid("module")
-  const module: ModuleInstance = {
+  const moduleInstance: ModuleInstance = {
     id: moduleId,
     type: "workspace",
     kind: "workspace",
@@ -409,7 +409,7 @@ function buildHouseCleaning(uid: Uid): BuiltModuleTemplate {
     config: { houseCleaning: seedHouseCleaning() },
     views: [view("house-cleaning", "Tidy", {}, uid)],
   }
-  return { lists: [], seedTasks: [], module }
+  return { lists: [], seedTasks: [], module: moduleInstance }
 }
 
 /**
@@ -582,7 +582,7 @@ function moduleFromGolden(
   if (pkg.id !== templateId) throw new Error(`golden manifest "${pkg.id}" cannot build "${templateId}"`)
   const roles = new Map([...byRole].map(([role, list]) => [role, list.id]))
   const moduleId = uid("module")
-  const module: ModuleInstance = {
+  const moduleInstance: ModuleInstance = {
     id: moduleId,
     type: "workspace",
     kind: "workspace",
@@ -593,7 +593,7 @@ function moduleFromGolden(
     views: pkg.views.map((entry) => view(entry.kind, entry.title, viewConfigFromGolden(entry, roles, uid), uid)),
   }
   const workflows = pkg.workflows?.map((wf) => workflowFromGolden(wf, roles, moduleId, uid))
-  return workflows?.length ? { module, workflows } : { module }
+  return workflows?.length ? { module: moduleInstance, workflows } : { module: moduleInstance }
 }
 
 const budgetGolden = asGolden(budgetGoldenJson, "budget")
@@ -701,7 +701,7 @@ function buildFilmRecs(uid: Uid): BuiltModuleTemplate {
   const seedTasks: Task[] = seedFilms.map((f) => seedFilmToTask(films, f))
 
   const moduleId = uid("module")
-  const module: ModuleInstance = {
+  const moduleInstance: ModuleInstance = {
     id: moduleId,
     type: "workspace",
     kind: "workspace",
@@ -719,11 +719,11 @@ function buildFilmRecs(uid: Uid): BuiltModuleTemplate {
     ],
   }
 
-  return { lists: [films], seedTasks, module }
+  return { lists: [films], seedTasks, module: moduleInstance }
 }
 
 function buildSweep(uid: Uid): BuiltModuleTemplate {
-  const module: ModuleInstance = {
+  const moduleInstance: ModuleInstance = {
     id: uid("module"),
     type: "workspace",
     kind: "workspace",
@@ -734,11 +734,11 @@ function buildSweep(uid: Uid): BuiltModuleTemplate {
     config: {},
     views: [view("sweep", "Sweep", {}, uid)],
   }
-  return { lists: [], seedTasks: [], module }
+  return { lists: [], seedTasks: [], module: moduleInstance }
 }
 
 function buildSpeedRead(uid: Uid): BuiltModuleTemplate {
-  const module: ModuleInstance = {
+  const moduleInstance: ModuleInstance = {
     id: uid("module"),
     type: "workspace",
     kind: "workspace",
@@ -749,11 +749,11 @@ function buildSpeedRead(uid: Uid): BuiltModuleTemplate {
     config: {},
     views: [view("speed-read", "Reader", {}, uid)],
   }
-  return { lists: [], seedTasks: [], module }
+  return { lists: [], seedTasks: [], module: moduleInstance }
 }
 
 function buildGradSearch(uid: Uid): BuiltModuleTemplate {
-  const module: ModuleInstance = {
+  const moduleInstance: ModuleInstance = {
     id: uid("module"),
     type: "workspace",
     kind: "workspace",
@@ -764,7 +764,7 @@ function buildGradSearch(uid: Uid): BuiltModuleTemplate {
     config: {},
     views: [view("grad-search", "Explorer", {}, uid)],
   }
-  return { lists: [], seedTasks: [], module }
+  return { lists: [], seedTasks: [], module: moduleInstance }
 }
 
 function buildBlank(uid: Uid): BuiltModuleTemplate {
@@ -774,7 +774,7 @@ function buildBlank(uid: Uid): BuiltModuleTemplate {
     attributes: [attr("notes", "Notes", "string")],
     displayedAttributes: ["notes"],
   })
-  const module: ModuleInstance = {
+  const moduleInstance: ModuleInstance = {
     id: uid("module"),
     type: "workspace",
     kind: "workspace",
@@ -784,7 +784,7 @@ function buildBlank(uid: Uid): BuiltModuleTemplate {
     config: {},
     views: [view("spreadsheet", "Sheet", { categoryId: list.id }, uid)],
   }
-  return { lists: [list], seedTasks: [], module }
+  return { lists: [list], seedTasks: [], module: moduleInstance }
 }
 
 /** Pure: build all data for a template without touching any store. */

@@ -578,7 +578,7 @@ function buildCreate(pkg: ModulePackage, uid: (suffix: string) => string): { mod
     version: pkg.version,
     slots: Object.fromEntries(slotIds),
   }
-  const module: ModuleInstance = {
+  const moduleInstance: ModuleInstance = {
     id: moduleId,
     type: "workspace",
     kind: "workspace",
@@ -588,7 +588,7 @@ function buildCreate(pkg: ModulePackage, uid: (suffix: string) => string): { mod
     views,
   }
   const workflows = (pkg.workflows ?? []).map((wf, i) => resolveWorkflow(wf, slotIds, moduleId, uid, i))
-  return { module, lists, workflows }
+  return { module: moduleInstance, lists, workflows }
 }
 
 function commitBuilt(built: BuiltModuleTemplate): void {

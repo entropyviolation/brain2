@@ -114,7 +114,7 @@ export function HabitsBimbyDialog({ open, onOpenChange }: { open: boolean; onOpe
         <header className="hh-head">
           <span className="hh-lamp" data-busy={busy ? "1" : "0"} aria-hidden />
           <DialogTitle className="hh-plate">Habits BIMBY</DialogTitle>
-          <DialogDescription className="hh-sub">Say what you did or didn't do. It proposes the changes; nothing is saved until you accept.</DialogDescription>
+          <DialogDescription className="hh-sub">Say what you did or didn&apos;t do. It proposes the changes; nothing is saved until you accept.</DialogDescription>
           <span className="hh-doors">
             <a className="hh-cap is-mod" href="/lab/habit-helper" title="Edit and test the BIMBY's prompt and routing">Flow lab</a>
             {lines.length ? (

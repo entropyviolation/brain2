@@ -41,6 +41,7 @@ function healthOk(_req, res) {
  * `auth` for the `owner` rows below is enforced before dispatch by `withRequestUser`
  * (`OWNER_ONLY_API` in `scripts/user-scope.mjs`); the test keeps the two in step.
  * Each handler also checks loopback where its file says so.
+ * @type {import("./route-match.mjs").ApiRoute[]}
  */
 export const API_ROUTES = [
   { name: "health", paths: ["/api/health"], match: "exact", methods: ["GET"], auth: "public", surfaces: WINDOW, handle: healthOk },
@@ -66,7 +67,11 @@ export const API_ROUTES = [
   { name: "link-peek", paths: ["/api/link-peek"], match: "exact", methods: ["GET"], auth: "user", surfaces: WINDOW, handle: handleLinkPeekApi },
 ]
 
-/** The rows a surface mounts. */
+/**
+ * The rows a surface mounts.
+ * @param {string} surface
+ * @returns {import("./route-match.mjs").ApiRoute[]}
+ */
 export function routesOn(surface) {
   return API_ROUTES.filter((r) => r.surfaces.includes(surface))
 }

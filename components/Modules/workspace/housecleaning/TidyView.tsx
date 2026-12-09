@@ -1312,7 +1312,7 @@ export function TidyView({ module }: { module?: ModuleInstance }) {
             )}
           </div>
           <div className="stuck-cta-copy">
-            <div className="name">Don't know where to start?</div>
+            <div className="name">Don&apos;t know where to start?</div>
             <div className="hint">
               Stuck mode picks a few anytime tasks and walks you through them one by one.{" "}
               <button type="button" onClick={() => setRoute({ view: "stuck" })}>
@@ -1953,7 +1953,7 @@ export function TidyView({ module }: { module?: ModuleInstance }) {
             <div className="stuck-card" role="dialog" aria-modal="true">
               {overlayCloseBtn}
               <div className="eyebrow">Stuck</div>
-              <h2>That's enough for now.</h2>
+              <h2>That&apos;s enough for now.</h2>
               <p className="stuck-lead">Every completion is saved on the stuck list, including how long it actually took.</p>
               <button className="btn primary" type="button" onClick={() => persist(endStuckMode(stateRef.current))}>
                 Back to Tidy
@@ -2029,7 +2029,7 @@ export function TidyView({ module }: { module?: ModuleInstance }) {
             <div className="stuck-card" role="dialog" aria-modal="true">
               {overlayCloseBtn}
               <div className="eyebrow">Subareas</div>
-              <h2>That's enough for now.</h2>
+              <h2>That&apos;s enough for now.</h2>
               <p className="stuck-lead">You made it through every stop at the bar. Come back anytime for another round.</p>
               <button className="btn primary" type="button" onClick={() => persist(endSubareaSession(stateRef.current))}>
                 Back to Tidy

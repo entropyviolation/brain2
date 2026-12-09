@@ -48,7 +48,7 @@ export function DayTab({
         onDrop={detail ? onSidebarDrop : undefined}
       >
         <div className="sch-pane-head">
-          Today's Tasks
+          Today&apos;s Tasks
           {detail && <span>Drop here to return</span>}
         </div>
         <div className="sch-pane-body">

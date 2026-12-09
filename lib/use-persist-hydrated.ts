@@ -14,7 +14,12 @@ type PersistGate = {
 }
 
 /** Stores that have hydrated once this session. */
-const painted = new WeakSet<PersistGate>()
+let painted = new WeakSet<PersistGate>()
+
+/** Tests only: forget which stores have hydrated, so a test can mock "not yet". */
+export function _resetPersistHydratedForTests(): void {
+  painted = new WeakSet<PersistGate>()
+}
 
 /**
  * True once the store has hydrated, and it stays true. A later `rehydrate()`

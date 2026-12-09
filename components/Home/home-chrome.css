@@ -32,7 +32,7 @@
   --h-blue: #121266;
   --h-blue-light: #598cb2;
   /* Same CRT phosphor as Habits Week grade / Perfect output (`habit-chrome.css`). */
-  --hab-crt-green: #74c695;
+  --hab-crt-green: var(--crt-phosphor);
   --hab-crt-glow: 0 0 3px var(--hab-crt-green);
   --h-raised: inset -1px -1px var(--h-frame), inset 1px 1px var(--h-highlight),
     inset -2px -2px var(--h-shadow), inset 2px 2px var(--h-face);

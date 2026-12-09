@@ -13,11 +13,26 @@
  * - `handle(req, res, pathname)`: returns true when it answered.
  */
 
+/**
+ * @typedef {object} ApiRoute
+ * @property {string} name
+ * @property {string[]} paths
+ * @property {string} match
+ * @property {string[]} methods
+ * @property {string} auth
+ * @property {string[]} surfaces
+ * @property {(req: any, res: any, pathname: string) => unknown} handle
+ */
+
 function trimSlash(pathname) {
   return String(pathname || "").replace(/\/+$/, "") || "/"
 }
 
-/** @returns {boolean} */
+/**
+ * @param {ApiRoute} route
+ * @param {string} pathname
+ * @returns {boolean}
+ */
 export function routeMatches(route, pathname) {
   const p = trimSlash(pathname)
   for (const base of route.paths) {
@@ -39,7 +54,12 @@ export async function dispatchRoutes(routes, req, res, pathname) {
   return null
 }
 
-/** Every route whose paths would take `pathname`. More than one means two tables overlap. */
+/**
+ * Every route whose paths would take `pathname`. More than one means two tables overlap.
+ * @param {readonly ApiRoute[]} routes
+ * @param {string} pathname
+ * @returns {ApiRoute[]}
+ */
 export function routesFor(routes, pathname) {
   return routes.filter((r) => routeMatches(r, pathname))
 }

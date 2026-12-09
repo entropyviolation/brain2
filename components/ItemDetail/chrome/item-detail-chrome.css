@@ -903,8 +903,13 @@ body.win95-app :is(.id95, .id95-dialog) button.id-clarify-key {
   text-transform: uppercase !important;
 }
 
-body.win95-app :is(.id95, .id95-dialog) button.id-type-plate:not(.is-switch) {
+body.win95-app :is(.id95, .id95-dialog) button.id-type-plate:not(.is-switch):not(.is-door) {
   cursor: default;
+}
+
+/* The Operation card on an operation opens its detail screen in Operations. */
+body.win95-app :is(.id95, .id95-dialog) button.id-type-plate.is-door {
+  cursor: pointer;
 }
 
 body.win95-app :is(.id95, .id95-dialog) .id-chip {
@@ -912,7 +917,7 @@ body.win95-app :is(.id95, .id95-dialog) .id-chip {
 }
 
 body.win95-app :is(.id95, .id95-dialog) :is(button, a).id-keycap:hover:not(:disabled),
-body.win95-app :is(.id95, .id95-dialog) :is(button.id-btn, button.id-type-plate.is-switch, button.id-clarify-key):hover:not(:disabled) {
+body.win95-app :is(.id95, .id95-dialog) :is(button.id-btn, button.id-type-plate.is-switch, button.id-type-plate.is-door, button.id-clarify-key):hover:not(:disabled) {
   filter: brightness(1.02);
 }
 
@@ -923,7 +928,7 @@ body.win95-app :is(.id95, .id95-dialog) :is(button.id-btn, button.id-type-plate,
 }
 
 body.win95-app :is(.id95, .id95-dialog) :is(button, a).id-keycap:active:not(:disabled),
-body.win95-app :is(.id95, .id95-dialog) :is(button.id-btn, button.id-type-plate.is-switch, button.id-clarify-key):active:not(:disabled) {
+body.win95-app :is(.id95, .id95-dialog) :is(button.id-btn, button.id-type-plate.is-switch, button.id-type-plate.is-door, button.id-clarify-key):active:not(:disabled) {
   transform: translateY(2px);
   box-shadow: var(--keycap-drop) !important;
 }
