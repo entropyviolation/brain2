@@ -305,3 +305,23 @@ export function strongMatch(question: string, c: { hits: number; of: number; mis
   if (c.missedShort) return false
   return c.hits >= 2 && c.hits * 2 >= c.of
 }
+
+/**
+ * "That's not even brain2, that's a different project, the tide clock app": the note BIM just answered from is
+ * not about `notAbout`; `about` is what it is about, when said. Null for any other line. (2026-12-14)
+ */
+export function readNotAbout(text: string): { notAbout: string; about: string | null } | null {
+  const t = text.trim().replace(/\s+/g, " ")
+  if (!t || t.length > 300 || /\?\s*$/.test(t)) return null
+  const m = /^(?:no+[,.!]?\s+|nope[,.!]?\s+|wrong[,.!]?\s+|actually[,]?\s+)*(?:that'?s|that\s+is|this\s+is|it'?s|it\s+is|that\s+note\s+is|that\s+was)\s+not\s+(?:even\s+)?(?:about\s+|for\s+|from\s+|part\s+of\s+)?(?:the\s+|my\s+)?([\p{L}\p{N}][\p{L}\p{N} ._-]{0,40}?)(?=\s*(?:[,.;!—–-]|\s+(?:that'?s|it'?s|its|it\s+is|but|which|,)\b|$))(.*)$/iu.exec(t)
+  if (!m) return null
+  const notAbout = m[1]!.trim()
+  const rest = m[2] ?? ""
+  // "…, the tide clock app which is a separate thing", "it's about tideclock", "that's tideclock".
+  const named =
+    /\b(?:it'?s|its|that'?s|it\s+is|that\s+is)\s+(?:about\s+|for\s+|from\s+)?(?:a\s+(?:different|separate|other)\s+[\p{L}/ ]+?[,:]\s*)?(?:the\s+|my\s+)?([\p{L}\p{N}][\p{L}\p{N} ._-]{1,40}?)(?=\s*(?:[,.;!]|\s+(?:which|that|it|and|but)\b|$))/iu.exec(rest)?.[1] ??
+    /,\s*(?:the\s+|my\s+)?([\p{L}\p{N}][\p{L}\p{N} ._-]{1,40}?)(?=\s*(?:[,.;!]|\s+(?:which|that|it|and|but)\b|$))/iu.exec(rest)?.[1] ??
+    null
+  const about = named && !/^(?:a\s+)?(?:different|separate|other)\b/i.test(named) ? named.trim() : null
+  return { notAbout, about }
+}

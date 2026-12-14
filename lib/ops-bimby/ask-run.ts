@@ -22,7 +22,10 @@ import { withItemWriteSource } from "@/lib/item-write-source"
 import { getPhases, isOperation, isArchivedOperation } from "@/lib/operations"
 import { OPERATION_ATTR } from "@/lib/operation-types"
 import { operationProgressPercent } from "@/lib/operation-card"
-import { operationTime, type OperationTime } from "@/lib/operation-links"
+import { operationTime, operationTimeContributors, type OperationTime } from "@/lib/operation-links"
+import { trackedTimeForItems } from "@/lib/tracked-time"
+import { localDayKey } from "@/lib/reviews-store"
+import { clock, dayWords, length, looksLikeDoneTell, readFollowUp, readLastAsk, sittingMinutes, sittings, type Sitting } from "./last"
 import { collectOperationTodoTasks } from "@/lib/operation-parts"
 import { findOperationTaskList } from "@/lib/operation-lists"
 import { formatDuration } from "@/lib/time-entries"
@@ -228,9 +231,144 @@ function rankAnswer(all: readonly Task[], order: "most" | "least" | "all", now: 
   })
 }
 
+// ---------------------------------------------------------------- when did I last work on it
+
+/** The operation and day the last "last worked" answer named: "for how long?" and "what did I get done?" mean them. */
+let talk: { opId: string; day: string | null; at: number; waitingDone: boolean } | null = null
+/** How long a follow-up leans on that answer. */
+export const FOLLOW_MS = 15 * 60_000
+
+export function resetOpsAskForTests(): void {
+  talk = null
+}
+
+const dayOf = (d: Date | string | undefined) => (d ? localDayKey(new Date(d)) : "")
+
+/** The operation's blocks (its pens, its clock, its items), newest first. */
+function opBlocks(op: Task) {
+  const { entries, scopes } = useTimeTrackingStore.getState()
+  const { contributors } = operationTimeContributors(op, tasks(), scopes, entries)
+  return trackedTimeForItems(contributors, entries).entries
+}
+
+/** What got done on the operation that day: to-dos and phases checked, notes kept, block titles. */
+function doneOn(op: Task, day: string): { checked: string[]; notes: string[]; blocks: string[] } {
+  const checked = [...todosOf(op), ...getPhases(op.id, tasks())].filter((t) => t.completed && dayOf(t.completedDate) === day).map(itemTitle)
+  const notes = (op.noteLog ?? []).filter((n) => n.date === day).map((n) => n.text)
+  const title = itemTitle(op).toLowerCase()
+  const blocks = [...new Set(opBlocks(op).filter((e) => e.date === day).flatMap((e) => [e.title?.trim(), e.notes?.trim()]).filter((x): x is string => !!x && x.toLowerCase() !== title))]
+  return { checked, notes, blocks }
+}
+
+function sittingText(s: readonly Sitting[]): string {
+  return s.map((x) => `${clock(x.startMin)}–${clock(x.endMin)}`).join(", ")
+}
+
+function lastAnswer(op: Task, now: Date): OpsReply {
+  const title = itemTitle(op)
+  const time = readTime(op)
+  const day = time.days.at(-1) ?? null
+  if (!day) {
+    // No time anywhere: the newest thing done or noted on it is the last touch.
+    const touches = [
+      ...todosOf(op).filter((t) => t.completed && t.completedDate).map((t) => ({ day: dayOf(t.completedDate), what: `checked off ${itemTitle(t)}` })),
+      ...(op.noteLog ?? []).filter((n) => n.date).map((n) => ({ day: n.date!, what: `note: ${n.text.slice(0, 80)}` })),
+    ].sort((a, b) => b.day.localeCompare(a.day))
+    const touch = touches[0]
+    talk = { opId: op.id, day: touch?.day ?? null, at: now.getTime(), waitingDone: false }
+    rememberOperation(op.id, now)
+    return say(
+      touch
+        ? `${title}: no time is logged on it. The last thing on it was ${dayWords(touch.day, now)}: ${touch.what}.`
+        : `${title}: no time is logged on it, and nothing on it is checked off or noted. Paint a block with its pen, or link a pen to it, and I can say.`,
+      "last · no time",
+      { show: { title, itemIds: [op.id] } },
+    )
+  }
+  const s = sittings(opBlocks(op), day)
+  const mins = sittingMinutes(s)
+  talk = { opId: op.id, day, at: now.getTime(), waitingDone: false }
+  rememberOperation(op.id, now)
+  const lines = [
+    `${title}: last worked ${dayWords(day, now)}${s.length ? `, ${sittingText(s)} (${length(mins)}${s.length > 1 ? ` in ${s.length} sittings` : ""})` : ""}.`,
+    `Ask “what did I get done?” for what that day left on it.`,
+  ]
+  return say(lines.join("\n"), "last", {
+    show: { title, itemIds: [op.id] },
+    evidence: [`Operation: ${title}`, ...time.sources.map((x) => `${x.label}: ${formatDuration(x.minutes)}`), ...s.map((x) => `${day} ${clock(x.startMin)}–${clock(x.endMin)}${x.titles.length ? ` · ${x.titles.join(", ")}` : ""}`)],
+  })
+}
+
+function followUp(kind: "long" | "done", now: Date): OpsReply | null {
+  const op = talk ? byId(talk.opId) : null
+  if (!talk || !op) return null
+  const title = itemTitle(op)
+  talk.at = now.getTime()
+  if (!talk.day) return say(`${title} has no day with time on it, so I can't say ${kind === "long" ? "how long" : "what got done"}.`, `last · ${kind} · none`)
+  const day = talk.day
+  if (kind === "long") {
+    const s = sittings(opBlocks(op), day)
+    const time = readTime(op)
+    return say(
+      [`${dayWords(day, now)}: ${length(sittingMinutes(s))} on ${title}${s.length ? `, ${sittingText(s)}` : ""}.`, `In all: ${formatDuration(time.total)} over ${time.days.length} day${time.days.length === 1 ? "" : "s"}.`].join("\n"),
+      "last · how long",
+      { evidence: s.map((x) => `${day} ${clock(x.startMin)}–${clock(x.endMin)}`) },
+    )
+  }
+  const got = doneOn(op, day)
+  if (!got.checked.length && !got.notes.length && !got.blocks.length) {
+    talk.waitingDone = true
+    return say(`Nothing on ${title} was checked off or noted ${dayWords(day, now)}, and its blocks have no titles. What did you get done? Tell me and I'll keep it on its Notes for that day.`, "last · done · asked")
+  }
+  const lines = [`On ${title}, ${dayWords(day, now)}:`]
+  if (got.checked.length) lines.push(...got.checked.map((c) => `✓ ${c}`))
+  if (got.notes.length) lines.push(...got.notes.map((n) => `Note: ${n}`))
+  if (got.blocks.length) lines.push(...got.blocks.slice(0, 5).map((b) => `Block: ${b}`))
+  lines.push("Anything else? Tell me and I'll keep it on its Notes for that day.")
+  talk.waitingDone = true
+  return say(lines.join("\n"), "last · done", { evidence: [...got.checked.map((c) => `Checked: ${c}`), ...got.notes.map((n) => `Note: ${n}`)] })
+}
+
+/** The answer to "what did I get done?", told: kept on the operation's Notes, dated the day asked about. */
+function keepDone(text: string, now: Date): OpsReply | null {
+  const op = talk ? byId(talk.opId) : null
+  if (!talk || !op || !talk.day) return null
+  const title = itemTitle(op)
+  const label = `BIM: note on ${title}`
+  write(label, () => {
+    const fresh = byId(op.id)
+    const entry = makeNoteEntry(text.trim(), { now, date: talk!.day! })
+    if (fresh && entry) useTaskStore.getState().updateTask({ ...fresh, noteLog: [...(fresh.noteLog ?? []), entry] })
+  })
+  const day = talk.day
+  talk = null
+  return say(`Kept on ${title}'s Notes for ${dayWords(day, now)}: ${text.trim()}`, "last · done · kept", { undoLabel: label, openItemId: op.id })
+}
+
+/** A name with no operation: the Activity pens and items whose names say it, newest block first. */
+function lastByName(name: string, now: Date): OpsReply {
+  const { entries, scopes } = useTimeTrackingStore.getState()
+  const key = nameKey(name).replace(/\s+/g, "")
+  const pens = scopes.flatMap((sc) => sc.id === "location" || sc.id === "screentime" ? [] : sc.pens.filter((p) => nameKey(p.name).replace(/\s+/g, "").includes(key)).map((p) => p.id))
+  const hit = entries.filter((e) => pens.includes(e.penId)).sort((a, b) => b.date.localeCompare(a.date) || b.endMin - a.endMin)[0]
+  if (!hit) return say(`No operation, pen or item called “${name}” has time on it. If it goes by another name, ask with that name.`, "last · unknown")
+  const s = sittings(entries.filter((e) => pens.includes(e.penId)), hit.date)
+  return say(`${name}: last worked ${dayWords(hit.date, now)}, ${sittingText(s)} (${length(sittingMinutes(s))}). It is a pen, not an operation.`, "last · pen")
+}
+
 /** The lane body. Null leaves the line for the next lane. */
 export function tryOpsAsk(text: string, now = new Date()): OpsReply | null {
+  if (talk && now.getTime() - talk.at > FOLLOW_MS) talk = null
+  const follow = talk ? readFollowUp(text) : null
+  if (follow) return followUp(follow, now)
+  if (talk?.waitingDone && looksLikeDoneTell(text) && !readLastAsk(text)) return keepDone(text, now)
   const all = tasks().filter((t) => isOperation(t))
+  const lastName = readLastAsk(text)
+  if (lastName) {
+    const live = [...all.filter((t) => !isArchivedOperation(t)), ...all.filter((t) => isArchivedOperation(t))]
+    const hit = namedIn(lastName, live, itemTitle)
+    return hit ? lastAnswer(hit.op, now) : lastByName(lastName, now)
+  }
   const ranking = readOpsRanking(text)
   if (ranking && !namedIn(text, all, itemTitle)) return rankAnswer(all, ranking, now)
   // A live operation wins a tie with an archived one by the same name.

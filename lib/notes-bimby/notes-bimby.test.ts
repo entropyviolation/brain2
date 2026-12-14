@@ -206,3 +206,12 @@ describe.skipIf(process.env.NOTES_LIVE !== "1")("live: the main chat model answe
     expect(a.text).toMatch(/clamshell/i)
   }, 180_000)
 })
+
+describe("readNotAbout", () => {
+  it("reads what a note is not about, and what it is about", async () => {
+    const { readNotAbout } = await import("./read")
+    expect(readNotAbout("that's not even brain2 that's a different operation/project, the tide clock app which is a totally separate thing")).toEqual({ notAbout: "brain2", about: "tide clock app" })
+    expect(readNotAbout("no, that's not the lighthouse film, it's about tide clock")).toEqual({ notAbout: "lighthouse film", about: "tide clock" })
+    expect(readNotAbout("that's not right?")).toBeNull()
+  })
+})

@@ -26,7 +26,10 @@ import { withoutSecrets } from "@/lib/secrets"
 import { secretsShown } from "@/lib/secrets-store"
 import { useTaskStore } from "@/lib/task-store"
 import type { Task } from "@/lib/types"
-import { coverage, isQuestion, pasteMarkdown, questionOf, readNotesAsk, strongMatch, titleOf, type NotesAsk } from "./read"
+import { coverage, isQuestion, pasteMarkdown, questionOf, readNotAbout, readNotesAsk, strongMatch, titleOf, type NotesAsk } from "./read"
+import { readLastAsk } from "@/lib/ops-bimby/last"
+import { namedIn } from "@/lib/ops-bimby/ask"
+import { isOperation } from "@/lib/operations"
 
 /** The Docs folder kept notes go in. */
 export const NOTES_FOLDER = "BIM NOTES"
@@ -46,6 +49,8 @@ export const FOLLOW_MS = 10 * 60_000
 export interface NotesReply {
   text: string
   route: string
+  /** After a "that note is not about X" fix: the question to ask again of the other lanes. */
+  reask?: string
   choices?: { label: string; text: string }[]
   evidence?: string[]
   /** The note's doc, drawn as an item card on keep. */
@@ -56,6 +61,22 @@ type Touch = { docId: string; at: number; kind: "keep" | "answer" }
 let last: Touch | null = null
 let waiting: { at: number; target?: string } | null = null
 const threads = new Map<string, DocAskLine[]>()
+
+/** Names a kept note is not about, said by you after a wrong answer ("that's not brain2"). Lower case. */
+export const NOT_ABOUT_ATTR = "keptNotAbout"
+/** What you said a kept note is about instead ("the tide clock app"). */
+export const ABOUT_ATTR = "keptAbout"
+
+/** True when you said this note is not about a name the question says. */
+export function noteRuledOut(note: Pick<Task, "attributes">, question: string): boolean {
+  const not = note.attributes?.[NOT_ABOUT_ATTR]
+  if (!Array.isArray(not) || !not.length) return false
+  const q = ` ${question.toLowerCase().replace(/[^\p{L}\p{N} ]+/gu, " ").replace(/\s+/g, " ")} `
+  return not.some((n) => typeof n === "string" && n && q.includes(` ${n.toLowerCase()} `))
+}
+
+/** When you last worked on something is in Tracking, never in what a page says (`lib/ops-bimby/last.ts`). */
+const asksWhenWorked = (question: string) => !!readLastAsk(question)
 
 /** Notes kept in BIM chat in the last `ms`, oldest first ("add all this to it"). */
 export function notesKeptWithin(ms: number, now: Date, all: readonly Task[] = tasks()): Task[] {
@@ -280,6 +301,44 @@ async function answerFrom(note: Task, question: string, now: Date, llm: boolean)
   }
 }
 
+/**
+ * Keep your word on the note: it is not about `notAbout` (never answered from for a question naming it again), and,
+ * when you said what it is about and that is an operation, it goes on that operation's Notes. One undo step. The
+ * question it wrongly answered is handed back (`reask`) so the other lanes can answer it.
+ */
+function ruleOut(note: Task, fix: { notAbout: string; about: string | null }, now: Date): NotesReply {
+  const title = itemTitle(note)
+  const thread = threads.get(note.id) ?? []
+  const question = [...thread].reverse().find((l) => l.who === "you")?.text
+  const ops = tasks().filter((t) => isOperation(t) && !t.completed)
+  const op = fix.about ? (namedIn(fix.about, ops, itemTitle)?.op ?? null) : null
+  const label = `BIM: note not about ${fix.notAbout}`
+  runAsAction(label, () =>
+    withItemWriteSource({ surface: "bim", name: "Notes BIMBY" }, () => {
+      const fresh = useTaskStore.getState().tasks.find((x) => x.id === note.id)
+      if (!fresh) return
+      const prior = Array.isArray(fresh.attributes?.[NOT_ABOUT_ATTR]) ? (fresh.attributes![NOT_ABOUT_ATTR] as string[]) : []
+      const notAbout = [...new Set([...prior, fix.notAbout.toLowerCase()])]
+      useTaskStore.getState().updateTask({
+        ...fresh,
+        attributes: { ...(fresh.attributes ?? {}), [NOT_ABOUT_ATTR]: notAbout, ...(fix.about ? { [ABOUT_ATTR]: op ? itemTitle(op) : fix.about } : {}) },
+      })
+    }),
+  )
+  if (op) attachNote(useTaskStore.getState().tasks.find((x) => x.id === note.id) ?? note, op, now)
+  last = null
+  threads.delete(note.id)
+  const about = op ? itemTitle(op) : fix.about
+  return say(
+    [
+      `Got it: “${title}” is ${about ? `about ${about}, ` : ""}not ${fix.notAbout}. I won't answer ${fix.notAbout} questions from it again.`,
+      ...(op ? [`It is on ${itemTitle(op)}'s Notes now, linked to the doc.`] : fix.about ? [`I have no operation called ${fix.about}, so it stays a loose note.`] : []),
+    ].join("\n"),
+    "ruled out",
+    { evidence: [`Note: ${title}`, `Not about: ${fix.notAbout}`, ...(about ? [`About: ${about}`] : [])], ...(question ? { reask: question } : {}) },
+  )
+}
+
 /** "and option b?", "what about the heat?", "explain more": after a note was kept or used, a question may lean on it. */
 const LEANS = /^(?:and|so|but|what about|how about|explain|tell me more|more|go on|say more|which|why)\b/i
 
@@ -342,10 +401,17 @@ export async function tryNotes(
     }
   }
 
+  // "That's not even brain2, that's the tide clock app": the answer just given came from the wrong note.
+  if (last?.kind === "answer" && now.getTime() - last.at <= FOLLOW_MS) {
+    const fix = readNotAbout(t)
+    const note = fix ? keptNotes().find((n) => n.id === last!.docId) : null
+    if (fix && note) return ruleOut(note, fix, now)
+  }
+
   // A question that leans on the note just kept or used.
-  if (last && now.getTime() - last.at <= FOLLOW_MS && isQuestion(t) && !isVerb(t)) {
+  if (last && now.getTime() - last.at <= FOLLOW_MS && isQuestion(t) && !isVerb(t) && !asksWhenWorked(t)) {
     const note = keptNotes().find((n) => n.id === last!.docId)
-    if (note) {
+    if (note && !noteRuledOut(note, t)) {
       const c = coverage(t, { title: itemTitle(note), text: noteText(note) })
       if (c.hits >= 1 || (last.kind === "answer" && LEANS.test(t))) return answerFrom(note, t, now, !!opts.llm)
     }
@@ -356,11 +422,12 @@ export async function tryNotes(
 /** The `notes-ask` lane: a question a kept note covers well ("what were the options for keeping my mac always on?"). */
 export async function askNotes(text: string, now: Date, opts: { llm?: boolean } = {}): Promise<NotesReply | null> {
   const t = text.trim()
-  if (!isQuestion(t)) return null
+  if (!isQuestion(t) || asksWhenWorked(t)) return null
   const notes = keptNotes()
   if (!notes.length) return null
   let best: { note: Task; score: number } | null = null
   for (const note of notes) {
+    if (noteRuledOut(note, t)) continue
     const c = coverage(t, { title: itemTitle(note), text: noteText(note) })
     if (!strongMatch(t, c)) continue
     if (!best || c.score > best.score) best = { note, score: c.score }
