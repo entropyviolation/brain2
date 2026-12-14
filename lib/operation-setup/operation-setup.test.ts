@@ -147,6 +147,12 @@ describe("retune", () => {
     expect(parseRetune("turn off phases")).toEqual({ kind: "off", title: "Phases" })
   })
 
+  it("leaves a rename or hide of a button, a list or a column to the lanes after it", () => {
+    expect(parseRetune("rename the owned button to Got it")).toBeNull()
+    expect(parseRetune("hide the done column")).toBeNull()
+    expect(parseRetune("turn off the christmas list")).toBeNull()
+  })
+
   it("asks when the instrument is not one it can draw", () => {
     const asked = parseRetune("add a hologram panel")
     expect(asked?.kind).toBe("ask")

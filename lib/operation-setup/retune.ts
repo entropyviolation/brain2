@@ -88,6 +88,9 @@ export function retuneInstrument(title: string): OperationInstrumentId | null {
   return operationInstrumentId(key)
 }
 
+/** A target that names another kind of thing ("the owned button", "the done column") is not a panel. */
+const NOT_PANEL = /\b(?:button|list|column|field|attribute|habit|item|items|tag|type|view|bar|card|reminder)s?\s*$/i
+
 /** A retune, or null when the line is not one. */
 export function parseRetune(text: string): Retune | null {
   const line = text.trim()
@@ -95,13 +98,13 @@ export function parseRetune(text: string): Retune | null {
   const add = /\badd\s+(?:a|an)\s+(.+?)\s+panel\b(?:\s+that\s+takes\s+([a-z]+))?/i.exec(line)
   if (add) return addPanel(add[1]!, add[2])
   const rename = /\brename\s+(?:the\s+)?([a-z][\w\s]{1,40}?)(?:\s+panel)?(?:\s+to\s+(.+?))?\s*[.!]?\s*$/i.exec(line)
-  if (rename) {
+  if (rename && !NOT_PANEL.test(rename[1]!)) {
     const from = cap(rename[1]!)
     const to = rename[2] ? cap(rename[2]) : ""
     if (!to) return { kind: "ask", ask: `Rename ${from} to what?`, choices: [] }
     return { kind: "rename", from, to }
   }
   const off = /\b(?:turn\s+off|disable|hide|switch\s+off)\s+(?:the\s+)?([a-z][\w\s]{1,40}?)(?:\s+panel)?\s*[.!]?\s*$/i.exec(line)
-  if (off) return { kind: "off", title: cap(off[1]!) }
+  if (off && !NOT_PANEL.test(off[1]!)) return { kind: "off", title: cap(off[1]!) }
   return null
 }
