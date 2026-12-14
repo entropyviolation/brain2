@@ -20,6 +20,8 @@
  *   via <relation> <title>
  *   ? <subject> <relation> <object>     * is a wildcard
  *
+ * Question plans (S5): `parsePlan` / `formatPlan` from `question-plan.ts`, re-exported below.
+ *
  * Week keys and seasons are the ones `projectVault` emits.
  * Each triple line is `triple-sentence.ts` (capped, private items left out).
  */
@@ -395,3 +397,9 @@ function relationToken(token: string): string | undefined {
   const def = allRelations().find((row) => row.id !== "related" && (row.id.toLowerCase() === needle || row.label.toLowerCase() === needle))
   return def?.id
 }
+
+
+// Question plans (S5, `docs/BRAIN_MODEL_PLAN.md` §13): the grammar a compiled question runs, kept in a pure file
+// with no graph imports so the chat lanes can read it cheaply. One line:
+//   me=material,spiritual face=* kind=wants,likes threads=inventory,spend,loops:buy window=365d predictor=gift
+export * from "@/lib/graph/question-plan"

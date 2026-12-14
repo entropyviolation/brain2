@@ -9,6 +9,7 @@
 
 import { asksAboutSelf, stripStrayTail } from "@/lib/ingest/question-shape"
 import { PERIOD } from "@/lib/selves/when"
+import { templateFor, type QuestionId } from "@/lib/questions/compile"
 
 export type SelfAsk =
   | { kind: "important"; period: "today" | "any" }
@@ -25,6 +26,8 @@ export type SelfAsk =
   | { kind: "changed-since"; period: string }
   /** `verb` as said ("going"), `rest` the words after it ("home for christmas"). */
   | { kind: "when"; verb: string; rest: string }
+  /** A compiled question (S5, `lib/questions/`): gifts, forgotten projects, neglected people, lived values. */
+  | { kind: "compiled"; id: QuestionId }
 
 const OPENER = /^(what|whats|what's|which|show|list|tell me|give me|name|any|anything|where)\b/i
 
@@ -56,6 +59,9 @@ function aboutOf(rest: string): string | undefined {
 export function readSelfAsk(text: string): SelfAsk | null {
   const t = stripStrayTail(text).trim().replace(/\s+/g, " ")
   if (!t || t.length > 160 || t.includes("\n")) return null
+  // Compiled questions first: "what projects am I forgetting" is a plan over projects, not the loops answer.
+  const compiled = questionShaped(t) ? templateFor(t) : null
+  if (compiled) return { kind: "compiled", id: compiled }
   const bare = t.replace(/\?+\s*$/, "").trim()
   const was = WAS_LIKE.exec(bare)
   if (was && PERIOD.test(was[1]!.trim().toLowerCase())) return { kind: "was-like", period: was[1]!.trim() }
