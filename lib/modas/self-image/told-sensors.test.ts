@@ -85,14 +85,15 @@ describe("Told seed sensors", () => {
     ensureToldSensors()
     const patterns = toldPatternsFrom(tasks())!
     for (const line of lines) {
-      if (key === "values-what-matters") {
-        // The seed matches, but the question guard runs first: a line opening with "what" is never read, by the
-        // code patterns or the sensors. Kept as it was; see the lib/modas README.
-        expect(patterns.find((p) => p.sensorId === toldSeedId(key))!.re.test(line)).toBe(true)
-        expect(readToldSentence(line, patterns)).toBeNull()
-        expect(readToldSentence(line)).toBeNull()
-      } else expect(readToldSentence(line, patterns)).toMatchObject({ kind, sensorId: toldSeedId(key) })
+      expect(readToldSentence(line, patterns)).toMatchObject({ kind, sensorId: toldSeedId(key) })
+      expect(readToldSentence(line)).toMatchObject({ kind })
     }
+  })
+
+  it("what matters to me is: read as a value, but the question form stays a question", () => {
+    expect(readToldSentence("what matters most to me is a calm home")).toMatchObject({ kind: "values", object: "a calm home" })
+    expect(readToldSentence("what matters to me is a calm home?")).toBeNull()
+    expect(readToldSentence("what matters to me")).toBeNull()
   })
 
   it("a switched-off sensor stops its pattern; the others still read", () => {

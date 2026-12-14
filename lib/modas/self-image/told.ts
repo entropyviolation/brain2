@@ -58,6 +58,8 @@ const POINTS_FIRST = /^(?:it|that|this|these|those|you)\b/i
 const APP_TALK = /\b(?:brain ?2|bim|bimby|bimbies|the app|this app|the chat|chat bubbles?|the font|the ui|the interface|the click(?:ing)?|the keys?|the screen)\b/i
 /** "I want the foil though": a reply inside a back-and-forth, not a standing claim. */
 const REPLY_TAIL = /\b(?:though|instead|then|anyway|after all|for now|for this one)$/i
+/** "What matters to me is …" opens with a question word but states a value. Not a question unless it ends in `?`. */
+const STATED_WHAT = /^what (?:really |truly )?matters (?:most )?to me is\b[^?]*$/i
 const SPIRITUAL_OBJECT = /^(?:to (?:be|become|feel|grow|learn|understand|live|stay|keep being)|being|feeling|becoming)\b/i
 
 function sentences(text: string): string[] {
@@ -70,7 +72,7 @@ function sentences(text: string): string[] {
 /** One sentence, or `null` when it is not about you in a way a claim can hold. */
 export function readToldSentence(sentence: string, patterns: readonly ToldPattern[] = TOLD_PATTERNS): ToldRead | null {
   const s = sentence.trim().replace(/\s+/g, " ").replace(/[’]/g, "'")
-  if (s.length < 6 || s.length > 200 || questionShaped(s) || APP_TALK.test(s)) return null
+  if (s.length < 6 || s.length > 200 || (questionShaped(s) && !STATED_WHAT.test(s)) || APP_TALK.test(s)) return null
   // Read contractions in full; the claim keeps the sentence as said.
   const plain = s.replace(/^i'?m\b/i, "i am").replace(/^i'd\b/i, "i would").replace(/^im\b/i, "i am")
   for (const { kind, re, sensorId } of patterns) {
