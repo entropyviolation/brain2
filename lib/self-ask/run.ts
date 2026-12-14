@@ -22,6 +22,8 @@ import type { Task } from "@/lib/types"
 import { calibration, confidenceLabel, forgetting, loopsAbout, puttingOff, type OpenLoop } from "@/lib/open-loops/loops"
 import { LOOP_WINDOW_DAYS, liveLoops } from "@/lib/open-loops/run"
 import { liveBlindMap } from "@/lib/blind-map/live"
+import { liveSheets } from "@/lib/running-self/run"
+import { sheetMatches, sheetTitle } from "@/lib/running-self/sheet"
 import { leanLines, matchWhen, rankImportant, rankPuttingOff, type AskTask, type Dated } from "./answer"
 import { readSelfAsk } from "./read"
 import { answerChangedSince, answerWasLike } from "@/lib/selves/ask"
@@ -200,6 +202,7 @@ export function trySelfAsk(text: string, now: Date): SelfAskReply | null {
   const ask = readSelfAsk(text)
   if (!ask) return null
   if (ask.kind === "compiled") return compiledReply(answerCompiledCode(text, now))
+  if (ask.kind === "sheet") return answerSheet(now, ask.me)
   if (ask.kind === "important") return answerImportant(now, ask.period)
   if (ask.kind === "putting-off") return withLean(answerPuttingOff(now), ask.kind, undefined, now)
   if (ask.kind === "forgetting") return withLean(answerForgetting(now, ask.about), ask.kind, ask.about, now)
@@ -240,4 +243,25 @@ export async function askSelf(text: string, now: Date, model: (() => Promise<Mod
     }
   }
   return trySelfAsk(text, now)
+/**
+ * The self-sheet, read first (S6). Each sentence says how many claims stand behind it; the sheet is machine-written,
+ * so the answer says it is a summary of your claims, not evidence. No sheet: says what it looked at.
+ */
+function answerSheet(now: Date, me?: string): SelfAskReply {
+  const sheets = liveSheets(now).filter((s) => !me || sheetMatches(s.me, me))
+  const route = `SELF-ASK · self-sheet${me ? ` · ${me}` : ""} · code`
+  if (!sheets.length) {
+    return {
+      text: me
+        ? `No self-sheet speaks to "${me}" yet. Sheets are compiled each night from the self-claims that hold, so they grow as you tell BIM about yourself.`
+        : "No self-sheet yet: no self-claims hold. Sheets are compiled each night from what you tell BIM about yourself and what the record counts.",
+      route,
+    }
+  }
+  const blocks = sheets.map((s) => {
+    const lines = s.sentences.map((x) => `- ${x.text} (${x.claimIds.length} ${x.claimIds.length === 1 ? "claim" : "claims"}, ${x.order})`)
+    return `${sheetTitle(s.me)}\n${lines.join("\n")}`
+  })
+  const day = sheets[0]!.day
+  return { text: `${blocks.join("\n\n")}\n\nCompiled ${day} from your self-claims. A summary, not evidence: correct a claim and the sheet follows.`, route }
 }

@@ -26,7 +26,8 @@ import { taughtExamples, taughtRoute } from "@/lib/bim-flow/route-verdicts"
 import { FLOW_REV, flowDef, FLOWS, type FlowId } from "@/lib/bim-flow/flows"
 import { ollamaCall } from "@/lib/bim-flow/ollama"
 import { phoneSearch, useHomeStore } from "@/lib/bim-flow/web-ask"
-import { aboutBlock } from "@/lib/coach-bimby/context"
+import { aboutBlock, coachSnapshot } from "@/lib/coach-bimby/context"
+import { selfSheetContext } from "@/lib/running-self/run"
 import { runFlow } from "@/lib/bim-flow/run-flow"
 import { traceOfFlowRun } from "@/lib/agents/trace-adapters"
 import { saveTrace } from "@/lib/agents/trace-store"
@@ -264,10 +265,12 @@ async function chatLane(text: string, crew: Crew, now: Date, turns: ChatTurn[] |
   // The search is the Web BIMBY's, and so is home (`web-ask.ts`); only the query leaves the Mac.
   const home = useHomeStore.getState().home
   const web = { search: async (q: string) => (await phoneSearch())(q), ...(home ? { home } : {}) }
-  // What BIM knows about you (Coach BIMBY), so the reply can speak to who you are and what you are working toward.
+  // What BIM knows about you. The self-sheet first (S6, `lib/running-self/`): compiled from your self-claims, in
+  // place of the dump of "about me" notes; then goals and today's list from the Coach BIMBY. No sheet yet: the notes.
   let about = ""
   try {
-    about = aboutBlock(now)
+    const sheet = selfSheetContext(undefined, { now, maxChars: 1600 })
+    about = sheet ? [sheet, aboutBlock(now, { ...coachSnapshot(now), notes: [] })].filter(Boolean).join("\n\n") : aboutBlock(now)
   } catch {
     /* a store not loaded here: talk without it */
   }
