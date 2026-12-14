@@ -6,6 +6,7 @@
  */
 import { allItemActivity } from "@/lib/item-activity"
 import { allBimLines } from "@/lib/ingest/bim-chat"
+import { useBudgetStore } from "@/lib/budget-store"
 import { useIngestStore } from "@/lib/ingest/ingest-store"
 import { useTaskStore } from "@/lib/task-store"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
@@ -20,6 +21,7 @@ export function readStreamVault(): StreamVault {
     entries: time.entries,
     scopes: time.scopes,
     items: useTaskStore.getState().tasks,
+    statements: useBudgetStore.getState().statements,
   }
 }
 

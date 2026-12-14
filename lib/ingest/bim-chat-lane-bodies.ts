@@ -70,6 +70,7 @@ import { brain2IdeaDuplicate, chatIsAboutBrain2, isBrain2IdeaLine } from "./brai
 import { answerQuickAsk, readQuickAsk, shownQuickKeys, useQuickKeysStore } from "@/lib/bim-quick-keys"
 import { tryReport } from "@/lib/report-bimby/run"
 import { tryCycle } from "@/lib/cycle-bimby/run"
+import { tryCorrect } from "@/lib/correct/run"
 import { tryCommands } from "@/lib/commands-bimby/run"
 import { askNotes, tryNotes, type NotesReply } from "@/lib/notes-bimby/run"
 import { liveSessionDeps, trySocial } from "@/lib/social-bimby/run"
@@ -430,6 +431,10 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
   "self-ask": ({ text, now }) => {
     const said = trySelfAsk(text, now)
     return said ? bimLine(said.text, { route: said.route }) : null
+  },
+  "self-correct": async ({ text, now }) => {
+    const said = await tryCorrect(text, now)
+    return said ? bimLine(said.text, { route: said.route, ...(said.reportId ? { reportId: said.reportId } : {}) }) : null
   },
   "screen-time": async ({ text, now }) => {
     if (!asksScreenTime(text)) return null

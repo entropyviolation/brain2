@@ -1,0 +1,55 @@
+import { describe, expect, it } from "vitest"
+import type { StreamRow } from "@/lib/stream/stream"
+import { cueLine, cuesFor, cuesOf } from "./cues"
+import { decisionsFrom, loopProposal } from "./keep"
+import { readLoops } from "./loops"
+
+const at = (day: string, h = 9) => {
+  const [y, m, d] = day.split("-").map(Number)
+  return new Date(y!, m! - 1, d!, h).toISOString()
+}
+let n = 0
+const said = (day: string, text: string): StreamRow => ({ id: `c${++n}`, address: `message:bim:c${n}`, source: "chat", order: "said", day, at: at(day), text })
+const sent = (day: string, who: string, text: string): StreamRow => ({ id: `t${++n}`, address: `block:t${n}@${day}`, source: "text", order: "said", day, at: at(day), text, kind: "sent", with: who })
+const now = new Date(at("2026-12-13", 20))
+
+describe("cues", () => {
+  const loops = readLoops([sent("2026-12-08", "Ada Lovelace", "I'll send the mix file tomorrow"), said("2026-12-09", "I need to fix the bike brakes")], now)
+
+  it("reads cue words from the person and the rarer words", () => {
+    expect(cuesOf({ what: "fix the bike brakes" })).toEqual(["bike", "brakes"])
+    expect(cuesOf({ what: "send the mix file", with: "Ada Lovelace" })).toEqual(["ada", "lovelace", "mix", "file"])
+  })
+
+  it("brings a loop back when its person comes up, or two of its words", () => {
+    expect(cuesFor(loops, { text: "had lunch with Ada today" }).map((c) => c.loop.what)).toEqual(["send the mix file tomorrow"])
+    expect(cuesFor(loops, { text: "rode past the bike shop, brakes squeaking" }).map((c) => c.loop.what)).toEqual(["fix the bike brakes"])
+    expect(cuesFor(loops, { text: "nice bike" })).toEqual([])
+  })
+
+  it("only once a day, and says who and how old", () => {
+    const [cue] = cuesFor(loops, { text: "Ada called" })
+    expect(cueLine(cue!, now)).toBe("Open loop: you told Ada Lovelace you would send the mix file tomorrow (5 days ago).")
+    expect(cuesFor(loops, { text: "Ada called" }, new Set([cue!.loop.key]))).toEqual([])
+  })
+})
+
+describe("kept loops", () => {
+  const [loop] = readLoops([sent("2026-12-08", "Ada Lovelace", "I'll send the mix file tomorrow")], now)
+
+  it("is a told self-claim about that person, citing the text", () => {
+    expect(loopProposal(loop!, "told")).toMatchObject({ me: "social:Ada Lovelace", kind: "intends", face: "told", order: "said", supportedBy: [loop!.mentions[0]!.address] })
+  })
+
+  it("reads decisions back from claims; a rejected claim is Not a loop", () => {
+    const items = [
+      { id: "c1", type: "claim", attributes: { loopKey: "promise|file mix send tomorrow", loopDecision: "done", loopDecidedAt: "2026-12-12", claimStatus: "held" } },
+      { id: "c2", type: "claim", attributes: { loopKey: "want|hug", claimStatus: "rejected" } },
+      { id: "c3", type: "task", attributes: { loopKey: "x" } },
+    ]
+    expect([...decisionsFrom(items)]).toEqual([
+      ["promise|file mix send tomorrow", { decision: "done", at: "2026-12-12", itemId: "c1" }],
+      ["want|hug", { decision: "not-a-loop", at: "", itemId: "c2" }],
+    ])
+  })
+})

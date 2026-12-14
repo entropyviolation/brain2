@@ -14,6 +14,10 @@ export type SelfAsk =
   | { kind: "putting-off" }
   /** What you said you would do and has gone quiet. `about` narrows it: "for Ada", "about the merch". */
   | { kind: "forgetting"; about?: string }
+  /** Who and what you are waiting on, and what people asked of you. */
+  | { kind: "waiting" }
+  /** How your expectations came out, by how sure you said you were. */
+  | { kind: "predictions" }
   /** `verb` as said ("going"), `rest` the words after it ("home for christmas"). */
   | { kind: "when"; verb: string; rest: string }
 
@@ -32,6 +36,8 @@ const WHEN = /^(?:when|what day|what date|which day)\s+(?:am i|do i|i'?m|im|will
 
 const FORGETTING = /\b(am i forgetting|have i forgotten|did i forget|i'?m forgetting|i forgot about|slipped my mind|dropped the ball on|let slide|went quiet)\b/i
 const SAID_DO = /^what (?:did|have) i (?:say|said|tell you|told you|promise|promised|mention|mentioned) i(?:'d| would| was gonna| was going to| need(?:ed)? to| should| wanted to)(?: do)?\b\s*(.*)$/i
+const WAITING = /\b(what am i waiting (?:on|for)|who am i waiting (?:on|for)|who (?:do i owe|owes me)|what do i owe|what (?:did|have) (?:people|others|they|ppl) asked? (?:me|of me)|who asked me)\b/i
+const PREDICTIONS = /\b((?:how good are my|how accurate are my|how are my|how often are my) (?:predictions?|guesses|forecasts?|expectations?|hunches|bets)|was i right|am i usually right|how often am i right|how (?:good|accurate) (?:am i|are my guesses))\b/i
 const ABOUT = /^(?:for|about|with|to|re|regarding)\s+(.+)$/i
 
 function aboutOf(rest: string): string | undefined {
@@ -46,6 +52,9 @@ export function readSelfAsk(text: string): SelfAsk | null {
   if (when) return { kind: "when", verb: when[1]!.toLowerCase(), rest: when[2]!.trim() }
   const saidDo = SAID_DO.exec(t)
   if (saidDo) return { kind: "forgetting", ...(aboutOf(saidDo[1]!) ? { about: aboutOf(saidDo[1]!) } : {}) }
+  // Both read as questions with or without a "?": "how good are my predictions", "what am i waiting on".
+  if (PREDICTIONS.test(t)) return { kind: "predictions" }
+  if (WAITING.test(t)) return { kind: "waiting" }
   if (!questionShaped(t)) return null
   if (FORGETTING.test(t)) {
     const tail = /\b(?:forgetting|forgotten|forget|slide|quiet)\s+(.*)$/i.exec(t)

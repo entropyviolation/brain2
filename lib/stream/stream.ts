@@ -15,10 +15,11 @@
  * `lib/belief-strength.ts` counts it at observation trust.
  */
 import { formatLocalDateKey } from "@/lib/date-utils"
+import { parseStatementCsv, parseStatementText, type StatementLine } from "@/lib/bank-statement"
 import type { SpineEntry, SpineScope } from "@/lib/graph/vault-graph"
 
 /** Where a row came from. One per reader below. */
-export type StreamSource = "chat" | "ingest" | "activity" | "block" | "item"
+export type StreamSource = "chat" | "ingest" | "activity" | "block" | "item" | "text" | "spend"
 
 /** How close to the world the row is. `said` is your words; `observed` a sensor; `recorded` an entry someone made. */
 export type StreamOrder = "said" | "observed" | "recorded"
@@ -43,6 +44,10 @@ export interface StreamRow {
   kind?: string
   /** Item ids the row touches. */
   itemIds?: string[]
+  /** The other side: the person a text went to or came from, the shop a spend went to. */
+  with?: string
+  /** A spend's amount, positive cents. */
+  cents?: number
   /**
    * A model or a rule wrote it, not a person or a sensor (law 11). Readers never count it as evidence; narration
    * and the trace may still show it. Set on ledger lines whose order is `derived` or `inferred`.
@@ -88,15 +93,26 @@ export interface StreamItem {
   completedDate?: Date | string
 }
 
+/** A time-grid entry with the spend fields an instant may carry (`lib/spend.ts`). */
+export type StreamEntry = SpineEntry & { eventKind?: string; spendOn?: string; spendAmount?: number }
+
+/** A pasted bank statement (`useBudgetStore` → `statements`). Parsed by `lib/bank-statement.ts`. */
+export interface StreamStatement {
+  id: string
+  name: string
+  text: string
+}
+
 /** Everything `streamOf` can read. Every field is optional, so a test or a reader passes only what it has. */
 export interface StreamVault {
   chat?: readonly StreamChatLine[]
   ingest?: readonly StreamIngestEvent[]
   /** The item activity ledger, by item id. */
   activity?: Readonly<Record<string, readonly StreamActivityLine[]>>
-  entries?: readonly SpineEntry[]
+  entries?: readonly StreamEntry[]
   scopes?: readonly SpineScope[]
   items?: readonly StreamItem[]
+  statements?: readonly StreamStatement[]
 }
 
 /** Ingest events from BIM chat itself. Chat lines already carry them, so they are not read twice. */
@@ -192,7 +208,10 @@ export function activityRows(ledger: Readonly<Record<string, readonly StreamActi
   return out
 }
 
-export function blockRows(entries: readonly SpineEntry[], scopes: readonly SpineScope[], day: string): StreamRow[] {
+/** A synced phone text: the title starts with → (sent) or ← (received); the pen is the person. */
+const TEXT_ARROW = /^\s*([→←])\s*/
+
+export function blockRows(entries: readonly StreamEntry[], scopes: readonly SpineScope[], day: string): StreamRow[] {
   const penName = new Map<string, string>()
   for (const scope of scopes) for (const pen of scope.pens) penName.set(`${scope.id}|${pen.id}`, pen.name)
   const out: StreamRow[] = []
@@ -200,17 +219,56 @@ export function blockRows(entries: readonly SpineEntry[], scopes: readonly Spine
     if (entry.date !== day) continue
     const name = penName.get(`${entry.scopeId}|${entry.penId}`) ?? entry.title ?? entry.penId
     const generator = entry.generatedBy?.kind
+    const base = { address: `block:${entry.id}@${entry.date}`, day, at: minuteIso(day, entry.startMin) }
+    const arrow = entry.generatedBy?.id.startsWith("messages:") && entry.title ? TEXT_ARROW.exec(entry.title) : null
+    if (arrow) {
+      // A text you sent is your words; one you got is seen, like a sensor row.
+      const sent = arrow[1] === "→"
+      out.push({ ...base, id: `text:${entry.id}`, source: "text", order: sent ? "said" : "observed", text: oneLine(entry.title!.slice(arrow[0].length)), kind: sent ? "sent" : "received", with: name })
+      continue
+    }
+    if (entry.eventKind === "spend" && entry.spendAmount) {
+      const on = entry.spendOn?.trim() || entry.title?.trim() || name
+      out.push({ ...base, id: `spend:${entry.id}`, source: "spend", order: "recorded", text: oneLine(on), kind: "spend", with: on, cents: entry.spendAmount })
+      continue
+    }
     out.push({
+      ...base,
       id: `block:${entry.id}`,
-      address: `block:${entry.id}@${entry.date}`,
       source: "block",
       order: generator && OBSERVED_GENERATORS.has(generator) ? "observed" : "recorded",
-      day,
-      at: minuteIso(day, entry.startMin),
       startMin: entry.startMin,
       endMin: entry.endMin,
       text: oneLine(entry.title && entry.title !== name ? `${name} · ${entry.title}` : name),
       kind: generator ?? entry.scopeId,
+    })
+  }
+  return out
+}
+
+const parsedStatements = new WeakMap<StreamStatement, StatementLine[]>()
+
+/** Lines of a statement, parsed once per statement object. */
+export function statementLines(statement: StreamStatement): StatementLine[] {
+  let lines = parsedStatements.get(statement)
+  if (!lines) {
+    try {
+      lines = /\.csv$/i.test(statement.name) ? parseStatementCsv(statement.text) : parseStatementText(statement.text)
+    } catch {
+      lines = []
+    }
+    parsedStatements.set(statement, lines)
+  }
+  return lines
+}
+
+/** Money out on a bank statement, one row per line on `day`. Money in is not a purchase. */
+export function statementRows(statements: readonly StreamStatement[], day: string): StreamRow[] {
+  const out: StreamRow[] = []
+  for (const statement of statements) {
+    statementLines(statement).forEach((line, n) => {
+      if (line.date !== day || line.kind !== "spend") return
+      out.push({ id: `statement:${statement.id}:${n}`, address: `statement:${statement.id}:${n}`, source: "spend", order: "observed", day, at: minuteIso(day, 720), text: oneLine(line.name), kind: "statement", with: line.name, cents: line.cents })
     })
   }
   return out
@@ -244,14 +302,18 @@ export function streamOf(day: string, vault: StreamVault): StreamRow[] {
     ...blockRows(vault.entries ?? [], vault.scopes ?? [], day),
     ...activity,
     ...itemRows(vault.items ?? [], day, ledgerItemIds),
+    ...statementRows(vault.statements ?? [], day),
   ]
-  const rank: Record<StreamSource, number> = { chat: 0, ingest: 1, block: 2, activity: 3, item: 4 }
+  const rank: Record<StreamSource, number> = { chat: 0, ingest: 1, text: 2, block: 3, spend: 4, activity: 5, item: 6 }
   return rows.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : rank[a.source] - rank[b.source]))
 }
 
+const RANK: Record<StreamSource, number> = { chat: 0, ingest: 1, text: 2, block: 3, spend: 4, activity: 5, item: 6 }
+const byTime = (a: StreamRow, b: StreamRow) => (a.at < b.at ? -1 : a.at > b.at ? 1 : RANK[a.source] - RANK[b.source])
+
 /** Rows per source, for a coverage line ("12 said, 40 blocks, 3 edits"). */
 export function streamCounts(rows: readonly StreamRow[]): Record<StreamSource, number> {
-  const counts: Record<StreamSource, number> = { chat: 0, ingest: 0, activity: 0, block: 0, item: 0 }
+  const counts: Record<StreamSource, number> = { chat: 0, ingest: 0, text: 0, activity: 0, block: 0, spend: 0, item: 0 }
   for (const row of rows) counts[row.source] += 1
   return counts
 }
@@ -282,7 +344,7 @@ export function streamRange(from: string, to: string, vault: StreamVault): Map<s
   interface Bucket {
     chat: StreamChatLine[]
     ingest: StreamIngestEvent[]
-    entries: SpineEntry[]
+    entries: StreamEntry[]
     items: StreamItem[]
     activity: Record<string, StreamActivityLine[]>
   }
@@ -311,10 +373,20 @@ export function streamRange(from: string, to: string, vault: StreamVault): Map<s
     bucket(made)?.items.push(item)
     if (done && done !== made) bucket(done)?.items.push(item)
   }
+  // Statements are parsed once, then sorted into days with the rest.
+  const statementsByDay = new Map<string, StreamRow[]>()
+  for (const statement of vault.statements ?? []) {
+    for (const line of new Set(statementLines(statement).map((l) => l.date))) {
+      if (!want.has(line)) continue
+      const rows = statementRows([statement], line)
+      statementsByDay.set(line, [...(statementsByDay.get(line) ?? []), ...rows])
+    }
+  }
   const out = new Map<string, StreamRow[]>()
   for (const day of days) {
     const b = buckets.get(day)
-    out.set(day, b ? streamOf(day, { ...b, items: [...b.items, ...derived], scopes: vault.scopes }) : [])
+    const statements = statementsByDay.get(day) ?? []
+    out.set(day, b || statements.length ? [...(b ? streamOf(day, { ...b, items: [...b.items, ...derived], scopes: vault.scopes }) : []), ...statements].sort(byTime) : [])
   }
   return out
 }
@@ -334,7 +406,7 @@ export interface SourceBeat {
   state: "on" | "quiet" | "off"
 }
 
-const SOURCES: StreamSource[] = ["chat", "ingest", "block", "activity", "item"]
+const SOURCES: StreamSource[] = ["chat", "ingest", "text", "block", "spend", "activity", "item"]
 
 function median(values: number[]): number {
   if (!values.length) return 0

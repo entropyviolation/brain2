@@ -76,6 +76,11 @@ export interface ItemActivityEntry {
   source?: string
   /** Absent on older lines and on writes that do not name an order. Not printed. */
   order?: ItemActivityOrder
+  /**
+   * Law 2 of `docs/BRAIN_MODEL_PLAN.md`: the Stream addresses, claims, and rule a reader-made write stands on.
+   * Set by readers (`commitItemEdit(…, derivedFrom)`); hand edits leave it off.
+   */
+  derivedFrom?: string[]
   /** The created line. One row for the create, not a field-by-field dump. */
   create?: boolean
   /** Set on a sitting line so the same stop cannot be recorded twice. */
@@ -93,6 +98,8 @@ export interface ItemActivityMeta {
   /** Legacy free string. Still loaded. New writes use `attribution`. */
   source?: string
   order?: ItemActivityOrder
+  /** What a reader-made write stands on (law 2). */
+  derivedFrom?: string[]
 }
 
 const FIELD_LABELS: Record<string, string> = {
@@ -725,6 +732,7 @@ export function appendItemActivity(entry: Omit<ItemActivityEntry, "id"> & { id?:
   if (entry.attribution !== undefined) next.attribution = entry.attribution
   if (entry.source !== undefined) next.source = entry.source
   if (entry.order !== undefined) next.order = entry.order
+  if (entry.derivedFrom?.length) next.derivedFrom = [...entry.derivedFrom]
   if (entry.create) next.create = true
   if (entry.dedupeKey !== undefined) next.dedupeKey = entry.dedupeKey
   const rows = [...existing, next]
@@ -862,12 +870,13 @@ export function formatActivityWhen(iso: string): string {
   return d.toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" })
 }
 
-function activityFields(meta: ItemActivityMeta | undefined, sitting: boolean): Pick<ItemActivityEntry, "attribution" | "source" | "order"> {
+function activityFields(meta: ItemActivityMeta | undefined, sitting: boolean): Pick<ItemActivityEntry, "attribution" | "source" | "order" | "derivedFrom"> {
   if (sitting) return { attribution: sittingAttribution() }
-  const out: Pick<ItemActivityEntry, "attribution" | "source" | "order"> = {}
+  const out: Pick<ItemActivityEntry, "attribution" | "source" | "order" | "derivedFrom"> = {}
   if (meta?.attribution) out.attribution = meta.attribution
   else if (meta?.source) out.source = meta.source
   if (meta?.order) out.order = meta.order
+  if (meta?.derivedFrom?.length) out.derivedFrom = [...meta.derivedFrom]
   return out
 }
 
@@ -900,6 +909,8 @@ export interface RuledHistoryInput {
   item: Task
   caller: ItemWriteAttribution
   order?: ItemActivityOrder
+  /** What a reader-made write stands on (law 2). */
+  derivedFrom?: string[]
   /** Stored item before this update. Absent on create. */
   previous?: Task
   /** Caller snapshot, after the store's own date stamps and before rules. */
@@ -927,6 +938,7 @@ export function recordRuledHistory(input: RuledHistoryInput): void {
     recordItemWrite(input.previous, input.userSnapshot, lookup, at, {
       attribution: input.caller,
       ...(input.order ? { order: input.order } : {}),
+      ...(input.derivedFrom?.length ? { derivedFrom: input.derivedFrom } : {}),
     })
   }
   let cursor = input.userSnapshot

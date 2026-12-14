@@ -20,3 +20,5 @@
 .si-day { font: inherit; font-size: 12px; padding: 1px 4px; border: 1px solid var(--rule-soft); background: var(--sheet); color: var(--ink); }
 .si-readers { justify-content: space-between; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--rule-soft); }
 .si-loops { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.si-keys { gap: 4px; margin-top: 2px; }
+.si-cal { margin: 4px 0 8px; }

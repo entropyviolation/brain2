@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { StreamRow } from "@/lib/stream/stream"
-import { closeByOf, forgetting, intentionsIn, loopsAbout, puttingOff, readLoops } from "./loops"
+import { expectationIn } from "./kinds"
+import { calibration, closeByOf, forgetting, intentionsIn, loopsAbout, puttingOff, readLoops } from "./loops"
 
 const at = (day: string, h = 9) => {
   const [y, m, d] = day.split("-").map(Number)
@@ -105,5 +106,82 @@ describe("run-on lines", () => {
     const long: StreamRow = { id: "b", address: "block:b@2026-12-09", source: "block", order: "recorded", day: "2026-12-09", at: at("2026-12-09", 15), text: "Text log · told Ada Lovelace I would finish my christmas list soon and also some other things" }
     const [loop] = readLoops([said("2026-12-08", "gonna finish my christmas list"), long], new Date(at("2026-12-13")))
     expect(loop!.status).toBe("open")
+  })
+})
+
+describe("kinds", () => {
+  const now = new Date(at("2026-12-13", 20))
+  const text = (day: string, dir: "sent" | "received", who: string, words: string, h = 10): StreamRow => ({
+    id: `t${++n}`, address: `block:t${n}@${day}`, source: "text", order: dir === "sent" ? "said" : "observed", day, at: at(day, h), text: words, kind: dir, with: who,
+  })
+  const spend = (day: string, words: string): StreamRow => ({ id: `s${++n}`, address: `block:s${n}@${day}`, source: "spend", order: "recorded", day, at: at(day, 16), text: words, kind: "spend", cents: 9000 })
+
+  it("a plan in a text you sent is a promise to that person, closed by a text that hands it over", () => {
+    const loops = readLoops([text("2026-12-10", "sent", "Ada Lovelace", "I'll send the mix file tonight"), text("2026-12-11", "sent", "Ada Lovelace", "here's the mix file!")], now)
+    expect(loops[0]).toMatchObject({ kind: "promise", with: "Ada Lovelace", what: "send the mix file tonight", status: "closed" })
+  })
+
+  it("a request in a text you got is an ask you owe", () => {
+    const [loop] = readLoops([text("2026-12-10", "received", "Carl Jung", "hey can you send me the dream notes")], now)
+    expect(loop).toMatchObject({ kind: "asked", with: "Carl Jung", what: "send me the dream notes", status: "open" })
+  })
+
+  it("a want closes on a spend with its words", () => {
+    const loops = readLoops([said("2026-12-01", "I really want a film camera"), spend("2026-12-09", "Film camera")], now)
+    expect(loops[0]).toMatchObject({ kind: "want", what: "film camera", status: "closed" })
+    expect(loops[0]!.closedBy?.source).toBe("spend")
+  })
+
+  it("a wait closes when that person texts", () => {
+    const loops = readLoops([said("2026-12-05", "still waiting on Marilyn Monroe about the shoot"), text("2026-12-08", "received", "Marilyn Monroe", "ok yes friday works")], now)
+    expect(loops[0]).toMatchObject({ kind: "wait", with: "Marilyn Monroe", status: "closed" })
+  })
+
+  it("a wonder stays open until you say you found out", () => {
+    const loops = readLoops([said("2026-12-02", "I wonder why Sundays feel so heavy"), said("2026-12-09", "figured out why sundays feel heavy, it's the laundry")], now)
+    expect(loops[0]).toMatchObject({ kind: "wonder", status: "closed" })
+  })
+
+  it("only duties count as putting off or forgetting", () => {
+    const loops = readLoops([said("2026-11-01", "I want a new tripod"), said("2026-11-01", "I wonder what risograph prints cost")], now)
+    expect(forgetting(loops)).toEqual([])
+  })
+})
+
+describe("expectations", () => {
+  const now = new Date(at("2026-12-13", 20))
+
+  it("reads the forecast, how sure, and its day; a hedged plan stays a plan", () => {
+    expect(expectationIn("I bet Ada Lovelace won't come to the show", new Date(at("2026-12-10")))).toMatchObject({ what: "Ada Lovelace won't come to the show", confidence: 0.9 })
+    expect(expectationIn("probably gonna rain tomorrow", new Date(at("2026-12-10")))).toMatchObject({ confidence: 0.7, due: "2026-12-11" })
+    expect(expectationIn("I think I'll call the label", new Date())).toBeNull()
+    expect(intentionsIn("I think I'll call the label").map((s) => s.what)).toEqual(["call the label"])
+  })
+
+  it("is scored by your later word, or by its day", () => {
+    const loops = readLoops(
+      [
+        said("2026-12-01", "I bet the show will sell out"),
+        said("2026-12-06", "the show sold out, called it"),
+        said("2026-12-02", "I think I'll finish the merch by friday"),
+        said("2026-12-03", "pretty sure the merch will be done by friday"),
+        said("2026-12-08", "probably gonna snow next week"),
+      ],
+      now,
+    )
+    const by = Object.fromEntries(loops.filter((l) => l.kind === "expect").map((l) => [l.what, l]))
+    expect(by["the show will sell out"]).toMatchObject({ status: "closed", verdict: "right" })
+    expect(by["the merch will be done by friday"]).toMatchObject({ status: "closed", verdict: "wrong", due: "2026-12-04" })
+    expect(by["gonna snow next week"]).toMatchObject({ status: "open" })
+    const cal = calibration(loops)
+    expect(cal).toMatchObject({ scored: 2, right: 1, open: 1 })
+    expect(cal.brier).toBeCloseTo((0.1 ** 2 + 0.85 ** 2) / 2)
+  })
+
+  it("your own decision wins, and a not-a-loop teaches the reader", () => {
+    const rows = [said("2026-12-01", "I need to fix the bike brakes"), said("2026-12-10", "I need to fix the bike brakes")]
+    const key = readLoops(rows, now)[0]!.key
+    expect(readLoops(rows, now, new Map([[key, { decision: "done" as const, at: at("2026-12-11") }]]))[0]!.status).toBe("closed")
+    expect(readLoops(rows, now, new Map([[key, { decision: "not-a-loop" as const, at: at("2026-12-11") }]]))).toEqual([])
   })
 })

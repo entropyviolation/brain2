@@ -19,8 +19,8 @@ import { itemTitleOrUntitled } from "@/lib/item-utils"
 import { useTaskStore } from "@/lib/task-store"
 import { taskIsPrioritized, taskIsRequired, todoPeriodKey } from "@/lib/todo-commitment"
 import type { Task } from "@/lib/types"
-import { forgetting, loopsAbout, puttingOff, readLoops, type OpenLoop } from "@/lib/open-loops/loops"
-import { liveStreamRange } from "@/lib/stream/read"
+import { calibration, confidenceLabel, forgetting, loopsAbout, puttingOff, type OpenLoop } from "@/lib/open-loops/loops"
+import { LOOP_WINDOW_DAYS, liveLoops } from "@/lib/open-loops/run"
 import { matchWhen, rankImportant, rankPuttingOff, type AskTask, type Dated } from "./answer"
 import { readSelfAsk } from "./read"
 
@@ -61,28 +61,16 @@ function answerImportant(now: Date, period: "today" | "any"): SelfAskReply {
   }
 }
 
-/** Days of Stream the loop answers read. Long enough for a "need to" to fade (`LIFESPAN_DAYS.must`). */
-export const LOOP_WINDOW_DAYS = 120
-
-/** Open loops from the last `LOOP_WINDOW_DAYS` of the Stream. Empty when the stores cannot be read. */
-export function liveLoops(now: Date): OpenLoop[] {
-  try {
-    const from = new Date(now.getTime() - LOOP_WINDOW_DAYS * DAY_MS)
-    return readLoops([...liveStreamRange(iso(from), iso(now)).values()].flat(), now)
-  } catch {
-    return []
-  }
-}
-
 const shortDay = (at: string) => new Date(at).toLocaleDateString("en-US", { month: "short", day: "numeric" })
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`
 
 /** One loop as a line with its reasons: when it was said, how often, and what would close it. */
 export function loopLine(l: OpenLoop): string {
   const first = shortDay(l.mentions[0]!.at)
+  const what = l.kind === "promise" && l.with ? `${l.what}, to ${l.with}` : l.kind === "asked" && l.with ? `${l.what}, asked by ${l.with}` : l.kind === "wait" && l.with ? `${l.with}: ${l.what}` : l.what
   const said = l.days > 1 ? `said on ${plural(l.days, "day")} since ${first}` : `said ${first}`
   const state = l.status === "faded" ? `, quiet ${plural(l.quiet, "day")}` : l.quiet >= 7 ? `, last said ${plural(l.quiet, "day")} ago` : ""
-  return `• ${l.what} (${said}${state})`
+  return `• ${what} (${said}${state})`
 }
 
 function answerPuttingOff(now: Date): SelfAskReply {
@@ -156,6 +144,38 @@ function answerWhen(text: string, verb: string, rest: string, now: Date): SelfAs
   }
 }
 
+function answerWaiting(now: Date): SelfAskReply {
+  const open = liveLoops(now).filter((l) => l.status === "open")
+  const waits = open.filter((l) => l.kind === "wait")
+  const owed = open.filter((l) => l.kind === "asked" || l.kind === "promise")
+  if (!waits.length && !owed.length) return { text: "Nothing open: no one you said you are waiting on, no ask in a text still unanswered, no promise still open.", route: "SELF-ASK · waiting · none · code" }
+  const parts: string[] = []
+  if (waits.length) parts.push(`You are waiting on:\n${waits.slice(0, 7).map(loopLine).join("\n")}`)
+  if (owed.length) parts.push(`Others are waiting on you:\n${owed.slice(0, 7).map(loopLine).join("\n")}`)
+  return { text: parts.join("\n\n"), route: `SELF-ASK · waiting · ${waits.length} + ${owed.length} · code` }
+}
+
+function answerPredictions(now: Date): SelfAskReply {
+  const loops = liveLoops(now)
+  const cal = calibration(loops)
+  if (!cal.scored) {
+    const open = loops.filter((l) => l.kind === "expect" && l.status === "open").length
+    return {
+      text: open
+        ? `${open} ${open === 1 ? "expectation is" : "expectations are"} still open and none scored yet. Say "called it" or "I was wrong" about one, or mark it in the Self-image lab, and I will start counting.`
+        : `I have no expectations of yours yet. Lines like "I bet …", "probably … tomorrow", "pretty sure … by Friday" become them.`,
+      route: "SELF-ASK · predictions · none · code",
+    }
+  }
+  const bands = cal.bands.map((b) => `• "${b.label}" (${Math.round(b.confidence * 100)}%): right ${b.right} of ${b.scored}`)
+  const brier = cal.brier == null ? "" : `\nScore ${cal.brier.toFixed(2)} (0 is perfect, 0.25 is a coin flip).`
+  const recent = loops.filter((l) => l.kind === "expect" && l.verdict).slice(0, 3).map((l) => `• ${l.what}: ${l.verdict} (${confidenceLabel(l.confidence ?? 0.65)})`)
+  return {
+    text: `Your expectations, ${cal.right} of ${cal.scored} right, by how sure you said you were:\n${bands.join("\n")}${brier}${recent.length ? `\nLatest:\n${recent.join("\n")}` : ""}${cal.open ? `\n${cal.open} still open.` : ""}`,
+    route: `SELF-ASK · predictions · ${cal.scored} scored · code`,
+  }
+}
+
 /** The lane body. Null leaves the line to the next lane. */
 export function trySelfAsk(text: string, now: Date): SelfAskReply | null {
   const ask = readSelfAsk(text)
@@ -163,6 +183,8 @@ export function trySelfAsk(text: string, now: Date): SelfAskReply | null {
   if (ask.kind === "important") return answerImportant(now, ask.period)
   if (ask.kind === "putting-off") return answerPuttingOff(now)
   if (ask.kind === "forgetting") return answerForgetting(now, ask.about)
+  if (ask.kind === "waiting") return answerWaiting(now)
+  if (ask.kind === "predictions") return answerPredictions(now)
   // A question the Flight items answer stays with the `flight-ask` lane, which has the times and gates.
   if (answerFlightQuestion(text, now, useTaskStore.getState().tasks)) return null
   return answerWhen(text, ask.verb, ask.rest, now)

@@ -672,6 +672,16 @@ function bimChatActions(set: StoreApi<BimChatState>["setState"], get: StoreApi<B
         // Told reader (`lib/self-image/told.ts`): "I love …", "I value …" said here becomes a told self-claim citing this line.
         if (plain) void import("@/lib/self-image/told-run").then((m) => m.readToldOnSend(mine)).catch(() => {})
         await queueTurn({ text, photos, about, line, lookup, convo, sentAt, mine, slot, fast: isFastBimCommand(text, sentAt) && !photos.length })
+        // Cues (`lib/open-loops/cues.ts`): a person or thing an open loop names comes up, so the loop comes back once today.
+        if (plain)
+          void import("@/lib/open-loops/run")
+            .then((m) => {
+              const cue = m.cueOnSend(mine)
+              if (!cue) return
+              const note: BimLine = { id: lineId(), at: new Date().toISOString(), who: "bim", text: cue.text, route: "OPEN LOOP · cue · code", evidence: cue.evidence }
+              set((st) => inConvo(st, (ls) => ls.some((l) => l.id === mine.id), (ls) => [...ls, note]))
+            })
+            .catch(() => {})
       },
       resumeQueued: () => {
         const s = get()

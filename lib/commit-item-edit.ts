@@ -218,18 +218,31 @@ export function itemEditPatchBetween(before: Task, after: Task): ItemEditPatch {
   return patch
 }
 
+/**
+ * Law 2 says a reader-made write names its reasons. A derived or inferred write without them still goes through
+ * (rules suggest, never block); it is only counted here so a test or the console can find the reader.
+ */
+export const unreasonedWrites: { itemId: string; surface: string; name?: string }[] = []
+function unreasoned(itemId: string, attribution: ItemWriteAttribution) {
+  if (unreasonedWrites.length < 200) unreasonedWrites.push({ itemId, surface: attribution.surface, ...(attribution.name ? { name: attribution.name } : {}) })
+}
+
 export function commitItemEdit(
   itemId: string,
   patch: ItemEditPatch,
   attribution: ItemWriteAttribution,
   order?: ItemActivityOrder,
+  /** Law 2: what a reader-made write stands on (Stream addresses, claim ids, a rule). Kept on the ledger line. */
+  derivedFrom?: readonly string[],
 ): ItemRecord {
   const before = taskRepository.getById(itemId)
   if (!before) throw new Error(`commitItemEdit: no item ${itemId}`)
 
   const merged = applyItemEditPatch(before, patch)
   const tagged = namedOrder(order)
-  taskRepository.update(merged, patch, tagged ? { attribution, order: tagged } : { attribution })
+  const reasons = derivedFrom?.length ? { derivedFrom: [...derivedFrom] } : {}
+  if (!derivedFrom?.length && (tagged === "derived" || tagged === "inferred")) unreasoned(itemId, attribution)
+  taskRepository.update(merged, patch, tagged ? { attribution, order: tagged, ...reasons } : { attribution, ...reasons })
   // Phase 12: a step ticked or unticked in item detail pays or takes back its step points.
   if ("subtasks" in patch) settleStepPoints({ id: before.id, description: before.description, stepPoints: merged.stepPoints }, before.subtasks, merged.subtasks)
 

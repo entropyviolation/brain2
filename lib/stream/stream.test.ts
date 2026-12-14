@@ -82,7 +82,7 @@ describe("streamOf", () => {
   })
 
   it("counts rows per source", () => {
-    expect(streamCounts(rows)).toEqual({ chat: 1, ingest: 1, activity: 1, block: 2, item: 2 })
+    expect(streamCounts(rows)).toEqual({ chat: 1, ingest: 1, text: 0, activity: 1, block: 2, spend: 0, item: 2 })
   })
 
   it("returns nothing for a bad day key", () => {
@@ -148,5 +148,31 @@ describe("heartbeat", () => {
     expect(sourceLive(beats, "chat", "2026-12-01")).toBe(true)
     expect(sourceLive(beats, "chat", "2026-12-04")).toBe(false)
     expect(sourceLive(beats, "block", "2026-12-01")).toBe(false)
+  })
+})
+
+describe("texts and spends", () => {
+  const scopes = [{ id: "iphone-texts", pens: [{ id: "ada", name: "Ada Lovelace", color: "#000" }] }]
+  const entries = [
+    { id: "t1", date: DAY, scopeId: "iphone-texts", penId: "ada", startMin: 600, endMin: 600, title: "→ I'll send the file tonight", generatedBy: { kind: "phone-sync", id: "messages:A" } },
+    { id: "t2", date: DAY, scopeId: "iphone-texts", penId: "ada", startMin: 610, endMin: 610, title: "← thanks!!", generatedBy: { kind: "phone-sync", id: "messages:B" } },
+    { id: "s1", date: DAY, scopeId: "activity", penId: "x", startMin: 700, endMin: 700, title: "Lunch", eventKind: "spend", spendOn: "Film camera", spendAmount: 12000 },
+  ]
+  const statements = [{ id: "st", name: "dec.txt", text: "12/10/2026 HARDWARE STORE 23.50" }]
+  const rows = streamOf(DAY, { entries, scopes, statements })
+
+  it("reads a sent text as said and a received one as observed, with the person", () => {
+    const texts = rows.filter((r) => r.source === "text").map((r) => [r.text, r.order, r.kind, r.with])
+    expect(texts).toEqual([
+      ["I'll send the file tonight", "said", "sent", "Ada Lovelace"],
+      ["thanks!!", "observed", "received", "Ada Lovelace"],
+    ])
+  })
+
+  it("reads spends from the time grid and from statements, citable", () => {
+    const spends = rows.filter((r) => r.source === "spend")
+    expect(spends[0]).toMatchObject({ text: "Film camera", cents: 12000 })
+    expect(spends.every((r) => isObservationAddress(r.address))).toBe(true)
+    expect(streamRange(DAY, DAY, { entries, scopes, statements }).get(DAY)).toEqual(rows)
   })
 })

@@ -4,11 +4,13 @@
  * Slices S1 and S2 of `docs/BRAIN_MODEL_PLAN.md`. Top: every self-claim, rows by Me (material, each social
  * circle, spiritual), columns by face (told, shown, lived, unsaid, charged, whole). Each cell lists claims
  * strongest first with their order, seen span, and evidence count. Proposed claims are marked. Bottom: the Stream
- * for a day (`streamOf`), every source in one shape, with the address a claim cites. Read-only. Faces say where a
+ * for a day (`streamOf`), every source in one shape, with the address a claim cites. Faces say where a
  * belief came from; they never label you, and the unsaid face is never called anything else on screen.
- * Middle: open loops (S3), read from the last `LOOP_WINDOW_DAYS` of the Stream: open, putting off, gone quiet, closed.
+ * Middle: open loops (S3) by kind, read from the last `LOOP_WINDOW_DAYS` of the Stream (`LoopsSheet.tsx`).
  * The Stream line marks a source `quiet` or `off` against its usual (the heartbeat, law 12).
  * Chats are pulled from the hub while this view is open (`useBimChatSync`), as BIM does.
+ * Each claim has Right / Wrong keys, and the Corrections sheet lists what you corrected, closed claims, and topics
+ * off limits (S4, `lib/correct/`).
  */
 "use client"
 
@@ -19,14 +21,19 @@ import { formatLocalDateKey } from "@/lib/date-utils"
 import { allItemActivity } from "@/lib/item-activity"
 import { allBimLines, useBimChatStore } from "@/lib/ingest/bim-chat"
 import { useIngestStore } from "@/lib/ingest/ingest-store"
+import { useBudgetStore } from "@/lib/budget-store"
 import { useTaskStore } from "@/lib/task-store"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import { CLAIM_TYPE_ID, FACES, type Face } from "@/lib/self-image/claim-type"
 import { meCircle, meRoot, selfImageBoard, type BoardClaim } from "@/lib/self-image/claim"
 import { shiftDay } from "@/lib/graph/vault-graph"
 import { heartbeat, streamCounts, streamOf, streamRange, type StreamSource } from "@/lib/stream/stream"
-import { forgetting, puttingOff, readLoops, type OpenLoop } from "@/lib/open-loops/loops"
-import { LOOP_WINDOW_DAYS, loopLine } from "@/lib/self-ask/run"
+import { readLoops } from "@/lib/open-loops/loops"
+import { decisionsFrom } from "@/lib/open-loops/keep"
+import { LOOP_WINDOW_DAYS } from "@/lib/open-loops/run"
+import { LoopsSheetBody } from "./LoopsSheet"
+import { CorrectionsSheetBody } from "./CorrectionsSheet"
+import { markClaim } from "@/lib/correct/apply"
 import { placeToldFromLines, useSelfImageReadersStore, type ToldRunCount } from "@/lib/self-image/told-run"
 import "./self-image.css"
 
@@ -50,7 +57,9 @@ const FACE_NOTE: Record<Face, string> = {
 
 const SOURCE_LABEL: Record<StreamSource, string> = {
   chat: "said",
-  ingest: "texted",
+  ingest: "hub",
+  text: "texts",
+  spend: "spends",
   block: "blocks",
   activity: "edits",
   item: "items",
@@ -102,56 +111,12 @@ function Readers() {
   )
 }
 
-const LOOP_GROUPS: { k: string; note: string; pick: (loops: OpenLoop[]) => OpenLoop[] }[] = [
-  { k: "Putting off", note: "Said on two or more days, still open", pick: puttingOff },
-  { k: "Gone quiet", note: "Said, never done, not said again", pick: forgetting },
-  { k: "Open", note: "Said lately, nothing shows it done yet", pick: (l) => l.filter((x) => x.status === "open" && x.days < 2 && x.quiet < 7 && !x.soon) },
-  { k: "Closed", note: "A later row shows it done", pick: (l) => l.filter((x) => x.status === "closed") },
-]
-
-function Loops({ loops }: { loops: OpenLoop[] }) {
-  if (!loops.length) {
-    return (
-      <div className="lf-empty">
-        <b>No open loops yet.</b>
-        Every {"\u201cI need to …\u201d, \u201cgonna …\u201d, \u201cmaybe …\u201d"} you say in BIM chat or a text to the hub becomes one, and a later
-        row that shows it done closes it.
-      </div>
-    )
-  }
-  return (
-    <div className="si-loops">
-      {LOOP_GROUPS.map((g) => {
-        const list = g.pick(loops).slice(0, 12)
-        return (
-          <div key={g.k}>
-            <p className="lf-small">
-              <b>{g.k}</b> <span className="lf-dim">· {g.note} · {list.length}</span>
-            </p>
-            <ul className="si-claims">
-              {list.map((l) => (
-                <li key={l.id} title={l.mentions.map((m) => m.said).join("\n")}>
-                  <span className="si-text">{loopLine(l).replace(/^• /, "")}</span>
-                  <span className="si-meta">
-                    {l.hedge} · closes by {l.closeBy} · {l.mentions[0]!.address}
-                    {l.closedBy ? ` · closed by ${l.closedBy.source}: ${l.closedBy.text}` : ""}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )
-      })}
-    </div>
-  )
-}
-
 function ClaimCell({ claims }: { claims: BoardClaim[] }) {
   if (!claims.length) return <span className="si-none">·</span>
   return (
     <ul className="si-claims">
       {claims.map((c) => (
-        <li key={c.id} className={c.status === "proposed" ? "is-proposed" : undefined} title={c.text}>
+        <li key={c.id} className={c.status === "proposed" ? "is-proposed" : undefined} title={c.recheck ? `${c.text}\n${c.recheck}` : c.text}>
           <span className="si-bar" style={{ width: `${Math.round(Math.abs(c.strength - 0.5) * 200)}%` }} aria-hidden />
           <span className="si-text">{c.title}</span>
           <span className="si-meta">
@@ -159,6 +124,19 @@ function ClaimCell({ claims }: { claims: BoardClaim[] }) {
             {c.index !== "always" ? ` · in ${c.index}` : ""} · {span(c)} · {c.evidence.length} {c.evidence.length === 1 ? "reason" : "reasons"} ·{" "}
             {c.strength.toFixed(2)}
             {c.status === "proposed" ? " · proposed" : ""}
+            {c.recheck ? " · to recheck" : ""}
+            {c.tier === "private" ? " · private" : ""}
+          </span>
+          {/* Right / Wrong (§11): Right holds it, Wrong makes it a tombstone and rechecks what stands on it. One undo each. */}
+          <span className="lf-row si-keys">
+            {c.status === "proposed" ? (
+              <button type="button" className="lf-key is-small" onClick={() => markClaim(c.id, "right")}>
+                Right
+              </button>
+            ) : null}
+            <button type="button" className="lf-key is-small" onClick={() => markClaim(c.id, "wrong")}>
+              Wrong
+            </button>
           </span>
         </li>
       ))}
@@ -180,6 +158,7 @@ function SelfImageBody() {
   const entries = useTimeTrackingStore((s) => s.entries)
   const scopes = useTimeTrackingStore((s) => s.scopes)
   const events = useIngestStore((s) => s.events)
+  const statements = useBudgetStore((s) => s.statements)
   const openLines = useBimChatStore((s) => s.lines)
   const past = useBimChatStore((s) => s.past)
   const [day, setDay] = useState(() => formatLocalDateKey(new Date()))
@@ -188,10 +167,10 @@ function SelfImageBody() {
   const board = useMemo(() => selfImageBoard(claims, new Date(), tasks), [claims, tasks])
 
   const rows = useMemo(
-    () => streamOf(day, { chat: allBimLines(), ingest: events, activity: allItemActivity(), entries, scopes, items: tasks }),
+    () => streamOf(day, { chat: allBimLines(), ingest: events, activity: allItemActivity(), entries, scopes, items: tasks, statements }),
     // Chat lines come from the store state; the two slices are listed so a new line redraws.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [day, events, entries, scopes, tasks, openLines, past],
+    [day, events, entries, scopes, tasks, statements, openLines, past],
   )
   const counts = streamCounts(rows)
 
@@ -200,10 +179,12 @@ function SelfImageBody() {
     const now = new Date()
     const to = formatLocalDateKey(now)
     const from = shiftDay(to, -LOOP_WINDOW_DAYS) ?? to
-    return streamRange(from, to, { chat: allBimLines(), ingest: events, activity: allItemActivity(), entries, scopes, items: tasks })
+    return streamRange(from, to, { chat: allBimLines(), ingest: events, activity: allItemActivity(), entries, scopes, items: tasks, statements })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [events, entries, scopes, tasks, openLines, past])
-  const loops = useMemo(() => readLoops([...range.values()].flat(), new Date()), [range])
+  }, [events, entries, scopes, tasks, statements, openLines, past])
+  // Your decisions live on self-claims, so a key press redraws through `tasks`.
+  const [, redraw] = useState(0)
+  const loops = useMemo(() => readLoops([...range.values()].flat(), new Date(), decisionsFrom(tasks)), [range, tasks])
   const beats = useMemo(() => {
     const out = new Map<StreamSource, string>()
     for (const b of heartbeat(range)) if (b.day === day && b.state !== "on") out.set(b.source, b.state)
@@ -250,8 +231,12 @@ function SelfImageBody() {
         )}
       </Sheet>
 
+      <Sheet k="Corrections" aside="what you said was wrong, changed, scoped, or off limits">
+        <CorrectionsSheetBody items={claims} />
+      </Sheet>
+
       <Sheet k="Open loops" aside={`${loops.filter((l) => l.status === "open").length} open · last ${LOOP_WINDOW_DAYS} days`}>
-        <Loops loops={loops} />
+        <LoopsSheetBody loops={loops} onDecide={() => redraw((n) => n + 1)} />
       </Sheet>
 
       <Sheet

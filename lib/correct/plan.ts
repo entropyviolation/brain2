@@ -1,0 +1,100 @@
+/**
+ * lib/correct/plan.ts — What a correction changes, before → after (pure)
+ *
+ * `docs/BRAIN_MODEL_PLAN.md` §11 steps 1–3. Find the claims the words touch, follow the reasons to the claims that
+ * stand on them, and say each change before it is made:
+ *
+ *   wrong       the claim becomes a tombstone (`rejected`, by `corrected`); the same sentence is never written back
+ *   changed     the claim gets `until` today and stays in history; the reader that made it was right
+ *   scoped      the claim's context (`index`) narrows to the scope said
+ *   off-limits  every claim on the topic goes `private`; readers stop placing claims on it (`placeClaim`)
+ *
+ * A claim that stands on a corrected one (`standsOn`, any depth) goes back to `proposed` with a `recheck` note, so it
+ * feeds no answer until it is derived again. That is the build graph's "dirty" mark; the nightly rebuild is Planned.
+ */
+import { CLAIM_ATTR, type CorrectionKind } from "@/lib/self-image/claim-type"
+import { claimHolds, type SelfClaim } from "@/lib/self-image/claim"
+import { touches } from "./words"
+
+export interface ClaimChange {
+  id: string
+  title: string
+  /** `matched`: the words touch it. `stands-on`: it leans on a matched claim. */
+  why: "matched" | "stands-on"
+  before: string
+  after: string
+  /** Attributes to set on the claim. */
+  set: Record<string, string>
+}
+
+/** Claims your words touch: holding today, not a correction itself, and sharing the topic's words. */
+export function matchClaims(words: readonly string[], claims: readonly SelfClaim[], today: string, kind: CorrectionKind): SelfClaim[] {
+  return claims.filter((c) => {
+    if (c.correction) return false
+    // Off-limits reaches proposed and held claims alike; the others correct what holds today.
+    if (kind === "off-limits" ? c.status === "rejected" : !claimHolds(c, today)) return false
+    return touches(words, `${c.title} ${c.text}`)
+  })
+}
+
+/** Claims that stand on any of `ids`, at any depth, still holding today. */
+export function dependents(ids: readonly string[], claims: readonly SelfClaim[], today: string): SelfClaim[] {
+  const dirty = new Set(ids)
+  const out: SelfClaim[] = []
+  for (let grew = true; grew; ) {
+    grew = false
+    for (const c of claims) {
+      if (dirty.has(c.id) || !claimHolds(c, today)) continue
+      if (c.standsOn.some((s) => dirty.has(s))) {
+        dirty.add(c.id)
+        out.push(c)
+        grew = true
+      }
+    }
+  }
+  return out
+}
+
+const quote = (c: SelfClaim) => `"${c.text || c.title}"`
+
+function matchedChange(c: SelfClaim, kind: CorrectionKind, today: string, scope: string | undefined, topic: string): ClaimChange | null {
+  const base = { id: c.id, title: c.title, why: "matched" as const, before: `${quote(c)} · ${c.status} · holds ${c.index}${c.tier ? ` · ${c.tier}` : ""}` }
+  switch (kind) {
+    case "wrong":
+      return { ...base, after: `${quote(c)} · wrong, kept as a tombstone`, set: { [CLAIM_ATTR.status]: "rejected", [CLAIM_ATTR.by]: "corrected" } }
+    case "changed":
+      return { ...base, after: `${quote(c)} · held until ${today}, kept in history`, set: { [CLAIM_ATTR.until]: today } }
+    case "scoped":
+      if (!scope || scope === c.index) return null
+      return { ...base, after: `${quote(c)} · holds ${scope}`, set: { [CLAIM_ATTR.index]: scope, [CLAIM_ATTR.by]: "corrected" } }
+    case "off-limits":
+      if (c.tier === "private") return null
+      return { ...base, after: `${quote(c)} · private (off limits: ${topic})`, set: { [CLAIM_ATTR.tier]: "private" } }
+  }
+}
+
+/** Every change a correction would make, matched claims first, then what stands on them. */
+export function correctionChanges(
+  read: { kind: CorrectionKind; topic: string; words: readonly string[]; scope?: string },
+  claims: readonly SelfClaim[],
+  today: string,
+  /** Claim ids to correct instead of matching words (a Wrong key, or a card's ids kept from when it was made). */
+  ids?: readonly string[],
+): ClaimChange[] {
+  const matched = ids ? claims.filter((c) => ids.includes(c.id) && (read.kind === "off-limits" ? c.status !== "rejected" : claimHolds(c, today))) : matchClaims(read.words, claims, today, read.kind)
+  const changes = matched.map((c) => matchedChange(c, read.kind, today, read.scope, read.topic)).filter((c): c is ClaimChange => !!c)
+  if (read.kind === "off-limits") return changes
+  const note = `stands on a claim corrected ${today} (${read.kind})`
+  for (const d of dependents(
+    changes.map((c) => c.id),
+    claims,
+    today,
+  ))
+    changes.push({ id: d.id, title: d.title, why: "stands-on", before: `${quote(d)} · ${d.status}`, after: `${quote(d)} · proposed, to recheck`, set: { [CLAIM_ATTR.status]: "proposed", [CLAIM_ATTR.recheck]: note } })
+  return changes
+}
+
+/** Off-limits topics in force: your held off-limits corrections, as their content words. */
+export function offLimitTopics(claims: readonly SelfClaim[]): { id: string; topic: string }[] {
+  return claims.filter((c) => c.correction === "off-limits" && c.status === "held" && c.offTopic).map((c) => ({ id: c.id, topic: c.offTopic! }))
+}

@@ -22,6 +22,16 @@ describe("chat history", () => {
     clearHistory()
     expect(loadHistory()).toBeNull()
   })
+
+  it("keeps a merge undo across openings, with its rows' dates as Dates", () => {
+    const row = { id: "m1", title: "a", description: "a", lists: [], stage: "list", completed: false, createdAt: new Date(2026, 0, 2) } as unknown as Task
+    const undo = [{ label: "Update from the doc", patches: [], rows: [row], created: [], tombstoned: ["m2"] }]
+    saveHistory([{ id: 0, who: "you", text: "yes" }], { ...newSession(), undo } as never)
+    const got = loadHistory()!
+    expect(got.undo).toHaveLength(1)
+    expect(got.undo[0]!.rows[0]!.createdAt).toBeInstanceOf(Date)
+    expect((got.undo[0]!.rows[0]!.createdAt as Date).getTime()).toBe(new Date(2026, 0, 2).getTime())
+  })
 })
 
 describe("browserPort.commitMany", () => {

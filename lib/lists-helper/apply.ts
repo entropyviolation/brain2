@@ -56,6 +56,15 @@ export function applyPlan(port: Port, call: ToolCall, approved: Plan): ApplyOutc
     }
   }
 
+  // A doc update may add a column to the list (its Status); undo puts the old attributes back.
+  if (plan.listAttrs) {
+    const was = port.world().lists.find((l) => l.id === plan.listAttrs!.before.id)
+    if (was) {
+      undo.reattributed = { listId: was.id, itemAttributes: was.itemAttributes }
+      port.updateList({ ...was, itemAttributes: plan.listAttrs.after.itemAttributes })
+    }
+  }
+
   // A view feature only changes the list's Default view; undo puts the old one back.
   if (plan.listView) {
     const was = port.world().lists.find((l) => l.id === plan.listView!.before.id)
@@ -65,17 +74,20 @@ export function applyPlan(port: Port, call: ToolCall, approved: Plan): ApplyOutc
     }
   }
 
-  if (plan.merge) {
+  const all = [...(plan.merge ? [plan.merge] : []), ...(plan.merges ?? [])]
+  if (all.length) {
     const world = port.world()
-    const touched = new Set([plan.merge.survivorId, ...plan.merge.discardedIds])
+    const touched = new Set(all.flatMap((m) => [m.survivorId, ...m.discardedIds]))
     const next = mergedTasks(world.tasks, plan)
     const nextById = new Map(next.map((t) => [t.id, t]))
     // Every row the merge replaced, dropped, or retargeted, as it was.
     undo.rows = world.tasks.filter((t) => touched.has(t.id) || nextById.get(t.id) !== t)
-    undo.tombstoned = plan.merge.discardedIds
-    port.replaceTasks(next, plan.merge.discardedIds)
+    undo.tombstoned = all.flatMap((m) => m.discardedIds)
+    port.replaceTasks(next, undo.tombstoned)
   }
-  for (const change of plan.changes) undo.patches.push({ id: change.id, before: change.before })
+  // A merged survivor comes back whole from `undo.rows`; its patch's "before" is the merged row, so it is not replayed.
+  const restoredWhole = new Set(undo.rows.map((r) => r.id))
+  for (const change of plan.changes) if (!restoredWhole.has(change.id)) undo.patches.push({ id: change.id, before: change.before })
   // One write for the whole plan. Item by item re-saves the entire store each time and freezes on a thousand.
   port.commitMany(plan.changes.map((c) => ({ id: c.id, patch: c.patch })))
   // Items have moved off the folded lists, so they can go. Undo puts them back where they were filed.
@@ -94,6 +106,7 @@ export function applyPlan(port: Port, call: ToolCall, approved: Plan): ApplyOutc
   const problem =
     verification(plan, after.tasks, countBefore) ??
     (plan.dropLists?.find((d) => after.lists.some((l) => l.id === d.list.id)) ? "a folded list is still there." : null) ??
+    (plan.listAttrs && JSON.stringify(after.lists.find((l) => l.id === plan.listAttrs!.after.id)?.itemAttributes ?? null) !== JSON.stringify(plan.listAttrs.after.itemAttributes ?? null) ? "the list's attributes did not take the change." : null) ??
     (plan.listView && JSON.stringify(after.lists.find((l) => l.id === plan.listView!.after.id)?.defaultView ?? null) !== JSON.stringify(plan.listView.after.defaultView ?? null) ? "the list's Default view did not take the change." : null) ??
     (plan.setup?.list && !after.lists.some((l) => l.id === plan.setup!.list!.id) ? `the new list "${plan.setup.list.name}" is missing.` : null)
   if (problem) {
@@ -106,6 +119,10 @@ export function applyPlan(port: Port, call: ToolCall, approved: Plan): ApplyOutc
 }
 
 function doneText(plan: Plan): string {
+  if (plan.tool === "doc-update") {
+    const folded = (plan.merges ?? []).reduce((n, m) => n + m.discardedIds.length, 0)
+    return `Updated ${plan.changes.length} ${plan.changes.length === 1 ? "item" : "items"} from the doc${plan.creates?.length ? `, added ${plan.creates.length} new` : ""}${folded ? `, merged ${folded} duplicates` : ""}. Each has a dated note saying what the doc said. Say "undo" to take it all back.`
+  }
   if (plan.tool === "paste-items") {
     const made = plan.creates?.length ?? 0
     const merged = plan.changes.length
@@ -158,6 +175,10 @@ export function undoPlan(port: Port, undo: Undo): string {
       port.updateList({ ...now, defaultView: undo.relisted.defaultView })
       restored++
     }
+  }
+  if (undo.reattributed) {
+    const now = port.world().lists.find((l) => l.id === undo.reattributed!.listId)
+    if (now) port.updateList({ ...now, itemAttributes: undo.reattributed.itemAttributes })
   }
   if (undo.repinned) {
     const now = port.world().lists.find((l) => l.id === undo.repinned!.id)

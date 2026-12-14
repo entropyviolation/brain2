@@ -1031,3 +1031,110 @@ describe("paste reading (pure)", () => {
     expect(block.repeated).toBe(1)
   })
 })
+
+describe("doc update: a pasted audit updates the list's items", () => {
+  const ideas = list("L9", "ideas")
+  const DOC = [
+    "use the following information to update this to do / ideas list:",
+    "How to read this",
+    "Status\tMeaning",
+    "Built",
+    "In the product",
+    "Partial",
+    "Started; gaps remain",
+    "Missing",
+    "Nothing found",
+    "Writing and docs",
+    "Idea\tStatus\tExtent & notes",
+    "Export PDF perfect",
+    "Partial",
+    "Print window and Save as PDF; no dedicated engine.",
+    "Better sorting for docs",
+    "Partial",
+    "Folders A to Z only.",
+    "Speed reader on phone",
+    "Built",
+    "Wraps the reader view on mobile.",
+    "BIM and chat",
+    "Idea\tStatus\tExtent & notes",
+    "BIM and BIMBIES great at clarifying questions",
+    "Partial → strong base",
+    "One question per turn; many lanes still file or pass.",
+    "Printable scannable booklets",
+    "Missing",
+    "No generator found.",
+    "Rough scorecard (headline bullets)",
+    "Headline\tVerdict",
+    "PDF export perfect",
+    "Partial (print only)",
+    "The doc said nothing else about this sentence.",
+  ].join("\n")
+  const items = () => [
+    task("a", "make sure export pdf works perfectly too", { lists: ["L9"] }),
+    task("b", "better sorting for docs", { lists: ["L9"] }),
+    task("b2", "Better sorting for docs!", { lists: ["L9"], tags: ["eventually"] }),
+    task("c", "something i want to develop is getting the bim and all bimbies really good at coming up with clarifying questions", { lists: ["L9"] }),
+    task("d", "speed reader on phone", { lists: ["L9"], noteLog: [{ id: "old", date: "2026-11-01", text: "my own note" }] }),
+    task("e", "unrelated idea about gardening", { lists: ["L9"] }),
+  ]
+  const planOf = (replies: { kind: string }[]) => {
+    const r = replies.find((x) => x.kind === "plan") as unknown as Extract<Reply, { kind: "plan" }> | undefined
+    if (!r) throw new Error(`no plan: ${JSON.stringify(replies)}`)
+    return r.plan
+  }
+
+  it("matches rows to items, merges the duplicate, sets status, notes, tags, renames a long title, and adds what fits nothing", () => {
+    const h = harness(items(), [ideas])
+    h.say("focus on list ideas")
+    const plan = planOf(h.say(DOC))
+    expect(plan.tool).toBe("doc-update")
+    expect(plan.merges?.map((m) => [m.survivorId, m.discardedIds])).toEqual([["b", ["b2"]]])
+    const by = new Map(plan.changes.map((c) => [c.id, c]))
+    expect((by.get("a")!.patch.attributes as Record<string, string>)["item-status"]).toBe("Partial")
+    // The scorecard line folds into the same item's note instead of becoming a new item.
+    const aNote = (by.get("a")!.patch.noteLog as { text: string }[]).at(-1)!.text
+    expect(aNote).toContain("Print window and Save as PDF")
+    expect(aNote).toContain("PDF export perfect: Partial (print only)")
+    expect(by.get("a")!.patch.tags).toEqual(["Writing and docs"])
+    expect(by.get("c")!.patch.title).toBe("BIM and BIMBIES great at clarifying questions")
+    expect((by.get("c")!.patch.noteLog as { text: string }[]).at(-1)!.text).toContain("Was titled: something i want")
+    expect((by.get("c")!.patch.noteLog as { text: string }[]).at(-1)!.text).toContain("Partial (→ strong base)")
+    // An old note is kept beside the new one.
+    expect((by.get("d")!.patch.noteLog as { id: string }[]).map((n) => n.id)[0]).toBe("old")
+    expect(by.has("e")).toBe(false)
+    expect(plan.creates?.map((c) => c.title)).toEqual(["Printable scannable booklets"])
+    expect(plan.creates![0]!.attributes).toEqual({ "item-status": "Missing" })
+    expect(h.state.writes).toBe(0)
+  })
+
+  it("writes on yes, undo puts it all back, and the same doc twice adds nothing", () => {
+    const h = harness(items(), [ideas])
+    h.say("focus on list ideas")
+    h.say(DOC)
+    h.say("yes")
+    expect(h.state.tasks.some((t) => t.id === "b2")).toBe(false)
+    const b = h.state.tasks.find((t) => t.id === "b")!
+    expect(b.tags).toEqual(expect.arrayContaining(["eventually", "Writing and docs"]))
+    expect(b.attributes?.["item-status"]).toBe("Partial")
+    // Status is a column on the list, with the legend's words as options.
+    expect(h.state.lists.find((l) => l.id === "L9")!.itemAttributes).toEqual([{ id: "item-status", name: "Status", type: "selection", options: ["Built", "Partial", "Missing"] }])
+    expect(h.state.tasks.find((t) => t.id === "c")!.title).toBe("BIM and BIMBIES great at clarifying questions")
+    expect(h.state.tasks.find((t) => t.title === "Printable scannable booklets")).toBeTruthy()
+    const again = h.say(DOC)
+    expect(again.find((x) => x.kind === "answer")).toMatchObject({ text: expect.stringContaining("Nothing to change") })
+    h.say("undo")
+    const back = new Map(h.state.tasks.map((t) => [t.id, t]))
+    expect([...back.keys()].sort()).toEqual(["a", "b", "b2", "c", "d", "e"])
+    expect(back.get("c")!.title).toContain("something i want")
+    expect(back.get("b")!.attributes?.["item-status"]).toBeUndefined()
+    expect(back.get("d")!.noteLog).toEqual([{ id: "old", date: "2026-11-01", text: "my own note" }])
+    expect(h.state.lists.find((l) => l.id === "L9")!.itemAttributes ?? []).toEqual([])
+  })
+
+  it("a plain paste of items is still a paste, not a doc update", () => {
+    const h = harness([], [ideas])
+    h.say("focus on list ideas")
+    const r = h.say("please add these items: ITEMS:\n- one\n- two\n- three\n- four\n- five\n- six")
+    expect(planOf(r).tool).toBe("paste-items")
+  })
+})

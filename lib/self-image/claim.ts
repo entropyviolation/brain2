@@ -14,12 +14,16 @@ import {
   CLAIM_KINDS,
   CLAIM_ORDERS,
   CLAIM_STATUSES,
+  CLAIM_TIERS,
   CLAIM_TYPE_ID,
+  CORRECTION_KINDS,
   FACES,
   type ClaimBy,
   type ClaimKind,
   type ClaimOrder,
   type ClaimStatus,
+  type ClaimTier,
+  type CorrectionKind,
   type Face,
   type MeRoot,
 } from "./claim-type"
@@ -43,6 +47,15 @@ export interface SelfClaim {
   standsOn: string[]
   /** Evidence links (`supported-by` / `refuted-by`) to Stream addresses or items. */
   evidence: ItemLink[]
+  /** `YYYY-MM-DD` it stopped holding (a **changed** correction). A closed claim feeds no present answer. */
+  until?: string
+  tier?: ClaimTier
+  /** Set when something it stands on was corrected; the claim is back to `proposed` until re-derived. */
+  recheck?: string
+  /** On a correction you said. */
+  correction?: CorrectionKind
+  offTopic?: string
+  corrects: string[]
 }
 
 /** What a model (or a person, or a reader) proposes. Code fills the rest. */
@@ -114,7 +127,18 @@ export function readClaim(item: ClaimItemLike): SelfClaim | null {
     etc: str(a[CLAIM_ATTR.etc]) || undefined,
     standsOn,
     evidence: (item.links ?? []).filter((l) => l.relation === "supported-by" || l.relation === "refuted-by"),
+    until: DAY.test(str(a[CLAIM_ATTR.until])) ? str(a[CLAIM_ATTR.until]) : undefined,
+    tier: (CLAIM_TIERS as readonly string[]).includes(str(a[CLAIM_ATTR.tier])) ? (str(a[CLAIM_ATTR.tier]) as ClaimTier) : undefined,
+    recheck: str(a[CLAIM_ATTR.recheck]) || undefined,
+    correction: (CORRECTION_KINDS as readonly string[]).includes(str(a[CLAIM_ATTR.correction])) ? (str(a[CLAIM_ATTR.correction]) as CorrectionKind) : undefined,
+    offTopic: str(a[CLAIM_ATTR.offTopic]) || undefined,
+    corrects: Array.isArray(a[CLAIM_ATTR.corrects]) ? (a[CLAIM_ATTR.corrects] as unknown[]).map(String) : [],
   }
+}
+
+/** A claim that holds today: not a tombstone, and not closed by a **changed** correction on or before `today`. */
+export function claimHolds(claim: Pick<SelfClaim, "status" | "until">, today: string): boolean {
+  return claim.status !== "rejected" && !(claim.until && claim.until <= today)
 }
 
 // ── Wording (Korzybski: no "is" of identity) ──────────────────────────────────
@@ -150,8 +174,13 @@ export type ClaimProblem =
   | "unsaid-cannot-be-told"
   | "charged-needs-count"
   | "bad-date"
+  /** The words touch a topic you put off limits (`lib/correct/`). Only a correction you said may name it. */
+  | "off-limits"
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/
+
+/** Local `YYYY-MM-DD`. */
+export const dayOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
 
 export function checkClaim(p: ClaimProposal): ClaimProblem[] {
   const problems: ClaimProblem[] = []
@@ -184,7 +213,7 @@ export function claimKey(c: Pick<SelfClaim, "me" | "kind" | "index" | "text">): 
 }
 
 /** Attributes and links for a checked proposal. The caller writes them through the item door. */
-export function claimFields(p: ClaimProposal, status: ClaimStatus = p.by === "told" ? "held" : "proposed") {
+export function claimFields(p: ClaimProposal, status: ClaimStatus = p.by === "derived" ? "proposed" : "held") {
   const attributes: Record<string, AttributeValue> = {
     [CLAIM_ATTR.text]: p.text.trim(),
     [CLAIM_ATTR.me]: p.me.trim(),
@@ -231,6 +260,8 @@ export const FADE_HALF_LIFE_DAYS: Record<ClaimKind, number> = {
   relation: 180,
   values: 365,
   disposition: 730,
+  question: 60,
+  expects: 30,
 }
 
 function daysBetween(fromDay: string, to: Date): number {
@@ -272,12 +303,16 @@ export interface BoardRow {
 
 const ME_ORDER: Record<MeRoot, number> = { material: 0, social: 1, spiritual: 2 }
 
-/** Live claims (not rejected) by Me and face, strongest first. Proposed claims show; they are marked by status. */
+/**
+ * Claims that hold today by Me and face, strongest first. Proposed claims show; they are marked by status. Closed
+ * claims (`until`) and the corrections you said are left off; the view lists them apart.
+ */
 export function selfImageBoard(items: readonly ClaimItemLike[], now: Date, sources: { id: string; attributes?: Record<string, AttributeValue> }[] = []): BoardRow[] {
   const rows = new Map<string, BoardRow>()
+  const today = dayOf(now)
   for (const item of items) {
     const claim = readClaim(item)
-    if (!claim || claim.status === "rejected") continue
+    if (!claim || !claimHolds(claim, today) || claim.correction) continue
     const key = meRoot(claim.me) === "social" ? claim.me : (meRoot(claim.me) ?? "spiritual")
     let row = rows.get(key)
     if (!row) {

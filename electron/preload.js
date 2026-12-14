@@ -558,6 +558,11 @@ desktopApi.updates = {
     return () => ipcRenderer.removeListener("cogs:update:state", listener)
   },
 }
+// The relay mailbox for a downloaded build (`electron/relay-upload.js`): sealed in main, never the token here.
+desktopApi.relay = {
+  ready: () => ipcRenderer.invoke("cogs:relay:ready").catch(() => false),
+  upload: (kind, payload) => ipcRenderer.invoke("cogs:relay:upload", kind, payload).catch((err) => ({ ok: false, error: String(err) })),
+}
 // Put the iPhone app on a plugged-in phone (`electron/iphone-install.js`). Builds with the person's own Apple ID.
 desktopApi.iphone = {
   readiness: () => ipcRenderer.invoke("cogs:iphone:readiness"),

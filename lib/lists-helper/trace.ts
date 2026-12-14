@@ -77,6 +77,11 @@ export function describeCall(w: World, c: ToolCall): string[] {
       add("sections", c.sections.map((s) => `${s.name || "no header"} (${s.titles.length})`).join(", "))
       add("merge existing", c.mergeExisting ? "yes" : undefined)
       break
+    case "doc-update":
+      add("list", ln(c.listId))
+      add("document", `${c.doc.split("\n").length} lines`)
+      add("rename", c.renameAll ? "every matched item" : "long titles only")
+      break
     case "merge-items":
       add("ids", c.ids.join(", "))
       break

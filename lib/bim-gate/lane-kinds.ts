@@ -35,6 +35,8 @@ export const LANE_KINDS: Record<ChatLaneId, LaneKinds> = {
   "ask-back": "any",
   today: ["ask", "plan-day", "command"],
   "self-ask": ["ask", "todo", "plan-day"],
+  // Only answers when the line touches a self-claim, so it may see any kind of line.
+  "self-correct": "any",
   "day-ask": ["ask", "plan-day"],
   "recap-reply": "any",
   "fill-day": ["track", "command"],

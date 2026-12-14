@@ -22,6 +22,9 @@
  *   BRAIN2_CAPTURE_DIR          default ./capture-data
  *   BRAIN2_HEALTHCHECK_URL      healthchecks.io ping URL (alerts you on Telegram if pings stop)
  *   BRAIN2_CAPTURE_MAX_MB       queue cap, default 50
+ *   BRAIN2_CAPTURE_TELEGRAM     `off` = uploads only: no Telegram poll, no bot token or chat list needed.
+ *                             For a relay that only carries sealed uploads (friends' BIM chats) while
+ *                             the Mac hub keeps polling Telegram itself. Two pollers on one bot fight.
  *
  * Routes: GET /health (open, counts only) · GET /queue?after=N (bearer) · POST /ack {upto} (bearer)
  */
@@ -51,17 +54,24 @@ const CHATS = parseChatIds(env("CAPTURE_CHAT_IDS"))
 const ALLOW_ANY = env("CAPTURE_ALLOW_ANY_CHAT") === "1"
 const MAX_UPDATE_BYTES = 256 * 1024
 const ALLOWED = JSON.stringify(["message", "edited_message", "callback_query"])
+const TELEGRAM = env("CAPTURE_TELEGRAM", "on").toLowerCase() !== "off"
 
-if (!BOT || !PUB || !TOKEN) {
-  console.error("[capture-box] Set BRAIN2_TELEGRAM_BOT_TOKEN, BRAIN2_CAPTURE_PUBLIC_KEY and BRAIN2_CAPTURE_TOKEN")
+if (TELEGRAM && (!BOT || !PUB || !TOKEN)) {
+  console.error("[capture-box] Set BRAIN2_TELEGRAM_BOT_TOKEN, BRAIN2_CAPTURE_PUBLIC_KEY and BRAIN2_CAPTURE_TOKEN (or BRAIN2_CAPTURE_TELEGRAM=off)")
   process.exit(1)
 }
-const config = checkConfig({ chats: CHATS, allowAny: ALLOW_ANY })
-if (!config.ok) {
-  console.error(`[capture-box] ${config.error}`)
+if (!TELEGRAM && (!TOKEN || !env("CAPTURE_UPLOAD_TOKEN"))) {
+  console.error("[capture-box] Uploads only: set BRAIN2_CAPTURE_TOKEN and BRAIN2_CAPTURE_UPLOAD_TOKEN")
   process.exit(1)
 }
-if (config.warning) console.warn(`[capture-box] WARNING: ${config.warning}`)
+if (TELEGRAM) {
+  const config = checkConfig({ chats: CHATS, allowAny: ALLOW_ANY })
+  if (!config.ok) {
+    console.error(`[capture-box] ${config.error}`)
+    process.exit(1)
+  }
+  if (config.warning) console.warn(`[capture-box] WARNING: ${config.warning}`)
+}
 
 const QUEUE = path.join(DIR, "queue.jsonl")
 const STATE = path.join(DIR, "state.json")
@@ -155,9 +165,12 @@ async function pollLoop() {
   }
 }
 
+/** Uploads only: nothing polls, so the box is healthy while it answers. */
+const isHealthy = () => (TELEGRAM ? !lastError && Date.now() - lastPollAt < 90000 : true)
+
 async function heartbeat() {
   if (!PING) return
-  const healthy = !lastError && Date.now() - lastPollAt < 90000
+  const healthy = isHealthy()
   try {
     await fetch(healthy ? PING : `${PING}/fail`, { signal: AbortSignal.timeout(10000) })
   } catch {
@@ -199,8 +212,8 @@ const server = http.createServer(async (req, res) => {
     const url = new URL(req.url || "/", "http://x")
     if (await uploads.handle(req, res, url)) return
     if (url.pathname === "/health" && req.method === "GET") {
-      const healthy = !lastError && Date.now() - lastPollAt < 90000
-      return send(res, healthy ? 200 : 503, { ok: healthy, queued: readQueue().length, lastPollAt, error: lastError || undefined })
+      const healthy = isHealthy()
+      return send(res, healthy ? 200 : 503, { ok: healthy, telegram: TELEGRAM, queued: readQueue().length, uploads: uploads.count(), lastPollAt, error: lastError || undefined })
     }
     if (url.pathname === "/queue" && req.method === "GET") {
       if (!authorized(req)) return send(res, 401, { ok: false })
@@ -225,10 +238,14 @@ const server = http.createServer(async (req, res) => {
 })
 
 server.listen(PORT, BIND, () =>
-  console.log(`[capture-box] http ${BIND}:${PORT}, queue ${QUEUE}, chats ${CHATS.size ? [...CHATS].join(",") : "any private"}`),
+  console.log(
+    `[capture-box] http ${BIND}:${PORT}, ${TELEGRAM ? `queue ${QUEUE}, chats ${CHATS.size ? [...CHATS].join(",") : "any private"}` : "uploads only (Telegram off)"}`,
+  ),
 )
-// A webhook would starve getUpdates; drop it, keep pending updates.
-fetch(`https://api.telegram.org/bot${BOT}/deleteWebhook?drop_pending_updates=false`).catch(() => {})
-void pollLoop()
+if (TELEGRAM) {
+  // A webhook would starve getUpdates; drop it, keep pending updates.
+  fetch(`https://api.telegram.org/bot${BOT}/deleteWebhook?drop_pending_updates=false`).catch(() => {})
+  void pollLoop()
+}
 setInterval(heartbeat, 60000)
 void heartbeat()

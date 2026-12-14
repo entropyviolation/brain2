@@ -1,7 +1,8 @@
 /**
  * scripts/capture-upload.mjs — Sealed uploads from the phone app, on the Oracle capture box
  *
- * The iPhone app seals each batch (location today, Health later) to the same
+ * The iPhone app seals each batch (location today, Health later), and a downloaded
+ * desktop build seals its BIM chat lines (`bim-chats`), to the same
  * public key as the Telegram queue and posts it here. This box cannot open
  * it. The hub pulls and acks like the Telegram queue, from its own file, so
  * the two never share sequence numbers.
@@ -24,7 +25,8 @@ import crypto from "node:crypto"
 import fs from "node:fs"
 import path from "node:path"
 
-export const UPLOAD_KINDS = new Set(["location", "health"])
+/** `bim-chats`: a downloaded desktop build's BIM chat lines, sealed with the sender's session inside (`electron/relay-upload.js`). */
+export const UPLOAD_KINDS = new Set(["location", "health", "bim-chats"])
 const MAX_BODY_BYTES = 512 * 1024
 const SEALED_RE = /^v1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/
 

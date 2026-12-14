@@ -36,6 +36,7 @@ export type ToolName =
   | "lookup-id"
   | "shopping-list"
   | "view-feature"
+  | "doc-update"
 
 /** One call to one tool, with every name already resolved to an id. */
 export type ToolCall =
@@ -86,6 +87,14 @@ export type ToolCall =
       attributeId: string
     }
   | { tool: "view-feature"; op: "remove"; listId: string; featureId: string }
+  | {
+      tool: "doc-update"
+      listId: string
+      /** The pasted document, whole. Read again at apply, so the plan written is the plan approved. */
+      doc: string
+      /** "rename all": every matched item takes the doc's name, not only long captured titles. */
+      renameAll?: boolean
+    }
   | { tool: "lookup-id"; what: LookupKind; words: string; /** Narrow lists to those in this folder. */ folderId?: string; /** Narrow items to this primary type. */ typeId?: string }
 
 export type LookupKind = "list" | "item" | "folder" | "type"
@@ -169,6 +178,12 @@ export interface Plan {
   oneTime: boolean
   changes: ItemChange[]
   merge?: ItemMergePlan
+  /** Several merges, run in order (`doc-update` only). Patches in `changes` are written against the merged rows. */
+  merges?: ItemMergePlan[]
+  /** A list's own attributes as they are and as they will be (`doc-update` only): definitions are only added, options only grow. */
+  listAttrs?: { before: List; after: List }
+  /** The one attribute id a `doc-update` may write a value to: its Status attribute. */
+  docStatusId?: string
   creates?: Task[]
   /** A list, folder, or item type made first so the changes have somewhere to land. Undo takes them away again. */
   setup?: { list?: List; folder?: Folder; fileInFolderId?: string; type?: ItemTypeDefinition; /** A list whose pinned types change (`retype-items` only): the list as it will be. */ repin?: List }
@@ -245,4 +260,6 @@ export interface Undo {
   removedLists?: { list: List; folderId?: string }[]
   /** A list whose Default view a plan changed, as it was before. */
   relisted?: List
+  /** A list whose attributes a plan changed: its attributes as they were before. */
+  reattributed?: { listId: string; itemAttributes: List["itemAttributes"] }
 }

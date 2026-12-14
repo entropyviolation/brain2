@@ -27,6 +27,7 @@ export const WRITABLE: Record<ToolName, readonly string[]> = {
   "shopping-list": ["lists", "listMembershipExclusions"],
   "merge-lists": ["lists", "listMembershipExclusions", "type"],
   "view-feature": [],
+  "doc-update": ["title", "description", "tags", "noteLog", "attributes"],
 }
 
 export const LIMITS = {
@@ -46,6 +47,9 @@ export function refusal(plan: Plan): string | null {
   if ((plan.creates?.length ?? 0) > LIMITS.creates) return `That would add ${plan.creates!.length} items at once. I stop at ${LIMITS.creates}.`
   if ((plan.merge?.discardedIds.length ?? 0) > LIMITS.discards) return `That merge would remove ${plan.merge!.discardedIds.length} items. I stop at ${LIMITS.discards}.`
   if (plan.merge && plan.tool !== "merge-items") return "Only a merge may remove items."
+  if (plan.merges?.length && plan.tool !== "doc-update") return "Only a merge may remove items."
+  const docDiscards = (plan.merges ?? []).reduce((n, m) => n + m.discardedIds.length, 0)
+  if (docDiscards > LIMITS.discards) return `Those merges would remove ${docDiscards} items. I stop at ${LIMITS.discards}.`
   if (plan.dropLists?.length && plan.tool !== "merge-lists") return "Only merging lists may take a list away."
   if (plan.dropLists && plan.dropLists.length > LIMITS.lists) return `That merge would remove ${plan.dropLists.length} lists. I stop at ${LIMITS.lists}.`
   if (plan.setup && plan.tool === "shopping-list" && (plan.setup.folder || plan.setup.type)) return "A shopping list may make its list, never a folder or an item type."
@@ -57,12 +61,23 @@ export function refusal(plan: Plan): string | null {
     const rest = (l: typeof before) => JSON.stringify({ ...l, defaultView: undefined })
     if (before.id !== after.id || rest(before) !== rest(after)) return "This plan would change more of the list than its Default view. I wrote nothing."
   }
+  if (plan.listAttrs && plan.tool !== "doc-update") return "Only updating from a doc may add a list attribute."
+  if (plan.listAttrs) {
+    const { before, after } = plan.listAttrs
+    const rest = (l: typeof before) => JSON.stringify({ ...l, itemAttributes: undefined })
+    if (before.id !== after.id || rest(before) !== rest(after)) return "This plan would change more of the list than its attributes. I wrote nothing."
+    const next = new Map((after.itemAttributes ?? []).map((d) => [d.id, d]))
+    for (const d of before.itemAttributes ?? []) {
+      const n = next.get(d.id)
+      if (!n || n.name !== d.name || n.type !== d.type || !(d.options ?? []).every((o) => (n.options ?? []).includes(o))) return `This plan would change or remove the list attribute "${d.name}". I wrote nothing.`
+    }
+  }
   if (plan.setup?.repin && !(plan.setup.repin.itemTypeIds ?? []).length) return "This plan would leave a list with no pinned type. I wrote nothing."
   for (const c of plan.changes) {
     // A type change may fill only the built-in counts it owns (the Affirmation type), never a value someone typed.
     if ("attributes" in c.patch) {
       const keys = Object.keys((c.patch.attributes ?? {}) as Record<string, unknown>)
-      const odd = keys.find((k) => !AFFIRMATION_STAT_IDS.includes(k))
+      const odd = plan.tool === "doc-update" ? keys.find((k) => k !== plan.docStatusId) : keys.find((k) => !AFFIRMATION_STAT_IDS.includes(k))
       if (odd) return `This plan tried to change the value "${odd}" on "${c.title}", which is not a built-in count. I wrote nothing.`
     }
     if (plan.tool === "collect-items" || plan.tool === "shopping-list") {
@@ -73,6 +88,12 @@ export function refusal(plan: Plan): string | null {
     const bad = Object.keys(c.patch).find((k) => !allowed.has(k))
     if (bad) return `This plan tried to change "${bad}", which "${plan.tool}" is not allowed to touch. I wrote nothing.`
     if ("lists" in c.patch && Array.isArray(c.patch.lists) && c.patch.lists.length === 0) return `This plan would take "${c.title}" off every list. I wrote nothing.`
+    if ("title" in c.patch && !String(c.patch.title ?? "").trim()) return `This plan would blank the name of "${c.title}". I wrote nothing.`
+    if (plan.tool === "doc-update" && "noteLog" in c.patch) {
+      const was = (c.before.noteLog as { id: string }[] | undefined) ?? []
+      const now = (c.patch.noteLog as { id: string }[] | undefined) ?? []
+      if (!was.every((e) => now.some((x) => x.id === e.id))) return `This plan would drop a note from "${c.title}". I wrote nothing.`
+    }
     if ("type" in c.patch && !c.patch.type) return `This plan would blank the type of "${c.title}". I wrote nothing.`
   }
   return null
@@ -82,7 +103,7 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 /** After the write: what is wrong with the store, or null. `countBefore` is the item count before the write. */
 export function verification(plan: Plan, tasks: Task[], countBefore: number): string | null {
-  const expected = countBefore + (plan.creates?.length ?? 0) - (plan.merge?.discardedIds.length ?? 0)
+  const expected = countBefore + (plan.creates?.length ?? 0) - (plan.merge?.discardedIds.length ?? 0) - (plan.merges ?? []).reduce((n, m) => n + m.discardedIds.length, 0)
   if (tasks.length !== expected) return `The item count is ${tasks.length}, not ${expected}.`
   if (!plan.changes.length) return null
   const byId = new Map(tasks.map((t) => [t.id, t as unknown as Record<string, unknown>]))

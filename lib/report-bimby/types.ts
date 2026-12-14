@@ -16,6 +16,7 @@
 /** `item-note`, `consider`, `fact`, `place`, `kin`, `relation`, `seen`, `todo`, `step`, `contact`, `group`, `met`, `merge`: the Graph BIMBY (`lib/graph-bimby/`), told about one item or a group from the GRAPH tab. */
 /** `entry-edit`, `entry-delete`, `entry-add`, `habit-cell`, `todo-done`, `day-note`: the Recap BIMBY (`lib/recap-bimby/`), a correction to a day said back. `ref` is the row, habit or item id. */
 /** `file`: a to-do, item, note, event or check-off from the Filing BIMBY (`lib/filing-bimby/apply.ts`); `as` says which. */
+/** `claim`: a correction to self-claims from the Correct BIMBY (`lib/correct/`); `about` lists the claims it matched, `ref` the line said. */
 /** `day`: a change to the live day plan (`lib/plan-bimby/day/update.ts`); `op` says which, `ref` is the plan id. */
 export type EffectKind =
   | "inventory"
@@ -55,6 +56,7 @@ export type EffectKind =
   | "todo-done"
   | "day-note"
   | "file"
+  | "claim"
 
 export type EffectStatus = "pending" | "working" | "applied" | "rejected" | "failed"
 

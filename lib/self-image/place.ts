@@ -12,7 +12,9 @@ import { withItemWriteSource, type ItemWriteAttribution } from "@/lib/item-write
 import { useTaskStore } from "@/lib/task-store"
 import type { Task } from "@/lib/types"
 import { CLAIM_ATTR, CLAIM_TYPE_ID } from "./claim-type"
-import { checkClaim, claimFields, claimKey, evidenceLinks, readClaim, type ClaimItemLike, type ClaimProblem, type ClaimProposal } from "./claim"
+import { offLimitTopics } from "@/lib/correct/plan"
+import { contentWords, touches } from "@/lib/correct/words"
+import { checkClaim, claimFields, claimKey, evidenceLinks, readClaim, type ClaimItemLike, type ClaimProblem, type ClaimProposal, type SelfClaim } from "./claim"
 
 export type Placement =
   | { kind: "refused"; problems: ClaimProblem[] }
@@ -27,6 +29,12 @@ const later = (a?: string, b?: string) => (!a ? b : !b ? a : a > b ? a : b)
 export function placement(existing: readonly ClaimItemLike[], proposal: ClaimProposal): Placement {
   const problems = checkClaim(proposal)
   if (problems.length) return { kind: "refused", problems }
+  // Readers stop reading a topic you put off limits (§11). Your own correction may still name it.
+  if (proposal.by !== "corrected") {
+    const claims = existing.map(readClaim).filter((c): c is SelfClaim => !!c)
+    const said = `${proposal.title ?? ""} ${proposal.text}`
+    if (offLimitTopics(claims).some((t) => touches(contentWords(t.topic), said))) return { kind: "refused", problems: ["off-limits"] }
+  }
   const key = claimKey({ me: proposal.me, kind: proposal.kind, index: proposal.index ?? "always", text: proposal.text })
   for (const item of existing) {
     const claim = readClaim(item)
@@ -58,7 +66,7 @@ export function placeClaim(proposal: ClaimProposal, now = new Date(), attributio
     proposal,
   )
   if (answer.kind === "feed") {
-    commitItemEdit(answer.id, answer.patch, attribution, "derived")
+    commitItemEdit(answer.id, answer.patch, attribution, "derived", [...proposal.supportedBy, ...(proposal.refutedBy ?? [])])
     return { ...answer, itemId: answer.id }
   }
   if (answer.kind !== "new") return answer

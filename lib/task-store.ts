@@ -562,6 +562,7 @@ export const useTaskStore = create<TaskState>()(
               item: stamped,
               caller,
               ...(activity?.order ? { order: activity.order } : {}),
+              ...(activity?.derivedFrom?.length ? { derivedFrom: activity.derivedFrom } : {}),
               previous: prev,
               userSnapshot,
               rules: traced.mutations,

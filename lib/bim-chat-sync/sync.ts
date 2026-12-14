@@ -16,6 +16,12 @@
  *   reply finds its slot by id wherever lines were added around it.
  *
  * Merge rules are shared with the hub: `merge.mjs`.
+ *
+ * **A downloaded desktop build** (`app://local`) has no `/api` of its own. It pushes to the hub it signed in to
+ * (`defaultHubUrl`). When that hub does not answer (a friend's Mac off the owner's tailnet, the hub asleep), the
+ * same parts go to the relay instead, sealed in main with the session inside (`desktopRelay`,
+ * `electron/relay-upload.js`); the relay's `ok` clears them like the hub's. The hub Mac merges them later with
+ * the same `mergePush` (`relay-drain.mjs`). The relay is one-way: pulls still need the hub.
  */
 import { useEffect } from "react"
 import { create } from "zustand"
@@ -35,6 +41,8 @@ export const PULL_EVERY_MS = 20_000
 const PUSH_AFTER_MS = 1_200
 /** Lines per POST, so a first push of a long history goes up in parts. */
 const PUSH_BATCH = 1_500
+/** Lines per relay upload: the relay takes 512 KB a body. A part still too big is halved. */
+const RELAY_BATCH = 200
 
 /** How far sync got, for the chats list. Not kept. */
 export const useBimSyncStatus = create<{ state: "idle" | "ok" | "offline"; lastOkAt: number; error: string }>()(() => ({ state: "idle", lastOkAt: 0, error: "" }))
@@ -42,15 +50,38 @@ export const useBimSyncStatus = create<{ state: "idle" | "ok" | "offline"; lastO
 export const thisDevice = (): ChatOrigin => (isPhoneWebStorage() ? "iphone" : "mac")
 
 type Hub = { base: string; headers: Record<string, string> } | null
-type Deps = { fetch: typeof fetch; hub: () => Promise<Hub>; device: () => ChatOrigin; now: () => number }
+type PushPart = { convos: PushConvo[]; gone: SyncState["gone"] }
+type RelayAnswer = { ok: boolean; off?: boolean; tooBig?: boolean; error?: string }
+/** Seal one push part and drop it at the relay. */
+type RelaySend = (part: PushPart) => Promise<RelayAnswer>
+type Deps = { fetch: typeof fetch; hub: () => Promise<Hub>; relay: () => Promise<RelaySend | null>; device: () => ChatOrigin; now: () => number }
+
+/** A downloaded desktop build: the page is `app://local`, so `/api` lives only on the hub it signed in to. */
+const isAppShell = () => typeof window !== "undefined" && window.location?.protocol === "app:"
+
 
 const defaultDeps: Deps = {
   fetch: (...a) => fetch(...a),
   // The Mac: this origin. The iPhone app: the Mac that last answered; none yet = offline.
   hub: async () => {
-    if (!isPhoneWebStorage()) return { base: "", headers: {} }
+    if (!isPhoneWebStorage()) {
+      if (!isAppShell()) return { base: "", headers: {} }
+      // The boot script adds the session header to calls to the signed-in hub (`lib/user-scope.ts`).
+      const url = (await import("@/lib/auth")).defaultHubUrl().replace(/\/+$/, "")
+      return url ? { base: url, headers: {} } : null
+    }
     const route = await import("@/lib/phone-window").then((m) => m.phoneHubRoute())
     return route.url ? { base: route.url.replace(/\/+$/, ""), headers: route.headers } : null
+  },
+  // Only a downloaded build that carries a relay, signed in. The session rides inside the seal: the hub Mac
+  // files the lines under that account and refuses them without one.
+  relay: async () => {
+    if (!isAppShell()) return null
+    const bridge = (await import("@/lib/desktop-release")).desktopRelay()
+    if (!bridge || !(await bridge.ready())) return null
+    const session = (await import("@/lib/auth")).readSession()
+    if (!session) return null
+    return (part) => bridge.upload("bim-chats", { v: 1, session, device: deps.device(), push: part })
   },
   device: thisDevice,
   now: () => Date.now(),
@@ -162,7 +193,7 @@ export function pendingPush(s: ChatState = useBimChatStore.getState(), sync: Syn
 }
 
 /** Split a push so no POST carries more than `PUSH_BATCH` lines. Tombstones go with the first. */
-function batches(p: ReturnType<typeof pendingPush>): { convos: PushConvo[]; gone: SyncState["gone"] }[] {
+function batches(p: ReturnType<typeof pendingPush>, limit = PUSH_BATCH): PushPart[] {
   const out: { convos: PushConvo[]; gone: SyncState["gone"] }[] = []
   let cur: PushConvo[] = []
   let n = 0
@@ -172,9 +203,9 @@ function batches(p: ReturnType<typeof pendingPush>): { convos: PushConvo[]; gone
     n = 0
   }
   for (const c of p.convos) {
-    for (let i = 0; i === 0 || i < c.lines.length; i += PUSH_BATCH) {
-      const part = { ...c, lines: c.lines.slice(i, i + PUSH_BATCH) }
-      if (n && n + part.lines.length > PUSH_BATCH) flush()
+    for (let i = 0; i === 0 || i < c.lines.length; i += limit) {
+      const part = { ...c, lines: c.lines.slice(i, i + limit) }
+      if (n && n + part.lines.length > limit) flush()
       cur.push(part)
       n += part.lines.length
     }
@@ -184,7 +215,7 @@ function batches(p: ReturnType<typeof pendingPush>): { convos: PushConvo[]; gone
 }
 
 /** The hub took these: clear them from the outbox and give the store's lines their `rev`. */
-function acked(sent: { convos: PushConvo[]; gone: SyncState["gone"] }): void {
+function acked(sent: PushPart): void {
   const sync = useBimChatSyncStore.getState()
   const revs = new Map<string, BimLine>()
   for (const c of sent.convos) for (const l of c.lines) revs.set(l.id, l)
@@ -244,16 +275,38 @@ export function pushNow(): Promise<boolean> {
     try {
       if (!hasPending()) return true
       const hub = await deps.hub()
-      if (!hub) return offline("no Mac yet")
-      for (const part of batches(pendingPush())) {
-        const res = await deps.fetch(`${hub.base}/api/bim-chats`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Accept: "application/json", ...hub.headers },
-          body: JSON.stringify({ device: deps.device(), ...part }),
-        })
-        const body = (await res.json().catch(() => null)) as { ok?: boolean } | null
-        if (!res.ok || !body?.ok) return offline(`hub answered ${res.status}`)
-        acked(part)
+      let why = "no Mac yet"
+      if (hub) {
+        try {
+          let all = true
+          for (const part of batches(pendingPush())) {
+            const res = await deps.fetch(`${hub.base}/api/bim-chats`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Accept: "application/json", ...hub.headers },
+              body: JSON.stringify({ device: deps.device(), ...part }),
+            })
+            const body = (await res.json().catch(() => null)) as { ok?: boolean } | null
+            if (!res.ok || !body?.ok) {
+              why = `hub answered ${res.status}`
+              all = false
+              break
+            }
+            acked(part)
+          }
+          if (all) {
+            online()
+            return true
+          }
+        } catch (e) {
+          why = e instanceof Error ? e.message : String(e)
+        }
+      }
+      // The hub did not take it all. A downloaded build with a relay drops the rest there.
+      const relay = await deps.relay().catch(() => null)
+      if (!relay) return offline(why)
+      for (const part of batches(pendingPush(), RELAY_BATCH)) {
+        const err = await sendViaRelay(relay, part)
+        if (err) return offline(`${why}; relay: ${err}`)
       }
       online()
       return true
@@ -267,6 +320,42 @@ export function pushNow(): Promise<boolean> {
     if (pushing === job) pushing = null
   })
   return job
+}
+
+/** One part to the relay, halved while it is too big. "" when the relay took all of it, else why not. */
+async function sendViaRelay(send: RelaySend, part: PushPart): Promise<string> {
+  const r = await send(part)
+  if (r.ok) {
+    acked(part)
+    return ""
+  }
+  if (!r.tooBig) return r.off ? "off in this build" : r.error || "no answer"
+  const halves = halvePart(part)
+  if (!halves) return "one line is too big for the relay"
+  for (const h of halves) {
+    const err = await sendViaRelay(send, h)
+    if (err) return err
+  }
+  return ""
+}
+
+/** Two smaller parts, tombstones with the first; null when it cannot shrink (one chat, one line). */
+export function halvePart(p: PushPart): [PushPart, PushPart] | null {
+  const none: SyncState["gone"] = { convos: [], lines: {}, kept: [] }
+  if (p.convos.length > 1) {
+    const mid = Math.ceil(p.convos.length / 2)
+    return [
+      { convos: p.convos.slice(0, mid), gone: p.gone },
+      { convos: p.convos.slice(mid), gone: none },
+    ]
+  }
+  const c = p.convos[0]
+  if (!c || c.lines.length < 2) return null
+  const mid = Math.ceil(c.lines.length / 2)
+  return [
+    { convos: [{ ...c, lines: c.lines.slice(0, mid) }], gone: p.gone },
+    { convos: [{ ...c, lines: c.lines.slice(mid) }], gone: none },
+  ]
 }
 
 function offline(error: string): false {

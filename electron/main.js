@@ -109,6 +109,8 @@ function registerReleaseIpcHandlers() {
   updater.register(ipcMain)
   const iphone = createIphoneInstaller({ app, BrowserWindow, shell, updater, Notification })
   iphone.register(ipcMain)
+  // Friends' builds post sealed BIM chat lines to the relay (`relay-upload.js`); off without `release.relay`.
+  require("./relay-upload").registerRelayIpc(ipcMain, require("./updater").readReleaseInfo())
   updater.start()
   iphone.startAuto()
   if (mainWindow && !mainWindow.isDestroyed()) void updater.offerMoveToApplications(mainWindow)

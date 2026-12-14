@@ -27,6 +27,18 @@ export const CLAIM_ATTR = {
   etc: "etc",
   /** Ids of the claims an `inferred` claim stands on. */
   standsOn: "standsOn",
+  /** `YYYY-MM-DD` the claim stopped holding, set by a **changed** correction (§11). It stays in history. */
+  until: "until",
+  /** `private`, `circle`, or `shareable` (§5). Unset reads as the default for its kind. */
+  tier: "tier",
+  /** Why a claim went back to `proposed`: something it stands on was corrected. Cleared when it is re-derived. */
+  recheck: "recheck",
+  /** On a correction you said: `wrong`, `changed`, `scoped`, or `off-limits` (`lib/correct/`). */
+  correction: "correction",
+  /** On an off-limits correction: the topic readers stop reading. */
+  offTopic: "offTopic",
+  /** On a correction you said: the ids of the claims it changed. */
+  corrects: "corrects",
 } as const
 
 export const ME_ROOTS = ["material", "social", "spiritual"] as const
@@ -43,11 +55,17 @@ export const CLAIM_KINDS = [
   "state",
   "project-status",
   "disposition",
+  /** A wonder you keep: "I wonder why Sundays feel heavy" (open loops, `lib/open-loops/`). */
+  "question",
+  /** A forecast of yours, scored right or wrong when it comes due (open loops). */
+  "expects",
 ] as const
 export const CLAIM_ORDERS = ["said", "counted", "inferred"] as const
 export const CLAIM_BY = ["told", "derived", "corrected"] as const
 /** `proposed` shows with its evidence but feeds no answer yet (§7, Bohm). `rejected` is a tombstone. */
 export const CLAIM_STATUSES = ["proposed", "held", "rejected"] as const
+export const CLAIM_TIERS = ["private", "circle", "shareable"] as const
+export const CORRECTION_KINDS = ["wrong", "changed", "scoped", "off-limits"] as const
 
 export type MeRoot = (typeof ME_ROOTS)[number]
 export type Face = (typeof FACES)[number]
@@ -55,6 +73,8 @@ export type ClaimKind = (typeof CLAIM_KINDS)[number]
 export type ClaimOrder = (typeof CLAIM_ORDERS)[number]
 export type ClaimBy = (typeof CLAIM_BY)[number]
 export type ClaimStatus = (typeof CLAIM_STATUSES)[number]
+export type ClaimTier = (typeof CLAIM_TIERS)[number]
+export type CorrectionKind = (typeof CORRECTION_KINDS)[number]
 
 const select = (id: string, name: string, options: readonly string[]): AttributeDefinition => ({
   id,
@@ -77,6 +97,12 @@ const CLAIM_ATTRIBUTES: AttributeDefinition[] = [
   { id: CLAIM_ATTR.seenLast, name: "Last seen", type: "string" },
   { id: CLAIM_ATTR.etc, name: "Leaves out", type: "string" },
   { id: CLAIM_ATTR.standsOn, name: "Stands on", type: "multistring" },
+  { id: CLAIM_ATTR.until, name: "Held until", type: "string" },
+  select(CLAIM_ATTR.tier, "Tier", CLAIM_TIERS),
+  { id: CLAIM_ATTR.recheck, name: "Recheck", type: "string" },
+  select(CLAIM_ATTR.correction, "Correction", CORRECTION_KINDS),
+  { id: CLAIM_ATTR.offTopic, name: "Off-limits topic", type: "string" },
+  { id: CLAIM_ATTR.corrects, name: "Corrects", type: "multistring" },
 ]
 
 export function getClaimTypeDefinition(): ItemTypeDefinition {
@@ -112,9 +138,18 @@ export function getClaimTypeDefinition(): ItemTypeDefinition {
   }
 }
 
-/** Source, Belief, then Self-claim, each added only when missing. Idempotent; user types are kept. */
+/**
+ * Source, Belief, then Self-claim, each added only when missing. A Self-claim type saved before a field was added
+ * gets the missing fields appended; nothing it has is changed. Idempotent; user types are kept.
+ */
 export function withSelfImageTypes(existing: ItemTypeDefinition[]): ItemTypeDefinition[] {
   const base = withSecondBrainTypes(existing)
-  if (base.some((t) => t.id === CLAIM_TYPE_ID)) return base
-  return [...base, getClaimTypeDefinition()]
+  const at = base.findIndex((t) => t.id === CLAIM_TYPE_ID)
+  if (at < 0) return [...base, getClaimTypeDefinition()]
+  const have = new Set((base[at]!.attributes ?? []).map((a) => a.id))
+  const missing = CLAIM_ATTRIBUTES.filter((a) => !have.has(a.id))
+  if (!missing.length) return base
+  const next = [...base]
+  next[at] = { ...base[at]!, attributes: [...(base[at]!.attributes ?? []), ...missing] }
+  return next
 }

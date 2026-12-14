@@ -57,7 +57,14 @@ type IphoneBridge = {
   onJob: (cb: (j: IphoneJob) => void) => () => void
 }
 
-type DesktopReleaseApi = { release?: ReleaseInfo | null; updates?: UpdatesBridge; iphone?: IphoneBridge }
+/** `electron/relay-upload.js`: seal a payload in main and drop it at the relay. */
+export type RelayResult = { ok: true; seq?: number } | { ok: false; off?: boolean; tooBig?: boolean; error?: string }
+type RelayBridge = {
+  ready: () => Promise<boolean>
+  upload: (kind: "bim-chats", payload: unknown) => Promise<RelayResult>
+}
+
+type DesktopReleaseApi = { release?: ReleaseInfo | null; updates?: UpdatesBridge; iphone?: IphoneBridge; relay?: RelayBridge }
 
 function desktop(): DesktopReleaseApi | null {
   if (typeof window === "undefined") return null
@@ -75,6 +82,11 @@ export function desktopUpdates(): UpdatesBridge | null {
 
 export function desktopIphone(): IphoneBridge | null {
   return desktop()?.iphone ?? null
+}
+
+/** The relay mailbox in a downloaded build, or null (browser, phone, developer run). */
+export function desktopRelay(): RelayBridge | null {
+  return desktop()?.relay ?? null
 }
 
 /** "Dec 6, 2:35 PM" for a build time. Empty for a bad date. */

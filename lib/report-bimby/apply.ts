@@ -35,6 +35,7 @@ import { applyGraphEffect } from "@/lib/graph-bimby/apply"
 import { applyRecapEffect } from "@/lib/recap-bimby/apply"
 import { fmtClock, parseDateTime } from "./time"
 import { fieldValue, type Effect } from "./types"
+import { applyClaimEffect } from "@/lib/correct/run"
 
 export interface Applied {
   ok: boolean
@@ -222,6 +223,8 @@ export function applyEffect(effect: Effect, now = new Date()): Applied {
         return fail("A line is filed through the chat, not here.")
       case "file":
         return applyFilingEffect(effect, now)
+      case "claim":
+        return applyClaimEffect(effect, now)
       case "verdict":
       case "feeling":
         return applyFollowEffect(effect)

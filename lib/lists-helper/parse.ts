@@ -174,6 +174,10 @@ export function parseIntent(w: World, text: string, ctx: Context = {}): Intent {
     return r.ok ? { kind: "focus", listId: r.id, name: r.name } : failed(t, focus[1]!, r)
   }
 
+  // A pasted document that should update the list: "use the following information to update this list: …".
+  const docUpdate = parseDocUpdate(w, t, ctx)
+  if (docUpdate) return docUpdate
+
   // A pasted block of items: "please add all these items to the list … ITEMS:".
   const paste = parsePasteBlock(w, t, ctx)
   if (paste) return paste
@@ -317,6 +321,33 @@ export function parseIntent(w: World, text: string, ctx: Context = {}): Intent {
   return suggestWording(w, t) ?? { kind: "none" }
 }
 
+
+// ---------------------------------------------------------------- documents
+
+/**
+ * "use the following information to update this to do / ideas list: <a pasted audit>" — a long text whose first
+ * lines ask to update, refresh or sync a list from what follows. Null for anything shorter or without that ask,
+ * so a pasted block of new items stays a paste.
+ */
+function parseDocUpdate(w: World, t: string, ctx: Context): Intent | null {
+  const lines = t.split("\n")
+  if (t.length < 300 || lines.filter((l) => l.trim()).length < 8) return null
+  const head = lines.slice(0, 3).join(" ").slice(0, 400)
+  const ask = /\b(?:update|refresh|sync|reconcile|apply|audit)\b/i.test(head) && /\b(?:list|to ?-?dos?|ideas?|items?|backlog)\b/i.test(head)
+  if (!ask || !/\b(?:following|below|this (?:doc|document|info|information|audit|report)|from (?:this|the) (?:doc|document|text))\b|:\s*$/i.test(head)) return null
+  let listId = ctx.listId
+  if (!listId) {
+    const named = /\b(?:list|to|update)\s+["“”'‘’]([^"“”'‘’]+)["“”'‘’]/i.exec(head)
+    if (!named) return err('Which list should this doc update? Open the list and ask from its BIMBY key, or name it: update the list "Ideas".')
+    const r = resolveList(w, named[1]!)
+    if (!r.ok) return failed(t, named[1]!, r)
+    listId = r.id
+  }
+  // The ask is the first line; the doc is everything after it.
+  const first = lines.findIndex((l) => l.trim())
+  const doc = lines.slice(first + 1).join("\n")
+  return { kind: "tool", call: { tool: "doc-update", listId: listId!, doc, ...(/\brename (?:all|every|them all)\b/i.test(head) ? { renameAll: true } : {}) } }
+}
 
 // ---------------------------------------------------------------- pasted blocks
 
