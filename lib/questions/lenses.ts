@@ -12,6 +12,7 @@ import { create } from "zustand"
 import { persist } from "zustand/middleware"
 import { createCogsJSONStorage } from "@/lib/persist-storage"
 import { persistKey } from "@/lib/storage-keys"
+import { keepPersisted } from "@/lib/persist-keep"
 
 export interface KeptAnswer {
   /** `q-…`, the id the keys carry. */
@@ -103,6 +104,7 @@ export const useQuestionLensStore = create<LensState>()(
       name: persistKey("question-lenses"),
       storage: createCogsJSONStorage(),
       version: 1,
+      migrate: keepPersisted,
       partialize: (s) => ({ recent: s.recent, lenses: s.lenses, verdicts: s.verdicts, misses: s.misses, rerunOn: s.rerunOn }),
     },
   ),
