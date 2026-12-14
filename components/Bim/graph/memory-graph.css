@@ -536,3 +536,42 @@
   box-shadow: 0 0 6px var(--group-ink);
   cursor: pointer;
 }
+
+/* Line grammar (KNOWLEDGE_GRAPH_PLAN KG-V2, KG-V3): what kind of tie, and how it was learned. */
+.bim-graph-edge.is-part line { stroke-width: 2; }
+.bim-graph-edge.is-depends line { stroke: color-mix(in srgb, var(--bim-ink-2) 55%, transparent); stroke-width: 1.6; }
+.bim-graph-edge.is-evidence line { stroke: color-mix(in srgb, var(--bim-violet) 60%, transparent); stroke-dasharray: 5 3; }
+.bim-graph-edge.is-list line,
+.bim-graph-edge.is-attr line { stroke: color-mix(in srgb, var(--bim-ink) 22%, transparent); stroke-width: 1; }
+.bim-graph-edge.is-same line { stroke: var(--bim-lcd); stroke-width: 0.8; }
+.bim-graph-edge.is-maybe line { stroke: var(--bim-lcd); stroke-dasharray: 1 4; stroke-linecap: round; }
+.bim-graph-edge.is-mention line { stroke: color-mix(in srgb, var(--bim-ink) 30%, transparent); stroke-dasharray: 1 3; }
+.bim-graph-edge.is-derived line { stroke-dasharray: 6 2 1 2; }
+
+.bim-graph-key-strip {
+  position: absolute;
+  left: 12px;
+  bottom: 8px;
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  font: 7px/1 var(--bim-pixel);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--bim-dim);
+  pointer-events: none;
+}
+.bim-graph-key-strip span::before {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  margin-right: 4px;
+  vertical-align: middle;
+  border-top: 1px solid var(--bim-line);
+}
+.bim-graph-key-strip .is-part::before { border-top-width: 2px; border-color: var(--bim-ink); }
+.bim-graph-key-strip .is-depends::before { border-color: var(--bim-ink-2); }
+.bim-graph-key-strip .is-evidence::before { border-top-style: dashed; border-color: var(--bim-violet); }
+.bim-graph-key-strip .is-derived::before { border-top-style: dashed; border-color: var(--bim-ink); }
+.bim-graph-key-strip .is-maybe::before { border-top-style: dotted; border-color: var(--bim-lcd); }
+.bim-graph-key-strip .is-mention::before { border-top-style: dotted; }

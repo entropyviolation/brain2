@@ -1,9 +1,12 @@
 /**
  * components/Bim/graph/memory-graph.tsx — BIM console GRAPH tab
  *
- * Draws `lib/memory-graph/build.ts` on CRT glass: BIM's memory (hub → lanes → turns → the items they named)
- * or any item and everything around it. Nodes settle by a small force layout (no library), sit on rings by
- * their distance from the center, and can be dragged; drag the glass to pan, wheel to zoom. Click a node to
+ * Draws `lib/memory-graph/vault.ts` on CRT glass: one center (you by default, or any item) and two hops of
+ * real links around it from the whole-vault knowledge graph, with the relations between the neighbors too.
+ * Lines follow the KG-V2 grammar (part, depends, evidence, list, same, same name?, mention, worked out).
+ * Nodes settle by a small force layout (no library), sit on rings by their distance from the center, and can
+ * be dragged; positions are kept per center (`localStorage`), so the picture holds still between visits.
+ * Drag the glass to pan, wheel to zoom. Click a node to
  * read it in the inspector: ASK BIM puts a question about it in the compose well (never sent on its own),
  * TELL BIM puts "Tell BIM about <it>: " there instead, so what you say next is read into proposed changes
  * (`lib/graph-bimby/`); on a date node it opens that day's Day Log correction. Shift-click picks several items,
@@ -20,7 +23,11 @@ import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as
 import { useTaskStore } from "@/lib/task-store"
 import { useBimChatStore, type BimLine } from "@/lib/ingest/bim-chat"
 import { useShownLines } from "@/components/Bim/use-bim-chat"
-import { bimGraph, itemGraph, searchItems, type GraphNode, type GraphNodeKind, type MemoryGraph } from "@/lib/memory-graph/build"
+import { searchItems, type GraphNode, type GraphNodeKind, type MemoryGraph } from "@/lib/memory-graph/build"
+import { vaultGraph } from "@/lib/memory-graph/vault"
+import { useItemTypeStore } from "@/lib/item-type-store"
+import { allRelations } from "@/lib/relation-registry"
+import { persistKey } from "@/lib/storage-keys"
 import { useBimGraphFocus } from "@/lib/memory-graph/open"
 import { openItemDetailPopup } from "@/lib/points-ledger-nav"
 import { itemTitle } from "@/lib/item-utils"
@@ -35,6 +42,42 @@ import { linkMention } from "@/lib/memory-graph/link-it"
 import "./memory-graph.css"
 
 type Body = { x: number; y: number; vx: number; vy: number; ring: number; pinned?: boolean }
+
+/** Where each node settled, per center, so the picture does not jump. At most `KEEP_CENTERS` centers. */
+const PLACES_KEY = persistKey("bim-graph-places-v1")
+const KEEP_CENTERS = 40
+type Places = Record<string, Record<string, [number, number]>>
+let placesCache: Places | null = null
+function readPlaces(): Places {
+  if (placesCache) return placesCache
+  try {
+    placesCache = typeof localStorage === "undefined" ? {} : (JSON.parse(localStorage.getItem(PLACES_KEY) ?? "{}") as Places)
+  } catch {
+    placesCache = {}
+  }
+  return placesCache
+}
+function savePlaces(centerId: string, bodies: Map<string, Body>) {
+  const all = readPlaces()
+  const here: Record<string, [number, number]> = {}
+  for (const [id, b] of bodies) here[id] = [Math.round(b.x), Math.round(b.y)]
+  delete all[centerId]
+  all[centerId] = here
+  const keys = Object.keys(all)
+  for (const k of keys.slice(0, Math.max(0, keys.length - KEEP_CENTERS))) delete all[k]
+  try {
+    localStorage.setItem(PLACES_KEY, JSON.stringify(all))
+  } catch {
+    /* full or blocked: the layout still works, it just is not kept */
+  }
+}
+
+/** A steady angle for an id, so a new node does not reshuffle the others. */
+function angleOf(id: string): number {
+  let h = 2166136261
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619)
+  return ((h >>> 0) / 4294967296) * Math.PI * 2
+}
 
 /** Group ink slots on CRT glass: the house lamps (phosphor, blue, violet, white). */
 const GROUP_LAMPS = ["#5cf2d6", "#8fd3ff", "#b39cff", "#e4f3ff"] as const
@@ -89,21 +132,29 @@ function useLayout(graph: MemoryGraph, size: { w: number; h: number }) {
   const maxRing = Math.max(1, ...ringOf.values())
   const step = Math.max(70, (Math.min(size.w, size.h) / 2 - 40) / maxRing)
 
-  // Seed new nodes on their ring (spread by order), keep the ones still here where they are.
+  // Keep the nodes still here where they are, put back the ones this center has placed before, and seed new
+  // ones on their ring at a steady angle. A picture that is all remembered starts nearly settled.
   useEffect(() => {
     const keep = new Map<string, Body>()
-    const perRing = new Map<number, string[]>()
-    for (const n of graph.nodes) perRing.set(ringOf.get(n.id) ?? 3, [...(perRing.get(ringOf.get(n.id) ?? 3) ?? []), n.id])
-    for (const [ring, ids] of perRing)
-      ids.forEach((id, i) => {
-        const old = bodies.current.get(id)
-        const angle = (i / ids.length) * Math.PI * 2 + ring * 0.7
-        keep.set(id, old && id !== graph.centerId ? { ...old, ring } : { x: Math.cos(angle) * ring * step, y: Math.sin(angle) * ring * step, vx: 0, vy: 0, ring, pinned: id === graph.centerId })
-      })
+    const placed = readPlaces()[graph.centerId] ?? {}
+    let fresh = 0
+    for (const n of graph.nodes) {
+      const id = n.id
+      const ring = ringOf.get(id) ?? 3
+      const old = bodies.current.get(id)
+      const was = placed[id]
+      if (old && id !== graph.centerId) keep.set(id, { ...old, ring })
+      else if (was) keep.set(id, { x: was[0], y: was[1], vx: 0, vy: 0, ring })
+      else {
+        fresh++
+        const angle = angleOf(id)
+        keep.set(id, { x: Math.cos(angle) * ring * step, y: Math.sin(angle) * ring * step, vx: 0, vy: 0, ring })
+      }
+    }
     const center = keep.get(graph.centerId)
-    if (center) Object.assign(center, { x: 0, y: 0, pinned: true })
+    if (center) Object.assign(center, { x: 0, y: 0, vx: 0, vy: 0, pinned: true })
     bodies.current = keep
-    alpha.current = 1
+    alpha.current = fresh ? 1 : 0.15
     kick()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [graph, step])
@@ -162,6 +213,7 @@ function useLayout(graph: MemoryGraph, size: { w: number; h: number }) {
     alpha.current *= 0.965
     paint((n) => n + 1)
     raf.current = alpha.current > 0.02 ? requestAnimationFrame(tick) : 0
+    if (!raf.current && graph.centerId) savePlaces(graph.centerId, bodies.current)
   }, [graph, step])
 
   const kick = useCallback(
@@ -184,6 +236,10 @@ export function MemoryGraphPane({ onAsk, onThought }: { onAsk: (text: string) =>
   const tasks = useTaskStore((s) => s.tasks)
   const lists = useTaskStore((s) => s.lists)
   const lines = useShownLines(useBimChatStore((s) => s.lines))
+  const rules = useItemTypeStore((s) => s.relationRules)
+  const customRelations = useItemTypeStore((s) => s.relations)
+  const overrides = useItemTypeStore((s) => s.relationOverrides)
+  const defs = useMemo(() => allRelations().filter((d) => !d.archived), [customRelations, overrides]) // eslint-disable-line react-hooks/exhaustive-deps
   const centerId = useBimGraphFocus((s) => s.centerId)
   const setCenter = useBimGraphFocus((s) => s.setCenter)
   const [trail, setTrail] = useState<(string | null)[]>([])
@@ -194,9 +250,9 @@ export function MemoryGraphPane({ onAsk, onThought }: { onAsk: (text: string) =>
   const order = useReportStore((s) => s.order)
   const setTargets = useGraphTellTarget((s) => s.set)
 
-  const base = useMemo(() => (centerId ? itemGraph(centerId, tasks, lists, new Date(), lines) : bimGraph(lines, tasks)), [centerId, tasks, lists, lines])
+  const base = useMemo(() => vaultGraph({ centerId, items: tasks, lists, defs, rules, lines }), [centerId, tasks, lists, defs, rules, lines])
   // Changes BIM proposed about the center and you have not decided yet: dashed nodes on the graph.
-  const graph = useMemo(() => (centerId ? withProposals(base, order.map((id) => plans[id]).filter(Boolean)) : base), [base, centerId, plans, order])
+  const graph = useMemo(() => (base.centerId ? withProposals(base, order.map((id) => plans[id]).filter(Boolean)) : base), [base, plans, order])
   const proposedCount = graph.nodes.filter((n) => n.kind === "proposal").length
   const byId = useMemo(() => new Map(graph.nodes.map((n) => [n.id, n])), [graph])
   const found = useMemo(() => searchItems(query, tasks), [query, tasks])
@@ -314,7 +370,7 @@ export function MemoryGraphPane({ onAsk, onThought }: { onAsk: (text: string) =>
       <div className="bim-glass bim-graph">
         <div className="bim-graph-bar">
           <span className="bim-graph-title">
-            GRAPH // {centerId ? (center?.label ?? "item").toUpperCase() : "BIM MEMORY"}
+            GRAPH // {base.centeredOn === "you" ? `YOU · ${(center?.label ?? "").toUpperCase()}` : (center?.label ?? "your vault").toUpperCase()}
           </span>
           <span className="bim-graph-count">
             {graph.nodes.length - proposedCount} nodes · {graph.edges.length - proposedCount} links
@@ -324,8 +380,8 @@ export function MemoryGraphPane({ onAsk, onThought }: { onAsk: (text: string) =>
           <button data-no95 type="button" className="bim-graph-key" disabled={!trail.length} onClick={back} title="Back to the last center">
             ← back
           </button>
-          <button data-no95 type="button" className={`bim-graph-key${centerId ? "" : " is-on"}`} onClick={() => go(null)} title="BIM's memory: lanes, turns and what they named">
-            bim memory
+          <button data-no95 type="button" className={`bim-graph-key${centerId ? "" : " is-on"}`} onClick={() => go(null)} title="Center on you: your person on People I Know, else the most linked item">
+            you
           </button>
           <button
             data-no95
@@ -355,8 +411,8 @@ export function MemoryGraphPane({ onAsk, onThought }: { onAsk: (text: string) =>
         </div>
 
         <div ref={wrap} className="bim-graph-well" onPointerDown={(e) => onDown(e, null)} onPointerMove={onMove} onPointerUp={onUp} onWheel={onWheel}>
-          {graph.nodes.length <= 1 && centerId ? <p className="bim-graph-empty">Nothing is linked to this yet. Ask BIM about it, or open it and add links.</p> : null}
-          {!centerId && graph.nodes.length <= 1 ? <p className="bim-graph-empty">BIM&apos;s memory fills in as you chat. Say something, or search an item above to graph it.</p> : null}
+          {graph.nodes.length === 1 ? <p className="bim-graph-empty">Nothing is linked to this yet. Ask BIM about it, or open it and add links.</p> : null}
+          {!graph.nodes.length ? <p className="bim-graph-empty">Your graph fills in as items get links. Search an item above to graph it.</p> : null}
           <svg className="bim-graph-svg" width={size.w} height={size.h} viewBox={`${-size.w / 2} ${-size.h / 2} ${size.w} ${size.h}`} role="img" aria-label={`Graph of ${center?.label ?? "BIM"}`}>
             <defs>
               <radialGradient id="bim-graph-core">
@@ -374,11 +430,13 @@ export function MemoryGraphPane({ onAsk, onThought }: { onAsk: (text: string) =>
                 if (!p || !q) return null
                 const hot = selEdges.has(`${e.a}>${e.b}`)
                 return (
-                  <g key={`${e.a}>${e.b}`} className={`bim-graph-edge${hot ? " is-hot" : ""}${e.proposed ? " is-proposed" : ""}`}>
+                  <g key={`${e.a}>${e.b}>${e.label ?? ""}`} className={`bim-graph-edge is-${e.line ?? "link"}${e.order === "derived" ? " is-derived" : ""}${hot ? " is-hot" : ""}${e.proposed ? " is-proposed" : ""}`}>
+                    <title>{`${e.label ?? "linked"}${e.order === "derived" ? ` · worked out${e.proof ? ` (${e.proof})` : ""}` : ""}`}</title>
                     <line x1={p.x} y1={p.y} x2={q.x} y2={q.y} />
+                    {e.line === "same" ? <line className="bim-graph-edge-twin" x1={p.x} y1={p.y} x2={q.x} y2={q.y} transform="translate(0 2.5)" /> : null}
                     {hot && e.label ? (
                       <text x={(p.x + q.x) / 2} y={(p.y + q.y) / 2 - 4} textAnchor="middle">
-                        {e.label}
+                        {e.order === "derived" ? `${e.label} · worked out` : e.label}
                       </text>
                     ) : null}
                   </g>
@@ -540,6 +598,15 @@ export function MemoryGraphPane({ onAsk, onThought }: { onAsk: (text: string) =>
               </button>
             </div>
           ) : null}
+          <p className="bim-graph-key-strip" aria-label="Line key">
+            <span className="is-part">part</span>
+            <span className="is-depends">needs</span>
+            <span className="is-evidence">evidence</span>
+            <span className="is-link">link</span>
+            <span className="is-derived">worked out</span>
+            <span className="is-maybe">same name?</span>
+            <span className="is-mention">names it</span>
+          </p>
           <p className="bim-graph-hint">drag nodes · drag glass to pan · wheel zooms · double-click walks · shift-click picks a group</p>
         </div>
       </div>

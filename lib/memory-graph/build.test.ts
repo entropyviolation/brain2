@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { bimGraph, itemGraph, namedIn, nameIndex, searchItems } from "./build"
+import { itemGraph, namedIn, nameIndex, searchItems } from "./build"
 import type { BimLine } from "@/lib/ingest/bim-chat"
 import type { ItemRecord } from "@/lib/types"
 
@@ -39,7 +39,7 @@ describe("itemGraph", () => {
     const mail = item("mail", "Mail the Foxtide CDs")
     const lines: BimLine[] = [{ id: "y9", at: now.toISOString(), who: "you", text: "foxtide cds are extremely overdue" }]
     const g = itemGraph("fox", [...all, mail], [], now, lines)
-    expect(g.edges).toEqual(expect.arrayContaining([{ a: "fox", b: "mail", label: "mentions it", unlinked: true }, { a: "fox", b: "turn:y9", label: "said in chat" }]))
+    expect(g.edges).toEqual(expect.arrayContaining([{ a: "fox", b: "mail", label: "mentions it", line: "mention", unlinked: true }, { a: "fox", b: "turn:y9", label: "said in chat", line: "mention" }]))
   })
 
   it("an unknown center is an empty graph", () => {
@@ -52,20 +52,6 @@ describe("names in chat", () => {
     const index = nameIndex(all)
     expect(namedIn("are the foxtide cds done? ask carl", index)).toEqual(["fox", "carl"])
     expect(namedIn("carls", index)).toEqual([])
-  })
-})
-
-describe("bimGraph", () => {
-  it("links hub → lane → turn → named items and evidence", () => {
-    const lines: BimLine[] = [
-      { id: "y1", at: now.toISOString(), who: "you", text: "when is Foxtide CDs due?" },
-      { id: "b1", at: now.toISOString(), who: "bim", text: "Nov 20.", replyTo: "y1", route: "ASK · code · 1.2s", evidence: ["Foxtide CDs deadline Nov 20"], traceId: "tr-1" },
-    ]
-    const g = bimGraph(lines, all, now)
-    const ids = g.nodes.map((n) => n.id)
-    expect(ids).toEqual(expect.arrayContaining(["bim", "lane:ASK", "turn:y1", "fox", "ev:y1:0"]))
-    expect(g.nodes.find((n) => n.id === "turn:y1")?.traceId).toBe("tr-1")
-    expect(g.edges).toEqual(expect.arrayContaining([{ a: "bim", b: "lane:ASK", label: undefined }, { a: "turn:y1", b: "fox", label: "named" }]))
   })
 })
 

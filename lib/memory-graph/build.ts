@@ -1,16 +1,16 @@
 /**
  * lib/memory-graph/build.ts — The graph BIM draws, read from what Brain2 already keeps
  *
- * Pure. No second store: every node is an item, a list, a note, a date, a chat turn or a lane that already
- * exists somewhere (the Item graph, `useBimChatStore`, the turn's Trace). Two lenses:
+ * Pure. No second store: every node is an item, a list, a note, a date or a chat turn that already exists
+ * somewhere (the Item graph, `useBimChatStore`).
  *
- * - `itemGraph(centerId, …)`: one item and everything around it. Parent, children and steps, links (read with
- *   `egoEdges`, so a backlink counts), needs / waits on / resources, the lists it sits in, its deadline and
- *   schedule, its newest notes, items that mention it by name, and the chat turns that named it. Walk by
- *   re-centering on a neighbor.
- * - `bimGraph(lines, …)`: BIM's working memory. The hub, the lanes the recent turns went through, each turn, and
- *   the items a turn named (matched by title in code, people by first name too).
+ * `itemGraph(centerId, …)`: one item and everything around it. Parent, children and steps, links (read with
+ * `egoEdges`, so a backlink counts), needs / waits on / resources, the lists it sits in, its deadline and
+ * schedule, its newest notes, items that mention it by name, and the chat turns that named it. A name match is
+ * only a suggestion (`unlinked`, LINK IT), and a title found in a large share of the vault ("Done", "Coffee")
+ * suggests nothing (`isCommonTitle`). `vault.ts` grows this into two hops over the whole-vault knowledge graph.
  *
+ * `nameIndex` / `namedIn` find item names in a line of chat (the evidence fold uses them).
  * The view is `components/Bim/graph/memory-graph.tsx`.
  */
 
@@ -55,6 +55,10 @@ export interface GraphNode {
   day?: string
   /** On a proposal node: the card and the change, so it can be accepted from the graph. */
   proposal?: { planId: string; effectId: string }
+  /** How many records this node stands for, when recorded `same-as` links joined more than one. */
+  records?: number
+  /** Distance from the center along the drawn edges (0 is the center). Set by `vault.ts`. */
+  hop?: number
 }
 
 export interface GraphEdge {
@@ -65,7 +69,20 @@ export interface GraphEdge {
   proposed?: boolean
   /** The other item names the center in its words but has no link to it yet. BIM GRAPH offers Link it. */
   unlinked?: boolean
+  /** How the line is drawn (KNOWLEDGE_GRAPH_PLAN KG-V2). Absent reads as `link`. */
+  line?: EdgeLine
+  /** `derived`: worked out by a rule or a transitive relation, not stored. Absent reads as recorded. */
+  order?: "recorded" | "derived"
+  /** On a derived edge: the rule id or trait that made it. */
+  proof?: string
 }
+
+/**
+ * Line grammar. part: part-of / parts. depends: needs, waits on, depends on. evidence: supports / refutes.
+ * list: sits in a list. attr: the center's own dates, steps, notes, files. same: a recorded `same-as`.
+ * maybe: two records with the same name and kind, not joined yet. mention: names it, no link. link: any other relation.
+ */
+export type EdgeLine = "part" | "depends" | "evidence" | "list" | "attr" | "same" | "maybe" | "mention" | "link"
 
 export interface MemoryGraph {
   centerId: string
@@ -176,69 +193,70 @@ export function itemGraph(
     const label = itemTitle(item) || "Untitled"
     return { id: item.id, kind, label, itemId: item.id, facts: itemFacts(item, all, now), dim: item.completed, ask: askFor(kind, label) }
   }
-  const add = (node: GraphNode, label?: string, extra?: Pick<GraphEdge, "unlinked">) => {
+  const add = (node: GraphNode, label: string | undefined, line: EdgeLine, extra?: Pick<GraphEdge, "unlinked">) => {
     if (!nodes.has(node.id)) nodes.set(node.id, node)
     const key = `${centerId}>${node.id}`
     if (node.id === centerId || seen.has(key)) return
     seen.add(key)
-    edges.push({ a: centerId, b: node.id, label, ...extra })
+    edges.push({ a: centerId, b: node.id, label, line, ...extra })
   }
 
   nodes.set(center.id, itemNode(center))
 
   const parent = center.parentTaskId ? byId.get(center.parentTaskId) : undefined
-  if (parent) add(itemNode(parent), "part of")
+  if (parent) add(itemNode(parent), "part of", "part")
 
-  for (const kid of all.filter((t) => t.parentTaskId === center.id).slice(0, CAP.children)) add(itemNode(kid), "part")
+  for (const kid of all.filter((t) => t.parentTaskId === center.id).slice(0, CAP.children)) add(itemNode(kid), "part", "part")
 
   for (const step of (center.subtasks ?? []).slice(0, CAP.steps))
-    add({ id: `step:${center.id}:${step.id}`, kind: "step", label: cut(step.description || "step", 40), facts: [step.completed ? "done" : "open", ...(step.estimatedDuration ? [`about ${step.estimatedDuration} min`] : [])], dim: step.completed }, "step")
+    add({ id: `step:${center.id}:${step.id}`, kind: "step", label: cut(step.description || "step", 40), facts: [step.completed ? "done" : "open", ...(step.estimatedDuration ? [`about ${step.estimatedDuration} min`] : [])], dim: step.completed }, "step", "attr")
 
   for (const edge of egoEdges(center, all).slice(0, CAP.links)) {
     const other = byId.get(edge.otherId)
-    if (other) add(itemNode(other), edge.relation.replace(/-/g, " "))
+    if (other) add(itemNode(other), edge.relation.replace(/-/g, " "), edge.family === "evidence" ? "evidence" : edge.relation === "same-as" ? "same" : "link")
   }
 
-  const refs: [string[] | undefined, string][] = [
-    [center.dependencies, "needs"],
-    [center.awaitIds, "waits on"],
-    [center.resourceIds, "resource"],
+  const refs: [string[] | undefined, string, EdgeLine][] = [
+    [center.dependencies, "needs", "depends"],
+    [center.awaitIds, "waits on", "depends"],
+    [center.resourceIds, "resource", "link"],
   ]
-  for (const [ids, label] of refs)
+  for (const [ids, label, line] of refs)
     for (const id of ids ?? []) {
       const other = byId.get(id)
-      if (other) add(itemNode(other), label)
+      if (other) add(itemNode(other), label, line)
     }
 
   const listName = new Map(lists.map((l) => [l.id, l.name]))
   for (const id of center.lists ?? []) {
     const name = listName.get(id)
-    if (name) add({ id: `list:${id}`, kind: "list", label: name, facts: [`${all.filter((t) => t.lists?.includes(id)).length} items in this list`] }, "in")
+    if (name) add({ id: `list:${id}`, kind: "list", label: name, facts: [`${all.filter((t) => t.lists?.includes(id)).length} items in this list`] }, "in", "list")
   }
 
-  if (center.deadline) add({ id: `date:due:${center.id}`, kind: "date", label: `due ${dayOf(center.deadline)}`, facts: [isPast(center.deadline, now) && !center.completed ? "overdue" : "deadline"], dim: center.completed, day: isoDay(center.deadline) }, "deadline")
-  if (center.scheduledDate) add({ id: `date:sched:${center.id}`, kind: "date", label: `${dayOf(center.scheduledDate)}${center.scheduledTime ? ` ${center.scheduledTime}` : ""}`, facts: ["scheduled"], day: isoDay(center.scheduledDate) }, "scheduled")
+  if (center.deadline) add({ id: `date:due:${center.id}`, kind: "date", label: `due ${dayOf(center.deadline)}`, facts: [isPast(center.deadline, now) && !center.completed ? "overdue" : "deadline"], dim: center.completed, day: isoDay(center.deadline) }, "deadline", "attr")
+  if (center.scheduledDate) add({ id: `date:sched:${center.id}`, kind: "date", label: `${dayOf(center.scheduledDate)}${center.scheduledTime ? ` ${center.scheduledTime}` : ""}`, facts: ["scheduled"], day: isoDay(center.scheduledDate) }, "scheduled", "attr")
 
   // A person's address, unless a Location item linked to them already says it; and the days you saw them.
   const profile = center.personProfile
   const address = profile?.address?.text?.trim()
   if (address && ![...nodes.values()].some((n) => n.kind === "place" && n.label.toLowerCase() === address.toLowerCase()))
-    add({ id: `place:${center.id}`, kind: "place", label: cut(address, 34), facts: [`address (${profile!.address!.precision})`, address] }, "lives at")
+    add({ id: `place:${center.id}`, kind: "place", label: cut(address, 34), facts: [`address (${profile!.address!.precision})`, address] }, "lives at", "attr")
   const sightings = (profile?.interactions ?? []).filter((i) => i.saw).sort((a, b) => b.date.localeCompare(a.date)).slice(0, CAP.notes)
-  for (const s of sightings) add({ id: `seen:${center.id}:${s.id}`, kind: "date", label: `saw ${dayOf(`${s.date}T12:00:00`)}`, facts: [s.date, ...(s.text ? [s.text] : [])], day: s.date }, "saw")
+  for (const s of sightings) add({ id: `seen:${center.id}:${s.id}`, kind: "date", label: `saw ${dayOf(`${s.date}T12:00:00`)}`, facts: [s.date, ...(s.text ? [s.text] : [])], day: s.date }, "saw", "attr")
 
   const notes = (center.noteLog ?? []).slice(-CAP.notes).reverse()
-  for (const note of notes) add({ id: `note:${center.id}:${note.id}`, kind: "note", label: cut(note.text, 34), facts: [`${note.date}${note.time ? ` ${note.time}` : ""}`, note.text] }, "note")
-  if (!notes.length && center.notes) add({ id: `note:${center.id}:notes`, kind: "note", label: cut(center.notes, 34), facts: [center.notes] }, "note")
+  for (const note of notes) add({ id: `note:${center.id}:${note.id}`, kind: "note", label: cut(note.text, 34), facts: [`${note.date}${note.time ? ` ${note.time}` : ""}`, note.text] }, "note", "attr")
+  if (!notes.length && center.notes) add({ id: `note:${center.id}:notes`, kind: "note", label: cut(center.notes, 34), facts: [center.notes] }, "note", "attr")
 
   for (const res of (center.resources ?? []).slice(0, 4)) {
     const name = (res as { name?: string; caption?: string }).caption || (res as { name?: string }).name || "file"
-    add({ id: `res:${center.id}:${name}:${res.addedAt}`, kind: "resource", label: cut(name, 30), facts: [`attached ${dayOf(res.addedAt) ?? ""}`.trim()] }, "file")
+    add({ id: `res:${center.id}:${name}:${res.addedAt}`, kind: "resource", label: cut(name, 30), facts: [`attached ${dayOf(res.addedAt) ?? ""}`.trim()] }, "file", "attr")
   }
 
   // Items that name this one in their title, notes or description ("Mail Foxtide CDs" → Foxtide CDs).
+  // A title found all over the vault ("Done", "Coffee") is a word, not a name: it suggests nothing.
   const title = itemTitle(center).trim()
-  if (title.length >= 4) {
+  if (title.length >= 4 && !isCommonTitle(title, all)) {
     const self = [{ name: title.toLowerCase(), id: center.id }]
     let n = 0
     for (const t of all) {
@@ -246,13 +264,13 @@ export function itemGraph(
       if (t.id === center.id || nodes.has(t.id)) continue
       const text = [itemTitle(t), t.notes ?? "", t.taskDescription ?? ""].join("\n")
       if (!namedIn(text, self, 1).length) continue
-      add(itemNode(t), "mentions it", { unlinked: true })
+      add(itemNode(t), "mentions it", "mention", { unlinked: true })
       n++
     }
     // Chat turns of yours that named it, newest first.
     const turns = lines.filter((l) => l.who === "you" && namedIn(l.text, self, 1).length).slice(-CAP.chatMentions).reverse()
     for (const you of turns)
-      add({ id: `turn:${you.id}`, kind: "turn", label: cut(you.text, 28), facts: [`you said: ${cut(you.text, 200)}`, dayOf(you.at) ?? ""].filter(Boolean), ask: `About what I said ("${cut(you.text, 80)}"): ` }, "said in chat")
+      add({ id: `turn:${you.id}`, kind: "turn", label: cut(you.text, 28), facts: [`you said: ${cut(you.text, 200)}`, dayOf(you.at) ?? ""].filter(Boolean), ask: `About what I said ("${cut(you.text, 80)}"): ` }, "said in chat", "mention")
   }
 
   return { centerId, nodes: [...nodes.values()], edges }
@@ -291,75 +309,28 @@ export function namedIn(text: string, index: readonly { name: string; id: string
   return ids
 }
 
-/** The lane a reply went through: the route chip's first word, else the ingest kind. */
-export function laneOf(line: BimLine): string {
-  const chip = line.route?.split("·")[0]?.trim()
-  if (chip) return chip.toUpperCase()
-  return (line.kind ?? "reply").toUpperCase()
-}
+/** Share of items whose words hold a title, past which the title reads as a common word and names nothing. */
+export const COMMON_TITLE_SHARE = 0.02
+/** Fewer hits than this never count as common, so a small vault still gets suggestions. */
+export const COMMON_TITLE_MIN = 6
 
-/** BIM's working memory: hub → lanes → recent turns → the items each turn named, and its evidence. */
-export function bimGraph(lines: readonly BimLine[], all: readonly ItemRecord[], now = new Date()): MemoryGraph {
-  all = stripSecretsDeep(all)
-  lines = stripSecretsDeep(lines)
-  const hub: GraphNode = { id: "bim", kind: "hub", label: "BIM", facts: [], ask: askFor("hub", "BIM") }
-  const nodes = new Map<string, GraphNode>([[hub.id, hub]])
-  const edges: GraphEdge[] = []
-  const edgeSeen = new Set<string>()
-  const link = (a: string, b: string, label?: string) => {
-    const key = `${a}>${b}`
-    if (edgeSeen.has(key)) return
-    edgeSeen.add(key)
-    edges.push({ a, b, label })
+/**
+ * True when `title` turns up, as a whole word, in more than `COMMON_TITLE_SHARE` of the other items'
+ * titles, notes and descriptions (and in at least `COMMON_TITLE_MIN`). A frequency rule, not a word list.
+ */
+export function isCommonTitle(title: string, all: readonly ItemRecord[]): boolean {
+  const low = title.trim().toLowerCase()
+  if (!low) return true
+  const limit = Math.max(COMMON_TITLE_MIN, Math.floor(all.length * COMMON_TITLE_SHARE))
+  const self = [{ name: low, id: "_" }]
+  let hits = 0
+  for (const t of all) {
+    if (itemTitle(t).trim().toLowerCase() === low) continue
+    const text = [itemTitle(t), t.notes ?? "", t.taskDescription ?? ""].join("\n")
+    if (!text.toLowerCase().includes(low) || !namedIn(text, self, 1).length) continue
+    if (++hits >= limit) return true
   }
-  const byId = new Map(all.map((t) => [t.id, t]))
-  const index = nameIndex(all)
-
-  // A turn is a line of yours and the reply that answers it.
-  const replies = new Map(lines.filter((l) => l.who === "bim" && l.replyTo).map((l) => [l.replyTo!, l]))
-  const yours = lines.filter((l) => l.who === "you")
-  const turns = yours.slice(-CAP.turns).map((you, i, arr) => {
-    const at = lines.indexOf(you)
-    const next = lines[at + 1]
-    const reply = replies.get(you.id) ?? (next?.who === "bim" ? next : undefined)
-    return { you, reply, n: yours.length - arr.length + i + 1 }
-  })
-
-  for (const { you, reply, n } of turns) {
-    const lane = reply && !reply.waiting ? laneOf(reply) : "WAITING"
-    const laneId = `lane:${lane}`
-    if (!nodes.has(laneId)) nodes.set(laneId, { id: laneId, kind: "lane", label: lane, facts: [] })
-    nodes.get(laneId)!.facts.push(`turn ${n}: ${cut(you.text, 50)}`)
-    link(hub.id, laneId)
-    const turnId = `turn:${you.id}`
-    nodes.set(turnId, {
-      id: turnId,
-      kind: "turn",
-      label: cut(you.text || "(photo)", 28),
-      facts: [`you: ${cut(you.text, 200)}`, ...(reply ? [`BIM: ${cut(reply.text, 260)}`] : []), ...(reply?.route ? [reply.route] : []), ...(reply?.readAs ? [`read as: ${reply.readAs}`] : [])],
-      ask: `About what I said earlier ("${cut(you.text, 80)}"): `,
-      traceId: reply?.traceId,
-      dim: reply?.status === "error",
-    })
-    link(laneId, turnId)
-
-    const said = [you.text, reply?.text ?? "", ...(reply?.evidence ?? [])].join("\n")
-    for (const id of namedIn(said, index)) {
-      const item = byId.get(id)
-      if (!item) continue
-      const kind = kindOfItem(item, all)
-      const label = itemTitle(item) || "Untitled"
-      if (!nodes.has(id)) nodes.set(id, { id, kind, label, itemId: id, facts: itemFacts(item, all, now), dim: item.completed, ask: askFor(kind, label) })
-      link(turnId, id, "named")
-    }
-    for (const [i, row] of (reply?.evidence ?? []).slice(0, CAP.evidencePerTurn).entries()) {
-      const evId = `ev:${you.id}:${i}`
-      nodes.set(evId, { id: evId, kind: "evidence", label: cut(row, 30), facts: [row] })
-      link(turnId, evId, "read")
-    }
-  }
-  hub.facts = [`${turns.length} recent turns`, `${[...nodes.values()].filter((n) => n.kind === "lane").length} lanes used`, `${[...nodes.values()].filter((n) => n.itemId).length} items named`]
-  return { centerId: hub.id, nodes: [...nodes.values()], edges }
+  return false
 }
 
 /** Items whose title holds the query, for the graph's search. People and projects first. */
