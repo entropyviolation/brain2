@@ -115,8 +115,14 @@ export function looksLikeFoodLog(raw: string): boolean {
   if (ASKS_TRACKING.test(text) && (EAT_WORD.test(text) || foods.size >= 1)) return true
   if (ATE_THING.test(text) && !NOT_ATE.test(text)) return true
   if (!EAT_WORD.test(text)) return false
+  // "just had two truffles and three chicken wings": counted things eaten, one of them a listed food, though
+  // not within three words of the verb (2026-12-13). "had two meetings" names no food; "had a call … cheese
+  // shop" has no count.
+  if (foods.size >= 1 && ATE_COUNTED.test(text)) return true
   return foods.size >= 2 || (EAT_NEAR_FOOD.test(text) && !NOT_ATE.test(text))
 }
+
+const ATE_COUNTED = /\b(?:just\s+)?(?:had|ate)\s+(?:two|three|four|five|six|seven|eight|a\s+couple(?:\s+of)?|a\s+few|\d+)\s+\p{L}/iu
 
 // ---------------------------------------------------------------- the model
 

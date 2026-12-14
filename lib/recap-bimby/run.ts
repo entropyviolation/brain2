@@ -221,7 +221,8 @@ export async function tryRecapReply(text: string, now: Date, opts: { llm: boolea
       return { text: answered.text, route: `RECAP · ${answered.kind} · code` }
     }
   }
-  if (!picked && !soundsLikeCorrection(line)) {
+  // A told day is taken whole while a recap is open, like when none is (it is not one food line or one fact).
+  if (!picked && !soundsLikeCorrection(line) && !isDayStory(line)) {
     // Not shaped like a correction: take it only when code finds a real change to a row, habit or To Do in it.
     const quick = readByRules(fresh.recap, line)
     if (!actionable(quick) || clauses(line).length > 6) return null

@@ -191,6 +191,7 @@ describe("CHAT_LANES", () => {
       "tell",
       "wire",
       "habit-auto",
+      "cycle",
       "report",
       "resistance-outcome",
       "resistance",

@@ -288,6 +288,16 @@ describe("an asap list with a lead and a deadline", () => {
     expect(tweakDay(plan, "start at 9am", [])!.plan.from).toBe("09:00")
   })
 
+  it("starts now when a night plan says it runs now", () => {
+    const at = new Date(2026, 11, 9, 4, 32)
+    for (const said of ["plan for now: finish the painting, book the trip, do the forms today (staying up all night)", "finish the painting before ada wakes up, then mail the zine"]) {
+      const plan = buildDayPlan(said, at)
+      expect(plan, said).not.toBeNull()
+      expect(plan!.from, said).toBeUndefined()
+    }
+    expect(buildDayPlan("finish the painting, book the trip, do the forms", at)!.from).toBe("10:00")
+  })
+
   it("files the deadline on the task", () => {
     const plan = buildDayPlan(text, now)!
     useDayPlanStore.getState().put(plan)

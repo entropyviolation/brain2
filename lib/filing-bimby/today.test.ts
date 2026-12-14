@@ -144,3 +144,20 @@ describe("a later check-in", () => {
     expect(r.filings.find((f) => f.lane === "inbox")).toBeUndefined()
   })
 })
+
+describe("a said wake time still ahead of now", () => {
+  it("is yesterday's when said after midnight, with no Morning.", () => {
+    const r = readFiling("ada said i woke up at 2pm", ctx(0, 55))
+    const wake = r.filings.find((f) => f.title.startsWith("Wake:"))!
+    expect(wake.title).toBe("Wake: about 2:00 PM yesterday, as you said. Closes the night before.")
+    expect(wake.line).toBe("log: woke up 12/8/2026 at 2:00pm est")
+    expect(titles(r)).not.toMatch(/inferred/)
+    expect(r.reply.join(" ")).not.toMatch(/Morning\./)
+  })
+
+  it("stays today's when said later the same day", () => {
+    const r = readFiling("woke up at 9am", ctx(13, 0))
+    expect(r.filings.find((f) => f.title.startsWith("Wake:"))?.line).toBe("log: woke up at 9:00am est")
+    expect(r.reply.join(" ")).toMatch(/Morning\./)
+  })
+})

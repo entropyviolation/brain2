@@ -172,15 +172,23 @@ export const hhmm = (d: Date): string => `${String(d.getHours()).padStart(2, "0"
 export const CLOCK_SAID = /\b(noon|midday|midnight|(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?)(?![\d:])/i
 
 /**
- * The clock in a phrase as a time today. With no am or pm, the hour is read as the one nearest the line:
+ * The clock in a phrase as a time today, or yesterday for a done thing whose fixed clock is still ahead. With no am or pm, the hour is read as the one nearest the line:
  * in the past for a thing done ("until about 1:10" at 1:20 PM is 1:10 PM), ahead for a plan.
  */
 export function clockSaid(phrase: string, now: Date, when: "past" | "ahead" = "past"): Date | null {
   const m = CLOCK_SAID.exec(phrase)
   if (!m) return null
+  const slack = 10 * 60_000
+  // A done thing with a fixed clock still ahead of now was yesterday's: "woke up at 2pm" said at 12:55 AM is
+  // 2 PM yesterday, not a time to throw away. 2026-12-13.
   const day = (h: number, min: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, min)
+  const fixed = (h: number, min: number) => {
+    const d = day(h, min)
+    if (when === "past" && d.getTime() > now.getTime() + slack) d.setDate(d.getDate() - 1)
+    return d
+  }
   const word = m[1]!.toLowerCase()
-  if (word === "noon" || word === "midday") return day(12, 0)
+  if (word === "noon" || word === "midday") return fixed(12, 0)
   if (word === "midnight") return day(0, 0)
   const h = Number(m[2])
   const min = m[3] ? Number(m[3]) : 0
@@ -188,11 +196,10 @@ export function clockSaid(phrase: string, now: Date, when: "past" | "ahead" = "p
   // A bare number with no colon and no am/pm is a count, not a clock ("3 tablets").
   if (!m[3] && !m[4]) return null
   const ap = m[4]?.toLowerCase().replace(/\./g, "")
-  if (ap) return day((h % 12) + (ap === "pm" ? 12 : 0), min)
-  if (h >= 13) return day(h, min)
+  if (ap) return fixed((h % 12) + (ap === "pm" ? 12 : 0), min)
+  if (h >= 13) return fixed(h, min)
   const a = day(h % 12, min)
   const b = day((h % 12) + 12, min)
-  const slack = 10 * 60_000
   if (when === "past") return b.getTime() <= now.getTime() + slack ? b : a
   return a.getTime() >= now.getTime() - slack ? a : b
 }

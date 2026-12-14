@@ -7,6 +7,7 @@ import {
   parseBareWhen,
   parseClock,
   parseDuration,
+  factRest,
   parseInstantStatement,
   parseNoteStatement,
   rememberFact,
@@ -144,5 +145,19 @@ describe("an answer to BIM's \"Do you know?\" (2026-11-29)", () => {
     expect(matchFact([fact], "how do i run stem sampler")).toBe(fact)
     expect(matchFact([fact], "what is the cmd for running the backup")).toBeNull()
     expect(answerFact(fact, new Date(120_000)).text).toBe("You told me 2 minutes ago:\nnpm run dev")
+  })
+})
+
+describe("a run-on line with a timed event", () => {
+  const line = "Just had two truffles And three chicken wings from yesterday Not getting much done should be painting Ada supposed to be home in about an hour"
+  it("keeps only the event's clause as the fact, and hands the rest on", () => {
+    const f = parseInstantStatement(line, at(9))!
+    expect(f.label).toBe("Ada supposed to be home")
+    expect(factRest(line)).toBe("Just had two truffles And three chicken wings from yesterday Not getting much done should be painting")
+  })
+  it("keeps a short subject whole", () => {
+    expect(parseInstantStatement("the Netflix trial ends at 5pm", at(9))!.label).toBe("The Netflix trial ends")
+    expect(parseInstantStatement("Ada Lovelace gets home at 6", at(9))!.label).toBe("Ada Lovelace gets home")
+    expect(factRest("the Netflix trial ends at 5pm")).toBe("")
   })
 })

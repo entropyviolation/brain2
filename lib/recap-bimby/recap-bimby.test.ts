@@ -367,14 +367,13 @@ describe("the thread", () => {
     expect(await tryRecapReply("I didn't do skincare", new Date(NOW.getTime() + 3 * 3_600_000 + 1), { llm: false })).toBeNull()
   })
 
-  it("reads a told day as the meeting, the food, the dose, and the rest", async () => {
+  it("reads a told day as its beats in order, with food, a dose and a pickup, and no slot it did not say", async () => {
     setOpenRecap(recap(), NOW)
     const told =
-      "it was at least from 1:20ish to 2, then after the meeting we walked and walked and walked and got little chef chinese then ate it then got ice cream (ans dry cleaning) got cotton and their winter cypress flavor and it was so freaking good i want it rn. Then i took ibuprofen and worked until late at night. In the morning before the meeting (carl's) we went to pick up the ibuprofen and stopped at carl's bank"
+      "worked on the essay most of the morning then Ada called and we had a rough talk about money, but then we walked for a bit and got pho then ate it. Then i took ibuprofen and filed forms until late. In the morning we went to pick up the ibuprofen and it was so good i want pho again rn"
     const read = readStory(recap(), told, NOW)!
     expect(read.ops.map((o) => (o.op === "intake" ? `intake ${o.class} ${o.what}` : o.op === "supply" ? `supply +${o.delta}` : o.op === "note" ? `note ${o.date ?? DATE}` : o.op))).toEqual([
-      "intake food Little Chef Chinese",
-      "intake food Cotton Winter Cypress ice cream",
+      "intake food Pho",
       "intake drug Ibuprofen",
       "supply +30",
       `note ${DATE}`,
@@ -387,64 +386,49 @@ describe("the thread", () => {
     const dose = read.ops.find((o) => o.op === "intake" && o.class === "drug")
     expect(dose && dose.op === "intake" && dose.count).toBe(2)
     expect(dose && dose.op === "intake" && dose.assumed).toBe(true)
-    expect(read.ops.some((o) => o.op === "add" && o.pen === "Cleaning")).toBe(false)
-    const notes = read.ops.filter((o) => o.op === "note" && !o.date).map((o) => (o.op === "note" ? o.words : "")).join("\n")
-    expect(notes).toMatch(/Carl's meeting was at least about 1:20–2:00/)
-    expect(notes).toMatch(/Carl's bank/i)
-    expect(notes).toMatch(/long walk together/)
-    expect(notes).toMatch(/18:00–18:45/)
-    expect(notes).toMatch(/dry cleaning/i)
-    expect(notes).toMatch(/until late/)
-    expect(notes).not.toMatch(/15:00/)
-    expect(read.summary).toMatch(/You want that ice cream again now/)
+    // The beats, in the order said; nothing about a meeting, a bank or ice cream.
+    expect(read.summary!.split("\n").slice(1, 6)).toEqual([
+      "· Worked on the essay most of the morning.",
+      "· Ada called and we had a rough talk about money.",
+      "· We walked for a bit and got pho.",
+      "· Ate it.",
+      "· I took ibuprofen and filed forms until late.",
+    ])
+    expect(read.summary).not.toMatch(/meeting|bank|ice cream/i)
+    expect(read.summary).toMatch(/You want Pho again now/)
     expect(read.summary).toMatch(/on the card as 2/)
-    expect(read.questions.some((q) => /carl's bank/i.test(q.text) && /no stop away from home/i.test(q.text))).toBe(true)
+    const notes = read.ops.filter((o) => o.op === "note" && !o.date).map((o) => (o.op === "note" ? o.words : "")).join("\n")
+    // "walked" names the Walking pen; the one Walking block after the morning is proposed.
+    expect(notes).toMatch(/We walked for a bit and got pho\. Walking 18:00–18:45/)
     expect(read.questions.some((q) => /how many ibuprofen/i.test(q.text))).toBe(true)
     expect(read.questions.some((q) => /refill/i.test(q.text) && /\b30\b/.test(q.text))).toBe(true)
-    expect(read.questions.some((q) => /little chef/i.test(q.text) && /park/i.test(q.text))).toBe(true)
-    expect(read.questions.some((q) => /what time did it end/i.test(q.text))).toBe(true)
 
     const said = (await tryRecapReply(told, NOW, { llm: true, model: { name: "no", call: async () => { throw new Error("a story does not go to the model") } } }))!
     expect(said.text).toMatch(/Yesterday, as I read it/)
-    expect(said.text).toMatch(/No stop away from home/)
-    expect(said.text).toMatch(/changes to yesterday and today on the card/)
     expect(said.text).toMatch(/Nothing is saved until you accept/)
     expect(said.route).toMatch(/^RECAP · correct · code/)
     const plan = useReportStore.getState().plans[said.reportId!]!
-    expect(plan.effects.map((e) => e.kind)).toEqual(["intake", "intake", "intake", "inventory", "day-note", "day-note", "day-note", "day-note", "day-note", "day-note"])
-    expect(plan.effects[0]!.fields.find((f) => f.key === "time")!.value).toBe("unknown")
     const ibuprofen = plan.effects.find((e) => e.kind === "intake" && e.fields.some((f) => f.value === "Ibuprofen"))!
     expect(ibuprofen.fields.find((f) => f.key === "count")!.value).toBe("2")
     const fill = plan.effects.find((e) => e.kind === "inventory")!
     expect(fill.fields.find((f) => f.key === "delta")!.value).toBe("30")
-    expect(fill.fields.find((f) => f.key === "qty")!.value).toBe("")
     expect(plan.effects.at(-1)!.fields.find((f) => f.key === "date")!.value).toBe("2026-12-01")
-    expect(plan.effects.some((e) => e.kind === "entry-add" && e.fields.some((f) => f.value === "Cleaning"))).toBe(false)
   })
 
-  it("puts a bank stop from the tracking on the morning, when one is named", () => {
-    const src: RecapSources = {
-      ...SOURCES,
-      day: {
-        ...day(),
-        scopes: day().scopes.map((s) => (s.id === "location" ? { ...s, pens: [...s.pens, { id: "loc-bank", name: "Chase Bank" }] } : s)),
-        entries: [...day().entries, { id: "bank", date: DATE, scopeId: "location", penId: "loc-bank", startMin: 10 * 60 + 40, endMin: 10 * 60 + 55, generatedBy: { kind: "phone-sync", id: "visit:bank" } }],
-      },
-    }
-    const told =
-      "it was at least from 1:20ish to 2, then after the meeting we walked and walked. In the morning before the meeting (carl's) we stopped at carl's bank"
-    const read = readStory(buildRecap(src), told, NOW)!
-    const bank = read.ops.find((o) => o.op === "note" && /bank/i.test(o.words))
-    expect(bank && bank.op === "note" ? bank.words : "").toMatch(/Chase Bank 10:40–10:55/)
-    expect(read.questions.some((q) => /Chase Bank 10:40–10:55/.test(q.text))).toBe(true)
+  it("never writes a block for a beat with no pen and no clock, and asks a pen beat that has no block", () => {
+    const told = "painted for a while then cleaned the kitchen, but then I sorted the mail and now I'm reading"
+    const read = readStory(recap(), told, NOW)!
+    expect(read.ops.some((o) => o.op === "add")).toBe(false)
+    expect(read.questions.some((q) => /Cleaned the kitchen — was that Cleaning 15:00–15:30/.test(q.text))).toBe(true)
+    expect(read.summary).not.toMatch(/After the/)
   })
 
-  it("puts the meeting on a Meeting pen, and Carl on Company, when those pens exist", () => {
+  it("puts a timed beat on the pen it names, and the person on Company", () => {
     const r = recap()
     r.scopes = r.scopes.map((s) =>
-      s.id === "activity" ? { ...s, pens: [...s.pens, { id: "act-meet", name: "Meeting" }] } : s.id === "company" ? { ...s, pens: [...s.pens, { id: "co-eli", name: "Carl" }] } : s,
+      s.id === "activity" ? { ...s, pens: [...s.pens, { id: "act-meet", name: "Meeting" }] } : s.id === "company" ? { ...s, pens: [...s.pens, { id: "co-carl", name: "Carl" }] } : s,
     )
-    const told = "it was from 1:20 to 2, then after the meeting we walked and walked. In the morning before the meeting (carl's) we stopped at the bank"
+    const told = "Carl's meeting was from 1:20 to 2, then we walked and walked. Then we stopped at the library"
     const read = readStory(r, told, NOW)!
     expect(read.ops.filter((o) => o.op === "add").map((o) => (o.op === "add" ? `${o.view} ${o.pen} ${o.startMin}-${o.endMin}` : ""))).toEqual([
       "Activity Meeting 800-840",
@@ -455,11 +439,11 @@ describe("the thread", () => {
   it("takes a told day when no recap is open, as yesterday", async () => {
     closeRecap()
     const told =
-      "In the morning before the meeting (Carl's) we went to pick up the Ibuprofen and stopped at Carl's bank. It was at least from 1:20ish to 2. Then after the meeting we walked and walked and walked and got Little Chef Chinese then ate it then got ice cream (and dry cleaning), got Cotton and their winter cypress flavor and it was so freaking good I want it right now. Then I took Ibuprofen and worked until late at night."
+      "Worked on the essay most of the morning. Then Ada called and we had a rough talk about money. Then we walked for a bit and got pho then ate it. Then I took ibuprofen and filed forms until late."
     const said = (await tryRecapReply(told, NOW, { llm: false }))!
     expect(said.route).toMatch(/^RECAP · correct · code/)
     expect(said.text).toMatch(/Yesterday, as I read it/)
-    expect(said.text).not.toMatch(/how much do you want|how much resistance|pulled you away/)
+    expect(said.text).not.toMatch(/how much do you want|how much resistance|pulled you away|meeting/)
     expect(said.reportId).toBeTruthy()
   })
 

@@ -88,6 +88,7 @@ export const LANE_KINDS: Record<ChatLaneId, LaneKinds> = {
   tell: ["tell", "ask", "command"],
   wire: ["build"],
   "habit-auto": ["habit"],
+  cycle: ["track", "log", "tell"],
   report: ["track", "log"],
   "resistance-outcome": "any",
   resistance: ["chat", "log", "thought", "mood"],

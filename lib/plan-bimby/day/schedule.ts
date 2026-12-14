@@ -65,7 +65,16 @@ export interface Layout {
 
 /** A plan made between midnight and 05:00 is for the day after sleep: its rows start here. */
 export const AFTER_SLEEP = "10:00"
-export function defaultFrom(now: Date): string | undefined {
+/**
+ * A night plan that says it runs now: "plan for now", "rn", "stay up", "all night", "tonight", "pulling an
+ * all-nighter", "before Ada wakes up". 2026-12-13: such a plan at 4:32 AM was started "10:00 after you sleep".
+ */
+export const STARTS_NOW =
+  /\b(?:plan\s+for\s+(?:now|rn)|plan\s+(?:now|rn)|right\s+now|rn|stay(?:ing)?\s+up|up\s+all\s+n(?:igh)?ite?|all\s+n(?:igh)?ite?|all[\s-]?nighter|tonight|tn|before\s+(?:\p{L}+\s+){1,2}(?:wakes?|gets?)\s+up|before\s+(?:\p{L}+\s+)?(?:wakes|is\s+up))\b/iu
+
+/** Before 5 AM a plan starts after sleep, unless the line says it runs now. */
+export function defaultFrom(now: Date, said = ""): string | undefined {
+  if (said && STARTS_NOW.test(said)) return undefined
   return now.getHours() < 5 ? AFTER_SLEEP : undefined
 }
 

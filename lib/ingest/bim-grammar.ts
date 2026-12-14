@@ -64,6 +64,16 @@ const SMILEY = /(?:\s*(?:[:;=]-?[)(DPp3]+|\(+:|<3+))+\s*$/
 const clean = (s: string) => s.replace(/\s*\bbtw\b/gi, "").replace(LEAD, "").replace(SMILEY, "").replace(/[\s!.,;]+$/g, "").trim()
 
 const TODO = /^(?:(?:today|tonight|tomorrow|tmrw|tmr)\s*,?\s+)?(?:i\s+)?(?:(?:really|still|def(?:initely)?|seriously|actually)\s+)*(?:need to|have to|has to|gotta|got to|must(?:\s+must)*|ha(?:ve|s) got to)\s+(.+)$/i
+/**
+ * A bare order to yourself: an errand verb first ("pay for the internet asap", "CANCEL ALL STREAMING!!!"). It is a
+ * To Do only with an urgency cue (a today word, "!!" or all caps); with none it may be a note, so the model reads
+ * it. 2026-12-13: "pay … asap because it got cut off" went to the model and was logged as a past event.
+ */
+const IMPERATIVE = /^(?:please\s+|pls\s+)?((?:pay|call|book|cancel|email|e-mail|text|send|renew|schedule|reschedule|buy|return|file|submit|sign|refill|order|mail)\s+(?!(?:day|check|stub|phone|me\b|from\b|was\b|is\b|got\b))\S.*)$/i
+/** Shouting: "!!" or a line of at least eight letters with none in lower case. */
+const SHOUTED = (s: string) => /!!/.test(s) || ((s.match(/\p{L}/gu) ?? []).length >= 8 && !/\p{Ll}/u.test(s))
+/** "… because it got cut off": the why, kept after a dash, not read for day words. */
+const BECAUSE = /\s+(?:because|bc|cuz|cause|since)\s+(.+)$/i
 const TODO_HEAD = /^(?:to[\s-]?do|todo)\s*[:\-–]\s*(.+)$/i
 /** A plan said as an order to yourself: "figure out what i want from staples", "plan holiday card with carl". */
 const PLAN_DO = /^((?:figure|sort|find)\s+out|plan|look\s+into|research|decide(?:\s+on|\s+what|\s+which)?)\s+(?!(?:is|was|are|were|says|shows|for\s+today|to\b|on\s+(?:it|that))\b)(.{3,})$/i
@@ -179,6 +189,15 @@ export function readPart(part: string): GrammarPiece | null {
   if (want && want[1]!.trim().length >= 2) return DRUG_RE.test(want[1]!) ? { kind: "todo", what: `refill ${clean(want[1]!)}`, dayOffset: TODAY_SAID.test(part) ? 0 : null } : { kind: "want", what: clean(want[1]!) }
   const todo = TODO.exec(p)
   if (todo) return todoOf(todo[1]!, part)
+  const order = IMPERATIVE.exec(p)
+  if (order) {
+    const why = BECAUSE.exec(order[1]!)
+    const head = why ? order[1]!.slice(0, why.index) : order[1]!
+    const urgent = TODAY_SAID.test(head) || SHOUTED(part)
+    const read = urgent && !TOMORROW.test(head) ? todoOf(SHOUTED(part) ? head.toLowerCase() : head, head) : null
+    if (read?.kind === "want") return read
+    if (read?.kind === "todo") return { ...read, what: why ? `${read.what} — ${clean(why[1]!)}` : read.what, dayOffset: 0 }
+  }
   const plan = PLAN_DO.exec(p)
   if (plan) return todoOf(`${plan[1]!} ${plan[2]!}`, part)
   const since = SINCE.exec(p)

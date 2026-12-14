@@ -263,6 +263,9 @@ function matchVerb(text: string, now: Date): IngestIntent | null {
       continue
     }
     const restOfFirst = hit.rest
+    // "cancel all streaming subscriptions", "quit the gym": an errand, not the stop command. Only an empty
+    // rest or a word that points at BIM's own work ("cancel that", "quit the walkthrough") stops. 2026-12-13.
+    if (kind === "cancel" && (alias === "cancel" || alias === "quit") && !stopsBim(restOfFirst)) continue
     if (kind === "status" && alias === "now" && restOfFirst.length > 0) {
       const payload = [restOfFirst, restLines].filter((s) => s.length > 0).join("\n")
       return { kind: "now-capture", payload, raw: text }
@@ -318,6 +321,14 @@ function thoughtProcessPayload(line: string): string | null {
 
 function isListHeader(line: string, now: Date): boolean {
   return parseDueBeforeHeader(line, now) != null || parsePathHeader(line) != null
+}
+
+/** What may follow "cancel" / "quit" and still be the stop command: nothing, or BIM's own work. */
+const BIM_OBJECT =
+  /^(?:(?:that|it|this|all\s+(?:of\s+)?that|everything|the\s+(?:last\s+(?:one|thing)|timer|walkthrough|ritual|review|tour|question|card|paste|command))\b)?[\s.!,]*(?:please|pls|plz|thanks?)?[\s.!]*$/i
+
+function stopsBim(rest: string): boolean {
+  return BIM_OBJECT.test(rest.trim())
 }
 
 function isBareAlias(line: string, alias: string): boolean {

@@ -63,13 +63,13 @@ describe("Recap BIMBY in BIM chat", () => {
   it("splits a told day into food, a dose and the day log, and does not note it on today (2026-12-01)", async () => {
     await sendToBim("give me a rundown of ALL the tracking data that you have from yesterday", now, { llm: false })
     const told =
-      "it was at least from 1:20ish to 2, then after the meeting we walked and walked and walked and got little chef chinese then ate it then got ice cream (ans dry cleaning) got cotton and their winter cypress flavor and it was so freaking good i want it rn. Then i took ibuprofen and worked until late at night. In the morning before the meeting (carl's) we went to pick up the ibuprofen and stopped at carl's bank"
+      "worked on the essay most of the morning then Ada called and we had a rough talk about money, but then we walked for a bit and got pho then ate it. Then i took ibuprofen and filed forms until late"
     const said = await sendToBim(told, now, { llm: false })
     expect(said.route).toMatch(/^RECAP · correct · code/)
     expect(said.text).toMatch(/as I read it/)
     expect(said.text).not.toMatch(/Noted on today's Tracking/)
     const plan = useReportStore.getState().plans[said.reportId!]!
-    expect(plan.effects.some((e) => e.kind === "intake" && e.fields.some((f) => f.value === "Little Chef Chinese"))).toBe(true)
+    expect(plan.effects.some((e) => e.kind === "intake" && e.fields.some((f) => f.value === "Pho"))).toBe(true)
     expect(plan.effects.some((e) => e.kind === "intake" && e.fields.some((f) => f.value === "Ibuprofen"))).toBe(true)
     expect(plan.effects.some((e) => e.fields.some((f) => f.value === "Cleaning"))).toBe(false)
   })

@@ -198,6 +198,10 @@ export function pasteMarkdown(body: string): string {
 
 const QWORD = /^(?:how|what|why|when|where|which|who|whom|whose|can|could|should|would|is|are|do|does|did|will|was|were|any|tell me|explain|help)\b/i
 
+const AUX_LEAD = /^(?:can|could|should|would|is|are|do|does|did|will|was|were)\b/i
+const AUX_SUBJECT =
+  /^\S+\s+(?:(?:i|you|u|we|they|he|she|it|there|my|your|our|the|a|an|this|that|these|those|any|anything|anyone|someone|something|ollama)\b|\p{Lu})/u
+
 const sentence = (s: string) => {
   const t = s.replace(/^#+\s*/, "").replace(/\*\*/g, "").replace(/\s+/g, " ").trim().replace(/\bi\b/g, "I")
   return t ? t[0]!.toUpperCase() + t.slice(1) : t
@@ -225,7 +229,11 @@ export function titleOf(body: string): string {
 export function isQuestion(text: string): boolean {
   const t = text.trim()
   if (!t || t.length > 300 || t.includes("\n")) return false
-  return /\?\s*$/.test(t) || QWORD.test(t) || /^(?:remind me|tell me|walk me through|summari[sz]e|recap)\b/i.test(t)
+  if (/\?\s*$/.test(t)) return true
+  // "Did take my meds at 2", "was gonna ask": a helper verb with no subject after it is a told thing, not a
+  // question. A question names who or what right after it ("did I", "is the", "was Ada"). 2026-12-13.
+  if (AUX_LEAD.test(t) && !AUX_SUBJECT.test(t)) return false
+  return QWORD.test(t) || /^(?:remind me|tell me|walk me through|summari[sz]e|recap)\b/i.test(t)
 }
 
 /** "that note", "the thing I pasted", "what I saved": the question says it is about a kept note. */

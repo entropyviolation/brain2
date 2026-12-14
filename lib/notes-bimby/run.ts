@@ -246,12 +246,24 @@ async function noteHtml(note: Task): Promise<string> {
 }
 
 /** One answer from one note, by the Doc Ask BIMBY. LLM off: its best paragraphs, in code. */
-async function answerFrom(note: Task, question: string, now: Date, llm: boolean): Promise<NotesReply> {
+/** "The paragraphs do not mention …", no paragraph cited, or the code outline for words no paragraph has. */
+const NOT_MENTIONED =
+  /\b(?:do(?:es)?\s*n[o']?t|never)\s+(?:mention|say|cover|talk\s+about|include|contain|address|discuss)|\bno\s+(?:mention|information|info)\b|\bnot\s+(?:mentioned|covered|in\s+(?:the|this|your)\s+note)\b/i
+export function notCovered(line: { text: string; cites?: string[]; thought?: string }): boolean {
+  if (NOT_MENTIONED.test(line.text)) return true
+  if (/no paragraph matches your words/i.test(line.thought ?? "")) return true
+  return !(line.cites ?? []).length
+}
+
+async function answerFrom(note: Task, question: string, now: Date, llm: boolean): Promise<NotesReply | null> {
   const title = itemTitle(note)
   const html = await noteHtml(note)
   const facts = docFacts(html)
   const thread = threads.get(note.id) ?? []
   const line = await askDoc({ title, html, facts, thread, said: question, ...(llm ? {} : { model: { call: null, ladder: [] } }) })
+  // The note does not cover the line: say nothing, so the other lanes read it. 2026-12-13: a told medicine
+  // line was answered with "the paragraphs do not mention it".
+  if (notCovered(line)) return null
   if (!llm && line.by === "code") line.thought = (line.thought ?? "").replace(/^No local model answered\.\s*/, "LLM is off. ")
   threads.set(note.id, [...thread, { who: "you" as const, text: question, at: now.toISOString() }, line].slice(-12))
   last = { docId: note.id, at: now.getTime(), kind: "answer" }

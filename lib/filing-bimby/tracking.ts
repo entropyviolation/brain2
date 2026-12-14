@@ -51,7 +51,14 @@ function readWake(scan: Scan): void {
     const said = atSaid ? clockSaid(/^\d{1,2}$/.test(atSaid[1]!.trim()) ? `${atSaid[1]!.trim()}:00` : atSaid[1]!, now, "past") : null
     if (said && said.getTime() <= now.getTime()) {
       scan.facts.wake = { from: said, to: said, said: true }
-      file(scan, { lane: "tracking", title: `Wake: about ${clockSay(said)}, as you said. Closes last night's sleep.`, line: `log: woke up at ${est(said)}`, why: `"${atSaid![0]}": the time you gave.`, source: c }, i)
+      const earlier = dayKey(said) !== dayKey(now)
+      const on = earlier ? `${said.getMonth() + 1}/${said.getDate()}/${said.getFullYear()} ` : ""
+      file(scan, { lane: "tracking", title: `Wake: about ${clockSay(said)}${earlier ? " yesterday" : ""}, as you said. Closes ${earlier ? "the night before" : "last night's sleep"}.`, line: `log: woke up ${on}at ${est(said)}`, why: `"${atSaid![0]}": the time you gave${earlier ? `, still ahead of ${clockSay(now)}, so yesterday's` : ""}.`, source: c }, i)
+      return
+    }
+    // A clock was said but does not place: ask, never swap it for a guess from the line's clock.
+    if (atSaid) {
+      askWake(scan, `I couldn't place "${atSaid[1]!.trim()}". When did you get up?`)
       return
     }
     let from = minutesBefore(now, 27)

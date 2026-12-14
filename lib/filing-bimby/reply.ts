@@ -16,9 +16,11 @@ export function replyFor(scan: Scan, dial: TalkDial = "balanced"): string[] {
   const f = scan.facts
   const out: string[] = []
   if (f.answer) out.push(...f.answer)
-  // "Morning." only for a wake in the morning or early afternoon, never a 12:30 AM one.
+  // "Morning." only for a wake this morning or early afternoon: never a 12:30 AM one, nor yesterday's
+  // ("woke up at 2pm" said after midnight).
   const wokeAt = f.wake?.to.getHours()
-  if ((f.wake && wokeAt! >= 4 && wokeAt! < 15) || (!f.wake && f.ask && /\bget\s+up\b/i.test(f.ask))) out.push("Morning.")
+  const wakeToday = f.wake ? f.wake.to.toDateString() === scan.ctx.now.toDateString() : false
+  if ((f.wake && wakeToday && wokeAt! >= 4 && wokeAt! < 15) || (!f.wake && f.ask && /\bget\s+up\b/i.test(f.ask))) out.push("Morning.")
   if (f.yesterday) out.push(`Kept on yesterday: ${f.yesterday[0]!.toLowerCase()}${f.yesterday.slice(1)}.`)
   if (f.asked) out.push(`${f.asked.what} is on today's to-dos, as ${f.asked.who}'s ask.`)
   if (f.span) out.push(`${cap(f.span.activity)} from now, about ${f.span.mins} min${f.span.open ? " or longer" : ""}${f.span.with ? `, with ${f.span.with}` : ""}.`)

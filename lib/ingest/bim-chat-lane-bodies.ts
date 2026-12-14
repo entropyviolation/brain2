@@ -10,7 +10,7 @@ import { addFlightFromInfo } from "@/lib/flight-bimby/file"
 import { useTaskStore } from "@/lib/task-store"
 import { looksLikeFlightConfirmation } from "@/lib/flight-bimby/extract"
 import { mediaAnswer } from "./apply-media"
-import { pruneFacts } from "./bim-facts"
+import { clausesOf as factClauses, factRest, parseInstantStatement, pruneFacts } from "./bim-facts"
 import { tryResistance, tryResistanceOutcome, tryResistanceWhy } from "./bim-resistance"
 import { tryReframe } from "@/lib/reframe-bimby/run"
 import { routable } from "./bim-switchboard"
@@ -27,6 +27,7 @@ import { screenTimeOngoingDates, syncScreenTime } from "@/lib/screentime/sync"
 import { parseKeepTodo, parseKeepTodos, tryCueCommand, tryKeepCue } from "./bim-keep"
 import { tryMoney } from "@/lib/finance-bimby/run"
 import { tryFood } from "@/lib/food-bimby/run"
+import { looksLikeFoodLog } from "@/lib/food-bimby/read"
 import { tryDayLog } from "@/lib/day-log-bimby/run"
 import { tryWeekLog } from "@/lib/week-log-bimby/run"
 import { tryRecap, tryRecapReply } from "@/lib/recap-bimby/run"
@@ -67,6 +68,7 @@ import { cookShow, tryKitchen } from "@/lib/kitchen-bimby/run"
 import { brain2IdeaDuplicate, chatIsAboutBrain2, isBrain2IdeaLine } from "./brain2-chat-idea"
 import { answerQuickAsk, readQuickAsk, shownQuickKeys, useQuickKeysStore } from "@/lib/bim-quick-keys"
 import { tryReport } from "@/lib/report-bimby/run"
+import { tryCycle } from "@/lib/cycle-bimby/run"
 import { tryCommands } from "@/lib/commands-bimby/run"
 import { askNotes, tryNotes, type NotesReply } from "@/lib/notes-bimby/run"
 import { liveSessionDeps, trySocial } from "@/lib/social-bimby/run"
@@ -652,6 +654,9 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
     return dump ? bimLine(dump.text, { route: dump.route, reportId: dump.reportId }) : null
   },
   food: async ({ text, now, opts }) => {
+    // A run-on line that also says when someone gets home is the fact lane's: it keeps its clause and hands
+    // the eaten part back here (`fact` below), so one turn files both.
+    if (factRest(text) && parseInstantStatement(text, now)) return null
     const food = await tryFood(text, now, { llm: !!opts.llm })
     return food ? bimLine(food.text, { route: food.route, kind: "tell", ...(food.choices?.length ? { choices: food.choices } : {}) }) : null
   },
@@ -785,7 +790,16 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
     mem.aside = split && answer.askedHome ? aside.todo! : null
     return withTodo(webLine(answer), split && !answer.askedHome ? aside.todo : null)
   },
-  fact: ({ text, now }) => tryFact(text, now),
+  fact: async ({ text, now, opts }) => {
+    const kept = tryFact(text, now)
+    // "Just had two truffles and three wings … Ada supposed to be home in an hour": the fact keeps its own clause;
+    // food said before it goes to the Food BIMBY in the same turn, one reply for both (2026-12-13).
+    const rest = kept ? factRest(text) : ""
+    const eaten = rest ? factClauses(rest).filter(looksLikeFoodLog).join(". ") : ""
+    if (!kept || !eaten) return kept
+    const food = await tryFood(eaten, now, { llm: !!opts.llm })
+    return food ? { ...kept, text: `${food.text}\n${kept.text}`, route: `${kept.route ?? "FACT · code"} + ${food.route}` } : kept
+  },
   tell: ({ text, now }) => tryTell(text, now),
   wire: ({ text, now }) => {
     const wired = tryWire(text, now)
@@ -794,6 +808,10 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
   "habit-auto": async ({ text, now, opts }) => {
     const handed = await tryHabitAuto(text, now, looksLikeVerb(text, now), { llm: !!opts.llm })
     return handed ? bimLine(handed.text, { route: handed.route, ...(handed.habitLineId ? { habitLineId: handed.habitLineId } : {}) }) : null
+  },
+  cycle: async ({ text, now }) => {
+    const cycle = tryCycle(text, now)
+    return cycle ? bimLine(cycle.text, { route: cycle.route, ...(cycle.reportId ? { reportId: cycle.reportId } : {}), ...(cycle.choices ? { choices: cycle.choices } : {}) }) : null
   },
   report: async ({ text, now }) => {
     const report = await tryReport(text, now)

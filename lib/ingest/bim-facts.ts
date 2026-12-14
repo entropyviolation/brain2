@@ -180,13 +180,46 @@ const VERBS =
 
 const LEAD = /^(?:fyi|btw|heads up|note|just so you know)[,:]?\s+(?:that\s+)?/i
 
+/**
+ * The clause that holds the event, from the words before its verb. "Just had two truffles and three wings Not
+ * getting much done Ada supposed to" → "Ada supposed to", and the rest is handed on. A run-on line keeps only its
+ * last clause: a stop (. , ; !), "and/but/so" + a new subject, or a capital that starts a new sentence after a
+ * lower-case word. A short subject ("the Netflix trial") is kept whole. 2026-12-13: a whole run-on line was kept
+ * as the fact's label and echoed back, and the food in it was never logged.
+ */
+const CLAUSE_CUT = /[.,;!]+\s*|\s+(?:and|but|so|also)\s+(?=(?:i|he|she|they|we|my|\p{Lu}))|(?<=\p{Ll})\s+(?!(?:And|But|Or|So|Then|Also|Plus)\b)(?=\p{Lu}\p{Ll})/gu
+
+/** A run-on line's clauses, by the same cuts. */
+export function clausesOf(text: string): string[] {
+  return text.split(CLAUSE_CUT).map((c) => c.trim()).filter(Boolean)
+}
+
+export function factSubject(before: string): { said: string; rest: string } {
+  const words = before.trim()
+  if (words.split(/\s+/).length <= 5 && !/[.,;!]/.test(words)) return { said: words, rest: "" }
+  const cuts = [...words.matchAll(CLAUSE_CUT)]
+  const last = cuts.at(-1)
+  if (!last) return { said: words, rest: "" }
+  const at = last.index! + last[0].length
+  const said = words.slice(at).trim()
+  if (!said || !factTokens(said).length) return { said: words, rest: "" }
+  return { said, rest: words.slice(0, last.index!).trim() }
+}
+
+/** The words before the event's clause, when a run-on line was cut ("Just had two truffles and three wings …"). */
+export function factRest(text: string): string {
+  const t = text.trim().replace(LEAD, "")
+  const m = new RegExp(`^(.+?)\\s+(?:${VERBS})\\s+(?:at|in|by|around)\\s+`, "i").exec(t)
+  return m ? factSubject(m[1]!).rest : ""
+}
+
 /** A moment, from "<thing> <verb> at|in|by <when>". Null when the line is not one. */
 export function parseInstantStatement(text: string, now: Date): Omit<Fact, "id" | "toldAt"> | null {
   const t = text.trim().replace(LEAD, "")
   if (!t || /\?\s*$/.test(t) || t.length > 160) return null
   const m = new RegExp(`^(.+?)\\s+(${VERBS})\\s+(at|in|by|around)\\s+(.+?)[.!]*$`, "i").exec(t)
   if (!m) return null
-  const subject = `${m[1]!.trim()} ${m[2]!.trim()}`
+  const subject = `${factSubject(m[1]!).said} ${m[2]!.trim()}`
   const tokens = factTokens(subject)
   if (!tokens.length) return null
   const when = m[4]!

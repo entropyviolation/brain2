@@ -4,6 +4,17 @@ import { activityName, habitNamedByStop, readDayStream, sinceDate } from "./bim-
 const kinds = (line: string) => readDayStream(line)?.map((p) => `${p.kind}:${p.what}`) ?? null
 
 describe("day-stream grammar", () => {
+  it("reads a bare errand with an urgency cue as today's To Do, and leaves a plain one to the model", () => {
+    expect(readDayStream("pay for the internet asap because it got cut off")).toEqual([{ kind: "todo", what: "pay for the internet — it got cut off", dayOffset: 0 }])
+    expect(readDayStream("call ada tonight")).toEqual([{ kind: "todo", what: "call ada", dayOffset: 0 }])
+    expect(readDayStream("CANCEL ALL STREAMING SERVICES SUBSCRIPTIONS!!!!!!!")).toEqual([{ kind: "todo", what: "cancel all streaming services subscriptions", dayOffset: 0 }])
+    expect(readDayStream("renew my library card!!")).toEqual([{ kind: "todo", what: "renew my library card", dayOffset: 0 }])
+    expect(readDayStream("paid the internet bill")).toBeNull()
+    expect(readDayStream("pay day is friday")).toBeNull()
+    expect(readDayStream("call carl about the couch")).toBeNull()
+    expect(readDayStream("text from marilyn today")).toBeNull()
+  })
+
   it("reads to dos, with tomorrow and without filler", () => {
     expect(kinds("need to book the train tickets")).toEqual(["todo:book the train tickets"])
     expect(kinds("Also really need to call the bank")).toEqual(["todo:call the bank"])

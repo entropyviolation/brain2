@@ -212,6 +212,9 @@ export const CHAT_LANES = [
   { id: "wire", cost: "code", skipWhen: OWNED, does: "A request to wire a module to a habit becomes a checked plan card." },
   // After every lane with a shape of its own, before the report: a list of habits done is not a status report.
   { id: "habit-auto", agent: "habit-helper", cost: "local-model", skipWhen: OPEN, does: "A plain line that reads as daily habits done (“did skincare, stretched, drank water”) is handed to the Habits BIMBY, which proposes the cells." },
+  // Right before report: "started my period yesterday" and its "also bleeding today" are one card, and a bare
+  // "bleeding" is asked, not sent to the router's "should I log that?" (2026-12-13).
+  { id: "cycle", cost: "code", skipWhen: OWNED, does: "A plain cycle line (“started my period yesterday”, “spotting a bit today”) becomes a card with a Cycle calendar mark on the day said; “also bleeding today” within 15 minutes joins that card. A bare “bleeding” asks Period or Something else. Nothing is marked until you accept." },
   { id: "report", cost: "code", skipWhen: OWNED, does: "A status report becomes a plan card, one block per change." },
   { id: "resistance-outcome", agent: "overcome-bimby", cost: "local-model", does: "The answer to an Overcome push: did it start, and why not." },
   { id: "resistance", agent: "overcome-bimby", cost: "local-model", skipWhen: ["question-open"], does: "“I can't start X” is logged as resistance and gets one push." },

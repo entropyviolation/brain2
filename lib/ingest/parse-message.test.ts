@@ -21,6 +21,16 @@ describe("parseMessage", () => {
     })
   })
 
+  it("reads cancel with an object as an errand, and a bare cancel as the stop command", () => {
+    expect(parseMessage("cancel all streaming subscriptions").kind).toBe("capture")
+    expect(parseMessage("CANCEL MY DENTIST APPOINTMENT!!!").kind).toBe("capture")
+    expect(parseMessage("quit the gym membership").kind).toBe("capture")
+    expect(parseMessage("cancel").kind).toBe("cancel")
+    expect(parseMessage("cancel that").kind).toBe("cancel")
+    expect(parseMessage("quit the walkthrough please").kind).toBe("cancel")
+    expect(parseMessage("never mind").kind).toBe("cancel")
+  })
+
   it("parses bulk bodies across lines", () => {
     const text = "bulk:\nmilk\neggs"
     expect(parseMessage(text)).toMatchObject({ kind: "bulk", payload: "milk\neggs" })

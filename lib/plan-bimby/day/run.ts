@@ -82,7 +82,8 @@ export function buildDayPlan(
   const trace = [...read.trace, `Estimates: ${fromHistory} from your own past tasks, ${said} from your words, ${items.length - fromHistory - said} rough guesses to check.`]
   const linked = items.filter((i) => i.taskId)
   if (linked.length) trace.push(`Already on your lists: ${linked.map((i) => `"${i.taskTitle}"`).join(", ")}. Filing moves those to today instead of making copies.`)
-  const from = defaultFrom(now)
+  const from = defaultFrom(now, text)
+  if (!from && now.getHours() < 5) trace.push("You said it runs now (staying up), so the rows start now, not after sleep.")
   if (from) trace.push(`It is ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}, so the rows start at ${from}, after sleep. Change the start on the card.`)
   // "I have 40 minutes before soundcheck": the plan ends there, not at 23:00.
   const span = windowUntil(text, now) ?? window
@@ -204,7 +205,7 @@ function present(plan: DayPlan, past: readonly PastRun[], now: Date, llm: boolea
   const dues = [...new Set(plan.items.flatMap((i) => (i.due ? [i.due.said] : [])))]
   const n = plan.items.length
   const things = `${n} thing${n === 1 ? "" : "s"}`
-  const day = plan.from ? `today, starting ${plan.from} after you sleep` : "the rest of today"
+  const day = plan.from ? `today, starting ${plan.from} after you sleep` : now.getHours() < 5 ? "today, starting now" : "the rest of today"
   const firstLine = [
     `${lead ?? "I read that as"} ${things} for ${day}: ${weights}${urgent === n && n > 1 ? ", all as soon as you can" : ""}.`,
     dues.length ? `${dues.length === 1 && plan.items.every((i) => i.due) ? (n === 1 ? "It is" : "All are") : "Some are"} due by ${dues.map((d) => (/week/.test(d) ? `the end of ${d}` : d)).join(" or ")} at the latest; filing sets that as the deadline.` : "",

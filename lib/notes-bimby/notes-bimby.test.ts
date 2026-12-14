@@ -5,7 +5,7 @@ import { useTaskStore } from "@/lib/task-store"
 import { itemTitle } from "@/lib/item-utils"
 import type { Task } from "@/lib/types"
 import { coverage, isQuestion, looksLikePaste, readNotesAsk, strongMatch, titleOf } from "./read"
-import { KEPT_ATTR, keptNotes, NOTES_FOLDER, resetNotesForTests } from "./run"
+import { KEPT_ATTR, keptNotes, notCovered, NOTES_FOLDER, resetNotesForTests } from "./run"
 
 /** The paste that asked for this BIMBY (2026-12-04): a question and an answer copied from another chat. */
 const OLLAMA = `how can i make the ollama server run on my macbook 24/7 even when it is shut
@@ -89,6 +89,21 @@ describe("reading a line", () => {
     for (const other of ["what time do I shower on average?", "what are my options for dinner tonight?", "how much sodium have I had this week?", "what all needs to be done for brain2"]) {
       expect(strongMatch(other, coverage(other, note)), other).toBe(false)
     }
+  })
+
+  it("reads a subject-less \"did take …\" as a told thing, and a helper verb with a subject as a question", () => {
+    expect(isQuestion("did take my meds at 2")).toBe(false)
+    expect(isQuestion("Did take a vitamin but I think it's only now kicking in")).toBe(false)
+    expect(isQuestion("did I save the ollama note?")).toBe(true)
+    expect(isQuestion("did I save the ollama note")).toBe(true)
+    expect(isQuestion("is the server still on")).toBe(true)
+    expect(isQuestion("did finish?")).toBe(true)
+  })
+
+  it("does not answer from a note that does not cover the line", () => {
+    expect(notCovered({ text: "The paragraphs do not mention vitamins.", cites: ["P1"] })).toBe(true)
+    expect(notCovered({ text: "Use launchd to keep it up.", cites: [] })).toBe(true)
+    expect(notCovered({ text: "Use launchd to keep it up.", cites: ["P2"] })).toBe(false)
   })
 })
 
