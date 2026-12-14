@@ -42,6 +42,12 @@ describe("itemGraph", () => {
     expect(g.edges).toEqual(expect.arrayContaining([{ a: "fox", b: "mail", label: "mentions it", line: "mention", unlinked: true }, { a: "fox", b: "turn:y9", label: "said in chat", line: "mention" }]))
   })
 
+  it("your own person suggests no name matches", () => {
+    const self = item("person-self", "self", { personProfile: { self: true } } as Partial<ItemRecord>)
+    const g = itemGraph("person-self", [self, item("x", "Self care plan")], [], now)
+    expect(g.edges.some((e) => e.line === "mention")).toBe(false)
+  })
+
   it("an unknown center is an empty graph", () => {
     expect(itemGraph("nope", all).nodes).toEqual([])
   })

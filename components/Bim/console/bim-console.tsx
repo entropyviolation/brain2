@@ -96,7 +96,7 @@ const TAB_TIP: Record<ConsoleTab, string> = {
   log: "What this chat wrote to the ingest log.",
   commands: "Every command and keyword BIM understands. Filter the list.",
   llm: "Suggestions from the last 7 days. A pass keeps running if you leave this tab or close BIM.",
-  graph: "BIM's memory as a graph. Search any item, or walk a turn.",
+  graph: "What Brain2 knows, as a graph: you or any item, two steps of real links out, and the beliefs about each.",
   actions: PLANNED.actions!,
   rules: PLANNED.rules!,
 }

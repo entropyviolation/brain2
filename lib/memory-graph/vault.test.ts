@@ -53,6 +53,37 @@ describe("vaultGraph", () => {
   })
 })
 
+describe("beliefs and pages", () => {
+  const statement = "statement"
+  const selfModa = item("m-self", "You", { type: "moda", attributes: { modaKind: "self", modaBy: "seeded" } } as Partial<ItemRecord>)
+  const carlModa = item("m-carl", "Carl", { type: "moda", attributes: { modaKind: "person", modaSubject: "carl" } } as Partial<ItemRecord>)
+  const sensor = item("s1", "I always", { type: "sensor", links: [link("person-self")] } as Partial<ItemRecord>)
+  const claim = (id: string, text: string, attrs: Record<string, unknown> = {}) =>
+    item(id, text, { type: "claim", attributes: { [statement]: text, claimKind: "pattern", claimStatus: "held", ...attrs } } as Partial<ItemRecord>)
+  const walks = claim("c1", "Walks most mornings")
+  const gone = claim("c2", "Old belief", { claimStatus: "rejected" })
+  const aboutCarl = claim("c3", "Talks with Carl about dreams", { modaId: "m-carl", standsOn: ["c1"] })
+  const vault = [me, carl, book, selfModa, carlModa, sensor, walks, gone, aboutCarl]
+
+  it("draws claims that hold around what they are about, and never moda or sensor items", () => {
+    const g = vaultGraph({ centerId: null, items: vault, now })
+    const ids = g.nodes.map((n) => n.id)
+    expect(ids).toContain("c1")
+    expect(ids).not.toContain("c2")
+    expect(ids).not.toContain("m-self")
+    expect(ids).not.toContain("s1")
+    expect(g.nodes.find((n) => n.id === "c1")).toMatchObject({ kind: "claim", hop: 1 })
+    expect(g.edges.some((e) => e.a === "c1" && e.b === "person-self" && e.line === "about")).toBe(true)
+  })
+
+  it("marks a subject Brain2 keeps a page on, and links a claim to the claims it stands on", () => {
+    const g = vaultGraph({ centerId: "carl", items: vault, now })
+    expect(g.nodes.find((n) => n.id === "carl")?.page).toEqual({ modaId: "m-carl", claims: 1 })
+    expect(g.nodes.find((n) => n.id === "person-self")?.page?.modaId).toBe("m-self")
+    expect(g.edges.some((e) => e.a === "c3" && e.b === "c1" && e.label === "stands on")).toBe(true)
+  })
+})
+
 describe("isCommonTitle", () => {
   it("is a frequency rule, not a word list", () => {
     const done = Array.from({ length: 10 }, (_, i) => item(`t${i}`, `Task ${i}`, { notes: "Done today" } as Partial<ItemRecord>))

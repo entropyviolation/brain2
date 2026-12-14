@@ -551,7 +551,7 @@
 .bim-graph-key-strip {
   position: absolute;
   left: 12px;
-  bottom: 8px;
+  bottom: 22px;
   display: flex;
   gap: 10px;
   margin: 0;
@@ -575,3 +575,17 @@
 .bim-graph-key-strip .is-derived::before { border-top-style: dashed; border-color: var(--bim-ink); }
 .bim-graph-key-strip .is-maybe::before { border-top-style: dotted; border-color: var(--bim-lcd); }
 .bim-graph-key-strip .is-mention::before { border-top-style: dotted; }
+
+/* Beliefs (claims) and pages (modas, docs/MODELS_AND_SENSORS_PLAN.md). A belief is a small square on its
+   point, violet; a subject Brain2 keeps a page on carries a thin dashed ring. */
+.bim-graph-node.is-claim { --node: var(--bim-violet); }
+.bim-graph-node.is-claim.is-dim .bim-graph-dot { stroke-dasharray: 2 2; }
+.bim-graph-page {
+  fill: none;
+  stroke: var(--bim-lcd);
+  stroke-width: 0.8;
+  stroke-dasharray: 3 3;
+  opacity: 0.7;
+}
+.bim-graph-edge.is-about line { stroke: color-mix(in srgb, var(--bim-violet) 45%, transparent); stroke-width: 1; }
+.bim-graph-key-strip .is-about::before { border-color: var(--bim-violet); }

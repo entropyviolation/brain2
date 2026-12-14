@@ -13,6 +13,12 @@
  * - Identity: items joined by a recorded `same-as` are one node (`identity-walk.ts`). Two items with the same
  *   name and kind that are not joined get a dotted "same name?" line. Nothing is merged without a link.
  *
+ * - Beliefs: a claim (`lib/modas/claim.ts`) is a node joined to what it is about (its moda's subject; the
+ *   `self` moda's subject is you) and to the claims it stands on. Only claims that hold today, strongest first.
+ *   Sized by strength after fade. A subject Brain2 keeps a page on (a moda) carries `page`.
+ * - Machinery stays off the picture: moda and sensor items are never nodes, and a sensor is never evidence
+ *   (`docs/MODELS_AND_SENSORS_PLAN.md`, non-goals).
+ *
  * Never a lane, a chat route, or a bare word match outside hop 1's suggestions.
  */
 
@@ -25,9 +31,14 @@ import { isSelfPerson } from "@/lib/people-self"
 import { stripSecretsDeep } from "@/lib/secrets"
 import type { BimLine } from "@/lib/ingest/bim-chat"
 import type { ItemRecord, List } from "@/lib/types"
+import { claimHolds, claimStrength, readClaim, type SelfClaim } from "@/lib/modas/claim"
+import { claimModaKey, isModaItem, listModas, selfModa, SELF } from "@/lib/modas/moda-type"
 import { askFor, itemFacts, itemGraph, kindOfItem, type EdgeLine, type GraphEdge, type GraphNode, type MemoryGraph } from "./build"
 
-export const VAULT_CAP = { hop2PerNode: 5, nodes: 60 }
+export const VAULT_CAP = { hop2PerNode: 5, nodes: 60, claimsPerSubject: 8 }
+
+/** Item types that are Brain2's own machinery, not things in a life: never drawn as nodes. */
+const MACHINERY_TYPES = new Set(["moda", "sensor"])
 
 export interface VaultGraphInput {
   /** An item id, or null for the default center (you). */
@@ -86,8 +97,34 @@ export function vaultGraph(input: VaultGraphInput): VaultGraph {
   const raw = input.items
   // The knowledge graph reads the stored items (cached by identity); labels and facts read the secret-stripped copy.
   const kg = buildKnowledgeGraph({ items: raw as never, lists: input.lists as never, rules: input.rules, defs: defs as RelationDef[], withDerived: true })
-  const items = stripSecretsDeep(raw)
+  const stripped = stripSecretsDeep(raw)
+  const modas = listModas(stripped)
+  const items = stripped.filter((t) => !isModaItem(t) && !MACHINERY_TYPES.has(t.type ?? ""))
   const byId = new Map(items.map((t) => [t.id, t]))
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`
+
+  // Beliefs: claims that hold today, the subject each is about, and its strength.
+  const selfPerson = items.find((t) => isSelfPerson(t))?.id
+  const me = selfModa(modas)
+  const subjectOf = new Map<string, string>()
+  for (const m of modas) if (m.subject) subjectOf.set(m.id, m.subject)
+  if (me && !me.subject && selfPerson) subjectOf.set(me.id, selfPerson)
+  const claims = new Map<string, SelfClaim & { strength: number; about?: string; modaKey: string }>()
+  const claimsAbout = new Map<string, string[]>()
+  for (const t of items) {
+    const c = readClaim(t)
+    if (!c || !claimHolds(c, today)) continue
+    const modaKey = claimModaKey(c.modaId, modas)
+    const about = modaKey === SELF ? (me ? subjectOf.get(me.id) : selfPerson) ?? selfPerson : subjectOf.get(modaKey)
+    claims.set(t.id, { ...c, strength: claimStrength(c, now), about, modaKey })
+    if (about && byId.has(about)) claimsAbout.set(about, [...(claimsAbout.get(about) ?? []), t.id])
+  }
+  for (const ids of claimsAbout.values()) ids.sort((a, b) => Math.abs(claims.get(b)!.strength - 0.5) - Math.abs(claims.get(a)!.strength - 0.5) || (a < b ? -1 : 1))
+  /** The page (moda) on a subject, if Brain2 keeps one. */
+  const pageOf = (id: string): GraphNode["page"] => {
+    const m = modas.find((x) => (x.subject ?? (x.kind === "self" ? selfPerson : undefined)) === id)
+    return m ? { modaId: m.id, claims: claimsAbout.get(id)?.length ?? 0 } : undefined
+  }
   const pairs = sameAsPairs(items)
   const canon = (id: string) => (pairs.length ? collapseId(id, pairs) : id)
 
@@ -104,6 +141,10 @@ export function vaultGraph(input: VaultGraphInput): VaultGraph {
     if (t?.parentTaskId) out.push({ other: t.parentTaskId, label: "part of", line: "part", order: "recorded", from: id, to: t.parentTaskId })
     for (const kid of children.get(id) ?? []) out.push({ other: kid, label: "part of", line: "part", order: "recorded", from: kid, to: id })
     for (const w of t?.awaitIds ?? []) out.push({ other: w, label: "waits on", line: "depends", order: "recorded", from: id, to: w })
+    for (const c of (claimsAbout.get(id) ?? []).slice(0, VAULT_CAP.claimsPerSubject)) out.push({ other: c, label: "about", line: "about", order: "recorded", from: c, to: id })
+    const claim = claims.get(id)
+    if (claim?.about) out.push({ other: claim.about, label: "about", line: "about", order: "recorded", from: id, to: claim.about })
+    for (const s of claim?.standsOn ?? []) if (claims.has(s)) out.push({ other: s, label: "stands on", line: "evidence", order: "recorded", from: id, to: s })
     return out.filter((h) => h.other !== id && byId.has(h.other))
   }
   const degree = (id: string) => (kg.out.get(`item:${id}`)?.length ?? 0) + (kg.in.get(`item:${id}`)?.length ?? 0) + (children.get(id)?.length ?? 0) + (byId.get(id)?.parentTaskId ? 1 : 0)
@@ -117,15 +158,39 @@ export function vaultGraph(input: VaultGraphInput): VaultGraph {
     centeredOn = pick.why
   }
 
-  // Hop 1: the item's own page of links and details.
-  const base = itemGraph(centerId, items, input.lists ?? [], now, input.lines ?? [])
-  const nodes = new Map<string, GraphNode>(base.nodes.map((n) => [n.id, { ...n, hop: n.id === centerId ? 0 : 1 }]))
-  const edges: GraphEdge[] = [...base.edges]
-
   const itemNode = (item: ItemRecord, hop: number): GraphNode => {
+    const claim = claims.get(item.id)
+    if (claim) return claimNode(claim, hop)
     const kind = kindOfItem(item, items)
     const label = itemTitle(item) || "Untitled"
-    return { id: item.id, kind, label, itemId: item.id, facts: itemFacts(item, items, now), dim: item.completed, ask: askFor(kind, label), hop }
+    const page = pageOf(item.id)
+    const facts = itemFacts(item, items, now)
+    return { id: item.id, kind, label, itemId: item.id, facts: page ? [`Brain2 keeps a page on this · ${page.claims} beliefs`, ...facts] : facts, dim: item.completed, ask: askFor(kind, label), hop, ...(page ? { page } : {}) }
+  }
+  function claimNode(c: SelfClaim & { strength: number; about?: string }, hop: number): GraphNode {
+    const lean = Math.round(c.strength * 100)
+    return {
+      id: c.id,
+      kind: "claim",
+      label: c.text.length > 40 ? `${c.text.slice(0, 39)}…` : c.text,
+      itemId: c.id,
+      facts: [c.text, `${c.kind} · ${c.status} · ${c.order}`, `strength ${lean}%${c.seenLast ? ` · last fed ${c.seenLast}` : ""}`, `${c.evidence.length} evidence rows${c.standsOn.length ? ` · stands on ${c.standsOn.length}` : ""}`],
+      dim: c.status === "proposed",
+      ask: `Why do you think "${c.text.slice(0, 80)}"?`,
+      hop,
+      strength: c.strength,
+    }
+  }
+
+  // Hop 1: the item's own page of links and details.
+  const base = itemGraph(centerId, items, input.lists ?? [], now, input.lines ?? [])
+  const nodes = new Map<string, GraphNode>(base.nodes.map((n) => [n.id, n.itemId && byId.has(n.itemId) ? itemNode(byId.get(n.itemId)!, n.id === centerId ? 0 : 1) : { ...n, hop: 1 }]))
+  const edges: GraphEdge[] = [...base.edges]
+  // The beliefs about the center sit on the first ring with everything else it touches.
+  for (const h of hopsOf(centerId)) {
+    if (h.line !== "about" && h.label !== "stands on") continue
+    if (!nodes.has(h.other)) nodes.set(h.other, itemNode(byId.get(h.other)!, 1))
+    edges.push({ a: h.from, b: h.to, label: h.label, line: h.line })
   }
 
   // Hop 2: from each hop-1 item, its best-linked neighbors not drawn yet.

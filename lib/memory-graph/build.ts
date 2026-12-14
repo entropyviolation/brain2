@@ -17,6 +17,7 @@
 import { egoEdges } from "@/lib/link-graph"
 import { stripSecretsDeep } from "@/lib/secrets"
 import { itemTitle } from "@/lib/item-utils"
+import { isSelfPerson } from "@/lib/people-self"
 import type { BimLine } from "@/lib/ingest/bim-chat"
 import type { ItemRecord, List } from "@/lib/types"
 
@@ -36,6 +37,8 @@ export type GraphNodeKind =
   | "place"
   /** A change BIM proposes and you have not accepted yet (`lib/graph-bimby/ghosts.ts`). */
   | "proposal"
+  /** A belief Brain2 holds (a Self-image or moda claim, `lib/modas/claim.ts`). */
+  | "claim"
 
 export interface GraphNode {
   id: string
@@ -59,6 +62,10 @@ export interface GraphNode {
   records?: number
   /** Distance from the center along the drawn edges (0 is the center). Set by `vault.ts`. */
   hop?: number
+  /** On a claim: its strength after fade, 0 to 1 (0.5 is no lean). Drawn as size. */
+  strength?: number
+  /** Brain2 keeps a page (a moda) on this: how many claims sit on it. */
+  page?: { modaId: string; claims: number }
 }
 
 export interface GraphEdge {
@@ -79,10 +86,10 @@ export interface GraphEdge {
 
 /**
  * Line grammar. part: part-of / parts. depends: needs, waits on, depends on. evidence: supports / refutes.
- * list: sits in a list. attr: the center's own dates, steps, notes, files. same: a recorded `same-as`.
+ * about: a claim and what it is about. list: sits in a list. attr: the center's own dates, steps, notes, files. same: a recorded `same-as`.
  * maybe: two records with the same name and kind, not joined yet. mention: names it, no link. link: any other relation.
  */
-export type EdgeLine = "part" | "depends" | "evidence" | "list" | "attr" | "same" | "maybe" | "mention" | "link"
+export type EdgeLine = "part" | "depends" | "evidence" | "list" | "attr" | "same" | "maybe" | "mention" | "about" | "link"
 
 export interface MemoryGraph {
   centerId: string
@@ -119,6 +126,7 @@ const isPast = (value: unknown, now: Date) => {
 
 /** Person, project (has children or steps), or a plain item. */
 export function kindOfItem(item: ItemRecord, all: readonly ItemRecord[]): GraphNodeKind {
+  if (item.type === "claim") return "claim"
   if (item.personProfile || item.type === "person") return "person"
   if (item.type === "location") return "place"
   if (item.subtasks?.length || all.some((t) => t.parentTaskId === item.id)) return "project"
@@ -256,7 +264,8 @@ export function itemGraph(
   // Items that name this one in their title, notes or description ("Mail Foxtide CDs" → Foxtide CDs).
   // A title found all over the vault ("Done", "Coffee") is a word, not a name: it suggests nothing.
   const title = itemTitle(center).trim()
-  if (title.length >= 4 && !isCommonTitle(title, all)) {
+  // Your own person's title is a word for you ("self", "me"), not a name: it suggests nothing either.
+  if (title.length >= 4 && !isSelfPerson(center) && !isCommonTitle(title, all)) {
     const self = [{ name: title.toLowerCase(), id: center.id }]
     let n = 0
     for (const t of all) {

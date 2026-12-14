@@ -82,7 +82,7 @@ function angleOf(id: string): number {
 /** Group ink slots on CRT glass: the house lamps (phosphor, blue, violet, white). */
 const GROUP_LAMPS = ["#5cf2d6", "#8fd3ff", "#b39cff", "#e4f3ff"] as const
 
-const RADIUS: Partial<Record<GraphNodeKind, number>> = { place: 8, proposal: 6, hub: 15, project: 10, person: 9, item: 8, lane: 8, list: 7, date: 7, turn: 6, step: 5, note: 6, resource: 6, evidence: 4 }
+const RADIUS: Partial<Record<GraphNodeKind, number>> = { claim: 6, place: 8, proposal: 6, hub: 15, project: 10, person: 9, item: 8, lane: 8, list: 7, date: 7, turn: 6, step: 5, note: 6, resource: 6, evidence: 4 }
 
 const KIND_SAYS: Record<GraphNodeKind, string> = {
   hub: "BIM core",
@@ -99,6 +99,7 @@ const KIND_SAYS: Record<GraphNodeKind, string> = {
   evidence: "evidence row",
   place: "place",
   proposal: "proposed change",
+  claim: "belief",
 }
 
 /** Distance from the center along edges: the ring a node sits on. */
@@ -445,7 +446,8 @@ export function MemoryGraphPane({ onAsk, onThought }: { onAsk: (text: string) =>
               {graph.nodes.map((n) => {
                 const b = bodies.get(n.id)
                 if (!b) return null
-                const r = n.id === graph.centerId ? 15 : (RADIUS[n.kind] ?? 6)
+                // A belief's size is how far it leans from 0.5 (no lean) after fade.
+                const r = n.id === graph.centerId ? 15 : n.kind === "claim" && n.strength !== undefined ? 3.5 + Math.abs(n.strength - 0.5) * 14 : (RADIUS[n.kind] ?? 6)
                 const quiet = dense && (n.kind === "evidence" || n.kind === "turn" || n.kind === "step") && n.id !== selected
                 return (
                   <g
@@ -469,7 +471,8 @@ export function MemoryGraphPane({ onAsk, onThought }: { onAsk: (text: string) =>
                     {inkOf.has(n.id) ? (
                       <circle className="bim-graph-ink" r={r + 4} style={{ ["--group-ink" as string]: GROUP_LAMPS[inkOf.get(n.id)!] }} />
                     ) : null}
-                    {n.kind === "lane" ? <rect className="bim-graph-dot" x={-r} y={-r} width={r * 2} height={r * 2} transform="rotate(45)" /> : <circle className="bim-graph-dot" r={r} />}
+                    {n.page ? <circle className="bim-graph-page" r={r + 6} /> : null}
+                    {n.kind === "lane" || n.kind === "claim" ? <rect className="bim-graph-dot" x={-r} y={-r} width={r * 2} height={r * 2} transform="rotate(45)" /> : <circle className="bim-graph-dot" r={r} />}
                     <circle className="bim-graph-pip" r={Math.max(1.6, r * 0.32)} />
                     {quiet ? null : (
                       <text className="bim-graph-label" y={r + 12} textAnchor="middle">
@@ -603,6 +606,7 @@ export function MemoryGraphPane({ onAsk, onThought }: { onAsk: (text: string) =>
             <span className="is-depends">needs</span>
             <span className="is-evidence">evidence</span>
             <span className="is-link">link</span>
+            <span className="is-about">belief about</span>
             <span className="is-derived">worked out</span>
             <span className="is-maybe">same name?</span>
             <span className="is-mention">names it</span>
