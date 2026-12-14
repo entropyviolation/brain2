@@ -29,6 +29,17 @@ const { installSpellMenu, registerSpellIpc } = require("./spellcheck")
 
 const isDev = !app.isPackaged
 
+// A one-frame flash when a scroll starts is Chromium holding the frame for the
+// next display tick. Turn that off before ready. Electron 33 on macOS 26 also
+// rebuilt the window shadow on a loop; 45.7.0 leaves the shadow to AppKit.
+if (process.platform === "darwin") {
+  const drop = "VSyncAlignedPresentationForScrolling"
+  const prior = app.commandLine.getSwitchValue("disable-features")
+  const features = prior.split(",").map((name) => name.trim()).filter(Boolean)
+  if (!features.includes(drop)) features.push(drop)
+  app.commandLine.appendSwitch("disable-features", features.join(","))
+}
+
 // Pin userData before ready. package.json `name` is now brain2; the live vault
 // still lives in Application Support/cogs. A rename that follows the product
 // name would boot an empty profile (seed lists, missing habits).
