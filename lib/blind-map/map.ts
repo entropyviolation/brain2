@@ -249,6 +249,7 @@ const SOURCE_WORD: Record<string, string> = {
   spend: "spending",
   activity: "edits",
   item: "items",
+  calendar: "calendar",
 }
 
 /**
@@ -338,7 +339,8 @@ const SOURCE_FACES: Face[] = ["lived", "shown", "charged"]
 
 /**
  * Blind and thin areas as question and source candidates, heaviest first. The unsaid face makes none: it follows
- * from lived and told. A source off on half the window or more makes a source candidate of its own.
+ * from lived and told. A source off on half the window or more makes a source candidate of its own. One never on in
+ * the window (most often one the person has not turned on) is a plain suggestion, below blind areas.
  */
 export function blindCandidates(map: BlindMap): BlindCandidate[] {
   const out: BlindCandidate[] = []
@@ -358,7 +360,7 @@ export function blindCandidates(map: BlindMap): BlindCandidate[] {
   for (const g of map.gaps) {
     if (!g.days || g.off < g.days / 2) continue
     const word = SOURCE_WORD[g.source] ?? g.source
-    out.push({ kind: "source", source: g.source, level: "gap", text: `${capital(word)}: off on ${g.off} of ${g.days} days.`, why: g.lastOn ? `last on ${g.lastOn}` : "never on in the window", weight: 1 + g.off / g.days })
+    out.push({ kind: "source", source: g.source, level: "gap", text: `${capital(word)}: off on ${g.off} of ${g.days} days.`, why: g.lastOn ? `last on ${g.lastOn}` : "never on in the window", weight: g.lastOn ? 1 + g.off / g.days : 1 })
   }
   return out.sort((a, b) => b.weight - a.weight || a.text.localeCompare(b.text))
 }
