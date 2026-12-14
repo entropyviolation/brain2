@@ -1,0 +1,13 @@
+/* Selves and the Mirror (S13): plain rows on cool paper, quotes set apart by a rule, three equal keys. */
+.sv-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.sv-pick select { font: 12px/1.3 ui-monospace, Menlo, monospace; }
+.sv-lines { margin: 0; padding: 0; list-style: none; font: 12px/1.5 ui-monospace, Menlo, monospace; color: var(--ink-2); white-space: pre-wrap; }
+.sv-lines li.is-head { margin-top: 6px; color: var(--ink); font-weight: 700; }
+.mr-lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.mr-line { padding: 4px 0 4px 8px; border-left: 2px solid var(--rule); }
+.mr-line.is-told-not-lived { border-left-color: var(--corn); }
+.mr-line.is-lived-not-told { border-left-color: var(--sea); }
+.mr-kind { font: 700 10px/1.2 Karla, system-ui, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
+.mr-quotes { margin: 4px 0; padding: 0 0 0 10px; list-style: none; font: 11px/1.4 ui-monospace, Menlo, monospace; color: var(--ink-3); }
+.mr-keys { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.mr-keys input { flex: 1 1 260px; font: 12px/1.3 ui-monospace, Menlo, monospace; }

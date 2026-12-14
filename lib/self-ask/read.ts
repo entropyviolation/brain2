@@ -8,6 +8,8 @@
  */
 
 import { asksAboutSelf, stripStrayTail } from "@/lib/ingest/question-shape"
+import { PERIOD } from "@/lib/selves/when"
+import { templateFor, type QuestionId } from "@/lib/questions/compile"
 
 export type SelfAsk =
   | { kind: "important"; period: "today" | "any" }
@@ -18,8 +20,16 @@ export type SelfAsk =
   | { kind: "waiting" }
   /** How your expectations came out, by how sure you said you were. */
   | { kind: "predictions" }
+  /** "What was I like last December?" (S13): `period` as said, read to a month with `now`. */
+  | { kind: "was-like"; period: string }
+  /** "What changed since spring?" (S13). */
+  | { kind: "changed-since"; period: string }
   /** `verb` as said ("going"), `rest` the words after it ("home for christmas"). */
   | { kind: "when"; verb: string; rest: string }
+  /** A compiled question (S5, `lib/questions/`): gifts, forgotten projects, neglected people, lived values. */
+  | { kind: "compiled"; id: QuestionId }
+  /** The self-sheet (S6, `lib/running-self/`): "what am I like (with Ada)?", "what does my self-sheet say?". */
+  | { kind: "sheet"; me?: string }
 
 const OPENER = /^(what|whats|what's|which|show|list|tell me|give me|name|any|anything|where)\b/i
 
@@ -38,7 +48,12 @@ const FORGETTING = /\b(am i forgetting|have i forgotten|did i forget|i'?m forget
 const SAID_DO = /^what (?:did|have) i (?:say|said|tell you|told you|promise|promised|mention|mentioned) i(?:'d| would| was gonna| was going to| need(?:ed)? to| should| wanted to)(?: do)?\b\s*(.*)$/i
 const WAITING = /\b(what am i waiting (?:on|for)|who am i waiting (?:on|for)|who (?:do i owe|owes me)|what do i owe|what (?:did|have) (?:people|others|they|ppl) asked? (?:me|of me)|who asked me)\b/i
 const PREDICTIONS = /\b((?:how good are my|how accurate are my|how are my|how often are my) (?:predictions?|guesses|forecasts?|expectations?|hunches|bets)|was i right|am i usually right|how often am i right|how (?:good|accurate) (?:am i|are my guesses))\b/i
+// "Who am I?" stays with the Coach BIMBY's notes (`lib/coach-bimby/read.ts`).
+const SHEET = /^(?:what am i like|describe me|sum me up|what(?:'s| is| does)\s+(?:on\s+)?my\s+self[- ]?sheets?(?:\s+say)?|(?:show|read)(?: me)? my self[- ]?sheets?)(?:\s+(?:about|for|with|around|on)\s+(.+?))?\s*\??$/i
 const ABOUT = /^(?:for|about|with|to|re|regarding)\s+(.+)$/i
+
+const WAS_LIKE = /^(?:what|who|how) was i(?: like)?\s+(.+)$/i
+const CHANGED = /^(?:what(?:'s| has| have)? changed|what'?s different|how (?:have|did) i change[d]?|how am i different|how have things changed)(?: (?:about|in|with) me)?(?: since| from)\s+(.+)$/i
 
 function aboutOf(rest: string): string | undefined {
   const m = ABOUT.exec(rest.replace(/\?+\s*$/, "").trim())
@@ -48,8 +63,18 @@ function aboutOf(rest: string): string | undefined {
 export function readSelfAsk(text: string): SelfAsk | null {
   const t = stripStrayTail(text).trim().replace(/\s+/g, " ")
   if (!t || t.length > 160 || t.includes("\n")) return null
+  // Compiled questions first: "what projects am I forgetting" is a plan over projects, not the loops answer.
+  const compiled = questionShaped(t) ? templateFor(t) : null
+  if (compiled) return { kind: "compiled", id: compiled }
+  const bare = t.replace(/\?+\s*$/, "").trim()
+  const was = WAS_LIKE.exec(bare)
+  if (was && PERIOD.test(was[1]!.trim().toLowerCase())) return { kind: "was-like", period: was[1]!.trim() }
+  const changed = CHANGED.exec(bare)
+  if (changed && PERIOD.test(changed[1]!.trim().toLowerCase())) return { kind: "changed-since", period: changed[1]!.trim() }
   const when = WHEN.exec(t.replace(/\?+\s*$/, ""))
   if (when) return { kind: "when", verb: when[1]!.toLowerCase(), rest: when[2]!.trim() }
+  const sheet = SHEET.exec(t)
+  if (sheet) return { kind: "sheet", ...(sheet[1]?.trim() ? { me: sheet[1].trim() } : {}) }
   const saidDo = SAID_DO.exec(t)
   if (saidDo) return { kind: "forgetting", ...(aboutOf(saidDo[1]!) ? { about: aboutOf(saidDo[1]!) } : {}) }
   // Both read as questions with or without a "?": "how good are my predictions", "what am i waiting on".

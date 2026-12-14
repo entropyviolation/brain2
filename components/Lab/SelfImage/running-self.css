@@ -1,0 +1,13 @@
+/* Running self (S6): sheets and the day's story. Sentences on the left rule, their claim refs in mono. */
+.rs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+.rs-k { margin: 0 0 6px; font: 700 10px/1.2 Karla, system-ui, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
+.rs-sents { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.rs-sents li { padding: 2px 0 2px 6px; border-left: 2px solid var(--sea); }
+.rs-sents li.is-on { border-left-color: var(--ink); background: var(--sheet); }
+.rs-refs { font: 10px/1.4 ui-monospace, Menlo, monospace; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.rs-claims { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.rs-claims li { font-size: 11px; color: var(--ink-3); }
+.rs-claims li.is-on { color: var(--ink); font-weight: 700; }
+.rs-rows { font: 10px/1.4 ui-monospace, Menlo, monospace; color: var(--ink-3); word-break: break-all; }
+.rs-tag { float: right; font: 10px/1.4 ui-monospace, Menlo, monospace; text-transform: uppercase; color: var(--ink-3); }
+.rs-story { margin-top: 14px; }

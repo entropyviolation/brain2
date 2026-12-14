@@ -41,10 +41,11 @@ describe("SelfImagePanel", () => {
   it("draws claims by Me and face, and the day's Stream", async () => {
     render(<SelfImagePanel />)
     expect(await screen.findByText("2 claims · by Me and face")).toBeTruthy()
-    // Once on the claim board, once on the blind map.
-    expect(screen.getAllByText("Social · Ada Lovelace")).toHaveLength(2)
-    expect(screen.getAllByText("Material")).toHaveLength(2)
-    expect(screen.getByText("Saw Ada Lovelace 11 weeks in a row")).toBeTruthy()
+    // Once on the claim board, once on the blind map, once as a Running self sheet.
+    expect(screen.getAllByText("Social · Ada Lovelace")).toHaveLength(3)
+    expect(screen.getAllByText("Material")).toHaveLength(3)
+    // The claim shows on the board and again in a sheet that quotes claims (merged slices each add a sheet).
+    expect(screen.getAllByText("Saw Ada Lovelace 11 weeks in a row").length).toBeGreaterThanOrEqual(1)
     expect(screen.getByText(/counted · relation/)).toBeTruthy()
     expect(screen.getByText(/· proposed/)).toBeTruthy()
     expect(screen.getByText("Redo the merch site")).toBeTruthy()

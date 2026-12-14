@@ -340,7 +340,7 @@ export interface ChatLaneInput {
   pick: string[]
   /** The model that writes the reply. */
   main: string
-  /** What BIM knows about the person (`lib/coach-bimby/context.ts` `aboutBlock`): their notes, goals, today's list. */
+  /** What BIM knows about the person: the self-sheet (`lib/running-self/`, `selfSheetContext`) when there is one, else their notes (`lib/coach-bimby/context.ts` `aboutBlock`); then goals and today's list. */
   about?: string
   /** A web search the pick model may choose for a question. Absent: the lane reads the vault only. `home` is where the person lives. */
   web?: { search: WebSearch; home?: string }

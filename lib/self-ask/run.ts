@@ -22,12 +22,24 @@ import type { Task } from "@/lib/types"
 import { calibration, confidenceLabel, forgetting, loopsAbout, puttingOff, type OpenLoop } from "@/lib/open-loops/loops"
 import { LOOP_WINDOW_DAYS, liveLoops } from "@/lib/open-loops/run"
 import { liveBlindMap } from "@/lib/blind-map/live"
+import { liveSheets } from "@/lib/running-self/run"
+import { sheetMatches, sheetTitle } from "@/lib/running-self/sheet"
 import { leanLines, matchWhen, rankImportant, rankPuttingOff, type AskTask, type Dated } from "./answer"
 import { readSelfAsk } from "./read"
+import { answerChangedSince, answerWasLike } from "@/lib/selves/ask"
+import { keepSnapshots } from "@/lib/selves/store"
+import { monthFromPhrase } from "@/lib/selves/when"
+import { answerCompiled, answerCompiledCode, answerKey, isAnswerKey, rerunLensesIfDue } from "@/lib/questions/live"
+import { worthModelCompile } from "@/lib/questions/compile"
+import type { ModelCall } from "@/lib/bim-flow/ollama"
 
 export interface SelfAskReply {
   text: string
   route: string
+  /** Compiled answers (S5): the rows and items they stand on, and Right / Wrong / Pin keys. */
+  evidence?: string[]
+  choices?: { label: string; text: string }[]
+  reportId?: string
 }
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
@@ -185,14 +197,73 @@ function withLean(reply: SelfAskReply, kind: string, about: string | undefined, 
 
 /** The lane body. Null leaves the line to the next lane. */
 export function trySelfAsk(text: string, now: Date): SelfAskReply | null {
+  const key = answerKey(text, now)
+  if (key) return key
   const ask = readSelfAsk(text)
   if (!ask) return null
+  if (ask.kind === "compiled") return compiledReply(answerCompiledCode(text, now))
+  if (ask.kind === "sheet") return answerSheet(now, ask.me)
   if (ask.kind === "important") return answerImportant(now, ask.period)
   if (ask.kind === "putting-off") return withLean(answerPuttingOff(now), ask.kind, undefined, now)
   if (ask.kind === "forgetting") return withLean(answerForgetting(now, ask.about), ask.kind, ask.about, now)
   if (ask.kind === "waiting") return withLean(answerWaiting(now), ask.kind, undefined, now)
   if (ask.kind === "predictions") return withLean(answerPredictions(now), ask.kind, undefined, now)
+  if (ask.kind === "was-like" || ask.kind === "changed-since") {
+    // Selves over time (S13): keep this month's snapshot and backfill the rest, then read them.
+    const month = monthFromPhrase(ask.period, now)
+    if (!month) return null
+    const snaps = keepSnapshots(useTaskStore.getState().tasks, now)
+    return ask.kind === "was-like" ? answerWasLike(snaps, month) : answerChangedSince(snaps, month, iso(now).slice(0, 7))
+  }
   // A question the Flight items answer stays with the `flight-ask` lane, which has the times and gates.
   if (answerFlightQuestion(text, now, useTaskStore.getState().tasks)) return null
   return answerWhen(text, ask.verb, ask.rest, now)
+}
+
+const compiledReply = (r: Awaited<ReturnType<typeof answerCompiled>>): SelfAskReply | null =>
+  r ? { text: r.text, route: r.route, evidence: r.evidence, choices: r.choices } : null
+
+/**
+ * The lane body with a model (S5): a compiled question gets one phrasing call, and a self-shaped question no
+ * template placed may get one plan call. Everything else is `trySelfAsk`, unchanged. Pinned lenses rerun here once
+ * a night, on the first ask after the night hour.
+ */
+export async function askSelf(text: string, now: Date, model: (() => Promise<ModelCall | null>) | null): Promise<SelfAskReply | null> {
+  try {
+    rerunLensesIfDue(now)
+  } catch (e) {
+    console.warn("[self-ask] lens rerun", e)
+  }
+  if (model && !isAnswerKey(text)) {
+    const ask = readSelfAsk(text)
+    if (ask?.kind === "compiled" || (!ask && worthModelCompile(text))) {
+      const call = await model().catch(() => null)
+      const r = call ? await answerCompiled(text, now, call) : null
+      if (r) return compiledReply(r)
+    }
+  }
+  return trySelfAsk(text, now)
+}
+
+/**
+ * The self-sheet, read first (S6). Each sentence says how many claims stand behind it; the sheet is machine-written,
+ * so the answer says it is a summary of your claims, not evidence. No sheet: says what it looked at.
+ */
+function answerSheet(now: Date, me?: string): SelfAskReply {
+  const sheets = liveSheets(now).filter((s) => !me || sheetMatches(s.me, me))
+  const route = `SELF-ASK · self-sheet${me ? ` · ${me}` : ""} · code`
+  if (!sheets.length) {
+    return {
+      text: me
+        ? `No self-sheet speaks to "${me}" yet. Sheets are compiled each night from the self-claims that hold, so they grow as you tell BIM about yourself.`
+        : "No self-sheet yet: no self-claims hold. Sheets are compiled each night from what you tell BIM about yourself and what the record counts.",
+      route,
+    }
+  }
+  const blocks = sheets.map((s) => {
+    const lines = s.sentences.map((x) => `- ${x.text} (${x.claimIds.length} ${x.claimIds.length === 1 ? "claim" : "claims"}, ${x.order})`)
+    return `${sheetTitle(s.me)}\n${lines.join("\n")}`
+  })
+  const day = sheets[0]!.day
+  return { text: `${blocks.join("\n\n")}\n\nCompiled ${day} from your self-claims. A summary, not evidence: correct a claim and the sheet follows.`, route }
 }
