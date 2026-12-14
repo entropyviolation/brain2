@@ -45,7 +45,7 @@ const SAYS: Record<string, string> = {
 }
 
 /** Every person item with all the names it goes by, for name matching and twins. */
-function personNames(tasks: readonly Task[], lists: Parameters<typeof personRecords>[1]): PersonName[] {
+export function personNames(tasks: readonly Task[], lists: Parameters<typeof personRecords>[1]): PersonName[] {
   return personRecords(tasks as Task[], lists).map((p) => ({
     id: p.id,
     title: itemTitle(p),
@@ -112,6 +112,14 @@ export async function tryPersonTell(text: string, now: Date, opts: { llm: boolea
   if (!item) return null
   const reply = await propose([item], text.trim(), now, opts)
   return { ...reply, route: `PERSON · tell · ${reply.by} · ${((Date.now() - started) / 1000).toFixed(1)}s` }
+}
+
+/**
+ * The Graph card for words about one item you already picked, with no lead or name match: the place lane
+ * ("Jenny's house is …") calls it with the person it resolved or made. Nothing is written until Accept.
+ */
+export async function proposeAbout(item: Task, body: string, now: Date, opts: { llm: boolean }): Promise<{ text: string; reportId: string; by: string }> {
+  return propose([item], body, now, opts)
 }
 
 /** The card for what was told about `items` (one, or a group), put on the plan store. */

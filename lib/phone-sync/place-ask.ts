@@ -14,6 +14,8 @@ import { cached, TTL } from "@/lib/api-cache"
 import { reverseGeocode } from "@/lib/geo-address"
 import { coordFromPenName, haversineMeters, isFiniteCoord, type PenPlace } from "@/lib/pen-place"
 import type { TimeEntry } from "@/lib/time-entries"
+import { searchAddresses } from "@/lib/geo-address"
+import { personByName, readPersonPlace, type PersonPlace, type PlacePerson } from "./person-place"
 
 /** A shop door, with phone GPS drift. */
 export const PLACE_RADIUS_M = 200
@@ -23,6 +25,8 @@ export const AREA_RADIUS_M = 700
 const MIN_STAY_MIN = 8
 /** Within this of the Home pen's visits, you are home. */
 const HOME_M = 150
+/** A map hit farther than this from home is another town's place of the same name ("Marie's House" in Croatia). */
+export const FAR_M = 150_000
 
 const VISIT_STAMP = /^location:visit:[^:]*:[^:]*:(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/
 const PLACE_Q =
@@ -263,7 +267,12 @@ export async function searchPlacePins(query: string, near: { lat: number; lng: n
     return shores.filter((p) => /\bbeach\b/i.test(p.name))
   }
   const hits = await photon(query, near, 8)
-  return hits.filter((p) => tokens.every((t) => p.name.toLowerCase().includes(t)))
+  return nearHome(hits.filter((p) => tokens.every((t) => p.name.toLowerCase().includes(t))), near)
+}
+
+/** Pins within `FAR_M` of home. With no home known, every pin stays. */
+export function nearHome(pins: readonly PlacePin[], near: { lat: number; lng: number } | null): PlacePin[] {
+  return near ? pins.filter((p) => haversineMeters(p, near) <= FAR_M) : [...pins]
 }
 
 let placeSearch = searchPlacePins
@@ -323,12 +332,86 @@ export async function trySavePlaceVisit(
   return result.reply ?? `Saved ${snap.place} on ${snap.date}.`
 }
 
-export async function answerPlaceVisit(text: string, entries: readonly TimeEntry[], pens: readonly PlacePen[], now: Date): Promise<string | null> {
+/** People with the addresses on their pages. Tests stub it. */
+let placePeople: () => PlacePerson[] = () => []
+
+/** The People reader (`bim-chat-lane-bodies.ts` sets the store one). Pass null to read nobody. */
+export function setPlacePeople(next: (() => PlacePerson[]) | null): void {
+  placePeople = next ?? (() => [])
+}
+
+/** A person's place BIM asked about and waits on: "Where is Marie's house?". */
+export interface PlaceWait extends PersonPlace {
+  /** The question that asked, to answer again once the address is told. */
+  question: string
+  at: number
+}
+
+let waitingPlace: PlaceWait | null = null
+/** How long the ask waits for the address. */
+export const PLACE_WAIT_MS = 30 * 60_000
+
+export function placeWaiting(now: Date): PlaceWait | null {
+  return waitingPlace && now.getTime() - waitingPlace.at <= PLACE_WAIT_MS ? waitingPlace : null
+}
+
+export function clearPlaceWait(): void {
+  waitingPlace = null
+}
+
+let geocode = async (address: string, near: { lat: number; lng: number } | null): Promise<PlacePin | null> => {
+  const hits = await searchAddresses(address, near, 3).catch(() => [])
+  const hit = nearHome(hits.map((h) => ({ name: h.label || h.name, lat: h.lat, lng: h.lng, radiusM: PLACE_RADIUS_M })), near)[0]
+  return hit ?? null
+}
+
+/** Tests stub the address lookup. Pass null to restore Photon. */
+export function setGeocodeForTests(next: typeof geocode | null): void {
+  geocode = next ?? (async (address, near) => {
+    const hits = await searchAddresses(address, near, 3).catch(() => [])
+    return nearHome(hits.map((h) => ({ name: h.label || h.name, lat: h.lat, lng: h.lng, radiusM: PLACE_RADIUS_M })), near)[0] ?? null
+  })
+}
+
+/**
+ * The pin for a person's place: the coordinates on their page, or their address looked up near home.
+ * `told` is an address said just now, before it is on their page.
+ */
+async function personPin(place: PersonPlace, home: { lat: number; lng: number } | null, told?: string): Promise<{ pin: PlacePin | null; address: string | null; person: PlacePerson | null }> {
+  const person = personByName(place.who, placePeople())
+  const address = told ?? person?.address ?? null
+  const label = `${person?.title ?? place.who}'s ${place.what}`
+  if (!told && person?.lat != null && person.lng != null) return { pin: { name: label, lat: person.lat, lng: person.lng, radiusM: PLACE_RADIUS_M, ...(address ? { area: address } : {}) }, address, person }
+  if (!address) return { pin: null, address: null, person }
+  const found = await geocode(address, home)
+  return { pin: found ? { ...found, name: label, area: address } : null, address, person }
+}
+
+export async function answerPlaceVisit(
+  text: string,
+  entries: readonly TimeEntry[],
+  pens: readonly PlacePen[],
+  now: Date,
+  opts: { /** An address just told for the person's place the question names. */ address?: string } = {},
+): Promise<string | null> {
   const query = askedPlace(text)
   if (!query) return null
   const stays = placeStays(entries, pens)
   const home = homeCoord(stays)
-  const pins = await placeSearch(query, home)
+  const owned = readPersonPlace(query)
+  let pins: PlacePin[]
+  if (owned) {
+    // A person's place is on their page, never the public map by name.
+    const { pin, address, person } = await personPin(owned, home, opts.address)
+    if (!address) {
+      waitingPlace = { ...owned, question: text, at: now.getTime() }
+      const who = person?.title ?? owned.who
+      return `I don't know where ${who}'s ${owned.what} is yet${person ? "" : `, and ${who} is not in People I Know`}. What's the address? I'll keep it on ${who}'s page and look again.`
+    }
+    if (!pin) return `I couldn't find ${address} on the map near home, so I can't match it to your location history. Check the address and tell me again.`
+    pins = [pin]
+    waitingPlace = null
+  } else pins = await placeSearch(query, home)
   const ranked = matchPlace(query, stays, pins, home)
   if (!ranked.length && !pins.length && LOOSE_Q.test(text)) return null
   const real = ranked.filter((r) => r.stay.endMin - r.stay.startMin >= MIN_STAY_MIN)

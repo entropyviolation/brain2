@@ -133,7 +133,7 @@ function applyPlace(effect: Effect, now: Date): GraphApplied {
   })
 }
 
-function findOrMakePerson(nameText: string): { person: Task; made: boolean } {
+export function findOrMakePerson(nameText: string): { person: Task; made: boolean } {
   const known = personNamed(nameText)
   if (known) return { person: known, made: false }
   const person = createPerson(nameText, ensurePeopleIKnowList())
