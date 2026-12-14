@@ -1,0 +1,48 @@
+/* components/Lab/SelfImage/math-sheet.css — The math sheet (M0). Cool paper with a graph rule, diagram grammar:
+   thin ink axes, a seafoam curve, a cornflower point. No yellow, orange or gold; no blue rim on keys. */
+
+.ms-sheet .lf-sheet-aside select { font: inherit; font-size: 12px; max-width: 320px; }
+.ms-claim {
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  background-color: var(--sheet);
+  background-image:
+    linear-gradient(var(--rule-soft) 1px, transparent 1px),
+    linear-gradient(90deg, var(--rule-soft) 1px, transparent 1px);
+  background-size: 16px 16px;
+  background-position: -1px -1px;
+  border: 1px solid var(--rule-soft);
+}
+.ms-title { margin: 0 0 8px; }
+.ms-h { margin: 12px 0 6px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
+.ms-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ms-terms { background: var(--sheet); }
+.ms-terms tr.is-skipped td { color: var(--ink-3); text-decoration: line-through; text-decoration-color: var(--rule-soft); }
+.ms-terms tr.is-skipped td .lf-dim { text-decoration: none; }
+.ms-terms select { font: inherit; font-size: 11px; }
+.ms-quote { max-width: 340px; word-break: break-word; }
+.ms-formula {
+  display: grid;
+  gap: 3px;
+  padding: 8px 10px;
+  background: var(--sheet);
+  border-left: 2px solid var(--sea);
+  font-family: "Iowan Old Style", "Palatino", Georgia, serif;
+  font-style: italic;
+}
+.ms-formula .ms-num { font-style: normal; }
+.ms-plots { display: flex; flex-wrap: wrap; gap: 14px; }
+.ms-plot { margin: 0; background: var(--sheet); border: 1px solid var(--rule-soft); padding: 4px; }
+.ms-plot svg { width: 260px; height: 150px; display: block; }
+.ms-plot figcaption { font-size: 11px; color: var(--ink-3); text-align: center; }
+.ms-grid { stroke: var(--rule-soft); stroke-width: 0.5; }
+.ms-axis { stroke: var(--ink); stroke-width: 1; }
+.ms-mark { stroke: var(--ink-3); stroke-width: 0.75; stroke-dasharray: 3 3; }
+.ms-curve { fill: none; stroke: var(--sea); stroke-width: 1.75; }
+.ms-point { fill: var(--corn); stroke: var(--ink); stroke-width: 0.75; }
+.ms-tick { font-size: 9px; fill: var(--ink-3); font-family: inherit; }
+.ms-controls { display: grid; gap: 6px; }
+.ms-dial { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ms-dial > span:first-child { min-width: 130px; }
+.ms-in { width: 72px; font: inherit; font-size: 12px; padding: 1px 4px; border: 1px solid var(--rule-soft); background: var(--sheet); color: var(--ink); }
+.ms-halflives { max-width: 640px; }

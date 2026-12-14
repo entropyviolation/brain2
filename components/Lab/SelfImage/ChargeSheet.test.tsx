@@ -1,7 +1,7 @@
 /**
  * Charge sheet — off by default, then the charged Thread with its counts and sentence. Demo fiction.
  */
-import { act, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it } from "vitest"
 import { useChargeStore } from "@/lib/charge/store"
 import type { StreamChatLine, StreamRow } from "@/lib/stream/stream"
@@ -51,5 +51,14 @@ describe("ChargeSheet", () => {
     expect(screen.getByText("Renew the passport")).toBeInTheDocument()
     expect(screen.getByText(/^Came up on 5 days since Nov 2, done 0; skipped 1 question about it/)).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Your word" })).toBeInTheDocument()
+  })
+
+  it("shows a Thread's charge term by term from its Math key", () => {
+    render(<ChargeSheet items={items} byDay={byDay()} loops={[]} side={{ chat }} />)
+    act(() => useChargeStore.setState({ on: true }))
+    fireEvent.click(screen.getAllByRole("button", { name: "Math" })[0]!)
+    expect(screen.getByLabelText("Charge math")).toBeInTheDocument()
+    expect(screen.getByText(/charge = Σ term/)).toBeInTheDocument()
+    expect(screen.getByText("Charged")).toBeInTheDocument()
   })
 })

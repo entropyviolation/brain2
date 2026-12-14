@@ -8,7 +8,7 @@ import type { OpenLoop } from "@/lib/open-loops/loops"
 import type { StreamChatLine, StreamRow } from "@/lib/stream/stream"
 import { CHARGE_ATTR, chargePlan, chargeProposal, whyProposal, whysByThread } from "./claims"
 import { countIndicators, INDICATORS, sleepByDay, strongAffect, threadsOf, touchesThread, type ChargeInput, type Counts } from "./indicators"
-import { baselineOf, chargeBoard, chargeIn, MIN_BASELINE } from "./score"
+import { baselineOf, chargeBoard, chargeIn, explainCharge, MIN_BASELINE } from "./score"
 import { chargeSentence, INTERPRETIVE_WORDS, interpretiveWords, shortDay } from "./wording"
 
 let n = 0
@@ -165,6 +165,23 @@ describe("baseline", () => {
     const base = baselineOf(countIndicators(demo()))
     for (const k of INDICATORS) expect(base.spread[k]).toBeGreaterThanOrEqual(1)
     expect(base.median.skipped).toBe(0)
+  })
+})
+
+describe("explainCharge (M0, the math sheet)", () => {
+  it("shows every indicator's count, median, spread and term, and agrees with the board", () => {
+    const board = chargeBoard(demo())
+    for (const row of board.rows) {
+      const e = explainCharge(row, board.baseline)
+      expect(e.charge).toBe(row.charge)
+      expect(e.charged).toBe(row.charged)
+      expect(e.above).toEqual(row.above)
+      expect(e.terms.map((t) => t.indicator)).toEqual([...INDICATORS])
+      expect(e.rawCharge).toBeCloseTo(e.terms.reduce((s, t) => s + t.term, 0))
+      for (const t of e.terms) if (t.above) expect(t.term).toBeCloseTo((t.count - t.median) / t.spread)
+    }
+    const passport = explainCharge(board.rows.find((r) => r.thread.key === "item:t-passport")!, board.baseline)
+    expect(passport.gates).toEqual({ baseline: true, charge: true, indicators: true })
   })
 })
 

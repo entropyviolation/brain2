@@ -5,7 +5,8 @@
  * of Threads with their indicator counts, charge, and rank, charged ones first and marked. Each charged Thread
  * shows the counted sentence its claim says. Place claims writes them as `charged` face claims; Your word keeps a
  * why you type as a told claim. The sheet reads the items, Stream range, and loops the panel already has; chat with
- * BIM's lines, feelings, and the Overcome log come from their stores.
+ * BIM's lines, feelings, and the Overcome log come from their stores. Each row's Math key shows its charge term by
+ * term (`ChargeMath`, M0).
  */
 "use client"
 
@@ -21,6 +22,7 @@ import type { ClaimItemLike } from "@/lib/self-image/claim"
 import type { StreamRow } from "@/lib/stream/stream"
 import { useTaskStore } from "@/lib/task-store"
 import type { Task } from "@/lib/types"
+import { ChargeMath } from "./MathSheet"
 
 const LABEL: Record<Indicator, string> = { left: "Came up", skipped: "Skipped", repeats: "Repeats", slips: "Edits", carry: "After", affect: "Affect" }
 const NOTE: Record<Indicator, string> = {
@@ -60,6 +62,7 @@ export function ChargeSheet({
   const [note, setNote] = useState<string | null>(null)
   const [open, setOpen] = useState<string | null>(null)
   const [why, setWhy] = useState("")
+  const [math, setMath] = useState<string | null>(null)
 
   const board = useMemo(() => {
     if (!on) return null
@@ -147,6 +150,12 @@ export function ChargeSheet({
                       </span>
                       {sentence ? <span className="si-meta">{sentence}</span> : null}
                       {told?.length ? <span className="si-meta">Your word: {told.at(-1)}</span> : null}
+                      <span className="lf-row si-keys">
+                        <button type="button" className="lf-key is-small" aria-pressed={math === row.thread.key} onClick={() => setMath((m) => (m === row.thread.key ? null : row.thread.key))}>
+                          Math
+                        </button>
+                      </span>
+                      {math === row.thread.key ? <ChargeMath thread={row} baseline={board.baseline} /> : null}
                       {row.charged ? (
                         open === row.thread.key ? (
                           <span className="lf-row si-keys">

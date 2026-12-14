@@ -16,6 +16,8 @@
  * Under the claims, the blind map (S11, `BlindMapSheet.tsx`): coverage by Me and face, and gaps in days per source,
  * from the same items and Stream range the loops read.
  * The Gardener sheet (S8, `lib/gardener/`) holds its switches and the card of tidy-ups.
+ * The math sheet (M0, `MathSheet.tsx`) opens from a claim's Math key or "Show the math", and starts open when
+ * Settings → Show the math is on. Strengths on the board use the person's half-life and K settings.
  */
 "use client"
 
@@ -43,6 +45,10 @@ import { LoopsSheetBody } from "./LoopsSheet"
 import { CorrectionsSheetBody } from "./CorrectionsSheet"
 import { BlindMapSheet } from "./BlindMapSheet"
 import { GardenerSheetBody } from "./GardenerSheet"
+import { SleepSheetBody } from "./SleepSheet"
+import { MathSheet } from "./MathSheet"
+import { useClaimMathSettings } from "@/lib/self-image/math-settings"
+import { useTodoPrefs } from "@/components/Home/ToDo/todo-prefs"
 import { EpisodesSheet } from "./EpisodesSheet"
 import { ChargeSheet } from "./ChargeSheet"
 import { SelvesSheet } from "./SelvesSheet"
@@ -157,7 +163,7 @@ function CalendarSource() {
   )
 }
 
-function ClaimCell({ claims }: { claims: BoardClaim[] }) {
+function ClaimCell({ claims, onMath }: { claims: BoardClaim[]; onMath: (id: string) => void }) {
   if (!claims.length) return <span className="si-none">·</span>
   return (
     <ul className="si-claims">
@@ -182,6 +188,9 @@ function ClaimCell({ claims }: { claims: BoardClaim[] }) {
             ) : null}
             <button type="button" className="lf-key is-small" onClick={() => markClaim(c.id, "wrong")}>
               Wrong
+            </button>
+            <button type="button" className="lf-key is-small" title="Show the math behind this strength" onClick={() => onMath(c.id)}>
+              Math
             </button>
           </span>
         </li>
@@ -213,7 +222,15 @@ function SelfImageBody() {
   const [day, setDay] = useState(() => formatLocalDateKey(new Date()))
 
   const claims = useMemo(() => tasks.filter((t) => t.type === CLAIM_TYPE_ID), [tasks])
-  const board = useMemo(() => selfImageBoard(claims, new Date(), tasks), [claims, tasks])
+  const math = useClaimMathSettings()
+  const board = useMemo(() => selfImageBoard(claims, new Date(), tasks, math), [claims, tasks, math])
+  const { showMath } = useTodoPrefs()
+  const [mathOpen, setMathOpen] = useState(showMath)
+  const [mathClaim, setMathClaim] = useState<string | null>(null)
+  const openMath = (id: string | null) => {
+    setMathClaim(id)
+    setMathOpen(true)
+  }
 
   const rows = useMemo(
     () => streamOf(day, { chat: allBimLines(), ingest: events, activity: allItemActivity(), entries, scopes, items: tasks, statements, calendar }),
@@ -234,6 +251,12 @@ function SelfImageBody() {
   // Your decisions live on self-claims, so a key press redraws through `tasks`.
   const [, redraw] = useState(0)
   const loops = useMemo(() => readLoops([...range.values()].flat(), new Date(), decisionsFrom(tasks)), [range, tasks])
+  // Stream address → row text, so the math sheet quotes the row a claim stands on.
+  const rowText = useMemo(() => {
+    const out = new Map<string, string>()
+    for (const list of range.values()) for (const r of list) out.set(r.address, r.text)
+    return out
+  }, [range])
   const beats = useMemo(() => {
     const out = new Map<StreamSource, string>()
     for (const b of heartbeat(range)) if (b.day === day && b.state !== "on") out.set(b.source, b.state)
@@ -242,7 +265,19 @@ function SelfImageBody() {
 
   return (
     <div className="lf-body si-body">
-      <Sheet k="Self-image" aside={`${claims.length} ${claims.length === 1 ? "claim" : "claims"} · by Me and face`}>
+      <Sheet
+        k="Self-image"
+        aside={
+          <span className="lf-row">
+            <span>{`${claims.length} ${claims.length === 1 ? "claim" : "claims"} · by Me and face`}</span>
+            {!mathOpen ? (
+              <button type="button" className="lf-key is-small" onClick={() => openMath(mathClaim)}>
+                Show the math
+              </button>
+            ) : null}
+          </span>
+        }
+      >
         <Readers />
         <CalendarSource />
         {board.length ? (
@@ -264,7 +299,7 @@ function SelfImageBody() {
                     <th scope="row">{meLabel(row.me)}</th>
                     {FACES.map((f) => (
                       <td key={f}>
-                        <ClaimCell claims={row.faces[f]} />
+                        <ClaimCell claims={row.faces[f]} onMath={openMath} />
                       </td>
                     ))}
                   </tr>
@@ -281,6 +316,10 @@ function SelfImageBody() {
         )}
       </Sheet>
 
+      {mathOpen ? (
+        <MathSheet items={claims} sources={tasks} settings={math} rows={rowText} pickedId={mathClaim} onPick={setMathClaim} onClose={() => setMathOpen(false)} />
+      ) : null}
+
       <BlindMapSheet items={tasks} byDay={range} />
       <EpisodesSheet />
       <ChargeSheet items={tasks} byDay={range} loops={loops} />
@@ -293,6 +332,10 @@ function SelfImageBody() {
 
       <Sheet k="Gardener" aside="one card of tidy-ups each morning · accept all or open any">
         <GardenerSheetBody />
+      </Sheet>
+
+      <Sheet k="Sleep" aside="the night as stages · one report, model calls and cost per stage">
+        <SleepSheetBody />
       </Sheet>
 
       <Sheet k="Open loops" aside={`${loops.filter((l) => l.status === "open").length} open · last ${LOOP_WINDOW_DAYS} days`}>

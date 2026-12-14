@@ -60,20 +60,69 @@ export function baselineOf(threads: readonly ThreadCounts[]): Baseline {
   return { threads: live.length, median: med, spread }
 }
 
+export interface ChargeTerm {
+  indicator: Indicator
+  count: number
+  /** Your median over Threads in play. */
+  median: number
+  /** Upper quartile less median, at least 1. */
+  spread: number
+  /** (count - median) / spread when the count sits above the median and is not 0; else 0. */
+  term: number
+  above: boolean
+}
+
+export interface ChargeExplained {
+  terms: ChargeTerm[]
+  /** Σ term, unrounded. */
+  rawCharge: number
+  /** `rawCharge` to two decimals: what the board shows and judges. */
+  charge: number
+  above: Indicator[]
+  thresholds: { minBaseline: number; chargeMin: number; minIndicators: number }
+  /** Which gates passed: enough Threads for a baseline, charge high enough, enough indicators above. */
+  gates: { baseline: boolean; charge: boolean; indicators: boolean }
+  charged: boolean
+  formula: string
+}
+
+/**
+ * Every number behind one Thread's charge (M0, the math sheet): per indicator its count, your median and spread,
+ * and its term; the sum; the three thresholds and which passed. `scoreThreads` calls this, so the shown math and
+ * the judged math are the same code. No change to how charge is judged.
+ */
+export function explainCharge(thread: Pick<ThreadCounts, "counts">, baseline: Baseline): ChargeExplained {
+  let raw = 0
+  const above: Indicator[] = []
+  const terms = INDICATORS.map((k) => {
+    const count = thread.counts[k]
+    const over = count - baseline.median[k]
+    const isAbove = over > 0 && count > 0
+    const term = isAbove ? over / baseline.spread[k] : 0
+    if (isAbove) {
+      above.push(k)
+      raw += term
+    }
+    return { indicator: k, count, median: baseline.median[k], spread: baseline.spread[k], term, above: isAbove }
+  })
+  const charge = Math.round(raw * 100) / 100
+  const gates = { baseline: baseline.threads >= MIN_BASELINE, charge: charge >= CHARGE_MIN, indicators: above.length >= MIN_INDICATORS }
+  return {
+    terms,
+    rawCharge: raw,
+    charge,
+    above,
+    thresholds: { minBaseline: MIN_BASELINE, chargeMin: CHARGE_MIN, minIndicators: MIN_INDICATORS },
+    gates,
+    charged: gates.baseline && gates.charge && gates.indicators,
+    formula: "charge = sum over indicators above the median of (count - median) / spread",
+  }
+}
+
 /** Charge for counted Threads against a baseline. Sorted most charged first. */
 export function scoreThreads(threads: readonly ThreadCounts[], baseline: Baseline = baselineOf(threads)): ChargeRow[] {
   const rows = threads.filter(inPlay).map((t) => {
-    let charge = 0
-    const above: Indicator[] = []
-    for (const k of INDICATORS) {
-      const over = t.counts[k] - baseline.median[k]
-      if (over > 0 && t.counts[k] > 0) {
-        above.push(k)
-        charge += over / baseline.spread[k]
-      }
-    }
-    charge = Math.round(charge * 100) / 100
-    const charged = baseline.threads >= MIN_BASELINE && charge >= CHARGE_MIN && above.length >= MIN_INDICATORS
+    const { charge, above, charged } = explainCharge(t, baseline)
     return { ...t, charge, above, charged, rank: 0 }
   })
   rows.sort((a, b) => b.charge - a.charge || a.thread.key.localeCompare(b.thread.key))

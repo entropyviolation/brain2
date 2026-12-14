@@ -65,3 +65,46 @@ describe("SelfImagePanel", () => {
     expect(screen.getByText(/calendar claim|No routine, people or plan/)).toBeTruthy()
   })
 })
+
+describe("The math sheet (M0)", () => {
+  beforeEach(() => {
+    resetLocalStorage()
+    const today = formatLocalDateKey(new Date())
+    useTaskStore.setState({
+      tasks: [
+        claimTask(
+          "c2",
+          "I want a film camera",
+          claimFields({ text: "I want a film camera", me: "material", face: "told", kind: "wants", order: "said", by: "told", supportedBy: ["message:bim:x1", "not-in-vault"], seenLast: today }),
+        ),
+      ],
+    })
+  })
+
+  it("opens from a claim's Math key and shows each term, the formula, plots, and half-lives", async () => {
+    render(<SelfImagePanel />)
+    fireEvent.click(await screen.findByText("Math"))
+    expect(screen.getByText("The math")).toBeTruthy()
+    // The evidence table: one row per link, the unknown one skipped with its reason.
+    expect(screen.getByLabelText("Stance for message:bim:x1")).toBeTruthy()
+    expect(screen.getByText(/skipped: source not in the vault/)).toBeTruthy()
+    expect(screen.getByText(/confidence = mass \/ \(mass \+ K\)/)).toBeTruthy()
+    expect(screen.getByRole("img", { name: "Confidence against mass" })).toBeTruthy()
+    expect(screen.getByRole("img", { name: "Freshness against days" })).toBeTruthy()
+    expect(screen.getByLabelText("Half-life for disposition")).toBeTruthy()
+    // One strong observation at trust 1, K 1: 0.5 + 0.5 x 1 x 0.5 = 0.75, just seen.
+    expect(screen.getAllByTitle("0.75").length).toBeGreaterThan(0)
+  })
+
+  it("a what-if K moves the numbers and saves nothing until Make this my default", async () => {
+    const { useMathSettingsStore } = await import("@/lib/self-image/math-settings")
+    render(<SelfImagePanel />)
+    fireEvent.click(await screen.findByText("Math"))
+    fireEvent.change(screen.getAllByLabelText("K")[0]!, { target: { value: "3" } })
+    // confidence = 1 / (1 + 3) = 0.25, strength = 0.5 + 0.5 x 0.25 = 0.625.
+    expect(screen.getAllByTitle("0.625").length).toBeGreaterThan(0)
+    expect(useMathSettingsStore.getState().evidenceHalfMass).toBeNull()
+    fireEvent.click(screen.getAllByText("Make this my default")[0]!)
+    expect(useMathSettingsStore.getState().evidenceHalfMass).toBe(3)
+  })
+})

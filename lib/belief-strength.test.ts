@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest"
 import {
   computeBeliefStrength,
   computeBeliefStrengthDetailed,
+  explainBeliefStrength,
   getSourceTrust,
   type SourceLike,
   type BeliefLike,
@@ -186,5 +187,61 @@ describe("computeBeliefStrength", () => {
     const unknown = computeBeliefStrengthDetailed(belief([link("supported-by", "missing-source", "strong-support")]), [])
     expect(unknown.contributingLinks).toBe(0)
     expect(unknown.strength).toBe(0.5)
+  })
+})
+
+describe("explainBeliefStrength (M0, the math sheet)", () => {
+  const STANCES: (LinkStance | undefined)[] = [undefined, "strong-support", "weak-support", "none", "weak-refute", "strong-refute"]
+  const RELATIONS = ["supported-by", "refuted-by", "supports", "refutes", "related-to"]
+  const TARGETS = ["s1", "s2", "s3", "ghost", "message:2026-12-01:3", "block:2026-12-02:x"]
+
+  // A tiny seeded generator, so a failure names its seed.
+  function rng(seed: number) {
+    let x = seed >>> 0 || 1
+    return () => ((x = (x * 1664525 + 1013904223) >>> 0) / 2 ** 32)
+  }
+
+  it("returns the same strength as computeBeliefStrength over generated inputs", () => {
+    for (let seed = 1; seed <= 300; seed += 1) {
+      const r = rng(seed)
+      const pick = <T,>(a: T[]) => a[Math.floor(r() * a.length)]!
+      const links = Array.from({ length: Math.floor(r() * 7) }, () => link(pick(RELATIONS), pick(TARGETS), pick(STANCES)))
+      const sources = [source("s1", r()), source("s2"), source("s3", r() * 2 - 0.5)]
+      const options = r() < 0.5 ? {} : { evidenceHalfMass: 0.1 + r() * 3, observationTrust: r() }
+      const explained = explainBeliefStrength(belief(links), sources, links, options)
+      expect(explained.strength, `seed ${seed}`).toBe(computeBeliefStrength(belief(links), sources, links, options))
+      const d = computeBeliefStrengthDetailed(belief(links), sources, links, options)
+      expect(explained.net).toBe(d.net)
+      expect(explained.mass).toBe(d.mass)
+      expect(explained.terms).toHaveLength(links.length)
+      expect(explained.terms.filter((t) => !t.skipped)).toHaveLength(d.contributingLinks)
+    }
+  })
+
+  it("names each term's trust source and each skip", () => {
+    const links = [
+      link("supported-by", "s1"),
+      link("supported-by", "s2", "weak-support"),
+      link("refuted-by", "message:2026-12-01:3"),
+      link("supported-by", "ghost"),
+      link("related-to", "s1"),
+    ]
+    const e = explainBeliefStrength(belief(links), [source("s1", 0.8), source("s2")], links)
+    expect(e.terms.map((t) => t.trustFrom)).toEqual(["source", "default", "observation", null, null])
+    expect(e.terms.map((t) => t.skipReason)).toEqual([undefined, undefined, undefined, "unknown-source", "not-evidence"])
+    expect(e.terms[1]).toMatchObject({ stance: "weak-support", sign: 0.5, trust: 0.5, signed: 0.25, mass: 0.25 })
+    expect(e.terms[2]).toMatchObject({ stance: "strong-refute", sign: -1, trust: 1, signed: -1 })
+    expect(e.K).toBe(1)
+    expect(e.direction).toBeCloseTo(e.net / e.mass)
+    expect(e.confidence).toBeCloseTo(e.mass / (e.mass + 1))
+  })
+
+  it("observation trust and what-if trust shift the number; defaults are unchanged", () => {
+    const links = [link("supported-by", "block:2026-12-02:x")]
+    expect(computeBeliefStrength(belief(links), [], links)).toBeCloseTo(0.75)
+    expect(computeBeliefStrength(belief(links), [], links, { observationTrust: 0.5 })).toBeCloseTo(0.5 + 0.5 * (0.5 / 1.5))
+    const e = explainBeliefStrength(belief(links), [], links, { trustOverrides: { "block:2026-12-02:x": 0 } })
+    expect(e.terms[0]!.trustFrom).toBe("what-if")
+    expect(e.strength).toBe(0.5)
   })
 })

@@ -7,6 +7,9 @@ import {
   claimFields,
   claimFreshness,
   claimStrength,
+  explainClaimStrength,
+  FADE_HALF_LIFE_DAYS,
+  halfLifeFor,
   identityTrait,
   isCoreClaim,
   meCircle,
@@ -105,6 +108,29 @@ describe("strength and fade", () => {
     expect(claimFreshness({ kind: "state", seenLast: "2026-12-10" }, later)).toBeLessThan(0.001)
     expect(claimFreshness({ kind: "disposition", seenLast: "2026-12-10" }, later)).toBeGreaterThan(0.9)
     expect(Math.abs(claimStrength({ ...claim, kind: "state" }, later) - 0.5)).toBeLessThan(0.001)
+  })
+
+  it("an override half-life fades as 0.5^(days/half); no override keeps the defaults", () => {
+    const now = new Date(2026, 11, 20)
+    const c = { kind: "pattern" as const, seenLast: "2026-12-10" }
+    expect(claimFreshness(c, now, { pattern: 5 })).toBeCloseTo(Math.pow(0.5, 10 / 5))
+    expect(claimFreshness(c, now)).toBeCloseTo(Math.pow(0.5, 10 / 90))
+    expect(claimFreshness(c, now, {})).toBe(claimFreshness(c, now))
+    expect(halfLifeFor("pattern", { pattern: 0 })).toBe(FADE_HALF_LIFE_DAYS.pattern)
+    expect(halfLifeFor("pattern", { pattern: -3 })).toBe(90)
+    expect(FADE_HALF_LIFE_DAYS).toMatchObject({ state: 1, plan: 14, pattern: 90, values: 365, disposition: 730 })
+  })
+
+  it("explainClaimStrength shows every term and equals claimStrength", () => {
+    const now = new Date(2026, 11, 20)
+    for (const settings of [{}, { halfLives: { [claim.kind]: 3 } }, { evidenceHalfMass: 2.5, observationTrust: 0.4 }]) {
+      const e = explainClaimStrength(claim, now, [], settings)
+      expect(e.finalStrength).toBe(claimStrength(claim, now, [], settings))
+      expect(e.finalStrength).toBeCloseTo(0.5 + (e.rawStrength - 0.5) * Math.pow(0.5, e.daysSinceSeen! / e.halfLifeDays))
+      expect(e.evidence.terms).toHaveLength(claim.evidence.length)
+    }
+    expect(explainClaimStrength(claim, now, [], { halfLives: { [claim.kind]: 3 } }).halfLifeFrom).toBe("override")
+    expect(explainClaimStrength({ ...claim, seenLast: undefined }, now).daysSinceSeen).toBeNull()
   })
 
   it("calls a strong, leaned-on, long-seen claim core", () => {
