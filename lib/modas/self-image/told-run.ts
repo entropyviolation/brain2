@@ -14,6 +14,7 @@ import { persistKey } from "@/lib/storage-keys"
 import { stripSecretsDeep } from "@/lib/secrets"
 import { placeClaim } from "@/lib/modas/self-image/place"
 import { toldProposals, type ToldChatLine } from "@/lib/modas/self-image/told"
+import { activateLiveRow, chatLineRow } from "@/lib/modas/activation/live"
 
 interface ReadersState {
   /** The Told reader: lines you say about yourself in BIM chat become told claims. */
@@ -57,6 +58,9 @@ export function placeToldFromLines(lines: readonly ToldChatLine[], now = new Dat
 
 /** One line just sent. Never throws into the chat turn. */
 export function readToldOnSend(line: ToldChatLine): void {
+  // M5 shadow: activation sees the line and writes only its trace. Off by default; never changes what Told places.
+  const row = chatLineRow(stripSecretsDeep(line))
+  if (row) activateLiveRow(row)
   try {
     if (!useSelfImageReadersStore.getState().told) return
     placeToldFromLines([line])
