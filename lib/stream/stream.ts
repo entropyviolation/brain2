@@ -17,9 +17,10 @@
 import { formatLocalDateKey } from "@/lib/date-utils"
 import { parseStatementCsv, parseStatementText, type StatementLine } from "@/lib/bank-statement"
 import type { SpineEntry, SpineScope } from "@/lib/graph/vault-graph"
+import { calendarDays, calendarRows, readsAsCalendarRow, type StreamCalendarEvent } from "./calendar"
 
 /** Where a row came from. One per reader below. */
-export type StreamSource = "chat" | "ingest" | "activity" | "block" | "item" | "text" | "spend"
+export type StreamSource = "chat" | "ingest" | "activity" | "block" | "item" | "text" | "spend" | "calendar"
 
 /** How close to the world the row is. `said` is your words; `observed` a sensor; `recorded` an entry someone made. */
 export type StreamOrder = "said" | "observed" | "recorded"
@@ -113,6 +114,8 @@ export interface StreamVault {
   scopes?: readonly SpineScope[]
   items?: readonly StreamItem[]
   statements?: readonly StreamStatement[]
+  /** Calendar events (`lib/stream/calendar.ts`). Left out while the person has the source off. */
+  calendar?: readonly StreamCalendarEvent[]
 }
 
 /** Ingest events from BIM chat itself. Chat lines already carry them, so they are not read twice. */
@@ -303,17 +306,17 @@ export function streamOf(day: string, vault: StreamVault): StreamRow[] {
     ...activity,
     ...itemRows(vault.items ?? [], day, ledgerItemIds),
     ...statementRows(vault.statements ?? [], day),
+    ...calendarRows(vault.calendar ?? [], day),
   ]
-  const rank: Record<StreamSource, number> = { chat: 0, ingest: 1, text: 2, block: 3, spend: 4, activity: 5, item: 6 }
-  return rows.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : rank[a.source] - rank[b.source]))
+  return rows.sort(byTime)
 }
 
-const RANK: Record<StreamSource, number> = { chat: 0, ingest: 1, text: 2, block: 3, spend: 4, activity: 5, item: 6 }
+const RANK: Record<StreamSource, number> = { chat: 0, ingest: 1, text: 2, block: 3, spend: 4, activity: 5, item: 6, calendar: 7 }
 const byTime = (a: StreamRow, b: StreamRow) => (a.at < b.at ? -1 : a.at > b.at ? 1 : RANK[a.source] - RANK[b.source])
 
 /** Rows per source, for a coverage line ("12 said, 40 blocks, 3 edits"). */
 export function streamCounts(rows: readonly StreamRow[]): Record<StreamSource, number> {
-  const counts: Record<StreamSource, number> = { chat: 0, ingest: 0, text: 0, activity: 0, block: 0, spend: 0, item: 0 }
+  const counts: Record<StreamSource, number> = { chat: 0, ingest: 0, text: 0, activity: 0, block: 0, spend: 0, item: 0, calendar: 0 }
   for (const row of rows) counts[row.source] += 1
   return counts
 }
@@ -347,17 +350,19 @@ export function streamRange(from: string, to: string, vault: StreamVault): Map<s
     entries: StreamEntry[]
     items: StreamItem[]
     activity: Record<string, StreamActivityLine[]>
+    calendar: StreamCalendarEvent[]
   }
   const buckets = new Map<string, Bucket>()
   const bucket = (day: string | null): Bucket | null => {
     if (!day || !want.has(day)) return null
     let b = buckets.get(day)
-    if (!b) buckets.set(day, (b = { chat: [], ingest: [], entries: [], items: [], activity: {} }))
+    if (!b) buckets.set(day, (b = { chat: [], ingest: [], entries: [], items: [], activity: {}, calendar: [] }))
     return b
   }
   for (const line of vault.chat ?? []) bucket(dayOf(line.at))?.chat.push(line)
   for (const event of vault.ingest ?? []) bucket(dayOf(event.at))?.ingest.push(event)
   for (const entry of vault.entries ?? []) bucket(entry.date)?.entries.push(entry)
+  for (const event of vault.calendar ?? []) if (readsAsCalendarRow(event)) for (const day of calendarDays(event)) bucket(day)?.calendar.push(event)
   for (const [itemId, lines] of Object.entries(vault.activity ?? {})) {
     for (const line of lines) {
       const b = bucket(dayOf(line.at))
@@ -406,7 +411,7 @@ export interface SourceBeat {
   state: "on" | "quiet" | "off"
 }
 
-const SOURCES: StreamSource[] = ["chat", "ingest", "text", "block", "spend", "activity", "item"]
+const SOURCES: StreamSource[] = ["chat", "ingest", "text", "block", "spend", "activity", "item", "calendar"]
 
 function median(values: number[]): number {
   if (!values.length) return 0

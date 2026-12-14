@@ -11,6 +11,8 @@
  * Chats are pulled from the hub while this view is open (`useBimChatSync`), as BIM does.
  * Each claim has Right / Wrong keys, and the Corrections sheet lists what you corrected, closed claims, and topics
  * off limits (S4, `lib/correct/`).
+ * The Calendar source (S14) has its own switch, off until turned on (`useStreamSourcesStore`). On, calendar events
+ * join the Stream and the heartbeat, and "Read calendar" places the Calendar reader's proposed claims on the board.
  */
 "use client"
 
@@ -22,6 +24,9 @@ import { allItemActivity } from "@/lib/item-activity"
 import { allBimLines, useBimChatStore } from "@/lib/ingest/bim-chat"
 import { useIngestStore } from "@/lib/ingest/ingest-store"
 import { useBudgetStore } from "@/lib/budget-store"
+import { useEventStore } from "@/lib/event-store"
+import { useStreamSourcesStore } from "@/lib/stream/sources-store"
+import { placeCalendarClaims, type CalendarRunCount } from "@/lib/self-image/calendar-run"
 import { useTaskStore } from "@/lib/task-store"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import { CLAIM_TYPE_ID, FACES, type Face } from "@/lib/self-image/claim-type"
@@ -63,6 +68,7 @@ const SOURCE_LABEL: Record<StreamSource, string> = {
   block: "blocks",
   activity: "edits",
   item: "items",
+  calendar: "calendar",
 }
 
 function meLabel(me: string): string {
@@ -89,6 +95,15 @@ function runLine(c: ToldRunCount): string {
   return `${c.read} told ${c.read === 1 ? "line" : "lines"}: ${parts.join(", ")}.`
 }
 
+function calendarRunLine(c: CalendarRunCount | null): string {
+  if (!c) return "Calendar is off."
+  if (!c.read) return "No routine, people or plan in the calendar yet."
+  const parts = [`${c.placed} new`, `${c.fed} fed`, `${c.same} already held`]
+  if (c.tombstone) parts.push(`${c.tombstone} rejected before`)
+  if (c.refused) parts.push(`${c.refused} refused`)
+  return `${c.read} calendar ${c.read === 1 ? "claim" : "claims"}: ${parts.join(", ")}. New ones are proposed.`
+}
+
 /** The readers that write claims, each with its switch (law 10). */
 function Readers() {
   const told = useSelfImageReadersStore((s) => s.told)
@@ -105,6 +120,28 @@ function Readers() {
       </label>
       <button type="button" className="lf-key is-small" disabled={!told} onClick={() => setRan(runLine(placeToldFromLines(allBimLines())))}>
         Read past chat
+      </button>
+      {ran ? <span className="lf-dim lf-small">{ran}</span> : null}
+    </div>
+  )
+}
+
+/** The Calendar source (S14): one switch for its Stream rows and its reader, off until turned on. */
+function CalendarSource() {
+  const on = useStreamSourcesStore((s) => s.calendar)
+  const setOn = useStreamSourcesStore((s) => s.setCalendar)
+  const [ran, setRan] = useState<string | null>(null)
+  return (
+    <div className="lf-row si-readers">
+      <label className="lf-switch">
+        <input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} />
+        <span>
+          <b>Calendar source</b>
+          <span className="lf-dim"> · Calendar events join the Stream; routines, people seen, and plans ahead become proposed claims, citing their days.</span>
+        </span>
+      </label>
+      <button type="button" className="lf-key is-small" disabled={!on} onClick={() => setRan(calendarRunLine(placeCalendarClaims()))}>
+        Read calendar
       </button>
       {ran ? <span className="lf-dim lf-small">{ran}</span> : null}
     </div>
@@ -159,6 +196,9 @@ function SelfImageBody() {
   const scopes = useTimeTrackingStore((s) => s.scopes)
   const events = useIngestStore((s) => s.events)
   const statements = useBudgetStore((s) => s.statements)
+  const calendarOn = useStreamSourcesStore((s) => s.calendar)
+  const calendarEvents = useEventStore((s) => s.events)
+  const calendar = calendarOn ? calendarEvents : undefined
   const openLines = useBimChatStore((s) => s.lines)
   const past = useBimChatStore((s) => s.past)
   const [day, setDay] = useState(() => formatLocalDateKey(new Date()))
@@ -167,10 +207,10 @@ function SelfImageBody() {
   const board = useMemo(() => selfImageBoard(claims, new Date(), tasks), [claims, tasks])
 
   const rows = useMemo(
-    () => streamOf(day, { chat: allBimLines(), ingest: events, activity: allItemActivity(), entries, scopes, items: tasks, statements }),
+    () => streamOf(day, { chat: allBimLines(), ingest: events, activity: allItemActivity(), entries, scopes, items: tasks, statements, calendar }),
     // Chat lines come from the store state; the two slices are listed so a new line redraws.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [day, events, entries, scopes, tasks, statements, openLines, past],
+    [day, events, entries, scopes, tasks, statements, calendar, openLines, past],
   )
   const counts = streamCounts(rows)
 
@@ -179,9 +219,9 @@ function SelfImageBody() {
     const now = new Date()
     const to = formatLocalDateKey(now)
     const from = shiftDay(to, -LOOP_WINDOW_DAYS) ?? to
-    return streamRange(from, to, { chat: allBimLines(), ingest: events, activity: allItemActivity(), entries, scopes, items: tasks, statements })
+    return streamRange(from, to, { chat: allBimLines(), ingest: events, activity: allItemActivity(), entries, scopes, items: tasks, statements, calendar })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [events, entries, scopes, tasks, statements, openLines, past])
+  }, [events, entries, scopes, tasks, statements, calendar, openLines, past])
   // Your decisions live on self-claims, so a key press redraws through `tasks`.
   const [, redraw] = useState(0)
   const loops = useMemo(() => readLoops([...range.values()].flat(), new Date(), decisionsFrom(tasks)), [range, tasks])
@@ -195,6 +235,7 @@ function SelfImageBody() {
     <div className="lf-body si-body">
       <Sheet k="Self-image" aside={`${claims.length} ${claims.length === 1 ? "claim" : "claims"} · by Me and face`}>
         <Readers />
+        <CalendarSource />
         {board.length ? (
           <div className="si-scroll">
             <table className="lf-table si-board">

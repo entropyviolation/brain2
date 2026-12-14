@@ -82,7 +82,7 @@ describe("streamOf", () => {
   })
 
   it("counts rows per source", () => {
-    expect(streamCounts(rows)).toEqual({ chat: 1, ingest: 1, text: 0, activity: 1, block: 2, spend: 0, item: 2 })
+    expect(streamCounts(rows)).toEqual({ chat: 1, ingest: 1, text: 0, activity: 1, block: 2, spend: 0, item: 2, calendar: 0 })
   })
 
   it("returns nothing for a bad day key", () => {

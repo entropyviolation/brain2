@@ -7,9 +7,11 @@
 import { allItemActivity } from "@/lib/item-activity"
 import { allBimLines } from "@/lib/ingest/bim-chat"
 import { useBudgetStore } from "@/lib/budget-store"
+import { useEventStore } from "@/lib/event-store"
 import { useIngestStore } from "@/lib/ingest/ingest-store"
 import { useTaskStore } from "@/lib/task-store"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
+import { useStreamSourcesStore } from "./sources-store"
 import { streamOf, streamRange, type StreamRow, type StreamVault } from "./stream"
 
 export function readStreamVault(): StreamVault {
@@ -22,6 +24,8 @@ export function readStreamVault(): StreamVault {
     scopes: time.scopes,
     items: useTaskStore.getState().tasks,
     statements: useBudgetStore.getState().statements,
+    // Per person, off until turned on (§22).
+    calendar: useStreamSourcesStore.getState().calendar ? useEventStore.getState().events : undefined,
   }
 }
 
