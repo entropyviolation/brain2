@@ -86,6 +86,7 @@ export function MobileAmbientCard() {
         {status.songs ? <span>{status.songs} songs named</span> : null}
         {status.lastError ? <span className="warn">{status.lastError}</span> : null}
         {status.songError ? <span className="warn">{status.songError}</span> : null}
+        {status.speechError ? <span className="warn">{status.speechError}</span> : null}
         {note ? <span>{note}</span> : null}
       </div>
 

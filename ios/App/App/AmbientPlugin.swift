@@ -36,6 +36,7 @@
 //
 
 import Accelerate
+import UIKit
 import AVFoundation
 import CallKit
 import Capacitor
@@ -198,6 +199,7 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
         static let journalSeq = "brain2.ambient.journalSeq"
         static let lastError = "brain2.ambient.lastError"
         static let songError = "brain2.ambient.songError"
+        static let speechError = "brain2.ambient.speechError"
         static let lastRowAt = "brain2.ambient.lastRowAt"
         static let songs = "brain2.ambient.songs"
     }
@@ -212,6 +214,8 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
     private var recognizer: SFSpeechRecognizer?
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
+    /// Closed tasks still owed their last words. Held here so a rotation does not drop them before they land.
+    private var closing: [SFSpeechRecognitionTask] = []
     private var taskStart = Date()
     private var taskTimer: Timer?
 
@@ -240,6 +244,11 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
     static let stallSeconds: Double = 30
     /// A restart is already queued (main only), so a burst of engine changes makes one restart.
     private var restartQueued = false
+    /// Tries left after an interruption (main only). iOS often sends no "ended" after Siri, an alarm or another
+    /// app's recording, and a first try can fail while the other app lets go.
+    private var retriesLeft = 0
+    /// Background time held while those tries run, so the app is not suspended with the mic off.
+    private var retryTask: UIBackgroundTaskIdentifier = .invalid
 
     private override init() {
         super.init()
@@ -319,7 +328,9 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
         do {
             // Already play-and-record (the mic key set it): leave the mode alone, or its engine stops in turn.
             if session.category != .playAndRecord {
-                try session.setCategory(.playAndRecord, mode: .default, options: [.mixWithOthers, .defaultToSpeaker, .allowBluetooth])
+                // A2DP only: AirPods keep playing in stereo and the phone's own mic listens. Hands-free Bluetooth moved the mic
+                // into the earbuds, so the case or a car changed the route and stopped the engine.
+                try session.setCategory(.playAndRecord, mode: .default, options: [.mixWithOthers, .defaultToSpeaker, .allowBluetoothA2DP])
             }
             try session.setActive(true)
         } catch {
@@ -400,8 +411,9 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
                 let onCall = self.calls.calls.contains { !$0.hasEnded }
                 self.gapFrom = (Self.nowS(), onCall ? "call" : "interrupted")
                 self.end()
+                if !onCall { self.retryInBackground() }
             case .ended:
-                if self.defaults.bool(forKey: Key.enabled) { _ = self.begin() }
+                if self.defaults.bool(forKey: Key.enabled), !self.hearing, self.begin() != nil { self.retryInBackground() }
             @unknown default:
                 break
             }
@@ -420,6 +432,35 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
             self.noteGap("route")
             self.restartSoon()
         }
+    }
+
+    /// Main only. Try to start again every few seconds for about half a minute, holding background time so iOS
+    /// does not suspend the app first. Before 2026-12-10 the listener waited for an "ended" that often never came,
+    /// and stayed off until the app was opened: 36 hours of "interrupted" gaps in four days.
+    private func retryInBackground() {
+        guard defaults.bool(forKey: Key.enabled) else { return }
+        if retryTask == .invalid {
+            retryTask = UIApplication.shared.beginBackgroundTask(withName: "brain2.ambient.retry") { [weak self] in self?.releaseRetry() }
+        }
+        retriesLeft = 7
+        retrySoon(after: 2)
+    }
+
+    private func retrySoon(after seconds: TimeInterval) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
+            guard self.retriesLeft > 0, self.defaults.bool(forKey: Key.enabled), !self.hearing,
+                  !self.calls.calls.contains(where: { !$0.hasEnded }) else { return self.releaseRetry() }
+            self.retriesLeft -= 1
+            if self.begin() == nil || self.retriesLeft == 0 { return self.releaseRetry() }
+            self.retrySoon(after: 4)
+        }
+    }
+
+    private func releaseRetry() {
+        retriesLeft = 0
+        guard retryTask != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(retryTask)
+        retryTask = .invalid
     }
 
     /// Main only. Keeps the first reason when a gap is already open.
@@ -448,6 +489,8 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
         } else if call.hasEnded, let start = callStarts.removeValue(forKey: call.uuid) {
             let at = (start.at * 1000).rounded()
             appendNow(HeardRow(kind: "call", id: "call:\(Int(at))", at: at, end: Self.ms(Date()), outgoing: start.outgoing))
+            // The call's interruption may never send "ended".
+            DispatchQueue.main.async { if !self.hearing { self.retryInBackground() } }
         }
     }
 
@@ -502,10 +545,23 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
         request = req
         let started = Date()
         taskStart = started
-        task = recognizer.recognitionTask(with: req) { [weak self] result, _ in
-            guard let self, let result, result.isFinal else { return }
-            self.landTranscript(result.bestTranscription, started: started)
+        closing.removeAll { $0.state == .completed }
+        if let old = task { closing.append(old) }
+        task = recognizer.recognitionTask(with: req) { [weak self] result, error in
+            guard let self else { return }
+            if let result, result.isFinal {
+                self.defaults.removeObject(forKey: Key.speechError)
+                self.landTranscript(result.bestTranscription, started: started)
+            } else if let error, !Self.quietWindow(error) {
+                self.defaults.set("Speech: \(error.localizedDescription)", forKey: Key.speechError)
+            }
         }
+    }
+
+    /// "No speech detected" and a cancel are normal for a quiet 50 s window; anything else is worth showing.
+    private static func quietWindow(_ error: Error) -> Bool {
+        let e = error as NSError
+        return e.domain == "kAFAssistantErrorDomain" && [203, 216, 1110].contains(e.code)
     }
 
     /// Close this task (its words land in the callback) and open the next.
@@ -756,6 +812,7 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
                 if last > 0 { out["lastRowAt"] = last }
                 if let error = self.defaults.string(forKey: Key.lastError) { out["lastError"] = error }
                 if let error = self.defaults.string(forKey: Key.songError) { out["songError"] = error }
+                if let error = self.defaults.string(forKey: Key.speechError) { out["speechError"] = error }
                 done(out)
             }
         }

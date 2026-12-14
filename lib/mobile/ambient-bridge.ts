@@ -31,6 +31,8 @@ export interface AmbientStatus {
   lastRowAt?: number
   lastError?: string
   songError?: string
+  /** The last speech recognition failure that was not a quiet window. Cleared when words land. */
+  speechError?: string
   unsupported?: boolean
 }
 
