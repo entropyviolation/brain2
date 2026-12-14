@@ -30,10 +30,11 @@
  * balance: one weak/low-trust source nudges strength only slightly off 0.5,
  * while many strong, high-trust sources push it toward 0 or 1. `K` is the
  * evidence mass at which confidence reaches 0.5 (one fully-trusted, strong
- * source). Tunable via `options.evidenceHalfMass`.
+ * source). Tunable via `options.evidenceHalfMass`; observation trust via `options.observationTrust`.
+ * `explainBeliefStrength` returns every term; the math sheet (`/lab/self-image`) shows it.
  */
-import type { ItemLink, AttributeValue } from "@/lib/types"
-import { isEvidenceRelation, linkStanceWeight } from "@/lib/links"
+import type { ItemLink, AttributeValue, LinkStance } from "@/lib/types"
+import { defaultStanceForRelation, isEvidenceRelation, linkStanceWeight } from "@/lib/links"
 import { SOURCE_ATTR, DEFAULT_SOURCE_TRUST } from "@/lib/second-brain-types"
 import { isObservationAddress, OBSERVATION_TRUST } from "@/lib/graph/vault-graph"
 
@@ -50,8 +51,12 @@ export interface BeliefLike {
 }
 
 export interface BeliefStrengthOptions {
-  /** Evidence mass at which `confidence` = 0.5. Default 1 (one strong, trusted source). */
+  /** Evidence mass at which `confidence` = 0.5. Default 1 (one strong, trusted source). A person can shift it. */
   evidenceHalfMass?: number
+  /** Trust of an observation address (a row on the day spine). Default `OBSERVATION_TRUST` (1). */
+  observationTrust?: number
+  /** What-if only (the math sheet): trust by target id, in place of the source's or the observation trust. */
+  trustOverrides?: Readonly<Record<string, number>>
 }
 
 export interface BeliefStrengthResult {
@@ -65,61 +70,117 @@ export interface BeliefStrengthResult {
   contributingLinks: number
 }
 
+/** Where a link's trust came from. `what-if` is a math-sheet slider, never saved. */
+export type TrustFrom = "source" | "default" | "observation" | "what-if"
+export type TermSkipReason = "not-evidence" | "unknown-source"
+
+/** One evidence link, as the formula read it. */
+export interface StrengthTerm {
+  linkId: string
+  targetId: string
+  relation: string
+  /** The stance used: the link's own, else the one its relation implies. */
+  stance: LinkStance
+  /** `stance` as a number in [-1, +1]. */
+  sign: number
+  trust: number
+  trustFrom: TrustFrom | null
+  signed: number
+  mass: number
+  skipped: boolean
+  skipReason?: TermSkipReason
+}
+
+export interface BeliefStrengthExplained extends BeliefStrengthResult {
+  terms: StrengthTerm[]
+  K: number
+  /** net / mass, or 0 with no mass. */
+  direction: number
+  /** mass / (mass + K), or 0 with no mass. */
+  confidence: number
+}
+
 const clamp01 = (n: number) => Math.max(0, Math.min(1, n))
+
+function trustOf(source: SourceLike | undefined): { trust: number; from: "source" | "default" } {
+  const raw = source?.attributes?.[SOURCE_ATTR.trust]
+  if (raw === undefined || raw === null || raw === "") return { trust: DEFAULT_SOURCE_TRUST, from: "default" }
+  const n = typeof raw === "number" ? raw : Number(raw)
+  if (Number.isNaN(n)) return { trust: DEFAULT_SOURCE_TRUST, from: "default" }
+  return { trust: clamp01(n), from: "source" }
+}
 
 /** Read a source's trust attribute, clamped to [0, 1] (defaults to 0.5). */
 export function getSourceTrust(source: SourceLike | undefined): number {
-  const raw = source?.attributes?.[SOURCE_ATTR.trust]
-  if (raw === undefined || raw === null || raw === "") return DEFAULT_SOURCE_TRUST
-  const n = typeof raw === "number" ? raw : Number(raw)
-  if (Number.isNaN(n)) return DEFAULT_SOURCE_TRUST
-  return clamp01(n)
+  return trustOf(source).trust
 }
 
 /**
- * Detailed belief-strength computation. `links` are the evidence links from the
- * belief to its sources (defaults to `belief.links`); `linkedSources` supplies
- * the trust for each linked source by id. Only evidence relations
- * (`supports`/`supported-by`/`refutes`/`refuted-by`) pointing at a known source
- * contribute. An observation address (`block:`, `habit:`, `message:`, `activity:`, `place:`,
- * `day:`, `week:`, `month:`, `season:`, `year:`) also contributes, at trust
- * `OBSERVATION_TRUST` (1): the address is a fact on the day spine, not a
- * source's trust score. Unknown item ids and other relations are ignored.
- * Strength is recomputed. Nothing here writes a certainty column.
+ * Every term of the strength formula, one per link, with the skipped links and why. `computeBeliefStrengthDetailed`
+ * and `computeBeliefStrength` call this, so the shown math and the used math cannot drift. Only evidence relations
+ * (`supports`/`supported-by`/`refutes`/`refuted-by`) pointing at a known source contribute. An observation address
+ * (`block:`, `habit:`, `message:`, `activity:`, `place:`, `day:`, `week:`, `month:`, `season:`, `year:`) also
+ * contributes, at `observationTrust` (default `OBSERVATION_TRUST`, 1): the address is a fact on the day spine, not a
+ * source's trust score. Unknown item ids and other relations are skipped. Nothing here writes a certainty column.
  */
-export function computeBeliefStrengthDetailed(
+export function explainBeliefStrength(
   belief: BeliefLike,
   linkedSources: SourceLike[],
   links: ItemLink[] = belief?.links ?? [],
   options: BeliefStrengthOptions = {},
-): BeliefStrengthResult {
+): BeliefStrengthExplained {
   const K = options.evidenceHalfMass ?? 1
-  const trustById = new Map(linkedSources.map((s) => [s.id, getSourceTrust(s)]))
+  const observationTrust = clamp01(options.observationTrust ?? OBSERVATION_TRUST)
+  const byId = new Map(linkedSources.map((s) => [s.id, s]))
+  const terms: StrengthTerm[] = []
 
   let net = 0
   let mass = 0
   let contributingLinks = 0
 
   for (const link of links ?? []) {
-    if (!isEvidenceRelation(link.relation)) continue
-    const observed = isObservationAddress(link.targetId)
-    if (!observed && !trustById.has(link.targetId)) continue
-    const trust = observed ? OBSERVATION_TRUST : (trustById.get(link.targetId) as number)
+    const stance = link.stance ?? defaultStanceForRelation(link.relation)
     const sign = linkStanceWeight(link) // ∈ [-1, +1]
+    const base = { linkId: link.id, targetId: link.targetId, relation: link.relation, stance, sign }
+    if (!isEvidenceRelation(link.relation)) {
+      terms.push({ ...base, trust: 0, trustFrom: null, signed: 0, mass: 0, skipped: true, skipReason: "not-evidence" })
+      continue
+    }
+    const observed = isObservationAddress(link.targetId)
+    if (!observed && !byId.has(link.targetId)) {
+      terms.push({ ...base, trust: 0, trustFrom: null, signed: 0, mass: 0, skipped: true, skipReason: "unknown-source" })
+      continue
+    }
+    const override = options.trustOverrides?.[link.targetId]
+    const read = observed ? { trust: observationTrust, from: "observation" as const } : trustOf(byId.get(link.targetId))
+    const trust = override !== undefined && Number.isFinite(override) ? clamp01(override) : read.trust
+    const trustFrom: TrustFrom = override !== undefined && Number.isFinite(override) ? "what-if" : read.from
     const signed = sign * trust
     net += signed
     mass += Math.abs(signed)
     contributingLinks += 1
+    terms.push({ ...base, trust, trustFrom, signed, mass: Math.abs(signed), skipped: false })
   }
 
   if (mass <= 0) {
-    return { strength: 0.5, net, mass, contributingLinks }
+    return { strength: 0.5, net, mass, contributingLinks, terms, K, direction: 0, confidence: 0 }
   }
 
   const direction = net / mass // ∈ [-1, +1]
   const confidence = mass / (mass + K) // ∈ [0, 1)
   const strength = clamp01(0.5 + 0.5 * direction * confidence)
 
+  return { strength, net, mass, contributingLinks, terms, K, direction, confidence }
+}
+
+/** The strength and its sums, without the per-link terms. Same code as `explainBeliefStrength`. */
+export function computeBeliefStrengthDetailed(
+  belief: BeliefLike,
+  linkedSources: SourceLike[],
+  links: ItemLink[] = belief?.links ?? [],
+  options: BeliefStrengthOptions = {},
+): BeliefStrengthResult {
+  const { strength, net, mass, contributingLinks } = explainBeliefStrength(belief, linkedSources, links, options)
   return { strength, net, mass, contributingLinks }
 }
 

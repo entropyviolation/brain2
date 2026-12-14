@@ -13,7 +13,7 @@
  */
 import type { AttributeValue } from "@/lib/types"
 import { FACES, ME_ROOTS, type Face, type MeRoot } from "@/lib/self-image/claim-type"
-import { claimFreshness, claimStrength, meCircle, meRoot, readClaim, type ClaimItemLike, type SelfClaim } from "@/lib/self-image/claim"
+import { claimFreshness, claimStrength, meCircle, meRoot, readClaim, type ClaimItemLike, type ClaimMathSettings, type SelfClaim } from "@/lib/self-image/claim"
 import type { SourceBeat } from "@/lib/stream/stream"
 
 // ── Evidence sources ──────────────────────────────────────────────────────
@@ -167,8 +167,9 @@ const ME_ORDER: Record<MeRoot, number> = { material: 0, social: 1, spiritual: 2 
  * The blind map over every claim item. The three root Me's always have a row, so an empty one shows as blind; each
  * `social:<who>` with a claim gets its own row. Non-claim items are skipped, so the whole vault may be passed.
  * `sources` gives trust to item-id evidence, as in `selfImageBoard`. `beats` (from `heartbeat`) adds source gaps.
+ * `math` is the person's half-life and K settings (`lib/self-image/math-settings.ts`).
  */
-export function blindMap(items: readonly ClaimItemLike[], now: Date, options: { sources?: SourceList; beats?: readonly SourceBeat[] } = {}): BlindMap {
+export function blindMap(items: readonly ClaimItemLike[], now: Date, options: { sources?: SourceList; beats?: readonly SourceBeat[]; math?: ClaimMathSettings } = {}): BlindMap {
   const today = iso(now)
   const byRow = new Map<string, Scored[]>()
   for (const root of ME_ROOTS) byRow.set(root, [])
@@ -177,7 +178,7 @@ export function blindMap(items: readonly ClaimItemLike[], now: Date, options: { 
     if (!claim || !live(claim, item, today)) continue
     const key = rowKey(claim.me)
     const list = byRow.get(key) ?? []
-    list.push({ claim, strength: claimStrength(claim, now, options.sources ?? []), freshness: claimFreshness(claim, now) })
+    list.push({ claim, strength: claimStrength(claim, now, options.sources ?? [], options.math), freshness: claimFreshness(claim, now, options.math?.halfLives) })
     byRow.set(key, list)
   }
   const rows: BlindMapRow[] = []

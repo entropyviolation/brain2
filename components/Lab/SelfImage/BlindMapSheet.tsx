@@ -13,6 +13,7 @@ import { Sheet } from "@/components/Lab/LabFrame"
 import { blindCandidates, blindMap, type CoverageCell } from "@/lib/blind-map/map"
 import { meCircle, meRoot, type ClaimItemLike } from "@/lib/self-image/claim"
 import { FACES, type Face } from "@/lib/self-image/claim-type"
+import { useClaimMathSettings } from "@/lib/self-image/math-settings"
 import { heartbeat, type StreamRow } from "@/lib/stream/stream"
 import "./blind-map.css"
 
@@ -46,7 +47,8 @@ function Cell({ cell }: { cell: CoverageCell }) {
 }
 
 export function BlindMapSheet({ items, byDay, now }: { items: readonly ClaimItemLike[]; byDay: ReadonlyMap<string, readonly StreamRow[]>; now?: Date }) {
-  const map = useMemo(() => blindMap(items, now ?? new Date(), { sources: items as { id: string }[], beats: heartbeat(byDay) }), [items, byDay, now])
+  const math = useClaimMathSettings()
+  const map = useMemo(() => blindMap(items, now ?? new Date(), { sources: items as { id: string }[], beats: heartbeat(byDay), math }), [items, byDay, now, math])
   const candidates = useMemo(() => blindCandidates(map).slice(0, 8), [map])
   const cells = map.rows.flatMap((r) => FACES.map((f) => r.faces[f]))
   const known = cells.filter((c) => c.level === "known").length

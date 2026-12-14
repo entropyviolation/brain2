@@ -6,7 +6,7 @@
  * often, from when to when. Strength comes from `lib/belief-strength.ts` and then fades by kind with age, so a
  * claim nobody feeds drifts back to "no net evidence" (0.5).
  */
-import { computeBeliefStrength } from "@/lib/belief-strength"
+import { explainBeliefStrength, type BeliefStrengthExplained, type SourceLike } from "@/lib/belief-strength"
 import { isMachineAddress } from "@/lib/running-self/types"
 import type { AttributeValue, ItemLink } from "@/lib/types"
 import {
@@ -268,6 +268,22 @@ export const FADE_HALF_LIFE_DAYS: Record<ClaimKind, number> = {
   expects: 30,
 }
 
+/** Per-person math settings (M0). Every field shifts a number; none blocks. Empty means the defaults. */
+export interface ClaimMathSettings {
+  /** Half-life overrides by kind, in days. A kind left out uses `FADE_HALF_LIFE_DAYS`. */
+  halfLives?: Partial<Record<ClaimKind, number>>
+  /** `K` in `confidence = mass / (mass + K)`. Default 1. */
+  evidenceHalfMass?: number
+  /** Trust of a Stream row as evidence. Default `OBSERVATION_TRUST` (1). */
+  observationTrust?: number
+}
+
+/** The half-life a kind fades by: the override when it is a positive number, else the default. */
+export function halfLifeFor(kind: ClaimKind, halfLives?: Partial<Record<ClaimKind, number>>): number {
+  const o = halfLives?.[kind]
+  return typeof o === "number" && Number.isFinite(o) && o > 0 ? o : FADE_HALF_LIFE_DAYS[kind]
+}
+
 function daysBetween(fromDay: string, to: Date): number {
   const [y, m, d] = fromDay.split("-").map(Number)
   const from = new Date(y!, m! - 1, d!)
@@ -275,15 +291,69 @@ function daysBetween(fromDay: string, to: Date): number {
 }
 
 /** 1 when just seen, halving each half-life. A claim with no `seenLast` does not fade. */
-export function claimFreshness(claim: Pick<SelfClaim, "kind" | "seenLast">, now: Date): number {
+export function claimFreshness(claim: Pick<SelfClaim, "kind" | "seenLast">, now: Date, halfLives?: Partial<Record<ClaimKind, number>>): number {
   if (!claim.seenLast || !DAY.test(claim.seenLast)) return 1
-  return Math.pow(0.5, daysBetween(claim.seenLast, now) / FADE_HALF_LIFE_DAYS[claim.kind])
+  return Math.pow(0.5, daysBetween(claim.seenLast, now) / halfLifeFor(claim.kind, halfLives))
 }
 
 /** Evidence strength from `belief-strength.ts`, pulled back toward 0.5 as the claim goes unfed. */
-export function claimStrength(claim: Pick<SelfClaim, "kind" | "seenLast" | "evidence">, now: Date, sources: { id: string; attributes?: Record<string, AttributeValue> }[] = []): number {
-  const raw = computeBeliefStrength({ links: claim.evidence }, sources)
-  return 0.5 + (raw - 0.5) * claimFreshness(claim, now)
+export function claimStrength(
+  claim: Pick<SelfClaim, "kind" | "seenLast" | "evidence">,
+  now: Date,
+  sources: SourceLike[] = [],
+  settings: ClaimMathSettings = {},
+): number {
+  return explainClaimStrength(claim, now, sources, settings).finalStrength
+}
+
+export interface ClaimStrengthExplained {
+  /** The evidence math: every link, its trust, its signed share, K, net, mass, direction, confidence. */
+  evidence: BeliefStrengthExplained
+  /** Strength before fade (`evidence.strength`). */
+  rawStrength: number
+  /** Days since `seenLast`, or `null` when the claim has none (it does not fade). */
+  daysSinceSeen: number | null
+  halfLifeDays: number
+  /** `override` when a person set this kind's half-life. */
+  halfLifeFrom: "default" | "override"
+  freshness: number
+  finalStrength: number
+  formula: string
+}
+
+/**
+ * Every number behind a claim's strength (M0, the math sheet): the evidence terms, then the fade.
+ * `finalStrength = 0.5 + (rawStrength - 0.5) x 0.5^(daysSinceSeen / halfLifeDays)`. `claimStrength` returns its
+ * `finalStrength`, so the sheet and the board read the same code.
+ */
+export function explainClaimStrength(
+  claim: Pick<SelfClaim, "kind" | "seenLast" | "evidence">,
+  now: Date,
+  sources: SourceLike[] = [],
+  settings: ClaimMathSettings & { trustOverrides?: Readonly<Record<string, number>> } = {},
+): ClaimStrengthExplained {
+  const evidence = explainBeliefStrength({ links: claim.evidence }, sources, claim.evidence, {
+    evidenceHalfMass: settings.evidenceHalfMass,
+    observationTrust: settings.observationTrust,
+    trustOverrides: settings.trustOverrides,
+  })
+  const rawStrength = evidence.strength
+  const halfLifeDays = halfLifeFor(claim.kind, settings.halfLives)
+  const o = settings.halfLives?.[claim.kind]
+  const halfLifeFrom = typeof o === "number" && Number.isFinite(o) && o > 0 ? "override" : "default"
+  const daysSinceSeen = claim.seenLast && DAY.test(claim.seenLast) ? daysBetween(claim.seenLast, now) : null
+  const freshness = claimFreshness(claim, now, settings.halfLives)
+  const finalStrength = 0.5 + (rawStrength - 0.5) * freshness
+  return {
+    evidence,
+    rawStrength,
+    daysSinceSeen,
+    halfLifeDays,
+    halfLifeFrom,
+    freshness,
+    finalStrength,
+    formula: "finalStrength = 0.5 + (rawStrength - 0.5) x 0.5^(daysSinceSeen / halfLifeDays)",
+  }
 }
 
 /** Core (§5): strong, leaned on, and long seen. Core claims change only by a revision card. */
@@ -311,7 +381,7 @@ const ME_ORDER: Record<MeRoot, number> = { material: 0, social: 1, spiritual: 2 
  * Claims that hold today by Me and face, strongest first. Proposed claims show; they are marked by status. Closed
  * claims (`until`) and the corrections you said are left off; the view lists them apart.
  */
-export function selfImageBoard(items: readonly ClaimItemLike[], now: Date, sources: { id: string; attributes?: Record<string, AttributeValue> }[] = []): BoardRow[] {
+export function selfImageBoard(items: readonly ClaimItemLike[], now: Date, sources: SourceLike[] = [], settings: ClaimMathSettings = {}): BoardRow[] {
   const rows = new Map<string, BoardRow>()
   const today = dayOf(now)
   for (const item of items) {
@@ -323,7 +393,7 @@ export function selfImageBoard(items: readonly ClaimItemLike[], now: Date, sourc
       row = { me: key, faces: Object.fromEntries(FACES.map((f) => [f, [] as BoardClaim[]])) as Record<Face, BoardClaim[]> }
       rows.set(key, row)
     }
-    row.faces[claim.face].push({ ...claim, strength: claimStrength(claim, now, sources) })
+    row.faces[claim.face].push({ ...claim, strength: claimStrength(claim, now, sources, settings) })
   }
   for (const row of rows.values()) for (const face of FACES) row.faces[face].sort((a, b) => b.strength - a.strength || a.title.localeCompare(b.title))
   return [...rows.values()].sort((a, b) => ME_ORDER[meRoot(a.me) ?? "spiritual"] - ME_ORDER[meRoot(b.me) ?? "spiritual"] || a.me.localeCompare(b.me))
