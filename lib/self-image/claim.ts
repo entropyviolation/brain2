@@ -7,6 +7,7 @@
  * claim nobody feeds drifts back to "no net evidence" (0.5).
  */
 import { computeBeliefStrength } from "@/lib/belief-strength"
+import { isMachineAddress } from "@/lib/running-self/types"
 import type { AttributeValue, ItemLink } from "@/lib/types"
 import {
   CLAIM_ATTR,
@@ -176,6 +177,8 @@ export type ClaimProblem =
   | "bad-date"
   /** The words touch a topic you put off limits (`lib/correct/`). Only a correction you said may name it. */
   | "off-limits"
+  /** Evidence names a machine record (a self-sheet, a narration): Brain2 never cites itself (law 11). */
+  | "cites-machine"
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 
@@ -197,6 +200,7 @@ export function checkClaim(p: ClaimProposal): ClaimProblem[] {
   )
     problems.push("bad-field")
   if (!p.supportedBy.some((s) => s.trim())) problems.push("no-evidence")
+  if ([...p.supportedBy, ...(p.refutedBy ?? [])].some(isMachineAddress)) problems.push("cites-machine")
   if (p.order === "inferred" && !(p.standsOn ?? []).length) problems.push("inferred-needs-claims")
   if (p.order === "counted" && !/\d/.test(text)) problems.push("counted-needs-count")
   if (p.face === "told" && p.order !== "said") problems.push("told-face-needs-said")
