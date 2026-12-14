@@ -54,8 +54,6 @@ function seed() {
 }
 
 const world = () => ({ tasks: useTaskStore.getState().tasks, lists: useTaskStore.getState().lists, now })
-const last = () => useBimChatStore.getState().lines.at(-1)!
-
 beforeEach(() => {
   resetAllStores()
   resetPhoneUndoForTests()
@@ -144,8 +142,7 @@ describe("one Thread from every room", () => {
 
 describe("in BIM chat: the 2026-12-13 questions", () => {
   it("“what all do i need to do for <band> right now?” lists every open to-do, not one day's", async () => {
-    await sendToBim("what all do i need to do for moth parade right now?", now)
-    const line = last()
+    const line = await sendToBim("what all do i need to do for moth parade right now?", now, { llm: false })
     expect(line.route).toBe("THREADS · todo · code")
     expect(line.text).toContain("■ TO DO · MOTH PARADE")
     for (const t of ["scan the lighter for the insert", "send files to the printer", "finish the merch menu site", "order new moths and supplies", "book the van"]) expect(line.text).toContain(t)
@@ -154,8 +151,7 @@ describe("in BIM chat: the 2026-12-13 questions", () => {
   })
 
   it("“what is <band>” says what it is, who is in it and the projects, not one list", async () => {
-    await sendToBim("What is moth parade", now)
-    const line = last()
+    const line = await sendToBim("What is moth parade", now, { llm: false })
     expect(line.route).toBe("THREADS · what · code")
     expect(line.text).toContain("A band.")
     expect(line.text).toContain("Carl Jung (your boyfriend): lead singer")
@@ -169,8 +165,7 @@ describe("in BIM chat: the 2026-12-13 questions", () => {
 
   it("“who is <boyfriend>?” says who they are to you and their band, before any coffee note", async () => {
     useMeStore.setState({ notes: [{ id: "m1", text: "Carl made coffee for you", at: now.getTime(), source: "learned" }] } as never)
-    await sendToBim("who is Carl?", now)
-    const line = last()
+    const line = await sendToBim("who is Carl?", now, { llm: false })
     expect(line.route).toBe("THREADS · person · code")
     expect(line.text.split("\n").slice(0, 3)).toEqual(["■ CARL JUNG", "Your boyfriend; you met 2021-06-06.", "Lead singer in Moth Parade (band)."])
     expect(line.text).toContain("From chat: Carl made coffee for you")
@@ -178,9 +173,9 @@ describe("in BIM chat: the 2026-12-13 questions", () => {
   })
 
   it("a told role goes on that person's page, dated, and the next answer has it; one undo takes it back", async () => {
-    await sendToBim("Ada plays bass in Moth Parade", now)
-    expect(last().route).toBe("THREADS · member · code")
-    expect(last().text).toContain("Ada Lovelace: bass in Moth Parade.")
+    const told = await sendToBim("Ada plays bass in Moth Parade", now, { llm: false })
+    expect(told.route).toBe("THREADS · member · code")
+    expect(told.text).toContain("Ada Lovelace: bass in Moth Parade.")
     expect(useTaskStore.getState().tasks.find((t) => t.id === "ada")!.noteLog?.at(-1)?.text).toBe("Ada plays bass in Moth Parade")
     expect(tryThreadAsk("who plays bass in moth parade?", now)!.text).toContain("bass: Ada Lovelace (your friend)")
     undoLastAction()
@@ -188,7 +183,7 @@ describe("in BIM chat: the 2026-12-13 questions", () => {
   })
 
   it("“keep <band> as a band” makes the Group item and a member-of link from each member", async () => {
-    await sendToBim("keep Moth Parade as a band", now)
+    await sendToBim("keep Moth Parade as a band", now, { llm: false })
     const tasks = useTaskStore.getState().tasks
     const group = tasks.find((t) => t.type === "group")!
     expect(group.title).toBe("Moth Parade")
