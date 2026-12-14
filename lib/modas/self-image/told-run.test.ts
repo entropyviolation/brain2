@@ -24,7 +24,7 @@ describe("told run", () => {
     expect(count).toMatchObject({ read: 1, placed: 1 })
     expect(useItemTypeStore.getState().types.some((t) => t.id === CLAIM_TYPE_ID)).toBe(true)
     const claim = readClaim(claims()[0]!)!
-    expect(claim).toMatchObject({ face: "told", order: "said", status: "held", kind: "values", me: "spiritual", text: "I value quiet mornings" })
+    expect(claim).toMatchObject({ sources: ["told"], face: "told", order: "said", status: "held", kind: "values", me: "spiritual", text: "I value quiet mornings" })
     expect(claim.evidence.map((l) => l.targetId)).toEqual(["message:bim:l1"])
   })
 

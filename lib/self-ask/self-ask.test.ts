@@ -115,7 +115,7 @@ describe("leanLines (S11)", () => {
     title: "Calls Ada Lovelace on Sundays",
     type: CLAIM_TYPE_ID,
     ...(() => {
-      const f = claimFields({ text: "Calls Ada Lovelace on Sundays", me: "social:Ada Lovelace", face: "lived", kind: "pattern", order: "counted", by: "derived", seenLast: "2026-12-12", supportedBy: ["message:bim:x1"] })
+      const f = claimFields({ text: "Calls Ada Lovelace on Sundays", me: "social:Ada Lovelace", kind: "pattern", order: "counted", by: "derived", seenLast: "2026-12-12", supportedBy: ["message:bim:x1"] })
       return { attributes: f.attributes, links: f.links }
     })(),
   }

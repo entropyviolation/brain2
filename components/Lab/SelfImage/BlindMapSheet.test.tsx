@@ -14,7 +14,7 @@ const row = (day: string, source: StreamRow["source"]): StreamRow => ({ id: `${s
 
 describe("BlindMapSheet", () => {
   it("shows every root Me, the gaps per source, and candidates", () => {
-    const f = claimFields({ text: "Saw Ada Lovelace 11 weeks in a row", me: "social:Ada Lovelace", face: "lived", kind: "relation", order: "counted", by: "derived", supportedBy: ["block:b1@2026-12-01", "message:bim:1", "activity:a1"], seenLast: "2026-12-12" })
+    const f = claimFields({ text: "Saw Ada Lovelace 11 weeks in a row", me: "social:Ada Lovelace", kind: "relation", order: "counted", by: "derived", supportedBy: ["block:b1@2026-12-01", "message:bim:1", "activity:a1"], seenLast: "2026-12-12" })
     const items = [{ id: "c1", title: "Saw Ada", type: CLAIM_TYPE_ID, ...f }]
     const byDay = new Map<string, StreamRow[]>([
       ["2026-12-12", [row("2026-12-12", "chat")]],

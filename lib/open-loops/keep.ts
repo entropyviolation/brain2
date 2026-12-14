@@ -87,7 +87,6 @@ export function loopProposal(loop: OpenLoop, by: "told" | "derived"): ClaimPropo
     title: `${LEAD[loop.kind]}: ${loop.what}`,
     text: loop.what,
     me,
-    face: "told",
     kind: CLAIM_KIND[loop.kind],
     order: "said",
     by,

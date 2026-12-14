@@ -26,7 +26,6 @@ export function revisionProposal(line: MirrorLine, said: string, now: Date) {
     title: said.trim(),
     text: said.trim(),
     me: line.me,
-    face: "told" as const,
     kind: line.kind === "lean" ? ("values" as const) : line.claimKind,
     order: "said" as const,
     by: "told" as const,

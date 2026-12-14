@@ -3,7 +3,8 @@
  *
  * A self-claim is a Belief about you (`docs/BRAIN_MODEL_PLAN.md` §4–§5, slice S2). It inherits the Belief's
  * statement, strength, certainty, and `supported-by` / `refuted-by` links, and adds the fields that sort it:
- * which Me, which face, what kind, what order of abstraction, in what context, who made it, when it was seen.
+ * which Me, what kind, what order of abstraction, in what context, who made it, when it was seen, and the sources it
+ * stands on. Faces are filters over `sources` (`lib/modas/sources.ts`, M1b); the old `face` field stays readable.
  * The sentence lives in the Belief `statement`. Strength stays derived (`lib/belief-strength.ts`).
  */
 import type { AttributeDefinition, ItemTypeDefinition } from "@/lib/types"
@@ -17,6 +18,7 @@ export const CLAIM_ATTR = {
   text: BELIEF_ATTR.statement,
   strength: BELIEF_ATTR.strength,
   me: "me",
+  /** Old rows only (before M1b). No reader writes it; faces are filters over `sources`. */
   face: "face",
   kind: "claimKind",
   order: "claimOrder",
@@ -42,10 +44,15 @@ export const CLAIM_ATTR = {
   corrects: "corrects",
   /** The moda the claim belongs to (M2). Unset reads as the person's `self` moda. */
   modaId: "modaId",
+  /** The evidence families the claim stands on (M1b, `lib/modas/sources.ts`). Faces are filters over these. */
+  sources: "sources",
 } as const
 
 export const ME_ROOTS = ["material", "social", "spiritual"] as const
-export const FACES = ["told", "shown", "lived", "unsaid", "charged", "whole"] as const
+/** Faces are filters over `sources` (M1b). `whole` is dropped: the top of a moda is its highest-order claims. */
+export const FACES = ["told", "shown", "lived", "unsaid", "charged"] as const
+/** Values old rows may hold in the `face` field. Kept so they still read and display. */
+export const OLD_FACES = [...FACES, "whole"] as const
 export const CLAIM_KINDS = [
   "likes",
   "dislikes",
@@ -90,7 +97,7 @@ const select = (id: string, name: string, options: readonly string[]): Attribute
 const CLAIM_ATTRIBUTES: AttributeDefinition[] = [
   // `me` is free text: `material`, `spiritual`, or `social:<circle or person>`.
   { id: CLAIM_ATTR.me, name: "Me", type: "string" },
-  select(CLAIM_ATTR.face, "Face", FACES),
+  select(CLAIM_ATTR.face, "Face (old)", OLD_FACES),
   select(CLAIM_ATTR.kind, "Kind", CLAIM_KINDS),
   select(CLAIM_ATTR.order, "Order", CLAIM_ORDERS),
   { id: CLAIM_ATTR.index, name: "Holds in", type: "string" },
@@ -107,6 +114,7 @@ const CLAIM_ATTRIBUTES: AttributeDefinition[] = [
   { id: CLAIM_ATTR.offTopic, name: "Off-limits topic", type: "string" },
   { id: CLAIM_ATTR.corrects, name: "Corrects", type: "multistring" },
   { id: CLAIM_ATTR.modaId, name: "About", type: "string" },
+  { id: CLAIM_ATTR.sources, name: "Sources", type: "multistring" },
 ]
 
 export function getClaimTypeDefinition(): ItemTypeDefinition {
@@ -116,7 +124,7 @@ export function getClaimTypeDefinition(): ItemTypeDefinition {
     pluralName: "Self-claims",
     itemLabel: "self-claim",
     description:
-      "Something seen about you: which Me and face it belongs to, how often, from when to when, and the rows it stands on. Strength comes from the evidence.",
+      "Something seen about you: which Me it belongs to, where it came from, how often, from when to when, and the rows it stands on. Strength comes from the evidence.",
     builtin: false,
     parentTypeId: BELIEF_TYPE_ID,
     color: "#7c6fb0",
@@ -128,7 +136,7 @@ export function getClaimTypeDefinition(): ItemTypeDefinition {
     displayedAttributes: [
       CLAIM_ATTR.text,
       CLAIM_ATTR.me,
-      CLAIM_ATTR.face,
+      CLAIM_ATTR.sources,
       CLAIM_ATTR.kind,
       CLAIM_ATTR.order,
       CLAIM_ATTR.index,

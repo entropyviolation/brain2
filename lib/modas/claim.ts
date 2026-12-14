@@ -29,6 +29,7 @@ import {
   type MeRoot,
 } from "@/lib/modas/claim-type"
 import { claimModaKey, type Moda } from "@/lib/modas/moda-type"
+import { CLAIM_SOURCES as CLAIM_SOURCE_LIST, deriveSources, faceTag, isCharged, passesFace, readSources, type ClaimSource } from "@/lib/modas/sources"
 
 export interface SelfClaim {
   id: string
@@ -36,6 +37,9 @@ export interface SelfClaim {
   title: string
   text: string
   me: string
+  /** The evidence families it stands on (M1b). Faces are filters over these (`lib/modas/sources.ts`). */
+  sources: ClaimSource[]
+  /** One face for a single-tag screen, computed from `sources` (`faceTag`). Never stored, never unsaid. */
   face: Face
   kind: ClaimKind
   order: ClaimOrder
@@ -67,7 +71,11 @@ export interface ClaimProposal {
   title?: string
   text: string
   me: string
-  face: Face
+  /**
+   * Sources no evidence address shows (`charge`, `outward`). The rest are derived from `supportedBy`,
+   * `refutedBy` and `by`, so a reader names none of them. Faces are not proposed: they are filters (M1b).
+   */
+  sources?: ClaimSource[]
   kind: ClaimKind
   order: ClaimOrder
   index?: string
@@ -117,22 +125,26 @@ export function readClaim(item: ClaimItemLike): SelfClaim | null {
   const a = item.attributes ?? {}
   const text = str(a[CLAIM_ATTR.text]).trim() || (item.description ?? "").trim()
   const standsOn = Array.isArray(a[CLAIM_ATTR.standsOn]) ? (a[CLAIM_ATTR.standsOn] as unknown[]).map(String) : []
+  const evidence = (item.links ?? []).filter((l) => l.relation === "supported-by" || l.relation === "refuted-by")
+  const by = oneOf(CLAIM_BY, str(a[CLAIM_ATTR.by]), "derived")
+  const sources = readSources({ stored: a[CLAIM_ATTR.sources], evidence, by, oldFace: str(a[CLAIM_ATTR.face]) })
   return {
     id: item.id,
     title: (item.title ?? "").trim() || text,
     text,
     me: str(a[CLAIM_ATTR.me]).trim() || "spiritual",
-    face: oneOf(FACES, str(a[CLAIM_ATTR.face]), "lived"),
+    sources,
+    face: faceTag({ sources }),
     kind: oneOf(CLAIM_KINDS, str(a[CLAIM_ATTR.kind]), "pattern"),
     order: oneOf(CLAIM_ORDERS, str(a[CLAIM_ATTR.order]), "inferred"),
     index: str(a[CLAIM_ATTR.index]).trim() || "always",
-    by: oneOf(CLAIM_BY, str(a[CLAIM_ATTR.by]), "derived"),
+    by,
     status: oneOf(CLAIM_STATUSES, str(a[CLAIM_ATTR.status]), "proposed"),
     seenFirst: str(a[CLAIM_ATTR.seenFirst]) || undefined,
     seenLast: str(a[CLAIM_ATTR.seenLast]) || undefined,
     etc: str(a[CLAIM_ATTR.etc]) || undefined,
     standsOn,
-    evidence: (item.links ?? []).filter((l) => l.relation === "supported-by" || l.relation === "refuted-by"),
+    evidence,
     until: DAY.test(str(a[CLAIM_ATTR.until])) ? str(a[CLAIM_ATTR.until]) : undefined,
     tier: (CLAIM_TIERS as readonly string[]).includes(str(a[CLAIM_ATTR.tier])) ? (str(a[CLAIM_ATTR.tier]) as ClaimTier) : undefined,
     recheck: str(a[CLAIM_ATTR.recheck]) || undefined,
@@ -177,8 +189,7 @@ export type ClaimProblem =
   | "no-evidence"
   | "inferred-needs-claims"
   | "counted-needs-count"
-  | "told-face-needs-said"
-  | "unsaid-cannot-be-told"
+  /** A claim about a charged Thread is a count (`charge` source needs `order: counted`). */
   | "charged-needs-count"
   | "bad-date"
   /** The words touch a topic you put off limits (`lib/correct/`). Only a correction you said may name it. */
@@ -206,7 +217,7 @@ export function checkClaim(p: ClaimProposal, ctx: ClaimCheckContext = {}): Claim
   if (p.order !== "said" && identityTrait(text)) problems.push("identity")
   if (!meRoot(p.me) || (p.me.includes(":") && meRoot(p.me) !== "social")) problems.push("bad-me")
   if (
-    !(FACES as readonly string[]).includes(p.face) ||
+    (p.sources ?? []).some((s) => !(CLAIM_SOURCE_LIST as readonly string[]).includes(s)) ||
     !(CLAIM_KINDS as readonly string[]).includes(p.kind) ||
     !(CLAIM_ORDERS as readonly string[]).includes(p.order) ||
     !(CLAIM_BY as readonly string[]).includes(p.by)
@@ -216,9 +227,7 @@ export function checkClaim(p: ClaimProposal, ctx: ClaimCheckContext = {}): Claim
   if ([...p.supportedBy, ...(p.refutedBy ?? [])].some(isMachineAddress)) problems.push("cites-machine")
   if (p.order === "inferred" && !(p.standsOn ?? []).length) problems.push("inferred-needs-claims")
   if (p.order === "counted" && !/\d/.test(text)) problems.push("counted-needs-count")
-  if (p.face === "told" && p.order !== "said") problems.push("told-face-needs-said")
-  if (p.face === "unsaid" && (p.by === "told" || p.order === "said")) problems.push("unsaid-cannot-be-told")
-  if (p.face === "charged" && p.order !== "counted") problems.push("charged-needs-count")
+  if (isCharged({ sources: proposalSources(p) }) && p.order !== "counted") problems.push("charged-needs-count")
   for (const d of [p.seenFirst, p.seenLast]) if (d && !DAY.test(d)) problems.push("bad-date")
   if (ctx.modas) {
     if (p.modaId && !ctx.modas.some((m) => m.id === p.modaId)) problems.push("no-moda")
@@ -247,12 +256,17 @@ export function claimsOfModa<T extends ClaimItemLike>(items: readonly T[], key: 
   })
 }
 
-/** Attributes and links for a checked proposal. The caller writes them through the item door. */
+/** The sources a proposal will be stored with: its addresses, `by`, and any extra a reader named (M1b). */
+export function proposalSources(p: Pick<ClaimProposal, "supportedBy" | "refutedBy" | "by" | "sources">): ClaimSource[] {
+  return deriveSources({ addresses: [...p.supportedBy, ...(p.refutedBy ?? [])], by: p.by, extra: p.sources })
+}
+
+/** Attributes and links for a checked proposal. The caller writes them through the item door. No `face` (M1b). */
 export function claimFields(p: ClaimProposal, status: ClaimStatus = p.by === "derived" ? "proposed" : "held") {
   const attributes: Record<string, AttributeValue> = {
     [CLAIM_ATTR.text]: p.text.trim(),
     [CLAIM_ATTR.me]: p.me.trim(),
-    [CLAIM_ATTR.face]: p.face,
+    [CLAIM_ATTR.sources]: proposalSources(p),
     [CLAIM_ATTR.kind]: p.kind,
     [CLAIM_ATTR.order]: p.order,
     [CLAIM_ATTR.index]: (p.index ?? "").trim() || "always",
@@ -395,23 +409,28 @@ export function isCoreClaim(claim: Pick<SelfClaim, "seenFirst" | "seenLast">, st
   return daysBetween(claim.seenFirst, new Date(y!, m! - 1, d!)) >= 90
 }
 
-// ── The board: by Me and face (§4, §6) ────────────────────────────────────────
+// ── The board: by Me, filtered by face (§4, §6, M1b) ──────────────────────────
 
 export interface BoardClaim extends SelfClaim {
   strength: number
+  /** Every face filter the claim passes (`facesOf`). Unsaid is among them only for a strong lived claim. */
+  faces: Face[]
 }
 
 export interface BoardRow {
   /** `material`, `spiritual`, or `social:<who>`. */
   me: string
+  /** Every claim in the row, strongest first. */
+  all: BoardClaim[]
+  /** The same claims through each face filter. A claim can sit under several faces. */
   faces: Record<Face, BoardClaim[]>
 }
 
 const ME_ORDER: Record<MeRoot, number> = { material: 0, social: 1, spiritual: 2 }
 
 /**
- * Claims that hold today by Me and face, strongest first. Proposed claims show; they are marked by status. Closed
- * claims (`until`) and the corrections you said are left off; the view lists them apart.
+ * Claims that hold today by Me, strongest first, and through each face filter. Proposed claims show; they are
+ * marked by status. Closed claims (`until`) and the corrections you said are left off; the view lists them apart.
  */
 export function selfImageBoard(items: readonly ClaimItemLike[], now: Date, sources: SourceLike[] = [], settings: ClaimMathSettings = {}): BoardRow[] {
   const rows = new Map<string, BoardRow>()
@@ -422,11 +441,18 @@ export function selfImageBoard(items: readonly ClaimItemLike[], now: Date, sourc
     const key = meRoot(claim.me) === "social" ? claim.me : (meRoot(claim.me) ?? "spiritual")
     let row = rows.get(key)
     if (!row) {
-      row = { me: key, faces: Object.fromEntries(FACES.map((f) => [f, [] as BoardClaim[]])) as Record<Face, BoardClaim[]> }
+      row = { me: key, all: [], faces: Object.fromEntries(FACES.map((f) => [f, [] as BoardClaim[]])) as Record<Face, BoardClaim[]> }
       rows.set(key, row)
     }
-    row.faces[claim.face].push({ ...claim, strength: claimStrength(claim, now, sources, settings) })
+    const strength = claimStrength(claim, now, sources, settings)
+    const board: BoardClaim = { ...claim, strength, faces: FACES.filter((f) => passesFace(claim, f, strength)) }
+    row.all.push(board)
+    for (const f of board.faces) row.faces[f].push(board)
   }
-  for (const row of rows.values()) for (const face of FACES) row.faces[face].sort((a, b) => b.strength - a.strength || a.title.localeCompare(b.title))
+  const byStrength = (a: BoardClaim, b: BoardClaim) => b.strength - a.strength || a.title.localeCompare(b.title)
+  for (const row of rows.values()) {
+    row.all.sort(byStrength)
+    for (const face of FACES) row.faces[face].sort(byStrength)
+  }
   return [...rows.values()].sort((a, b) => ME_ORDER[meRoot(a.me) ?? "spiritual"] - ME_ORDER[meRoot(b.me) ?? "spiritual"] || a.me.localeCompare(b.me))
 }

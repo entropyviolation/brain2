@@ -24,7 +24,7 @@ const NOW = new Date(2026, 11, 13, 12)
 const TODAY = "2026-12-13"
 
 function claim(id: string, p: Omit<ClaimProposal, "supportedBy"> & { supportedBy?: string[]; until?: string; status?: string }): ClaimItemLike {
-  const f = claimFields({ supportedBy: [`block:${id}-1@2026-01-01`, `activity:${id}-2`, `message:bim:${id}`], ...p })
+  const f = claimFields({ supportedBy: [`block:${id}-1@2026-01-01`, `activity:${id}-2`, `habit:${id}-3`], ...p })
   if (p.until) f.attributes[CLAIM_ATTR.until] = p.until
   if (p.status) f.attributes[CLAIM_ATTR.status] = p.status
   return { id, title: p.text, type: CLAIM_TYPE_ID, ...f }
@@ -32,13 +32,13 @@ function claim(id: string, p: Omit<ClaimProposal, "supportedBy"> & { supportedBy
 
 /** Demo fiction: one person's year of claims. */
 const ITEMS: ClaimItemLike[] = [
-  claim("linen", { text: "Chose linen over wool 7 of 9 times", me: "material", face: "lived", kind: "likes", order: "counted", by: "derived", seenFirst: "2026-09-02", seenLast: "2026-12-01" }),
-  claim("run", { text: "Ran before 8 on 12 of 30 days", me: "spiritual", face: "lived", kind: "pattern", order: "counted", by: "derived", seenFirst: "2025-11-01", seenLast: "2026-04-20" }),
-  claim("ada", { text: "Saw Ada Lovelace 11 weeks in a row", me: "social:Ada Lovelace", face: "lived", kind: "relation", order: "counted", by: "derived", seenFirst: "2026-09-01", seenLast: "2026-12-10" }),
-  claim("marilyn", { text: "Met Marilyn Monroe for lunch 6 times", me: "social:Marilyn Monroe", face: "lived", kind: "relation", order: "counted", by: "derived", seenFirst: "2025-10-01", seenLast: "2026-05-30", until: "2026-07-01" }),
-  claim("hand", { text: "I value making things by hand", me: "spiritual", face: "told", kind: "values", order: "said", by: "told", seenFirst: "2026-11-20", seenLast: "2026-11-20" }),
-  claim("music", { text: "I want to make music every week", me: "spiritual", face: "told", kind: "wants", order: "said", by: "told", seenFirst: "2026-11-01", seenLast: "2026-11-01", supportedBy: ["message:bim:music-1"] }),
-  claim("nope", { text: "Bought 3 hats", me: "material", face: "lived", kind: "likes", order: "counted", by: "derived", seenFirst: "2026-02-01", seenLast: "2026-12-01", status: "rejected" }),
+  claim("linen", { text: "Chose linen over wool 7 of 9 times", me: "material", kind: "likes", order: "counted", by: "derived", seenFirst: "2026-09-02", seenLast: "2026-12-01" }),
+  claim("run", { text: "Ran before 8 on 12 of 30 days", me: "spiritual", kind: "pattern", order: "counted", by: "derived", seenFirst: "2025-11-01", seenLast: "2026-04-20" }),
+  claim("ada", { text: "Saw Ada Lovelace 11 weeks in a row", me: "social:Ada Lovelace", kind: "relation", order: "counted", by: "derived", seenFirst: "2026-09-01", seenLast: "2026-12-10" }),
+  claim("marilyn", { text: "Met Marilyn Monroe for lunch 6 times", me: "social:Marilyn Monroe", kind: "relation", order: "counted", by: "derived", seenFirst: "2025-10-01", seenLast: "2026-05-30", until: "2026-07-01" }),
+  claim("hand", { text: "I value making things by hand", me: "spiritual", kind: "values", order: "said", by: "told", seenFirst: "2026-11-20", seenLast: "2026-11-20" }),
+  claim("music", { text: "I want to make music every week", me: "spiritual", kind: "wants", order: "said", by: "told", seenFirst: "2026-11-01", seenLast: "2026-11-01", supportedBy: ["message:bim:music-1"] }),
+  claim("nope", { text: "Bought 3 hats", me: "material", kind: "likes", order: "counted", by: "derived", seenFirst: "2026-02-01", seenLast: "2026-12-01", status: "rejected" }),
 ]
 
 describe("snapshots", () => {
@@ -68,7 +68,7 @@ describe("snapshots", () => {
     expect(Object.keys(first)).toHaveLength(15)
     const kept = first["2026-03"]!
     // A later change to the claims does not rewrite a kept month.
-    const later = keepSnapshots([...ITEMS, claim("late", { text: "Chose tea 5 of 6 times", me: "material", face: "lived", kind: "likes", order: "counted", by: "derived", seenFirst: "2026-03-02", seenLast: "2026-12-01" })], NOW)
+    const later = keepSnapshots([...ITEMS, claim("late", { text: "Chose tea 5 of 6 times", me: "material", kind: "likes", order: "counted", by: "derived", seenFirst: "2026-03-02", seenLast: "2026-12-01" })], NOW)
     expect(later["2026-03"]).toEqual(kept)
     expect(later["2026-12"]!.claims.some((c) => c.id === "late")).toBe(true)
   })
@@ -236,7 +236,7 @@ describe("mirrorLines", () => {
   it("Revise the aim writes a told claim citing the Mirror line", () => {
     const music = lines.find((l) => l.claimId === "music")!
     const p = revisionProposal(music, "I want to make music once a month", NOW)
-    expect(p).toMatchObject({ face: "told", order: "said", by: "told", kind: "wants", supportedBy: ["mirror:told-not-lived:music@2026-12-13"] })
+    expect(p).toMatchObject({ order: "said", by: "told", kind: "wants", supportedBy: ["mirror:told-not-lived:music@2026-12-13"] })
   })
 })
 

@@ -8,7 +8,7 @@ import { blindCandidates, blindMap, coverageOf, evidenceFamily, evidenceWords, g
 const NOW = new Date(2026, 11, 13, 12)
 
 function claim(id: string, p: Partial<ClaimProposal> & Pick<ClaimProposal, "supportedBy">, status?: string): ClaimItemLike {
-  const full: ClaimProposal = { text: "Bought linen shirts 3 times in December", me: "material", face: "lived", kind: "pattern", order: "counted", by: "derived", seenLast: "2026-12-12", ...p }
+  const full: ClaimProposal = { text: "Bought linen shirts 3 times in December", me: "material", kind: "pattern", order: "counted", by: "derived", seenLast: "2026-12-12", ...p }
   const f = claimFields(full)
   if (status) f.attributes[CLAIM_ATTR.status] = status
   return { id, title: full.text, type: CLAIM_TYPE_ID, attributes: f.attributes, links: f.links }
@@ -40,7 +40,7 @@ describe("blindMap", () => {
     const items = [
       claim("c1", { supportedBy: ["message:bim:1", "message:bim:2", "block:b1@2026-12-01"] }),
       claim("c2", { text: "Spent on records 4 times this fall", supportedBy: ["message:bim:2", "activity:a1"] }, "held"),
-      claim("c3", { text: "Said they want a slower month", face: "told", kind: "wants", order: "said", by: "told", supportedBy: ["message:bim:3"] }),
+      claim("c3", { text: "Said they want a slower month", kind: "wants", order: "said", by: "told", supportedBy: ["message:bim:3"] }),
       { id: "t1", title: "not a claim", type: "task" },
     ]
     const map = blindMap(items, NOW)
@@ -53,8 +53,8 @@ describe("blindMap", () => {
     expect(lived.level).toBe("known")
     expect(lived.strength).toBeGreaterThan(0.5)
     expect(lived.lastSeen).toBe("2026-12-12")
-    // One chat line, one source: thin.
-    expect(coverageOf(map, "material", "told").level).toBe("thin")
+    // Faces are filters (M1b): every claim citing a chat line passes told too.
+    expect(coverageOf(map, "material", "told").claims).toBe(3)
     expect(coverageOf(map, "material").claims).toBe(3)
     expect(coverageOf(map, "spiritual").level).toBe("blind")
   })
@@ -130,20 +130,21 @@ describe("leanNote", () => {
 
 describe("blindCandidates", () => {
   it("turns blind and thin cells into questions and sources, blind first", () => {
-    const map = blindMap([claim("c1", { face: "told", order: "said", by: "told", kind: "wants", text: "Want a quieter studio", supportedBy: ["message:bim:1"] })], NOW, {
+    const map = blindMap([claim("c1", { order: "said", by: "told", kind: "wants", text: "Want a quieter studio", supportedBy: ["message:bim:1"] })], NOW, {
       beats: [beat("chat", "2026-12-12", "on"), beat("block", "2026-12-12", "off"), beat("block", "2026-12-13", "off"), beat("chat", "2026-12-13", "on")],
     })
     const cands = blindCandidates(map)
     const told = cands.find((c) => c.me === "material" && c.face === "told")!
     expect(told).toMatchObject({ kind: "question", level: "thin", text: "What would you say about your money and things?" })
-    const spiritWhole = cands.find((c) => c.me === "spiritual" && c.face === "whole")!
-    expect(spiritWhole).toMatchObject({ kind: "question", level: "blind", text: "Where do you want your values and aims to go?" })
+    // `whole` is dropped (M1b): a blind Me asks through told.
+    const spiritTold = cands.find((c) => c.me === "spiritual" && c.face === "told")!
+    expect(spiritTold).toMatchObject({ kind: "question", level: "blind", text: "What would you say about your values and aims?" })
     expect(cands.find((c) => c.me === "social" && c.face === "lived")).toMatchObject({ kind: "source", text: "More texts and calls would fill in your people." })
     expect(cands.some((c) => c.face === "unsaid")).toBe(false)
     expect(cands.find((c) => c.source === "block")).toMatchObject({ kind: "source", level: "gap", why: "never on in the window" })
     expect(cands.find((c) => c.source === "chat")).toBeUndefined()
     expect(cands[0]!.weight).toBeGreaterThanOrEqual(cands[cands.length - 1]!.weight)
     // A thin question ranks under a blind one.
-    expect(cands.indexOf(told)).toBeGreaterThan(cands.indexOf(spiritWhole))
+    expect(cands.indexOf(told)).toBeGreaterThan(cands.indexOf(spiritTold))
   })
 })

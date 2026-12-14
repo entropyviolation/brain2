@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from "vitest"
 import { CLAIM_ATTR, CLAIM_TYPE_ID } from "@/lib/modas/claim-type"
-import { checkClaim, claimFields, type ClaimItemLike } from "@/lib/modas/claim"
+import { checkClaim, claimFields, proposalSources, type ClaimItemLike } from "@/lib/modas/claim"
 import type { OpenLoop } from "@/lib/open-loops/loops"
 import type { StreamChatLine, StreamRow } from "@/lib/stream/stream"
 import { CHARGE_ATTR, chargePlan, chargeProposal, whyProposal, whysByThread } from "./claims"
@@ -240,7 +240,7 @@ describe("claims", () => {
   it("proposes a counted claim on the charged face that passes the claim check", () => {
     const row = chargeBoard(demo()).rows[0]!
     const p = chargeProposal(row)!
-    expect(p.face).toBe("charged")
+    expect(p.sources).toEqual(["charge"])
     expect(p.order).toBe("counted")
     expect(p.by).toBe("derived")
     expect(p.title).toBe("Charged: Renew the passport")
@@ -263,7 +263,7 @@ describe("claims", () => {
   it("keeps your why as a told claim in your words", () => {
     const row = chargeBoard(demo()).rows[0]!
     const p = whyProposal(row, "  the old photo is from before the move ", "claim-1", "2026-12-13")!
-    expect(p.face).toBe("told")
+    expect(proposalSources(p)).toContain("told")
     expect(p.order).toBe("said")
     expect(p.by).toBe("told")
     expect(p.text).toBe("the old photo is from before the move")

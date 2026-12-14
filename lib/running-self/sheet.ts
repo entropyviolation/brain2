@@ -11,7 +11,7 @@
 import type { AttributeValue } from "@/lib/types"
 import type { ModelCall } from "@/lib/bim-flow/ollama"
 import { claimHolds, claimStrength, dayOf, identityTrait, meCircle, meRoot, readClaim, type ClaimItemLike, type SelfClaim } from "@/lib/modas/claim"
-import type { ClaimOrder, Face } from "@/lib/modas/claim-type"
+import { CLAIM_ATTR, type ClaimOrder, type Face } from "@/lib/modas/claim-type"
 import { contentWords, touches } from "@/lib/correct/words"
 import type { SelfSheet, SheetLeftOut, SheetSentence, WrittenBy } from "./types"
 
@@ -22,7 +22,7 @@ export const SHEET_MAX_CHARS = 3000
 const SENTENCE_MAX = 280
 
 /** Code's order inside a Me: what you said first, then what the record counts, then the rest. */
-const FACE_RANK: Record<Face, number> = { told: 0, lived: 1, shown: 2, whole: 3, charged: 4, unsaid: 9 }
+const FACE_RANK: Record<Face, number> = { told: 0, lived: 1, shown: 2, charged: 4, unsaid: 9 }
 const ORDER_RANK: Record<ClaimOrder, number> = { said: 0, counted: 1, inferred: 2 }
 
 export interface PickedClaim extends SelfClaim {
@@ -79,7 +79,8 @@ export function pickSheets(items: readonly ClaimItemLike[], now: Date, opts: { s
     if (!claimHolds(claim, today)) s.leftOut.closed++
     else if (claim.tier === "private") s.leftOut.private++
     else if (topics.some((t) => touches(t, `${claim.title} ${claim.text}`))) s.leftOut.offLimits++
-    else if (claim.face === "unsaid") s.leftOut.unsaid++
+    // Faces are filters now (M1b) and no reader writes `face`; an old row stored as unsaid still stays off.
+    else if (item.attributes?.[CLAIM_ATTR.face] === "unsaid") s.leftOut.unsaid++
     else s.claims.push({ ...claim, strength: claimStrength(claim, now, opts.sources ?? []) })
   }
   const out: PickedSheet[] = []

@@ -14,6 +14,7 @@
 import type { AttributeValue } from "@/lib/types"
 import type { ClaimKind } from "@/lib/modas/claim-type"
 import { claimHolds, claimStrength, dayOf, identityTrait, meCircle, readClaim, type ClaimItemLike, type SelfClaim } from "@/lib/modas/claim"
+import { isLived, isTold } from "@/lib/modas/sources"
 import { contentWords } from "@/lib/correct/words"
 import { heartbeat, sourceLive, type StreamRow, type StreamSource } from "@/lib/stream/stream"
 
@@ -125,7 +126,8 @@ export function mirrorLines(input: MirrorInput): MirrorLine[] {
   const saidRows = rows.filter((r) => r.source === "chat" && r.order === "said")
 
   const claims = items.map(readClaim).filter((c): c is SelfClaim => !!c && !c.correction && claimHolds(c, today))
-  const told = claims.filter((c) => c.face === "told" && c.order === "said")
+  // Faces are filters over sources (M1b, `lib/modas/sources.ts`).
+  const told = claims.filter((c) => isTold(c) && c.order === "said")
   const out: MirrorLine[] = []
 
   // Told, not lived.
@@ -157,7 +159,7 @@ export function mirrorLines(input: MirrorInput): MirrorLine[] {
   // Lived, not told.
   if (chatDays.length >= MIN_LIVE_DAYS) {
     for (const c of claims) {
-      if (c.face !== "lived" || c.status === "rejected") continue
+      if (!isLived(c) || isTold(c) || c.status === "rejected") continue
       const strength = claimStrength(c, now, input.sources ?? [])
       if (strength < LIVED_STRENGTH) continue
       const topic = topicOf(c)

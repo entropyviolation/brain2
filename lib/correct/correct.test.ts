@@ -29,7 +29,7 @@ beforeEach(() => {
 })
 
 const told = (text: string, more: Partial<ClaimProposal> = {}): string =>
-  placeClaim({ text, me: "material", face: "told", kind: "pattern", order: "said", by: "told", supportedBy: [`message:bim:${text.length}`], seenFirst: "2026-10-01", seenLast: "2026-12-01", ...more }, NOW).itemId!
+  placeClaim({ text, me: "material", kind: "pattern", order: "said", by: "told", supportedBy: [`message:bim:${text.length}`], seenFirst: "2026-10-01", seenLast: "2026-12-01", ...more }, NOW).itemId!
 
 const claim = (id: string) => readClaim(useTaskStore.getState().tasks.find((t) => t.id === id)!)!
 
@@ -69,7 +69,7 @@ describe("words", () => {
 })
 
 describe("plan", () => {
-  const c = (id: string, text: string, more: Partial<SelfClaim> = {}): SelfClaim => ({ id, title: text, text, me: "material", face: "told", kind: "pattern", order: "said", index: "always", by: "told", status: "held", standsOn: [], evidence: [], corrects: [], ...more })
+  const c = (id: string, text: string, more: Partial<SelfClaim> = {}): SelfClaim => ({ id, title: text, text, me: "material", sources: ["told"], face: "told", kind: "pattern", order: "said", index: "always", by: "told", status: "held", standsOn: [], evidence: [], corrects: [], ...more })
 
   it("matches what holds today and follows what stands on it, at any depth", () => {
     const claims = [c("a", "I always drink coffee before noon"), c("b", "I drink tea"), c("x", "Mornings run on coffee", { order: "inferred", standsOn: ["a"] }), c("y", "Busy mornings", { standsOn: ["x"] }), c("old", "I drink coffee", { until: "2026-11-01" })]
@@ -89,7 +89,7 @@ describe("plan", () => {
 describe("apply", () => {
   it("changed: closes the claim, keeps history, rechecks dependents, keeps your words; one undo reverts all", () => {
     const a = told("I always drink coffee before noon")
-    const x = placeClaim({ text: "Mornings lean on caffeine, 40 of 60 days", me: "material", face: "lived", kind: "pattern", order: "inferred", by: "derived", supportedBy: [a], standsOn: [a] }, NOW).itemId!
+    const x = placeClaim({ text: "Mornings lean on caffeine, 40 of 60 days", me: "material", kind: "pattern", order: "inferred", by: "derived", supportedBy: [a], standsOn: [a] }, NOW).itemId!
     markClaim(x, "right", NOW)
     expect(claim(x).status).toBe("held")
     const before = useTaskStore.getState().tasks.length
@@ -103,7 +103,7 @@ describe("apply", () => {
     expect(saidClaim.evidence.map((l) => l.targetId)).toEqual(["message:bim:l9"])
     // Closed claims and corrections are off the board.
     const board = selfImageBoard(useTaskStore.getState().tasks.filter((t) => t.type === CLAIM_TYPE_ID), NOW)
-    expect(board.flatMap((r) => Object.values(r.faces).flat()).map((b) => b.id)).toEqual([x])
+    expect(board.flatMap((r) => r.all).map((b) => b.id)).toEqual([x])
     expect(undoLastAction()).toBe(true)
     expect(useTaskStore.getState().tasks.length).toBe(before)
     expect(claim(a).until).toBeUndefined()
@@ -127,12 +127,12 @@ describe("apply", () => {
     const a = told("I always drink wine on Fridays")
     const done = applyCorrection({ kind: "off-limits", topic: "my drinking", said: "stop tracking my drinking", address: "message:bim:l1" }, NOW)
     expect(claim(a).tier).toBe("private")
-    expect(placeClaim({ text: "I drink a lot on tour", me: "material", face: "told", kind: "pattern", order: "said", by: "told", supportedBy: ["message:bim:l2"] }, NOW)).toMatchObject({ kind: "refused", problems: ["off-limits"] })
+    expect(placeClaim({ text: "I drink a lot on tour", me: "material", kind: "pattern", order: "said", by: "told", supportedBy: ["message:bim:l2"] }, NOW)).toMatchObject({ kind: "refused", problems: ["off-limits"] })
     expect(told("I love oat milk")).toBeTruthy()
     // Read again: the off-limits correction becomes a tombstone.
     expect(liftOffLimits(done.saidId!)).toBe(true)
     expect(claim(done.saidId!).status).toBe("rejected")
-    expect(placeClaim({ text: "I drink a lot on tour", me: "material", face: "told", kind: "pattern", order: "said", by: "told", supportedBy: ["message:bim:l2"] }, NOW).kind).toBe("new")
+    expect(placeClaim({ text: "I drink a lot on tour", me: "material", kind: "pattern", order: "said", by: "told", supportedBy: ["message:bim:l2"] }, NOW).kind).toBe("new")
   })
 })
 

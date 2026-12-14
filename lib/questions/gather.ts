@@ -11,6 +11,8 @@
 import type { PlanThread, QuestionPlan } from "@/lib/graph/question-plan"
 import type { OpenLoop } from "@/lib/open-loops/loops"
 import { claimHolds, claimStrength, dayOf, meCircle, meRoot, type SelfClaim } from "@/lib/modas/claim"
+import { FACES, type Face } from "@/lib/modas/claim-type"
+import { passesFace } from "@/lib/modas/sources"
 import type { SourceBeat, StreamRow, StreamSource } from "@/lib/stream/stream"
 import { contentWords, overlap, stem, touches } from "@/lib/correct/words"
 
@@ -93,7 +95,8 @@ function claimMatches(c: SelfClaim, plan: QuestionPlan, today: string): boolean 
   if (!claimHolds(c, today) || c.correction) return false
   if (plan.kind[0] === "none") return false
   if (plan.kind.length && !plan.kind.includes(c.kind)) return false
-  if (plan.face.length && !plan.face.includes(c.face)) return false
+  // Faces are filters over sources (M1b). Unsaid needs strength, so it never passes here; `whole` matches nothing.
+  if (plan.face.length && !plan.face.some((f) => (FACES as readonly string[]).includes(f) && passesFace(c, f as Face))) return false
   if (plan.me.length) {
     const ok = plan.me.some((m) => (m.includes(":") ? m.toLowerCase() === c.me.toLowerCase() : meRoot(c.me) === m))
     if (!ok) return false

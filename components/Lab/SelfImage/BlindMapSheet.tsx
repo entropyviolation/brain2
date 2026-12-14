@@ -17,7 +17,7 @@ import { useClaimMathSettings } from "@/lib/modas/math-settings"
 import { heartbeat, type StreamRow } from "@/lib/stream/stream"
 import "./blind-map.css"
 
-const FACE_LABEL: Record<Face, string> = { told: "Told", shown: "Shown", lived: "Lived", unsaid: "Unsaid", charged: "Charged", whole: "Whole" }
+const FACE_LABEL: Record<Face, string> = { told: "Told", shown: "Shown", lived: "Lived", unsaid: "Unsaid", charged: "Charged" }
 
 const SOURCE_LABEL: Record<string, string> = { chat: "said", ingest: "texted", text: "texts", block: "blocks", spend: "spend", activity: "edits", item: "items" }
 

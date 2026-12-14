@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { checkClaim } from "@/lib/modas/claim"
+import { checkClaim, proposalSources } from "@/lib/modas/claim"
 import { readToldLine, readToldSentence, toldProposals } from "@/lib/modas/self-image/told"
 
 const kindOf = (s: string) => readToldSentence(s)?.kind ?? null
@@ -65,7 +65,9 @@ describe("toldProposals", () => {
       { id: "l3", at, who: "you", text: "", waiting: true },
     ])
     expect(props).toHaveLength(1)
-    expect(props[0]).toMatchObject({ face: "told", order: "said", by: "told", kind: "values", me: "spiritual", supportedBy: ["message:bim:l1"], seenFirst: "2026-12-13" })
+    expect(props[0]).not.toHaveProperty("face")
+    expect(proposalSources(props[0]!)).toEqual(["told"])
+    expect(props[0]).toMatchObject({ order: "said", by: "told", kind: "values", me: "spiritual", supportedBy: ["message:bim:l1"], seenFirst: "2026-12-13" })
     expect(checkClaim(props[0]!)).toEqual([])
   })
 })
