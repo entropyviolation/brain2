@@ -10,7 +10,11 @@ import { forgetBetweenTurns } from "@/lib/ingest/bim-chat-memory"
 import { createScheduledTodoTask } from "@/components/Home/ToDo/todo-utils"
 import { useTaskStore } from "@/lib/task-store"
 import { detectResistance } from "@/lib/overcome-bimby/detect"
-import { holidayWindow, matchWhen } from "./answer"
+import { holidayWindow, leanLines, matchWhen } from "./answer"
+import { blindMap } from "@/lib/blind-map/map"
+import { CLAIM_TYPE_ID } from "@/lib/self-image/claim-type"
+import { claimFields } from "@/lib/self-image/claim"
+import type { SourceBeat } from "@/lib/stream/stream"
 import { readSelfAsk } from "./read"
 
 const NOW = new Date(2026, 11, 13, 14)
@@ -100,5 +104,33 @@ describe("in BIM chat, LLM off", () => {
     expect(new Date(ev!.date).getDate()).toBe(20)
     const again = await sendToBim("when am i going home for christmas?", NOW, { llm: false })
     expect(again.route).toMatch(/^SELF-ASK · when · 1 found/)
+  })
+})
+
+describe("leanLines (S11)", () => {
+  const beats = (source: string, off: number, days = 8) =>
+    Array.from({ length: days }, (_, i) => ({ source, day: `2026-12-${String(i + 1).padStart(2, "0")}`, rows: i < off ? 0 : 4, usual: 4, state: i < off ? "off" : "on" }) as SourceBeat)
+  const thinAda = {
+    id: "c1",
+    title: "Calls Ada Lovelace on Sundays",
+    type: CLAIM_TYPE_ID,
+    ...(() => {
+      const f = claimFields({ text: "Calls Ada Lovelace on Sundays", me: "social:Ada Lovelace", face: "lived", kind: "pattern", order: "counted", by: "derived", seenLast: "2026-12-12", supportedBy: ["message:bim:x1"] })
+      return { attributes: f.attributes, links: f.links }
+    })(),
+  }
+
+  it("says when the chat a loop answer reads from was off, and when the person asked about is thin", () => {
+    const map = blindMap([thinAda], NOW, { beats: beats("chat", 5) })
+    const lines = leanLines("forgetting", "ada lovelace", map)
+    expect(lines[0]).toMatch(/^BIM chat was off on 5 of the last 8 days/)
+    expect(lines[1]).toBe("I know little about you and Ada Lovelace; this is from one chat line.")
+  })
+
+  it("adds nothing when sources were on, the name has no row, or the kind reads no Stream", () => {
+    const map = blindMap([thinAda], NOW, { beats: beats("chat", 1) })
+    expect(leanLines("forgetting", "the merch", map)).toEqual([])
+    expect(leanLines("important", undefined, blindMap([], NOW, { beats: beats("chat", 8) }))).toEqual([])
+    expect(leanLines("waiting", undefined, null)).toEqual([])
   })
 })
