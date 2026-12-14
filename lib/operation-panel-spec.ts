@@ -248,7 +248,8 @@ export function housePanelForSpec(spec: OperationPanelSpec): OperationPanelId | 
  * `OperationPanelId`s, and this function does not invent a component.
  * Waiting is not in that module.
  */
-const EXTRA_INSTRUMENT: Record<ExtraOperationPanelId, OperationInstrumentId> = {
+/** Instruments this file can draw. Lists is an extra panel with no instrument here yet. */
+const EXTRA_INSTRUMENT: Partial<Record<ExtraOperationPanelId, OperationInstrumentId>> = {
   library: "library",
   deadlines: "deadlines",
   people: "people",
@@ -256,11 +257,13 @@ const EXTRA_INSTRUMENT: Record<ExtraOperationPanelId, OperationInstrumentId> = {
 }
 
 export function extraOperationPanels(): readonly OperationPanelSpec[] {
-  return EXTRA_PANEL_DEFS.map((panel) => ({
-    instrument: EXTRA_INSTRUMENT[panel.id],
-    title: panel.label,
-    binding: {},
-  }))
+  const out: OperationPanelSpec[] = []
+  for (const panel of EXTRA_PANEL_DEFS) {
+    const instrument = EXTRA_INSTRUMENT[panel.id]
+    if (!instrument) continue
+    out.push({ instrument, title: panel.label, binding: {} })
+  }
+  return out
 }
 
 /**

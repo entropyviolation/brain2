@@ -23,6 +23,11 @@ export interface ShopOption {
   bought: boolean
 }
 
+function stringAttr(task: Pick<Task, "attributes">, key: string): string {
+  const value = task.attributes?.[key]
+  return typeof value === "string" ? value : ""
+}
+
 function stringList(value: AttributeValue | undefined): string[] {
   const raw = Array.isArray(value) ? value : typeof value === "string" ? [value] : []
   const seen = new Set<string>()
@@ -52,8 +57,8 @@ export function readShopOption(task: Task): ShopOption {
     id: task.id,
     name: task.title?.trim() || task.description?.trim() || "Untitled",
     vendors: shopVendors(task.attributes?.[SHOP_ATTR.vendors]),
-    priceBand: typeof task.attributes?.[SHOP_ATTR.priceBand] === "string" ? task.attributes[SHOP_ATTR.priceBand] : "",
-    forWhom: typeof task.attributes?.[SHOP_ATTR.forWhom] === "string" ? task.attributes[SHOP_ATTR.forWhom] : "",
+    priceBand: stringAttr(task, SHOP_ATTR.priceBand),
+    forWhom: stringAttr(task, SHOP_ATTR.forWhom),
     bought: task.attributes?.[SHOP_ATTR.bought] === true,
   }
 }
