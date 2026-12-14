@@ -14,6 +14,7 @@
 import { useEffect, useMemo, useState } from "react"
 import type { SavedCard } from "@/lib/bim-scorecard/card"
 import { areaCases } from "@/lib/bim-scorecard/areas"
+import { formatGardenerRates, gardenerRates, loadGardenerVerdicts } from "@/lib/bim-scorecard/gardener"
 import { lineChanges, neuronMap, neuronTree, type CardRow, type Change } from "@/lib/bim-scorecard/neurons"
 import { Lamp, LabCols, LabFrame, Plate, RailStep, Sheet } from "../LabFrame"
 import { CoverageBoard } from "./CoverageBoard"
@@ -283,6 +284,8 @@ export function BimTestsLab() {
 
             <AreasSheet card={card} />
 
+            <GardenerRatesSheet />
+
             <div className="bt-grid">
               <Sheet k="By expected lane" aside="where the misses went">
                 <table className="lf-table">
@@ -437,6 +440,21 @@ export function BimTestsLab() {
       </LabCols>
       ) : null}
     </LabFrame>
+  )
+}
+
+/** The Gardener's accept rate per job, from this device's verdicts (`lib/bim-scorecard/gardener.ts`). */
+function GardenerRatesSheet() {
+  const [line, setLine] = useState<string | null>(null)
+  useEffect(() => {
+    const rows = loadGardenerVerdicts()
+    setLine(rows.length ? formatGardenerRates(gardenerRates(rows)) : null)
+  }, [])
+  if (!line) return null
+  return (
+    <Sheet k="Gardener" aside="accepted over decided, per job · auto rows left out">
+      <p className="lf-small">{line}</p>
+    </Sheet>
   )
 }
 

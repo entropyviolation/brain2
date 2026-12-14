@@ -63,6 +63,7 @@ import { useListMembershipRulesTick } from "@/hooks/use-list-membership-rules-ti
 import { useSystemHomeListPins } from "@/lib/home-system-lists"
 import { usePeopleIKnowList } from "@/hooks/use-people-i-know"
 import { useDayLogBimby } from "@/hooks/use-day-log-bimby"
+import { useGardenerNight } from "@/hooks/use-gardener-night"
 import { useCloseGiftIdeas } from "@/hooks/use-close-gift-ideas"
 import {
   useInstagramAnalysisLists,
@@ -142,6 +143,7 @@ function IdleVaultSeeds() {
   usePeopleIKnowList()
   // Day Log BIMBY: today kept current, yesterday finished after 4 am (`lib/day-log-bimby/`).
   useDayLogBimby()
+  useGardenerNight()
   useCloseGiftIdeas()
   useInstagramFollowingList()
   useInstagramFollowersList()

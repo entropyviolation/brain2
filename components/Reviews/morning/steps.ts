@@ -1,5 +1,7 @@
 /**
- * components/Reviews/morning/steps.ts — The thirteen morning steps, in order.
+ * components/Reviews/morning/steps.ts — The fourteen morning steps, in order.
+ *
+ * Tidy-ups shows only when the Gardener has a card for this morning (`MorningReviewDialog` filters it out).
  *
  * `RESUME_TO_STEP` maps a saved `resumeStep` gap name onto one of these ids.
  * The walk, Undone from yesterday, and the three look-ahead steps are not gap names.
@@ -17,6 +19,7 @@ export const MORNING_STEPS = [
   { id: "plan", label: "Day plan" },
   { id: "circumstances", label: "Circumstances" },
   { id: "best", label: "Best day ever" },
+  { id: "tidy", label: "Tidy-ups" },
   { id: "gratitude", label: "Gratitude" },
 ] as const
 
@@ -35,5 +38,6 @@ export const RESUME_TO_STEP: Record<string, string> = {
   "day-plan": "plan",
   circumstances: "circumstances",
   "best-day": "best",
+  tidy: "tidy",
   gratitude: "gratitude",
 }

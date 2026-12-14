@@ -6,7 +6,8 @@
  * (add, required indexes, 3–5 priorities) → daily habit priorities (1–3) →
  * go through each to-do (six slots; importance / resistance / excitement may
  * be decimals; SKIP ALL leaves the list) → plaintext day plan → branching
- * circumstances → best day → 10 gratitude.
+ * circumstances → best day → Gardener tidy-ups (only when the Gardener is on and last night's card has any;
+ * `lib/gardener/ritual.ts`) → 10 gratitude.
  *
  * Each answer is stored immediately. Skip or next leaves that question empty.
  * A blank message waits. Live Location updates are dropped until the review
@@ -56,6 +57,7 @@ import { isIndexListLine, parseIndexListLine } from "./index-list"
 import { parseBedClock, parseWakeClock } from "./times"
 import type { ApplyResult, PendingClarify } from "./types"
 import { isRitualSkip } from "./ritual-skip"
+import { applyTidyReply, tidyPrompt } from "@/lib/gardener/ritual"
 
 const LOGGED_FROM_TEXT = "logged from text"
 const ALL_NIGHTER_RE = /^all[\s-]*nighters?$/i
@@ -79,6 +81,7 @@ export type MorningGmStep =
   | "new-events"
   | "excited"
   | "best-day"
+  | "tidy"
   | "gratitude"
   | "jump"
 
@@ -747,6 +750,8 @@ function morningPrompt(step: MorningGmStep, ritual: MorningGmDraft, now: Date): 
       return `What are you excited about today?${savedHint(ritual.draft.excitedAbout)}\n${skipHint}`
     case "best-day":
       return `Why is today going to be the best day ever?${savedHint(ritual.draft.bestDayWhy)}\n${skipHint}`
+    case "tidy":
+      return tidyPrompt() ?? "No tidy-ups left. Send skip to go on."
     case "gratitude":
       return `10 things you are grateful for today (one per line, or skip to leave this open).${
         ritual.draft.gratitude?.length ? ` Saved: ${ritual.draft.gratitude.length} so far.` : ""
@@ -1140,8 +1145,15 @@ export function advanceMorningGm(ritual: MorningGmDraft, text: string, now: Date
 
   if (step === "best-day") {
     if (!isRitualSkip(trimmed)) ritual.draft.bestDayWhy = trimmed
-    ritual.step = "gratitude"
+    ritual.step = tidyPrompt() ? "tidy" : "gratitude"
     return ask(ritual, now)
+  }
+
+  if (step === "tidy") {
+    const done = isRitualSkip(trimmed) ? "" : applyTidyReply(trimmed, now)
+    ritual.step = "gratitude"
+    const next = ask(ritual, now)
+    return done && next.reply ? { ...next, reply: `${done}\n\n${next.reply}` } : next
   }
 
   if (step === "gratitude") {

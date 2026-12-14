@@ -168,6 +168,13 @@ export interface List {
    */
   autoArchive?: "completed" | "missed"
   /**
+   * Put away: hidden from filing pickers and the Gardener, kept whole. The Gardener's Retire job proposes it for a
+   * list untouched for months (`lib/gardener/retire.ts`); the person accepts. The Inbox BIMBY already skips it; the Lists room still shows it (planned).
+   */
+  archived?: boolean
+  /** ISO time it was put away. */
+  archivedAt?: string
+  /**
    * List-scoped automation/validation rules. These compose with the item type's
    * rules and apply to an item across *all* its lists (e.g. on a "Books to Buy"
    * list: when purchased = true, set owned = true).

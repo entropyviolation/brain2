@@ -48,6 +48,8 @@ import { NightStep } from "./NightStep"
 import { usePaintedNight } from "./painted-night"
 import { PlanStep } from "./PlanStep"
 import { MORNING_STEPS, RESUME_TO_STEP } from "./steps"
+import { TidyStep } from "./TidyStep"
+import { morningTidyCard } from "@/lib/gardener/store"
 import { TodosStep } from "./TodosStep"
 import { useMorningForm } from "./use-morning-form"
 import { WalkStep } from "./WalkStep"
@@ -317,17 +319,24 @@ export function MorningReviewDialog({
 
   const yesterday = useYesterdayUndone(tasks, dayKey)
   const [affirmSeen, setAffirmSeen] = useState(false)
-  const [step, setStep] = useRitualStep(`brain2-morning-step:${dayKey}`, MORNING_STEPS.length, () => {
+  // The Gardener's Tidy-ups step: today only, Gardener on, last night's card not empty. Fixed when the dialog
+  // opens, so accepting the last tidy-up does not shift the steps under you.
+  const [showTidy, setShowTidy] = useState(false)
+  useEffect(() => {
+    if (open) setShowTidy(dayKey === localDayKey(new Date()) && !!morningTidyCard())
+  }, [open, dayKey])
+  const visibleSteps = useMemo(() => MORNING_STEPS.filter((s) => s.id !== "tidy" || showTidy), [showTidy])
+  const [step, setStep] = useRitualStep(`brain2-morning-step:${dayKey}`, visibleSteps.length, () => {
     if (!existing || existing.completed) return 0
     const id = existing.resumeStep ? RESUME_TO_STEP[existing.resumeStep] : undefined
-    const at = MORNING_STEPS.findIndex((s) => s.id === id)
+    const at = visibleSteps.findIndex((s) => s.id === id)
     return at < 0 ? 0 : at
   })
-  const stepId = MORNING_STEPS[step]?.id ?? "night"
+  const stepId = visibleSteps[step]?.id ?? "night"
   // Look-ahead steps are read-and-act; seeing them is the answer.
   const [visitedAhead, setVisitedAhead] = useState<string[]>([])
   useEffect(() => {
-    if (open && (stepId === "yesterday" || stepId === "ahead" || stepId === "due" || stepId === "overdue"))
+    if (open && (stepId === "yesterday" || stepId === "ahead" || stepId === "due" || stepId === "overdue" || stepId === "tidy"))
       setVisitedAhead((v) => (v.includes(stepId) ? v : [...v, stepId]))
   }, [open, stepId])
   useEffect(() => {
@@ -351,9 +360,10 @@ export function MorningReviewDialog({
     plan: !!dayPlan.trim() || !!existing?.dayPlanLogged,
     circumstances: Object.values(circumstance).some(Boolean),
     best: !!bestDayWhy.trim(),
+    tidy: visitedAhead.includes("tidy"),
     gratitude: gratitude.some((g) => g.trim()),
   }
-  const steps: RitualStep[] = MORNING_STEPS.map((s) => ({ id: s.id, label: s.label, answered: answered[s.id] }))
+  const steps: RitualStep[] = visibleSteps.map((s) => ({ id: s.id, label: s.label, answered: answered[s.id] }))
 
   /** Moving between questions writes progress, the same as Save progress. */
   const goStep = (next: number) => {
@@ -470,6 +480,8 @@ export function MorningReviewDialog({
         )
       case "best":
         return <BestDayStep bestDayWhy={bestDayWhy} setBestDayWhy={setBestDayWhy} />
+      case "tidy":
+        return <TidyStep />
       case "gratitude":
         return <GratitudeStep gratitude={gratitude} setGratitude={setGratitude} />
     }
