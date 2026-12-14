@@ -1,0 +1,29 @@
+/**
+ * lib/stream/read.ts — Read the live stores into a `StreamVault`, then `streamOf(day)`
+ *
+ * The one place the Stream touches stores. `stream.ts` stays pure and tested. Secrets stay out: chat lines come
+ * through `allBimLines()`, which strips `\secret` spans.
+ */
+import { allItemActivity } from "@/lib/item-activity"
+import { allBimLines } from "@/lib/ingest/bim-chat"
+import { useIngestStore } from "@/lib/ingest/ingest-store"
+import { useTaskStore } from "@/lib/task-store"
+import { useTimeTrackingStore } from "@/lib/time-tracking-store"
+import { streamOf, type StreamRow, type StreamVault } from "./stream"
+
+export function readStreamVault(): StreamVault {
+  const time = useTimeTrackingStore.getState()
+  return {
+    chat: allBimLines(),
+    ingest: useIngestStore.getState().events,
+    activity: allItemActivity(),
+    entries: time.entries,
+    scopes: time.scopes,
+    items: useTaskStore.getState().tasks,
+  }
+}
+
+/** Today's (or any day's) stream from the live stores. */
+export function liveStreamOf(day: string): StreamRow[] {
+  return streamOf(day, readStreamVault())
+}

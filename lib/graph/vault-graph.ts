@@ -29,7 +29,7 @@ export type EdgeOrder = "observed" | "recorded" | "derived" | "inferred"
 /** Trust of an observation address inside belief strength. It is a fact, not a source score. */
 export const OBSERVATION_TRUST = 1
 
-const OBSERVATION_PREFIX = /^(block|habit|message|place|day|week|month|season|year):/
+const OBSERVATION_PREFIX = /^(block|habit|message|activity|place|day|week|month|season|year):/
 
 /** True for a day-spine address a formulation may point at. Not an item id. */
 export function isObservationAddress(id: string): boolean {

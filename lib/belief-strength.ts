@@ -81,7 +81,7 @@ export function getSourceTrust(source: SourceLike | undefined): number {
  * belief to its sources (defaults to `belief.links`); `linkedSources` supplies
  * the trust for each linked source by id. Only evidence relations
  * (`supports`/`supported-by`/`refutes`/`refuted-by`) pointing at a known source
- * contribute. An observation address (`block:`, `habit:`, `message:`, `place:`,
+ * contribute. An observation address (`block:`, `habit:`, `message:`, `activity:`, `place:`,
  * `day:`, `week:`, `month:`, `season:`, `year:`) also contributes, at trust
  * `OBSERVATION_TRUST` (1): the address is a fact on the day spine, not a
  * source's trust score. Unknown item ids and other relations are ignored.

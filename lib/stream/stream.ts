@@ -1,0 +1,249 @@
+/**
+ * lib/stream/stream.ts — One read of a day: every source's rows in one shape (pure)
+ *
+ * The Stream layer of the brain model (`docs/BRAIN_MODEL_PLAN.md` §4, slice S1). James's stream of thought, as
+ * records: small dated rows with a source. Nothing here writes. Each source already keeps its own log; this reads
+ * them into `StreamRow`s so every reader (claim readers, open loops, narration) sees one shape.
+ *
+ * Sources read today: BIM chat lines you said, applied ingest events from other channels (Telegram, the hub),
+ * the item activity ledger, time-grid blocks (pens, sleep, screen time, phone life, places), and Items created
+ * or done with no ledger line that day. Self-claims (`DERIVED_ITEM_TYPES`) are left out: they are built from the
+ * Stream, not part of it.
+ *
+ * Every row has an `address`. Chat, ingest, block, and ledger addresses are day-spine observation addresses
+ * (`isObservationAddress` in `lib/graph/vault-graph.ts`), so a self-claim can cite a row as evidence and
+ * `lib/belief-strength.ts` counts it at observation trust.
+ */
+import { formatLocalDateKey } from "@/lib/date-utils"
+import type { SpineEntry, SpineScope } from "@/lib/graph/vault-graph"
+
+/** Where a row came from. One per reader below. */
+export type StreamSource = "chat" | "ingest" | "activity" | "block" | "item"
+
+/** How close to the world the row is. `said` is your words; `observed` a sensor; `recorded` an entry someone made. */
+export type StreamOrder = "said" | "observed" | "recorded"
+
+export interface StreamRow {
+  /** Unique within a day's stream. */
+  id: string
+  /** Address a claim cites as evidence (`message:`, `block:`, `activity:`, `item:`). */
+  address: string
+  source: StreamSource
+  order: StreamOrder
+  /** Local `YYYY-MM-DD`. */
+  day: string
+  /** ISO time when known. Blocks use their start minute on `day`. */
+  at: string
+  /** Minutes from local midnight, for blocks. */
+  startMin?: number
+  endMin?: number
+  /** One plain line: your words, the pen name, or the ledger summary. */
+  text: string
+  /** A finer label inside the source: the ingest kind, the block's generator, `created` / `done`. */
+  kind?: string
+  /** Item ids the row touches. */
+  itemIds?: string[]
+}
+
+export interface StreamChatLine {
+  id: string
+  at: string
+  who: "you" | "bim"
+  text: string
+  waiting?: boolean
+}
+
+export interface StreamIngestEvent {
+  id: string
+  at: string
+  channel: string
+  chatId?: string
+  raw: string
+  kind?: string
+  status?: string
+  itemIds?: string[]
+}
+
+export interface StreamActivityLine {
+  id: string
+  itemId: string
+  at: string
+  summary: string
+  create?: boolean
+}
+
+export interface StreamItem {
+  id: string
+  type?: string
+  title?: string
+  createdAt?: Date | string
+  completed?: boolean
+  completedDate?: Date | string
+}
+
+/** Everything `streamOf` can read. Every field is optional, so a test or a reader passes only what it has. */
+export interface StreamVault {
+  chat?: readonly StreamChatLine[]
+  ingest?: readonly StreamIngestEvent[]
+  /** The item activity ledger, by item id. */
+  activity?: Readonly<Record<string, readonly StreamActivityLine[]>>
+  entries?: readonly SpineEntry[]
+  scopes?: readonly SpineScope[]
+  items?: readonly StreamItem[]
+}
+
+/** Ingest events from BIM chat itself. Chat lines already carry them, so they are not read twice. */
+export const BIM_CHAT_CHANNEL = "simulate"
+
+/**
+ * Item types built from the Stream (self-claims, `lib/self-image/`). Their creates and edits are not Stream rows,
+ * or a claim could cite its own writing as evidence.
+ */
+export const DERIVED_ITEM_TYPES: ReadonlySet<string> = new Set(["claim"])
+
+/** Statuses of ingest events that never reached the vault. */
+const NOT_APPLIED = new Set(["ignored", "error"])
+
+/** Generators whose blocks a sensor wrote, not a hand. Same set as the day spine's `observed` edges. */
+const OBSERVED_GENERATORS = new Set(["sleep", "screentime", "phone-sync"])
+
+function dayOf(value: Date | string | undefined | null): string | null {
+  if (!value) return null
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value
+  const date = value instanceof Date ? value : new Date(value)
+  if (Number.isNaN(date.getTime())) return null
+  return formatLocalDateKey(date)
+}
+
+function isoOf(value: Date | string): string {
+  const date = value instanceof Date ? value : new Date(value)
+  return Number.isNaN(date.getTime()) ? String(value) : date.toISOString()
+}
+
+/** ISO time of a minute on a local day. */
+export function minuteIso(day: string, minute: number): string {
+  const [y, m, d] = day.split("-").map(Number)
+  return new Date(y!, m! - 1, d!, 0, Math.max(0, Math.min(1439, Math.round(minute)))).toISOString()
+}
+
+function oneLine(text: string, max = 280): string {
+  const flat = text.replace(/\s+/g, " ").trim()
+  return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat
+}
+
+export function chatRows(lines: readonly StreamChatLine[], day: string): StreamRow[] {
+  const out: StreamRow[] = []
+  for (const line of lines) {
+    if (line.who !== "you" || line.waiting || !line.text.trim()) continue
+    if (dayOf(line.at) !== day) continue
+    out.push({ id: `chat:${line.id}`, address: `message:bim:${line.id}`, source: "chat", order: "said", day, at: isoOf(line.at), text: oneLine(line.text) })
+  }
+  return out
+}
+
+export function ingestRows(events: readonly StreamIngestEvent[], day: string): StreamRow[] {
+  const out: StreamRow[] = []
+  for (const event of events) {
+    if (event.channel === BIM_CHAT_CHANNEL) continue
+    if (event.status && NOT_APPLIED.has(event.status)) continue
+    if (!event.raw.trim() || dayOf(event.at) !== day) continue
+    out.push({
+      id: `ingest:${event.id}`,
+      address: `message:${event.id}`,
+      source: "ingest",
+      order: "said",
+      day,
+      at: isoOf(event.at),
+      text: oneLine(event.raw),
+      kind: event.kind ? `${event.channel} · ${event.kind}` : event.channel,
+      itemIds: event.itemIds?.length ? [...event.itemIds] : undefined,
+    })
+  }
+  return out
+}
+
+export function activityRows(ledger: Readonly<Record<string, readonly StreamActivityLine[]>>, day: string, skipItemIds: ReadonlySet<string> = new Set()): StreamRow[] {
+  const out: StreamRow[] = []
+  for (const [itemId, lines] of Object.entries(ledger)) {
+    if (skipItemIds.has(itemId)) continue
+    for (const line of lines) {
+      if (dayOf(line.at) !== day || !line.summary.trim()) continue
+      out.push({
+        id: `activity:${line.id}`,
+        address: `activity:${line.id}`,
+        source: "activity",
+        order: "recorded",
+        day,
+        at: isoOf(line.at),
+        text: oneLine(line.summary),
+        kind: line.create ? "created" : "edited",
+        itemIds: [line.itemId],
+      })
+    }
+  }
+  return out
+}
+
+export function blockRows(entries: readonly SpineEntry[], scopes: readonly SpineScope[], day: string): StreamRow[] {
+  const penName = new Map<string, string>()
+  for (const scope of scopes) for (const pen of scope.pens) penName.set(`${scope.id}|${pen.id}`, pen.name)
+  const out: StreamRow[] = []
+  for (const entry of entries) {
+    if (entry.date !== day) continue
+    const name = penName.get(`${entry.scopeId}|${entry.penId}`) ?? entry.title ?? entry.penId
+    const generator = entry.generatedBy?.kind
+    out.push({
+      id: `block:${entry.id}`,
+      address: `block:${entry.id}@${entry.date}`,
+      source: "block",
+      order: generator && OBSERVED_GENERATORS.has(generator) ? "observed" : "recorded",
+      day,
+      at: minuteIso(day, entry.startMin),
+      startMin: entry.startMin,
+      endMin: entry.endMin,
+      text: oneLine(entry.title && entry.title !== name ? `${name} · ${entry.title}` : name),
+      kind: generator ?? entry.scopeId,
+    })
+  }
+  return out
+}
+
+/** Items made or done on `day` that the ledger does not already cover (older items, imports). */
+export function itemRows(items: readonly StreamItem[], day: string, ledgerItemIds: ReadonlySet<string>): StreamRow[] {
+  const out: StreamRow[] = []
+  for (const item of items) {
+    if (ledgerItemIds.has(item.id) || (item.type && DERIVED_ITEM_TYPES.has(item.type))) continue
+    const title = oneLine(item.title || "Untitled")
+    if (item.createdAt && dayOf(item.createdAt) === day) {
+      out.push({ id: `item:${item.id}:created`, address: `item:${item.id}`, source: "item", order: "recorded", day, at: isoOf(item.createdAt), text: title, kind: "created", itemIds: [item.id] })
+    }
+    if (item.completed && item.completedDate && dayOf(item.completedDate) === day) {
+      out.push({ id: `item:${item.id}:done`, address: `item:${item.id}`, source: "item", order: "recorded", day, at: isoOf(item.completedDate), text: title, kind: "done", itemIds: [item.id] })
+    }
+  }
+  return out
+}
+
+/** Every source's rows for one local day, in time order. Ties keep source order: said, then sensed, then recorded. */
+export function streamOf(day: string, vault: StreamVault): StreamRow[] {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return []
+  const derived = new Set((vault.items ?? []).filter((i) => i.type && DERIVED_ITEM_TYPES.has(i.type)).map((i) => i.id))
+  const activity = activityRows(vault.activity ?? {}, day, derived)
+  const ledgerItemIds = new Set(activity.flatMap((row) => row.itemIds ?? []))
+  const rows = [
+    ...chatRows(vault.chat ?? [], day),
+    ...ingestRows(vault.ingest ?? [], day),
+    ...blockRows(vault.entries ?? [], vault.scopes ?? [], day),
+    ...activity,
+    ...itemRows(vault.items ?? [], day, ledgerItemIds),
+  ]
+  const rank: Record<StreamSource, number> = { chat: 0, ingest: 1, block: 2, activity: 3, item: 4 }
+  return rows.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : rank[a.source] - rank[b.source]))
+}
+
+/** Rows per source, for a coverage line ("12 said, 40 blocks, 3 edits"). */
+export function streamCounts(rows: readonly StreamRow[]): Record<StreamSource, number> {
+  const counts: Record<StreamSource, number> = { chat: 0, ingest: 0, activity: 0, block: 0, item: 0 }
+  for (const row of rows) counts[row.source] += 1
+  return counts
+}
