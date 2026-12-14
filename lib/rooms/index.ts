@@ -9,7 +9,7 @@ export const ROOMS: RoomManifest[] = [
   defineRoom({ id: "lists", label: "Lists", tab: "categories", readme: "components/Lists/README.md", stores: ["lib/task-store.ts", "lib/lists-ui-store.ts"], routes: ["app/lab/lists-helper"], bimbies: ["lib/list-show-bimby", "lib/list-add-bimby", "lib/list-build-bimby", "lib/list-actions-bimby"] }),
   defineRoom({ id: "docs", label: "Docs", tab: "docs", readme: "components/Docs/README.md", stores: [], routes: [], bimbies: ["lib/doc-ask-bimby"] }),
   defineRoom({ id: "scheduler", label: "Scheduler", tab: "scheduler", readme: "components/Scheduler/README.md", stores: ["lib/session-plan-store.ts", "lib/planned-action-store.ts"], routes: [], bimbies: ["lib/plan-bimby"] }),
-  defineRoom({ id: "operations", label: "Operations", tab: "operations", readme: "components/Operations/README.md", stores: ["lib/time-tracking-store.ts", "lib/work-session-store.ts"], routes: [], bimbies: ["lib/ops-bimby", "lib/operation-bimby"] }),
+  defineRoom({ id: "operations", label: "Operations", tab: "operations", readme: "components/Operations/README.md", stores: ["lib/time-tracking-store.ts", "lib/work-session-store.ts"], routes: [], bimbies: ["lib/ops-bimby", "lib/operation-bimby", "lib/head-list-bimby"] }),
   defineRoom({ id: "modules", label: "Modules", tab: "modules", readme: "components/Modules/README.md", stores: ["lib/modules-store.ts", "lib/module-html-store.ts"], routes: [], bimbies: [] }),
   defineRoom({ id: "inventory", label: "Inventory", tab: "inventory", readme: "components/Inventory/README.md", stores: [], routes: [], bimbies: [] }),
   defineRoom({ id: "analytics", label: "Data", tab: "analytics", readme: "components/Analytics/README.md", stores: [], routes: [], bimbies: ["lib/stats-bimby"] }),
