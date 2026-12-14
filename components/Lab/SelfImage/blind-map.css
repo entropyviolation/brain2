@@ -1,0 +1,16 @@
+/* Blind map (S11): lamps on cool paper. Sea = known, blue = thin, dark lamp = blind. */
+.bm-board { table-layout: fixed; min-width: 860px; }
+.bm-board th[scope="row"] { width: 150px; text-align: left; font-weight: 700; }
+.bm-cell { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.bm-lamp { width: 9px; height: 9px; border-radius: 50%; border: 1px solid var(--rule); background: var(--lamp-off); flex: none; }
+.bm-cell.is-thin .bm-lamp { background: var(--corn-lamp); border-color: var(--corn); }
+.bm-cell.is-known .bm-lamp { background: var(--sea-lamp); border-color: var(--sea); }
+.bm-meta { font: 11px/1.3 ui-monospace, Menlo, monospace; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.bm-cell.is-blind .bm-meta { color: var(--ink-3); }
+.bm-split { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; margin-top: 12px; }
+.bm-k { margin: 0 0 6px; font: 700 10px/1.2 Karla, system-ui, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
+tr.is-gap td { color: var(--ink); font-weight: 700; }
+.bm-cands { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.bm-cands li { padding: 2px 0 2px 6px; border-left: 2px solid var(--corn); }
+.bm-cands li.is-source { border-left-color: var(--sea); }
+.bm-tag { float: right; font: 10px/1.4 ui-monospace, Menlo, monospace; text-transform: uppercase; color: var(--ink-3); }
