@@ -27,12 +27,18 @@ export const LANE_KINDS: Record<ChatLaneId, LaneKinds> = {
   notes: ["paste", "ask", "list"],
   ops: ["build", "list", "todo", "plan-day", "command"],
   "ops-ask": ["ask", "todo", "list", "command"],
+  // Owns the setup card: the next line may be "yes set it up", a tap key, or a dismiss.
+  "ops-setup": "any",
+  // A pasted day snapshot, or the short reply to the card it just showed ("for X, Y is the task").
+  "ops-snapshot": ["paste", "command"],
   "list-actions": ["build", "command", "list"],
   song: "any",
   "link-back": "any",
   "social-follow": "any",
   "web-home": "any",
   "ask-back": "any",
+  // A question about a group or a person, a membership line, or "keep them as a band".
+  "thread-ask": ["ask", "tell", "social", "command"],
   today: ["ask", "plan-day", "command"],
   "self-ask": ["ask", "todo", "plan-day"],
   // Only answers when the line touches a self-claim, so it may see any kind of line.

@@ -100,14 +100,17 @@ export const BIMBY_CONTRACTS: BimbyContract[] = [
   {
     id: "ops-bimby",
     name: "Operations BIMBY (and its ask)",
-    lanes: ["ops", "ops-ask"],
-    input: "A create or update line for an operation, or a question about an operation's time or status.",
-    evidence: "An `ops` or `ops-ask` decision; the reply names each source of the time it adds up.",
-    asksWhen: "A name that matches no operation is not guessed; the line goes on to the lanes after it.",
+    lanes: ["ops", "ops-ask", "ops-setup"],
+    input: "A create or update line for an operation, a question about an operation's time or status, or a dump to flesh a hub out from.",
+    evidence: "An `ops`, `ops-ask`, or `ops-setup` decision. A setup card shows before → after and writes nothing until it is accepted.",
+    asksWhen: "A name that matches no operation is not guessed. Two packs, or a question that changes a panel, is asked with tap keys. At most three questions, then a card.",
     fallback: "pass-on",
     budget: CODE_BUDGET,
-    golden: [{ say: "how much time have i spent on the Lighthouse Film?", takenBy: "ops-ask", says: "Lighthouse Film", seed: "operation" }],
-    suites: ["lib/ops-bimby/ops-bimby.test.ts", "lib/ops-bimby/ask.test.ts", "lib/ops-bimby/status.test.ts"],
+    golden: [
+      { say: "how much time have i spent on the Lighthouse Film?", takenBy: "ops-ask", says: "Lighthouse Film", seed: "operation" },
+      { say: "Flesh out an operation for gifts for Ada Lovelace. Waiting on her sizes. To do: wrap the book.", takenBy: "ops-setup", says: "nothing is saved" },
+    ],
+    suites: ["lib/ops-bimby/ops-bimby.test.ts", "lib/ops-bimby/ask.test.ts", "lib/ops-bimby/status.test.ts", "lib/operation-setup/operation-setup.test.ts"],
   },
   {
     id: "passing-bimby",

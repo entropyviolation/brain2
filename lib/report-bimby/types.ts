@@ -17,6 +17,7 @@
 /** `entry-edit`, `entry-delete`, `entry-add`, `habit-cell`, `todo-done`, `day-note`: the Recap BIMBY (`lib/recap-bimby/`), a correction to a day said back. `ref` is the row, habit or item id. */
 /** `file`: a to-do, item, note, event or check-off from the Filing BIMBY (`lib/filing-bimby/apply.ts`); `as` says which. */
 /** `claim`: a correction to self-claims from the Correct BIMBY (`lib/correct/`); `about` lists the claims it matched, `ref` the line said. */
+/** `operation-setup`: a hub card from Operation setup (`lib/operation-setup/`). `ref` is the card JSON. Accept applies it; reject records a lesson and writes nothing. */
 /** `day`: a change to the live day plan (`lib/plan-bimby/day/update.ts`); `op` says which, `ref` is the plan id. */
 export type EffectKind =
   | "inventory"
@@ -57,6 +58,7 @@ export type EffectKind =
   | "day-note"
   | "file"
   | "claim"
+  | "operation-setup"
 
 export type EffectStatus = "pending" | "working" | "applied" | "rejected" | "failed"
 

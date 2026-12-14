@@ -32,6 +32,7 @@ import { looksLikeFoodLog } from "@/lib/food-bimby/read"
 import { tryDayLog } from "@/lib/day-log-bimby/run"
 import { tryWeekLog } from "@/lib/week-log-bimby/run"
 import { tryRecap, tryRecapReply } from "@/lib/recap-bimby/run"
+import { tryThreadAsk } from "@/lib/threads/run"
 import { tryFillDay } from "@/lib/tracking-helper/fill-run"
 import { tryTimer } from "@/lib/timer-bimby/run"
 import { tryStats } from "@/lib/stats-bimby/ask"
@@ -84,6 +85,8 @@ import { fileListAdd, readFromStore as readListAddFromStore } from "@/lib/list-a
 import { readShownAddAsk } from "@/lib/list-add-bimby/shown"
 import { tryListBuild } from "@/lib/list-build-bimby/run"
 import { tryOps, type OpsReply } from "@/lib/ops-bimby/run"
+import { tryOperationSetup } from "@/lib/operation-setup/run"
+import { tryOpsSnapshot } from "@/lib/ops-bimby/snapshot-run"
 import { tryOpsAsk } from "@/lib/ops-bimby/ask-run"
 import { tryGraphTell, tryPersonTell } from "@/lib/graph-bimby/run"
 import { tryOwed } from "./bim-owed-run"
@@ -399,9 +402,39 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
     if (opts.photos?.length) return null
     return notesLine(await tryNotes(text, now, { llm: !!opts.llm, isVerb: (t) => looksLikeVerb(t, now), notPaste: (t) => looksLikeFlightConfirmation(t, now) }))
   },
+  "thread-ask": ({ text, now, opts }) => {
+    if (opts.photos?.length) return null
+    const said = tryThreadAsk(text, now)
+    if (!said) return null
+    if (said.undoLabel) notePhoneWrite(BIM_CHAT_SOURCE.channel, BIM_CHAT_SOURCE.chatId, said.undoLabel)
+    return bimLine(said.text, {
+      route: said.route,
+      kind: "tell",
+      ...(said.itemIds?.length ? { listShow: { title: said.text.split("\n")[0]!.replace(/^■\s*/, ""), itemIds: said.itemIds } } : {}),
+      ...(said.choices?.length ? { choices: said.choices } : {}),
+      ...(said.evidence.length ? { evidence: said.evidence } : {}),
+    })
+  },
   "ops-ask": ({ text, now, opts }) => {
     if (opts.photos?.length) return null
     return opsLine(tryOpsAsk(text, now))
+  },
+  "ops-snapshot": ({ text, now, opts }) => {
+    if (opts.photos?.length) return null
+    return opsLine(tryOpsSnapshot(text, now))
+  },
+  "ops-setup": ({ text, now, opts }) => {
+    if (opts.photos?.length) return null
+    const said = tryOperationSetup(text, now)
+    if (!said) return null
+    if (said.undoLabel) notePhoneWrite(BIM_CHAT_SOURCE.channel, BIM_CHAT_SOURCE.chatId, said.undoLabel)
+    return bimLine(said.text, {
+      route: said.route,
+      kind: "tell",
+      ...(said.reportId ? { reportId: said.reportId } : {}),
+      ...(said.choices?.length ? { choices: said.choices } : {}),
+      ...(said.evidence?.length ? { evidence: said.evidence } : {}),
+    })
   },
   ops: ({ text, now, opts }) => {
     if (opts.photos?.length) return null

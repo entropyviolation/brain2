@@ -12,6 +12,8 @@ import { applyEffectPaced } from "./apply"
 import { useReportStore } from "./store"
 import { rejectFollowEffect } from "@/lib/follow-through/run"
 import { rejectPattern } from "@/lib/dump-bimby/apply"
+import { recordSetupDismiss } from "@/lib/operation-setup/lesson"
+import { fieldValue } from "./types"
 
 /** Let the browser paint (the "saving" bar) before the heavy write starts. */
 const nextPaint = (): Promise<void> =>
@@ -69,6 +71,7 @@ export function rejectEffect(planId: string, effectId: string): void {
   // A rejected link is undone in the ledger and never proposed again.
   if (effect.kind === "verdict" || effect.kind === "feeling") rejectFollowEffect(effect)
   if (effect.kind === "pattern") rejectPattern(effect)
+  if (effect.kind === "operation-setup") recordSetupDismiss(fieldValue(effect, "said") || effect.title, fieldValue(effect, "name") || effect.title)
   useReportStore.getState().setStatus(planId, effectId, "rejected")
 }
 

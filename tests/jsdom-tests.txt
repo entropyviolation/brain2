@@ -167,9 +167,11 @@ lib/money-book.test.ts
 lib/notes-bimby/notes-bimby.test.ts
 lib/operation-bimby/operation-bimby.test.ts
 lib/operation-model.test.ts
+lib/operation-setup/operation-setup.test.ts
 lib/operation-work-session.test.ts
 lib/ops-bimby/ask.test.ts
 lib/ops-bimby/ops-bimby.test.ts
+lib/ops-bimby/snapshot.test.ts
 lib/ops-bimby/status.test.ts
 lib/pcb-backdrop.test.ts
 lib/pen-action-sync.test.ts
@@ -256,3 +258,4 @@ lib/e2e/kitchen-loop.test.ts
 lib/tasks-lists.gaps.test.ts
 lib/cycle-bimby/cycle-bimby.test.ts
 lib/ingest/bim-fact-handoff.test.ts
+lib/threads/threads.test.ts

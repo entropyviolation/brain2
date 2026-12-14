@@ -33,7 +33,7 @@ export type LineFacts = {
 }
 
 /** What a line stores: a lane may set only some facts; the rest are read from the label. */
-export type StoredFacts = Partial<LineFacts> & { v: number }
+export type StoredFacts = Partial<Omit<LineFacts, "v">> & { v: number }
 type Labelled = { route?: string; facts?: StoredFacts }
 
 const SECONDS = /(\d+(?:\.\d+)?)s\b/g
@@ -58,7 +58,7 @@ export function factsFromRoute(route: string | undefined): LineFacts {
 export function lineFacts(line: Labelled): LineFacts {
   const own = line.facts?.v === LINE_FACTS_V ? line.facts : undefined
   const read = factsFromRoute(line.route)
-  return own ? { ...read, ...own } : read
+  return own ? { ...read, ...own, v: LINE_FACTS_V } : read
 }
 
 /** True when the line's area is one of these (`inArea(line, "KITCHEN", "RECAP")`). */

@@ -36,6 +36,7 @@ import { applyRecapEffect } from "@/lib/recap-bimby/apply"
 import { fmtClock, parseDateTime } from "./time"
 import { fieldValue, type Effect } from "./types"
 import { applyClaimEffect } from "@/lib/correct/run"
+import { applyOperationSetup, cardFromEffect } from "@/lib/operation-setup/run"
 
 export interface Applied {
   ok: boolean
@@ -225,6 +226,12 @@ export function applyEffect(effect: Effect, now = new Date()): Applied {
         return applyFilingEffect(effect, now)
       case "claim":
         return applyClaimEffect(effect, now)
+      case "operation-setup": {
+        const card = cardFromEffect(effect)
+        if (!card) return fail("That setup card is missing.")
+        const done = applyOperationSetup(card, now)
+        return { ok: done.ok, message: done.message }
+      }
       case "verdict":
       case "feeling":
         return applyFollowEffect(effect)
