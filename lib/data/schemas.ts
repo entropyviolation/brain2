@@ -10,7 +10,7 @@
  *
  * Spec: §5 (Item model). Target persistence: MongoDB (docs/SPEC_MAPPING.md §3).
  */
-import { z } from "zod"
+import * as z from "zod"
 import { storedCompletionStatus } from "@/lib/completion-status"
 
 /** Accept Date objects or ISO strings; coerce to Date. */

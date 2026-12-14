@@ -28,7 +28,7 @@
  * This is the app-wide layer the per-screen JSON exports should defer to
  * (docs/SPEC_MAPPING.md §3.2). Target backend: MongoDB export/import (§3).
  */
-import { z } from "zod"
+import * as z from "zod"
 import { USER_KEY, USERS_KEY } from "@/lib/user-scope"
 import type { Task, List } from "@/lib/types"
 import { useTaskStore } from "@/lib/task-store"
