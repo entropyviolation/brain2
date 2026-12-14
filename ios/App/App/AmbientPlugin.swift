@@ -4,7 +4,10 @@
 //  While on, the phone listens all the time and keeps four kinds of row in a
 //  journal file on the phone. No audio is kept: only what was understood.
 //   - speech: words heard, transcribed on the phone (SFSpeechRecognizer with
-//     on-device recognition only; nothing is sent to Apple). Each row has a
+//     on-device recognition only; nothing is sent to Apple). The recognizer
+//     holds one task at a time, and starting the next cancels the one still
+//     working, so a task is closed only after its words have landed (or two
+//     seconds have passed). Each row has a
 //     voice: "me" when it matches the owner's voice print, "other" when it
 //     clearly does not, "unknown" between, or with no print yet.
 //   - sound: a run of one sound class (music, laughter, dog, applause, …) from
@@ -218,6 +221,20 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
     private var closing: [SFSpeechRecognitionTask] = []
     private var taskStart = Date()
     private var taskTimer: Timer?
+    /// The open task's generation. A callback from an older task does nothing.
+    private var liveGen = 0
+    /// Generation whose words were already written. The partial and the final share one generation.
+    private var landedGen = -1
+    /// Newest words for the open task. Written when the final result never arrives.
+    private var pendingTranscript: SFTranscription?
+    private var pendingStarted: Date?
+    /// True while a task is finishing and the next one is not taking buffers yet.
+    /// Buffers in that gap are kept and fed to the next task, in order.
+    private var closingTask = false
+    private var closeTimer: Timer?
+    private var held: [AVAudioPCMBuffer] = []
+    /// When the open task started. An error that returns at once waits before the next task.
+    private var taskOpened = Date.distantPast
 
     private var printer: VoicePrinter?
     /// Voiced MFCC frames with their time (epoch s), the last two minutes.
@@ -367,7 +384,6 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
         let started = Self.nowS()
         work.async { self.lastBufferAt = started }
         newTask()
-        taskTimer = Timer.scheduledTimer(withTimeInterval: Self.taskSeconds, repeats: true) { [weak self] _ in self?.rotate() }
         if let gap = gapFrom {
             write(HeardRow(kind: "gap", id: "gap:\(Int(gap.at * 1000))", at: (gap.at * 1000).rounded(), end: Self.ms(Date()), why: gap.why))
             gapFrom = nil
@@ -379,12 +395,22 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
     private func end() {
         taskTimer?.invalidate()
         taskTimer = nil
+        closeTimer?.invalidate()
+        closeTimer = nil
         if running {
             engine.inputNode.removeTap(onBus: 0)
             engine.stop()
         }
         running = false
-        request?.endAudio() // the last words still land through the task callback
+        closingTask = false
+        held.removeAll()
+        // begin() opens the next task before this one's final callback can run, so keep the words we have.
+        if let text = pendingTranscript, let started = pendingStarted {
+            landOnce(gen: liveGen, text: text, started: started)
+        }
+        pendingTranscript = nil
+        liveGen += 1
+        request?.endAudio()
         request = nil
         analysis.async {
             self.analyzer?.completeAnalysis()
@@ -497,7 +523,17 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
     // MARK: Audio in
 
     private func heard(_ buffer: AVAudioPCMBuffer, _ when: AVAudioTime) {
-        request?.append(buffer)
+        if closingTask {
+            // The engine reuses this buffer after the tap returns, so keep a copy.
+            if held.count < 40, let copy = Self.copyBuffer(buffer) { held.append(copy) }
+        } else {
+            if !held.isEmpty {
+                let batch = held
+                held.removeAll(keepingCapacity: true)
+                for b in batch { request?.append(b) }
+            }
+            request?.append(buffer)
+        }
         let t = Self.nowS()
         // Sounds and songs share one queue, so their state is only touched there.
         analysis.async {
@@ -538,44 +574,138 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
 
     private func newTask() {
         guard let recognizer else { return }
+        liveGen += 1
+        let gen = liveGen
         let req = SFSpeechAudioBufferRecognitionRequest()
         req.requiresOnDeviceRecognition = true
-        req.shouldReportPartialResults = false
+        // Partials are what we keep when the final result never arrives. The final, when it comes, is preferred.
+        req.shouldReportPartialResults = true
         req.addsPunctuation = true
         request = req
         let started = Date()
         taskStart = started
+        pendingStarted = started
+        pendingTranscript = nil
+        taskOpened = started
         closing.removeAll { $0.state == .completed }
         if let old = task { closing.append(old) }
         task = recognizer.recognitionTask(with: req) { [weak self] result, error in
             guard let self else { return }
-            if let result, result.isFinal {
-                self.defaults.removeObject(forKey: Key.speechError)
-                self.landTranscript(result.bestTranscription, started: started)
-            } else if let error, !Self.quietWindow(error) {
-                self.defaults.set("Speech: \(error.localizedDescription)", forKey: Key.speechError)
+            if let result {
+                let text = result.bestTranscription
+                DispatchQueue.main.async {
+                    guard gen == self.liveGen else { return }
+                    self.pendingTranscript = text
+                    self.pendingStarted = started
+                    if result.isFinal { self.finish(gen: gen, final: text) }
+                }
+            } else if let error {
+                let quiet = Self.quietWindow(error)
+                DispatchQueue.main.async {
+                    guard gen == self.liveGen else { return }
+                    if !quiet { self.defaults.set("Speech: \(error.localizedDescription)", forKey: Key.speechError) }
+                    // A quiet window ends the task only when we asked it to finish. Otherwise the 50 s rotation closes it.
+                    guard !quiet || self.closingTask else { return }
+                    let delay: TimeInterval = Date().timeIntervalSince(self.taskOpened) < 2 ? 2 : 0
+                    DispatchQueue.main.asyncAfter(deadline: .now() + delay) { self.finish(gen: gen, final: nil) }
+                }
             }
         }
+        armTimer()
     }
 
-    /// "No speech detected" and a cancel are normal for a quiet 50 s window; anything else is worth showing.
+    /// One 50 s window, measured from the task that just opened.
+    private func armTimer() {
+        taskTimer?.invalidate()
+        taskTimer = Timer.scheduledTimer(withTimeInterval: Self.taskSeconds, repeats: false) { [weak self] _ in self?.rotate() }
+    }
+
+    /// "No speech detected" and a cancel are normal. 301 is the cancel that starting another task used to cause.
     private static func quietWindow(_ error: Error) -> Bool {
         let e = error as NSError
-        return e.domain == "kAFAssistantErrorDomain" && [203, 216, 1110].contains(e.code)
+        return e.domain == "kAFAssistantErrorDomain" && [203, 216, 301, 1110].contains(e.code)
     }
 
-    /// Close this task (its words land in the callback) and open the next.
+    /// Close this task. The next one starts in `finish`, after the words land, so the new task cannot cancel them.
     private func rotate() {
         guard running else { return }
         if !engine.isRunning { return stalled() }
-        request?.endAudio()
-        newTask()
-        // Watchdog: the engine can say it runs while no buffers come (a route iOS never told us about).
         let now = Self.nowS()
         work.async {
             guard now - self.lastBufferAt > Self.stallSeconds else { return }
             DispatchQueue.main.async { if self.running { self.stalled() } }
         }
+        beginClose()
+    }
+
+    /// Main only. Ask the open task for its final result, and keep the mic buffers until the next task exists.
+    private func beginClose() {
+        guard !closingTask else { return }
+        closingTask = true
+        let gen = liveGen
+        request?.endAudio()
+        closeTimer?.invalidate()
+        closeTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: false) { [weak self] _ in
+            self?.finish(gen: gen, final: nil)
+        }
+    }
+
+    /// Main only. Write this task once, then open the next if listening is still on.
+    private func finish(gen: Int, final: SFTranscription?) {
+        guard gen == liveGen else { return }
+        closeTimer?.invalidate()
+        closeTimer = nil
+        let text = final ?? pendingTranscript
+        let started = pendingStarted ?? taskStart
+        pendingTranscript = nil
+        if let text { landOnce(gen: gen, text: text, started: started) }
+        guard running else {
+            closingTask = false
+            held.removeAll()
+            return
+        }
+        let words = text?.segments.contains { !$0.substring.isEmpty } == true
+        if !words && Date().timeIntervalSince(taskOpened) < 1 {
+            // Ended at once with nothing. Opening another immediately would spin.
+            closingTask = false
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+                guard let self, gen == self.liveGen, self.running else { return }
+                self.closingTask = true
+                self.newTask()
+                self.closingTask = false
+            }
+            return
+        }
+        // Hold buffers across the swap so the next task hears them in order.
+        closingTask = true
+        newTask()
+        closingTask = false
+    }
+
+    /// Main only. One write per task. A later final for the same task does not replace a shorter partial:
+    /// the journal keeps the first id.
+    private func landOnce(gen: Int, text: SFTranscription, started: Date) {
+        guard gen != landedGen else { return }
+        guard text.segments.contains(where: { !$0.substring.isEmpty }) else { return }
+        landedGen = gen
+        defaults.removeObject(forKey: Key.speechError)
+        landTranscript(text, started: started)
+    }
+
+    private static func copyBuffer(_ src: AVAudioPCMBuffer) -> AVAudioPCMBuffer? {
+        guard let dst = AVAudioPCMBuffer(pcmFormat: src.format, frameCapacity: src.frameLength) else { return nil }
+        dst.frameLength = src.frameLength
+        let n = Int(src.frameLength)
+        let channels = Int(src.format.channelCount)
+        if let from = src.floatChannelData, let to = dst.floatChannelData {
+            for c in 0..<channels { to[c].update(from: from[c], count: n) }
+            return dst
+        }
+        if let from = src.int16ChannelData, let to = dst.int16ChannelData {
+            for c in 0..<channels { to[c].update(from: from[c], count: n) }
+            return dst
+        }
+        return nil
     }
 
     private func stalled() {

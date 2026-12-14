@@ -3,7 +3,8 @@
  *
  * What the iPhone heard (`lib/ambient/`), as transcripts you can search. Ambient lists every talk heard off a
  * call; Phone calls lists every call, from the phone's call rows and iPhone Calls blocks, with any words heard
- * during it. The shared range applies; "Last 365 days" widens a search past it. Reads only.
+ * during it. The shared range applies; "Last 365 days" widens a search past it. The shelf re-reads when the
+ * window focuses, and once a minute, so a sync while it is open shows up. Reads only.
  */
 "use client"
 
@@ -37,11 +38,21 @@ function useHeard(from: number, to: number): { rows: HeardRow[] | null; state: "
   const key = `${from}:${to}`
   useEffect(() => {
     let live = true
-    void loadHeardSpan(from, to).then((rows) => {
-      if (live) setGot({ key, rows })
-    })
+    const pull = () => {
+      void loadHeardSpan(from, to).then((rows) => {
+        if (!live) return
+        // A failed refresh keeps the rows already on screen.
+        setGot((prev) => (rows === null && prev?.key === key && prev.rows ? prev : { key, rows }))
+      })
+    }
+    pull()
+    const onFocus = () => pull()
+    window.addEventListener("focus", onFocus)
+    const id = window.setInterval(pull, 60_000)
     return () => {
       live = false
+      window.removeEventListener("focus", onFocus)
+      window.clearInterval(id)
     }
   }, [from, to, key])
   if (!got || got.key !== key) return { rows: null, state: "loading" }

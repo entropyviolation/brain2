@@ -18,7 +18,7 @@ export async function loadHeard(from: number, to: number): Promise<HeardRow[] | 
   try {
     const r = await route()
     if (!r) return null
-    const res = await fetch(`${r.base}/api/ambient?from=${Math.floor(from)}&to=${Math.ceil(to)}`, { headers: r.headers })
+    const res = await fetch(`${r.base}/api/ambient?from=${Math.floor(from)}&to=${Math.ceil(to)}`, { headers: r.headers, cache: "no-store" })
     if (!res.ok) return null
     return parseHeardRows(((await res.json()) as { rows?: unknown }).rows)
   } catch {
