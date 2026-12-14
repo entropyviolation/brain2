@@ -7,7 +7,7 @@
  * what `buildModuleTemplate` makes. A template ships with its capabilities
  * stated, or it does not ship.
  *
- * Budget and Book Tasting are recipes: the same golden JSON their builders
+ * Budget, Book Tasting, and Rewards are recipes: the same golden JSON their builders
  * read. The rest are declarations beside a compiled builder.
  */
 import type { ModuleInstance } from "@/lib/modules-store"
@@ -21,6 +21,7 @@ import filmrecs from "@/lib/packages/manifests/filmrecs.json"
 import gradsearch from "@/lib/packages/manifests/gradsearch.json"
 import sweep from "@/lib/packages/manifests/sweep.json"
 import speedread from "@/lib/packages/manifests/speedread.json"
+import rewards from "@/lib/packages/golden/rewards.json"
 import blank from "@/lib/packages/manifests/blank.json"
 
 const TEMPLATE_MANIFEST_JSON: Record<ModuleTemplateId, unknown> = {
@@ -32,6 +33,7 @@ const TEMPLATE_MANIFEST_JSON: Record<ModuleTemplateId, unknown> = {
   gradsearch,
   sweep,
   speedread,
+  rewards,
   blank,
 }
 

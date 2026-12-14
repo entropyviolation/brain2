@@ -192,6 +192,8 @@ function collectFromViewConfig(ids: Set<string>, config: ModuleViewConfig | unde
   addId(ids, config.flightsCategoryId)
   addId(ids, config.entriesCategoryId)
   addId(ids, config.placesCategoryId)
+  addId(ids, config.creditsCategoryId)
+  addId(ids, config.perksCategoryId)
   for (const card of config.cards ?? []) {
     addId(ids, card.categoryId)
     addId(ids, card.subtract?.categoryId)

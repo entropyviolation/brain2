@@ -16,9 +16,9 @@ describe("template manifests", () => {
     expect(manifestGaps(manifest, buildModuleTemplate(id, 1))).toEqual([])
   })
 
-  it("is a recipe for Budget and Book Tasting, a declaration for the rest", () => {
+  it("is a recipe for Budget, Book Tasting, and Rewards, a declaration for the rest", () => {
     const recipes = MODULE_TEMPLATES.filter((t) => !templateManifest(t.id).nativeTemplate).map((t) => t.id)
-    expect(recipes.sort()).toEqual(["book-tasting", "budget"])
+    expect(recipes.sort()).toEqual(["book-tasting", "budget", "rewards"])
   })
 
   it("counts the private stores still on the books", () => {
@@ -34,6 +34,7 @@ describe("template manifests", () => {
       gradsearch: ["localStorage:gs-*"],
       sweep: [],
       speedread: ["localStorage:brain2-speed-read,brain2-speed-read-open"],
+      rewards: [],
       blank: [],
     })
   })

@@ -58,6 +58,7 @@ import { FilmDnaView } from "@/components/Modules/workspace/filmrecs/FilmDnaView
 import { TidyView } from "@/components/Modules/workspace/housecleaning/TidyView"
 import { SweepView } from "@/components/Modules/workspace/sweep/SweepView"
 import { SpeedReadView } from "@/components/Modules/workspace/speedread/SpeedReadView"
+import { RewardsView } from "@/components/Modules/workspace/rewards/RewardsView"
 import { GradSearchView } from "@/components/Modules/workspace/gradsearch/GradSearchView"
 import { HtmlModuleView } from "@/components/Modules/workspace/html/HtmlModuleView"
 import { PackageAppView } from "@/components/Modules/workspace/package-app/PackageAppView"
@@ -138,6 +139,8 @@ export function ModuleViewBody({
       return <SweepView />
     case "speed-read":
       return <SpeedReadView />
+    case "rewards":
+      return <RewardsView view={view} onOpenItem={onOpenItem} />
     case "grad-search":
       return <GradSearchView />
     case "html":

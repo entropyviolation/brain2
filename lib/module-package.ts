@@ -42,6 +42,7 @@ export const RENDERED_MODULE_VIEW_KINDS = [
   "sweep",
   "grad-search",
   "speed-read",
+  "rewards",
   "html",
   "package-app",
   "decision-matrix",
@@ -212,6 +213,8 @@ const VIEW_CONFIG_KEYS = new Set([
   "flightsCategoryId",
   "entriesCategoryId",
   "placesCategoryId",
+  "creditsCategoryId",
+  "perksCategoryId",
   "htmlDocId",
   "htmlListIds",
   "htmlCanWrite",
@@ -226,6 +229,8 @@ const LIST_ROLE_FIELDS = [
   "flightsCategoryId",
   "entriesCategoryId",
   "placesCategoryId",
+  "creditsCategoryId",
+  "perksCategoryId",
 ] as const satisfies readonly (keyof ModuleViewConfig)[]
 
 const WORKFLOW_KEYS = new Set(["id", "name", "moduleId", "scope", "trigger", "conditions", "actions", "enabled"])

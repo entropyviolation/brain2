@@ -76,6 +76,8 @@ export type ModuleViewKind =
   | "grad-search"
   /** Speed Read: any PDF page, one word at a time (RSVP) at an adjustable speed. */
   | "speed-read"
+  /** Rewards desk: programs, points value, credits to verify, perks to use. */
+  | "rewards"
   /** An uploaded .html file run in a sandboxed frame with the `window.brain2` bridge. */
   | "html"
   /**
@@ -186,6 +188,11 @@ export interface ModuleViewConfig {
   entriesCategoryId?: string
   /** trip-map: City Places wishlist list id (falls back to categoryId). */
   placesCategoryId?: string
+  // ---- rewards ----
+  /** rewards: Credits to verify list id (programs are `categoryId`). */
+  creditsCategoryId?: string
+  /** rewards: Perks to use list id. */
+  perksCategoryId?: string
   // ---- html ----
   /** html: key into `lib/module-html-store.ts` holding the uploaded file. */
   htmlDocId?: string

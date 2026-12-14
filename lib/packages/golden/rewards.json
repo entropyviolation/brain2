@@ -1,0 +1,110 @@
+{
+  "manifest": 1,
+  "id": "rewards",
+  "name": "Rewards",
+  "version": "1",
+  "description": "Every points and miles account in one place: balances and what they are worth, credits to check posted, card perks to use before they reset, and expiring points.",
+  "slots": [
+    {
+      "role": "programs",
+      "name": "Rewards Programs",
+      "policy": "create",
+      "description": "One row per rewards account: airline, hotel, card, store. The password stays in your password manager; write where it lives.",
+      "color": "#0ea5e9",
+      "itemLabel": "program",
+      "attributes": [
+        {
+          "id": "kind",
+          "name": "Kind",
+          "type": "selection",
+          "optionSource": "manual",
+          "options": ["Airline", "Hotel", "Credit card", "Store", "Dining", "Rideshare", "Other"]
+        },
+        { "id": "balance", "name": "Balance", "type": "number" },
+        { "id": "unit", "name": "Unit", "type": "string" },
+        { "id": "cpp", "name": "Cents per point", "type": "number", "unit": "¢", "allowFloat": true },
+        { "id": "member", "name": "Member number", "type": "string" },
+        { "id": "tier", "name": "Status", "type": "string" },
+        { "id": "loginUrl", "name": "Login page", "type": "string" },
+        { "id": "username", "name": "Username", "type": "string" },
+        { "id": "passwordWhere", "name": "Password lives in", "type": "string" },
+        { "id": "expires", "name": "Points expire", "type": "datetime", "datetimeMode": "date" },
+        { "id": "expiryRule", "name": "Expiry rule", "type": "string" },
+        { "id": "checkedOn", "name": "Balance checked", "type": "datetime", "datetimeMode": "date" }
+      ],
+      "displayedAttributes": ["kind", "balance", "unit", "cpp", "expires", "checkedOn"],
+      "defaultAttributeValues": { "unit": "points" }
+    },
+    {
+      "role": "credits",
+      "name": "Rewards Credits",
+      "policy": "create",
+      "description": "Points you expect to land: a flight, a hotel stay, a shopping portal order. Tick Posted once it shows on the account.",
+      "color": "#14b8a6",
+      "itemLabel": "credit",
+      "attributes": [
+        { "id": "program", "name": "Program", "type": "string" },
+        { "id": "expected", "name": "Expected points", "type": "number" },
+        { "id": "earnedOn", "name": "Earned on", "type": "datetime", "datetimeMode": "date" },
+        { "id": "postBy", "name": "Should post by", "type": "datetime", "datetimeMode": "date" },
+        { "id": "posted", "name": "Posted", "type": "boolean", "booleanDisplay": "checkbox" },
+        { "id": "reference", "name": "Reference", "type": "string" }
+      ],
+      "displayedAttributes": ["program", "expected", "earnedOn", "postBy", "posted", "reference"],
+      "defaultAttributeValues": { "posted": false }
+    },
+    {
+      "role": "perks",
+      "name": "Rewards Perks",
+      "policy": "create",
+      "description": "Card credits, free nights, companion fares: what they are worth, how often they reset, and when you last used one.",
+      "color": "#a855f7",
+      "itemLabel": "perk",
+      "attributes": [
+        { "id": "program", "name": "Program", "type": "string" },
+        { "id": "value", "name": "Value", "type": "number", "unit": "$", "allowFloat": true },
+        {
+          "id": "resets",
+          "name": "Resets",
+          "type": "selection",
+          "optionSource": "manual",
+          "options": ["Monthly", "Quarterly", "Semiannual", "Annual", "Once"]
+        },
+        { "id": "dueBy", "name": "Use by", "type": "datetime", "datetimeMode": "date" },
+        { "id": "usedOn", "name": "Last used", "type": "datetime", "datetimeMode": "date" }
+      ],
+      "displayedAttributes": ["program", "value", "resets", "dueBy", "usedOn"],
+      "defaultAttributeValues": { "resets": "Monthly" }
+    }
+  ],
+  "views": [
+    {
+      "title": "Desk",
+      "kind": "rewards",
+      "slot": "programs",
+      "config": { "creditsCategoryId": "credits", "perksCategoryId": "perks" }
+    },
+    {
+      "title": "Programs",
+      "kind": "spreadsheet",
+      "slot": "programs",
+      "config": { "categoryId": "programs" }
+    },
+    {
+      "title": "Credits",
+      "kind": "spreadsheet",
+      "slot": "credits",
+      "config": { "categoryId": "credits" }
+    },
+    {
+      "title": "Perks",
+      "kind": "spreadsheet",
+      "slot": "perks",
+      "config": { "categoryId": "perks" }
+    }
+  ],
+  "capabilities": {
+    "lists": { "programs": "write", "credits": "write", "perks": "write" },
+    "bridges": []
+  }
+}

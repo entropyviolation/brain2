@@ -11,8 +11,9 @@
  * `buildModuleTemplate` is pure (data only, unit-testable). `instantiateModuleTemplate`
  * commits the result to the task + modules stores and returns the new module id.
  *
- * Budget and Book Tasting read lists, attributes, views, and workflows from
- * `lib/packages/golden/budget.json` and `book-tasting.json`. Sample rows
+ * Budget, Book Tasting, and Rewards read lists, attributes, views, and
+ * workflows from `lib/packages/golden/budget.json`, `book-tasting.json`, and
+ * `rewards.json`. Sample rows
  * (including Book Tasting PDF text) and `templateId` stay in the builders.
  * Itinerary, Tidy, Film DNA, GradSearch, Sweep, and Blank stay written here.
  */
@@ -30,8 +31,11 @@ import { seedFilmToTask, type SeedFilm } from "@/lib/filmrecs-catalog"
 import filmrecsSeed from "@/lib/filmrecs-seed.json"
 import budgetGoldenJson from "@/lib/packages/golden/budget.json"
 import bookTastingGoldenJson from "@/lib/packages/golden/book-tasting.json"
+import rewardsGoldenJson from "@/lib/packages/golden/rewards.json"
+import { addDays, localDay } from "@/lib/rewards"
 import { seedHouseCleaning } from "@/lib/house-cleaning"
 import { DEFAULT_DOC_FONT } from "@/lib/google-fonts"
+import { withItemWriteSource } from "@/lib/item-write-source"
 
 export type ModuleTemplateId =
   | "itinerary"
@@ -42,6 +46,7 @@ export type ModuleTemplateId =
   | "gradsearch"
   | "sweep"
   | "speedread"
+  | "rewards"
   | "blank"
 
 export interface ModuleTemplateMeta {
@@ -98,6 +103,12 @@ export const MODULE_TEMPLATES: ModuleTemplateMeta[] = [
     name: "Speed Read",
     description:
       "Open any PDF, pick a page, and read it one word at a time at a speed you set (rapid serial visual presentation), in a choice of typefaces.",
+  },
+  {
+    id: "rewards",
+    name: "Rewards",
+    description:
+      "Every points and miles account in one place: what each balance is worth, credits to check posted, card perks to use before they reset, expiring points, and where each login lives. Paste a statement to update a balance.",
   },
   {
     id: "blank",
@@ -462,6 +473,8 @@ const GOLDEN_LIST_ROLE_FIELDS = [
   "flightsCategoryId",
   "entriesCategoryId",
   "placesCategoryId",
+  "creditsCategoryId",
+  "perksCategoryId",
 ] as const satisfies readonly (keyof ModuleViewConfig)[]
 
 function cloneJson<T>(value: T): T {
@@ -598,6 +611,96 @@ function moduleFromGolden(
 
 const budgetGolden = asGolden(budgetGoldenJson, "budget")
 const bookTastingGolden = asGolden(bookTastingGoldenJson, "book-tasting")
+const rewardsGolden = asGolden(rewardsGoldenJson, "rewards")
+
+/**
+ * Example rows, dated from the day the template is made so the Desk shows a
+ * late credit, a perk due soon, and points near expiry. Program rows are
+ * Secret: they hold usernames and member numbers.
+ */
+function buildRewards(uid: Uid, seedNum: number): BuiltModuleTemplate {
+  const { lists, byRole } = listsFromGolden(rewardsGolden, uid)
+  const programs = listByRole(byRole, "programs")
+  const credits = listByRole(byRole, "credits")
+  const perks = listByRole(byRole, "perks")
+  const today = localDay(seedNum)
+  const at = (n: number) => addDays(today, n)
+  const secret = (t: Task): Task => ({ ...t, secret: true })
+
+  const seedTasks: Task[] = [
+    secret(
+      seed(programs, "Example airline miles", {
+        kind: "Airline",
+        balance: 48250,
+        unit: "miles",
+        cpp: 1.2,
+        member: "0000 1111",
+        loginUrl: "https://example.com/airline",
+        username: "example-user",
+        passwordWhere: "Password manager: airline",
+        expiryRule: "None while the account is open",
+        checkedOn: at(-3),
+      }),
+    ),
+    secret(
+      seed(programs, "Example card points", {
+        kind: "Credit card",
+        balance: 112400,
+        unit: "points",
+        cpp: 1.6,
+        loginUrl: "https://example.com/card",
+        username: "example-user",
+        passwordWhere: "Password manager: card",
+        expiryRule: "Kept while the card is open",
+        checkedOn: at(-45),
+      }),
+    ),
+    secret(
+      seed(programs, "Example hotel points", {
+        kind: "Hotel",
+        balance: 23000,
+        unit: "points",
+        cpp: 0.6,
+        expires: at(40),
+        expiryRule: "24 months with no activity",
+        checkedOn: at(-10),
+      }),
+    ),
+    secret(seed(programs, "Example store rewards", { kind: "Store", balance: 840, unit: "points", cpp: 1 })),
+    seed(credits, "Flight out, round trip", {
+      program: "Example airline miles",
+      expected: 3100,
+      earnedOn: at(-40),
+      postBy: at(-26),
+      posted: false,
+      reference: "EX1234",
+    }),
+    seed(credits, "Shopping portal order", {
+      program: "Example card points",
+      expected: 1500,
+      earnedOn: at(-5),
+      postBy: at(25),
+      posted: false,
+      reference: "ORDER-5521",
+    }),
+    seed(perks, "Monthly rideshare credit", { program: "Example card points", value: 15, resets: "Monthly" }),
+    seed(perks, "Airline fee credit", {
+      program: "Example card points",
+      value: 200,
+      resets: "Annual",
+      dueBy: at(9),
+    }),
+    seed(perks, "Free night certificate", {
+      program: "Example hotel points",
+      value: 250,
+      resets: "Once",
+      dueBy: at(120),
+    }),
+  ]
+
+  const { module } = moduleFromGolden(rewardsGolden, "rewards", uid, byRole)
+  return { lists, seedTasks, module: { ...module, icon: "award" } }
+}
 
 function buildBudget(uid: Uid): BuiltModuleTemplate {
   const { lists, byRole } = listsFromGolden(budgetGolden, uid)
@@ -807,6 +910,8 @@ export function buildModuleTemplate(id: ModuleTemplateId, seedNum = Date.now()):
       return buildSweep(uid)
     case "speedread":
       return buildSpeedRead(uid)
+    case "rewards":
+      return buildRewards(uid, seedNum)
     case "blank":
     default:
       return buildBlank(uid)
@@ -818,7 +923,8 @@ export function instantiateModuleTemplate(id: ModuleTemplateId): string {
   const built = buildModuleTemplate(id)
   const taskStore = useTaskStore.getState()
   addModuleCreatedLists(taskStoreModuleListsMutators(), built.module, built.lists)
-  built.seedTasks.forEach((t) => taskStore.addTask(t))
+  const name = MODULE_TEMPLATES.find((t) => t.id === id)?.name
+  withItemWriteSource({ surface: "module", name }, () => built.seedTasks.forEach((t) => taskStore.addTask(t)))
   useModulesStore.getState().addModuleInstance(built.module)
   built.workflows?.forEach((w) => useWorkflowsStore.getState().addWorkflowDefinition(w))
   const mut = taskStoreModuleListsMutators()

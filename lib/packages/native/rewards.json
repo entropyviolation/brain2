@@ -1,0 +1,7 @@
+{
+  "id": "rewards",
+  "name": "Rewards",
+  "version": "1.0.0",
+  "description": "Every points and miles account in one place: balances and what they are worth, credits to check posted, card perks to use before they reset, and expiring points.",
+  "nativeTemplate": "rewards"
+}

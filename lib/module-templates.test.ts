@@ -12,6 +12,7 @@ describe("buildModuleTemplate", () => {
       "gradsearch",
       "sweep",
       "speedread",
+      "rewards",
       "blank",
     ])
   })

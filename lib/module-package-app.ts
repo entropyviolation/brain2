@@ -26,6 +26,8 @@ const LIST_FIELDS = [
   "flightsCategoryId",
   "entriesCategoryId",
   "placesCategoryId",
+  "creditsCategoryId",
+  "perksCategoryId",
 ] as const
 
 export interface PackageAppGrantSource {
@@ -36,6 +38,8 @@ export interface PackageAppGrantSource {
   flightsCategoryId?: string
   entriesCategoryId?: string
   placesCategoryId?: string
+  creditsCategoryId?: string
+  perksCategoryId?: string
   htmlListIds?: string[]
   htmlCanWrite?: boolean
   cards?: { categoryId?: string; subtract?: { categoryId?: string } }[]
