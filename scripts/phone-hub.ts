@@ -254,8 +254,16 @@ function flushVault(onlyKeys?: string[]) {
   try {
     flushScheduledPersist()
     const items = dumpLocalStorage() as Record<string, string>
-    const pushed = onlyKeys ? Object.fromEntries(onlyKeys.filter((k) => k in items).map((k) => [k, items[k]])) : items
-    mergeSharedPersistItems(pushed, "phone-hub")
+    const picked = onlyKeys ? Object.fromEntries(onlyKeys.filter((k) => k in items).map((k) => [k, items[k]])) : items
+    // The vault files a `cogs-*` twin under its `brain2-*` name, and a row in the later write wins. The hub's
+    // `cogs-*` copy is the one it loaded, so pushing it after `brain2-*` put back every row the hub had just
+    // changed (2026-12-14: phone calls marked linked to Activity reverted each minute). Push `brain2-*` only.
+    const pushed = Object.fromEntries(
+      Object.entries(picked).filter(([k]) => !(k.startsWith("cogs-") && `brain2-${k.slice(5)}` in picked)),
+    )
+    const result = mergeSharedPersistItems(pushed, "phone-hub") as { skipped?: number }
+    // A refused key means the vault kept its own copy and this flush changed nothing there.
+    if (result?.skipped) console.warn(`[phone-hub] vault kept its copy of ${result.skipped} of ${Object.keys(pushed).length} key(s) on flush`)
   } finally {
     flushing = false
     setTimeout(() => {

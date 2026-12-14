@@ -107,6 +107,8 @@ import { normalizeTag } from "@/lib/links"
 import { compactMoodReading } from "@/lib/mood-reading"
 import { compactNowObjectives } from "@/lib/now-objective"
 import { compactSpend } from "@/lib/spend"
+import { withCallPen } from "@/lib/phone-sync/call-blocks"
+import { removeWithCall, retimeWithCall } from "@/lib/phone-sync/call-link"
 import { currentItemWriteClient, peekItemWriteAttribution } from "@/lib/item-write-source"
 
 export type { PenLink, CompanionTarget } from "@/lib/entry-links"
@@ -790,6 +792,15 @@ export const useTimeTrackingStore = create<TimeTrackingState>()(
 
       updateEntry: (id, patch, wrapEndDate) => {
         rememberWorld("edit block")
+        const before = get().entries.find((e) => e.id === id)
+        // A retimed phone call moves its other side too (`lib/phone-sync/call-link.ts`).
+        const followCall = () => {
+          const after = before && get().entries.find((e) => e.id === id)
+          if (!before || !after) return
+          const entries = get().entries
+          const next = retimeWithCall(entries, before, after)
+          if (next !== entries) set({ entries: next })
+        }
         set((state) => {
           const target = state.entries.find((e) => e.id === id)
           if (!target) return state
@@ -931,6 +942,7 @@ export const useTimeTrackingStore = create<TimeTrackingState>()(
             ...(next.penId !== target.penId ? { scopes: stampPenUse(state.scopes, next.scopeId, next.penId) } : {}),
           }
         })
+        followCall()
       },
 
       layerEntries: (add, removeIds = []) => {
@@ -950,6 +962,9 @@ export const useTimeTrackingStore = create<TimeTrackingState>()(
         set((state) => {
           const target = state.entries.find((e) => e.id === id)
           if (!target) return state
+          // A phone call's row and its Activity side go together (`lib/phone-sync/call-link.ts`).
+          const withCall = removeWithCall(state.entries, target, withCallPen(state.scopes)?.penId)
+          if (withCall) return dropping(state, withCall)
           if (target.spanId) {
             return dropping(
               state,

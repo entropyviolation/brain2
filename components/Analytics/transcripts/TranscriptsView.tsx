@@ -11,6 +11,7 @@
 import { useEffect, useId, useMemo, useState } from "react"
 import { loadHeardSpan } from "@/lib/ambient/client"
 import { personSpans } from "@/lib/ambient/ask"
+import { clearCallFocus, matchCallFocus, readCallFocus, type CallFocus } from "@/lib/ambient/transcript-nav"
 import { voiceWord } from "@/lib/ambient/conversations"
 import { ambientTranscripts, highlight, phoneCalls, searchTerms, visibleLines, type Transcript } from "@/lib/ambient/transcripts"
 import type { HeardRow } from "@/lib/ambient/types"
@@ -67,7 +68,7 @@ function Marked({ text, terms }: { text: string; terms: string[] }) {
   )
 }
 
-function TranscriptCard({ t, terms }: { t: Transcript; terms: string[] }) {
+function TranscriptCard({ t, terms, focused = false }: { t: Transcript; terms: string[]; focused?: boolean }) {
   const [open, setOpen] = useState(false)
   const searching = terms.length > 0
   const shown = open ? t.lines : visibleLines(t, searching)
@@ -76,7 +77,7 @@ function TranscriptCard({ t, terms }: { t: Transcript; terms: string[] }) {
   const head = t.kind === "call" ? (t.outgoing === true ? "Outgoing call" : t.outgoing === false ? "Incoming call" : "Call") : MODE_WORD[t.mode]
   const voices = t.lines.length ? `${t.lines.length} line${t.lines.length === 1 ? "" : "s"} · ${t.mine} yours · ${t.others} other` : "no words"
   return (
-    <article className="an-tx-card" data-kind={t.kind}>
+    <article id={`an-tx-${t.id}`} className={focused ? "an-tx-card is-focused" : "an-tx-card"} data-kind={t.kind}>
       <header className="an-tx-head">
         <span className="an-tx-when">
           {clock(t.from)} – {clock(t.to)} <small>({minutes(t.from, t.to)} min)</small>
@@ -132,6 +133,9 @@ function TranscriptsShelf({ kind }: { kind: "ambient" | "call" }) {
   const entries = useTimeTrackingStore((s) => s.entries)
   const scopes = useTimeTrackingStore((s) => s.scopes)
   const [query, setQuery] = useState("")
+  // A call block's "Open transcript" names the call to show (`lib/ambient/transcript-nav.ts`).
+  const [focus] = useState<CallFocus | null>(() => (kind === "call" && typeof window !== "undefined" ? readCallFocus() : null))
+  const [focusedId, setFocusedId] = useState<string | null>(null)
   const [wide, setWide] = useState(false)
   const searchId = useId()
   const wideId = useId()
@@ -154,6 +158,19 @@ function TranscriptsShelf({ kind }: { kind: "ambient" | "call" }) {
     }
     return [...days]
   }, [found])
+
+  // The call is older than the range: widen to the last 365 days so it is on the shelf.
+  useEffect(() => {
+    if (focus && !wide && focus.from < from) setWide(true)
+  }, [focus, wide, from])
+  useEffect(() => {
+    if (!focus || focusedId || state !== "ready" || focus.from < from) return
+    const hit = matchCallFocus(found, focus)
+    clearCallFocus()
+    if (!hit) return
+    setFocusedId(hit.id)
+    window.setTimeout(() => document.getElementById(`an-tx-${hit.id}`)?.scrollIntoView?.({ behavior: "smooth", block: "center" }), 0)
+  }, [focus, focusedId, state, found, from])
 
   const where = wide ? "last 365 days" : label
   const lineCount = all.reduce((n, t) => n + t.lines.length, 0)
@@ -224,7 +241,7 @@ function TranscriptsShelf({ kind }: { kind: "ambient" | "call" }) {
               <section key={day} className="an-plate an-tx-day">
                 <h3 className="an-tx-dayname">{day}</h3>
                 {ts.map((t) => (
-                  <TranscriptCard key={t.id} t={t} terms={terms} />
+                  <TranscriptCard key={t.id} t={t} terms={terms} focused={t.id === focusedId} />
                 ))}
               </section>
             ))

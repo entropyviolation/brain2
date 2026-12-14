@@ -8,6 +8,8 @@
 .fm98.an95 .an-tx-dayname { font-family: var(--font-an-display, inherit); font-size: 15px; margin: 0 0 6px; }
 .fm98.an95 .an-tx-card { border-top: 1px solid var(--an-line, currentColor); padding: 8px 0 10px; }
 .fm98.an95 .an-tx-card:first-of-type { border-top: 0; }
+/* The call a Tracking block opened. */
+.fm98.an95 .an-tx-card.is-focused { box-shadow: inset 3px 0 0 var(--an-accent); padding-left: 10px; background: color-mix(in srgb, var(--an-accent) 6%, transparent); }
 .fm98.an95 .an-tx-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 6px; font-size: 12px; }
 .fm98.an95 .an-tx-when { font-family: var(--font-an-display, inherit); font-size: 14px; font-variant-numeric: tabular-nums; }
 .fm98.an95 .an-tx-when small { font-size: 11px; color: var(--an-muted); }

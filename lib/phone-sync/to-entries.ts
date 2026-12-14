@@ -10,6 +10,7 @@
  */
 import { formatLocalDateKey } from "@/lib/date-utils"
 import type { TimeEntry } from "@/lib/time-entries"
+import { callNotes } from "./call-blocks"
 import { phoneEntryId, phoneStamp } from "./ids"
 import type { CallRecord, MessageRecord, PhoneRecord } from "./types"
 
@@ -62,6 +63,7 @@ function callEntries(record: CallRecord, t: EntryTargets): TimeEntry[] {
   const penId = t.penFor(record, t.callsScopeId)
   const stamp = phoneStamp(record.source, record.sourceId)
   const arrow = record.direction === "out" ? "→" : "←"
+  const notes = callNotes({ ...record, handle: record.party.handle })
   if (!record.answered || record.durationSec <= 0) {
     const { date, min } = localMinute(record.at)
     return [
@@ -74,6 +76,7 @@ function callEntries(record: CallRecord, t: EntryTargets): TimeEntry[] {
         startMin: min,
         endMin: min,
         title: record.direction === "in" ? "missed call" : `${arrow} no answer`,
+        notes,
         generatedBy: stamp,
         logSource: "phone-sync",
       },
@@ -100,6 +103,7 @@ function callEntries(record: CallRecord, t: EntryTargets): TimeEntry[] {
       startMin: min,
       endMin: Math.min(endMin, MINUTES_PER_DAY),
       title: `${arrow} call`,
+      notes,
       spanId,
       generatedBy: stamp,
       logSource: "phone-sync",

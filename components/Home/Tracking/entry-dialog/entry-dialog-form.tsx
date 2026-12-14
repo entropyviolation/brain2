@@ -489,6 +489,7 @@ function EntryDialogForm({ entry, onClose, contentClassName, onOpenEntry }: Entr
             crossesMidnight={crossesMidnight}
             penName={pen?.name}
             title={title}
+            onClose={onClose}
           />
 
           <EntryClocks

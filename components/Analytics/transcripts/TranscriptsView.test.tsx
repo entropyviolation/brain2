@@ -11,6 +11,7 @@ const rows: HeardRow[] = [
 ]
 vi.mock("@/lib/ambient/client", () => ({ loadHeardSpan: vi.fn(async () => rows) }))
 
+import { readCallFocus } from "@/lib/ambient/transcript-nav"
 import { AmbientTranscriptsView, CallTranscriptsView } from "./TranscriptsView"
 
 describe("Data → Transcripts", () => {
@@ -26,5 +27,13 @@ describe("Data → Transcripts", () => {
     render(<CallTranscriptsView />)
     expect(await screen.findByText("Incoming call")).toBeTruthy()
     expect(screen.getByText(/iOS keeps the microphone/)).toBeTruthy()
+  })
+
+  it("opens on the call a Tracking block asked for, and marks it", async () => {
+    window.sessionStorage.setItem("brain2-call-transcript-focus", JSON.stringify({ from: now - 10_000_000, to: now - 9_400_000 }))
+    const { container } = render(<CallTranscriptsView />)
+    await screen.findByText("Incoming call")
+    await vi.waitFor(() => expect(container.querySelector(".an-tx-card.is-focused")).toBeTruthy())
+    expect(readCallFocus()).toBeNull()
   })
 })

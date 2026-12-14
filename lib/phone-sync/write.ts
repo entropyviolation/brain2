@@ -6,6 +6,7 @@
  * `text:` / `call:` verbs, so a hand-sent text and a synced one share a pen),
  * and adds the rows. Re-applying the same records adds nothing.
  */
+import { formatLocalDateKey } from "@/lib/date-utils"
 import { personPhoneNumbers, personRecords } from "@/lib/people-i-know"
 import { useTaskStore } from "@/lib/task-store"
 import {
@@ -18,6 +19,7 @@ import {
   type TrackPen,
   type TrackScope,
 } from "@/lib/time-tracking-store"
+import { CALL_BLOCK_DAYS, linkCallsToActivity, withCallPen } from "./call-blocks"
 import { normalizeHandle } from "./handles"
 import { phonePenId } from "./ids"
 import { matchPerson, type PhonePerson } from "./people"
@@ -87,7 +89,10 @@ export function applyPhoneRecords(
 ): ApplyPhoneResult {
   const records = all.filter((record) => inTrackWindow(record, now, textDays))
   const outside = all.length - records.length
-  if (records.length === 0) return { read: all.length, written: 0, skipped: outside }
+  if (records.length === 0) {
+    const painted = paintCallBlocks(now)
+    return { read: all.length, written: painted, skipped: outside }
+  }
   const state = useTimeTrackingStore.getState()
   let scopes = state.scopes
   const texts = ensureScope(scopes, findIphoneTextsScope, defaultIphoneTextsScope)
@@ -134,5 +139,34 @@ export function applyPhoneRecords(
     people,
   )
   useTimeTrackingStore.setState({ entries: merged.entries, scopes: nextScopes })
-  return { read: all.length, written: merged.added, skipped: merged.skipped + outside }
+  const painted = paintCallBlocks(now)
+  return { read: all.length, written: merged.added + painted, skipped: merged.skipped + outside }
+}
+
+/**
+ * Link answered calls from the last `CALL_BLOCK_DAYS` to Activity, once each
+ * (`call-blocks.ts`): a Phone call block on free minutes, the Phone call pen
+ * shared onto blocks already there. Runs every sync, so every new call is
+ * linked within a minute of reaching the Mac. Returns the rows changed.
+ */
+export function paintCallBlocks(now = Date.now()): number {
+  const state = useTimeTrackingStore.getState()
+  const calls = findIphoneCallsScope(state.scopes)
+  if (!calls) return 0
+  const placed = withCallPen(state.scopes)
+  if (!placed) return 0
+  const names = new Map(calls.pens.map((p) => [p.id, p.name]))
+  const linked = linkCallsToActivity({
+    entries: state.entries,
+    removedEntryIds: state.removedEntryIds ?? [],
+    callsScopeId: calls.id,
+    activityScopeId: placed.scopeId,
+    penId: placed.penId,
+    nameFor: (penId) => names.get(penId) ?? "",
+    sinceDate: formatLocalDateKey(new Date(now - CALL_BLOCK_DAYS * 86_400_000)),
+  })
+  if (linked.entries === state.entries) return 0
+  useTimeTrackingStore.setState({ entries: linked.entries, scopes: placed.scopes })
+  // A call newly marked linked is a change worth flushing, even with nothing painted.
+  return Math.max(linked.added, 1)
 }

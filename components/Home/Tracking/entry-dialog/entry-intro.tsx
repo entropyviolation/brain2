@@ -12,6 +12,7 @@ import { DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { resolveCreatedByLabel, resolveLogSourceLabel } from "@/lib/log-entry-source"
 import { formatDuration, isInstant, minutesToLabel, type TimeEntry } from "@/lib/time-entries"
 import { nightLabel } from "./labels"
+import { CallBlockNote } from "./call-block-note"
 import { LlmBlockNote } from "./llm-block-note"
 
 export function EntryDialogHead({
@@ -43,6 +44,7 @@ export function EntryIntroCopy({
   crossesMidnight,
   penName,
   title,
+  onClose,
 }: {
   entry: TimeEntry
   draftDurationMin: number | null
@@ -51,6 +53,8 @@ export function EntryIntroCopy({
   crossesMidnight: boolean
   penName: string | undefined
   title: string
+  /** Closes the dialog before a jump to another screen. */
+  onClose?: () => void
 }) {
   return (
     <>
@@ -66,6 +70,8 @@ export function EntryIntroCopy({
       </p>
 
       <LlmBlockNote entry={entry} />
+
+      <CallBlockNote entry={entry} onOpen={onClose} />
 
       {entry.generatedBy?.kind === "sleep" && (
         <p className="trk-section text-xs">

@@ -3,7 +3,7 @@ import { resetAllStores } from "@/tests/test-utils"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import { applyIphoneText } from "@/lib/ingest/apply-phone-life"
 import { applyPhoneRecords, inTrackWindow, textDaysFromEnv } from "./write"
-import type { MessageRecord } from "./types"
+import type { CallRecord, MessageRecord } from "./types"
 
 beforeEach(() => {
   resetAllStores()
@@ -45,6 +45,29 @@ describe("applyPhoneRecords", () => {
     applyPhoneRecords([msg("a", "+15550000000", "Hedy")], [{ id: "p1", name: "Hedy" }])
     const texts = useTimeTrackingStore.getState().scopes.find((s) => s.id === "iphone-texts")
     expect(texts?.pens).toHaveLength(1)
+  })
+
+  it("puts an answered call on Activity with the person and notes, once", () => {
+    const record: CallRecord = {
+      type: "call",
+      source: "calls",
+      sourceId: "c1",
+      at: new Date(2026, 9, 21, 10, 0).getTime(),
+      direction: "out",
+      party: { handle: "+15551234567" },
+      durationSec: 600,
+      answered: true,
+      service: "phone",
+    }
+    const people = [{ id: "p1", name: "Ada Lovelace", phones: ["555-123-4567"] }]
+    expect(applyPhoneRecords([record], people).written).toBe(2)
+    const { entries, scopes } = useTimeTrackingStore.getState()
+    const row = entries.find((e) => e.scopeId === "iphone-calls")
+    expect(row?.notes).toContain("Outgoing · Phone · 10 min")
+    const block = entries.find((e) => e.scopeId === "activity")
+    expect(block).toMatchObject({ title: "Call with Ada Lovelace", startMin: 600, endMin: 610, penId: "act-phone-call" })
+    expect(scopes.find((s) => s.id === "activity")?.pens.some((p) => p.name === "Phone call")).toBe(true)
+    expect(applyPhoneRecords([], people).written).toBe(0)
   })
 
   it("names an unknown number's pen by the number", () => {

@@ -248,6 +248,15 @@ export interface TimeEntry {
    */
   spanId?: string
   /**
+   * Phone call link (`lib/phone-sync/call-link.ts`). On an Activity block made
+   * from a call, or a block that shares a call's minutes (the Phone call pen
+   * added as an extra pen), the call row's stamp id (`calls:<id>`). Deleting or
+   * retiming one side follows on the other. No persist bump.
+   */
+  callId?: string
+  /** On an iPhone Calls row: its Activity side was made once, so a sync never makes it again. No persist bump. */
+  activityLinked?: boolean
+  /**
    * Optional display name for this block ("walk to the beach"). Empty/omitted
    * falls back to the primary pen's name. Surfaces that show a block title use
    * this; Data counting still uses pens and tags.
