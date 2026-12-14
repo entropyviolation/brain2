@@ -10,6 +10,7 @@
 "use client"
 
 import { useReviewsStore } from "@/lib/reviews-store"
+import { sleepOwnsTheNight } from "@/lib/sleep/store"
 import type { PeriodReview } from "@/lib/types"
 import { dayKey } from "./shared"
 import { acceptTidyUps, dayBefore, dismissTidyUps, morningTidyCard, nightDue, runGardenerNow, useGardenerStore } from "./store"
@@ -61,7 +62,10 @@ export function watchNightRitual(): () => void {
   return useReviewsStore.subscribe((state, prev) => {
     if (state.reviews === prev.reviews) return
     for (const night of nightsSubmitted(prev.reviews, state.reviews)) {
-      setTimeout(() => runGardenerForNight(night, "night-ritual"), 0)
+      // While sleep is on, its Clean stage runs the pass (`lib/sleep/`).
+      setTimeout(() => {
+        if (!sleepOwnsTheNight()) runGardenerForNight(night, "night-ritual")
+      }, 0)
     }
   })
 }

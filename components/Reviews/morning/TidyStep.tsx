@@ -9,12 +9,16 @@
 
 import { useState } from "react"
 import { acceptTidyUps, dismissTidyUps, useGardenerStore } from "@/lib/gardener/store"
+import { morningSleepLine } from "@/lib/sleep/run"
+import { useSleepStore } from "@/lib/sleep/store"
 
 export function TidyStep() {
   const card = useGardenerStore((s) => s.card)
   const [open, setOpen] = useState<string | null>(null)
   const [note, setNote] = useState<string | null>(null)
   const ups = card?.tidyUps ?? []
+  // The sleep report, one line, while sleep is on (`lib/sleep/`).
+  const slept = useSleepStore((s) => (s.enabled && s.runs.length ? morningSleepLine() : null))
 
   const accept = (ids: string[]) => {
     const done = acceptTidyUps(ids)
@@ -30,6 +34,7 @@ export function TidyStep() {
     )
   return (
     <>
+      {slept ? <p className="text-xs text-muted-foreground">{slept}</p> : null}
       <p className="mr-lede">{card!.headline}. The Gardener found these last night. Accept any, or go on and leave them on the card.</p>
       <div>
         <button type="button" className="rk-cap" onClick={() => accept(ups.map((t) => t.id))}>

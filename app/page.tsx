@@ -66,6 +66,7 @@ import { useDayLogBimby } from "@/hooks/use-day-log-bimby"
 import { useGardenerNight } from "@/hooks/use-gardener-night"
 import { useEpisodesNight } from "@/hooks/use-episodes-night"
 import { useRunningSelfNight } from "@/hooks/use-running-self-night"
+import { useSleepNight } from "@/hooks/use-sleep-night"
 import { useCloseGiftIdeas } from "@/hooks/use-close-gift-ideas"
 import {
   useInstagramAnalysisLists,
@@ -148,6 +149,7 @@ function IdleVaultSeeds() {
   useGardenerNight()
   useEpisodesNight()
   useRunningSelfNight()
+  useSleepNight()
   useCloseGiftIdeas()
   useInstagramFollowingList()
   useInstagramFollowersList()
