@@ -5,7 +5,12 @@
  * One command, run on the hub Mac after a change:
  *   1. Stamps a version from the clock (`1.YYYYMMDD.HHMM`) and writes
  *      `electron/release.json` (version, build time, this hub's address, the
- *      release public key). The app reads it to know where to look for updates.
+ *      release public key, and, when set, the relay friends' chats use). The
+ *      app reads it to know where to look for updates. The relay fields are
+ *      `BRAIN2_CAPTURE_BOX_URL`, `BRAIN2_CAPTURE_UPLOAD_TOKEN` and
+ *      `BRAIN2_CAPTURE_PUBLIC_KEY` (env, else `.env.local`). The public key
+ *      can also be derived from `~/.brain2/capture-private.key`. They stay in
+ *      the packaged app; the window only sees version, time and hub address.
  *   2. Builds the web export (`npm run build`), syncs it into the iPhone
  *      project, and packs the Mac app with electron-builder (zip for the
  *      updater, dmg for the download page). Ad-hoc signed: a free Apple ID has
@@ -37,6 +42,7 @@ import os from "node:os"
 import path from "node:path"
 import { createRequire } from "node:module"
 import { fileURLToPath } from "node:url"
+import { brain2Env, brain2EnvLine } from "../lib/brain2-env.mjs"
 import { bestLanAddress } from "./lan-address.mjs"
 
 const require = createRequire(import.meta.url)
@@ -65,6 +71,46 @@ export function pickHubUrl({ flag = "", env = "", previous = "", lan = "" } = {}
   } catch {
     return ""
   }
+}
+
+/**
+ * The relay a downloaded build posts sealed BIM chats to, or null when any piece is missing.
+ * `url` is the capture box (`BRAIN2_CAPTURE_BOX_URL`), `uploadToken` the add-only token,
+ * `publicKey` the X25519 key from `node scripts/capture-keygen.mjs` (not the release signing key).
+ */
+export function pickRelay({ url = "", uploadToken = "", publicKey = "" } = {}) {
+  const next = String(url || "").trim().replace(/\/+$/, "")
+  const token = String(uploadToken || "").trim()
+  const key = String(publicKey || "").trim()
+  if (!/^https?:\/\//.test(next) || !token || !key) return null
+  return { url: next, uploadToken: token, publicKey: key }
+}
+
+/** The capture public key for a private key from `scripts/capture-keygen.mjs` (base64 PKCS8). */
+export function capturePublicKey(privateKeyB64) {
+  const crypto = require("node:crypto")
+  const priv = crypto.createPrivateKey({ key: Buffer.from(String(privateKeyB64 || "").trim(), "base64"), format: "der", type: "pkcs8" })
+  return crypto.createPublicKey(priv).export({ type: "spki", format: "der" }).toString("base64")
+}
+
+/** What `electron/release.json` holds. The relay is omitted when this hub has none. */
+export function releaseStamp({ version, builtAt, hubUrl, signingKey, relay = null }) {
+  return { version, builtAt, hubUrl, publicKey: signingKey, ...(relay ? { relay } : {}) }
+}
+
+/** One capture setting: the env, else the same line in `.env.local` or `.env`. */
+function captureSetting(suffix, env, root) {
+  const fromEnv = brain2Env(suffix, env)
+  if (fromEnv !== undefined && String(fromEnv).trim() !== "") return String(fromEnv).trim()
+  for (const name of [".env.local", ".env"]) {
+    try {
+      const value = brain2EnvLine(fs.readFileSync(path.join(root, name), "utf8"), suffix)
+      if (value) return value
+    } catch {
+      /* no file */
+    }
+  }
+  return ""
 }
 
 /** Version folders to delete so only the newest `keep` remain. Folder names sort by build time. */
@@ -195,7 +241,25 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
   const commit = git(["rev-parse", "HEAD"])
   const archs = intel ? ["arm64", "x64"] : ["arm64"]
 
+  const relayUrl = captureSetting("CAPTURE_BOX_URL", env, ROOT)
+  const relayToken = captureSetting("CAPTURE_UPLOAD_TOKEN", env, ROOT)
+  let relayKey = captureSetting("CAPTURE_PUBLIC_KEY", env, ROOT)
+  if (!relayKey) {
+    const keyFile = captureSetting("CAPTURE_PRIVATE_KEY_FILE", env, ROOT) || path.join(os.homedir(), ".brain2", "capture-private.key")
+    try {
+      relayKey = capturePublicKey(fs.readFileSync(keyFile, "utf8"))
+    } catch {
+      relayKey = ""
+    }
+  }
+  const relay = pickRelay({ url: relayUrl, uploadToken: relayToken, publicKey: relayKey })
+  const relayGap = [
+    !relayUrl ? "BRAIN2_CAPTURE_BOX_URL" : "",
+    !relayToken ? "BRAIN2_CAPTURE_UPLOAD_TOKEN" : "",
+    !relayKey ? "BRAIN2_CAPTURE_PUBLIC_KEY or ~/.brain2/capture-private.key" : "",
+  ].filter(Boolean)
   console.log(`[release] version ${version}, hub ${hubUrl}, Mac ${archs.join(" + ")}${withIos ? ", iPhone kit" : ""}`)
+  console.log(relay ? `[release] friends' chats go to ${relay.url}` : `[release] no relay in this build. Still needed: ${relayGap.join(", ")}`)
   if (dryRun) {
     console.log(`[release] notes:\n  ${notes.join("\n  ") || "(none)"}`)
     return 0
@@ -207,7 +271,7 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
     console.warn("[release] the signing key changed since the last release. Installed apps will refuse this update; friends must download again from /get.")
   }
 
-  const releaseInfo = { version, builtAt: now.toISOString(), hubUrl, publicKey: key.publicKey }
+  const releaseInfo = releaseStamp({ version, builtAt: now.toISOString(), hubUrl, signingKey: key.publicKey, relay })
   // Only the packaged app reads it (`electron/updater.js` checks `app.isPackaged`); removed after the build.
   fs.writeFileSync(RELEASE_JSON, JSON.stringify(releaseInfo, null, 2) + "\n")
   try {

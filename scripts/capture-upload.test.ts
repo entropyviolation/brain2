@@ -52,6 +52,14 @@ describe("capture upload routes", () => {
     expect((await (await get("/uploads?after=0", "pull-token")).json()).items).toEqual([])
   })
 
+  it("accepts a sealed BIM chat upload", async () => {
+    await start()
+    const sealed = seal(generateKeyPair().publicKey, JSON.stringify({ v: 1 }))
+    expect(await (await post("/upload", "up-token", { kind: "bim-chats", sealed })).json()).toEqual({ ok: true, seq: 1 })
+    const pulled = await (await get("/uploads?after=0&kind=bim-chats", "pull-token")).json()
+    expect(pulled.items.map((r: { kind: string }) => r.kind)).toEqual(["bim-chats"])
+  })
+
   it("acks only the kind it names", async () => {
     await start()
     const sealed = seal(generateKeyPair().publicKey, "x")

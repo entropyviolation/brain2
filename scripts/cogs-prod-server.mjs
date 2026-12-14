@@ -6,6 +6,8 @@
  * `output: "export"` has no `next start`. This file is that host.
  * `electron:dev` does not call it. Its `/api` rows come from the one route
  * table, `scripts/api/router.mjs`, the same as the dev server's.
+ * When `BRAIN2_CAPTURE_BOX_URL` is set, friends' sealed chat lines are drained off the relay
+ * into each account (`scripts/relay-chats-hub.mjs`).
  */
 import { spawn } from "node:child_process"
 import { createReadStream } from "node:fs"
@@ -19,6 +21,7 @@ import { syncDataPath } from "./sync-api.mjs"
 import { ingestDataPath } from "./ingest-api.mjs"
 import { withRequestUser } from "./auth-api.mjs"
 import { createWindowApi } from "./api/router.mjs"
+import { startRelayChatsHub } from "./relay-chats-hub.mjs"
 
 const require = createRequire(import.meta.url)
 const { createStaticFileResolver } = require("../electron/static-file.js")
@@ -102,9 +105,11 @@ server.on("error", (err) => {
 })
 
 let shuttingDown = false
+let stopRelayChats = () => {}
 function shutdown() {
   if (shuttingDown) return
   shuttingDown = true
+  stopRelayChats()
   server.close(() => process.exit(0))
   setTimeout(() => process.exit(0), 2000).unref()
 }
@@ -113,6 +118,7 @@ process.on("SIGINT", shutdown)
 process.on("SIGTERM", shutdown)
 
 server.listen(port, hostname, () => {
+  stopRelayChats = startRelayChatsHub({ root: ROOT })
   const extra = path.join(ROOT, "data/private/sync.mjs")
   if (fs.existsSync(extra)) spawn(process.execPath, [extra], { detached: true, stdio: "ignore" }).unref()
   console.log("")

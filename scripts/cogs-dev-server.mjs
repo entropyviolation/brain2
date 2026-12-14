@@ -13,6 +13,8 @@
  * `/api/code-docs` reads the repo `docs/` folder for the header code-documentation reader.
  * `/api/speed-read` keeps the Speed Read PDF library (`data/speed-read/`) for the desk and the iPhone app.
  * `/api/bim-chats` keeps BIM chats from the Mac and the iPhone app as one set (`scripts/bim-chats-api.mjs`).
+ * When `BRAIN2_CAPTURE_BOX_URL` is set, friends' sealed chat lines are drained off the relay
+ * into each account (`scripts/relay-chats-hub.mjs`).
  * `/api/item-expert` keeps each item's Item Expert chat for the Mac and the iPhone app (`scripts/item-expert-api.mjs`).
  * Every `/api` row comes from the one route table, `scripts/api/router.mjs`.
  * A public website `Origin` is refused (`lib/ingest/request-origin.mjs`).
@@ -36,6 +38,7 @@ import { ingestDataPath } from "./ingest-api.mjs"
 import { withRequestUser } from "./auth-api.mjs"
 import { createWindowApi } from "./api/router.mjs"
 import { brain2Env } from "../lib/brain2-env.mjs"
+import { startRelayChatsHub } from "./relay-chats-hub.mjs"
 
 const hostname = "0.0.0.0"
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
@@ -213,9 +216,11 @@ const server = createServer(async (req, res) => {
 })
 
 let shuttingDown = false
+let stopRelayChats = () => {}
 function shutdown() {
   if (shuttingDown) return
   shuttingDown = true
+  stopRelayChats()
   server.close(() => process.exit(0))
   setTimeout(() => process.exit(0), 2000).unref()
 }
@@ -224,6 +229,7 @@ process.on("SIGINT", shutdown)
 process.on("SIGTERM", shutdown)
 
 server.listen(port, hostname, () => {
+  stopRelayChats = startRelayChatsHub({ root: repoRoot })
   const extra = path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), "data/private/sync.mjs")
   if (existsSync(extra)) spawn(process.execPath, [extra], { detached: true, stdio: "ignore" }).unref()
   const lans = safeLanAddresses()

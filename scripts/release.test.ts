@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { kitExtras, pickHubUrl, releaseVersion, releasesToPrune } from "./release.mjs"
+import { generateKeyPair } from "./sealed-box.mjs"
+import { capturePublicKey, kitExtras, pickHubUrl, pickRelay, releaseStamp, releaseVersion, releasesToPrune } from "./release.mjs"
 
 describe("npm run release helpers", () => {
   it("stamps 1.YYYYMMDD.HHMM in local time without leading zeros", () => {
@@ -20,6 +21,18 @@ describe("npm run release helpers", () => {
     const names = ["1.20261206.905", "1.20261206.1435", "1.20261130.2359", "latest.json", "1.20261201.0"]
     expect(releasesToPrune(names, 2)).toEqual(["1.20261201.0", "1.20261130.2359"])
     expect(releasesToPrune(names, 10)).toEqual([])
+  })
+
+  it("stamps the relay only when the address, upload token and capture key are all set", () => {
+    const relay = { url: "https://relay.test", uploadToken: "up", publicKey: "pub" }
+    expect(pickRelay({ url: "https://relay.test/", uploadToken: " up ", publicKey: " pub " })).toEqual(relay)
+    expect(pickRelay({ url: "relay.test", uploadToken: "up", publicKey: "pub" })).toBeNull()
+    expect(pickRelay({ url: "https://relay.test", uploadToken: "", publicKey: "pub" })).toBeNull()
+    const stamp = { version: "1.20261214.25", builtAt: "2026-12-14T08:00:00.000Z", hubUrl: "http://hub:3000", signingKey: "sign" }
+    expect(releaseStamp({ ...stamp, relay })).toMatchObject({ publicKey: "sign", relay })
+    expect(releaseStamp(stamp).relay).toBeUndefined()
+    const keys = generateKeyPair()
+    expect(capturePublicKey(keys.privateKey)).toBe(keys.publicKey)
   })
 
   it("keeps only the iPhone public files the web export does not have", () => {

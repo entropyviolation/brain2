@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { convoEntries, searchConvos, setConvoTitler, useBimChatStore, type BimLine } from "@/lib/ingest/bim-chat"
 import { emptyHub, mergePush, readSince } from "./merge.mjs"
 import { useBimChatSyncStore } from "./store"
-import { chatsOf, pullNow, pushNow, setBimChatSyncDeps, startBimChatSync, stopBimChatSync } from "./sync"
+import { chatsOf, halvePart, pullNow, pushNow, setBimChatSyncDeps, startBimChatSync, stopBimChatSync, useBimSyncStatus } from "./sync"
 
 // Two devices, one hub, in one page: each device's two stores are swapped in and out. Demo fiction only.
 type Dev = "mac" | "iphone"
@@ -231,5 +231,39 @@ describe("BIM chat sync between the Mac and the iPhone", () => {
     expect(useBimChatStore.getState().past.find((c) => c.id === id)?.archived).toBeUndefined()
     expect(convoEntries(useBimChatStore.getState()).some((c) => c.id === id)).toBe(true)
     expect(hub.kept[id]).toBeUndefined()
+  })
+
+  it("when the hub is down, a downloaded build leaves the lines at the relay and clears them", async () => {
+    on("mac")
+    up = false
+    const sent: { lines: string[] }[] = []
+    setBimChatSyncDeps({
+      fetch: fakeFetch,
+      hub: async () => ({ base: "http://hub.example", headers: {} }),
+      relay: async () => async (part) => {
+        sent.push({ lines: part.convos.flatMap((c) => c.lines.map((l) => l.text)) })
+        return { ok: true, seq: 1 }
+      },
+      device: () => "mac",
+      now: () => ++clock,
+    })
+    add(you("r1", 1, "Ada Lovelace"))
+    expect(await pushNow()).toBe(true)
+    expect(sent).toEqual([{ lines: ["Ada Lovelace"] }])
+    expect(useBimChatSyncStore.getState().dirty).toEqual({})
+    expect(chat("open-mac")?.lines.find((l) => l.id === "r1")?.rev).toBeGreaterThan(0)
+    expect(useBimSyncStatus.getState().state).toBe("ok")
+  })
+})
+
+describe("a relay part that is too big", () => {
+  it("splits into two", () => {
+    const gone = { convos: ["c"], lines: {}, kept: [] }
+    const part = { convos: [{ id: "c", lines: [you("a", 1, "Ada"), you("b", 2, "Carl")] }], gone }
+    const halves = halvePart(part)
+    expect(halves?.[0].convos[0].lines.map((l) => l.id)).toEqual(["a"])
+    expect(halves?.[1].convos[0].lines.map((l) => l.id)).toEqual(["b"])
+    expect(halves?.[0].gone).toBe(gone)
+    expect(halves?.[1].gone.convos).toEqual([])
   })
 })

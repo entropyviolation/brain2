@@ -40,6 +40,7 @@ function readReleaseInfo(dir = __dirname) {
 
 /** The public part of the release stamp, for `window.desktop.release` (no key). */
 function publicReleaseInfo(release) {
+  // The window gets the stamp only. `relay` (upload token and capture key) stays in main.
   return release ? { version: release.version, builtAt: release.builtAt, hubUrl: release.hubUrl } : null
 }
 
