@@ -243,6 +243,8 @@ export async function askSelf(text: string, now: Date, model: (() => Promise<Mod
     }
   }
   return trySelfAsk(text, now)
+}
+
 /**
  * The self-sheet, read first (S6). Each sentence says how many claims stand behind it; the sheet is machine-written,
  * so the answer says it is a summary of your claims, not evidence. No sheet: says what it looked at.
