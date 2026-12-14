@@ -35,6 +35,7 @@ import type { Task } from "@/lib/types"
 import {
   addPartIdea,
   addPartInstance,
+  ensurePartInstanceItems,
   addPartTodo,
   deletePartFormula,
   deletePartInstance,
@@ -72,6 +73,11 @@ export function PartsPanel({
   useEffect(() => {
     setOpenId(null)
   }, [operation.id])
+
+  const instanceKey = instances.map((instance) => `${instance.id}:${instance.itemId ?? ""}`).join("|")
+  useEffect(() => {
+    ensurePartInstanceItems(operation.id)
+  }, [operation.id, instanceKey])
 
   const open = instances.find((instance) => instance.id === openId) ?? null
 

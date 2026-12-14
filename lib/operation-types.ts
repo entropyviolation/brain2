@@ -14,6 +14,10 @@
  *     operation shows (To do, Phases, Parts, Timeline, Locations, Plan,
  *     Resources, Log, Queue rail). Chosen per operation in its Settings dialog,
  *     so a "computer work" op never has to carry a Locations map it doesn't want.
+ *     A panel spec (instrument, title, binding) lives in `lib/operation-panel-spec.ts`.
+ *     These twelve ids stay the panels the workspace draws.
+ *   - **Brief** (`OPERATION_ATTR.operationBrief`) — the living status paragraph
+ *     on Home. The stage enum stays a coarse lamp beside it.
  *   - **Tracking tags** (`OPERATION_ATTR.trackingTagIds`) — ids from the
  *     Tracking tag library. "Working on this now" paints the Activity grid with
  *     a pen carrying those tags, so linked daily habits auto-fill from the same
@@ -42,6 +46,12 @@ export const OPERATION_TYPE_ID = "operation"
  */
 export const OPERATION_ATTR = {
   mission: "mission",
+  /**
+   * Living status paragraph on Home (the Brief). Plain text in the person's
+   * words. The stage lamp (`stage`) stays `planning` / `active` / `paused` /
+   * `done` / `abandoned` and is not this paragraph.
+   */
+  operationBrief: "operationBrief",
   stage: "stage",
   targetDate: "targetDate",
   /** Legacy single blob. Folded into `Task.noteLog` (`foldOperationHomeNotes`). Not a schema field. */
@@ -52,6 +62,10 @@ export const OPERATION_ATTR = {
   panels: "panels",
   /** Backing `List` for the To do panel (Operations ↔ Lists bridge). */
   taskListId: "taskListId",
+  /** Lists filed with this operation (a folder of the same name, not copies). */
+  linkedListIds: "linkedListIds",
+  /** The list folder those ids came from. */
+  listFolderId: "listFolderId",
   /** JSON part formulas (kinds). See `lib/operation-parts.ts`. */
   partFormulas: "partFormulas",
   /** JSON part instances: notes (`ideas`), `currentStage`, `statusReport`, `completedFinish`. See `lib/operation-parts.ts`. */
@@ -122,7 +136,8 @@ export const OPERATION_PANELS: readonly OperationPanelDefinition[] = [
   {
     id: "home",
     label: "Home",
-    description: "Mission, stage, progress, notes pad, and the work/neglect heatmap.",
+    description:
+      "Mission, living status, Next, Waiting, and the stage lamp, plus progress, notes, and the work/neglect heatmap.",
     surface: "tab",
     locked: true,
     default: true,
@@ -384,7 +399,7 @@ export function withoutOperationCategory(categories: string[], name: string): st
 }
 
 // ===========================================================================
-// Presets — prebuilt panel sets so a new operation isn't shaped like a trip
+// Packs — named instrument sets. Old preset ids still resolve.
 // ===========================================================================
 
 export interface OperationPreset {
@@ -392,48 +407,119 @@ export interface OperationPreset {
   name: string
   description: string
   panels: OperationPanelId[]
-  /** Categories suggested (not forced) when creating from this preset. */
+  /** Categories suggested (not forced) when creating from this pack. */
   categories?: string[]
 }
 
+/**
+ * Pack the New operation dialog starts on when nothing else was chosen.
+ * Blank assumes no shape.
+ */
+export const DEFAULT_OPERATION_PACK_ID = "blank"
+
+/**
+ * Old preset ids → pack id.
+ *   standard → the default panel set (software without a desk panel)
+ *   project  → software
+ *   job      → paid
+ *   trip, blank stay themselves
+ */
+const OPERATION_PRESET_ALIASES: Record<string, string> = {
+  project: "software",
+  job: "paid",
+}
+
+/**
+ * `standard` is not offered in the dialog. It is the previous default panel
+ * set: software without a desk. Desk fields inside the hub are **Planned**.
+ */
+const STANDARD_OPERATION_PRESET: OperationPreset = {
+  id: "standard",
+  name: "Standard",
+  description: "To do, phases, parts, log, and the queue rail. Software without a desk.",
+  panels: sortOperationPanelIds(DEFAULT_OPERATION_PANELS),
+}
+
+/**
+ * The nine packs, in offer order. `panels` is house ids. Library, Deadlines,
+ * People, and Shop are written with them when the pack names those instruments
+ * (`operationPackPanelIds` in `lib/operation-panel-spec.ts`). Waiting and a
+ * second bound list are specs only and are not panel ids. Suggested categories
+ * are added, never forced. Locked panels (Home, Docs, BIMBY) stay on, including
+ * Blank. Queue stays on every working pack; it is the next-action rail already built.
+ */
 export const OPERATION_PRESETS: readonly OperationPreset[] = [
   {
-    id: "standard",
-    name: "Standard",
-    description: "To do, phases, parts, log, and the queue rail.",
-    panels: sortOperationPanelIds(DEFAULT_OPERATION_PANELS),
+    id: "gift-run",
+    name: "Gift run",
+    description: "People with gifts, a shop, to-dos, deadlines, and a log.",
+    panels: sortOperationPanelIds(["home", "tasks", "log", "queue"]),
+    categories: ["gift"],
   },
   {
-    id: "blank",
-    name: "Blank",
-    description: "Home only. Switch panels on as the operation takes shape.",
-    panels: ["home"],
+    id: "bureaucracy",
+    name: "Bureaucracy",
+    description: "Research, candidates, waiting, to-dos, and docs. Days and places stay off until travel is real.",
+    panels: sortOperationPanelIds(["home", "tasks", "queue"]),
+    categories: ["bureaucracy"],
+  },
+  {
+    id: "release",
+    name: "Release",
+    description: "Work files, a board, deadlines, people, to-dos, and a log.",
+    panels: sortOperationPanelIds(["home", "tasks", "parts", "log", "queue"]),
+    categories: ["release"],
+  },
+  {
+    id: "software",
+    name: "Software",
+    description: "Phases, to-dos, parts, and a log. A desk for the repo is planned.",
+    panels: sortOperationPanelIds(["home", "tasks", "phases", "parts", "log", "queue"]),
+    categories: ["computer work"],
   },
   {
     id: "trip",
     name: "Trip",
-    description: "Timeline, locations map, plan doc, and packing tasks.",
+    description: "Timeline, places, a plan, packing, people, and waiting.",
     panels: sortOperationPanelIds(["home", "tasks", "timeline", "locations", "plan", "log", "queue"]),
     categories: ["trip"],
   },
   {
-    id: "project",
-    name: "Project",
-    description: "Phases, parts, to-do, resources, and a log — for computer work and builds.",
-    panels: sortOperationPanelIds(["home", "tasks", "phases", "parts", "resources", "log", "queue"]),
-    categories: ["computer work"],
+    id: "merch",
+    name: "Merch",
+    description: "A board of pieces, a shop, mockups, to-dos, and a log.",
+    panels: sortOperationPanelIds(["home", "tasks", "parts", "log", "queue"]),
+    categories: ["merch"],
   },
   {
-    id: "job",
-    name: "Paid job",
-    description: "Tasks, timeline, resources, and time logging for billable work.",
-    panels: sortOperationPanelIds(["home", "tasks", "timeline", "resources", "log", "queue"]),
+    id: "paid",
+    name: "Paid",
+    description: "Deliverables, deadlines, people, files, and a log.",
+    panels: sortOperationPanelIds(["home", "tasks", "parts", "resources", "log", "queue"]),
     categories: ["paid"],
+  },
+  {
+    id: "rooms",
+    name: "Rooms",
+    description: "A board with no stages, to-dos, photos, and a log.",
+    panels: sortOperationPanelIds(["home", "tasks", "parts", "log", "queue"]),
+    categories: ["rooms"],
+  },
+  {
+    id: "blank",
+    name: "Blank",
+    description: "Home, Docs, and BIMBY. Switch other panels on as the operation takes shape.",
+    panels: sortOperationPanelIds(["home"]),
   },
 ]
 
 export function getOperationPreset(id: string): OperationPreset | undefined {
-  return OPERATION_PRESETS.find((p) => p.id === id)
+  if (typeof id !== "string") return undefined
+  const key = id.trim().toLowerCase()
+  if (!key) return undefined
+  if (key === "standard") return STANDARD_OPERATION_PRESET
+  const packId = OPERATION_PRESET_ALIASES[key] ?? key
+  return OPERATION_PRESETS.find((preset) => preset.id === packId)
 }
 
 // ===========================================================================
@@ -442,6 +528,7 @@ export function getOperationPreset(id: string): OperationPreset | undefined {
 
 const OPERATION_ATTRIBUTES: AttributeDefinition[] = [
   { id: OPERATION_ATTR.mission, name: "Mission", type: "string" },
+  { id: OPERATION_ATTR.operationBrief, name: "Brief", type: "string" },
   {
     id: OPERATION_ATTR.stage,
     name: "Stage",
@@ -514,6 +601,7 @@ export function getOperationTypeDefinition(): ItemTypeDefinition {
       OPERATION_ATTR.stage,
       OPERATION_ATTR.categories,
       OPERATION_ATTR.mission,
+      OPERATION_ATTR.operationBrief,
       OPERATION_ATTR.targetDate,
     ],
     // Operations surface phases/parts/resources through the generic relations
@@ -556,6 +644,15 @@ export function operationEffectiveValues(operation: OperationAttributeSource | n
 /** Attribute patch that stores a panel selection (serializable). */
 export function operationPanelsAttribute(ids: Iterable<OperationPanelId>): Record<string, AttributeValue> {
   return { [OPERATION_ATTR.panels]: sortOperationPanelIds(ids) }
+}
+
+/**
+ * Living status paragraph (`operationBrief`). Missing, blank, or non-string
+ * reads as "".
+ */
+export function readOperationBrief(operation: OperationAttributeSource | null | undefined): string {
+  const raw = operation?.attributes?.[OPERATION_ATTR.operationBrief]
+  return typeof raw === "string" ? raw.trim() : ""
 }
 
 /** Attribute patch that stores a category list (serializable). */

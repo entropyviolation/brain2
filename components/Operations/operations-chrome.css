@@ -901,6 +901,36 @@
   }
 }
 
+.ops95 .ops-brief-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ops95 .ops-brief-lanes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+@media (min-width: 720px) {
+  .ops95 .ops-brief-lanes {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.ops95 .ops-brief-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
 .ops95 .ops-field {
   display: flex;
   flex-direction: column;
@@ -911,7 +941,8 @@
 
 /* Mission starts one line tall and grows with the text. Beats the fixed
    `.ops-input` height and the room-wide textarea min-height. _Last mapped: 2026-10-27_ */
-.ops95 textarea.ops-mission {
+.ops95 textarea.ops-mission,
+.ops95 textarea.ops-brief-status {
   display: block;
   width: 100%;
   height: auto;
@@ -924,6 +955,14 @@
   overflow: hidden;
   white-space: pre-wrap;
   field-sizing: content;
+}
+
+.ops95 .ops-drop {
+  border: 1px dashed var(--chrome-lip);
+}
+
+.ops95 .ops-drop.is-over {
+  background: rgba(255, 255, 255, 0.28);
 }
 
 .ops95 .ops-deck {

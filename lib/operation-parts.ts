@@ -16,6 +16,9 @@
  * tasks. Notes are not tasks. A part's to-dos are ordinary tasks on the
  * operation list, tagged with that part's id.
  *
+ * Search sees a part through `partInstanceItem`: an Item linked to the
+ * instance. The formula JSON stays. `itemId` on the instance is only that link.
+ *
  * Pure: no store imports. Mutations live in `operation-actions.ts`.
  */
 import type { Task } from "@/lib/types"
@@ -39,6 +42,9 @@ export const PART_TASK_ATTR = {
 } as const
 
 export type PartTaskRole = "stage" | "finish"
+
+/** `partTaskRole` on the searchable Item for an instance. Not a to-do. */
+export const PART_SEARCH_ROLE = "item"
 
 /** The repeating shape of one kind of part. */
 export interface PartFormula {
@@ -80,6 +86,11 @@ export interface PartInstance {
   currentStage?: string
   statusReport?: string
   completedFinish?: string[]
+  /**
+   * Id of the searchable Item for this part (`partInstanceItem`).
+   * Absent until that item exists. The formula is unchanged.
+   */
+  itemId?: string
 }
 
 export interface GlanceMeter {
@@ -215,6 +226,9 @@ export function readPartInstances(value: unknown): PartInstance[] {
       instance.completedFinish = Array.isArray(record.completedFinish)
         ? normalizePartLabels(record.completedFinish)
         : []
+    }
+    if (typeof record.itemId === "string" && record.itemId.trim()) {
+      instance.itemId = record.itemId.trim()
     }
     out.push(instance)
   }
@@ -363,6 +377,58 @@ export function isPartFormulaMirror(task: Pick<Task, "attributes">): boolean {
   return role === "stage" || role === "finish"
 }
 
+/** The Item search should find for this part. Not a to-do and not a stage mirror. */
+export function isPartSearchItem(task: Pick<Task, "attributes">): boolean {
+  return attrString(task, PART_TASK_ATTR.role) === PART_SEARCH_ROLE
+}
+
+export function findPartInstanceItem(
+  tasks: readonly Task[],
+  instance: Pick<PartInstance, "id" | "itemId">,
+): Task | undefined {
+  if (instance.itemId) {
+    const byId = tasks.find((task) => task.id === instance.itemId && isPartSearchItem(task))
+    if (byId) return byId
+  }
+  return tasks.find(
+    (task) => isPartSearchItem(task) && attrString(task, PART_TASK_ATTR.instanceId) === instance.id,
+  )
+}
+
+/**
+ * Searchable Item for one part instance. Does not read or write the formula
+ * JSON. The caller links it to the operation and may store `item.id` on the
+ * instance as `itemId`.
+ */
+export function partInstanceItem(
+  instance: PartInstance,
+  operationId: string,
+  formula?: Pick<PartFormula, "name"> | null,
+  now: Date = new Date(),
+): Task {
+  const id = instance.itemId?.trim() || `part-item-${instance.id}`
+  const attributes: Task["attributes"] = {
+    [PART_TASK_ATTR.instanceId]: instance.id,
+    [PART_TASK_ATTR.role]: PART_SEARCH_ROLE,
+    /** Hub id. Not `partOperationId`, which would file this item onto To do. */
+    partHubId: operationId,
+  }
+  if (formula?.name) attributes.partKind = formula.name
+  return {
+    id,
+    title: instance.title,
+    description: instance.title,
+    type: "item",
+    stage: "clarified",
+    createdAt: now,
+    completed: false,
+    lists: [],
+    tags: [],
+    links: [],
+    attributes,
+  }
+}
+
 /**
  * Furthest stage reached. A stored `currentStage` wins (`""` is none).
  * When the field is absent, a contiguous run of completed stage tasks still
@@ -437,10 +503,13 @@ function labelMarkedDone(
   return false
 }
 
-/** To-dos filed on this part. Stage and finish mirrors stay off this list. */
+/** To-dos filed on this part. Stage mirrors and the searchable Item stay off this list. */
 export function partTodoTasks(tasks: Task[], instanceId: string): Task[] {
   return tasks.filter(
-    (task) => attrString(task, PART_TASK_ATTR.instanceId) === instanceId && !isPartFormulaMirror(task),
+    (task) =>
+      attrString(task, PART_TASK_ATTR.instanceId) === instanceId &&
+      !isPartFormulaMirror(task) &&
+      !isPartSearchItem(task),
   )
 }
 
@@ -511,7 +580,7 @@ export function collectOperationTodoTasks(
   const out: Task[] = []
   const add = (task: Task | undefined) => {
     if (!task || task.id === operationId || seen.has(task.id)) return
-    if (task.type === "operation") return
+    if (task.type === "operation" || isPartSearchItem(task)) return
     seen.add(task.id)
     out.push(task)
   }

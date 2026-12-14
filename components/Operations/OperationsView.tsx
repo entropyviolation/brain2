@@ -11,7 +11,7 @@
  * A search box narrows the board by name, mission, category, or stage; while a
  * search is typed, archived operations are searched too. New operations start
  * only from the **New operation** button, which opens `NewOperationDialog` to
- * name one and pick its **preset** (the panels the workspace starts with —
+ * name one and pick its **pack** (the panels the workspace starts with —
  * nothing is assumed to be trip-shaped). Selecting an operation mounts its
  * `OperationWorkspace`.
  *
@@ -24,6 +24,7 @@ import { Rocket } from "lucide-react"
 import { useTaskStore } from "@/lib/task-store"
 import {
   OPERATION_ATTR,
+  DEFAULT_OPERATION_PACK_ID,
   OPERATION_PRESETS,
   getOperationCategories,
   operationCategoryKey,
@@ -156,7 +157,7 @@ export function OperationsView() {
   const [selectedId, setSelectedId] = useState<string | null>(() => readStoredId(APP_NAV_KEYS.opsId))
   const [query, setQuery] = useState("")
   const [newOpen, setNewOpen] = useState(false)
-  const [presetId, setPresetId] = useState(OPERATION_PRESETS[0].id)
+  const [presetId, setPresetId] = useState(DEFAULT_OPERATION_PACK_ID)
   const [sort, setSort] = useState<OperationSortMode>("name")
   const [grouped, setGrouped] = useState(true)
   const [hiddenCategoryKeys, setHiddenCategoryKeys] = useState<string[]>([])

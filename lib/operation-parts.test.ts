@@ -10,6 +10,7 @@ import {
   formulaDescendantIds,
   glanceLabelUniverse,
   glanceMeters,
+  partInstanceItem,
   partInstancesAttribute,
   partTodoTasks,
   readPartFormulas,
@@ -188,5 +189,43 @@ describe("part formulas", () => {
       attributes: { [PART_TASK_ATTR.instanceId]: "cover", [PART_TASK_ATTR.operationId]: "op" },
     })
     expect(partTodoTasks([mirror, real], "cover").map((item) => item.description)).toEqual(["Scan the art"])
+  })
+
+  it("makes a searchable item for an instance and keeps the formula", () => {
+    const formula = {
+      id: "song",
+      name: "Song",
+      parentFormulaId: null,
+      stages: ["demo"],
+      finishSteps: [] as string[],
+    }
+    const before = JSON.stringify(formula)
+    const instance = {
+      id: "s1",
+      formulaId: "song",
+      title: "First",
+      parentInstanceId: null,
+      ideas: [],
+      itemId: "part-item-s1",
+    }
+    const item = partInstanceItem(instance, "op", formula, NOW)
+    expect(JSON.stringify(formula)).toBe(before)
+    expect(item).toMatchObject({
+      id: "part-item-s1",
+      type: "item",
+      title: "First",
+      attributes: { partInstanceId: "s1", partTaskRole: "item", partKind: "Song", partHubId: "op" },
+    })
+    expect(partTodoTasks([item], "s1")).toEqual([])
+    expect(
+      collectOperationTodoTasks("op", [item], null).map((row) => row.id),
+    ).toEqual([])
+
+    const stored = readPartInstances([{ ...instance, ideas: [{ id: "n", text: "keep", createdAt: "" }] }])
+    expect(stored[0].itemId).toBe("part-item-s1")
+    expect(stored[0].ideas.map((idea) => idea.text)).toEqual(["keep"])
+    const again = readPartInstances(JSON.parse(partInstancesAttribute(stored)[PARTS_ATTR.instances]))
+    expect(again[0].itemId).toBe("part-item-s1")
+    expect(readPartFormulas([formula])[0]).toEqual(formula)
   })
 })

@@ -3,8 +3,9 @@
  *
  * The full-screen workspace for a single Operation. Its tab strip is **not
  * fixed**: it is built from the panels this operation has switched on
- * (`resolveOperationPanels`), so a computer-work op can be Home + Tasks + Log
- * while a trip adds Timeline, Locations, and a Plan doc. The back arrow returns
+ * (`workspacePanels`: canonical panels, then Library, Deadlines, People, and
+ * Shop when those ids are stored). A trip adds Timeline, Locations, and a Plan
+ * doc. Extra panels mount through `ExtraOperationPanel`. The back arrow returns
  * to the board. A gear keycap on the title row opens settings (panel choice,
  * categories, mission, stage, target date).
  *
@@ -23,13 +24,18 @@ import { useTaskStore } from "@/lib/task-store"
 import {
   OPERATION_ATTR,
   getOperationCategories,
-  getOperationPanel,
   isWideOperationPanel,
-  resolveOperationPanels,
-  canonicalOperationPanelId,
-  type OperationPanelId,
   type OperationStage,
 } from "@/lib/operation-types"
+import {
+  canonicalWorkspacePanelId,
+  isExtraOperationPanel,
+  isWorkspaceTab,
+  workspacePanelLabel,
+  workspacePanels,
+  type WorkspacePanelId,
+} from "@/lib/operation-extra-panels"
+import { ExtraOperationPanel } from "./panels/extra-operation-panel"
 import { APP_NAV_KEYS, opsPanelScrollSlot, readStoredRecord, writeStoredRecordField } from "@/lib/app-navigation"
 import { subscribeNavRestore } from "@/lib/screen-location"
 import { usePersistedScroll } from "@/lib/use-persisted-scroll"
@@ -65,10 +71,13 @@ function PanelBody({
   operation,
   onOpenItem,
 }: {
-  panelId: OperationPanelId
+  panelId: WorkspacePanelId
   operation: Task
   onOpenItem?: (id: string) => void
 }) {
+  if (isExtraOperationPanel(panelId)) {
+    return <ExtraOperationPanel panelId={panelId} operation={operation} onOpenItem={onOpenItem} />
+  }
   switch (panelId) {
     case "home":
       return <OperationHome operation={operation} />
@@ -134,9 +143,9 @@ export function OperationWorkspace({
   const [postMortemOpen, setPostMortemOpen] = useState(false)
   const [whyMissedOpen, setWhyMissedOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const [tab, setTab] = useState<OperationPanelId>(() => {
+  const [tab, setTab] = useState<WorkspacePanelId>(() => {
     const stored = readStoredRecord(APP_NAV_KEYS.opsPanel)[operationId]
-    return canonicalOperationPanelId(stored) ?? "home"
+    return canonicalWorkspacePanelId(stored) ?? "home"
   })
 
   const opStage = (operation?.attributes?.[OPERATION_ATTR.stage] as OperationStage | undefined) ?? "planning"
@@ -153,11 +162,8 @@ export function OperationWorkspace({
     stageWas.current = opStage
   }, [operation, opStage])
 
-  const panels = useMemo(() => resolveOperationPanels(operation), [operation])
-  const tabPanels = useMemo(
-    () => panels.filter((id) => getOperationPanel(id)?.surface === "tab"),
-    [panels],
-  )
+  const panels = useMemo(() => workspacePanels(operation), [operation])
+  const tabPanels = useMemo(() => panels.filter((id) => isWorkspaceTab(id)), [panels])
   const showRail = panels.includes("queue")
 
   // Switching a panel off in Settings must not leave the workspace on a dead tab.
@@ -172,7 +178,7 @@ export function OperationWorkspace({
   useEffect(() => {
     return subscribeNavRestore(() => {
       const stored = readStoredRecord(APP_NAV_KEYS.opsPanel)[operationId]
-      const next = canonicalOperationPanelId(stored)
+      const next = canonicalWorkspacePanelId(stored)
       if (next) setTab(next)
     })
   }, [operationId])
@@ -209,7 +215,7 @@ export function OperationWorkspace({
   }
 
   const categories = getOperationCategories(operation)
-  const wideTab = isWideOperationPanel(tab)
+  const wideTab = isExtraOperationPanel(tab) ? false : isWideOperationPanel(tab)
 
   const commitRename = () => {
     renameOperation(operation.id, titleDraft)
@@ -305,18 +311,22 @@ export function OperationWorkspace({
         <div className={`ops-body ops-split${wideTab || !showRail ? " ops-split-wide" : ""}`}>
           <Tabs
             value={tab}
-            onValueChange={(next) => setTab(next as OperationPanelId)}
+            onValueChange={(next) => {
+              const id = canonicalWorkspacePanelId(next)
+              if (id) setTab(id)
+            }}
             className="ops-main min-w-0 flex min-h-0 flex-col"
           >
             <TabsList className="ops-view-keys ops-view-clusters b2-keycap-tab flex h-auto w-full flex-wrap justify-start rounded-none">
               {(() => {
-                const planDo = new Set<OperationPanelId>([
+                const planDo = new Set<string>([
                   "home",
                   "tasks",
                   "phases",
                   "parts",
                   "timeline",
                   "plan",
+                  "deadlines",
                 ])
                 const doTabs = tabPanels.filter((id) => planDo.has(id))
                 const refTabs = tabPanels.filter((id) => !planDo.has(id))
@@ -326,7 +336,7 @@ export function OperationWorkspace({
                       <span className="ops-tab-cluster" role="presentation" data-cluster="plan-do">
                         {doTabs.map((id) => (
                           <TabsTrigger key={id} value={id}>
-                            {getOperationPanel(id)?.label ?? id}
+                            {workspacePanelLabel(id)}
                           </TabsTrigger>
                         ))}
                       </span>
@@ -335,7 +345,7 @@ export function OperationWorkspace({
                       <span className="ops-tab-cluster" role="presentation" data-cluster="reference">
                         {refTabs.map((id) => (
                           <TabsTrigger key={id} value={id}>
-                            {getOperationPanel(id)?.label ?? id}
+                            {workspacePanelLabel(id)}
                           </TabsTrigger>
                         ))}
                       </span>

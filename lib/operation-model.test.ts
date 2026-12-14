@@ -15,6 +15,7 @@ import {
   getOperationCategories,
   getOperationPanel,
   getOperationPreset,
+  readOperationBrief,
   isOperationPanelEnabled,
   isWideOperationPanel,
   normalizeOperationCategories,
@@ -30,6 +31,7 @@ import {
   getOperationTrackingTagIds,
   operationTrackingTagIdsAttribute,
 } from "@/lib/operation-types"
+import { operationPackPanelIds } from "@/lib/operation-panel-spec"
 
 function op(attributes: Record<string, unknown> = {}) {
   return { attributes }
@@ -115,10 +117,106 @@ describe("operation presets", () => {
     expect(project.panels).not.toContain("locations")
   })
 
-  it("keeps Blank down to Home and resolves unknown ids to undefined", () => {
-    expect(getOperationPreset("blank")!.panels).toEqual(["home"])
+  it("keeps Blank to the locked panels and resolves unknown ids to undefined", () => {
+    expect(getOperationPreset("blank")!.panels).toEqual(["home", "docs", "bimby"])
     expect(getOperationPreset("nope")).toBeUndefined()
     expect(OPERATION_PRESETS.every((p) => p.panels.includes("home"))).toBe(true)
+    expect(OPERATION_PRESETS.map((pack) => pack.id)).toEqual([
+      "gift-run",
+      "bureaucracy",
+      "release",
+      "software",
+      "trip",
+      "merch",
+      "paid",
+      "rooms",
+      "blank",
+    ])
+  })
+
+  it("maps the old preset ids onto packs", () => {
+    expect(getOperationPreset("project")!.id).toBe("software")
+    expect(getOperationPreset("project")!.categories).toEqual(["computer work"])
+    expect(getOperationPreset("Project")!.panels).not.toContain("locations")
+
+    expect(getOperationPreset("job")!.id).toBe("paid")
+    expect(getOperationPreset("job")!.categories).toEqual(["paid"])
+    expect(getOperationPreset("job")!.panels).toContain("resources")
+
+    expect(getOperationPreset("standard")!.id).toBe("standard")
+    expect(getOperationPreset("standard")!.panels).toContain("parts")
+    expect(getOperationPreset("standard")!.panels).not.toContain("locations")
+    expect(OPERATION_PRESETS.some((pack) => pack.id === "standard")).toBe(false)
+
+    expect(getOperationPreset("trip")!.id).toBe("trip")
+    expect(getOperationPreset("blank")!.id).toBe("blank")
+  })
+
+  it("stores the extra panel ids a pack names and keeps locked panels", () => {
+    expect(operationPackPanelIds("gift-run")).toEqual([
+      ...sortOperationPanelIds(getOperationPreset("gift-run")!.panels),
+      "deadlines",
+      "people",
+      "shop",
+    ])
+    expect(operationPackPanelIds("bureaucracy")).toEqual([
+      ...sortOperationPanelIds(getOperationPreset("bureaucracy")!.panels),
+      "library",
+    ])
+    expect(operationPackPanelIds("release")).toEqual([
+      ...sortOperationPanelIds(getOperationPreset("release")!.panels),
+      "library",
+      "deadlines",
+      "people",
+    ])
+    expect(operationPackPanelIds("software")).toEqual(sortOperationPanelIds(getOperationPreset("software")!.panels))
+    expect(operationPackPanelIds("project")).toEqual(operationPackPanelIds("software"))
+    expect(operationPackPanelIds("trip")).toEqual([
+      ...sortOperationPanelIds(getOperationPreset("trip")!.panels),
+      "people",
+    ])
+    expect(operationPackPanelIds("merch")).toEqual([
+      ...sortOperationPanelIds(getOperationPreset("merch")!.panels),
+      "library",
+      "shop",
+    ])
+    expect(operationPackPanelIds("paid")).toEqual([
+      ...sortOperationPanelIds(getOperationPreset("paid")!.panels),
+      "library",
+      "deadlines",
+      "people",
+    ])
+    expect(operationPackPanelIds("job")).toEqual(operationPackPanelIds("paid"))
+    expect(operationPackPanelIds("rooms")).toEqual([
+      ...sortOperationPanelIds(getOperationPreset("rooms")!.panels),
+      "library",
+    ])
+    expect(operationPackPanelIds("blank")).toEqual(["home", "docs", "bimby"])
+    expect(operationPackPanelIds("standard")).toEqual(sortOperationPanelIds(getOperationPreset("standard")!.panels))
+    expect(operationPackPanelIds("blank", ["library", "not-a-panel"])).toEqual([
+      "home",
+      "docs",
+      "bimby",
+      "library",
+    ])
+    for (const id of ["gift-run", "bureaucracy", "release", "software", "trip", "merch", "paid", "rooms", "blank"]) {
+      const panels = operationPackPanelIds(id)!
+      expect(panels.slice(0, 1)).toEqual(["home"])
+      expect(panels).toEqual(expect.arrayContaining(["home", "docs", "bimby"]))
+    }
+  })
+})
+
+describe("operation brief", () => {
+  it("reads the living status paragraph and ignores anything else", () => {
+    expect(readOperationBrief(op({ [OPERATION_ATTR.operationBrief]: "  Still planning the glaze.  " }))).toBe(
+      "Still planning the glaze.",
+    )
+    expect(readOperationBrief(op({ [OPERATION_ATTR.operationBrief]: "   " }))).toBe("")
+    expect(readOperationBrief(op({ [OPERATION_ATTR.operationBrief]: 4 }))).toBe("")
+    expect(readOperationBrief(op())).toBe("")
+    expect(readOperationBrief(null)).toBe("")
+    expect(OPERATION_ATTR.operationBrief).toBe("operationBrief")
   })
 })
 

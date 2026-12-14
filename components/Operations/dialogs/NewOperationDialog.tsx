@@ -1,9 +1,10 @@
 /**
  * components/Operations/dialogs/NewOperationDialog.tsx — name a new operation
  *
- * Opened only by the board's New operation button (or a shape on the empty
- * board). The user names the operation and picks its shape (a preset, which
- * decides the starting panels), then Create makes it and opens its workspace.
+ * Opened only by the board's New operation button (or a pack on the empty
+ * board). The user names the operation and picks a pack (the starting panels
+ * and suggested categories), then Create makes it and opens its workspace.
+ * Old preset ids (`project`, `job`, `standard`) resolve onto a pack.
  */
 "use client"
 
@@ -11,7 +12,7 @@ import { useEffect, useState } from "react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { KeycapClose } from "@/components/keycap-close"
 import { NativeSelect } from "@/components/ui/native-select"
-import { OPERATION_PRESETS } from "@/lib/operation-types"
+import { DEFAULT_OPERATION_PACK_ID, OPERATION_PRESETS, getOperationPreset } from "@/lib/operation-types"
 import "../operations-chrome.css"
 
 export function NewOperationDialog({
@@ -26,12 +27,12 @@ export function NewOperationDialog({
   onCreate: (title: string, presetId: string) => void
 }) {
   const [title, setTitle] = useState("")
-  const [presetId, setPresetId] = useState(initialPresetId ?? OPERATION_PRESETS[0].id)
+  const [presetId, setPresetId] = useState(packIdOnOffer(initialPresetId))
 
   useEffect(() => {
     if (!open) return
     setTitle("")
-    setPresetId(initialPresetId ?? OPERATION_PRESETS[0].id)
+    setPresetId(packIdOnOffer(initialPresetId))
   }, [open, initialPresetId])
 
   const preset = OPERATION_PRESETS.find((p) => p.id === presetId)
@@ -98,6 +99,13 @@ export function NewOperationDialog({
       </DialogContent>
     </Dialog>
   )
+}
+
+/** A pack id the dialog lists. Old preset ids map; anything else is Blank. */
+function packIdOnOffer(id: string | undefined): string {
+  const preset = id ? getOperationPreset(id) : undefined
+  if (preset && OPERATION_PRESETS.some((pack) => pack.id === preset.id)) return preset.id
+  return DEFAULT_OPERATION_PACK_ID
 }
 
 export default NewOperationDialog

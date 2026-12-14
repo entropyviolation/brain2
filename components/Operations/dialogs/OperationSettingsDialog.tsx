@@ -9,7 +9,8 @@
  *     ("paid" *and* "foxtide job"). Existing categories across all operations are
  *     offered as suggestions; typing a new one creates it;
  *   - **panels** — which prebuilt panels the workspace shows (`OPERATION_PANELS`),
- *     plus one-click presets (Trip / Project / Paid job / Blank);
+ *     plus one-click packs (Gift run, Bureaucracy, Release, Software, Trip,
+ *     Merch, Paid, Rooms, Blank);
  *   - **tracking tags** — the same tag library Home → Tracking uses, so
  *     "Working on this now" can auto-fill linked daily habits.
  *
@@ -35,6 +36,7 @@ import {
   type OperationPanelId,
   type OperationStage,
 } from "@/lib/operation-types"
+import { EXTRA_OPERATION_PANELS, readExtraPanelIds } from "@/lib/operation-extra-panels"
 import { collectOperationCategories, selectOperations } from "@/lib/operations"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import { useHabitsStore } from "@/lib/habits-store"
@@ -50,6 +52,7 @@ import {
   setOperationTrackingTags,
   setStage,
   setTargetDate,
+  toggleExtraOperationPanel,
   toggleOperationPanel,
 } from "../operation-actions"
 import "../operations-chrome.css"
@@ -85,6 +88,8 @@ export function OperationSettingsDialog({
   const categories = getOperationCategories(operation)
   const trackingTagIds = getOperationTrackingTagIds(operation)
   const panels = resolveOperationPanels(operation)
+  const extraOn = readExtraPanelIds(operation.attributes?.[OPERATION_ATTR.panels])
+  const extraChoices = EXTRA_OPERATION_PANELS.filter((panel) => !OPERATION_PANELS.some((known) => (known.id as string) === panel.id))
   const stage = (attrString(operation, OPERATION_ATTR.stage) || "planning") as OperationStage
   const targetDate = attrString(operation, OPERATION_ATTR.targetDate).slice(0, 10)
 
@@ -343,12 +348,29 @@ export function OperationSettingsDialog({
                 </label>
               ))}
             </div>
+            {extraChoices.length > 0 ? (
+              <div className="ops-panel-grid">
+                {extraChoices.map((panel) => (
+                  <label key={panel.id} className="ops-check">
+                    <input
+                      type="checkbox"
+                      checked={extraOn.includes(panel.id)}
+                      onChange={(e) => toggleExtraOperationPanel(operation.id, panel.id, e.target.checked)}
+                    />
+                    <span>
+                      <strong>{panel.label}</strong>
+                      <em>{panel.description}</em>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            ) : null}
           </fieldset>
 
           <fieldset className="ops-group">
-            <legend>Presets</legend>
+            <legend>Packs</legend>
             <p className="ops-hint">
-              Replace the panel selection with a prebuilt set. Categories a preset suggests are
+              Replace the panel selection with a pack. Categories a pack suggests are
               added, never removed.
             </p>
             <div className="ops-preset-row">

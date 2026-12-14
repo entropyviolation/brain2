@@ -2,11 +2,17 @@
  * components/Operations/panels/OperationHome.tsx — Operation home (note log + heatmap)
  *
  * The home tab of an Operation workspace: its keeper (a friend card, `components/keeper-chip.tsx`), mission (one line, growing with the
- * text), stage, progress (phases and the to-do list), the item note log
- * (`Task.noteLog` and the standing `Task.notes` — the same notes as item
- * detail), and the work/neglect heatmap (`lib/operations.buildHeatmap`).
- * **Open item detail** hosts `TaskDetailPopup` over this page.
- * A leftover `homeNotes` attribute is folded into that log.
+ * text), living status (`operationBrief`), Next, Waiting, and the stage lamp
+ * (`planning` / `active` / `paused` / `done` / `abandoned`). Progress (phases
+ * and the to-do list), the item note log (`Task.noteLog` and the standing
+ * `Task.notes` — the same notes as item detail), and the work/neglect heatmap
+ * (`lib/operations.buildHeatmap`) stay. **Open item detail** hosts
+ * `TaskDetailPopup` over this page. A leftover `homeNotes` attribute is folded
+ * into that log.
+ *
+ * Next is `tasksNextUp` on this hub's task tree and to-do list. Waiting is
+ * `tasksWaitingOn`: rows still blocked by an open dependency in that same set.
+ * Open loops scoped to the hub are **Planned** on the Waiting instrument.
  */
 "use client"
 
@@ -19,10 +25,13 @@ import { useTaskStore } from "@/lib/task-store"
 import {
   buildHeatmap,
   foldOperationHomeNotes,
+  getOperationTaskTree,
   getPhases,
   minutesToHours,
   neglectedDays,
   operationProgress,
+  tasksNextUp,
+  tasksWaitingOn,
   type HeatCell,
 } from "@/lib/operations"
 import { collectOperationTodoTasks } from "@/lib/operation-parts"
@@ -31,10 +40,11 @@ import { findOperationTaskList } from "@/lib/operation-lists"
 import {
   OPERATION_ATTR,
   OPERATION_STAGES,
+  readOperationBrief,
   type OperationStage,
 } from "@/lib/operation-types"
 import type { Task } from "@/lib/types"
-import { setMission, setStage } from "../operation-actions"
+import { setMission, setOperationBrief, setStage } from "../operation-actions"
 import { NativeSelect } from "@/components/ui/native-select"
 import { ItemNotesLog } from "@/components/ItemDetail/tabs/notes/ItemNotesLog"
 import { KeeperChip } from "@/components/keeper-chip"
@@ -92,13 +102,16 @@ export function OperationHome({ operation }: { operation: Task }) {
       ? (operation.attributes[OPERATION_ATTR.mission] as string)
       : "",
   )
+  const [briefDraft, setBriefDraft] = useState<string>(readOperationBrief(operation))
   const missionRef = useRef<HTMLTextAreaElement>(null)
+  const briefRef = useRef<HTMLTextAreaElement>(null)
   useLayoutEffect(() => {
-    const el = missionRef.current
-    if (!el) return
-    el.style.height = "auto"
-    el.style.height = `${el.scrollHeight}px`
-  }, [missionDraft])
+    for (const el of [missionRef.current, briefRef.current]) {
+      if (!el) continue
+      el.style.height = "auto"
+      el.style.height = `${el.scrollHeight}px`
+    }
+  }, [missionDraft, briefDraft])
 
   useEffect(() => {
     const latest = useTaskStore.getState().tasks.find((task) => task.id === operation.id)
@@ -108,6 +121,21 @@ export function OperationHome({ operation }: { operation: Task }) {
   }, [operation.id, live.attributes])
 
   const stage = (operation.attributes?.[OPERATION_ATTR.stage] as OperationStage) ?? "planning"
+
+  const { nextUp, waitingOn } = useMemo(() => {
+    const listId = findOperationTaskList(live, lists)?.id ?? null
+    const seen = new Set<string>()
+    const rows: Task[] = []
+    for (const task of [
+      ...getOperationTaskTree(operation.id, allTasks),
+      ...collectOperationTodoTasks(operation.id, allTasks, listId),
+    ]) {
+      if (task.id === operation.id || seen.has(task.id)) continue
+      seen.add(task.id)
+      rows.push(task)
+    }
+    return { nextUp: tasksNextUp(rows, 5), waitingOn: tasksWaitingOn(rows).slice(0, 5) }
+  }, [operation.id, allTasks, lists, live])
 
   const { cells, hours, neglected, phaseDone, phaseTotal, todoDone, todoTotal, percent, countsFrom } = useMemo(() => {
     // The tree, plus the pens and items named for it ("Lighthouse Film edit" and "Finish the cut" for Lighthouse Film).
@@ -158,20 +186,37 @@ export function OperationHome({ operation }: { operation: Task }) {
       </div>
 
       <div className="ops-brief">
-        <div className="ops-field">
-          <label className="ops-label" htmlFor="op-mission">
-            Mission
-          </label>
-          <textarea
-            ref={missionRef}
-            id="op-mission"
-            className="ops-input ops-mission"
-            rows={1}
-            value={missionDraft}
-            onChange={(e) => setMissionDraft(e.target.value)}
-            onBlur={() => setMission(operation.id, missionDraft)}
-            placeholder="What is this operation trying to achieve?"
-          />
+        <div className="ops-brief-copy">
+          <div className="ops-field">
+            <label className="ops-label" htmlFor="op-mission">
+              Mission
+            </label>
+            <textarea
+              ref={missionRef}
+              id="op-mission"
+              className="ops-input ops-mission"
+              rows={1}
+              value={missionDraft}
+              onChange={(e) => setMissionDraft(e.target.value)}
+              onBlur={() => setMission(operation.id, missionDraft)}
+              placeholder="What is this operation trying to achieve?"
+            />
+          </div>
+          <div className="ops-field">
+            <label className="ops-label" htmlFor="op-brief">
+              Status
+            </label>
+            <textarea
+              ref={briefRef}
+              id="op-brief"
+              className="ops-input ops-brief-status"
+              rows={1}
+              value={briefDraft}
+              onChange={(e) => setBriefDraft(e.target.value)}
+              onBlur={() => setOperationBrief(operation.id, briefDraft)}
+              placeholder="Where this stands"
+            />
+          </div>
         </div>
         <div className="ops-field">
           <label className="ops-label" htmlFor="op-stage">
@@ -190,6 +235,33 @@ export function OperationHome({ operation }: { operation: Task }) {
             ))}
           </NativeSelect>
         </div>
+      </div>
+
+      <div className="ops-brief-lanes">
+        <section className="ops-field" aria-label="Next">
+          <span className="ops-label">Next</span>
+          {nextUp.length === 0 ? (
+            <p className="ops-hint">None</p>
+          ) : (
+            <ul className="ops-brief-list">
+              {nextUp.map((task) => (
+                <li key={task.id}>{itemTitle(task)}</li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <section className="ops-field" aria-label="Waiting">
+          <span className="ops-label">Waiting</span>
+          {waitingOn.length === 0 ? (
+            <p className="ops-hint">None</p>
+          ) : (
+            <ul className="ops-brief-list">
+              {waitingOn.map((task) => (
+                <li key={task.id}>{itemTitle(task)}</li>
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
 
       <fieldset className="ops-group">

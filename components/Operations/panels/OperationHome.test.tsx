@@ -254,4 +254,38 @@ describe("OperationHome notes", () => {
       )
     })
   })
+
+  it("shows the living status beside the stage, with next and waiting", async () => {
+    const user = userEvent.setup()
+    const op = operation({
+      attributes: {
+        [OPERATION_ATTR.stage]: "planning",
+        [OPERATION_ATTR.operationBrief]: "Still planning the glaze tests.",
+      },
+      links: [
+        { id: "next-link", relation: "has-part", targetId: "next-1" },
+        { id: "wait-link", relation: "has-part", targetId: "wait-1" },
+      ],
+    })
+    const next = item({ id: "next-1", description: "Mix the glaze" })
+    const waiting = item({ id: "wait-1", description: "Kiln shelf", dependencies: ["next-1"] })
+    useTaskStore.setState({ tasks: [op, next, waiting], lists: [], folders: [] })
+    render(<OperationHome operation={op} />)
+
+    expect(screen.getByLabelText("Stage")).toHaveTextContent("Planning")
+    const status = screen.getByLabelText("Status")
+    expect(status).toHaveValue("Still planning the glaze tests.")
+    expect(screen.getByRole("region", { name: "Next" })).toHaveTextContent("Mix the glaze")
+    expect(screen.getByRole("region", { name: "Waiting" })).toHaveTextContent("Kiln shelf")
+    expect(screen.getByRole("region", { name: "Next" })).not.toHaveTextContent("Kiln shelf")
+
+    await user.clear(status)
+    await user.type(status, "Glaze tests are mixed.")
+    await user.click(screen.getByLabelText("Stage"))
+    await waitFor(() => {
+      expect(useTaskStore.getState().tasks.find((row) => row.id === op.id)?.attributes?.[OPERATION_ATTR.operationBrief]).toBe(
+        "Glaze tests are mixed.",
+      )
+    })
+  })
 })

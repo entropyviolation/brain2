@@ -43,6 +43,7 @@ export {
   setStage,
   setHomeNotes,
   setMission,
+  setOperationBrief,
   setTargetDate,
   setOperationCategories,
   addOperationCategory,

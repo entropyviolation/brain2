@@ -334,6 +334,29 @@ export function selectToDoNext(tasks: Task[], options: ToDoNextOptions = {}): Ta
   return [...eligible].sort((a, b) => scoreTask(b, now) - scoreTask(a, now)).slice(0, limit)
 }
 
+/**
+ * Next rows for the Home brief. Same ranking as `selectToDoNext`.
+ * Open-loop "what am I waiting on" is **Planned** on the Waiting instrument.
+ */
+export function tasksNextUp(tasks: Task[], limit = 5): Task[] {
+  return selectToDoNext(tasks, { limit })
+}
+
+/**
+ * Waiting rows for the Home brief: incomplete tasks in this set that still
+ * have an open dependency also in the set. A task with no such dependency is
+ * Next (or done), not Waiting.
+ */
+export function tasksWaitingOn(tasks: Task[]): Task[] {
+  const completed = new Set(tasks.filter((task) => task.completed).map((task) => task.id))
+  const known = new Set(tasks.map((task) => task.id))
+  return tasks.filter((task) => {
+    if (task.completed || task.hiddenFromTodo || isClearedFromWork(task)) return false
+    const deps = task.dependencies ?? []
+    return deps.some((id) => known.has(id) && !completed.has(id))
+  })
+}
+
 /** Higher = more "do this next". Pure ranking score (deadline/importance/urgency/age). */
 function scoreTask(task: Task, now: Date): number {
   let score = 0

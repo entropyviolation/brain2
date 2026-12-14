@@ -55,14 +55,19 @@ import {
   formulaDescendantIds,
   instanceTreeIds,
   normalizePartLabels,
+  findPartInstanceItem,
+  isPartSearchItem,
   partFinishChecked,
   partFormulasAttribute,
+  partInstanceItem,
   partInstancesAttribute,
   readPartFormulas,
   readPartInstances,
   type PartFormula,
   type PartInstance,
 } from "@/lib/operation-parts"
+import { panelsAttributeWithExtras, readExtraPanelIds, type ExtraOperationPanelId } from "@/lib/operation-extra-panels"
+import { operationPackPanelIds } from "@/lib/operation-panel-spec"
 import { ensureOperationPen } from "@/lib/operation-work-session"
 import type { StoredBlockedReason, Task, TimeLogEntry } from "@/lib/types"
 
@@ -117,7 +122,7 @@ export function linkOperationRelated(operationId: string): Task | null {
 }
 
 export interface CreateOperationOptions {
-  /** Prebuilt panel set to start from (see `OPERATION_PRESETS`). */
+  /** Pack or old preset id (`OPERATION_PRESETS`, `getOperationPreset`). */
   presetId?: string
   /** Categories to file the new operation under. */
   categories?: string[]
@@ -133,7 +138,13 @@ export interface CreateOperationOptions {
 export function createOperation(title: string, options: CreateOperationOptions = {}): Task {
   const store = useTaskStore.getState()
   const preset = options.presetId ? getOperationPreset(options.presetId) : undefined
-  const panels = options.panels ?? preset?.panels
+  const packed = preset ? operationPackPanelIds(preset.id) : null
+  // Explicit panels win. A pack also stores library, deadlines, people, and shop.
+  const panelAttribute = options.panels
+    ? operationPanelsAttribute(options.panels)
+    : packed
+      ? { [OPERATION_ATTR.panels]: packed }
+      : null
   // Explicit categories win; otherwise the preset's suggestions are used.
   const categories = normalizeOperationCategories(options.categories ?? preset?.categories ?? [])
 
@@ -147,7 +158,7 @@ export function createOperation(title: string, options: CreateOperationOptions =
     lists: [],
     attributes: {
       [OPERATION_ATTR.stage]: DEFAULT_OPERATION_STAGE,
-      ...(panels ? operationPanelsAttribute(panels) : {}),
+      ...(panelAttribute ?? {}),
       ...(categories.length > 0 ? operationCategoriesAttribute(categories) : {}),
     },
     links: [],
@@ -195,6 +206,11 @@ export function setStage(operationId: string, stage: OperationStage): void {
 
 export function setMission(operationId: string, mission: string): void {
   patchOperationAttributes(operationId, { [OPERATION_ATTR.mission]: mission })
+}
+
+/** Living status paragraph (`operationBrief`). The stage lamp is `setStage`. */
+export function setOperationBrief(operationId: string, brief: string): void {
+  patchOperationAttributes(operationId, { [OPERATION_ATTR.operationBrief]: brief })
 }
 
 export function renameOperation(operationId: string, title: string): void {
@@ -248,9 +264,36 @@ export function removeOperationCategory(operationId: string, name: string): void
 
 // --- Panels ----------------------------------------------------------------
 
-/** Replace the operation's enabled panels (locked panels stay on). */
+/** Replace the operation's enabled panels (locked panels stay on). Extra instruments stay. */
 export function setOperationPanels(operationId: string, panels: Iterable<OperationPanelId>): void {
-  patchOperationAttributes(operationId, operationPanelsAttribute(panels))
+  const op = useTaskStore.getState().tasks.find((t) => t.id === operationId)
+  const sorted = sortOperationPanelIds(panels)
+  patchOperationAttributes(operationId, {
+    [OPERATION_ATTR.panels]: panelsAttributeWithExtras(op?.attributes?.[OPERATION_ATTR.panels], sorted),
+  })
+}
+
+/** Switch Library, Deadlines, People, or Shop without dropping the canonical panels. */
+export function toggleExtraOperationPanel(
+  operationId: string,
+  panelId: ExtraOperationPanelId,
+  enabled: boolean,
+): void {
+  const op = useTaskStore.getState().tasks.find((t) => t.id === operationId)
+  if (!op) return
+  const canonical = resolveOperationPanels(op)
+  let extras = readExtraPanelIds(op.attributes?.[OPERATION_ATTR.panels]).filter(
+    (id) => !(canonical as readonly string[]).includes(id),
+  )
+  if (enabled) {
+    if (!extras.includes(panelId)) extras = [...extras, panelId]
+  } else {
+    extras = extras.filter((id) => id !== panelId)
+  }
+  const sorted = sortOperationPanelIds(canonical)
+  patchOperationAttributes(operationId, {
+    [OPERATION_ATTR.panels]: extras.length ? [...sorted, ...extras] : sorted,
+  })
 }
 
 /** Switch a single panel on/off for this operation. */
@@ -266,19 +309,23 @@ export function toggleOperationPanel(
 
 /**
  * Apply a prebuilt panel set. Categories the preset suggests are merged in
- * (never removed) so re-shaping an operation doesn't unfile it.
+ * (never removed) so re-shaping an operation doesn't unfile it. Library,
+ * Deadlines, People, and Shop named by the pack are stored; extras already
+ * on the operation stay. Unknown ids are not written. Locked panels stay on.
  */
 export function applyOperationPreset(operationId: string, presetId: string): void {
   const preset = getOperationPreset(presetId)
   if (!preset) return
   const op = useTaskStore.getState().tasks.find((t) => t.id === operationId)
   if (!op) return
+  const panels = operationPackPanelIds(preset.id, op.attributes?.[OPERATION_ATTR.panels])
+  if (!panels) return
   const categories = normalizeOperationCategories([
     ...getOperationCategories(op),
     ...(preset.categories ?? []),
   ])
   patchOperationAttributes(operationId, {
-    ...operationPanelsAttribute(sortOperationPanelIds(preset.panels)),
+    [OPERATION_ATTR.panels]: panels,
     ...operationCategoriesAttribute(categories),
   })
 }
@@ -613,7 +660,34 @@ export function addPartInstance(
     ideas: [],
   }
   writeInstances(operationId, [...instances, instance])
+  ensurePartInstanceItems(operationId)
   return instance
+}
+
+/**
+ * One searchable Item per part instance. Formulas stay JSON. Safe to call again:
+ * an item already linked by `itemId` or by `partTaskRole: item` is kept.
+ */
+export function ensurePartInstanceItems(operationId: string): void {
+  const formulas = readFormulas(operationId)
+  const instances = readInstances(operationId)
+  const store = useTaskStore.getState()
+  let changed = false
+  const next = instances.map((instance) => {
+    const existing = findPartInstanceItem(store.tasks, instance)
+    if (existing) {
+      if (instance.itemId === existing.id) return instance
+      changed = true
+      return { ...instance, itemId: existing.id }
+    }
+    const formula = formulas.find((entry) => entry.id === instance.formulaId) ?? null
+    const item = partInstanceItem(instance, operationId, formula)
+    store.addTask(item)
+    linkChild(operationId, "related", item.id)
+    changed = true
+    return { ...instance, itemId: item.id }
+  })
+  if (changed) writeInstances(operationId, next)
 }
 
 export function renamePartInstance(operationId: string, instanceId: string, title: string): void {
@@ -628,6 +702,10 @@ export function renamePartInstance(operationId: string, instanceId: string, titl
     instances.map((instance) => (instance.id === instanceId ? renamed : instance)),
   )
   retitlePartMirrorTasks(renamed)
+  const item = findPartInstanceItem(useTaskStore.getState().tasks, renamed)
+  if (item && (item.title !== name || item.description !== name)) {
+    useTaskStore.getState().updateTask({ ...item, title: name, description: name })
+  }
 }
 
 /** Remove a part, the parts inside it, and the tasks those formulas spawned. */
@@ -642,7 +720,9 @@ export function deletePartInstance(operationId: string, instanceId: string): voi
   const store = useTaskStore.getState()
   for (const task of store.tasks) {
     const marked = String(task.attributes?.[PART_TASK_ATTR.instanceId] ?? "")
-    if (marked && ids.has(marked)) store.deleteTask(task.id)
+    if (!marked || !ids.has(marked)) continue
+    if (isPartSearchItem(task)) unlinkChild(operationId, "related", task.id)
+    store.deleteTask(task.id)
   }
 }
 
