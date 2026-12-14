@@ -100,67 +100,250 @@
 }
 
 /* ======================================================================
-   Range bay — cobalt instrument plate
+   Range bay — the house fascia (docs/analytics-plan/14-house-look.md, phase 1)
+   A milled bay, a RANGE nameplate with its lamp, latching span keys
+   (pale silver at rest, CRT glass + green lamp when current), short ‹ ›
+   caps, one small CRT well for the dates, sunken house date fields.
+   Every rule is scoped to `.an-range-bar`, so the same chip class inside a
+   view keeps its old face until phase 4.
    ====================================================================== */
 
 .fm98.an95 .fm-toolbar.an-range-bar {
   position: relative;
-  gap: 10px 12px;
-  padding: 12px 14px;
+  gap: 6px 8px;
+  min-height: 40px;
+  padding: 6px 8px;
   margin: 3px 3px 0;
-  border-radius: 2px;
-  /* Plain paper header: one ink rule under it, no cobalt plate, no field
-     rings, no ruler ticks (the graph-paper look was retired 2026-10-23). */
-  color: var(--at-ink);
-  background: var(--at-paper-hi);
-  box-shadow: 0 1px 0 var(--at-rule-soft);
+  border-radius: var(--r-3, 3px);
+  color: var(--plate-ink);
+  background: var(--fascia-bay);
+  box-shadow: var(--fascia-bay-ring);
 }
 
 .fm98.an95 .an-range-bar > .an-nameplate {
-  gap: 7px;
-  padding: 4px 4px 4px 0;
-  font-family: var(--at-type);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding: 5px 10px 6px;
+  border-radius: var(--r-2, 2px);
+  font-family: var(--font-karla), system-ui, sans-serif;
   font-size: 11px;
-  font-weight: 400;
+  font-weight: 700;
   font-style: normal;
-  letter-spacing: 0.22em;
+  line-height: 1;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--at-ink);
-  text-shadow: none;
+  color: var(--plate-ink);
+  text-shadow: var(--plate-lip);
+  background-image:
+    var(--mill-lines-28),
+    linear-gradient(180deg, var(--chrome-mist) 0%, var(--chrome-face) 48%, var(--chrome-foot) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 0 0 1px var(--chrome-lip);
+}
+
+/* The bay's lamp is lit: the range always applies to every view. */
+.fm98.an95 .an-range-bar > .an-nameplate::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--keycap-lamp-on);
+  box-shadow: var(--keycap-lamp-ring);
+}
+
+/* Key groups sit straight in the bay: no inner pill well. */
+.fm98.an95 .an-range-bar :is(.an-range-keys, .an-range-custom, .an-range-step) {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border-radius: 0;
   background: none;
   box-shadow: none;
 }
 
-.fm98.an95 .an-range-bar > .an-nameplate::before {
-  content: "";
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--at-ink);
-}
-
-.fm98.an95 .an-range-keys,
-.fm98.an95 .an-range-custom,
-.fm98.an95 .an-range-step {
-  gap: 9px;
-  padding: 7px 9px;
-  border-radius: 999px;
-  background: var(--at-paper-deep);
-  box-shadow: inset 0 0 0 1px var(--at-rule-soft);
-}
-
-.fm98.an95 .an-range-keys {
-  flex: 1 1 auto;
+.fm98.an95 .an-range-bar .an-range-keys {
+  flex: 0 1 auto;
   flex-wrap: wrap;
-  max-width: 36rem;
-  border-radius: 18px;
+  max-width: none;
 }
 
-/* A key never shrinks below its label; the bay wraps instead. */
-.fm98.an95 .an-range-keys .an-range-chip:not(#at) {
-  flex: 1 0 auto;
+/* Span keys (`.todo-span-key` is the reference). `:not(#at)` keeps the id
+   weight that beats the house button lip in win95.css. */
+.fm98.an95 .an-range-bar .an-range-chip:not(#at) {
+  position: relative;
+  flex: 0 0 auto;
+  min-width: 0;
+  min-height: 28px;
+  padding: 2px 10px 5px 20px;
+  border: 1px solid var(--keycap-edge);
+  border-radius: 4px;
+  white-space: nowrap;
+  font-family: var(--font-karla), system-ui, sans-serif;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--keycap-legend);
+  text-shadow: none;
+  background: var(--keycap-face);
+  box-shadow:
+    inset 2px 0 0 var(--keycap-skirt),
+    inset -2px 0 0 var(--keycap-skirt),
+    inset 0 -4px 0 var(--keycap-skirt),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    var(--keycap-cast);
+  transform: none;
+  transition: transform 60ms ease, box-shadow 60ms ease;
 }
 
+.fm98.an95 .an-range-bar .an-range-chip:not(#at):hover:not(:disabled) {
+  background: var(--keycap-face);
+  filter: brightness(1.03);
+}
+
+.fm98.an95 .an-range-bar .an-range-chip:not(#at):active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    inset 2px 0 0 var(--keycap-skirt),
+    inset -2px 0 0 var(--keycap-skirt),
+    inset 0 -2px 0 var(--keycap-skirt),
+    var(--keycap-press-shadow);
+}
+
+/* The dim lamp at rest. */
+.fm98.an95 .an-range-bar .an-range-chip:not(#at)::before {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #c8ccd0, #6e7378);
+  box-shadow: 0 0 0 1px #141816;
+}
+
+/* Current span: CRT glass, green legend, lit lamp. */
+.fm98.an95 .an-range-bar .an-range-chip:not(#at)[aria-pressed="true"] {
+  transform: translateY(1px);
+  color: var(--crt-phosphor);
+  text-shadow: var(--crt-glow);
+  border-color: var(--chrome-pressed);
+  background: var(--fascia-crt-glass);
+  box-shadow: var(--fascia-crt-ring);
+}
+
+.fm98.an95 .an-range-bar .an-range-chip:not(#at)[aria-pressed="true"]::before {
+  background: var(--keycap-lamp-on);
+  box-shadow: var(--keycap-lamp-ring);
+}
+
+/* Custom period keys and ‹ › carry no lamp: they act, they do not latch. */
+.fm98.an95 .an-range-bar :is(.an-range-custom, .an-range-step) .an-range-chip:not(#at) {
+  padding-left: 10px;
+}
+
+.fm98.an95 .an-range-bar :is(.an-range-custom, .an-range-step) .an-range-chip:not(#at)::before {
+  content: none;
+}
+
+/* ‹ › — short caps, as `.trk-keycap`. */
+.fm98.an95 .an-range-bar .an-range-step .an-range-step-key:not(#at) {
+  min-width: 26px;
+  width: 26px;
+  height: 26px;
+  min-height: 26px;
+  padding: 0 0 3px;
+  font-size: 15px;
+  line-height: 1;
+}
+
+/* Next at today: a dead key. Grey plastic, skirt kept. */
+.fm98.an95 .an-range-bar .an-range-step .an-range-step-key:not(#at):disabled {
+  opacity: 1;
+  cursor: default;
+  filter: none;
+  color: var(--keycap-dead-legend);
+  background: linear-gradient(180deg, var(--keycap-dead-top), var(--keycap-dead-top2));
+}
+
+/* The one date label: a small CRT well. */
+.fm98.an95 .an-range-bar .an-range-label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  margin: 0 2px;
+  padding: 3px 8px;
+  border-radius: var(--r-2, 2px);
+  font-family: var(--face-dotgothic);
+  font-size: 12px;
+  font-weight: 400;
+  font-style: normal;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--crt-phosphor);
+  text-shadow: var(--crt-glow);
+  background: var(--fascia-crt-glass);
+  box-shadow: var(--fascia-crt-ring);
+}
+
+/* House sunken fields; navy focus ring. */
+.fm98.an95 .an-range-bar .an-range-custom input[type="date"] {
+  min-height: 26px;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 0;
+  font-family: var(--font-karla), system-ui, sans-serif;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--keycap-legend);
+  background: #fff;
+  box-shadow: var(--w95-field);
+}
+
+.fm98.an95 .an-range-bar .an-range-custom input[type="date"]:focus-visible {
+  outline: 2px solid #121266;
+  outline-offset: 1px;
+}
+
+.fm98.an95 .an-range-bar .an-range-chip:not(#at):focus-visible {
+  outline: 2px solid #9ad7ff;
+  outline-offset: 1px;
+}
+
+@media (max-width: 767px) {
+  .fm98.an95 .an-range-bar .an-range-chip:not(#at) {
+    min-height: 44px;
+    font-size: 12.5px;
+  }
+
+  .fm98.an95 .an-range-bar .an-range-step .an-range-step-key:not(#at) {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    font-size: 18px;
+  }
+
+  .fm98.an95 .an-range-bar .an-range-custom {
+    flex-wrap: wrap;
+  }
+
+  .fm98.an95 .an-range-bar .an-range-custom input[type="date"] {
+    min-height: 44px;
+    font-size: 16px;
+  }
+}
+
+/* Keys inside views still wear the atlas face until phase 4. */
 /* Typewriter keys: range presets, custom periods, Prev / Next.
    `:not(#at)` adds id weight so these faces beat the house button lip
    (`body.win95-app button:not(...)` in win95.css, 0-7-2 on :active).
@@ -223,37 +406,6 @@
 
 .fm98.an95 .an-range-step .an-range-step-key:not(#at):disabled::before {
   filter: grayscale(1) brightness(0.7);
-}
-
-/* The one date label: a cartouche in a double rule. */
-.fm98.an95 .an-range-label {
-  padding: 5px 14px;
-  border-radius: 1px;
-  font-family: var(--at-type);
-  font-size: 11.5px;
-  font-weight: 400;
-  font-style: normal;
-  letter-spacing: 0.06em;
-  color: var(--at-ink);
-  text-shadow: none;
-  background: var(--at-paper-hi);
-  box-shadow:
-    0 0 0 1px var(--at-ink),
-    0 0 0 3px var(--at-paper-hi),
-    0 0 0 3.5px var(--at-ink);
-  margin: 0 4px;
-}
-
-.fm98.an95 .an-range-custom input[type="date"] {
-  font-family: var(--at-type);
-  font-size: 11px;
-  color: var(--at-ink);
-  background: var(--at-paper-hi);
-  border-radius: 1px;
-  padding: 4px 7px;
-  box-shadow:
-    0 0 0 1px var(--at-ink),
-    inset 0 1px 2px rgba(0, 0, 0, 0.18);
 }
 
 /* ======================================================================
@@ -1404,7 +1556,7 @@
 
 /* Keys and engraved labels keep light tracking. */
 .fm98.an95 :is(.an-range-chip, .an-chip, .an-studio-tools button, .an-open-lists, .an-view-btn, .an-group-btn):not(#at),
-.fm98.an95 :is(.an-readout-label, .an-readout-note, .an-nav > .an-nameplate, .an-range-bar > .an-nameplate, .an-range-label, .an-phase-table th),
+.fm98.an95 :is(.an-readout-label, .an-readout-note, .an-nav > .an-nameplate, .an-phase-table th),
 .an-drill-kicker,
 .an-drill-mode:not(#at) {
   letter-spacing: 0.02em !important;

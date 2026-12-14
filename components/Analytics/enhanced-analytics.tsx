@@ -140,7 +140,7 @@ export function EnhancedAnalytics() {
               title="Shift the shared window back by its own length (or by week / month / season)."
               onClick={() => range.stepPeriod(-1)}
             >
-              Prev
+              <span aria-hidden="true">‹</span>
             </button>
             <span className="an-range-label" aria-label="Data date range">
               {range.label}
@@ -153,7 +153,7 @@ export function EnhancedAnalytics() {
               disabled={!range.canStepNext}
               onClick={() => range.stepPeriod(1)}
             >
-              Next
+              <span aria-hidden="true">›</span>
             </button>
           </span>
         </div>
