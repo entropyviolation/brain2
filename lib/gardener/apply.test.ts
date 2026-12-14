@@ -9,7 +9,8 @@ import { allItemActivity } from "@/lib/item-activity"
 import { loadGardenerVerdicts } from "@/lib/bim-scorecard/gardener"
 import { useTaskStore } from "@/lib/task-store"
 import type { List, Task } from "@/lib/types"
-import { acceptTidyUps, dismissTidyUps, runGardenerNight, runGardenerNow, useGardenerStore } from "./store"
+import { runGardenerNight } from "./ritual"
+import { acceptTidyUps, dismissTidyUps, runGardenerNow, useGardenerStore } from "./store"
 
 const NOW = new Date("2026-12-13T09:00:00")
 const OLD = new Date("2026-05-01T09:00:00")

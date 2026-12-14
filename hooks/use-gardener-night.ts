@@ -1,18 +1,19 @@
 /**
  * hooks/use-gardener-night.ts — Run the Gardener's nightly pass when it is due
  *
- * Mounted once from `app/page.tsx`. Does nothing while the Gardener is off. When on, it tries on open, every
- * half hour, and when the window comes back; `runGardenerNight` runs at most once per local day, after
- * `NIGHT_HOUR`. See `lib/gardener/README.md`.
+ * Mounted once from `app/page.tsx`. Does nothing while the Gardener is off. When on, a submitted Night ritual runs
+ * the pass (`watchNightRitual`); otherwise the nightly loop tries on open, every half hour, and when the window
+ * comes back, and runs last night's pass once after `NIGHT_HOUR`. See `lib/gardener/README.md`.
  */
 "use client"
 
 import { useEffect } from "react"
-import { runGardenerNight } from "@/lib/gardener/store"
+import { runGardenerNight, watchNightRitual } from "@/lib/gardener/ritual"
 
 const EVERY_MS = 30 * 60_000
 
 export function useGardenerNight(): void {
+  useEffect(() => watchNightRitual(), [])
   useEffect(() => {
     const tick = () => {
       if (document.visibilityState !== "hidden") runGardenerNight()

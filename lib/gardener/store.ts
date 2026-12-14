@@ -1,7 +1,8 @@
 /**
  * lib/gardener/store.ts — The Gardener's switches, its one morning card, and its run
  *
- * Off by default. When on, `runGardenerNight` runs once per local day, after `NIGHT_HOUR`, and keeps one card.
+ * Off by default. When on, a pass runs once per night (`lib/gardener/ritual.ts`: on the Night ritual's submit, or
+ * after `NIGHT_HOUR` when Night was skipped) and keeps one card, shown as a step of the next Morning ritual.
  * Each job can be set to apply by itself (`auto`, default off for every job): its tidy-ups are written that night
  * as their own Undo step and counted as `auto` on the scorecard. Everything else waits on the card for Accept all,
  * Accept one, or No. A No is a tombstone: the same tidy-up id is never proposed again.
@@ -62,23 +63,36 @@ function verdictRows(tidyUps: readonly TidyUp[], verdict: GardenerVerdict, now: 
   return tidyUps.map((t) => ({ at: now.toISOString(), job: t.job, tidyUpId: t.id, verdict }))
 }
 
-/** True when today's pass has not run yet and it is late enough to run it. */
-export function nightDue(lastRunDay: string | null, now: Date): boolean {
-  return now.getHours() >= NIGHT_HOUR && lastRunDay !== dayKey(now)
+/** The day before `key` ("2026-12-13" → "2026-12-12"). */
+export function dayBefore(key: string): string {
+  const [y, m, d] = key.split("-").map(Number)
+  return dayKey(new Date(y!, m! - 1, d! - 1))
 }
 
 /**
- * Run the pass now, whatever the hour (the lab's Run now key, and the nightly path). Writes only jobs set to
- * auto; everything else lands on the card. Returns the card.
+ * True when the nightly loop should run the pass for last night: it is past `NIGHT_HOUR` and no pass covers last
+ * night yet (neither a Night submit nor an earlier loop). `lastRunDay` is the night key of the last pass.
  */
-export function runGardenerNow(now = new Date()): GardenerCard {
+export function nightDue(lastRunDay: string | null, now: Date): boolean {
+  return now.getHours() >= NIGHT_HOUR && (!lastRunDay || lastRunDay < dayBefore(dayKey(now)))
+}
+
+/**
+ * Run the pass now, whatever the hour. With `night` (a night pass, `lib/gardener/ritual.ts`) the card's `day` is
+ * that night and the night counts as covered; without it (the lab's Run now key) the card is for today and the
+ * nightly loop still runs. Writes only jobs set to auto; everything else lands on the card. Returns the card.
+ */
+export function runGardenerNow(now = new Date(), night?: string): GardenerCard {
   const g = useGardenerStore.getState()
   const vault = useTaskStore.getState()
   const jobs = GARDENER_JOBS.filter((j) => g.jobs[j])
-  const card = runGardener(
-    { tasks: vault.tasks, lists: vault.lists, folders: vault.folders, whereVerdicts: loadWhere(), dismissed: g.dismissed, now },
-    { jobs },
-  )
+  const card = {
+    ...runGardener(
+      { tasks: vault.tasks, lists: vault.lists, folders: vault.folders, whereVerdicts: loadWhere(), dismissed: g.dismissed, now },
+      { jobs },
+    ),
+    day: night ?? dayKey(now),
+  }
   const autoUps = card.tidyUps.filter((t) => g.auto[t.job])
   let kept = card
   if (autoUps.length) {
@@ -86,20 +100,14 @@ export function runGardenerNow(now = new Date()): GardenerCard {
     recordGardenerVerdicts(verdictRows(autoUps.filter((t) => done.applied.includes(t.id)), "auto", now))
     kept = withoutTidyUps(card, new Set(autoUps.map((t) => t.id)))
   }
-  useGardenerStore.setState({ card: kept, lastRunDay: dayKey(now) })
+  useGardenerStore.setState((s) => ({ card: kept, lastRunDay: night && (!s.lastRunDay || night > s.lastRunDay) ? night : s.lastRunDay }))
   return kept
 }
 
-/** The nightly door: runs once a day when on. Never throws. */
-export function runGardenerNight(now = new Date()): GardenerCard | null {
-  try {
-    const g = useGardenerStore.getState()
-    if (!g.enabled || !nightDue(g.lastRunDay, now)) return null
-    return runGardenerNow(now)
-  } catch (e) {
-    console.warn("[gardener] night pass", e)
-    return null
-  }
+/** The card the next Morning ritual shows, or null: Gardener off, no pass yet, or nothing to tidy. */
+export function morningTidyCard(): GardenerCard | null {
+  const g = useGardenerStore.getState()
+  return g.enabled && g.card?.tidyUps.length ? g.card : null
 }
 
 /** Accept these tidy-ups (all of the card, or one): one Undo step, scorecard rows, off the card. */

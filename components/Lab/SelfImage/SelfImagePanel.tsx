@@ -15,7 +15,7 @@
  * join the Stream and the heartbeat, and "Read calendar" places the Calendar reader's proposed claims on the board.
  * Under the claims, the blind map (S11, `BlindMapSheet.tsx`): coverage by Me and face, and gaps in days per source,
  * from the same items and Stream range the loops read.
- * off limits (S4, `lib/correct/`). The Gardener sheet (S8, `lib/gardener/`) holds the morning card of tidy-ups.
+ * The Gardener sheet (S8, `lib/gardener/`) holds its switches and the card of tidy-ups.
  */
 "use client"
 

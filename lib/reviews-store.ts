@@ -136,8 +136,11 @@ export const useReviewsStore = create<ReviewsState>()(
       operationReviews: [],
       saveReview: (review) =>
         set((state) => {
+          const prev = state.reviews.find((r) => r.id === review.id)
           const others = state.reviews.filter((r) => r.id !== review.id)
-          return { reviews: [...others, review] }
+          // The ritual forms rebuild the whole review; the Gardener's record for the night stays.
+          const kept = !("gardener" in review) && prev?.gardener ? { ...review, gardener: prev.gardener } : review
+          return { reviews: [...others, kept] }
         }),
       getReview: (period, key) => get().reviews.find((r) => r.period === period && r.periodKey === key),
 

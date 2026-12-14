@@ -92,6 +92,18 @@ export interface PeriodReview {
    * Omitted on legacy rows — inferred from end-body content (see `endRitualPhase`).
    */
   endCompleted?: boolean
+  /**
+   * The Gardener's pass for this night (`lib/gardener/ritual.ts`): run when Night was submitted, or by the nightly
+   * loop when it was skipped. A record of what was proposed; the live card is the Gardener's, shown as the next
+   * Morning's Tidy-ups step. `saveReview` keeps it when a Night save leaves it out.
+   */
+  gardener?: {
+    at: string
+    by: "night-ritual" | "nightly-loop"
+    headline: string
+    counts: Record<string, number>
+    tidyUpIds: string[]
+  }
   // ---- Morning review ritual (HM2) + structured blocked reasons (HM3), Worker G ----
   morning?: {
     wakeTime?: string
