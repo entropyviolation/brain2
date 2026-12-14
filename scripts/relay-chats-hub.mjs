@@ -21,8 +21,14 @@ import { loadBimChats, saveBimChats } from "./bim-chats-api.mjs"
 import { open } from "./sealed-box.mjs"
 import { userDataDir } from "./user-scope.mjs"
 
-/** One setting: the env (BRAIN2_, then COGS_), else the same line in `.env.local` or `.env`. */
-export function relaySetting(suffix, { env = process.env, root = "", readFile = fs.readFileSync } = {}) {
+/** @typedef {{ env?: Record<string, string | undefined>, root?: string, readFile?: (path: string, encoding: "utf8") => string }} RelayRead */
+
+/**
+ * One setting: the env (BRAIN2_, then COGS_), else the same line in `.env.local` or `.env`.
+ * @param {string} suffix
+ * @param {RelayRead} [opts]
+ */
+export function relaySetting(suffix, { env = process.env, root = "", readFile = /** @type {any} */ (fs.readFileSync) } = {}) {
   const fromEnv = brain2Env(suffix, env)
   if (fromEnv !== undefined && String(fromEnv).trim() !== "") return String(fromEnv).trim()
   if (!root) return ""
@@ -40,8 +46,9 @@ export function relaySetting(suffix, { env = process.env, root = "", readFile = 
 /**
  * The relay this hub should drain, or null when none is configured.
  * `ready` is false when the address, the pull token, or the key file is missing.
+ * @param {RelayRead & { homedir?: string }} [opts]
  */
-export function relayChatsSettings({ env = process.env, root = "", readFile = fs.readFileSync, homedir = os.homedir() } = {}) {
+export function relayChatsSettings({ env = process.env, root = "", readFile = /** @type {any} */ (fs.readFileSync), homedir = os.homedir() } = {}) {
   const boxUrl = relaySetting("CAPTURE_BOX_URL", { env, root, readFile }).replace(/\/+$/, "")
   const token = relaySetting("CAPTURE_TOKEN", { env, root, readFile })
   const keyFile = relaySetting("CAPTURE_PRIVATE_KEY_FILE", { env, root, readFile }) || path.join(homedir, ".brain2", "capture-private.key")

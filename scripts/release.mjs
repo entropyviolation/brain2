@@ -93,7 +93,10 @@ export function capturePublicKey(privateKeyB64) {
   return crypto.createPublicKey(priv).export({ type: "spki", format: "der" }).toString("base64")
 }
 
-/** What `electron/release.json` holds. The relay is omitted when this hub has none. */
+/**
+ * What `electron/release.json` holds. The relay is omitted when this hub has none.
+ * @param {{ version: string, builtAt: string, hubUrl: string, signingKey: string, relay?: { url: string, uploadToken: string, publicKey: string } | null }} stamp
+ */
 export function releaseStamp({ version, builtAt, hubUrl, signingKey, relay = null }) {
   return { version, builtAt, hubUrl, publicKey: signingKey, ...(relay ? { relay } : {}) }
 }
