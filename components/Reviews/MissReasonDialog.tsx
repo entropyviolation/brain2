@@ -4,6 +4,9 @@
  * Preset plus a multiline note. The reason menu is the shared portaled
  * select, on the menu layer above this window, so the list stays clickable.
  * Skip, the window close, and a blank Save all resolve with no reason.
+ * With `askRegret`, a 0-100 regret reading (`RegretInput`) asks how much the
+ * miss stings. Save passes it (blank reason or not); Skip and close pass none.
+ * Later readings go in the Regret log (`RegretLog.tsx`).
  * The caller still does the push, miss, or mark.
  */
 "use client"
@@ -12,6 +15,7 @@ import { useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { WhyBlockedControl } from "@/components/Reviews/WhyBlockedControl"
+import { RegretInput } from "@/components/Reviews/RegretInput"
 import type { StoredBlockedReason } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -32,6 +36,8 @@ export function MissReasonDialog({
   askWorked = false,
   workedInitial,
   workedHint,
+  askRegret = false,
+  regretInitial,
   onResolve,
 }: {
   open: boolean
@@ -44,11 +50,18 @@ export function MissReasonDialog({
   workedInitial?: WorkedToday
   /** Shown under the question when the app already saw work that day. */
   workedHint?: string
-  /** Called once. `undefined` means they skipped or left it blank. */
-  onResolve: (reason: StoredBlockedReason | undefined, worked?: WorkedToday) => void
+  /** Also ask "How much do you regret missing it?" (0-100). Missed opportunities. */
+  askRegret?: boolean
+  regretInitial?: number
+  /**
+   * Called once. `undefined` reason means they skipped or left it blank.
+   * `regret` is passed only with `askRegret`, and only on Save.
+   */
+  onResolve: (reason: StoredBlockedReason | undefined, worked?: WorkedToday, regret?: number) => void
 }) {
   const [value, setValue] = useState<StoredBlockedReason | undefined>(initial)
   const [worked, setWorked] = useState<WorkedToday | undefined>(workedInitial)
+  const [regret, setRegret] = useState<number | undefined>(regretInitial)
   const resolved = useRef(false)
   const wasOpen = useRef(false)
 
@@ -57,14 +70,16 @@ export function MissReasonDialog({
       resolved.current = false
       setValue(initial)
       setWorked(workedInitial)
+      setRegret(regretInitial)
     }
     wasOpen.current = open
-  }, [open, initial, workedInitial])
+  }, [open, initial, workedInitial, regretInitial])
 
-  const finish = (reason: StoredBlockedReason | undefined) => {
+  const finish = (reason: StoredBlockedReason | undefined, saved = false) => {
     if (resolved.current) return
     resolved.current = true
-    if (askWorked) onResolve(reason, worked)
+    if (askRegret) onResolve(reason, askWorked ? worked : undefined, saved ? regret : undefined)
+    else if (askWorked) onResolve(reason, worked)
     else onResolve(reason)
   }
 
@@ -107,12 +122,19 @@ export function MissReasonDialog({
             {workedHint ? <p className="text-xs text-muted-foreground">{workedHint}</p> : null}
           </div>
         ) : null}
+        {askRegret ? (
+          <div className="space-y-1" role="group" aria-label="How much do you regret missing it?">
+            <p className="text-xs font-semibold">How much do you regret missing it?</p>
+            <RegretInput value={regret} onChange={setRegret} />
+            <p className="text-xs text-muted-foreground">0 none, 100 the most. You can log it again any time in the Regret log.</p>
+          </div>
+        ) : null}
         <p className="text-xs text-muted-foreground">Optional. You can skip this.</p>
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" size="sm" onClick={() => finish(undefined)}>
             Skip
           </Button>
-          <Button type="button" size="sm" onClick={() => finish(value)}>
+          <Button type="button" size="sm" onClick={() => finish(value, true)}>
             Save
           </Button>
         </div>

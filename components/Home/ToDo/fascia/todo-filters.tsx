@@ -16,6 +16,7 @@ import {
 } from "../todo-utils"
 import { setTodoPrefs, useTodoPrefs, type TodoTierView } from "../todo-prefs"
 import { NativeSelect } from "@/components/ui/native-select"
+import { RegretLogButton } from "@/components/Reviews/RegretLog"
 
 const TIER_CHOICES: { value: TodoTierView; short: string; title: string }[] = [
   { value: "all", short: "All", title: "Every step" },
@@ -152,6 +153,7 @@ export function TodoFilters({
             Open list
           </button>
         ) : null}
+        <RegretLogButton className="todo-btn" />
       </div>
     </div>
   )

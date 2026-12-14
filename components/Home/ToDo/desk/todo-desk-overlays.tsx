@@ -22,10 +22,11 @@ export function TodoDeskOverlays({ desk }: { desk: TodoDesk }) {
       <MissReasonDialog
         open={desk.reasonAsk !== null}
         subject={desk.reasonAsk?.subject ?? ""}
-        onResolve={(reason) => {
+        askRegret={desk.reasonAsk?.askRegret}
+        onResolve={(reason, _worked, regret) => {
           const apply = desk.reasonAsk?.apply
           desk.setReasonAsk(null)
-          apply?.(reason)
+          apply?.(reason, regret)
         }}
       />
       {desk.taskClock.picker}

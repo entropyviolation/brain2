@@ -5,6 +5,14 @@ import type { StoredBlockedReason } from "./review"
 import type { CompletedCertainty, DurationCertainty, SchedulePlacement, StartCertainty, TaskCompletionReview } from "./schedule"
 
 // ---- Richer completion status (Feature 9, Worker I) -----------------------
+/** One regret reading on a missed opportunity. */
+export interface MissRegretEntry {
+  /** When it was logged, ISO timestamp. */
+  at: string
+  /** 0 (no regret) to 100. */
+  value: number
+}
+
 export type CompletionStatus = "active" | "done" | "partial" | "deferred" | "cancelled" | "missed"
 
 /** Period grain a To Do commitment mark can name. Day / week / month drive Home → To Do. */
@@ -180,6 +188,14 @@ export interface Task extends Item {
    * This is not `why` (what the item is for). Grades do not read it.
    */
   missReason?: StoredBlockedReason
+  /**
+   * Regret over a missed opportunity, logged over time: each entry is how much
+   * missing it stings on that day, 0 (none) to 100. Append-only; the last entry
+   * is the current feeling. Asked when the miss is marked, and logged any time
+   * after in the Regret log. Kept on reopen, because it is history. Not the
+   * accrued regret ledger (`lib/regret-store.ts`), which counts overdue days.
+   */
+  missRegretLog?: MissRegretEntry[]
   lists: string[] // ids of the lists this task belongs to; attrs inherited
   /**
    * List ids this item was manually removed from. Connected-list links

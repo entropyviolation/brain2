@@ -38,10 +38,11 @@ export function PhoneOverlays({ model }: { model: PhonePageModel }) {
       <MissReasonDialog
         open={reasonAsk !== null}
         subject={reasonAsk?.subject ?? ""}
-        onResolve={(reason) => {
+        askRegret={reasonAsk?.askRegret}
+        onResolve={(reason, _worked, regret) => {
           const apply = reasonAsk?.apply
           setReasonAsk(null)
-          apply?.(reason)
+          apply?.(reason, regret)
         }}
       />
       {taskClock.picker}

@@ -283,15 +283,16 @@ export function usePhoneActions(input: {
     updateTask({ ...task, description })
   }
 
-  const [reasonAsk, setReasonAsk] = useState<{ subject: string; apply: (reason: StoredBlockedReason | undefined) => void } | null>(null)
+  const [reasonAsk, setReasonAsk] = useState<{ subject: string; askRegret?: boolean; apply: (reason: StoredBlockedReason | undefined, regret?: number) => void } | null>(null)
 
   const handleMissed = (todoId: string) => {
     if (isRitualTodoId(todoId)) return
     const task = tasks.find((row) => row.id === todoId)
     setReasonAsk({
       subject: itemTitleOrUntitled(task),
-      apply: (reason) => {
-        markMissedOpportunity(todoId, undefined, reason)
+      askRegret: true,
+      apply: (reason: StoredBlockedReason | undefined, regret?: number) => {
+        markMissedOpportunity(todoId, undefined, reason, regret)
         if (!isSpanTab(periodTab)) {
           setMissedSectionsOpen((prev) => ({ ...prev, [periodTab]: true }))
         }

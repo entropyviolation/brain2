@@ -2,6 +2,9 @@
  * components/Home/ToDo/ledger/MissedTodoSection.tsx — Collapsible missed-opportunities list
  *
  * Sibling of Done: items marked too late for the focused day/week/month.
+ * Each row shows its latest regret reading (0-100, `missRegretLog`). The
+ * Regret log key in the header opens every missed opportunity, any period,
+ * to log a new reading (`components/Reviews/RegretLog.tsx`).
  */
 "use client"
 
@@ -10,6 +13,8 @@ import type { Task, TodoItem } from "@/lib/types"
 import { safeDateFormat } from "@/lib/date-utils"
 import { getTaskMissedDate, type TodoPeriod } from "../todo-utils"
 import { itemTitle } from "@/lib/item-utils"
+import { latestMissRegret } from "@/lib/services/completion-service"
+import { RegretLogButton } from "@/components/Reviews/RegretLog"
 
 export function MissedTodoSection({
   title,
@@ -48,6 +53,7 @@ export function MissedTodoSection({
             <span className="todo-count">({todos.length})</span>
           </button>
         </CollapsibleTrigger>
+        <RegretLogButton className="todo-btn" onTaskClick={onTaskClick} />
       </div>
 
       <CollapsibleContent>
@@ -57,6 +63,7 @@ export function MissedTodoSection({
           todos.map((todo) => {
             const task = byId.get(todo.taskId ?? todo.id)
             const missedAt = task ? getTaskMissedDate(task) : null
+            const regret = task ? latestMissRegret(task) : undefined
             return (
               <div
                 key={todo.id}
@@ -72,6 +79,11 @@ export function MissedTodoSection({
                     </div>
                   )}
                 </div>
+                {regret ? (
+                  <span className="todo-row-meta tabular-nums" title={`Latest regret, 0 to 100`}>
+                    Regret {regret.value}
+                  </span>
+                ) : null}
                 <button
                   type="button"
                   className="todo-btn"

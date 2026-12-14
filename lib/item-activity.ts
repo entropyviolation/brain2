@@ -134,6 +134,7 @@ const FIELD_LABELS: Record<string, string> = {
   penLinks: "Pens",
   personProfile: "Profile",
   missReason: "Miss reason",
+  missRegretLog: "Regret log",
   hiddenFromTodo: "Hidden from To do",
   definitionOfDone: "Definition of done",
   taskDescription: "Task description",

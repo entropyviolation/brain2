@@ -9,7 +9,7 @@
  *
  * Spec: §6 (Next Actions), §9 (habits award separately).
  */
-import type { StoredBlockedReason, Task, TaskCompletionReview } from "@/lib/types"
+import type { MissRegretEntry, StoredBlockedReason, Task, TaskCompletionReview } from "@/lib/types"
 import { taskRepository, type TaskRepository } from "@/lib/data/task-repository"
 import { isClearedFromWork, isMissed, withCompleted, withStatus } from "@/lib/completion-status"
 import { rememberWorld } from "@/lib/action-history"
@@ -79,13 +79,73 @@ export function markMissedOpportunity(
   id: string,
   repo: TaskRepository = taskRepository,
   missReason?: StoredBlockedReason,
+  missRegret?: number,
+  at: Date = new Date(),
 ): Task | undefined {
   const task = repo.getById(id)
   if (!task || isClearedFromWork(task)) return task
   rememberWorld("miss opportunity")
   const stamped = withStatus({ ...task }, "missed")
   if (missReason) stamped.missReason = missReason
+  const regret = clampMissRegret(missRegret)
+  if (regret !== undefined) stamped.missRegretLog = [...(task.missRegretLog ?? []), { at: at.toISOString(), value: regret }]
   return repo.update(stamped)
+}
+
+/** Highest regret a missed opportunity can carry. 0 is no regret. */
+export const MISS_REGRET_MAX = 100
+
+/** A whole score 0..MISS_REGRET_MAX, or undefined for anything that is not a number. */
+export function clampMissRegret(value: number | undefined | null): number | undefined {
+  if (typeof value !== "number" || !Number.isFinite(value)) return undefined
+  return Math.min(MISS_REGRET_MAX, Math.max(0, Math.round(value)))
+}
+
+/** The most recent regret reading, or undefined when none was logged. */
+export function latestMissRegret(task: Pick<Task, "missRegretLog">): MissRegretEntry | undefined {
+  const log = task.missRegretLog
+  if (!log || log.length === 0) return undefined
+  return log.reduce((last, e) => (e.at >= last.at ? e : last))
+}
+
+/** A task can take a regret reading while it is missed, or once it has a log. */
+export function canLogMissRegret(task: Pick<Task, "status" | "completed" | "missRegretLog">): boolean {
+  return isMissed(task) || (task.missRegretLog?.length ?? 0) > 0
+}
+
+/**
+ * Append one regret reading (0-100) to a missed opportunity, dated `at`.
+ * Earlier readings stay. A task that was never missed is left alone.
+ */
+export function logMissRegret(
+  id: string,
+  value: number,
+  at: Date = new Date(),
+  repo: TaskRepository = taskRepository,
+): Task | undefined {
+  const task = repo.getById(id)
+  const regret = clampMissRegret(value)
+  if (!task || regret === undefined || !canLogMissRegret(task)) return task
+  rememberWorld("log regret")
+  const entry: MissRegretEntry = { at: at.toISOString(), value: regret }
+  return repo.update({ ...task, missRegretLog: [...(task.missRegretLog ?? []), entry] })
+}
+
+/** Remove one regret reading, matched by its `at` stamp (a typo, a double tap). */
+export function removeMissRegretEntry(
+  id: string,
+  at: string,
+  repo: TaskRepository = taskRepository,
+): Task | undefined {
+  const task = repo.getById(id)
+  const log = task?.missRegretLog
+  if (!task || !log) return task
+  const idx = log.findIndex((e) => e.at === at)
+  if (idx < 0) return task
+  rememberWorld("remove regret")
+  const next = { ...task, missRegretLog: log.filter((_, i) => i !== idx) }
+  if (next.missRegretLog.length === 0) delete (next as Partial<Task>).missRegretLog
+  return repo.update(next)
 }
 
 /** Reopen a missed-opportunity task back to active work. */

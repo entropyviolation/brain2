@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from "vitest"
 import { resetAllStores } from "@/tests/test-utils"
 import { taskRepository } from "@/lib/data/task-repository"
-import { completeTask, uncompleteTask, toggleCompletion, saveCompletionReview, postMortemReviewInput, markMissedOpportunity, unmarkMissedOpportunity } from "@/lib/services/completion-service"
+import { completeTask, uncompleteTask, toggleCompletion, saveCompletionReview, postMortemReviewInput, markMissedOpportunity, unmarkMissedOpportunity, logMissRegret, removeMissRegretEntry, latestMissRegret, clampMissRegret } from "@/lib/services/completion-service"
 import type { Task } from "@/lib/types"
 import { NA_SMART_COMPLETED, NA_SMART_MISSED } from "@/lib/scheduled-lists-sync"
 import { useTaskStore } from "@/lib/task-store"
@@ -83,6 +83,40 @@ describe("completion-service", () => {
     const updated = taskRepository.getById("a")
     expect(updated?.status).toBe("active")
     expect(updated?.missReason).toBeUndefined()
+  })
+
+  it("logs a first regret with the miss and keeps the log on reopen", () => {
+    taskRepository.add(task({ id: "r" }))
+    markMissedOpportunity("r", undefined, undefined, 20, new Date("2026-12-10T12:00:00Z"))
+    expect(taskRepository.getById("r")?.missRegretLog).toEqual([{ at: "2026-12-10T12:00:00.000Z", value: 20 }])
+    unmarkMissedOpportunity("r")
+    expect(taskRepository.getById("r")?.missRegretLog).toHaveLength(1)
+  })
+
+  it("keeps every regret reading with its date, and the latest wins", () => {
+    taskRepository.add(task({ id: "m", status: "missed", missedAt: new Date() }))
+    logMissRegret("m", 20, new Date("2026-12-10T12:00:00Z"))
+    logMissRegret("m", 90, new Date("2027-12-10T12:00:00Z"))
+    logMissRegret("m", 0, new Date("2028-12-10T12:00:00Z"))
+    const log = taskRepository.getById("m")?.missRegretLog ?? []
+    expect(log.map((e) => e.value)).toEqual([20, 90, 0])
+    expect(latestMissRegret({ missRegretLog: log })?.value).toBe(0)
+
+    removeMissRegretEntry("m", "2027-12-10T12:00:00.000Z")
+    expect(taskRepository.getById("m")?.missRegretLog?.map((e) => e.value)).toEqual([20, 0])
+  })
+
+  it("does not log regret on a task that was never missed", () => {
+    taskRepository.add(task({ id: "open" }))
+    logMissRegret("open", 50)
+    expect(taskRepository.getById("open")?.missRegretLog).toBeUndefined()
+  })
+
+  it("keeps regret whole and between 0 and 100", () => {
+    expect(clampMissRegret(Number.NaN)).toBeUndefined()
+    expect(clampMissRegret(-4)).toBe(0)
+    expect(clampMissRegret(42.6)).toBe(43)
+    expect(clampMissRegret(250)).toBe(100)
   })
 
   it("marks a task as a missed opportunity without completing it", () => {

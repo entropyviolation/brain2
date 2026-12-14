@@ -128,9 +128,10 @@ export function ItemDetailPageDialogs({
     <MissReasonDialog
       open={missAsk}
       subject={itemTitleOrUntitled(task)}
-      onResolve={(reason) => {
+      askRegret
+      onResolve={(reason, _worked, regret) => {
         setMissAsk(false)
-        if (task) markMissedOpportunity(task.id, undefined, reason)
+        if (task) markMissedOpportunity(task.id, undefined, reason, regret)
       }}
     />
     </>

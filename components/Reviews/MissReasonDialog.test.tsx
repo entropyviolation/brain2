@@ -15,6 +15,26 @@ describe("MissReasonDialog", () => {
     expect(onResolve).toHaveBeenCalledWith(undefined)
   })
 
+  it("asks regret on a miss and passes it on Save only", () => {
+    const onResolve = vi.fn()
+    const { unmount } = render(<MissReasonDialog open subject="Slides" askRegret onResolve={onResolve} />)
+    fireEvent.change(screen.getByLabelText("Regret, 0 to 100"), { target: { value: "40" } })
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+    expect(onResolve).toHaveBeenCalledWith(undefined, undefined, 40)
+    unmount()
+
+    const onSkip = vi.fn()
+    render(<MissReasonDialog open subject="Slides" askRegret onResolve={onSkip} />)
+    fireEvent.change(screen.getByLabelText("Regret, 0 to 100"), { target: { value: "40" } })
+    fireEvent.click(screen.getByRole("button", { name: "Skip" }))
+    expect(onSkip).toHaveBeenCalledWith(undefined, undefined, undefined)
+  })
+
+  it("does not ask regret unless told to", () => {
+    render(<MissReasonDialog open subject="Slides" onResolve={vi.fn()} />)
+    expect(screen.queryByLabelText("Regret, 0 to 100")).toBeNull()
+  })
+
   it("saves a preset and a note", () => {
     const onResolve = vi.fn()
     render(<MissReasonDialog open subject="Slides" onResolve={onResolve} />)

@@ -64,6 +64,7 @@ const TASK_FIELDS: Record<keyof Task, true> = {
   status: true,
   missedAt: true,
   missReason: true,
+  missRegretLog: true,
   lists: true,
   listMembershipExclusions: true,
   estimatedDuration: true,

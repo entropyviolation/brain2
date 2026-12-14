@@ -42,6 +42,7 @@ import { SessionKey, SessionsKey } from "./SessionPlanner"
 import { getScheduleLabel, isCurrentPeriod, pinPrioritizedFirst, pushedKeyForPeriod, toggleTodoActiveLamp, type TodoPeriod, type TodoSortMode, type TodoSortOrder, type TodoStatusFilter } from "./todo-utils"
 import type { ConfirmedTimes } from "@/lib/services/completion-time-service"
 import { waitingSinceLabel } from "./ledger/TodoTable"
+import { RegretLogButton } from "@/components/Reviews/RegretLog"
 import "./todo-mobile.css"
 
 const GEM_REQUIRED = "/gems-removebackground/gem5.png"
@@ -789,6 +790,7 @@ export function TodoMobile(props: TodoMobileProps) {
                 Open list
               </button>
             ) : null}
+            <RegretLogButton className="todo-ios-key todo-ios-menu-row" data-no95 onTaskClick={props.onTaskClick} />
             {activeTab !== "other" ? (
               <AddTodoDialog onAdd={props.onAdd} searchExisting={props.searchExisting} onPickExisting={props.onPickExisting} onOpenPickList={props.onOpenPickList} />
             ) : null}
