@@ -9,6 +9,7 @@
 
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
+import { keepPersisted } from "@/lib/persist-keep"
 import { createCogsJSONStorage } from "@/lib/persist-storage"
 import { persistKey } from "@/lib/storage-keys"
 import { SLEEP_STAGES, type SleepRun, type SleepStage } from "./types"
@@ -48,6 +49,7 @@ export const useSleepStore = create<SleepState>()(
       name: persistKey("sleep"),
       storage: createCogsJSONStorage(),
       version: 1,
+      migrate: keepPersisted<SleepState>,
       // A stage added later starts on.
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<SleepState>
