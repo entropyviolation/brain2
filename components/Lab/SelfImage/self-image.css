@@ -19,3 +19,4 @@
 .si-addr { word-break: break-all; max-width: 220px; }
 .si-day { font: inherit; font-size: 12px; padding: 1px 4px; border: 1px solid var(--rule-soft); background: var(--sheet); color: var(--ink); }
 .si-readers { justify-content: space-between; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--rule-soft); }
+.si-loops { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }

@@ -12,6 +12,8 @@ import { asksAboutSelf, stripStrayTail } from "@/lib/ingest/question-shape"
 export type SelfAsk =
   | { kind: "important"; period: "today" | "any" }
   | { kind: "putting-off" }
+  /** What you said you would do and has gone quiet. `about` narrows it: "for Ada", "about the merch". */
+  | { kind: "forgetting"; about?: string }
   /** `verb` as said ("going"), `rest` the words after it ("home for christmas"). */
   | { kind: "when"; verb: string; rest: string }
 
@@ -28,12 +30,28 @@ const TASKISH = /\b(to ?-?dos?|tasks?|things?|priorit(?:y|ies)|work|do first|sho
 const PUTTING_OFF = /\b(putting (?:it )?off|put off|been avoiding|am i avoiding|avoiding|procrastinat\w*|pushing off|keep pushing|kept pushing|keep delaying|been delaying|keep skipping|been skipping|keep moving|rolled over|carried over)\b/i
 const WHEN = /^(?:when|what day|what date|which day)\s+(?:am i|do i|i'?m|im|will i|are we|do we|is my|am i supposed to)\s+(going|go|leaving|leave|flying|fly|heading|head|travel(?:l?ing)?|driving|drive|coming back|back|visiting|visit|seeing|moving|move)\b\s*(.*)$/i
 
+const FORGETTING = /\b(am i forgetting|have i forgotten|did i forget|i'?m forgetting|i forgot about|slipped my mind|dropped the ball on|let slide|went quiet)\b/i
+const SAID_DO = /^what (?:did|have) i (?:say|said|tell you|told you|promise|promised|mention|mentioned) i(?:'d| would| was gonna| was going to| need(?:ed)? to| should| wanted to)(?: do)?\b\s*(.*)$/i
+const ABOUT = /^(?:for|about|with|to|re|regarding)\s+(.+)$/i
+
+function aboutOf(rest: string): string | undefined {
+  const m = ABOUT.exec(rest.replace(/\?+\s*$/, "").trim())
+  return m ? m[1]!.trim() : undefined
+}
+
 export function readSelfAsk(text: string): SelfAsk | null {
   const t = stripStrayTail(text).trim().replace(/\s+/g, " ")
   if (!t || t.length > 160 || t.includes("\n")) return null
   const when = WHEN.exec(t.replace(/\?+\s*$/, ""))
   if (when) return { kind: "when", verb: when[1]!.toLowerCase(), rest: when[2]!.trim() }
+  const saidDo = SAID_DO.exec(t)
+  if (saidDo) return { kind: "forgetting", ...(aboutOf(saidDo[1]!) ? { about: aboutOf(saidDo[1]!) } : {}) }
   if (!questionShaped(t)) return null
+  if (FORGETTING.test(t)) {
+    const tail = /\b(?:forgetting|forgotten|forget|slide|quiet)\s+(.*)$/i.exec(t)
+    const about = tail ? aboutOf(tail[1]!) : undefined
+    return { kind: "forgetting", ...(about ? { about } : {}) }
+  }
   if (PUTTING_OFF.test(t)) return { kind: "putting-off" }
   if (IMPORTANT.test(t) && TASKISH.test(t)) return { kind: "important", period: /\btoday|right now|this morning|tonight\b/i.test(t) ? "today" : "any" }
   return null

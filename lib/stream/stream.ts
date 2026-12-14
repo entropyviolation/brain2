@@ -43,6 +43,11 @@ export interface StreamRow {
   kind?: string
   /** Item ids the row touches. */
   itemIds?: string[]
+  /**
+   * A model or a rule wrote it, not a person or a sensor (law 11). Readers never count it as evidence; narration
+   * and the trace may still show it. Set on ledger lines whose order is `derived` or `inferred`.
+   */
+  machine?: true
 }
 
 export interface StreamChatLine {
@@ -70,6 +75,8 @@ export interface StreamActivityLine {
   at: string
   summary: string
   create?: boolean
+  /** The ledger line's abstraction order. `derived` and `inferred` lines are machine rows. */
+  order?: string
 }
 
 export interface StreamItem {
@@ -178,6 +185,7 @@ export function activityRows(ledger: Readonly<Record<string, readonly StreamActi
         text: oneLine(line.summary),
         kind: line.create ? "created" : "edited",
         itemIds: [line.itemId],
+        ...(line.order === "derived" || line.order === "inferred" ? { machine: true as const } : {}),
       })
     }
   }
@@ -246,4 +254,110 @@ export function streamCounts(rows: readonly StreamRow[]): Record<StreamSource, n
   const counts: Record<StreamSource, number> = { chat: 0, ingest: 0, activity: 0, block: 0, item: 0 }
   for (const row of rows) counts[row.source] += 1
   return counts
+}
+
+// ── Many days ───────────────────────────────────────────────────────────
+
+/** Local days from `from` to `to`, inclusive. */
+export function daysBetween(from: string, to: string): string[] {
+  const out: string[] = []
+  const [y, m, d] = from.split("-").map(Number)
+  const cur = new Date(y!, m! - 1, d!, 12)
+  for (let i = 0; i < 3660; i++) {
+    const key = formatLocalDateKey(cur)
+    if (key > to) break
+    out.push(key)
+    cur.setDate(cur.getDate() + 1)
+  }
+  return out
+}
+
+/**
+ * The Stream for every day from `from` to `to`, by day. The vault is sorted into days once, so a 60-day read costs
+ * one pass over each store, not sixty. Each day's rows are exactly what `streamOf(day)` gives.
+ */
+export function streamRange(from: string, to: string, vault: StreamVault): Map<string, StreamRow[]> {
+  const days = daysBetween(from, to)
+  const want = new Set(days)
+  interface Bucket {
+    chat: StreamChatLine[]
+    ingest: StreamIngestEvent[]
+    entries: SpineEntry[]
+    items: StreamItem[]
+    activity: Record<string, StreamActivityLine[]>
+  }
+  const buckets = new Map<string, Bucket>()
+  const bucket = (day: string | null): Bucket | null => {
+    if (!day || !want.has(day)) return null
+    let b = buckets.get(day)
+    if (!b) buckets.set(day, (b = { chat: [], ingest: [], entries: [], items: [], activity: {} }))
+    return b
+  }
+  for (const line of vault.chat ?? []) bucket(dayOf(line.at))?.chat.push(line)
+  for (const event of vault.ingest ?? []) bucket(dayOf(event.at))?.ingest.push(event)
+  for (const entry of vault.entries ?? []) bucket(entry.date)?.entries.push(entry)
+  for (const [itemId, lines] of Object.entries(vault.activity ?? {})) {
+    for (const line of lines) {
+      const b = bucket(dayOf(line.at))
+      if (b) (b.activity[itemId] ??= []).push(line)
+    }
+  }
+  // Derived items stay in every bucket that sees them, so `streamOf` can still leave their ledger lines out.
+  const derived = (vault.items ?? []).filter((i) => i.type && DERIVED_ITEM_TYPES.has(i.type))
+  for (const item of vault.items ?? []) {
+    if (item.type && DERIVED_ITEM_TYPES.has(item.type)) continue
+    const made = item.createdAt ? dayOf(item.createdAt) : null
+    const done = item.completed && item.completedDate ? dayOf(item.completedDate) : null
+    bucket(made)?.items.push(item)
+    if (done && done !== made) bucket(done)?.items.push(item)
+  }
+  const out = new Map<string, StreamRow[]>()
+  for (const day of days) {
+    const b = buckets.get(day)
+    out.set(day, b ? streamOf(day, { ...b, items: [...b.items, ...derived], scopes: vault.scopes }) : [])
+  }
+  return out
+}
+
+// ── Source heartbeat ────────────────────────────────────────────────────
+
+/**
+ * One source on one day (`docs/BRAIN_MODEL_PLAN.md` §4, law 12). `off`: no rows at all. `quiet`: under a quarter of
+ * its usual. `on`: otherwise. A reader may say "did not" only for a day its source was `on`.
+ * `usual` is the median row count over that source's days with any rows in the window.
+ */
+export interface SourceBeat {
+  source: StreamSource
+  day: string
+  rows: number
+  usual: number
+  state: "on" | "quiet" | "off"
+}
+
+const SOURCES: StreamSource[] = ["chat", "ingest", "block", "activity", "item"]
+
+function median(values: number[]): number {
+  if (!values.length) return 0
+  const s = [...values].sort((a, b) => a - b)
+  const mid = s.length >> 1
+  return s.length % 2 ? s[mid]! : (s[mid - 1]! + s[mid]!) / 2
+}
+
+export function heartbeat(byDay: ReadonlyMap<string, readonly StreamRow[]>): SourceBeat[] {
+  const counts = new Map<string, Record<StreamSource, number>>()
+  for (const [day, rows] of byDay) counts.set(day, streamCounts(rows))
+  const out: SourceBeat[] = []
+  for (const source of SOURCES) {
+    const usual = median([...counts.values()].map((c) => c[source]).filter((n) => n > 0))
+    for (const [day, c] of counts) {
+      const rows = c[source]
+      out.push({ source, day, rows, usual, state: rows === 0 ? "off" : usual > 0 && rows < usual / 4 ? "quiet" : "on" })
+    }
+  }
+  return out
+}
+
+/** Was `source` live on `day`? Absence on a day that is not live is no evidence (law 12). */
+export function sourceLive(beats: readonly SourceBeat[], source: StreamSource, day: string): boolean {
+  return beats.some((b) => b.source === source && b.day === day && b.state === "on")
 }

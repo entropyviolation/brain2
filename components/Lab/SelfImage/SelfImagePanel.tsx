@@ -6,6 +6,8 @@
  * strongest first with their order, seen span, and evidence count. Proposed claims are marked. Bottom: the Stream
  * for a day (`streamOf`), every source in one shape, with the address a claim cites. Read-only. Faces say where a
  * belief came from; they never label you, and the unsaid face is never called anything else on screen.
+ * Middle: open loops (S3), read from the last `LOOP_WINDOW_DAYS` of the Stream: open, putting off, gone quiet, closed.
+ * The Stream line marks a source `quiet` or `off` against its usual (the heartbeat, law 12).
  * Chats are pulled from the hub while this view is open (`useBimChatSync`), as BIM does.
  */
 "use client"
@@ -22,7 +24,9 @@ import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import { CLAIM_TYPE_ID, FACES, type Face } from "@/lib/self-image/claim-type"
 import { meCircle, meRoot, selfImageBoard, type BoardClaim } from "@/lib/self-image/claim"
 import { shiftDay } from "@/lib/graph/vault-graph"
-import { streamCounts, streamOf, type StreamSource } from "@/lib/stream/stream"
+import { heartbeat, streamCounts, streamOf, streamRange, type StreamSource } from "@/lib/stream/stream"
+import { forgetting, puttingOff, readLoops, type OpenLoop } from "@/lib/open-loops/loops"
+import { LOOP_WINDOW_DAYS, loopLine } from "@/lib/self-ask/run"
 import { placeToldFromLines, useSelfImageReadersStore, type ToldRunCount } from "@/lib/self-image/told-run"
 import "./self-image.css"
 
@@ -98,6 +102,50 @@ function Readers() {
   )
 }
 
+const LOOP_GROUPS: { k: string; note: string; pick: (loops: OpenLoop[]) => OpenLoop[] }[] = [
+  { k: "Putting off", note: "Said on two or more days, still open", pick: puttingOff },
+  { k: "Gone quiet", note: "Said, never done, not said again", pick: forgetting },
+  { k: "Open", note: "Said lately, nothing shows it done yet", pick: (l) => l.filter((x) => x.status === "open" && x.days < 2 && x.quiet < 7 && !x.soon) },
+  { k: "Closed", note: "A later row shows it done", pick: (l) => l.filter((x) => x.status === "closed") },
+]
+
+function Loops({ loops }: { loops: OpenLoop[] }) {
+  if (!loops.length) {
+    return (
+      <div className="lf-empty">
+        <b>No open loops yet.</b>
+        Every {"\u201cI need to …\u201d, \u201cgonna …\u201d, \u201cmaybe …\u201d"} you say in BIM chat or a text to the hub becomes one, and a later
+        row that shows it done closes it.
+      </div>
+    )
+  }
+  return (
+    <div className="si-loops">
+      {LOOP_GROUPS.map((g) => {
+        const list = g.pick(loops).slice(0, 12)
+        return (
+          <div key={g.k}>
+            <p className="lf-small">
+              <b>{g.k}</b> <span className="lf-dim">· {g.note} · {list.length}</span>
+            </p>
+            <ul className="si-claims">
+              {list.map((l) => (
+                <li key={l.id} title={l.mentions.map((m) => m.said).join("\n")}>
+                  <span className="si-text">{loopLine(l).replace(/^• /, "")}</span>
+                  <span className="si-meta">
+                    {l.hedge} · closes by {l.closeBy} · {l.mentions[0]!.address}
+                    {l.closedBy ? ` · closed by ${l.closedBy.source}: ${l.closedBy.text}` : ""}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 function ClaimCell({ claims }: { claims: BoardClaim[] }) {
   if (!claims.length) return <span className="si-none">·</span>
   return (
@@ -147,6 +195,21 @@ function SelfImageBody() {
   )
   const counts = streamCounts(rows)
 
+  // One pass over the stores for the loop window; today's heartbeat comes from the same read.
+  const range = useMemo(() => {
+    const now = new Date()
+    const to = formatLocalDateKey(now)
+    const from = shiftDay(to, -LOOP_WINDOW_DAYS) ?? to
+    return streamRange(from, to, { chat: allBimLines(), ingest: events, activity: allItemActivity(), entries, scopes, items: tasks })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [events, entries, scopes, tasks, openLines, past])
+  const loops = useMemo(() => readLoops([...range.values()].flat(), new Date()), [range])
+  const beats = useMemo(() => {
+    const out = new Map<StreamSource, string>()
+    for (const b of heartbeat(range)) if (b.day === day && b.state !== "on") out.set(b.source, b.state)
+    return out
+  }, [range, day])
+
   return (
     <div className="lf-body si-body">
       <Sheet k="Self-image" aside={`${claims.length} ${claims.length === 1 ? "claim" : "claims"} · by Me and face`}>
@@ -187,6 +250,10 @@ function SelfImageBody() {
         )}
       </Sheet>
 
+      <Sheet k="Open loops" aside={`${loops.filter((l) => l.status === "open").length} open · last ${LOOP_WINDOW_DAYS} days`}>
+        <Loops loops={loops} />
+      </Sheet>
+
       <Sheet
         k="Stream"
         aside={
@@ -204,7 +271,7 @@ function SelfImageBody() {
         <p className="lf-dim lf-small si-counts">
           {rows.length} rows ·{" "}
           {(Object.keys(SOURCE_LABEL) as StreamSource[])
-            .map((s) => `${counts[s]} ${SOURCE_LABEL[s]}`)
+            .map((s) => `${counts[s]} ${SOURCE_LABEL[s]}${beats.has(s) ? ` (${beats.get(s)})` : ""}`)
             .join(" · ")}
         </p>
         {rows.length ? (

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { isObservationAddress } from "@/lib/graph/vault-graph"
-import { minuteIso, streamCounts, streamOf, type StreamVault } from "./stream"
+import { daysBetween, heartbeat, minuteIso, sourceLive, streamCounts, streamOf, streamRange, type StreamRow, type StreamVault } from "./stream"
 
 const DAY = "2026-12-10"
 const at = (h: number, m = 0, day = DAY) => {
@@ -91,5 +91,62 @@ describe("streamOf", () => {
 
   it("places a block at its start minute", () => {
     expect(rows.find((r) => r.id === "block:b1")!.at).toBe(minuteIso(DAY, 600))
+  })
+})
+
+describe("streamRange", () => {
+  it("gives each day exactly what streamOf gives", () => {
+    const range = streamRange("2026-12-09", "2026-12-11", vault)
+    expect([...range.keys()]).toEqual(["2026-12-09", "2026-12-10", "2026-12-11"])
+    for (const [day, rows] of range) expect(rows).toEqual(streamOf(day, vault))
+  })
+
+  it("walks days across a month end", () => {
+    expect(daysBetween("2026-11-29", "2026-12-02")).toEqual(["2026-11-29", "2026-11-30", "2026-12-01", "2026-12-02"])
+  })
+})
+
+describe("machine rows", () => {
+  it("marks derived and inferred ledger lines, and only those", () => {
+    const rows = streamOf(DAY, {
+      activity: {
+        t1: [
+          { id: "m1", itemId: "t1", at: at(10), summary: "Staple added by rule", order: "derived" },
+          { id: "m2", itemId: "t1", at: at(11), summary: "Marked done", order: "recorded" },
+        ],
+      },
+    })
+    expect(rows.map((r) => [r.id, r.machine ?? false])).toEqual([
+      ["activity:m1", true],
+      ["activity:m2", false],
+    ])
+  })
+})
+
+describe("heartbeat", () => {
+  const row = (source: StreamRow["source"], day: string, i: number): StreamRow => ({ id: `${source}${day}${i}`, address: "x", source, order: "said", day, at: day, text: "x" })
+  const rows = (source: StreamRow["source"], day: string, n: number) => Array.from({ length: n }, (_, i) => row(source, day, i))
+  const byDay = new Map<string, StreamRow[]>([
+    ["2026-12-01", rows("chat", "2026-12-01", 8)],
+    ["2026-12-02", rows("chat", "2026-12-02", 8)],
+    ["2026-12-03", rows("chat", "2026-12-03", 1)],
+    ["2026-12-04", []],
+  ])
+  const beats = heartbeat(byDay)
+
+  it("says on, quiet against the usual, and off", () => {
+    const chat = beats.filter((b) => b.source === "chat").map((b) => [b.day, b.state, b.usual])
+    expect(chat).toEqual([
+      ["2026-12-01", "on", 8],
+      ["2026-12-02", "on", 8],
+      ["2026-12-03", "quiet", 8],
+      ["2026-12-04", "off", 8],
+    ])
+  })
+
+  it("counts a day as live only when its source was on", () => {
+    expect(sourceLive(beats, "chat", "2026-12-01")).toBe(true)
+    expect(sourceLive(beats, "chat", "2026-12-04")).toBe(false)
+    expect(sourceLive(beats, "block", "2026-12-01")).toBe(false)
   })
 })

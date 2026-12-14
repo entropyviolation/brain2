@@ -19,6 +19,8 @@ import { itemTitleOrUntitled } from "@/lib/item-utils"
 import { useTaskStore } from "@/lib/task-store"
 import { taskIsPrioritized, taskIsRequired, todoPeriodKey } from "@/lib/todo-commitment"
 import type { Task } from "@/lib/types"
+import { forgetting, loopsAbout, puttingOff, readLoops, type OpenLoop } from "@/lib/open-loops/loops"
+import { liveStreamRange } from "@/lib/stream/read"
 import { matchWhen, rankImportant, rankPuttingOff, type AskTask, type Dated } from "./answer"
 import { readSelfAsk } from "./read"
 
@@ -59,11 +61,52 @@ function answerImportant(now: Date, period: "today" | "any"): SelfAskReply {
   }
 }
 
+/** Days of Stream the loop answers read. Long enough for a "need to" to fade (`LIFESPAN_DAYS.must`). */
+export const LOOP_WINDOW_DAYS = 120
+
+/** Open loops from the last `LOOP_WINDOW_DAYS` of the Stream. Empty when the stores cannot be read. */
+export function liveLoops(now: Date): OpenLoop[] {
+  try {
+    const from = new Date(now.getTime() - LOOP_WINDOW_DAYS * DAY_MS)
+    return readLoops([...liveStreamRange(iso(from), iso(now)).values()].flat(), now)
+  } catch {
+    return []
+  }
+}
+
+const shortDay = (at: string) => new Date(at).toLocaleDateString("en-US", { month: "short", day: "numeric" })
+const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`
+
+/** One loop as a line with its reasons: when it was said, how often, and what would close it. */
+export function loopLine(l: OpenLoop): string {
+  const first = shortDay(l.mentions[0]!.at)
+  const said = l.days > 1 ? `said on ${plural(l.days, "day")} since ${first}` : `said ${first}`
+  const state = l.status === "faded" ? `, quiet ${plural(l.quiet, "day")}` : l.quiet >= 7 ? `, last said ${plural(l.quiet, "day")} ago` : ""
+  return `• ${l.what} (${said}${state})`
+}
+
 function answerPuttingOff(now: Date): SelfAskReply {
   const list = rankPuttingOff(askTasks(now), now)
-  if (!list.length) return { text: "Nothing on To Do has been pushed, carried a week, or gone past its deadline.", route: "SELF-ASK · putting off · code" }
-  const lines = list.map((p) => `• ${p.title}: ${p.why.join(", ")}`)
-  return { text: `What keeps getting pushed, most first:\n${lines.join("\n")}`, route: `SELF-ASK · putting off · ${list.length} · code` }
+  const loops = puttingOff(liveLoops(now)).filter((l) => !list.some((p) => sameTitle(p.title, l.what))).slice(0, 5)
+  if (!list.length && !loops.length) return { text: "Nothing on To Do has been pushed, carried a week, or gone past its deadline, and nothing you said you would do keeps coming back undone.", route: "SELF-ASK · putting off · code" }
+  const parts: string[] = []
+  if (list.length) parts.push(`What keeps getting pushed, most first:\n${list.map((p) => `• ${p.title}: ${p.why.join(", ")}`).join("\n")}`)
+  if (loops.length) parts.push(`Said more than once, not done yet:\n${loops.map(loopLine).join("\n")}`)
+  return { text: parts.join("\n\n"), route: `SELF-ASK · putting off · ${list.length} + ${loops.length} loops · code` }
+}
+
+const sameTitle = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+
+function answerForgetting(now: Date, about: string | undefined): SelfAskReply {
+  const all = liveLoops(now)
+  if (about) {
+    const named = loopsAbout(all, about).filter((l) => l.status !== "closed" && !l.soon)
+    if (!named.length) return { text: `Nothing you said you would do about ${about} is still open in the last ${LOOP_WINDOW_DAYS} days.`, route: "SELF-ASK · loops · about · none · code" }
+    return { text: `What you said you would do about ${about}, still open:\n${named.slice(0, 7).map(loopLine).join("\n")}`, route: `SELF-ASK · loops · about · ${named.length} · code` }
+  }
+  const list = forgetting(all).slice(0, 7)
+  if (!list.length) return { text: `Everything you said you would do in the last ${LOOP_WINDOW_DAYS} days is done, still fresh, or was a passing moment.`, route: "SELF-ASK · forgetting · none · code" }
+  return { text: `Said, never done, and gone quiet:\n${list.map(loopLine).join("\n")}`, route: `SELF-ASK · forgetting · ${list.length} · code` }
 }
 
 /** Calendar events and dated To Dos from today on, as `Dated` rows. */
@@ -119,6 +162,7 @@ export function trySelfAsk(text: string, now: Date): SelfAskReply | null {
   if (!ask) return null
   if (ask.kind === "important") return answerImportant(now, ask.period)
   if (ask.kind === "putting-off") return answerPuttingOff(now)
+  if (ask.kind === "forgetting") return answerForgetting(now, ask.about)
   // A question the Flight items answer stays with the `flight-ask` lane, which has the times and gates.
   if (answerFlightQuestion(text, now, useTaskStore.getState().tasks)) return null
   return answerWhen(text, ask.verb, ask.rest, now)

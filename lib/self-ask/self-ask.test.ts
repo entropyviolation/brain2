@@ -34,10 +34,13 @@ describe("readSelfAsk", () => {
     expect(readSelfAsk("whats most important today?")?.kind).toBe("important")
     expect(readSelfAsk("what have i been putting off")?.kind).toBe("putting-off")
     expect(readSelfAsk("what am I avoiding? a")?.kind).toBe("putting-off")
+    expect(readSelfAsk("what am I forgetting")).toEqual({ kind: "forgetting" })
+    expect(readSelfAsk("what did I say I'd do for Ada Lovelace?")).toEqual({ kind: "forgetting", about: "Ada Lovelace" })
+    expect(readSelfAsk("anything I'm forgetting about the merch?")).toEqual({ kind: "forgetting", about: "the merch" })
     expect(readSelfAsk("When am I going home for Christmas")).toEqual({ kind: "when", verb: "going", rest: "home for Christmas" })
   })
   it("leaves statements and other questions alone", () => {
-    for (const t of ["I keep putting off the taxes", "important: call the label", "what did I eat today", "when is sunset", "buy milk"]) expect(readSelfAsk(t)).toBeNull()
+    for (const t of ["I keep putting off the taxes", "important: call the label", "what did I eat today", "when is sunset", "buy milk", "I forgot about the oven", "dont let me forget the keys"]) expect(readSelfAsk(t)).toBeNull()
   })
   it("a question about putting off is never resistance; a statement still is", () => {
     expect(detectResistance("what have i been putting off").hit).toBe(false)

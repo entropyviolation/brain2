@@ -9,7 +9,7 @@ import { allBimLines } from "@/lib/ingest/bim-chat"
 import { useIngestStore } from "@/lib/ingest/ingest-store"
 import { useTaskStore } from "@/lib/task-store"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
-import { streamOf, type StreamRow, type StreamVault } from "./stream"
+import { streamOf, streamRange, type StreamRow, type StreamVault } from "./stream"
 
 export function readStreamVault(): StreamVault {
   const time = useTimeTrackingStore.getState()
@@ -26,4 +26,9 @@ export function readStreamVault(): StreamVault {
 /** Today's (or any day's) stream from the live stores. */
 export function liveStreamOf(day: string): StreamRow[] {
   return streamOf(day, readStreamVault())
+}
+
+/** Every day from `from` to `to` from the live stores, read in one pass. */
+export function liveStreamRange(from: string, to: string): Map<string, StreamRow[]> {
+  return streamRange(from, to, readStreamVault())
 }
