@@ -11,6 +11,8 @@ import { modaFields, MODA_TYPE_ID } from "@/lib/modas/moda-type"
 import { sensorFields, SENSOR_TYPE_ID } from "@/lib/modas/sensors/sensor-type"
 import { useSensorCountsStore } from "@/lib/modas/sensors/counters"
 import { currentSensors } from "@/lib/modas/sensors/sensor-run"
+import { useActivationSettingsStore, currentActivationSettings } from "@/lib/modas/activation/settings"
+import { useActivationTraceStore } from "@/lib/modas/activation/trace"
 import { SensorsSheet } from "./SensorsSheet"
 
 const item = (id: string, title: string, type: string, attributes: Task["attributes"]): Task =>
@@ -26,6 +28,8 @@ function Live() {
 beforeEach(() => {
   resetLocalStorage()
   useSensorCountsStore.setState(useSensorCountsStore.getInitialState(), true)
+  useActivationSettingsStore.setState(useActivationSettingsStore.getInitialState(), true)
+  useActivationTraceStore.setState(useActivationTraceStore.getInitialState(), true)
   useTaskStore.setState({
     tasks: [
       item("moda-self", "You", MODA_TYPE_ID, modaFields({ kind: "self", by: "seeded" })),
@@ -68,5 +72,15 @@ describe("SensorsSheet", () => {
     fireEvent.blur(w)
     expect(currentSensors()[0]).toMatchObject({ version: 2, targets: [{ modaId: "self", weight: 0.8 }, { modaId: "moda-ada", weight: 0.3 }] })
     expect(screen.getByText(/v2/)).toBeInTheDocument()
+  })
+
+  it("turns activation to shadow and counts the days traced", () => {
+    render(<Live />)
+    expect(screen.getByRole("button", { name: "Off" })).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByText(/Days traced: 0/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "Shadow" }))
+    expect(currentActivationSettings().mode).toBe("shadow")
+    expect(screen.getByRole("button", { name: "Shadow" })).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByText(/writes only its trace/)).toBeInTheDocument()
   })
 })

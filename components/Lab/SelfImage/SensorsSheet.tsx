@@ -4,7 +4,10 @@
  * M4 of `docs/MODELS_AND_SENSORS_PLAN.md` (law 10: see and switch off every reader). Each sensor shows what it reads
  * for, its family, the sources it reads, who made it and its version. Each target (a moda it votes for) shows the
  * weight a person set, the counts at this version (`lib/modas/sensors/counters.ts`), and the update rule with those
- * numbers. The rule changes nothing yet: weights move only by a person's hand until learning lands (M6, Planned).
+ * numbers. The nightly weight step (M6) moves weights a person has not set by hand.
+ *
+ * The activation switch (M5) sits on top: Off, Shadow (activation runs on each line you send and writes only its
+ * trace), On (behaves as Shadow until placement through activation is wired).
  */
 "use client"
 
@@ -14,8 +17,38 @@ import { listModas, selfModa, SELF, type Moda, type ModaItemLike } from "@/lib/m
 import { countsOf, MIN_TRIALS, targetMath, useSensorCountsStore } from "@/lib/modas/sensors/counters"
 import { listSensors, type Sensor, type SensorItemLike, type SensorTarget } from "@/lib/modas/sensors/sensor-type"
 import { setSensorOn, setTargetWeight } from "@/lib/modas/sensors/sensor-run"
+import { ACTIVATION_DEFAULTS, useActivationSettingsStore } from "@/lib/modas/activation/settings"
+import { useActivationTraceStore } from "@/lib/modas/activation/trace"
+import type { ActivationMode } from "@/lib/modas/activation/types"
 
 const BY_LABEL: Record<Sensor["by"], string> = { seed: "seed", told: "made by you", proposed: "proposed by a model", learned: "learned" }
+
+const MODES: { id: ActivationMode; label: string; says: string }[] = [
+  { id: "off", label: "Off", says: "Activation does not run." },
+  { id: "shadow", label: "Shadow", says: "Runs on each line you send and writes only its trace. Nothing is placed." },
+  { id: "on", label: "On", says: "Behaves as Shadow until placement through activation is built." },
+]
+
+/** The M5 switch: one person's setting, never a block on a save. */
+export function ActivationSwitch() {
+  const mode = useActivationSettingsStore((s) => s.overrides.mode ?? ACTIVATION_DEFAULTS.mode)
+  const setMode = useActivationSettingsStore((s) => s.setMode)
+  const days = useActivationTraceStore((s) => new Set(s.entries.filter((e) => e.mode !== "off").map((e) => e.day)).size)
+  const says = MODES.find((m) => m.id === mode)?.says ?? ""
+  return (
+    <div className="lf-row">
+      <span>Activation</span>
+      <div className="lf-tabs" role="group" aria-label="Activation">
+        {MODES.map((m) => (
+          <button data-no95 key={m.id} type="button" aria-pressed={mode === m.id} className={mode === m.id ? "is-on" : undefined} onClick={() => setMode(m.id)}>
+            {m.label}
+          </button>
+        ))}
+      </div>
+      <span className="lf-dim lf-small">{`${says} Days traced: ${days} (the report wants 14).`}</span>
+    </div>
+  )
+}
 
 function modaName(modaId: string, modas: readonly Moda[]): string {
   const me = selfModa(modas)
@@ -121,6 +154,7 @@ export function SensorsSheet({ items }: { items: readonly (SensorItemLike & Moda
   }
   return (
     <Sheet k="Sensors" aside={`${live} live of ${sensors.length} · weight = (hits + a) / (hits + misses + a + b)`}>
+      <ActivationSwitch />
       {sensors.length ? (
         <ul className="si-claims">
           {sensors.map((s) => (
