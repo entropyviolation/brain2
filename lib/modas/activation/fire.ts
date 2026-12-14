@@ -2,7 +2,8 @@
  * lib/modas/activation/fire.ts — Run one sensor on one row: a strength from 0 to 1, or nothing (pure)
  *
  * M5. A sensor never writes and is never evidence. Kinds:
- * - `pattern`: the regex source in `spec`, flags in `flags`. Fires 1 on a match.
+ * - `pattern`: the regex source in `spec`, flags in `flags`. Fires 1 when the whole line, or any one of its sentences
+ *   in the plain form the Told reader reads (`lib/modas/sentences.ts`), matches; so a `^` anchor works mid-line.
  * - `words`: one word or phrase per line. Each hit is a cue at one half: `1 - 0.5^hits`.
  * - `entity`: an Item id. Fires 1 when the row touches it (`itemIds`, `with`), or names it (`ReaderContext.names`).
  * - `source`: `key=value` pairs joined by `;`, all must hold: `source`, `kind`, `order`, `with` (contains),
@@ -11,6 +12,7 @@
  * - `learned`: **Planned** (M6). Never fires; reported as not run.
  */
 import type { Sensor } from "@/lib/modas/sensors/sensor-type"
+import { plainSentence, sentences, tidySentence } from "@/lib/modas/sentences"
 import type { ActivationRow, ReaderContext } from "./types"
 
 export type FireResult = { strength: number } | { notRun: string } | null
@@ -101,7 +103,8 @@ export function fireSensor(
     case "pattern": {
       const re = compile(sensor.spec, sensor.flags)
       if (!re) return { notRun: "bad pattern" }
-      return re.test(row.text) ? { strength: 1 } : null
+      if (re.test(row.text)) return { strength: 1 }
+      return sentences(row.text).some((s) => re.test(plainSentence(tidySentence(s)))) ? { strength: 1 } : null
     }
     case "words": {
       const words = lines(sensor.spec)

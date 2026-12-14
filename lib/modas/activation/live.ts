@@ -13,6 +13,8 @@ import { currentModas } from "@/lib/modas/moda-run"
 import { currentSensors } from "@/lib/modas/sensors/sensor-run"
 import type { Moda } from "@/lib/modas/moda-type"
 import type { Sensor } from "@/lib/modas/sensors/sensor-type"
+import { toldPatternsFrom } from "@/lib/modas/self-image/told-sensors"
+import { toldModaReader } from "@/lib/modas/self-image/told-reader"
 import { DEFAULT_READERS } from "./readers"
 import { runActivation, type ActivationRun } from "./run"
 import { currentActivationSettings } from "./settings"
@@ -46,8 +48,10 @@ export function activateLiveRow(row: ActivationRow): ActivationRun | null {
     if (!sensors.length) return null
     const trace = useActivationTraceStore.getState()
     const rates = baseRates(trace.daily, sensors, row.day)
-    const names = namesFor(useTaskStore.getState().tasks, modas, sensors)
-    const run = runActivation(row, { sensors, modas, settings, rates, names }, { readers: DEFAULT_READERS, allowModel: false })
+    const tasks = useTaskStore.getState().tasks
+    const names = namesFor(tasks, modas, sensors)
+    const readers = [toldModaReader(toldPatternsFrom(tasks) ?? undefined), ...DEFAULT_READERS]
+    const run = runActivation(row, { sensors, modas, settings, rates, names }, { readers, allowModel: false })
     const fired = run.results[0]?.fired ?? []
     trace.record(traceEntryOf(run, row, settings.mode), fired.map((f) => f.sensorId))
     return run

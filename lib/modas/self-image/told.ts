@@ -12,6 +12,7 @@
  * a want "to be" or "to feel" something is spiritual. Correction comes with the Correct BIMBY (S4).
  */
 import { questionShaped } from "@/lib/self-ask/read"
+import { plainSentence, sentences, tidySentence } from "@/lib/modas/sentences"
 import type { ClaimKind } from "@/lib/modas/claim-type"
 import type { ClaimProposal } from "@/lib/modas/claim"
 
@@ -62,19 +63,12 @@ const REPLY_TAIL = /\b(?:though|instead|then|anyway|after all|for now|for this o
 const STATED_WHAT = /^what (?:really |truly )?matters (?:most )?to me is\b[^?]*$/i
 const SPIRITUAL_OBJECT = /^(?:to (?:be|become|feel|grow|learn|understand|live|stay|keep being)|being|feeling|becoming)\b/i
 
-function sentences(text: string): string[] {
-  return text
-    .split(/(?<=[.!;])\s+|\n+/)
-    .map((s) => s.trim().replace(/^(?:and|but|also|honestly|tbh|ok|okay|so|well|oh|lol)[,\s]+/i, "").replace(/[.!;]+$/, "").trim())
-    .filter(Boolean)
-}
-
 /** One sentence, or `null` when it is not about you in a way a claim can hold. */
 export function readToldSentence(sentence: string, patterns: readonly ToldPattern[] = TOLD_PATTERNS): ToldRead | null {
-  const s = sentence.trim().replace(/\s+/g, " ").replace(/[’]/g, "'")
+  const s = tidySentence(sentence)
   if (s.length < 6 || s.length > 200 || (questionShaped(s) && !STATED_WHAT.test(s)) || APP_TALK.test(s)) return null
   // Read contractions in full; the claim keeps the sentence as said.
-  const plain = s.replace(/^i'?m\b/i, "i am").replace(/^i'd\b/i, "i would").replace(/^im\b/i, "i am")
+  const plain = plainSentence(s)
   for (const { kind, re, sensorId } of patterns) {
     re.lastIndex = 0
     const m = re.exec(plain)
