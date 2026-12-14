@@ -32,6 +32,7 @@ export type FactSection =
   | "Links"
   | "History"
   | "Other"
+  | "When"
 
 /** The name a section goes by in the prompt. "Links" alone read as web links to a small model. */
 export const SECTION_WORD: Record<FactSection, string> = {
@@ -50,6 +51,7 @@ export const SECTION_WORD: Record<FactSection, string> = {
   Links: "Connected item",
   History: "History",
   Other: "Other field",
+  When: "When",
 }
 
 export interface ItemFact {
@@ -96,6 +98,7 @@ const LETTER: Record<FactSection, string> = {
   Links: "K",
   History: "H",
   Other: "O",
+  When: "E",
 }
 
 /** Fields the record carries that say nothing to a reader: ids, mirrors, panel switches, icon data. */
@@ -484,6 +487,7 @@ const BASE: Record<FactSection, number> = {
   Resources: 3,
   Other: 2,
   History: 1,
+  When: 900,
 }
 
 export function factLine(f: ItemFact): string {

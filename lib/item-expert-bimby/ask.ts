@@ -37,6 +37,8 @@ export interface ExpertReply {
   thought: string
   /** The model's raw proposals, checked later by `checkProposals`. */
   proposals?: unknown
+  /** The day the news happened, from the E facts; checked later by `checkWhen`. */
+  when?: unknown
 }
 
 export const EXPERT_SCHEMA: Record<string, unknown> = {
@@ -46,6 +48,7 @@ export const EXPERT_SCHEMA: Record<string, unknown> = {
     answer: { type: "string", maxLength: 1600 },
     cites: { type: "array", items: { type: "string" }, maxItems: 8 },
     proposals: PROPOSALS_SCHEMA,
+    when: { type: "string", maxLength: 10 },
   },
   required: ["thought", "answer", "cites"],
 }
@@ -71,6 +74,7 @@ export function expertPrompt(title: string, facts: readonly ItemFact[], thread: 
     "Questions about what is taking long, what is stopping the person, or why it is not done are answered from the X (Holdup) facts with the open S steps and D needs. Name the measured signals (days open, last sitting, open steps, pushes, blockers written down) and the one open step that would move it most. Do not guess at feelings.",
     "When the person tells you news instead of asking (what they did, decided, or still need to do), do not repeat it back. Say in one or two sentences what it changes: what is now done and what is left, in order. Their words are filed as a note by the app, so never propose a note.",
     "With news, fill `proposals`: `step_done` with ref = the S id of an [open] step the news says is finished; `add_step` with text = a short new step (a verb first, under 8 words) for each thing still to do that no step covers, ref = the S id of a parent step or \"\"; `attribute` with ref = an A id and text = the new value, only when the news plainly sets it. Never propose a step that already exists. For a question, `proposals` is [].",
+    "E facts (When) are days found in the person's own calendar, trips, places, spends, texts and day logs inside the time the news names. When there are E facts, set `when` to the YYYY-MM-DD of the E day the news most likely happened on, and name that day and the E line that shows it in one short sentence. If no E day fits, set `when` to \"\" and say the day was not found. Never pick a day that is not an E fact.",
     "You never change the item yourself. Only a card the person applies writes anything. Never say that something was changed, added, set, tagged, scheduled or made; say what the card offers, or that the change is not one you can offer.",
     "Plain sentences. No emoji. Keep it short unless asked for more.",
     "`thought` is one or two sentences on how you found the answer.",
@@ -91,7 +95,7 @@ export function checkReply(raw: unknown, facts: readonly ItemFact[]): { ok: true
   if (!answer) return { ok: false, why: "empty answer" }
   const known = new Set(facts.map((f) => f.id))
   const cites = Array.isArray(r.cites) ? [...new Set(r.cites.filter((c): c is string => typeof c === "string").map((c) => c.trim().toUpperCase()))].filter((c) => known.has(c)) : []
-  return { ok: true, value: { answer, cites, thought: typeof r.thought === "string" ? r.thought.trim() : "", proposals: r.proposals } }
+  return { ok: true, value: { answer, cites, thought: typeof r.thought === "string" ? r.thought.trim() : "", proposals: r.proposals, when: r.when } }
 }
 
 const STALL_ASK = /(stop|stuck|slow|taking|so long|block|hold|procrastinat|putting.*off|behind|delay|overdue)/i

@@ -505,3 +505,25 @@ body.win95-app button.keycap-close.keycap-close.id-expert-close:hover {
   --kc-top: #8a4639;
   --kc-top2: #863035;
 }
+
+/* A note's day: "Happened on" with the lines from your data that found it (`lib/item-expert-bimby/when.ts`). */
+.id-expert-proposal-when {
+  display: grid;
+  gap: 3px;
+  margin: 4px 0 6px 20px;
+  font-size: 11px;
+}
+
+.id-expert-proposal-when .id-expert-proposal-row {
+  align-items: center;
+  cursor: default;
+}
+
+.id-expert-proposal-when input[type="date"] {
+  margin: 0;
+  font: 11px/1.2 var(--w95-font, Tahoma, sans-serif);
+}
+
+.id-expert-panel .id-expert-proposal-when .id-expert-proposal-by {
+  color: #7d868c;
+}

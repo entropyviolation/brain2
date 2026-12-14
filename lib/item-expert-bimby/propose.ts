@@ -32,6 +32,12 @@ export interface ExpertProposal {
   label?: string
   /** Open until applied or dismissed. */
   state?: "open" | "applied" | "dismissed"
+  /** A note: the local day it is about, found from the words or your data (`when.ts`). Editable on the card. */
+  on?: string
+  /** A note: why that day, one short line per source ("calendar: …", "place/block: …"). */
+  onWhy?: string[]
+  /** A note: how the day was found. */
+  onBy?: "said" | "data" | "model"
 }
 
 /** What the model may send in `proposals`. */
@@ -124,7 +130,7 @@ function stepLabel(f: ItemFact): string {
 export function proposalLine(p: ExpertProposal): string {
   switch (p.kind) {
     case "note":
-      return "Add a dated note with your words"
+      return p.on ? `Add a note with your words, about ${p.on}` : "Add a dated note with your words"
     case "add_step":
       return p.label ? `Add step under "${p.label}": ${p.text}` : `Add step: ${p.text}`
     case "step_done":

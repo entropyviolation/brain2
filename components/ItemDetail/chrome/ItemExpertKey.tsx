@@ -320,6 +320,7 @@ function ProposalCard({
   const open = proposals.filter((p) => !p.state || p.state === "open")
   const [ticked, setTicked] = useState<Set<string>>(() => new Set(open.map((p) => p.id)))
   const [texts, setTexts] = useState<Record<string, string>>({})
+  const [ons, setOns] = useState<Record<string, string>>({})
   const [backfill, setBackfill] = useState(false)
   const pens = useTimeTrackingStore((s) => s.scopes.find((sc) => sc.id === "activity")?.pens ?? [])
   const [penId, setPenId] = useState(() => pens.find((p) => /\b(work|design|project|making|studio)\b/i.test(p.name))?.id ?? "")
@@ -339,7 +340,10 @@ function ProposalCard({
     )
   }
 
-  const pick = () => open.filter((p) => ticked.has(p.id)).map((p) => (texts[p.id] != null ? { ...p, text: texts[p.id]! } : p))
+  const pick = () =>
+    open
+      .filter((p) => ticked.has(p.id))
+      .map((p) => ({ ...p, ...(texts[p.id] != null ? { text: texts[p.id]! } : {}), ...(ons[p.id] != null ? { on: ons[p.id] || undefined } : {}) }))
 
   return (
     <div className="id-expert-proposals" aria-label="Changes the expert offers">
@@ -360,7 +364,23 @@ function ProposalCard({
             <span>{proposalLine(p)}</span>
           </label>
           {p.kind === "note" ? (
-            <textarea className="id-expert-proposal-text" rows={3} value={texts[p.id] ?? p.text} onChange={(event) => setTexts({ ...texts, [p.id]: event.target.value })} />
+            <>
+              <textarea className="id-expert-proposal-text" rows={3} value={texts[p.id] ?? p.text} onChange={(event) => setTexts({ ...texts, [p.id]: event.target.value })} />
+              {p.on || p.onWhy?.length ? (
+                <div className="id-expert-proposal-when">
+                  <label className="id-expert-proposal-row">
+                    <span>Happened on</span>
+                    <input type="date" value={ons[p.id] ?? p.on ?? ""} onChange={(event) => setOns({ ...ons, [p.id]: event.target.value })} />
+                    {p.onBy ? <span className="id-expert-proposal-by">{p.onBy === "said" ? "from your words" : p.onBy === "data" ? "from your data" : "model's pick"}</span> : null}
+                  </label>
+                  {p.onWhy?.map((w) => (
+                    <p key={w} className="id-expert-proposal-note">
+                      {w}
+                    </p>
+                  ))}
+                </div>
+              ) : null}
+            </>
           ) : p.kind === "add_step" ? (
             <input className="id-expert-proposal-text" value={texts[p.id] ?? p.text} onChange={(event) => setTexts({ ...texts, [p.id]: event.target.value })} />
           ) : null}

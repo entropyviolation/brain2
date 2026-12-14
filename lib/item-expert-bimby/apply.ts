@@ -2,7 +2,7 @@
  * lib/item-expert-bimby/apply.ts — Write the proposals the person ticked onto the item
  *
  * One undo step, one `commitItemEdit` with surface `item-expert`, so the
- * item's history says the Item Expert wrote it. A note is dated now. A new
+ * item's history says the Item Expert wrote it. A note is dated now, or the day it is about when the card has one. A new
  * step goes under its parent, or at the end. A ticked step is finished the
  * way the step list finishes it (`finishStep`: a parent whose steps are all
  * done is done too). An attribute is set as text, or as a number when the
@@ -43,7 +43,9 @@ export function proposalPatch(item: Task, picks: readonly ExpertProposal[], opts
   let n = 0
   for (const p of picks) {
     if (p.kind === "note" && p.text.trim()) {
-      notes.push({ id: `note-${now.getTime().toString(36)}-${(n++).toString(36)}`, date: formatLocalDateKey(now), time: formatLocalHhmm(now), text: p.text.trim() })
+      // A note about another day takes that day, as the Notes composer's Day does, and no clock (the clock was now, not then).
+      const on = p.on && /^\d{4}-\d{2}-\d{2}$/.test(p.on) && p.on !== formatLocalDateKey(now) ? p.on : null
+      notes.push({ id: `note-${now.getTime().toString(36)}-${(n++).toString(36)}`, date: on ?? formatLocalDateKey(now), ...(on ? {} : { time: formatLocalHhmm(now) }), text: p.text.trim() })
       patch.noteLog = notes
     } else if (p.kind === "add_step" && p.text.trim()) {
       steps = addNestedStep(steps, p.ref ?? null, { description: p.text.trim() })

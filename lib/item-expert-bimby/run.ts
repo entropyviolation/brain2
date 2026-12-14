@@ -31,6 +31,7 @@ import { itemFacts, type ItemFact } from "./facts"
 import { lastFolderChange } from "./folder-watch"
 import { checkProposals, codeProposals, honestAnswer, proposalId, type ExpertProposal } from "./propose"
 import { lineId, mergeThread, normalizeThread, sameThread } from "./thread-merge.mjs"
+import { checkWhen, guessWhen, timeHint, whenFacts, whenWhy, type WhenGuess } from "./when"
 
 export const THREADS_KEY = persistKey("item-expert-threads")
 export const MAX_THREAD = 40
@@ -64,6 +65,54 @@ function blockedFor(itemId: string): { when: string; text: string }[] {
   }
 }
 
+/**
+ * When the news happened, from the live stores: the Stream over the hint's window
+ * (calendar, places, spends, texts, chat), trip itinerary days, Episodes and Day
+ * Logs. Null when the words bound no time. Never throws.
+ */
+export async function liveWhen(item: Task, said: string, now = new Date()): Promise<WhenGuess | null> {
+  try {
+    const hint = timeHint(said, now)
+    if (!hint) return null
+    if (hint.exact) return guessWhen(said, hint, { rows: new Map() })
+    const [{ liveStreamRange }, { useModulesStore }, { cityLabel }, { currentEpisodes }, scopes] = await Promise.all([
+      import("@/lib/stream/read"),
+      import("@/lib/modules-store"),
+      import("@/lib/trip-itinerary"),
+      import("@/lib/episodes/store"),
+      import("@/lib/episodes/scopes"),
+    ])
+    const trips = useModulesStore
+      .getState()
+      .modules.flatMap((m) => (m.config?.tripItinerary?.days ?? []).map((d) => ({ day: d.date, city: cityLabel(d), trip: m.title })))
+    const episodes = currentEpisodes()
+      .filter(scopes.episodeCounts)
+      .map((e) => ({ from: e.from, to: e.to, label: scopes.episodeLabel(e), kind: scopes.episodeKindOf(e) }))
+    const tasks = withoutSecrets(useTaskStore.getState().tasks, secretsShown("chat"))
+    const dayLogs = tasks.flatMap((t) => {
+      const m = /^doc_daylog_(\d{4}-\d{2}-\d{2})$/.exec(t.id)
+      if (!m || m[1]! < hint.from || m[1]! > hint.to) return []
+      const body = typeof (t as { body?: unknown }).body === "string" ? ((t as { body: string }).body ?? "") : ""
+      return [{ day: m[1]!, text: `${t.title ?? ""} ${body.replace(/<[^>]+>/g, " ")}` }]
+    })
+    const title = itemTitle(item)
+    const names = [title, title.split(/\s+/)[0] ?? ""].filter((n) => n.length > 2)
+    return guessWhen(said, hint, { rows: liveStreamRange(hint.from, hint.to), trips, episodes, dayLogs, names })
+  } catch (error) {
+    console.warn("[item-expert] when", error)
+    return null
+  }
+}
+
+/** Put the day on the note proposal: your words first, then a day the data clearly leads on, then the model's pick. */
+function datedNote(proposals: ExpertProposal[], guess: WhenGuess | null, modelDay?: string): ExpertProposal[] {
+  if (!guess) return proposals
+  const day = guess.by === "said" || guess.by === "data" ? guess.on : modelDay
+  const by = guess.by ?? (modelDay ? "model" : undefined)
+  const why = whenWhy(guess, day)
+  return proposals.map((p) => (p.kind === "note" ? { ...p, ...(day ? { on: day, onBy: by } : {}), ...(why.length ? { onWhy: why } : {}) } : p))
+}
+
 export interface ExpertModel {
   call: ModelCall | null
   ladder: string[]
@@ -81,12 +130,16 @@ export async function askItemExpert(input: {
   said: string
   facts?: readonly ItemFact[]
   model?: ExpertModel
+  /** The when-guess to use instead of reading the live stores (tests). */
+  when?: WhenGuess | null
 }): Promise<ExpertLine> {
   const started = Date.now()
   const title = itemTitle(input.item) || "this item"
-  const facts = input.facts ?? liveFacts(input.item)
+  const isNews = codeProposals(input.said).some((p) => p.kind === "note")
+  const guess = isNews ? (input.when !== undefined ? input.when : await liveWhen(input.item, input.said)) : null
+  const facts = [...(input.facts ?? liveFacts(input.item)), ...(guess ? whenFacts(guess) : [])]
   const at = () => new Date().toISOString()
-  const fromCode = codeProposals(input.said, (input.item.watchedFolders ?? []).map((w) => w.path))
+  let fromCode = datedNote(codeProposals(input.said, (input.item.watchedFolders ?? []).map((w) => w.path)), guess)
   const withProposals = (line: ExpertLine, extra: ExpertProposal[] = []): ExpertLine => {
     const all = [...fromCode, ...extra]
     return { ...line, id: proposalId().replace("xp-", "e-"), ...(all.length ? { proposals: all } : {}) }
@@ -106,6 +159,7 @@ export async function askItemExpert(input: {
       const raw = await model.call({ model: name, ...prompt, schema: EXPERT_SCHEMA, maxTokens: 900, temperature: 0.3 })
       const c = checkReply(raw, facts)
       if (c.ok) {
+        if (guess && !guess.by) fromCode = datedNote(fromCode.map((p) => (p.kind === "note" ? { ...p, on: undefined, onBy: undefined, onWhy: undefined } : p)), guess, checkWhen(c.value.when, guess))
         const placed = checkProposals(c.value.proposals, facts)
         // The reply may only describe writes that are on its card (touring review, 2026-12-03).
         const honest = honestAnswer(input.said, c.value.answer, [...fromCode, ...placed])
