@@ -14,7 +14,7 @@
  */
 import { CLAIM_ATTR, type CorrectionKind } from "@/lib/self-image/claim-type"
 import { claimHolds, type SelfClaim } from "@/lib/self-image/claim"
-import { touches } from "./words"
+import { contentWords, touches } from "./words"
 
 export interface ClaimChange {
   id: string
@@ -33,7 +33,9 @@ export function matchClaims(words: readonly string[], claims: readonly SelfClaim
     if (c.correction) return false
     // Off-limits reaches proposed and held claims alike; the others correct what holds today.
     if (kind === "off-limits" ? c.status === "rejected" : !claimHolds(c, today)) return false
-    return touches(words, `${c.title} ${c.text}`)
+    // "I love coffee" is about a thing the topic names in full ("drink coffee"): every word of the claim is in the topic.
+    const own = contentWords(c.text)
+    return touches(words, `${c.title} ${c.text}`) || (own.length > 0 && own.every((w) => words.includes(w)))
   })
 }
 

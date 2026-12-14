@@ -56,7 +56,9 @@ function sentences(text: string): string[] {
 /** One sentence, or `null` when it is not about you in a way a claim can hold. */
 export function readToldSentence(sentence: string): ToldRead | null {
   const s = sentence.trim().replace(/\s+/g, " ").replace(/[’]/g, "'")
-  if (s.length < 6 || s.length > 200 || questionShaped(s) || APP_TALK.test(s)) return null
+  // "What matters most to me is …" opens like a question but states a value.
+  const asks = questionShaped(s) && !/^what matters (?:most )?to me is\b[^?]*$/i.test(s)
+  if (s.length < 6 || s.length > 200 || asks || APP_TALK.test(s)) return null
   // Read contractions in full; the claim keeps the sentence as said.
   const plain = s.replace(/^i'?m\b/i, "i am").replace(/^i'd\b/i, "i would").replace(/^im\b/i, "i am")
   for (const { kind, re } of READERS) {
