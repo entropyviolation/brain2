@@ -1,0 +1,165 @@
+import { describe, expect, it } from "vitest"
+import { getItemType, collectTypeAttributes } from "@/lib/item-types"
+import { BELIEF_TYPE_ID } from "@/lib/second-brain-types"
+import { CLAIM_ATTR, CLAIM_TYPE_ID, withSelfImageTypes } from "./claim-type"
+import {
+  checkClaim,
+  claimFields,
+  claimFreshness,
+  claimStrength,
+  identityTrait,
+  isCoreClaim,
+  meCircle,
+  readClaim,
+  selfImageBoard,
+  type ClaimItemLike,
+  type ClaimProposal,
+} from "./claim"
+import { placement } from "./place"
+
+const linen: ClaimProposal = {
+  text: "Chose linen over wool 7 of 9 times, Sep–Dec 2026",
+  me: "material",
+  face: "lived",
+  kind: "likes",
+  order: "counted",
+  by: "derived",
+  supportedBy: ["activity:a1", "message:bim:c1"],
+  seenFirst: "2026-09-02",
+  seenLast: "2026-12-10",
+}
+
+function item(id: string, p: ClaimProposal, status?: string): ClaimItemLike {
+  const f = claimFields(p)
+  if (status) f.attributes[CLAIM_ATTR.status] = status
+  return { id, title: p.text, type: CLAIM_TYPE_ID, attributes: f.attributes, links: f.links }
+}
+
+describe("claim type", () => {
+  it("is a child of belief and inherits its statement and strength", () => {
+    const types = withSelfImageTypes([])
+    expect(getItemType(types, CLAIM_TYPE_ID).parentTypeId).toBe(BELIEF_TYPE_ID)
+    const ids = collectTypeAttributes(CLAIM_TYPE_ID, types).map((a) => a.id)
+    expect(ids).toEqual(expect.arrayContaining(["statement", "strength", "me", "face", "claimKind", "claimOrder", "index", "by", "seenFirst", "seenLast"]))
+  })
+
+  it("seeds once", () => {
+    const once = withSelfImageTypes([])
+    expect(withSelfImageTypes(once)).toBe(once)
+  })
+})
+
+describe("wording", () => {
+  it("finds the is of identity", () => {
+    expect(identityTrait("You are a night owl")).toBe("night")
+    expect(identityTrait("I'm so lazy about email")).toBe("lazy")
+    expect(identityTrait("I am not a morning person")).toBe("morning")
+  })
+
+  it("lets situations through", () => {
+    expect(identityTrait("Said I'm going home on the 20th")).toBeNull()
+    expect(identityTrait("You are at the studio most Tuesdays")).toBeNull()
+    expect(identityTrait("Chose linen over wool 7 of 9 times")).toBeNull()
+  })
+})
+
+describe("checkClaim", () => {
+  it("passes a counted, dated, evidenced claim", () => {
+    expect(checkClaim(linen)).toEqual([])
+  })
+
+  it("refuses a claim with no reason (law 2)", () => {
+    expect(checkClaim({ ...linen, supportedBy: [] })).toContain("no-evidence")
+  })
+
+  it("refuses a trait label unless it is your own quote", () => {
+    expect(checkClaim({ ...linen, text: "You are a linen person, 7 times" })).toContain("identity")
+    expect(checkClaim({ ...linen, text: "I'm a linen person", order: "said", face: "told", by: "told" })).toEqual([])
+  })
+
+  it("keeps faces honest about where a claim came from", () => {
+    expect(checkClaim({ ...linen, face: "told" })).toContain("told-face-needs-said")
+    expect(checkClaim({ ...linen, face: "unsaid", order: "said", by: "told" })).toContain("unsaid-cannot-be-told")
+    expect(checkClaim({ ...linen, face: "charged", order: "inferred", standsOn: ["c1"] })).toContain("charged-needs-count")
+    expect(checkClaim({ ...linen, order: "inferred" })).toContain("inferred-needs-claims")
+    expect(checkClaim({ ...linen, text: "Chose linen over wool most times" })).toContain("counted-needs-count")
+  })
+
+  it("reads social Me's per person", () => {
+    expect(checkClaim({ ...linen, me: "social:Ada Lovelace" })).toEqual([])
+    expect(checkClaim({ ...linen, me: "material:shoes" })).toContain("bad-me")
+    expect(meCircle("social:Ada Lovelace")).toBe("Ada Lovelace")
+  })
+})
+
+describe("strength and fade", () => {
+  const claim = readClaim(item("c1", linen))!
+
+  it("comes from the evidence, never from the proposal", () => {
+    const s = claimStrength(claim, new Date(2026, 11, 10))
+    expect(s).toBeGreaterThan(0.6)
+  })
+
+  it("drifts back to 0.5 when unfed, fast for states, slow for dispositions", () => {
+    const later = new Date(2027, 2, 10)
+    expect(claimFreshness({ kind: "state", seenLast: "2026-12-10" }, later)).toBeLessThan(0.001)
+    expect(claimFreshness({ kind: "disposition", seenLast: "2026-12-10" }, later)).toBeGreaterThan(0.9)
+    expect(Math.abs(claimStrength({ ...claim, kind: "state" }, later) - 0.5)).toBeLessThan(0.001)
+  })
+
+  it("calls a strong, leaned-on, long-seen claim core", () => {
+    expect(isCoreClaim(claim, 0.85, 3)).toBe(true)
+    expect(isCoreClaim(claim, 0.85, 1)).toBe(false)
+    expect(isCoreClaim({ seenFirst: "2026-12-01", seenLast: "2026-12-10" }, 0.9, 5)).toBe(false)
+  })
+})
+
+describe("placement", () => {
+  it("writes a new claim as proposed; a told claim as held", () => {
+    const a = placement([], linen)
+    expect(a.kind).toBe("new")
+    if (a.kind === "new") expect(a.fields.attributes[CLAIM_ATTR.status]).toBe("proposed")
+    const told = placement([], { ...linen, text: "I want a film camera", face: "told", order: "said", by: "told", kind: "wants" })
+    if (told.kind === "new") expect(told.fields.attributes[CLAIM_ATTR.status]).toBe("held")
+  })
+
+  it("feeds the same claim instead of writing a second one", () => {
+    const a = placement([item("c1", linen)], { ...linen, text: "chose LINEN over wool 7 of 9 times sep dec 2026", supportedBy: ["block:b1@2026-12-11"], seenLast: "2026-12-11" })
+    expect(a.kind).toBe("feed")
+    if (a.kind === "feed") {
+      expect(a.patch.links.map((l) => l.targetId)).toContain("block:b1@2026-12-11")
+      expect(a.patch.attributes[CLAIM_ATTR.seenLast]).toBe("2026-12-11")
+    }
+    expect(placement([item("c1", linen)], linen).kind).toBe("same")
+  })
+
+  it("keeps a rejected claim as a tombstone", () => {
+    expect(placement([item("c1", linen, "rejected")], linen)).toEqual({ kind: "tombstone", id: "c1" })
+  })
+
+  it("refuses a failing proposal", () => {
+    expect(placement([], { ...linen, supportedBy: [] }).kind).toBe("refused")
+  })
+
+  it("does not merge across contexts (many small I's)", () => {
+    expect(placement([item("c1", linen)], { ...linen, index: "on tour" }).kind).toBe("new")
+  })
+})
+
+describe("selfImageBoard", () => {
+  it("sorts by Me then face, strongest first, and leaves rejected out", () => {
+    const now = new Date(2026, 11, 12)
+    const board = selfImageBoard(
+      [
+        item("c1", linen),
+        item("c2", { ...linen, text: "Saw Ada Lovelace 11 weeks in a row", me: "social:Ada Lovelace", kind: "relation" }),
+        item("c3", { ...linen, text: "I value making things", me: "spiritual", face: "told", order: "said", by: "told", kind: "values" }),
+        item("c4", { ...linen, text: "Bought 3 wool scarves" }, "rejected"),
+      ],
+      now,
+    )
+    expect(board.map((r) => r.me)).toEqual(["material", "social:Ada Lovelace", "spiritual"])
+    expect(board[0]!.faces.lived.map((c) => c.id)).toEqual(["c1"])
+    expect(board[2]!.faces.told[0]!.status).toBe("held")
+  })
+})

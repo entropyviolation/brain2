@@ -1,0 +1,291 @@
+/**
+ * lib/self-image/claim.ts — Self-claims: read, check, fade, sort (pure)
+ *
+ * `docs/BRAIN_MODEL_PLAN.md` §3 and §5, slice S2. The model proposes, code places: `checkClaim` is the code side.
+ * A proposal that fails it is never written. A claim never says what you **are**; it says what was seen, how
+ * often, from when to when. Strength comes from `lib/belief-strength.ts` and then fades by kind with age, so a
+ * claim nobody feeds drifts back to "no net evidence" (0.5).
+ */
+import { computeBeliefStrength } from "@/lib/belief-strength"
+import type { AttributeValue, ItemLink } from "@/lib/types"
+import {
+  CLAIM_ATTR,
+  CLAIM_BY,
+  CLAIM_KINDS,
+  CLAIM_ORDERS,
+  CLAIM_STATUSES,
+  CLAIM_TYPE_ID,
+  FACES,
+  type ClaimBy,
+  type ClaimKind,
+  type ClaimOrder,
+  type ClaimStatus,
+  type Face,
+  type MeRoot,
+} from "./claim-type"
+
+export interface SelfClaim {
+  id: string
+  /** Short title. May be shorter than `text`; the sentence stays. */
+  title: string
+  text: string
+  me: string
+  face: Face
+  kind: ClaimKind
+  order: ClaimOrder
+  index: string
+  by: ClaimBy
+  status: ClaimStatus
+  /** Local `YYYY-MM-DD`. */
+  seenFirst?: string
+  seenLast?: string
+  etc?: string
+  standsOn: string[]
+  /** Evidence links (`supported-by` / `refuted-by`) to Stream addresses or items. */
+  evidence: ItemLink[]
+}
+
+/** What a model (or a person, or a reader) proposes. Code fills the rest. */
+export interface ClaimProposal {
+  title?: string
+  text: string
+  me: string
+  face: Face
+  kind: ClaimKind
+  order: ClaimOrder
+  index?: string
+  by: ClaimBy
+  /** Stream addresses (`message:…`, `block:…`, `activity:…`) or item ids the claim stands on. */
+  supportedBy: string[]
+  refutedBy?: string[]
+  seenFirst?: string
+  seenLast?: string
+  etc?: string
+  standsOn?: string[]
+}
+
+/** Items carrying a claim: the fields this module reads. */
+export interface ClaimItemLike {
+  id: string
+  title?: string
+  description?: string
+  type?: string
+  attributes?: Record<string, AttributeValue>
+  links?: ItemLink[]
+}
+
+const str = (v: AttributeValue | undefined): string => (typeof v === "string" ? v : v == null ? "" : String(v))
+const oneOf = <T extends string>(list: readonly T[], v: string, fallback: T): T => ((list as readonly string[]).includes(v) ? (v as T) : fallback)
+
+export function isClaimItem(item: Pick<ClaimItemLike, "type">): boolean {
+  return item.type === CLAIM_TYPE_ID
+}
+
+/** Root of a Me: `social:Ada Lovelace` → `social`. Unknown roots read as `null`. */
+export function meRoot(me: string): MeRoot | null {
+  const root = me.split(":")[0]!.trim().toLowerCase()
+  return root === "material" || root === "social" || root === "spiritual" ? root : null
+}
+
+/** `social:<who>` → `who`; other Me's have no circle. */
+export function meCircle(me: string): string | null {
+  const at = me.indexOf(":")
+  return meRoot(me) === "social" && at > 0 ? me.slice(at + 1).trim() || null : null
+}
+
+export function readClaim(item: ClaimItemLike): SelfClaim | null {
+  if (!isClaimItem(item)) return null
+  const a = item.attributes ?? {}
+  const text = str(a[CLAIM_ATTR.text]).trim() || (item.description ?? "").trim()
+  const standsOn = Array.isArray(a[CLAIM_ATTR.standsOn]) ? (a[CLAIM_ATTR.standsOn] as unknown[]).map(String) : []
+  return {
+    id: item.id,
+    title: (item.title ?? "").trim() || text,
+    text,
+    me: str(a[CLAIM_ATTR.me]).trim() || "spiritual",
+    face: oneOf(FACES, str(a[CLAIM_ATTR.face]), "lived"),
+    kind: oneOf(CLAIM_KINDS, str(a[CLAIM_ATTR.kind]), "pattern"),
+    order: oneOf(CLAIM_ORDERS, str(a[CLAIM_ATTR.order]), "inferred"),
+    index: str(a[CLAIM_ATTR.index]).trim() || "always",
+    by: oneOf(CLAIM_BY, str(a[CLAIM_ATTR.by]), "derived"),
+    status: oneOf(CLAIM_STATUSES, str(a[CLAIM_ATTR.status]), "proposed"),
+    seenFirst: str(a[CLAIM_ATTR.seenFirst]) || undefined,
+    seenLast: str(a[CLAIM_ATTR.seenLast]) || undefined,
+    etc: str(a[CLAIM_ATTR.etc]) || undefined,
+    standsOn,
+    evidence: (item.links ?? []).filter((l) => l.relation === "supported-by" || l.relation === "refuted-by"),
+  }
+}
+
+// ── Wording (Korzybski: no "is" of identity) ──────────────────────────────────
+
+const IDENTITY = /\b(?:you\s+are|you'?re|i\s+am|i'?m|im)\s+(?:(?:not|so|very|really|always|never|such|just|kind\s+of|a|an|the)\s+)*([a-z][\w-]*)/gi
+/** Words after "I am" / "you are" that place you in time or space, not name a trait. */
+const SITUATIONAL = new Set(["at", "in", "on", "with", "from", "to", "out", "back", "home", "away", "off", "going", "here", "there", "done", "about", "into", "over", "up", "down", "busy", "free", "booked"])
+
+/** A trait stated as what someone is. Returns the trait word, or `null` when the sentence is clean. */
+export function identityTrait(text: string): string | null {
+  for (const m of text.matchAll(IDENTITY)) {
+    const word = m[1]!.toLowerCase()
+    // "a morning person" names a kind of person; "going home" does not.
+    const named = /\b(?:a|an|the|such)\s+$/i.test(m[0].slice(0, m[0].length - m[1]!.length))
+    if (!named && (SITUATIONAL.has(word) || word.endsWith("ing"))) continue
+    return word
+  }
+  return null
+}
+
+// ── Check a proposal (law 1, 2, 3) ────────────────────────────────────────────
+
+export type ClaimProblem =
+  | "empty-text"
+  | "too-long"
+  | "identity"
+  | "bad-me"
+  | "bad-field"
+  | "no-evidence"
+  | "inferred-needs-claims"
+  | "counted-needs-count"
+  | "told-face-needs-said"
+  | "unsaid-cannot-be-told"
+  | "charged-needs-count"
+  | "bad-date"
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/
+
+export function checkClaim(p: ClaimProposal): ClaimProblem[] {
+  const problems: ClaimProblem[] = []
+  const text = p.text.trim()
+  if (!text) problems.push("empty-text")
+  if (text.length > 280) problems.push("too-long")
+  if (p.order !== "said" && identityTrait(text)) problems.push("identity")
+  if (!meRoot(p.me) || (p.me.includes(":") && meRoot(p.me) !== "social")) problems.push("bad-me")
+  if (
+    !(FACES as readonly string[]).includes(p.face) ||
+    !(CLAIM_KINDS as readonly string[]).includes(p.kind) ||
+    !(CLAIM_ORDERS as readonly string[]).includes(p.order) ||
+    !(CLAIM_BY as readonly string[]).includes(p.by)
+  )
+    problems.push("bad-field")
+  if (!p.supportedBy.some((s) => s.trim())) problems.push("no-evidence")
+  if (p.order === "inferred" && !(p.standsOn ?? []).length) problems.push("inferred-needs-claims")
+  if (p.order === "counted" && !/\d/.test(text)) problems.push("counted-needs-count")
+  if (p.face === "told" && p.order !== "said") problems.push("told-face-needs-said")
+  if (p.face === "unsaid" && (p.by === "told" || p.order === "said")) problems.push("unsaid-cannot-be-told")
+  if (p.face === "charged" && p.order !== "counted") problems.push("charged-needs-count")
+  for (const d of [p.seenFirst, p.seenLast]) if (d && !DAY.test(d)) problems.push("bad-date")
+  return [...new Set(problems)]
+}
+
+/** The same claim, said twice: same Me, kind, context, and sentence (case, spaces, and punctuation aside). */
+export function claimKey(c: Pick<SelfClaim, "me" | "kind" | "index" | "text">): string {
+  const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()
+  return [norm(c.me), c.kind, norm(c.index || "always"), norm(c.text)].join("|")
+}
+
+/** Attributes and links for a checked proposal. The caller writes them through the item door. */
+export function claimFields(p: ClaimProposal, status: ClaimStatus = p.by === "told" ? "held" : "proposed") {
+  const attributes: Record<string, AttributeValue> = {
+    [CLAIM_ATTR.text]: p.text.trim(),
+    [CLAIM_ATTR.me]: p.me.trim(),
+    [CLAIM_ATTR.face]: p.face,
+    [CLAIM_ATTR.kind]: p.kind,
+    [CLAIM_ATTR.order]: p.order,
+    [CLAIM_ATTR.index]: (p.index ?? "").trim() || "always",
+    [CLAIM_ATTR.by]: p.by,
+    [CLAIM_ATTR.status]: status,
+  }
+  if (p.seenFirst) attributes[CLAIM_ATTR.seenFirst] = p.seenFirst
+  if (p.seenLast) attributes[CLAIM_ATTR.seenLast] = p.seenLast
+  if (p.etc) attributes[CLAIM_ATTR.etc] = p.etc
+  if (p.standsOn?.length) attributes[CLAIM_ATTR.standsOn] = [...p.standsOn]
+  return { attributes, links: evidenceLinks(p.supportedBy, p.refutedBy ?? []) }
+}
+
+export function evidenceLinks(supportedBy: readonly string[], refutedBy: readonly string[] = []): ItemLink[] {
+  const seen = new Set<string>()
+  const out: ItemLink[] = []
+  const add = (relation: "supported-by" | "refuted-by", targetId: string) => {
+    const key = `${relation}|${targetId}`
+    if (!targetId.trim() || seen.has(key)) return
+    seen.add(key)
+    out.push({ id: `ev-${relation === "supported-by" ? "s" : "r"}-${targetId}`, relation, targetId })
+  }
+  for (const t of supportedBy) add("supported-by", t)
+  for (const t of refutedBy) add("refuted-by", t)
+  return out
+}
+
+// ── Strength and fade (law 4; §5 `seen`) ─────────────────────────────────────
+
+/** Days for a claim's pull to halve with no new evidence. States fade in a day, dispositions slowest. */
+export const FADE_HALF_LIFE_DAYS: Record<ClaimKind, number> = {
+  state: 1,
+  plan: 14,
+  intends: 30,
+  "project-status": 30,
+  wants: 60,
+  pattern: 90,
+  likes: 180,
+  dislikes: 180,
+  relation: 180,
+  values: 365,
+  disposition: 730,
+}
+
+function daysBetween(fromDay: string, to: Date): number {
+  const [y, m, d] = fromDay.split("-").map(Number)
+  const from = new Date(y!, m! - 1, d!)
+  return Math.max(0, (to.getTime() - from.getTime()) / 86_400_000)
+}
+
+/** 1 when just seen, halving each half-life. A claim with no `seenLast` does not fade. */
+export function claimFreshness(claim: Pick<SelfClaim, "kind" | "seenLast">, now: Date): number {
+  if (!claim.seenLast || !DAY.test(claim.seenLast)) return 1
+  return Math.pow(0.5, daysBetween(claim.seenLast, now) / FADE_HALF_LIFE_DAYS[claim.kind])
+}
+
+/** Evidence strength from `belief-strength.ts`, pulled back toward 0.5 as the claim goes unfed. */
+export function claimStrength(claim: Pick<SelfClaim, "kind" | "seenLast" | "evidence">, now: Date, sources: { id: string; attributes?: Record<string, AttributeValue> }[] = []): number {
+  const raw = computeBeliefStrength({ links: claim.evidence }, sources)
+  return 0.5 + (raw - 0.5) * claimFreshness(claim, now)
+}
+
+/** Core (§5): strong, leaned on, and long seen. Core claims change only by a revision card. */
+export function isCoreClaim(claim: Pick<SelfClaim, "seenFirst" | "seenLast">, strength: number, dependents: number): boolean {
+  if (strength < 0.8 || dependents < 3 || !claim.seenFirst || !claim.seenLast) return false
+  const [y, m, d] = claim.seenLast.split("-").map(Number)
+  return daysBetween(claim.seenFirst, new Date(y!, m! - 1, d!)) >= 90
+}
+
+// ── The board: by Me and face (§4, §6) ────────────────────────────────────────
+
+export interface BoardClaim extends SelfClaim {
+  strength: number
+}
+
+export interface BoardRow {
+  /** `material`, `spiritual`, or `social:<who>`. */
+  me: string
+  faces: Record<Face, BoardClaim[]>
+}
+
+const ME_ORDER: Record<MeRoot, number> = { material: 0, social: 1, spiritual: 2 }
+
+/** Live claims (not rejected) by Me and face, strongest first. Proposed claims show; they are marked by status. */
+export function selfImageBoard(items: readonly ClaimItemLike[], now: Date, sources: { id: string; attributes?: Record<string, AttributeValue> }[] = []): BoardRow[] {
+  const rows = new Map<string, BoardRow>()
+  for (const item of items) {
+    const claim = readClaim(item)
+    if (!claim || claim.status === "rejected") continue
+    const key = meRoot(claim.me) === "social" ? claim.me : (meRoot(claim.me) ?? "spiritual")
+    let row = rows.get(key)
+    if (!row) {
+      row = { me: key, faces: Object.fromEntries(FACES.map((f) => [f, [] as BoardClaim[]])) as Record<Face, BoardClaim[]> }
+      rows.set(key, row)
+    }
+    row.faces[claim.face].push({ ...claim, strength: claimStrength(claim, now, sources) })
+  }
+  for (const row of rows.values()) for (const face of FACES) row.faces[face].sort((a, b) => b.strength - a.strength || a.title.localeCompare(b.title))
+  return [...rows.values()].sort((a, b) => ME_ORDER[meRoot(a.me) ?? "spiritual"] - ME_ORDER[meRoot(b.me) ?? "spiritual"] || a.me.localeCompare(b.me))
+}

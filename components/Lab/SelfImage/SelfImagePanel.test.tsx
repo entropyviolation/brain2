@@ -1,0 +1,51 @@
+/**
+ * Self-image panel — claims land in their Me row and face column; the Stream shows the day's rows.
+ */
+import { render, screen } from "@testing-library/react"
+import { beforeEach, describe, expect, it, vi } from "vitest"
+import { resetLocalStorage } from "@/tests/test-utils"
+import { useTaskStore } from "@/lib/task-store"
+import { formatLocalDateKey } from "@/lib/date-utils"
+import { CLAIM_TYPE_ID } from "@/lib/self-image/claim-type"
+import { claimFields } from "@/lib/self-image/claim"
+import type { Task } from "@/lib/types"
+import { SelfImagePanel } from "./SelfImagePanel"
+
+vi.mock("@/lib/bim-chat-sync/sync", () => ({ useBimChatSync: () => {} }))
+
+function claimTask(id: string, title: string, fields: ReturnType<typeof claimFields>): Task {
+  return { id, title, description: title, type: CLAIM_TYPE_ID, stage: "list", createdAt: new Date(), completed: false, lists: [], ...fields } as Task
+}
+
+describe("SelfImagePanel", () => {
+  beforeEach(() => {
+    resetLocalStorage()
+    const today = formatLocalDateKey(new Date())
+    useTaskStore.setState({
+      tasks: [
+        claimTask(
+          "c1",
+          "Saw Ada Lovelace 11 weeks in a row",
+          claimFields({ text: "Saw Ada Lovelace 11 weeks in a row", me: "social:Ada Lovelace", face: "lived", kind: "relation", order: "counted", by: "derived", supportedBy: ["block:b1@2026-12-01"], seenFirst: "2026-09-20", seenLast: today }),
+        ),
+        claimTask(
+          "c2",
+          "I want a film camera",
+          claimFields({ text: "I want a film camera", me: "material", face: "told", kind: "wants", order: "said", by: "told", supportedBy: ["message:bim:x1"], seenLast: today }),
+        ),
+        { id: "t1", title: "Redo the merch site", description: "Redo the merch site", stage: "list", createdAt: new Date(), completed: false, lists: [] } as Task,
+      ],
+    })
+  })
+
+  it("draws claims by Me and face, and the day's Stream", async () => {
+    render(<SelfImagePanel />)
+    expect(await screen.findByText("2 claims · by Me and face")).toBeTruthy()
+    expect(screen.getByText("Social · Ada Lovelace")).toBeTruthy()
+    expect(screen.getByText("Material")).toBeTruthy()
+    expect(screen.getByText("Saw Ada Lovelace 11 weeks in a row")).toBeTruthy()
+    expect(screen.getByText(/counted · relation/)).toBeTruthy()
+    expect(screen.getByText(/· proposed/)).toBeTruthy()
+    expect(screen.getByText("Redo the merch site")).toBeTruthy()
+  })
+})

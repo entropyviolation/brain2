@@ -19,6 +19,7 @@ import { persistKey } from "@/lib/storage-keys"
 import type { ItemTypeDefinition } from "@/lib/types"
 import { getBuiltinItemTypes, getItemType, mergeTypeRegistry } from "@/lib/item-types"
 import { withSecondBrainTypes, withSourceIdentifierAttributes } from "@/lib/second-brain-types"
+import { withSelfImageTypes } from "@/lib/self-image/claim-type"
 import { withBookType } from "@/lib/book-types"
 import { withFlightType } from "@/lib/flight-types"
 import { withFilmType } from "@/lib/film-types"
@@ -37,6 +38,8 @@ interface ItemTypeState {
   resetTypes: () => void
   /** "Set up second brain": register the Source + Belief types (idempotent). */
   seedSecondBrainTypes: () => void
+  /** Source, Belief, and Self-claim (`lib/self-image/claim-type.ts`), each only when missing. */
+  seedSelfImageTypes: () => void
   /** Ensure the built-in Book type is registered (idempotent; additive). */
   seedBookType: () => void
   /** Ensure the built-in Flight type is registered (idempotent; additive). */
@@ -213,6 +216,12 @@ export const useItemTypeStore = create<ItemTypeState>()(
       seedSecondBrainTypes: () =>
         set((state) => {
           const next = withSecondBrainTypes(state.types)
+          return next === state.types ? state : { types: next }
+        }),
+
+      seedSelfImageTypes: () =>
+        set((state) => {
+          const next = withSelfImageTypes(state.types)
           return next === state.types ? state : { types: next }
         }),
 
