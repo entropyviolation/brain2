@@ -135,18 +135,8 @@ export function kindOfItem(item: ItemRecord, all: readonly ItemRecord[]): GraphN
 
 /** A question BIM can take for this kind of node. The person edits it before sending. */
 export function askFor(kind: GraphNodeKind, label: string): string {
-  switch (kind) {
-    case "person":
-      return `When did I last see ${label}, and is there anything I owe them?`
-    case "place":
-      return `Who and what is at ${label}?`
-    case "project":
-      return `What is the state of ${label}: what is done, what is left, and what should I do next?`
-    case "hub":
-      return "What have we talked about today?"
-    default:
-      return `Tell me about ${label}.`
-  }
+  if (kind === "hub") return "What have we talked about today?"
+  return `Tell me everything you know about ${label}.`
 }
 
 /** The code brief for one item: status, due, steps done, notes. */

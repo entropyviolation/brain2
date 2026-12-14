@@ -27,6 +27,28 @@
   border-bottom: 1px solid var(--bim-line);
 }
 
+.bim-graph-top {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px 6px 14px;
+  border-bottom: 1px solid var(--bim-line);
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.bim-graph-top-label {
+  flex: none;
+  font: 9px/1 var(--bim-pixel);
+  letter-spacing: 0.16em;
+  color: var(--bim-ink-2);
+}
+
+.bim-graph-top small {
+  color: var(--bim-ink-2);
+}
+
 .bim-graph-title {
   font: 10px/1 var(--bim-pixel);
   letter-spacing: 0.16em;

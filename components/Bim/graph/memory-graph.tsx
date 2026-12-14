@@ -25,6 +25,7 @@ import { useBimChatStore, type BimLine } from "@/lib/ingest/bim-chat"
 import { useShownLines } from "@/components/Bim/use-bim-chat"
 import { searchItems, type GraphNode, type GraphNodeKind, type MemoryGraph } from "@/lib/memory-graph/build"
 import { vaultGraph } from "@/lib/memory-graph/vault"
+import { topMentions } from "@/lib/memory-graph/top-mentions"
 import { useItemTypeStore } from "@/lib/item-type-store"
 import { allRelations } from "@/lib/relation-registry"
 import { persistKey } from "@/lib/storage-keys"
@@ -256,6 +257,7 @@ export function MemoryGraphPane({ onAsk, onThought }: { onAsk: (text: string) =>
   const graph = useMemo(() => (base.centerId ? withProposals(base, order.map((id) => plans[id]).filter(Boolean)) : base), [base, plans, order])
   const proposedCount = graph.nodes.filter((n) => n.kind === "proposal").length
   const byId = useMemo(() => new Map(graph.nodes.map((n) => [n.id, n])), [graph])
+  const top = useMemo(() => topMentions(lines, tasks), [lines, tasks])
   const found = useMemo(() => searchItems(query, tasks), [query, tasks])
   const groups = useGraphGroupsStore((s) => s.groups)
   const groupActs = useGraphGroupsStore()
@@ -410,6 +412,18 @@ export function MemoryGraphPane({ onAsk, onThought }: { onAsk: (text: string) =>
             ) : null}
           </div>
         </div>
+
+        {top.length ? (
+          <div className="bim-graph-top" aria-label="What you bring up most">
+            <span className="bim-graph-top-label">YOU BRING UP</span>
+            {top.map((m) => (
+              <button data-no95 type="button" key={m.id} className={`bim-graph-key${centerId === m.id ? " is-on" : ""}`} title={`You named ${m.label} in ${m.count} lines. Center the graph on it.`} onClick={() => go(m.id)}>
+                {m.label}
+                <small> {m.count}</small>
+              </button>
+            ))}
+          </div>
+        ) : null}
 
         <div ref={wrap} className="bim-graph-well" onPointerDown={(e) => onDown(e, null)} onPointerMove={onMove} onPointerUp={onUp} onWheel={onWheel}>
           {graph.nodes.length === 1 ? <p className="bim-graph-empty">Nothing is linked to this yet. Ask BIM about it, or open it and add links.</p> : null}
