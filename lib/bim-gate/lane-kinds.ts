@@ -26,6 +26,8 @@ export const LANE_KINDS: Record<ChatLaneId, LaneKinds> = {
   commands: ["command", "ask"],
   notes: ["paste", "ask", "list"],
   ops: ["build", "list", "todo", "plan-day", "command"],
+  // A "<things> to <verb>:" list, and the lines about it after: "make operations for those", "goal: … before …", a bare day.
+  "head-list": "any",
   "ops-ask": ["ask", "todo", "list", "command"],
   // Owns the setup card: the next line may be "yes set it up", a tap key, or a dismiss.
   "ops-setup": "any",
@@ -48,7 +50,10 @@ export const LANE_KINDS: Record<ChatLaneId, LaneKinds> = {
   "fill-day": ["track", "command"],
   recap: ["ask"],
   "screen-time": ["ask", "track"],
-  "place-visit": ["ask"],
+  // Also "Marie's house is 12 Elm St", the answer to its own "what's the address?".
+  "place-visit": ["ask", "tell", "social"],
+  // "I was on Photoshop yesterday working on that": app time painted on the to-do just closed.
+  "work-span": ["track", "log", "tell"],
   heard: ["ask"],
   stats: ["ask"],
   nutrients: ["ask"],

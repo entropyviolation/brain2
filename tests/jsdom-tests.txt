@@ -188,6 +188,7 @@ lib/phone-sync/location.test.ts
 lib/phone-sync/person-links.test.ts
 lib/phone-sync/place-ask.test.ts
 lib/phone-sync/walks.test.ts
+lib/phone-sync/call-link.test.ts
 lib/phone-sync/write.test.ts
 lib/phone-window-outbox.test.ts
 lib/phone-window-rows.test.ts
@@ -259,3 +260,4 @@ lib/tasks-lists.gaps.test.ts
 lib/cycle-bimby/cycle-bimby.test.ts
 lib/ingest/bim-fact-handoff.test.ts
 lib/threads/threads.test.ts
+lib/ingest/bim-chat-observed-1214.test.ts

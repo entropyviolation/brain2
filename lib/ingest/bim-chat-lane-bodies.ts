@@ -21,7 +21,8 @@ import { fanoutClauses, fanoutReasons, planFanout, type FanPart } from "./bim-fa
 import { fanoutOpener, fanoutReplyByModel, gatheredLines, recordGathered } from "./bim-fanout-gather"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import { appUse, appUseText, asksScreenTime, namedApps } from "@/lib/screentime/app-use"
-import { answerPlaceFollowUp, answerPlaceVisit, askedPlace, trySavePlaceVisit } from "@/lib/phone-sync/place-ask"
+import { answerPlaceFollowUp, answerPlaceVisit, askedPlace, setPlacePeople, trySavePlaceVisit } from "@/lib/phone-sync/place-ask"
+import { livePlacePeople, tryPlaceTell } from "@/lib/phone-sync/place-tell-run"
 import { answerHeardQuestion, parseHeardAsk, personSpans } from "@/lib/ambient/ask"
 import { loadHeard } from "@/lib/ambient/client"
 import { screenTimeOngoingDates, syncScreenTime } from "@/lib/screentime/sync"
@@ -88,6 +89,8 @@ import { tryOps, type OpsReply } from "@/lib/ops-bimby/run"
 import { tryOperationSetup } from "@/lib/operation-setup/run"
 import { tryOpsSnapshot } from "@/lib/ops-bimby/snapshot-run"
 import { tryOpsAsk } from "@/lib/ops-bimby/ask-run"
+import { tryHeadList } from "@/lib/head-list-bimby/run"
+import { tryWorkSpan } from "@/lib/screentime/work-span-run"
 import { tryGraphTell, tryPersonTell } from "@/lib/graph-bimby/run"
 import { tryOwed } from "./bim-owed-run"
 import { asksBeforeOrOwed } from "./bim-question-owner"
@@ -400,7 +403,10 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
   },
   notes: async ({ text, now, opts }) => {
     if (opts.photos?.length) return null
-    return notesLine(await tryNotes(text, now, { llm: !!opts.llm, isVerb: (t) => looksLikeVerb(t, now), notPaste: (t) => looksLikeFlightConfirmation(t, now) }))
+    const said = await tryNotes(text, now, { llm: !!opts.llm, isVerb: (t) => looksLikeVerb(t, now), notPaste: (t) => looksLikeFlightConfirmation(t, now) })
+    // "That's not brain2, that's the tide clock app": the note is ruled out, and the question is asked again of Operations.
+    const again = said?.reask ? tryOpsAsk(said.reask, now) : null
+    return notesLine(again && said ? { ...said, text: `${said.text}\n\n${again.text}`, route: `${said.route} + ${again.route}` } : said)
   },
   "thread-ask": ({ text, now, opts }) => {
     if (opts.photos?.length) return null
@@ -414,6 +420,19 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
       ...(said.choices?.length ? { choices: said.choices } : {}),
       ...(said.evidence.length ? { evidence: said.evidence } : {}),
     })
+  },
+  "head-list": ({ text, now, opts }) => {
+    if (opts.photos?.length) return null
+    const said = tryHeadList(text, now)
+    if (!said) return null
+    if (said.undoLabel) notePhoneWrite(BIM_CHAT_SOURCE.channel, BIM_CHAT_SOURCE.chatId, said.undoLabel)
+    return bimLine(said.text, { route: said.route, kind: "tell", ...(said.choices?.length ? { choices: said.choices } : {}), ...(said.evidence?.length ? { evidence: said.evidence } : {}) })
+  },
+  "work-span": async ({ text, now, opts }) => {
+    const said = await tryWorkSpan(text, now, { lastBim: opts.lastBim, ready: (date) => syncScreenTime({ now, dates: [date] }) })
+    if (!said) return null
+    if (said.undoLabel) notePhoneWrite(BIM_CHAT_SOURCE.channel, BIM_CHAT_SOURCE.chatId, said.undoLabel)
+    return bimLine(said.text, { route: said.route, kind: "tell", ...(said.evidence?.length ? { evidence: said.evidence } : {}) })
   },
   "ops-ask": ({ text, now, opts }) => {
     if (opts.photos?.length) return null
@@ -484,6 +503,13 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
     return bimLine(text2, { route: "SCREEN TIME · code", kind: "tell" })
   },
   "place-visit": async ({ text, now, opts }) => {
+    // "Marie's house is 12 Elm St (Marie is Irene's mom)": kept on her card, and the question that waited is answered.
+    const told = await tryPlaceTell(text, now, { llm: !!opts.llm, lastBim: opts.lastBim })
+    if (told) {
+      if (told.undoLabel) notePhoneWrite(BIM_CHAT_SOURCE.channel, BIM_CHAT_SOURCE.chatId, told.undoLabel)
+      return bimLine(told.text, { route: told.route, kind: "tell", ...(told.reportId ? { reportId: told.reportId } : {}) })
+    }
+    setPlacePeople(livePlacePeople)
     const saved = await trySavePlaceVisit(text, opts.lastBim, (cmd, when) => executorSend(cmd, when), now)
     if (saved) return bimLine(saved, { route: "LOCATION · save · code", kind: "tell" })
     const follow = await answerPlaceFollowUp(text, opts.lastBim)
