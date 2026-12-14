@@ -8,6 +8,7 @@
  */
 
 import { asksAboutSelf, stripStrayTail } from "@/lib/ingest/question-shape"
+import { PERIOD } from "@/lib/selves/when"
 
 export type SelfAsk =
   | { kind: "important"; period: "today" | "any" }
@@ -18,6 +19,10 @@ export type SelfAsk =
   | { kind: "waiting" }
   /** How your expectations came out, by how sure you said you were. */
   | { kind: "predictions" }
+  /** "What was I like last December?" (S13): `period` as said, read to a month with `now`. */
+  | { kind: "was-like"; period: string }
+  /** "What changed since spring?" (S13). */
+  | { kind: "changed-since"; period: string }
   /** `verb` as said ("going"), `rest` the words after it ("home for christmas"). */
   | { kind: "when"; verb: string; rest: string }
 
@@ -40,6 +45,9 @@ const WAITING = /\b(what am i waiting (?:on|for)|who am i waiting (?:on|for)|who
 const PREDICTIONS = /\b((?:how good are my|how accurate are my|how are my|how often are my) (?:predictions?|guesses|forecasts?|expectations?|hunches|bets)|was i right|am i usually right|how often am i right|how (?:good|accurate) (?:am i|are my guesses))\b/i
 const ABOUT = /^(?:for|about|with|to|re|regarding)\s+(.+)$/i
 
+const WAS_LIKE = /^(?:what|who|how) was i(?: like)?\s+(.+)$/i
+const CHANGED = /^(?:what(?:'s| has| have)? changed|what'?s different|how (?:have|did) i change[d]?|how am i different|how have things changed)(?: (?:about|in|with) me)?(?: since| from)\s+(.+)$/i
+
 function aboutOf(rest: string): string | undefined {
   const m = ABOUT.exec(rest.replace(/\?+\s*$/, "").trim())
   return m ? m[1]!.trim() : undefined
@@ -48,6 +56,11 @@ function aboutOf(rest: string): string | undefined {
 export function readSelfAsk(text: string): SelfAsk | null {
   const t = stripStrayTail(text).trim().replace(/\s+/g, " ")
   if (!t || t.length > 160 || t.includes("\n")) return null
+  const bare = t.replace(/\?+\s*$/, "").trim()
+  const was = WAS_LIKE.exec(bare)
+  if (was && PERIOD.test(was[1]!.trim().toLowerCase())) return { kind: "was-like", period: was[1]!.trim() }
+  const changed = CHANGED.exec(bare)
+  if (changed && PERIOD.test(changed[1]!.trim().toLowerCase())) return { kind: "changed-since", period: changed[1]!.trim() }
   const when = WHEN.exec(t.replace(/\?+\s*$/, ""))
   if (when) return { kind: "when", verb: when[1]!.toLowerCase(), rest: when[2]!.trim() }
   const saidDo = SAID_DO.exec(t)

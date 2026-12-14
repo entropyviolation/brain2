@@ -24,6 +24,9 @@ import { LOOP_WINDOW_DAYS, liveLoops } from "@/lib/open-loops/run"
 import { liveBlindMap } from "@/lib/blind-map/live"
 import { leanLines, matchWhen, rankImportant, rankPuttingOff, type AskTask, type Dated } from "./answer"
 import { readSelfAsk } from "./read"
+import { answerChangedSince, answerWasLike } from "@/lib/selves/ask"
+import { keepSnapshots } from "@/lib/selves/store"
+import { monthFromPhrase } from "@/lib/selves/when"
 
 export interface SelfAskReply {
   text: string
@@ -192,6 +195,13 @@ export function trySelfAsk(text: string, now: Date): SelfAskReply | null {
   if (ask.kind === "forgetting") return withLean(answerForgetting(now, ask.about), ask.kind, ask.about, now)
   if (ask.kind === "waiting") return withLean(answerWaiting(now), ask.kind, undefined, now)
   if (ask.kind === "predictions") return withLean(answerPredictions(now), ask.kind, undefined, now)
+  if (ask.kind === "was-like" || ask.kind === "changed-since") {
+    // Selves over time (S13): keep this month's snapshot and backfill the rest, then read them.
+    const month = monthFromPhrase(ask.period, now)
+    if (!month) return null
+    const snaps = keepSnapshots(useTaskStore.getState().tasks, now)
+    return ask.kind === "was-like" ? answerWasLike(snaps, month) : answerChangedSince(snaps, month, iso(now).slice(0, 7))
+  }
   // A question the Flight items answer stays with the `flight-ask` lane, which has the times and gates.
   if (answerFlightQuestion(text, now, useTaskStore.getState().tasks)) return null
   return answerWhen(text, ask.verb, ask.rest, now)
