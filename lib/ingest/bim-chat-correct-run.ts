@@ -15,6 +15,9 @@ import { useIngestStore } from "./ingest-store"
 import { isUndoCommand, isWriteKind } from "./phone-undo"
 import { BIM_CHAT_ID, BIM_CHAT_SOURCE, type BimLine, type SendOpts, bimReplyText, executorSend, lineId } from "./bim-chat-line"
 import { type LastTurn, mem } from "./bim-chat-memory"
+import { inArea } from "./bim-line-facts"
+import { retryItemMiss } from "@/lib/item-show-bimby/run"
+import { noteItem } from "@/lib/item-show-bimby/attrs"
 
 export const correctLine = (text: string, extra: Partial<BimLine> = {}): BimLine => ({ id: lineId(), at: new Date().toISOString(), who: "bim", text, status: "ok", route: "CORRECT · code", ...extra })
 export const tookAs = (turn: LastTurn) => (turn.route?.split(" · ")[0] ?? "ladder").toLowerCase()
@@ -40,6 +43,21 @@ export async function tryCorrect(
   const turn = mem.last
   if (!turn || now.getTime() - turn.sentAt.getTime() > CORRECT_TTL_MS || now.getTime() < turn.sentAt.getTime()) return null
   if (mem.ask || mem.tell || mem.fact || openMoneyQuestion() || useIngestStore.getState().getPending(BIM_CHAT_SOURCE.channel, BIM_CHAT_ID)) return null
+  // A lookup that just missed ("I don't have an operation called …"): "*seaglass merch" or "I meant …" is that
+  // lookup again with the new name, not a line to file (2026-12-09).
+  const again = retryItemMiss(text, turn.route)
+  if (again) {
+    if (again.openItemId) noteItem(again.openItemId)
+    // Missed again: the next fix is a fix to this one.
+    mem.last = /miss/.test(again.route) ? { said: text, sentAt: now, at: now, route: again.route } : null
+    return correctLine(again.text, {
+      route: again.route,
+      kind: "tell",
+      ...(again.show ? { listShow: again.show } : {}),
+      ...(again.openItemId ? { openItemId: again.openItemId } : {}),
+      ...(again.go?.length ? { go: again.go } : {}),
+    })
+  }
   const fix: Correction | null = parseCorrection(text, turn.at)
   if (!fix) return null
   // A money write or a cue is not an executor line, so it is taken back by the lane that made it.
@@ -158,7 +176,7 @@ export const undoTop = (): number | undefined => peekUndoSeq()
  * `undoBefore` is `undoTop()` from before the turn: a lane write that is not an executor line is kept as `undoable`.
  */
 export function noteTurn(asked: string, now: Date, line: BimLine, newestBefore: string | undefined, undoBefore?: number): void {
-  if (line.status === "error" || line.status === "needs_clarify" || line.reportId || line.wireId || line.dayId || line.habitLineId || /^DAY/.test(line.route ?? "")) {
+  if (line.status === "error" || line.status === "needs_clarify" || line.reportId || line.wireId || line.dayId || line.habitLineId || inArea(line, "DAY")) {
     mem.last = null
     return
   }

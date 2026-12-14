@@ -74,6 +74,14 @@ export function stateFits(part: Pick<EatenPart, "name" | "search" | "amount">, h
   return true
 }
 
+/** A sauce, paste or mix for a dish. "PANANG GINGER CURRY SAUCE" priced "a little bit of panang" on 2026-12-13. */
+const CONDIMENT = /\b(?:sauce|paste|seasoning|marinade|mix|dressing|concentrate|base|powder|spice\s+blend|simmer)\b/i
+
+/** The hit is a condiment for the dish only when the person did not say a condiment. */
+export function formFits(part: Pick<EatenPart, "name" | "search" | "amount">, hitName: string): boolean {
+  return !CONDIMENT.test(hitName) || CONDIMENT.test(`${part.name} ${part.search}`)
+}
+
 /** The hit's calories agree with the guess: within a factor of about two, or both near zero. */
 export function kcalFits(hitKcal: number, guess: Per100Guess | null): boolean {
   if (!guess) return true
@@ -122,7 +130,7 @@ export function candidates(part: EatenPart, hits: readonly FoodHit[]): FoodHit[]
   const scored: { hit: FoodHit; fit: number; score: number }[] = []
   for (const hit of hits) {
     const key = hit.name.toLowerCase()
-    if (seen.has(key) || !kcalFits(hit.per100g.kcal, part.guess) || !stateFits(part, hit.name)) continue
+    if (seen.has(key) || !kcalFits(hit.per100g.kcal, part.guess) || !stateFits(part, hit.name) || !formFits(part, hit.name)) continue
     const fit = nameFit(part, hit.name)
     if (fit < 0.5) continue
     seen.add(key)

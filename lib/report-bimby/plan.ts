@@ -468,17 +468,21 @@ export function buildPlan(text: string, parsed: Parsed, now: Date, deps: PlanDep
   const blockFor = (anchor: Anchor | undefined) => (anchor ? blocks.find((b) => same(anchor.label, b.label) || same(anchor.label, b.seg.phrase)) : undefined)
 
   if (parsed.period) {
+    const pd = parsed.period
     const day = new Date(now)
-    day.setDate(day.getDate() + parsed.period.dayOffset)
+    day.setDate(day.getDate() + pd.dayOffset)
     const date = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`
-    trace.push(`Found a period starting ${parsed.period.dayOffset === 0 ? "today" : "yesterday"}: "${parsed.period.phrase}".`)
+    const when = pd.dayOffset === 0 ? "today" : "yesterday"
+    trace.push(pd.start ? `Found a period starting ${when}: "${pd.phrase}".` : `Found ${pd.flag} ${when}: "${pd.phrase}".`)
     effects.push({
       id: eid("cycle"),
       kind: "cycle",
-      title: `Cycle: mark bleeding on ${date}`,
-      reasoning: [`"${parsed.period.phrase}" says your period started ${parsed.period.dayOffset === 0 ? "today" : "yesterday"}.`, "The Cycle calendar marks a period's first day as a bleeding day, so I mark that day. Spotting and ovulation are not touched."],
+      title: `Cycle: mark ${pd.flag} on ${date}`,
+      reasoning: pd.start
+        ? [`"${pd.phrase}" says your period started ${when}.`, "The Cycle calendar marks a period's first day as a bleeding day, so I mark that day. Spotting and ovulation are not touched."]
+        : [`"${pd.phrase}" says you are ${pd.flag} ${when}.`, `The Cycle calendar keeps one mark per day, so I mark ${date} as ${pd.flag}. Other days are not touched.`],
       evidence: [],
-      fields: [field("date", "Day", "text", date), field("flag", "Mark", "select", "bleeding", ["bleeding", "spotting", "ovulation"])],
+      fields: [field("date", "Day", "text", date), field("flag", "Mark", "select", pd.flag, ["bleeding", "spotting", "ovulation"])],
       status: "pending",
     })
   }

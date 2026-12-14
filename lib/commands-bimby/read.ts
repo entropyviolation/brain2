@@ -110,7 +110,9 @@ export function readCommandAsk(raw: string): CommandAsk | null {
   if (forget) return { kind: "forget", words: forget[1]! }
   // A recall is a short question. On 2026-12-03 a 1,600-character dictated plan ending in "what are my other habits?"
   // held "open" and "start" and was answered with the iPhone reinstall command.
-  if (text.length <= RECALL_MAX && ASKS.test(text) && RUN_WORDS.test(text)) return { kind: "recall", words: text }
+  // The run word must be in the asking sentence. On 2026-12-09 "… still need to change and start painting. What else was
+  // I gonna do?" was answered with a merch server command: "start" was in the telling, the question was about the day.
+  if (text.length <= RECALL_MAX && text.split(/(?<=[.!?])\s+/).some((s) => ASKS.test(s) && RUN_WORDS.test(s))) return { kind: "recall", words: text }
   return null
 }
 

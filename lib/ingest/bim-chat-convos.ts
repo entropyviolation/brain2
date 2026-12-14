@@ -15,6 +15,7 @@ import { stripSecretSpans, stripSecretsDeep } from "@/lib/secrets"
 import type { IncomingAttachment } from "./types"
 import { ATTACH_TAG } from "./chat-drop"
 import { type BimLine, CONVO_CAP } from "./bim-chat-line"
+import { inArea, lineFacts } from "./bim-line-facts"
 import type { BimMark } from "@/lib/bim-feedback"
 
 /** The page's one chat store (`bim-chat.ts` makes it and keeps it on `globalThis` across hot reloads). */
@@ -283,19 +284,25 @@ export function kitchenContext(text: string, now: Date): KitchenContext {
   const before = (mine >= 0 ? convo.lines.slice(0, mine) : convo.lines).filter((l) => !l.waiting && now.getTime() - new Date(l.at).getTime() <= KITCHEN_CTX_MS).slice(-6)
   const replies = before.filter((l) => l.who === "bim")
   const named = { grocery: GROCERY_NAME.test(convo.title), cook: COOK_NAME.test(convo.title) }
-  const kitchen = named.grocery || named.cook || replies.some((l) => l.route?.startsWith("KITCHEN"))
+  const isKitchen = (l: BimLine) => inArea(l, "KITCHEN")
+  // What a Kitchen reply was about ("recipe", "recall · grocery"): its label after "KITCHEN ·".
+  const kitchenAbout = (l: BimLine | undefined) => {
+    const f = l ? lineFacts(l) : null
+    return f?.head === "KITCHEN" ? (f.detail ?? "") : null
+  }
+  const kitchen = named.grocery || named.cook || replies.some(isKitchen)
   const last = replies.at(-1)
-  const lastIdea = !!last?.route?.startsWith("KITCHEN · cooking")
+  const lastIdea = !!kitchenAbout(last)?.startsWith("cooking")
   // The last Kitchen reply says which way the chat is going; else the chat's name, when it names one side only.
-  const lastKitchen = replies.filter((l) => l.route?.startsWith("KITCHEN")).at(-1)?.route ?? ""
-  const lean: KitchenContext["lean"] = /^KITCHEN · (?:grocery|store|online|recall · (?:grocery|store))/.test(lastKitchen)
+  const lastKitchen = kitchenAbout(replies.filter(isKitchen).at(-1)) ?? null
+  const lean: KitchenContext["lean"] = lastKitchen !== null && /^(?:grocery|store|online|recall · (?:grocery|store))/.test(lastKitchen)
     ? "grocery"
-    : /^KITCHEN · (?:cooking|recipe|recall · (?!grocery|store))/.test(lastKitchen)
+    : lastKitchen !== null && /^(?:cooking|recipe|recall · (?!grocery|store))/.test(lastKitchen)
       ? "cook"
       : named.grocery !== named.cook
         ? named.grocery ? "grocery" : "cook"
         : undefined
-  const asked = last?.route?.startsWith("KITCHEN · recipe") ? before.filter((l) => l.who === "you").at(-1)?.text : undefined
+  const asked = kitchenAbout(last)?.startsWith("recipe") ? before.filter((l) => l.who === "you").at(-1)?.text : undefined
   const recipe = asked ? readKitchen(asked) : null
   return { kitchen, lastIdea, ...(lean ? { lean } : {}), ...(recipe?.kind === "recipe" ? { lastRecipe: recipe.dish } : {}) }
 }

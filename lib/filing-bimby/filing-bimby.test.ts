@@ -15,6 +15,7 @@ import { dayNamed, nextHoliday, whenSaid } from "./calendar"
 import { readDialAsk } from "./dial"
 import { readFiling, claims } from "./read"
 import { splitTodoList } from "./lists"
+import { useCommandsStore } from "@/lib/commands-bimby/store"
 import { clearThread } from "./thread"
 import type { FilingContext, ThreadEntry } from "./types"
 import { clausesOf, destretch, mendWords } from "./words"
@@ -263,4 +264,16 @@ describe("through BIM chat", () => {
     const card = await sendToBim("day card", at(22, 0), { llm: false })
     expect(card.text).toMatch(/Garden was the day's must \(1:42 PM\)\. Is it done\?/)
   })
+
+  it("a later check-in is the Filing BIMBY's, not a saved command, and answers from today's lines", async () => {
+    useCommandsStore.getState().save({ id: "run-moth-parade-merch-menu", name: "Run moth parade merch menu", command: "cd ~/merch && npm start", words: ["run", "moth", "parade", "merch", "menu"] }, at(9, 0))
+    useTaskStore.getState().addTask({ ...createListItem("Moth Parade merch", ["l-proj"]) } as never)
+    await sendToBim("gonna clean for 45ish min or however long listening to music then set up painting the pine static painting for b-sides cover. gotta respond to texts today", at(14, 24), { llm: false })
+    const line = await sendToBim("Damn, I couldn't stop working on merch, so I haven't started painting yet. Still need to change and start painting. What else was I gonna do?", at(15, 22), { llm: false })
+    expect(line.route).toMatch(/^FILING · /)
+    expect(line.text).not.toMatch(/npm start/)
+    expect(line.text).toMatch(/Still on for today: Respond to texts\./)
+    expect(line.text).toMatch(/Painting moves to about 3:45 PM\./)
+  })
 })
+

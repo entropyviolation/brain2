@@ -61,6 +61,10 @@ export interface Facts {
   asked?: { who: string; what: string }
   /** An activity started now for a while (`today.ts`): "cleaning, about 45 min, or longer, with music". */
   span?: { activity: string; mins: number; open: boolean; with?: string }
+  /** Time pulled onto something else (`catchup.ts`): "couldn't stop working on merch". */
+  pulled?: { what: string; from: Date }
+  /** A to-do that slipped, and when its block moves to (`catchup.ts`). */
+  slipped?: { what: string; from: Date }
   /** A medicine logged, and which dose of the day it is. */
   dose?: { name: string; nth: number | null }
 }

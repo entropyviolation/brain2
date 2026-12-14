@@ -48,6 +48,9 @@ function cleanName(raw: string): string {
     .replace(/[?"“”]+/g, " ")
     .replace(/\s+/g, " ")
     .trim()
+    // "Pull up the Sea-Glass merch operation." kept the stop: the miss said "called Sea-Glass merch.." (2026-12-09).
+    .replace(/[.!,;:]+$/, "")
+    .trim()
 }
 
 function addName(names: string[], raw: string): void {

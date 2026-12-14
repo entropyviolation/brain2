@@ -12,6 +12,7 @@ import type { BimGo, BimPageId } from "@/lib/bim-go"
 import type { BimFeedback } from "@/lib/bim-feedback"
 import type { LineRef } from "./line-reply"
 import { choiceTextFromCallback, inlineKeyboardForResult } from "./telegram-ui.mjs"
+import { lineFacts, type StoredFacts } from "./bim-line-facts"
 import type { ApplyResult, IncomingAttachment, IngestIntentKind, IngestSource } from "./types"
 
 export const BIM_CHAT_ID = "bim-chat"
@@ -49,8 +50,10 @@ export type BimLine = {
   kind?: IngestIntentKind
   /** Tap answers for the clarify question on this line. */
   choices?: BimChoice[]
-  /** LLM mode: how the line was routed ("ASK · code · q3 30b-a3b · 4.2s"). */
+  /** LLM mode: how the line was routed ("ASK · code · q3 30b-a3b · 4.2s"). For people only: code reads `facts`. */
   route?: string
+  /** Typed facts about the reply: the lane that took it, its area, a failed model run (`bim-line-facts.ts`). Read with `lineFacts`. */
+  facts?: StoredFacts
   /** LLM mode: counted facts and the evidence rows the answer used. */
   evidence?: string[]
   /** The whole question a short follow-up was read as ("and last week?"), from the thread (`bim-thread.ts`). */
@@ -118,8 +121,8 @@ export type BimLine = {
 }
 
 /** A reply worth a Retry key: an error, a stalled turn, or an Ask or chat run that failed or timed out (even when code found rows). */
-export function replyFailed(line: Pick<BimLine, "status" | "route" | "text">): boolean {
-  return line.status === "error" || /\b(ask|chat) failed\b/.test(line.route ?? "") || /^The model did not finish\b/.test(line.text)
+export function replyFailed(line: Pick<BimLine, "status" | "route" | "text" | "facts">): boolean {
+  return line.status === "error" || !!lineFacts(line).modelFailed || /^The model did not finish\b/.test(line.text)
 }
 
 type InlineButton = { text: string; callback_data: string }

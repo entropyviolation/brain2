@@ -10,6 +10,7 @@
  * or a question it answered. A typed command, a link or a paste is left to the lanes that own it.
  */
 
+import { readCatchup } from "./catchup"
 import { readDone } from "./done"
 import { readItems } from "./items"
 import { readLists } from "./lists"
@@ -34,6 +35,8 @@ export function readFiling(text: string, ctx: FilingContext, dial: TalkDial = "b
   readSteps(scan)
   // A day's plan in prose: someone's ask, a thing started now for a while, what comes next, named works.
   readToday(scan)
+  // A later check-in: pulled onto something, a slipped plan moved, still-to-dos not made twice, "what else?" answered.
+  readCatchup(scan)
   readTracking(scan)
   readDone(scan)
   readLists(scan)
@@ -43,7 +46,7 @@ export function readFiling(text: string, ctx: FilingContext, dial: TalkDial = "b
   const f = scan.facts
   const lanes = new Set(scan.filings.filter((x) => !/^(?:Mood|Company|Kept as a log):/.test(x.title)).map((x) => x.lane))
   const todos = scan.filings.filter((x) => x.file?.as === "todo").length
-  const rich = lanes.size >= 2 || todos >= 2 || !!(f.backs?.length || f.late || f.trip || f.plannedTrip || f.event || f.must || f.fixFirst || f.start || f.need || f.wake || f.did || f.done?.length || f.bug || f.ideas?.length || f.company || f.working || f.planned || f.status || f.steps || f.ask || f.yesterday || f.asked || f.span || f.dose) || scan.filings.some((x) => x.habit || x.back)
+  const rich = lanes.size >= 2 || todos >= 2 || !!(f.backs?.length || f.late || f.trip || f.plannedTrip || f.event || f.must || f.fixFirst || f.start || f.need || f.wake || f.did || f.done?.length || f.bug || f.ideas?.length || f.company || f.working || f.planned || f.status || f.steps || f.ask || f.yesterday || f.asked || f.span || f.dose || f.pulled || f.slipped) || scan.filings.some((x) => x.habit || x.back)
   return {
     rich, clauses: scan.clauses, filings: scan.filings, reply, choices: dedupeChoices(scan.choices).slice(0, 4), mended: scan.mended, trace: scan.trace, answered: !!scan.facts.answer?.length, owed: OWED.test(scan.text) }
 }

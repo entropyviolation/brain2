@@ -59,7 +59,8 @@ export interface Clock {
 }
 
 export interface Parsed {
-  period?: { dayOffset: number; phrase: string }
+  /** A cycle day: "started my period yesterday" (start) or "also bleeding today" / "still spotting" (an ongoing day). */
+  period?: { dayOffset: number; phrase: string; flag: "bleeding" | "spotting"; start: boolean }
   doses: Dose[]
   supply: Supply[]
   drinks: Drink[]
@@ -180,6 +181,13 @@ export function labelFrom(verb: string, object: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
+/** An ongoing cycle day: bleeding, spotting, or being on a period. A class of line, not one sentence. */
+const CYCLE_FLOW = /\b(bleeding|bled|spotting|spotted|(?:on|still on|having|have) (?:my|a|the) period|period (?:is )?(?:still )?(?:going|heavy|light))\b/
+/** Negated or ended: "not bleeding", "stopped spotting", "period ended". Those are not a mark. */
+const CYCLE_NOT = /\b(not|no longer|stopped|no more|isn'?t|wasn'?t|didn'?t|ended|over|finished|done)\b/
+/** A cut or a nosebleed is not a cycle day. */
+const BODY_WOUND = /\b(nose|finger|cut|gums?|lip|knee|wound|hand|foot|toe|scrape|scratch|elbow|arm|leg|head)\b/
+
 export function parseReport(text: string): Parsed {
   const out: Parsed = { doses: [], supply: [], drinks: [], segments: [] }
   for (const original of clauses(text)) {
@@ -199,9 +207,17 @@ export function parseReport(text: string): Parsed {
     if (wake || bed) clause = clause.replace(/\s+since\s+.*$/i, "").replace(/\s*\(.*$/, "").trim()
     const lower = clause.toLowerCase()
 
-    if (/\bperiod\b/.test(lower) && /\b(start(ed)?|got|began|begin|came|arrived|here|on)\b/.test(lower) && !out.period) {
-      out.period = { dayOffset: /\byesterday\b/.test(lower) ? -1 : 0, phrase: clause }
-      continue
+    if (!out.period) {
+      const dayOffset = /\b(yesterday|last night)\b/.test(lower) ? -1 : 0
+      if (/\bperiod\b/.test(lower) && /\b(start(ed)?|got|began|begin|came|arrived|here)\b/.test(lower) && !CYCLE_NOT.test(lower)) {
+        out.period = { dayOffset, phrase: clause, flag: "bleeding", start: true }
+        continue
+      }
+      const flow = CYCLE_FLOW.exec(lower)
+      if (flow && !CYCLE_NOT.test(lower) && !BODY_WOUND.test(lower)) {
+        out.period = { dayOffset, phrase: clause, flag: /spot/.test(flow[0]) ? "spotting" : "bleeding", start: false }
+        continue
+      }
     }
 
     const left = /\b(\d+|no|none|zero|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:\w+\s+)?left\b/.exec(lower)

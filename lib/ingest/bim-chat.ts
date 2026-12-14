@@ -71,6 +71,7 @@ import { cueGate, learnModelRead, learnQuietly, modelEvent, resolveGate } from "
 import { LANE_BODIES, guardHolds } from "./bim-chat-lane-bodies"
 import { observeQuietly } from "./bim-chat-observe"
 import { dropObservations } from "./bim-observations"
+import { inArea, LINE_FACTS_V, stampFacts } from "./bim-line-facts"
 
 // Everything screens and tests import from here. The parts live in the `bim-chat-*.ts` files beside this one.
 export { BIM_CHAT_ID, BIM_CHAT_SOURCE, TURN_LIMIT_MS, TRANSCRIPT_CAP, CONVO_CAP, replyFailed, bimChoices, bimReplyText } from "./bim-chat-line"
@@ -176,7 +177,7 @@ export async function sendToBim(
       const trace = rec.finish(stop, { text: line.text, proposals, wrote: writesSince(newestBefore).map((e) => e.kind ?? "write") })
       saveTrace(secrets ? trace : stripSecretsDeep(trace))
     } catch {}
-    return { ...line, traceId: rec.id }
+    return { ...stampFacts(line), traceId: rec.id }
   }
   try {
     // A paste of what you learned, after the Google key on a line (`lib/learn-bimby/`), or a line that starts "learned:".
@@ -247,9 +248,9 @@ export async function sendToBim(
     rec.add({ kind: "tool-call", actor: "follow-through", status: line === routed ? "pass" : "ok", t0, ...(budget.refused.length ? { note: `ask refused: ${budget.refused.map((r) => `${r.lane} (${r.why})`).join(", ")}` } : {}) })
     // BIM learns lasting things about you from what you say, after the reply, off the turn (`lib/coach-bimby/learn.ts`).
     // Started in `finally`, once this turn's Trace stops counting model calls.
-    learn = !!opts.llm && !opts.photos?.length && line.status !== "error" && !/^(ME|COACH|REMIND)\b/.test(line.route ?? "")
+    learn = !!opts.llm && !opts.photos?.length && line.status !== "error" && !inArea(line, "ME", "COACH", "REMIND")
     // A cue (“remind me if I'm thinking about ordering food”) is checked against every line, after BIM has answered it.
-    if (opts.photos?.length || line.status === "error" || /^(KEEP|CORRECT)/.test(line.route ?? "")) return close(line)
+    if (opts.photos?.length || line.status === "error" || inArea(line, "KEEP", "CORRECT")) return close(line)
     // Things said in passing ("spent a few hrs building playlists", "Carl gets home 2pm") go on today's Tracking
     // notes (`lib/passing-bimby/`), unless this turn already filed tracking or the stream card is proposing it.
     turn.stage = "passing"
@@ -262,7 +263,7 @@ export async function sendToBim(
     // A line that says it was another day ("went to the gym a week ago") is not today's (2026-12-04 review).
     // An Operations reply is about that operation: "how much time have i spent working on <it>?" put "working on
     // <it>" on today's Tracking (2026-12-06).
-    const passing = filedTracking || /^(STREAM|PERSON|GRAPH|KITCHEN|RECAP|YIELD|SHORT|OPS)/.test(line.route ?? "") || line.status === "needs_clarify" || daysBack(text) ? null : notePassing(text, now)
+    const passing = filedTracking || inArea(line, "STREAM", "PERSON", "GRAPH", "KITCHEN", "RECAP", "YIELD", "SHORT", "OPS") || line.status === "needs_clarify" || daysBack(text) ? null : notePassing(text, now)
     rec.add({ kind: "tool-call", actor: "passing", status: passing ? "ok" : "pass", t0, ...(passing ? { note: `${passing.notes.length} note(s) on ${passing.date}` } : {}) })
     const said = passing ? { ...line, text: `${line.text}\n\n${passing.reply}` } : line
     turn.stage = "cues"
@@ -332,7 +333,7 @@ const prepNote = (step: { failed?: string }) => (step.failed ? { note: step.fail
 
 /** The follow-through ledger's read of a plain line, and its one-tap question. */
 async function followed(line: BimLine, text: string, now: Date, opts: { photos?: IncomingAttachment[] }, budget: AskBudget = openAskBudget(line, text)): Promise<BimLine> {
-  if (opts.photos?.length || line.wireId || line.dayId || line.reportId || line.choices?.length || line.status === "needs_clarify" || line.status === "error" || /^(STREAM|FOLLOW|DAY|SOCIAL|TODAY|RECAP)/.test(line.route ?? "") || isDayStory(text)) return line
+  if (opts.photos?.length || line.wireId || line.dayId || line.reportId || line.choices?.length || line.status === "needs_clarify" || line.status === "error" || inArea(line, "STREAM", "FOLLOW", "DAY", "SOCIAL", "TODAY", "RECAP") || isDayStory(text)) return line
   // A plain line of the stream (and a status report) is still read into the follow-through ledger, by rules, and its gap asked in one tap.
   try {
     if (!observeLine(text, now)) return line
@@ -445,7 +446,9 @@ async function sendLine(text: string, now = new Date(), opts: SendOpts = {}): Pr
       },
     })
     // The ladder is last and always answers, so this is only reached if the lane list is ever cut short.
-    return hit?.line ?? (await LANE_BODIES.ladder(ctx))!
+    // The lane that took the turn is a typed fact on the reply (`bim-line-facts.ts`), not read back from its label.
+    if (hit) return { ...hit.line, facts: { ...hit.line.facts, v: LINE_FACTS_V, lane: hit.lane } }
+    return (await LANE_BODIES.ladder(ctx))!
   } catch (error) {
     return bimLine(`Error: ${error instanceof Error ? error.message : String(error)}`, { status: "error" })
   }

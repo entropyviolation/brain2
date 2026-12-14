@@ -20,6 +20,16 @@ describe("parseReport", () => {
     ])
   })
 
+  it("reads an ongoing cycle day, not only a start", () => {
+    expect(parseReport("also bleeding today").period).toMatchObject({ dayOffset: 0, flag: "bleeding", start: false })
+    expect(parseReport("still spotting").period).toMatchObject({ flag: "spotting", start: false })
+    expect(parseReport("bled a lot yesterday").period).toMatchObject({ dayOffset: -1, flag: "bleeding" })
+    expect(parseReport("on my period").period).toMatchObject({ flag: "bleeding", start: false })
+    expect(parseReport("started my period yesterday").period).toMatchObject({ dayOffset: -1, start: true })
+    for (const t of ["not bleeding anymore", "stopped spotting", "my finger is bleeding", "nose bleeding again", "period ended"]) expect(parseReport(t).period).toBeUndefined()
+    expect(looksLikeReport("also bleeding today")).toBe(true)
+  })
+
   it("leaves plain log lines to the ladder", () => {
     for (const t of ["reading a book", "took out the trash", "took a nap", "had a coffee", "watching tv"]) expect(looksLikeReport(t)).toBe(false)
     expect(looksLikeReport("been watching youtube for 2 hours")).toBe(true)

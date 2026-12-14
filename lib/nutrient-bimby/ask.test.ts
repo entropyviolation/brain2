@@ -157,3 +157,36 @@ describe("tryNutrients", () => {
     expect(tryNutrients("how many coffees have I had this week?", ledger(), NOW)).toBeNull()
   })
 })
+
+describe("food history and graphs (2026-12-13)", () => {
+  it("reads a request for everything eaten, and a graph of one nutrient", () => {
+    expect(readNutrientQuestion("give me a graph of everything ive eaten in the last week")).toEqual({ kind: "history", chart: true })
+    expect(readNutrientQuestion("what did i eat this week")).toEqual({ kind: "history", chart: false })
+    expect(readNutrientQuestion("list my meals this week")).toEqual({ kind: "history", chart: false })
+    expect(readNutrientQuestion("graph my calories this week")).toMatchObject({ kind: "nutrient", keys: ["kcal"], chart: true })
+    expect(readNutrientQuestion("what i ate today was eggs and toast")).toBeNull()
+  })
+  it("draws calories a day as bars, then each day's entries", () => {
+    const a = tryNutrients("give me a graph of everything ive eaten in the last week", ledger(), NOW)!
+    expect(a.text).toMatch(/^Everything on the Food book, last 7 days \(Nov 28 to Dec 4\): 2 entries on 2 days/)
+    expect(a.text).toContain("Calories a day:")
+    expect(a.text).toMatch(/Wed, Dec 2\s+█{16}\s+400 kcal/)
+    expect(a.text).toMatch(/Sat, Nov 28\s+· nothing logged/)
+    expect(a.text).toContain("• Corn soup: 400 kcal")
+    expect(a.text).toContain("5 of 7 days have no food logged.")
+  })
+  it("says a one-day total in a longer window is that day's", () => {
+    const a = tryNutrients("how much sodium have i had in the last week", { ...ledger(), plates: ledger().plates.filter((p) => p.entryId === "e3") }, NOW)!
+    expect(a.text).toContain("All of it on Dec 2, the only day with food logged: 65% of the 2,300 mg daily limit for that day.")
+    expect(a.text).not.toContain("That is 65%")
+  })
+  it("still up after midnight, today is the day they woke, running on to now", () => {
+    const late = new Date("2026-12-04T00:40:00")
+    const day = { base: new Date("2026-12-03T12:00:00"), stillUp: true }
+    expect(tryNutrients("how many calories did i eat today", ledger(), late, day)!.text).toMatch(/^Calories, today \(Dec 3\): 112 kcal\./)
+    const L = ledger()
+    L.entries.push({ id: "e5", date: "2026-12-04", startMin: 20, title: "Red Bull" })
+    L.plates.push({ ...L.plates[3]!, id: "p_e5", entryId: "e5" })
+    expect(tryNutrients("how many calories did i eat today", L, late, day)!.text).toMatch(/^Calories, today \(Dec 3 to Dec 4\): 224 kcal\./)
+  })
+})

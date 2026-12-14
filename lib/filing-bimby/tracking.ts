@@ -12,6 +12,7 @@
  * - A blank of over an hour after an open activity is offered as its end, with what came next to pick.
  */
 
+import { WAKE_ANCHOR } from "@/lib/food-bimby/read"
 import { readBlocks } from "./blocks"
 import { doseOfDay, drugIn, ordinal, saysAnother } from "./meds"
 import { gerund } from "./today"
@@ -28,6 +29,12 @@ function readWake(scan: Scan): void {
     const m = /\b(?:woke|got)\s+up\b(?:\s+(a\s+(?:bit|lil\s+bit|little\s+bit|little\s+while|while)|just\s+now|(\d+)\s*(min|mins|minutes|hours?|hrs?))\s+ago)?/i.exec(c)
     if (!m) return
     const now = scan.ctx.now
+    // "a coffee around the time I woke up", "after I got up": times something else by a wake that already
+    // happened, not a wake now. 2026-12-13: read at 12:58 AM as a wake at 12:30 AM, with "Morning.".
+    if (WAKE_ANCHOR.test(c)) {
+      scan.trace.push("Wake: only a time anchor; not filed.")
+      return
+    }
     // "didn't do much yesterday … i woke up and it was dark": that wake is yesterday's, kept on yesterday's
     // day note (`readYesterday`). Today's wake is asked, never guessed from the line's clock (2026-12-09).
     if (wakeIsYesterday(c, m.index)) {

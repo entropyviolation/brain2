@@ -9,6 +9,7 @@ import { useKitchenStore } from "@/lib/kitchen-store"
 import { stripSecretsDeep, withoutSecrets } from "@/lib/secrets"
 import { secretsShown } from "@/lib/secrets-store"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
+import { readWakingDay } from "@/lib/waking-day"
 import { tryNutrients, type FoodLedger, type NutrientAnswer } from "./ask"
 
 export function ledgerFromStores(includeSecrets: boolean = secretsShown("chat")): FoodLedger {
@@ -34,5 +35,5 @@ export function ledgerFromStores(includeSecrets: boolean = secretsShown("chat"))
 }
 
 export function askNutrients(text: string, now: Date): NutrientAnswer | null {
-  return tryNutrients(text, ledgerFromStores(), now)
+  return tryNutrients(text, ledgerFromStores(), now, readWakingDay(now))
 }

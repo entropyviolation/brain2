@@ -53,6 +53,7 @@ lib/filing-bimby/blocks.test.ts
 lib/filing-bimby/filing-bimby.test.ts
 lib/finance-bimby/finance-bimby.test.ts
 lib/food-bimby/food-bimby.test.ts
+lib/food-bimby/late-night.test.ts
 lib/friend-photo-vault.test.ts
 lib/friend-reward.test.ts
 lib/gift-ideas.test.ts
@@ -102,6 +103,7 @@ lib/ingest/bim-before-day.test.ts
 lib/ingest/bim-chat-golden.test.ts
 lib/ingest/bim-chat-resume.test.ts
 lib/ingest/bim-chat.test.ts
+lib/ingest/bim-line-facts.test.ts
 lib/ingest/bim-clock.test.ts
 lib/ingest/bim-correct.test.ts
 lib/ingest/bim-fanout.test.ts
@@ -133,6 +135,7 @@ lib/instagram-person-links.test.ts
 lib/instagram-sessions.test.ts
 lib/item-activity.test.ts
 lib/item-show-bimby/item-show.test.ts
+lib/item-show-bimby/miss-fix.test.ts
 lib/item-show-bimby/ops-page.test.ts
 lib/item-title-reads.test.ts
 lib/item-type-store.test.ts

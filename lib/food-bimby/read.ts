@@ -80,11 +80,37 @@ const NOT_ATE = /\b(?:haven'?t|have\s+not|hasn'?t|didn'?t|did\s+not|never|not|ne
 /** "had 2 eggs", "had pizza for lunch": a softer eating word with a listed food within three words of it. */
 const EAT_NEAR_FOOD = new RegExp(`${EAT_WORD.source}\\s+(?:[^\\s.,!?;]+\\s+){0,3}${FOOD_WORD.source}`, "i")
 
+/**
+ * A request about food already logged, not food to log: "give me a graph of everything ive eaten in the last
+ * week", "show me what I ate yesterday", "list my meals this week". 2026-12-13: the graph ask hit `ATE_THING`
+ * ("eaten in"), was read as food, found nothing to price, and said "nothing is logged". The Nutrient BIMBY
+ * answers these.
+ */
+export const ASKS_FOR_FOOD =
+  /^(?:(?:can|could|would)\s+you\s+|please\s+|pls\s+)?(?:(?:give|show|send|make|draw|list|graph|chart|plot|pull\s+up|tell)\b(?:(?!\b(?:log|track|record|add|file)\b).)*\b(?:ate|eaten|eat|had|drank|food|meals?|calories|diet)\b|(?:what|which|how\s+much|how\s+many)\b[^:]*\b(?:did|have|has)\s+i\b|(?:what|which)\s+(?:i'?ve|i\s+have)\s+(?:eaten|had)\b(?![^:]*:))/i
+
+/** "Just ate", "just had", "rn": eaten moments ago. */
+export const JUST_NOW = /\b(?:just\s+(?:ate|had|finished|drank|snacked)|right\s+now|rn)\b/i
+
+/**
+ * Food timed by a wake that already happened: "a black coffee around the time I woke up". Minutes from the
+ * wake (after +15, before -10), or null. Not a wake report: the Filing BIMBY leaves it alone too.
+ */
+export function wakeAnchor(text: string): number | null {
+  const m = WAKE_ANCHOR.exec(text)
+  if (!m) return null
+  return /after|once/i.test(m[1]!) ? 15 : /before/i.test(m[1]!) ? -10 : 0
+}
+
+export const WAKE_ANCHOR =
+  /\b(around|about|at|right\s+after|after|soon\s+after|just\s+after|before|once|when)\s+(?:the\s+time\s+(?:that\s+)?)?(?:i|we)\s+(?:first\s+)?(?:woke|got)\s+up\b/i
+
 /** True when the line is about food eaten and should be looked up and logged. */
 export function looksLikeFoodLog(raw: string): boolean {
   const text = raw.trim()
   if (text.length < 6) return false
   if (/\?\s*$/.test(text) && !ASKS_TRACKING.test(text)) return false
+  if (ASKS_FOR_FOOD.test(text)) return false
   const foods = new Set((text.match(FOOD_WORD) ?? []).map((w) => w.toLowerCase()))
   if (ASKS_TRACKING.test(text) && (EAT_WORD.test(text) || foods.size >= 1)) return true
   if (ATE_THING.test(text) && !NOT_ATE.test(text)) return true
@@ -145,11 +171,14 @@ export const MEALS_SYSTEM = [
   "eaten: one entry per dish or drink they actually ate or drank. A drink with calories (juice, soda, energy drink) is its own entry, kind drink.",
   "dayOffset: 0 today, -1 yesterday, -2 the day before yesterday. When they list days in order, follow that order: \"everything I ate today, yesterday and the day before: A ... next day B ... tonight C\" means A is -2, B is -1, C is 0. When no day is said, 0.",
   "A named day is its offset from today: on 2026-12-04, \"on nov 30\" or \"monday\" (Nov 30) is -4.",
-  "Late at night (before 5 am), food they had \"around 2\", \"this afternoon\" or \"earlier tonight\" with no day said was eaten the day before: -1. A clock time between midnight and now (\"at 2:28am\"), \"just ate\", or no time at all is 0.",
+  "Offsets count from the day the first line below names as dayOffset 0. Read \"today\", \"yesterday\" and \"the day before\" from that day, not from the calendar.",
   "minute: minutes after midnight only if a clock time is said, else null.",
   "homemade: true for something they cooked from parts (a soup they made). Then parts are the recipe's ingredients for the whole batch, batchServings is how many servings the batch makes (guess 4 if unsure), and servingsEaten is how many of those they ate (all of it = batchServings).",
+  "Separate foods are separate entries: \"had some ramen and a few bites of sweet potato\" is two entries. Only food eaten \"with\" a dish, or added to it, is a part of that dish.",
+  "title: a short clean name with the brand in its usual spelling (\"Tony's Chocolonely milk chocolate\", not \"milk chocolate tony's chocolate bar\").",
   "For a bought dish they added things to, parts are the dish plus each addition. Food eaten \"with\" something is a part of that same entry (\"rice with tinned fish, kewpie and sauce\" is one entry of four parts). For a single item, one part.",
-  "parts.grams: your best estimate of the grams (or ml) eaten for that amount. Use real package sizes: a standard can of corn is about 432 g with liquid, a medium Yukon Gold potato about 170 g, one thick-cut bacon strip about 28 g raw, a splash of cream about 15 g, a 12 oz soda can or Mexican Coke bottle 355 ml, an 8.4 oz Red Bull 250 ml, a large POM juice bottle 1420 ml (48 oz), a Target refrigerated ravioli container about 255 g, a mini candy bar (Snickers Minis, Butterfinger mini) about 9 g and 42 kcal, a fun size bar about 17 g and 80 kcal, a goat cheese log 113 g (4 oz). Multiply by the count: \"4 mini snickers\" is 4 × 9 g = 36 g, about 170 kcal, and amount says \"4 minis\".",
+  "parts.grams: your best estimate of the grams (or ml) eaten for that amount. Use real package sizes: a standard can of corn is about 432 g with liquid, a medium Yukon Gold potato about 170 g, one thick-cut bacon strip about 28 g raw, a splash of cream about 15 g, a 12 oz soda can or Mexican Coke bottle 355 ml, an 8.4 oz Red Bull 250 ml, a large POM juice bottle 1420 ml (48 oz), a Target refrigerated ravioli container about 255 g, a mini candy bar (Snickers Minis, Butterfinger mini) about 9 g and 42 kcal, a fun size bar about 17 g and 80 kcal, a goat cheese log 113 g (4 oz), a full-size chocolate bar about 100 g (a Tony's Chocolonely bar 180 g, a Hershey's bar 43 g), a restaurant curry about 350 g plus 150 g rice, a black coffee 240 ml and about 2 kcal. \"Most of\" is about three quarters of the whole, \"half\" half, \"a little bit\" or \"a few bites\" about 30 to 60 g. Multiply by the count: \"4 mini snickers\" is 4 × 9 g = 36 g, about 170 kcal, and amount says \"4 minis\".",
+  "search names the dish, not a sauce or paste for it: panang curry searches \"panang curry with chicken\", not \"panang curry sauce\".",
   "Say uncooked or dry in search when the amount is uncooked (\"1 cup uncooked rice\" searches \"rice white raw\", about 185 g and 680 kcal).",
   "parts.search: words for a nutrition database search, brand first when said (\"POM Wonderful 100% pomegranate juice\", \"Red Bull apple\", \"Mexican Coca-Cola\", \"Good & Gather pumpkin goat cheese ravioli\", \"bacon raw\", \"heavy whipping cream\"). Plain names, no amounts.",
   "parts.total: your best nutrition estimate for the whole amount eaten of that part, as on a label times the count, as seven numbers in this order: [kcal, protein g, carb g, fat g, sugar g, fiber g, sodium mg]. Two 8.4 oz Red Bulls are about 220 kcal; a 48 oz bottle of pomegranate juice about 960 kcal.",

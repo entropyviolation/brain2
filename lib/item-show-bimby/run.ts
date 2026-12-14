@@ -15,7 +15,7 @@ import { isOperation } from "@/lib/operations"
 import type { BimGo } from "@/lib/bim-go"
 import type { ItemTypeDefinition, Task } from "@/lib/types"
 import { notedItem } from "./attrs"
-import { readItemAsk } from "./read"
+import { readItemAsk, type ItemAsk } from "./read"
 
 export interface ItemShowReply {
   text: string
@@ -72,14 +72,48 @@ function typeLabel(typeId: string, types: readonly ItemTypeDefinition[]): string
   return t?.itemLabel ?? t?.name ?? typeId.replace(/-/g, " ")
 }
 
+/** Letters and digits only: "Sea-Glass merch" and "Seaglass Merch" are both "seaglassmerch". */
+const compact = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "")
+
+/** Edit distance, stopped early past `max`. */
+function editsWithin(a: string, b: string, max: number): boolean {
+  if (Math.abs(a.length - b.length) > max) return false
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j)
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i]
+    let low = i
+    for (let j = 1; j <= b.length; j++) {
+      row[j] = Math.min(prev[j]! + 1, row[j - 1]! + 1, prev[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1))
+      low = Math.min(low, row[j]!)
+    }
+    if (low > max) return false
+    prev = row
+  }
+  return prev[b.length]! <= max
+}
+
+/** A slip of a letter or two: one edit from 5 letters, two from 10. Short names never guess. */
+function nearMiss(title: string, name: string): boolean {
+  const a = compact(title)
+  const b = compact(name)
+  if (b.length < 5) return false
+  return editsWithin(a, b, b.length >= 10 ? 2 : 1)
+}
+
+/** A misspelling scores 10 (35 with the type), under every real match (40 and up), so the reply can say it guessed. */
+const isNear = (score: number) => score < 40
+
 function scoreItem(task: Task, name: string, typeId: string | undefined): number {
   const title = itemTitle(task)
   if (!title) return 0
   let n = 0
-  if (same(title, name)) n += 100
+  // 2026-12-09: "Sea-Glass merch" missed "Seaglass Merch". Spacing, case and dashes no longer count.
+  if (same(title, name) || (compact(name).length >= 3 && compact(title) === compact(name))) n += 100
   else if (title.toLowerCase().startsWith(name.toLowerCase()) && name.length >= 3) n += 70
+  else if (compact(name).length >= 4 && compact(title).startsWith(compact(name))) n += 60
   else if (new RegExp(`(?:^|\\s)${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:\\s|$)`, "i").test(title)) n += 50
   else if (allWordsIn(title, name)) n += 40
+  else if (nearMiss(title, name)) n += 10
   else return 0
   if (typeId && task.type === typeId) n += 25
   return n
@@ -116,6 +150,7 @@ function askOpsPage(page: boolean | undefined, typeId: string | undefined, names
   const name = names[0]!
   if (!hits.length) {
     if (typeId !== "operation") return null
+    noteMiss({ names, typeId, must: true, page: true })
     return {
       text: `I don't have an operation called ${name}. If it is under another name, say that name.`,
       route: "ITEM · ops page · miss · code",
@@ -123,6 +158,14 @@ function askOpsPage(page: boolean | undefined, typeId: string | undefined, names
     }
   }
   if (typeId !== "operation" && hits[0]!.score < 100) return null
+  if (hits.length === 1 && isNear(hits[0]!.score)) {
+    const h = hits[0]!.task
+    return {
+      text: `I don't have “${name}”. The closest is ${itemTitle(h)}; the key opens its page.`,
+      route: "ITEM · ops page · near · code",
+      go: [{ page: "operations", opsId: h.id, label: `${itemTitle(h)} · Operations ⇱` }],
+    }
+  }
   const go: BimGo[] = hits.slice(0, 4).map((h) => ({ page: "operations", opsId: h.task.id, label: `${itemTitle(h.task)} · Operations ⇱` }))
   if (hits.length > 1) return { text: `A few operations match “${name}”. Pick one.`, route: "ITEM · ops page · several · code", go }
   return { text: `${itemTitle(hits[0]!.task)} is on Operations. The key opens its page.`, route: "ITEM · ops page · code", go }
@@ -139,6 +182,73 @@ export function tryItemShow(text: string, deps: ItemShowDeps = storeDeps): ItemS
   }
   const ask = readItemAsk(text)
   if (!ask) return null
+  return answerAsk(ask, deps)
+}
+
+/**
+ * The last lookup that found nothing, for the fix that follows it. 2026-12-09: "Pull up the Sea-Glass merch operation."
+ * missed, and the next line "*seaglass merch" was taken as a new thing to file ("Where should it go?").
+ */
+let lastMiss: ItemAsk | null = null
+function noteMiss(ask: ItemAsk | null): void {
+  lastMiss = ask
+}
+
+/** A route this lane gives a lookup that found nothing. */
+export const isItemMissRoute = (route: string | undefined) => /^ITEM · (?:fix · )?(?:ops page · )?miss\b/.test(route ?? "")
+
+/** "*seaglass merch", "seaglass merch*", "I meant seaglass merch", "sorry, it's seaglass merch", "try Seaglass Merch". */
+const FIX_LEAD =
+  /^(?:\*+\s*(?=\S)|(?:(?:no|sorry|oops|whoops|my bad|typo)\b[\s,.:;!-]*)*(?:i\s+meant?|meant|try|(?:(?:it'?s|it\s+is|its)\s+)?(?:called|named|spelled|spelt)|it'?s|it\s+is|its)\b[\s,:]*|(?:no|sorry|oops|whoops|my bad|typo)\b[\s,.:;!-]+)/i
+
+/** The name a fix line gives, and whether it was plainly a fix (a star, "I meant") or only a bare name. */
+export function readMissFix(text: string): { name: string; marked: boolean } | null {
+  const t = text.trim()
+  if (!t || t.length > 80 || /\n/.test(t)) return null
+  let name = t
+  let marked = false
+  const lead = FIX_LEAD.exec(name)
+  if (lead) {
+    name = name.slice(lead[0].length)
+    marked = true
+  }
+  if (/\S\*+$/.test(name)) {
+    name = name.replace(/\*+$/, "")
+    marked = true
+  }
+  name = name
+    .replace(/^["“']+|["”']+$/g, "")
+    .replace(/[.!?,;:]+$/, "")
+    .replace(/^(?:the|my)\s+/i, "")
+    .trim()
+  if (name.length < 2 || name.split(/\s+/).length > 6) return null
+  // A bare line has to read like a name, not a sentence: no question, no pronoun or verb lead.
+  if (!marked && /^(?:i|we|you|what|why|how|when|where|who|is|are|do|does|did|can|could|should|ok|okay|yes|no|thanks)\b/i.test(name)) return null
+  return { name, marked }
+}
+
+/**
+ * The fix for a lookup that just missed: the same ask (its type, its page) with the new name. A star or
+ * "I meant" always answers, found or not; a bare name answers only when it finds something, so a new line
+ * ("bought milk") still goes where it would have. Null when the last BIM turn was not this lane's miss.
+ */
+export function retryItemMiss(text: string, lastRoute: string | undefined, deps: ItemShowDeps = storeDeps): ItemShowReply | null {
+  if (!lastMiss || !isItemMissRoute(lastRoute)) return null
+  const fix = readMissFix(text)
+  if (!fix) return null
+  const prev = lastMiss
+  const ask: ItemAsk = { ...prev, names: [fix.name], must: true }
+  const reply = answerAsk(ask, deps)
+  if (!reply) return null
+  if (!fix.marked && isItemMissRoute(reply.route)) {
+    noteMiss(prev)
+    return null
+  }
+  return { ...reply, route: reply.route.replace(/^ITEM · /, "ITEM · fix · ") }
+}
+
+function answerAsk(ask: ItemAsk, deps: ItemShowDeps): ItemShowReply | null {
+  noteMiss(null)
   const tasks = deps.tasks()
   const types = deps.types()
   const opsPage = askOpsPage(ask.page, ask.typeId, ask.names, tasks)
@@ -149,13 +259,15 @@ export function tryItemShow(text: string, deps: ItemShowDeps = storeDeps): ItemS
 
   if (!hits.length) {
     if (!ask.must) return null
+    noteMiss(ask)
     return {
-      text: `I don't have ${ask.typeId ? `a ${kind} ` : "an item "}called ${name}. If it is under another name, say that name.`,
+      text: `I don't have ${ask.typeId ? `${/^[aeiou]/i.test(kind) ? "an" : "a"} ${kind} ` : "an item "}called ${name}. If it is under another name, say that name.`,
       route: "ITEM · miss · code",
     }
   }
 
   if (!ask.must && hits[0]!.score < 100) return null
+  const near = isNear(hits[0]!.score)
 
   if (hits.length > 1) {
     const show: ListShow = { title: name, itemIds: hits.map((h) => h.task.id) }
@@ -173,8 +285,9 @@ export function tryItemShow(text: string, deps: ItemShowDeps = storeDeps): ItemS
   // "a item" read wrong (2026-12-02). A plain item says no kind; a typed one takes "a" or "an".
   const said = typed.toLowerCase() === "item" ? "" : `, ${/^[aeiou]/i.test(typed) ? "an" : "a"} ${typed}`
   return {
-    text: `Opening ${title}${said}.`,
-    route: "ITEM · open · code",
+    // A guess at a misspelling says what it opened instead of the name you typed.
+    text: near ? `I don't have “${name}”. Opening the closest, ${title}${said}.` : `Opening ${title}${said}.`,
+    route: near ? "ITEM · open · near · code" : "ITEM · open · code",
     show,
     openItemId: item.id,
   }

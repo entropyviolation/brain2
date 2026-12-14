@@ -110,3 +110,37 @@ describe("word tools", () => {
     expect(gerund("shop")).toBe("shopping")
   })
 })
+
+describe("a later check-in", () => {
+  const thread: import("./types").ThreadEntry[] = []
+  const lines: [number, number, string][] = [
+    [14, 24, "but the plan for today is Carl wants me to paint so i have to take off my cute furry jacket. gonna clean for 45ish min or however long listening to music then set up painting the pine static painting for b-sides cover. gotta respond to texts and book ohio today too (anxiety)"],
+    [15, 22, "Damn, I couldn't stop working on merch, so I haven't started painting yet. Still need to change and start painting. What else was I gonna do?"],
+  ]
+  const reads = lines.map(([h, m, text]) => {
+    const r = readFiling(text, ctx(h, m, { thread: [...thread], operations: [{ title: "Moth Parade merch", stage: "active" }] }))
+    thread.push({ at: new Date(2026, 11, 9, h, m).toISOString(), text, filings: r.filings.map(({ lane, title, file, line }) => ({ lane, title, file, line })), people: [] })
+    return r
+  })
+  const r = reads[1]!
+  const t = titles(r)
+
+  it("time pulled onto the operation runs from when the planned cleaning would end, with a key for no cleaning", () => {
+    expect(r.filings.find((f) => f.line?.startsWith("track: moth parade merch"))?.line).toBe("track: moth parade merch 3:09pm-3:22pm est")
+    expect(r.choices.map((c) => c.text)).toContain("track: moth parade merch 2:24pm-3:22pm est")
+    expect(t).toMatch(/Mood: hyperfocused on Moth Parade merch/)
+  })
+
+  it("the slipped painting block moves after changing; painting is not a second to-do", () => {
+    const moved = r.filings.find((f) => f.file?.as === "plan")
+    expect(moved?.file).toMatchObject({ title: "Set up the Pine Static painting for the B-sides cover", from: "15:45", to: "16:45" })
+    expect(r.filings.filter((f) => f.file?.as === "todo").map((f) => f.file!.title)).toEqual(["Change clothes"])
+  })
+
+  it("answers what else from today's lines and asks about the cleaning", () => {
+    expect(r.reply[0]).toBe("Still on for today: Respond to texts; Book Ohio.")
+    expect(r.reply.join(" ")).toMatch(/Did the cleaning happen\?/)
+    expect(r.answered).toBe(true)
+    expect(r.filings.find((f) => f.lane === "inbox")).toBeUndefined()
+  })
+})

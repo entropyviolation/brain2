@@ -48,7 +48,8 @@ export interface FoodLedger {
 }
 
 export type NutrientQuestion =
-  | { kind: "nutrient"; keys: NutrientKey[]; perDay: boolean }
+  | { kind: "nutrient"; keys: NutrientKey[]; perDay: boolean; chart?: boolean }
+  | { kind: "history"; chart: boolean }
   | { kind: "food"; terms: string[] }
   | { kind: "water"; perDay: boolean }
   | { kind: "missing" }
@@ -197,12 +198,30 @@ export function namedNutrients(text: string): NutrientKey[] {
 const MISSING = /\b(missing|lacking|lack|deficien\w*|low on|low in|short on|not getting enough|don't get enough|dont get enough|need more of|gaps?|falling short)\b/
 const NUTRITION = /\b(nutrients?|nutrition|vitamins?|minerals?|micros|micronutrients?|diet|macros)\b/
 
+/** "Graph", "chart", "plot", "bars": draw the days. */
+const CHART = /\b(graph|graphs|chart|charts|plot|bars?|visuali[sz]e|trend)\b/
+/** A request, not a statement: "what" only as a question ("what did I eat"), so "what I ate today was eggs" logs. */
+const REQUEST = /^(?:(?:can|could|would) you |please |pls )?(?:give|show|send|make|draw|list|graph|chart|plot|pull up|tell me|(?:what|which)(?: all)? (?:did|have|has|do|foods? did|foods? have|else did)\b|(?:what's|whats|what is) (?:my|the)\b)(?![^:]*:)/
+/**
+ * "Give me a graph of everything I've eaten in the last week", "what did I eat this week", "list my meals",
+ * "show me my food log". 2026-12-13: the graph ask went to the Food BIMBY, which read it as food to log.
+ */
+const HISTORY =
+  /\b(?:everything|all(?: of)?(?: the)?(?: food| foods| stuff)?|what(?: all)?|which foods?) (?:i'?ve|i have|i|did i|have i) (?:eaten|ate|eat|had|drank|consumed)\b|\bmy (?:food|foods|meals?|eating|diet|intake|food log|food diary|plates)\b|\b(?:food|meals?|eating|calories|kcal) (?:log|history|diary|by day|per day|each day|over|this|last|in the)\b/
+
 /** A question about how much of a nutrient or a food you had. Null for anything else. */
 export function readNutrientQuestion(text: string): NutrientQuestion | null {
   const t = norm(text)
-  if (!QUESTION.test(t)) return null
+  if (!QUESTION.test(t) && !REQUEST.test(t)) return null
   if (MISSING.test(t) && NUTRITION.test(t) && (ABOUT_ME.test(t) || /\bmissing\b/.test(t))) return { kind: "missing" }
-  if (!AMOUNT.test(t)) return null
+  const chart = CHART.test(t)
+  if (REQUEST.test(t) && !/\bhow (much|many)\b/.test(t) && HISTORY.test(t)) {
+    const keys = namedNutrients(t)
+    if (chart && keys.length && !(keys.length === 1 && keys[0] === "kcal" && /\b(everything|all|what)\b/.test(t))) return { kind: "nutrient", keys, perDay: true, chart }
+    return { kind: "history", chart }
+  }
+  if (chart && ABOUT_ME.test(t) && namedNutrients(t).length) return { kind: "nutrient", keys: namedNutrients(t), perDay: true, chart }
+  if (!QUESTION.test(t) || !AMOUNT.test(t)) return null
   if (/\bwater\b/.test(t) && ABOUT_ME.test(t) && !/\b(watermelon|in (an?|one|1)\b)/.test(t) && !namedNutrients(t).length) return { kind: "water", perDay: PER_DAY.test(t) }
   const keys = namedNutrients(t)
   if (keys.length) {
@@ -351,7 +370,7 @@ function nothingLogged(ledger: FoodLedger, win: Window & { stated: boolean }, wh
   return { text: lines.join("\n"), evidence: [], plates: 0 }
 }
 
-function answerNutrients(ledger: FoodLedger, keys: NutrientKey[], perDay: boolean, win: Window & { stated: boolean }, today: string): NutrientAnswer {
+function answerNutrients(ledger: FoodLedger, keys: NutrientKey[], perDay: boolean, win: Window & { stated: boolean }, today: string, chart = false): NutrientAnswer {
   const caffeine = keys.includes("caffeineMg")
   const rows = [...plateRows(ledger, win), ...(caffeine ? intakeRows(ledger, win) : [])].sort(byTime)
   const names = keys.map((k) => metaOf(k).label.toLowerCase())
@@ -374,6 +393,10 @@ function answerNutrients(ledger: FoodLedger, keys: NutrientKey[], perDay: boolea
     if (days.length > 1) {
       const parts = [perDay ? `${amount(key, sum)} in all` : `about ${amount(key, avg)} a day`, `over the ${days.length} day${days.length === 1 ? "" : "s"} with ${caffeine ? "anything" : "food"} logged`]
       out.push(`  ${parts.join(" ")}${dv ? ` (${yardstick(key)} ${amount(key, dv)}, so ${Math.round((avg / dv) * 100)}%)` : ""}.`)
+    } else if (windowDays > 1) {
+      // One day logged in a longer window: the total is that day's, not the window's (2026-12-13: "55.9 g in the
+      // last week, 20% of the daily value" read as a week of eating).
+      out.push(`  All of it on ${shortDate(days[0]!)}, the only day with ${caffeine ? "anything" : "food"} logged${dv ? `: ${Math.round((sum / dv) * 100)}% of the ${amount(key, dv)} ${yardstick(key)} for that day` : ""}.`)
     } else if (dv) {
       out.push(`  That is ${Math.round((sum / dv) * 100)}% of the ${amount(key, dv)} ${yardstick(key)}.`)
     }
@@ -383,6 +406,11 @@ function answerNutrients(ledger: FoodLedger, keys: NutrientKey[], perDay: boolea
     const top = [...bySource.entries()].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 3)
     if (top.length > 1 && sum > 0) out.push(`  Most from: ${top.map(([n, v]) => `${n} ${amount(key, v)} (${Math.round((v / sum) * 100)}%)`).join(", ")}.`)
     if (sum === 0) out.push(`  None of the plates logged has a ${metaOf(key).label.toLowerCase()} number.`)
+  }
+
+  if (chart && windowDays <= 62) {
+    const key = keys[0]!
+    out.push("", `${metaOf(key).label} a day (${metaOf(key).unit}):`, ...dayBars(firstDay, win.to, (d) => rows.filter((r) => r.entry.date === d).reduce((s, r) => s + r.nutrients[key], 0), (v) => amount(key, v)))
   }
 
   const missing = windowDays - days.length
@@ -401,6 +429,58 @@ function answerNutrients(ledger: FoodLedger, keys: NutrientKey[], perDay: boolea
       return `${d} · ${amount(key, day.reduce((s, r) => s + r.nutrients[key], 0))} · ${day.map((r) => r.title).join(", ")}`.slice(0, 200)
     }),
   ]
+  return { text: out.join("\n"), evidence, plates: rows.length }
+}
+
+const BAR = 16
+const dayName = (key: string) => new Date(`${key}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })
+
+/** One text bar per day, longest = `BAR` blocks; a day with nothing logged says so. Monospace in the chat. */
+export function dayBars(from: string, to: string, value: (day: string) => number | null, say: (v: number) => string): string[] {
+  const keys: string[] = []
+  for (let d = from; d <= to; d = addDays(d, 1)) keys.push(d)
+  const vals = keys.map((d) => value(d))
+  const max = Math.max(0, ...vals.map((v) => v ?? 0))
+  const width = Math.max(...keys.map((d) => dayName(d).length))
+  return keys.map((d, i) => {
+    const v = vals[i]
+    const label = dayName(d).padEnd(width)
+    if (v === null || v <= 0) return `  ${label}  · nothing logged`
+    const n = max > 0 ? Math.max(1, Math.round((v / max) * BAR)) : 1
+    return `  ${label}  ${"█".repeat(n)}${"░".repeat(BAR - n)}  ${say(v)}`
+  })
+}
+
+/**
+ * "Everything I've eaten in the last week" (with "graph": the bars first): calories a day as text bars, then
+ * each day's entries with their calories. Intake entries with no plate are listed too, unpriced.
+ */
+function answerHistory(ledger: FoodLedger, chart: boolean, win: Window & { stated: boolean }, today: string): NutrientAnswer {
+  const rows = [...plateRows(ledger, win), ...intakeRows(ledger, win, true)].sort(byTime)
+  if (!rows.length) return nothingLogged(ledger, win, "what you ate", today)
+  const days = [...new Set(rows.map((r) => r.entry.date))].sort()
+  const firstDay = win.from === "0000-01-01" ? days[0]! : win.from
+  const windowDays = spanDays({ ...win, from: firstDay })
+  const span = `${win.label} (${shortDate(firstDay)}${firstDay === win.to ? "" : ` to ${shortDate(win.to)}`})`
+  const kcalOf = (d: string) => rows.filter((r) => r.entry.date === d && r.plate).reduce((s, r) => s + r.nutrients.kcal, 0)
+  const total = sumNutrients(rows.map((r) => r.nutrients))
+  const out = [`Everything on the Food book, ${span}: ${rows.length} entr${rows.length === 1 ? "y" : "ies"} on ${days.length} day${days.length === 1 ? "" : "s"}, ${amount("kcal", total.kcal)} in all.`]
+  if ((chart || days.length > 1) && windowDays <= 62) out.push("", "Calories a day:", ...dayBars(firstDay, win.to, (d) => (days.includes(d) ? kcalOf(d) || 0.0001 : null), (v) => (v < 1 ? "no numbers" : amount("kcal", v))))
+  for (const d of days) {
+    out.push("", `${dayName(d)}${days.length > 1 ? ` · ${amount("kcal", kcalOf(d))}` : ""}`)
+    for (const r of rows.filter((x) => x.entry.date === d)) {
+      const n = r.nutrients
+      out.push(r.plate ? `  • ${r.title}: ${amount("kcal", n.kcal)} · P ${num(n.proteinG, 1)} g · C ${num(n.carbG, 1)} g · F ${num(n.fatG, 1)} g${r.estimated ? " (estimate)" : ""}` : `  • ${r.title} (no plate, not priced)`)
+    }
+  }
+  const notes: string[] = []
+  const missing = windowDays - days.length
+  if (missing > 0) notes.push(`${missing} of ${windowDays} days have no food logged.`)
+  const est = rows.filter((r) => r.plate && r.estimated).length
+  if (est) notes.push(`${est} entr${est === 1 ? "y uses" : "ies use"} an estimate, not a looked-up label.`)
+  if (!win.stated) notes.push("No time was named, so this is the last 30 days.")
+  if (notes.length) out.push("", notes.join(" "))
+  const evidence = [`${rows.length} entries on ${days.length} days, ${firstDay} to ${win.to} · ${amount("kcal", total.kcal)}`, ...days.map((d) => `${d} · ${amount("kcal", kcalOf(d))} · ${rows.filter((r) => r.entry.date === d).map((r) => r.title).join(", ")}`.slice(0, 200))]
   return { text: out.join("\n"), evidence, plates: rows.length }
 }
 
@@ -528,13 +608,22 @@ function answerMissing(ledger: FoodLedger, win: Window & { stated: boolean }, to
   return { text: out.join("\n"), evidence, plates: rows.length }
 }
 
-/** The whole lane: read the question, then add it up. Null when the line is not this kind of question. */
-export function tryNutrients(text: string, ledger: FoodLedger, now: Date): NutrientAnswer | null {
+/**
+ * The whole lane: read the question, then add it up. Null when the line is not this kind of question.
+ * `day` is the person's day (`lib/waking-day.ts`): still up after midnight, "today" and "yesterday" count from
+ * the day they woke, and a window ending on it runs on to now.
+ */
+export function tryNutrients(text: string, ledger: FoodLedger, now: Date, day?: { base: Date; stillUp: boolean }): NutrientAnswer | null {
   const q = readNutrientQuestion(text)
   if (!q) return null
-  const win = nutrientWindow(text, now)
+  const base = day?.stillUp ? day.base : now
+  const read = nutrientWindow(text, base)
+  // Food logged after midnight belongs to this window too; with none, the window ends on the day they woke.
+  const afterMidnight = day?.stillUp && read.to === dateKey(base) && ledger.entries.some((e) => e.date === dateKey(now))
+  const win = afterMidnight ? { ...read, to: dateKey(now) } : read
   const today = dateKey(now)
   if (q.kind === "missing") return answerMissing(ledger, win, today)
   if (q.kind === "water") return answerWater(ledger, q.perDay, win, today)
-  return q.kind === "nutrient" ? answerNutrients(ledger, q.keys, q.perDay, win, today) : answerFood(ledger, q.terms, win, today)
+  if (q.kind === "history") return answerHistory(ledger, q.chart, win, today)
+  return q.kind === "nutrient" ? answerNutrients(ledger, q.keys, q.perDay, win, today, q.chart) : answerFood(ledger, q.terms, win, today)
 }

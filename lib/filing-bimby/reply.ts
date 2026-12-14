@@ -16,10 +16,14 @@ export function replyFor(scan: Scan, dial: TalkDial = "balanced"): string[] {
   const f = scan.facts
   const out: string[] = []
   if (f.answer) out.push(...f.answer)
-  if (f.wake || (f.ask && /\bget\s+up\b/i.test(f.ask))) out.push("Morning.")
+  // "Morning." only for a wake in the morning or early afternoon, never a 12:30 AM one.
+  const wokeAt = f.wake?.to.getHours()
+  if ((f.wake && wokeAt! >= 4 && wokeAt! < 15) || (!f.wake && f.ask && /\bget\s+up\b/i.test(f.ask))) out.push("Morning.")
   if (f.yesterday) out.push(`Kept on yesterday: ${f.yesterday[0]!.toLowerCase()}${f.yesterday.slice(1)}.`)
   if (f.asked) out.push(`${f.asked.what} is on today's to-dos, as ${f.asked.who}'s ask.`)
   if (f.span) out.push(`${cap(f.span.activity)} from now, about ${f.span.mins} min${f.span.open ? " or longer" : ""}${f.span.with ? `, with ${f.span.with}` : ""}.`)
+  if (f.pulled) out.push(`${f.pulled.what} up to now, from about ${clockSay(f.pulled.from)}.`)
+  if (f.slipped) out.push(`${f.slipped.what} moves to about ${clockSay(f.slipped.from)}.`)
   if (f.dose) out.push(`${f.dose.name} logged${f.dose.nth ? `, your ${ordinal(f.dose.nth)} today` : ""}.`)
   if (f.company) out.push(`${f.company.who} until ${clockSay(f.company.to)}${f.away ? ", then on your own" : ""}.`)
   if (f.working) out.push(`${f.working.what} from ${clockSay(f.working.from)}, still going.${f.working.operation ? "" : ` It's not an operation yet; accepting makes it one so the time counts.`}`)

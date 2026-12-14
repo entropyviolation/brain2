@@ -12,8 +12,9 @@ import { useKitchenStore } from "@/lib/kitchen-store"
 import { addNutrients, scaleNutrients, ZERO_NUTRIENTS, type Nutrients } from "@/lib/kitchen-nutrients"
 import type { FoodHit } from "@/lib/kitchen-search"
 import { fileMeals, type FiledMeal } from "./apply"
-import { codeCanRead, looksLikeFoodLog, MEALS_SCHEMA, MEALS_SYSTEM, onStatedDay, readMealsInCode, readMealsReply, type MealsReading } from "./read"
+import { codeCanRead, JUST_NOW, looksLikeFoodLog, wakeAnchor, MEALS_SCHEMA, MEALS_SYSTEM, onStatedDay, readMealsInCode, readMealsReply, type MealsReading } from "./read"
 import { researchParts, type FoodJudge, type FoundBy } from "./research"
+import { readWakingDay, shortDay, type WakingDay } from "@/lib/waking-day"
 
 export interface FoodReply {
   text: string
@@ -28,6 +29,8 @@ export interface FoodOpts {
   call?: ModelCall | null
   /** The network food search. Omitted uses USDA, then Open Food Facts. */
   search?: (query: string) => Promise<FoodHit[]>
+  /** The person's day (`lib/waking-day.ts`). Omitted reads the sleep log. */
+  day?: WakingDay
 }
 
 const route = (what: string, by: string) => `FOOD · ${what} · ${by}`
@@ -51,15 +54,33 @@ async function modelFor(opts: FoodOpts): Promise<ModelCall | null> {
   }
 }
 
+const clockOf = (d: Date) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
+const keyShift = (base: Date, n: number) => formatLocalDateKey(new Date(base.getFullYear(), base.getMonth(), base.getDate() + n, 12))
+
+/**
+ * The clock and the day offsets count from, for the model. Before 2026-12-13 it was told only the date, so its
+ * "late at night" rule could never fire and a 12:58 AM "yesterday" was read from the calendar.
+ */
+export function whenSaid(now: Date, day: WakingDay): string {
+  const said = `It is ${clockOf(now)} on ${shortDay(now)} (${formatLocalDateKey(now)}).`
+  const d0 = keyShift(day.base, 0)
+  if (!day.stillUp) return `${said} dayOffset 0 is ${d0}, -1 is ${keyShift(day.base, -1)}, -2 is ${keyShift(day.base, -2)}.`
+  return [
+    said,
+    `They have not slept since waking on ${shortDay(day.base)}, so their today is still ${d0}: dayOffset 0 is ${d0} ("today", "tonight", "earlier", no day said), -1 is ${keyShift(day.base, -1)} ("yesterday"), -2 is ${keyShift(day.base, -2)} ("the day before").`,
+    "Food with a clock time after midnight (\"at 12:30am\") or \"just ate\" is still dayOffset 0, with its minute.",
+  ].join(" ")
+}
+
 type ModelRead = { reading: MealsReading } | { failed: string } | null
 
 /** The model's reading; `failed` when a model was asked and gave nothing usable; null when there is no model. */
-async function readWithModel(text: string, now: Date, opts: FoodOpts): Promise<ModelRead> {
+async function readWithModel(text: string, now: Date, day: WakingDay, opts: FoodOpts): Promise<ModelRead> {
   const call = await modelFor(opts)
   if (!call) return null
   try {
     const out = await withTimeout(
-      call({ system: MEALS_SYSTEM, user: `Today is ${formatLocalDateKey(now)}.\n\nThey said:\n${text}`, schema: MEALS_SCHEMA, maxTokens: 2900, temperature: 0 }),
+      call({ system: MEALS_SYSTEM, user: `${whenSaid(now, day)}\n\nThey said:\n${text}`, schema: MEALS_SCHEMA, maxTokens: 2900, temperature: 0 }),
       120_000,
     )
     const reading = readMealsReply(out)
@@ -71,7 +92,7 @@ async function readWithModel(text: string, now: Date, opts: FoodOpts): Promise<M
 
 const JUDGE_SYSTEM = [
   "You check food database matches. For each numbered food, pick the letter of the record that is the same food, or none.",
-  "A different brand or a generic record of the same food is fine. A different food is not: red cabbage is not Red Bull, vegan bacon is not bacon, ramen is not broth, cream cheese is not cheddar, cooked rice is not uncooked rice.",
+  "A different brand or a generic record of the same food is fine. A different food is not: red cabbage is not Red Bull, vegan bacon is not bacon, ramen is not broth, cream cheese is not cheddar, cooked rice is not uncooked rice, a curry sauce or paste is not the curry.",
   "Reply with JSON: picks, one entry per food in order, the letter's index (a = 0, b = 1, …) or -1 for none.",
 ].join("\n")
 
@@ -104,24 +125,25 @@ function macros(n: Nutrients): string {
 
 const BY_LABEL: Record<FoundBy, string> = { saved: "saved food", catalog: "catalog", usda: "USDA", off: "Open Food Facts", estimate: "estimate" }
 
-function dayLabel(key: string, now: Date): string {
-  const today = formatLocalDateKey(now)
-  const y = new Date(now)
-  y.setDate(y.getDate() - 1)
-  if (key === today) return "Today"
-  if (key === formatLocalDateKey(y)) return "Yesterday"
+/** "Today (Sat, Dec 12)": the person's today, which after midnight can be the calendar day before. */
+function dayLabel(key: string, day: WakingDay): string {
   const [yy, mm, dd] = key.split("-").map(Number)
-  return new Date(yy!, mm! - 1, dd!).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })
+  const date = shortDay(new Date(yy!, mm! - 1, dd!, 12))
+  if (key === keyShift(day.base, 0)) return `Today (${date})`
+  if (key === keyShift(day.base, -1)) return `Yesterday (${date})`
+  if (key === keyShift(day.base, 1)) return `After midnight (${date})`
+  return date
 }
 
-export function foodReplyText(filed: readonly FiledMeal[], planned: readonly string[], now: Date): string {
+export function foodReplyText(filed: readonly FiledMeal[], planned: readonly string[], now: Date, day: WakingDay = { base: now, stillUp: false }): string {
   const lines: string[] = [`On the Food book: ${filed.length} ${filed.length === 1 ? "entry" : "entries"}, each looked up and priced.`]
   const days = [...new Set(filed.map((m) => m.date))].sort()
+  const wd = day
   let estimates = 0
-  for (const day of days) {
-    const meals = filed.filter((m) => m.date === day)
+  for (const key of days) {
+    const meals = filed.filter((m) => m.date === key)
     let total: Nutrients = { ...ZERO_NUTRIENTS }
-    lines.push("", `${dayLabel(day, now)}`)
+    lines.push("", dayLabel(key, wd))
     for (const m of meals) {
       total = addNutrients(total, m.nutrients)
       const share = m.recipeId ? ` (${one(m.meal.servingsEaten)} of ${one(m.meal.batchServings)} servings; recipe card saved)` : ""
@@ -139,6 +161,9 @@ export function foodReplyText(filed: readonly FiledMeal[], planned: readonly str
   if (estimates) lines.push("", `${estimates === 1 ? "One number" : `${estimates} numbers`} marked estimate had no database match; edit the food in Tracking → Food to swap in a label.`)
   lines.push("", "Grams are estimates from your amounts. Open a plate in Tracking → Food to change one.")
   if (planned.length) lines.push("", `Not logged (not eaten yet): ${planned.join("; ")}. Tell me when you have.`)
+  if (wd.stillUp) lines.push("", `It is after midnight and no sleep is logged since you woke on ${shortDay(wd.base)}, so "today" is ${shortDay(wd.base)} and "yesterday" the day before it.`)
+  const unclocked = filed.filter((m) => m.wakeAnchor && m.clock === "unknown")
+  if (unclocked.length) lines.push("", `No wake time is logged for ${shortDay(wd.base)}, so ${unclocked.map((m) => m.meal.title).join(", ")} has no clock. Say when you woke ("woke up at 11") to place it.`)
   return lines.join("\n")
 }
 
@@ -148,7 +173,8 @@ export function foodReplyText(filed: readonly FiledMeal[], planned: readonly str
 export async function tryFood(raw: string, now: Date, opts: FoodOpts = {}): Promise<FoodReply | null> {
   const text = raw.trim()
   if (!looksLikeFoodLog(text)) return null
-  const read = await readWithModel(text, now, opts)
+  const day = opts.day ?? readWakingDay(now)
+  const read = await readWithModel(text, now, day, opts)
   const byModel = read && "reading" in read ? read.reading : null
   // A long line the model could not read is not guessed at in code: a comma split files a day of food as one plate.
   if (!byModel && !codeCanRead(text)) {
@@ -159,7 +185,7 @@ export async function tryFood(raw: string, now: Date, opts: FoodOpts = {}): Prom
       choices: [{ label: "try again", text }],
     }
   }
-  const reading = byModel ? onStatedDay(byModel, text, now) : readMealsInCode(text, now)
+  const reading = byModel ? onStatedDay(byModel, text, day.base) : readMealsInCode(text, day.base)
   const by = byModel ? "model" : "code"
   const plannedChoices = reading.planned.slice(0, 2).map((p) => ({ label: `ate ${p.length > 18 ? `${p.slice(0, 18)}…` : p}`, text: `I ate ${p}` }))
   if (!reading.eaten.length) {
@@ -174,12 +200,12 @@ export async function tryFood(raw: string, now: Date, opts: FoodOpts = {}): Prom
   const found = await researchParts(all, { custom, ...(opts.search ? { search: opts.search } : {}), ...(judge ? { judge } : {}) })
   let i = 0
   const meals = reading.eaten.map((meal) => ({ meal, found: meal.parts.map(() => found[i++] ?? null) }))
-  const filed = fileMeals(meals, now)
+  const filed = fileMeals(meals, now, { day, wakeAnchor: wakeAnchor(text), justNow: JUST_NOW.test(text) })
   if (!filed.length) {
     return { text: "I read food in that but could not find nutrition for any of it, so nothing is logged. Try naming each food plainly (“1 can corn, 3 potatoes”).", route: route("unpriced", by) }
   }
   return {
-    text: foodReplyText(filed, reading.planned, now),
+    text: foodReplyText(filed, reading.planned, now, day),
     route: route("logged", by),
     choices: [{ label: "undo", text: "undo that" }, ...plannedChoices],
     wrote: true,

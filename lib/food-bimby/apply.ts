@@ -15,6 +15,7 @@ import { ZERO_NUTRIENTS, nutrientsFrom, type Nutrients } from "@/lib/kitchen-nut
 import type { FoodHit } from "@/lib/kitchen-search"
 import type { LineOrigin, PlateLine } from "@/lib/kitchen-types"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
+import type { WakingDay } from "@/lib/waking-day"
 import type { EatenMeal } from "./read"
 import type { FoundBy, Researched } from "./research"
 
@@ -27,6 +28,44 @@ export interface FiledMeal {
   parts: Researched[]
   /** Parts no tool and no guess could price. They are named in the reply, not filed. */
   missing: string[]
+  clock: "estimated" | "unknown"
+  /** Timed by "around the time I woke up". */
+  wakeAnchor?: boolean
+}
+
+/** Where meals go: the person's day, a wake the line times food by, and "just ate". */
+export interface FoodPlace {
+  day?: WakingDay
+  /** Minutes from the wake ("after I woke up" +15), when the line times food by it. */
+  wakeAnchor?: number | null
+  justNow?: boolean
+}
+
+const minuteOf = (d: Date) => d.getHours() * 60 + d.getMinutes()
+
+/**
+ * The date and clock of one meal. Offsets count from the person's day (`place.day.base`). Still up after
+ * midnight, a meal with an after-midnight clock or "just ate" goes on the calendar day at that clock; one said
+ * "around 2" is 2 PM on the day they woke; one timed by the wake takes the logged wake.
+ */
+export function mealWhen(meal: EatenMeal, now: Date, place: FoodPlace = {}): { date: string; minute: number; clock: "estimated" | "unknown" } {
+  const day = place.day ?? { base: now, stillUp: false }
+  const nowMin = minuteOf(now)
+  if (meal.dayOffset === 0 && day.stillUp) {
+    if (place.justNow && meal.minute === null) return { date: formatLocalDateKey(now), minute: nowMin, clock: "estimated" }
+    if (meal.minute !== null && meal.minute <= nowMin) return { date: formatLocalDateKey(now), minute: meal.minute, clock: "estimated" }
+  }
+  const date = dayKey(day.base, meal.dayOffset)
+  const calendarToday = date === formatLocalDateKey(now)
+  if (meal.minute !== null) {
+    const minute = day.stillUp && meal.dayOffset === 0 && meal.minute < 5 * 60 ? meal.minute + 720 : meal.minute
+    return { date, minute, clock: "estimated" }
+  }
+  if (meal.dayOffset === 0 && place.wakeAnchor != null && day.wakeMin !== undefined) {
+    return { date, minute: Math.max(0, Math.min(1439, day.wakeMin + place.wakeAnchor)), clock: "estimated" }
+  }
+  if (calendarToday && place.wakeAnchor == null) return { date, minute: nowMin, clock: "estimated" }
+  return { date, minute: 0, clock: "unknown" }
 }
 
 const UNDO_TTL_MS = 30 * 60 * 1000
@@ -63,7 +102,7 @@ function dayKey(now: Date, offset: number): string {
 }
 
 /** One meal: the instant, the recipe card when homemade, the accepted plate. Null when nothing was found for it. */
-function fileMeal(meal: EatenMeal, found: (Researched | null)[], now: Date): FiledMeal | null {
+function fileMeal(meal: EatenMeal, found: (Researched | null)[], now: Date, place: FoodPlace): FiledMeal | null {
   const parts = found.filter((r): r is Researched => !!r)
   const missing = meal.parts.filter((_, i) => !found[i]).map((p) => p.name)
   if (!parts.length) return null
@@ -72,10 +111,8 @@ function fileMeal(meal: EatenMeal, found: (Researched | null)[], now: Date): Fil
     return { foodId: ensureFood(r.hit), grams: r.part.grams, ...(origin ? { origin } : {}) }
   })
   const kitchen = useKitchenStore.getState()
-  const date = dayKey(now, meal.dayOffset)
-  const today = meal.dayOffset === 0
-  const clock = meal.minute !== null ? "estimated" : today ? "estimated" : "unknown"
-  const minute = meal.minute ?? (today ? now.getHours() * 60 + now.getMinutes() : 0)
+  const { date, minute, clock } = mealWhen(meal, now, place)
+  const wakeAnchor = meal.dayOffset === 0 && meal.minute === null && place.wakeAnchor != null
   const entryId = submitTrackingLog({ date, title: meal.title, mode: "intake", intakeClass: "food", clock, minute, logSource: "bim" })
   if (!entryId) return null
 
@@ -101,12 +138,12 @@ function fileMeal(meal: EatenMeal, found: (Researched | null)[], now: Date): Fil
     if (recipeId) kitchen.removeRecipe(recipeId)
     return null
   }
-  return { meal, date, entryId, ...(recipeId ? { recipeId } : {}), nutrients: nutrientsFrom(plate.nutrientSnapshot ?? ZERO_NUTRIENTS), parts, missing }
+  return { meal, date, entryId, ...(recipeId ? { recipeId } : {}), nutrients: nutrientsFrom(plate.nutrientSnapshot ?? ZERO_NUTRIENTS), parts, missing, clock, ...(wakeAnchor ? { wakeAnchor } : {}) }
 }
 
 /** Every meal, in order. Remembers the run for `undoLastFood`. */
-export function fileMeals(meals: { meal: EatenMeal; found: (Researched | null)[] }[], now: Date): FiledMeal[] {
-  const filed = meals.map(({ meal, found }) => fileMeal(meal, found, now)).filter((m): m is FiledMeal => !!m)
+export function fileMeals(meals: { meal: EatenMeal; found: (Researched | null)[] }[], now: Date, place: FoodPlace = {}): FiledMeal[] {
+  const filed = meals.map(({ meal, found }) => fileMeal(meal, found, now, place)).filter((m): m is FiledMeal => !!m)
   if (filed.length) {
     last = {
       at: now.getTime(),
