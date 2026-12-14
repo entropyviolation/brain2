@@ -44,6 +44,14 @@ interface SensorCountsState {
   /** An outcome on one (sensor, target) pair. `amount` may be fractional (shared blame, M6). */
   countOutcome: (sensorId: string, modaId: string, version: number, outcome: SensorOutcome, amount?: number) => void
   clearSensor: (sensorId: string) => void
+  /** Outcomes already counted, by `<address>|<modaId>|<outcome>`, so one decision is never counted twice (M6). */
+  seen: Record<string, true>
+  /** True the first time a key is marked, false after. */
+  markSeen: (key: string) => boolean
+  /** Targets whose weight a person set by hand, `<sensorId>|<modaId>`. The nightly step leaves them alone (M6). */
+  pinned: Record<string, true>
+  pin: (sensorId: string, modaId: string) => void
+  unpin: (sensorId: string, modaId: string) => void
 }
 
 const OUTCOME_FIELD: Record<SensorOutcome, keyof Omit<SensorCounts, "firedLast" | "fired">> = {
@@ -57,6 +65,19 @@ export const useSensorCountsStore = create<SensorCountsState>()(
   persist(
     (set) => ({
       counts: {},
+      seen: {},
+      pinned: {},
+      pin: (sensorId, modaId) => set((s) => ({ pinned: { ...s.pinned, [`${sensorId}|${modaId}`]: true } })),
+      unpin: (sensorId, modaId) =>
+        set((s) => {
+          const { [`${sensorId}|${modaId}`]: _gone, ...rest } = s.pinned
+          return { pinned: rest }
+        }),
+      markSeen: (key) => {
+        if (useSensorCountsStore.getState().seen[key]) return false
+        set((s) => ({ seen: { ...s.seen, [key]: true } }))
+        return true
+      },
       countFired: (sensor, at) =>
         set((s) => {
           const next = { ...s.counts }

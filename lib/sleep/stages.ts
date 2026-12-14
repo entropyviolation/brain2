@@ -3,7 +3,7 @@
  *
  * Sleep does not rewrite a job. Each stage calls what the old night hooks called and returns what it did. A stage
  * whose job is off (the Gardener, Episodes, the Running self each keep their own switch) returns `skippedWhy`.
- * Replay has no job yet: predictions (S9) and the sensor backtest (M6) are Planned.
+ * Replay runs the sensor weight step (M6); predictions (S9) and the sensor backtest are Planned.
  */
 "use client"
 
@@ -15,6 +15,7 @@ import { runGardenerForNight } from "@/lib/gardener/ritual"
 import { runGardenerNow, useGardenerStore } from "@/lib/gardener/store"
 import { compileNight } from "@/lib/running-self/run"
 import { useRunningSelfStore } from "@/lib/running-self/store"
+import { runWeightStep } from "@/lib/modas/learning/nightly"
 import { claimHolds, explainClaimStrength, type ClaimMathSettings, type SelfClaim } from "@/lib/modas/claim"
 import { useMathSettingsStore } from "@/lib/modas/math-settings"
 import type { SourceLike } from "@/lib/belief-strength"
@@ -89,7 +90,9 @@ function prune({ now }: StageContext): StageOutcome {
 }
 
 function replay(): StageOutcome {
-  return { jobs: [], skippedWhy: "Not built yet: predictions (S9) and the sensor backtest (M6) are Planned." }
+  // The sensor weight step is built (M6); predictions (S9) and the sensor backtest are still Planned.
+  const w = runWeightStep()
+  return { jobs: ["sensor weight step"], counts: { sensorsMoved: w.sensorsMoved, targetsMoved: w.targetsMoved, targetsHeld: w.fewTrials + w.pinned } }
 }
 
 function clean({ night, now, by }: StageContext): StageOutcome {

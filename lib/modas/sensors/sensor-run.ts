@@ -14,7 +14,8 @@ import { useItemTypeStore } from "@/lib/item-type-store"
 import { withItemWriteSource, type ItemWriteAttribution } from "@/lib/item-write-source"
 import { useTaskStore } from "@/lib/task-store"
 import type { Task } from "@/lib/types"
-import { listSensors, readSensor, sensorEdit, SENSOR_ATTR, SENSOR_TYPE_ID, type Sensor } from "./sensor-type"
+import { useSensorCountsStore } from "./counters"
+import { listSensors, readSensor, sensorEdit, SENSOR_ATTR, SENSOR_TYPE_ID, type Sensor, type SensorTarget } from "./sensor-type"
 
 export const SENSOR_WRITER: ItemWriteAttribution = { surface: "bim", name: "Sensors" }
 
@@ -49,7 +50,16 @@ export function setTargetWeight(id: string, modaId: string, weight: number): boo
   if (!s || !Number.isFinite(weight)) return false
   const w = Math.max(0, Math.min(1, weight))
   const targets = s.targets.map((t) => (t.modaId === modaId ? { ...t, weight: w } : t))
+  // A weight a person sets is theirs: the nightly step leaves it alone until they unpin it (M6).
+  useSensorCountsStore.getState().pin(id, modaId)
   return write(id, `Weight: ${s.title}`, sensorEdit(s, { targets }))
+}
+
+/** The nightly weight step's door (M6): new targets for one sensor, one undo step, `version` bumped. */
+export function applyLearnedTargets(id: string, targets: SensorTarget[]): boolean {
+  const s = sensorById(id)
+  if (!s) return false
+  return write(id, `Learned weights: ${s.title}`, sensorEdit(s, { targets }))
 }
 
 /** Writes a new sensor Item (the types are seeded first). Returns false when the id is taken. */

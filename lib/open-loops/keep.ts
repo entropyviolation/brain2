@@ -25,6 +25,7 @@ import { CLAIM_ATTR, CLAIM_TYPE_ID, type ClaimKind } from "@/lib/modas/claim-typ
 import type { ClaimProposal } from "@/lib/modas/claim"
 import { placeClaim, SELF_IMAGE_WRITER } from "@/lib/modas/self-image/place"
 import { puttingOff, type LoopDecision, type OpenLoop } from "./loops"
+import { recordOutcome } from "@/lib/modas/learning/outcome"
 
 export const LOOP_ATTR = { key: "loopKey", kind: "loopKind", decision: "loopDecision", decidedAt: "loopDecidedAt" } as const
 
@@ -123,6 +124,7 @@ function stamp(itemId: string, loop: OpenLoop, extra: Record<string, unknown>) {
 
 /** Your word on a loop. Written as a told claim; Not a loop leaves a tombstone. Returns the claim's id. */
 export function decideLoop(loop: OpenLoop, decision: LoopDecision["decision"], now = new Date()): string | null {
+  recordOutcome({ addresses: loop.mentions.map((m) => m.address), decision })
   const placed = placeClaim(loopProposal(loop, "told"), now)
   const id = "itemId" in placed && placed.itemId ? placed.itemId : "id" in placed ? placed.id : null
   if (!id) return null

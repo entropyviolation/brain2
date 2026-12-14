@@ -14,7 +14,7 @@ import { persist } from "zustand/middleware"
 import { keepPersisted } from "@/lib/persist-keep"
 import { createCogsJSONStorage } from "@/lib/persist-storage"
 import { persistKey } from "@/lib/storage-keys"
-import type { ActivationMode } from "./types"
+import type { ActivationMode, FiredVote } from "./types"
 import type { ActivationRun, CapHit } from "./run"
 
 export const TRACE_DAYS = 30
@@ -34,6 +34,8 @@ export interface TraceEntry {
     escalated: string[]
     fired: { sensorId: string; version: number; strength: number }[]
     scores: { modaId: string; score: number; line: string }[]
+    /** The votes behind each woken moda's score, so an outcome can blame the sensors it needed (M6). */
+    votes?: { modaId: string; votes: FiredVote[] }[]
     readers: { modaId: string; readerId: string; depth: number; proposals: number }[]
     proposals: { modaId: string; readerId: string; kind: string; text: string }[]
     caps: CapHit[]
@@ -60,6 +62,7 @@ export function traceEntryOf(run: ActivationRun, row: { source: string; day: str
       escalated: run.results.flatMap((r) => r.modas.filter((m) => m.escalated).map((m) => m.modaId)),
       fired: run.results.flatMap((r) => r.fired),
       scores: run.results.flatMap((r) => r.modas.map((m) => ({ modaId: m.modaId, score: m.score, line: m.line }))),
+      votes: run.results.filter((r) => r.depth === 0).flatMap((r) => r.modas.filter((m) => m.fate === "woken").map((m) => ({ modaId: m.modaId, votes: m.votes }))),
       readers: run.readers,
       proposals: run.proposals.map((p) => ({ modaId: p.modaId, readerId: p.readerId, kind: p.kind, text: p.text })),
       caps: run.caps,

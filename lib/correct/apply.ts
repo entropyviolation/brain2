@@ -19,6 +19,7 @@ import { dayOf, readClaim, type SelfClaim } from "@/lib/modas/claim"
 import { placeClaim } from "@/lib/modas/self-image/place"
 import { correctionChanges, type ClaimChange } from "./plan"
 import { contentWords } from "./words"
+import { recordOutcome, type Decision } from "@/lib/modas/learning/outcome"
 
 export const CORRECT_WRITER: ItemWriteAttribution = { surface: "bim", name: "Correct BIMBY" }
 
@@ -59,6 +60,13 @@ function writeChanges(changes: readonly ClaimChange[], derivedFrom: readonly str
     // A recheck note goes when the claim is held again; a dependent gets a fresh one.
     commitItemEdit(ch.id, { attributes }, CORRECT_WRITER, "recorded", derivedFrom)
   }
+}
+
+/** Count a decision on the sensors the claim needed (M6). Only the rows it supports; never throws. */
+export function countClaimOutcome(claim: SelfClaim | undefined, decision: Decision): void {
+  if (!claim) return
+  const addresses = claim.evidence.filter((l) => l.relation === "supported-by").map((l) => l.targetId)
+  recordOutcome({ addresses, decision, modaId: claim.modaId })
 }
 
 /** Work out and apply one correction. Never throws. */
@@ -103,6 +111,8 @@ export function applyCorrection(input: CorrectionInput, now = new Date()): Corre
       if (read.scope) set[CLAIM_ATTR.etc] = `holds ${read.scope}`
       commitItemEdit(saidId, { attributes: { ...(item?.attributes ?? {}), ...set } }, CORRECT_WRITER, "recorded", reasons)
     })
+    // A `wrong` correction is a miss on the sensors the matched claims needed; changed and scoped are not (M6).
+    if (input.kind === "wrong") for (const c of changes.filter((c) => c.why === "matched")) countClaimOutcome(claims.find((x) => x.id === c.id), "wrong")
     const n = changes.length
     const off = input.kind === "off-limits" ? ` Readers stop reading "${topic}".` : ""
     return { ok: true, changes, ...(saidId ? { saidId } : {}), message: `${n} claim${n === 1 ? "" : "s"} changed.${off}` }
@@ -124,6 +134,7 @@ export function markClaim(id: string, mark: "right" | "wrong", now = new Date())
   const attributes: Record<string, unknown> = { ...(item.attributes ?? {}), [CLAIM_ATTR.status]: "held" }
   delete attributes[CLAIM_ATTR.recheck]
   runAsAction(`Right: ${claim.title}`, () => commitItemEdit(id, { attributes }, CORRECT_WRITER, "recorded", [id]))
+  countClaimOutcome(claim, "right")
   return { ok: true, changes: [], message: "Held." }
 }
 
