@@ -4,10 +4,12 @@
 //  While on, the phone listens all the time and keeps four kinds of row in a
 //  journal file on the phone. No audio is kept: only what was understood.
 //   - speech: words heard, transcribed on the phone (SFSpeechRecognizer with
-//     on-device recognition only; nothing is sent to Apple). The recognizer
-//     holds one task at a time, and starting the next cancels the one still
-//     working, so a task is closed only after its words have landed (or two
-//     seconds have passed). Each row has a
+//     on-device recognition only; nothing is sent to Apple). On iOS 26 a
+//     SpeechTranscriber stays open and is asked to finish the latest words
+//     every 15 s, so a minute in the background does not end the day. Older
+//     systems still rotate a task, and that rotation runs off the main thread:
+//     a backgrounded app does not service a main-thread timer, which is why
+//     listening used to die about a minute after the app was opened. Each row has a
 //     voice: "me" when it matches the owner's voice print, "other" when it
 //     clearly does not, "unknown" between, or with no print yet.
 //   - sound: a run of one sound class (music, laughter, dog, applause, …) from
@@ -47,6 +49,7 @@ import Foundation
 import ShazamKit
 import SoundAnalysis
 import Speech
+import CoreMedia
 import UIKit
 
 // MARK: - Rows
@@ -183,6 +186,151 @@ final class VoicePrinter {
     }
 }
 
+// MARK: - Continuous speech (iOS 26)
+
+private final class LiveBox {
+    var value: Any?
+}
+
+@available(iOS 26.0, *)
+private final class LiveSpeech: @unchecked Sendable {
+    private let transcriber: SpeechTranscriber
+    private let analyzer: SpeechAnalyzer
+    private let continuation: AsyncStream<AnalyzerInput>.Continuation
+    private var converter: AVAudioConverter?
+    private let outFormat: AVAudioFormat
+    private let sessionStart = Date()
+    private var fed = 0.0
+    private var sinceFinalize = 0.0
+    private var accepting = true
+    private var lastText = ""
+    private var consume: Task<Void, Never>?
+    private let onWords: @Sendable (String, TimeInterval, TimeInterval) -> Void
+    private let onFailure: @Sendable (String) -> Void
+
+    private init(transcriber: SpeechTranscriber, analyzer: SpeechAnalyzer, continuation: AsyncStream<AnalyzerInput>.Continuation, outFormat: AVAudioFormat, converter: AVAudioConverter?, onWords: @escaping @Sendable (String, TimeInterval, TimeInterval) -> Void, onFailure: @escaping @Sendable (String) -> Void) {
+        self.transcriber = transcriber
+        self.analyzer = analyzer
+        self.continuation = continuation
+        self.outFormat = outFormat
+        self.converter = converter
+        self.onWords = onWords
+        self.onFailure = onFailure
+    }
+
+    static func start(format: AVAudioFormat, onWords: @escaping @Sendable (String, TimeInterval, TimeInterval) -> Void, onFailure: @escaping @Sendable (String) -> Void) async throws -> LiveSpeech {
+        let locale = await SpeechTranscriber.supportedLocale(equivalentTo: Locale.current) ?? Locale(identifier: "en-US")
+        let transcriber = SpeechTranscriber(locale: locale, preset: .progressiveTranscription)
+        let status = await AssetInventory.status(forModules: [transcriber])
+        if status == .unsupported { throw CocoaError(.featureUnsupported) }
+        if status != .installed {
+            guard let request = try await AssetInventory.assetInstallationRequest(supporting: [transcriber]) else {
+                throw CocoaError(.featureUnsupported)
+            }
+            try await request.downloadAndInstall()
+        }
+        let analyzer = SpeechAnalyzer(modules: [transcriber], options: SpeechAnalyzer.Options(priority: .userInitiated, modelRetention: .processLifetime))
+        var converter: AVAudioConverter?
+        var out = format
+        do {
+            try await analyzer.prepareToAnalyze(in: format)
+        } catch {
+            guard let best = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber], considering: format),
+                  let made = AVAudioConverter(from: format, to: best) else { throw error }
+            converter = made
+            out = best
+            try await analyzer.prepareToAnalyze(in: best)
+        }
+        let (stream, continuation) = AsyncStream.makeStream(of: AnalyzerInput.self)
+        let live = LiveSpeech(transcriber: transcriber, analyzer: analyzer, continuation: continuation, outFormat: out, converter: converter, onWords: onWords, onFailure: onFailure)
+        try await analyzer.start(inputSequence: stream)
+        live.consumeResults()
+        return live
+    }
+
+    func append(_ buffer: AVAudioPCMBuffer) {
+        guard accepting, let ready = render(buffer), ready.frameLength > 0 else { return }
+        let start = CMTime(seconds: fed, preferredTimescale: 600)
+        let seconds = Double(ready.frameLength) / ready.format.sampleRate
+        fed += seconds
+        continuation.yield(AnalyzerInput(buffer: ready, bufferStartTime: start))
+        sinceFinalize += seconds
+        guard sinceFinalize >= 15 else { return }
+        sinceFinalize = 0
+        let through = CMTime(seconds: max(fed - 0.2, 0), preferredTimescale: 600)
+        let analyzer = self.analyzer
+        Task { try? await analyzer.finalize(through: through) }
+    }
+
+    func stop() {
+        accepting = false
+        continuation.finish()
+        let analyzer = self.analyzer
+        Task { try? await analyzer.finalizeAndFinishThroughEndOfInput() }
+    }
+
+    private func consumeResults() {
+        consume = Task { [weak self] in
+            guard let self else { return }
+            do {
+                for try await result in self.transcriber.results {
+                    guard result.isFinal else { continue }
+                    let raw = String(result.text.characters).trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard raw.count > 1 else { continue }
+                    var piece = raw
+                    if !self.lastText.isEmpty, raw.hasPrefix(self.lastText) {
+                        piece = String(raw.dropFirst(self.lastText.count)).trimmingCharacters(in: .whitespacesAndNewlines)
+                    }
+                    self.lastText = raw
+                    guard piece.count > 1 else { continue }
+                    let a = CMTimeGetSeconds(result.range.start)
+                    let b = CMTimeGetSeconds(result.range.end)
+                    guard a.isFinite, b.isFinite, b > a else { continue }
+                    self.onWords(piece, self.sessionStart.addingTimeInterval(a).timeIntervalSince1970, self.sessionStart.addingTimeInterval(b).timeIntervalSince1970)
+                }
+            } catch {
+                self.onFailure(error.localizedDescription)
+            }
+        }
+    }
+
+    private func render(_ buffer: AVAudioPCMBuffer) -> AVAudioPCMBuffer? {
+        guard let copy = Self.copy(buffer) else { return nil }
+        guard let converter else { return copy }
+        let ratio = outFormat.sampleRate / copy.format.sampleRate
+        let cap = AVAudioFrameCount((Double(copy.frameLength) * ratio).rounded(.up)) + 32
+        guard let out = AVAudioPCMBuffer(pcmFormat: outFormat, frameCapacity: max(cap, 1)) else { return nil }
+        var err: NSError?
+        var used = false
+        converter.convert(to: out, error: &err) { _, status in
+            if used {
+                status.pointee = .noDataNow
+                return nil
+            }
+            used = true
+            status.pointee = .haveData
+            return copy
+        }
+        return err == nil && out.frameLength > 0 ? out : nil
+    }
+
+    private static func copy(_ src: AVAudioPCMBuffer) -> AVAudioPCMBuffer? {
+        guard let dst = AVAudioPCMBuffer(pcmFormat: src.format, frameCapacity: src.frameLength) else { return nil }
+        dst.frameLength = src.frameLength
+        let n = Int(src.frameLength)
+        let channels = Int(src.format.channelCount)
+        if let from = src.floatChannelData, let to = dst.floatChannelData {
+            for c in 0..<channels { to[c].update(from: from[c], count: n) }
+            return dst
+        }
+        if let from = src.int16ChannelData, let to = dst.int16ChannelData {
+            for c in 0..<channels { to[c].update(from: from[c], count: n) }
+            return dst
+        }
+        return nil
+    }
+}
+
 // MARK: - Recorder
 
 @available(iOS 16.0, *)
@@ -221,6 +369,15 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
     private var closing: [SFSpeechRecognitionTask] = []
     private var taskStart = Date()
     private var taskTimer: Timer?
+    /// Speech restarts live here, not on the main run loop. The main run loop does not run while the app is
+    /// backgrounded, so a Timer there never opened the next minute of recognition.
+    private let speechQueue = DispatchQueue(label: "brain2.ambient.speech")
+    private var speechTimer: DispatchSourceTimer?
+    /// iOS 26 transcriber is taking the buffers. The one-minute recognizer is stopped.
+    private var useAnalyzer = false
+    /// Holds a `LiveSpeech` on iOS 26. A stored property cannot be marked available.
+    private let liveBox = LiveBox()
+    private var lastPlainEnd: TimeInterval = 0
     /// The open task's generation. A callback from an older task does nothing.
     private var liveGen = 0
     /// Generation whose words were already written. The partial and the final share one generation.
@@ -383,7 +540,12 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
         running = true
         let started = Self.nowS()
         work.async { self.lastBufferAt = started }
-        newTask()
+        useAnalyzer = false
+        speechQueue.async { self.newTask() }
+        if #available(iOS 26.0, *) {
+            let fmt = format
+            Task { await self.startLiveSpeech(format: fmt) }
+        }
         if let gap = gapFrom {
             write(HeardRow(kind: "gap", id: "gap:\(Int(gap.at * 1000))", at: (gap.at * 1000).rounded(), end: Self.ms(Date()), why: gap.why))
             gapFrom = nil
@@ -397,21 +559,28 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
         taskTimer = nil
         closeTimer?.invalidate()
         closeTimer = nil
+        if #available(iOS 26.0, *), let live = liveBox.value as? LiveSpeech { live.stop() }
         if running {
             engine.inputNode.removeTap(onBus: 0)
             engine.stop()
         }
         running = false
-        closingTask = false
         held.removeAll()
-        // begin() opens the next task before this one's final callback can run, so keep the words we have.
-        if let text = pendingTranscript, let started = pendingStarted {
-            landOnce(gen: liveGen, text: text, started: started)
+        // Speech state is owned by speechQueue. Sync so a restart cannot open a task after the engine has stopped.
+        speechQueue.sync {
+            self.speechTimer?.cancel()
+            self.speechTimer = nil
+            if let text = self.pendingTranscript, let started = self.pendingStarted {
+                self.landOnce(gen: self.liveGen, text: text, started: started)
+            }
+            self.pendingTranscript = nil
+            self.liveGen += 1
+            self.closingTask = false
+            self.useAnalyzer = false
+            self.request?.endAudio()
+            self.request = nil
         }
-        pendingTranscript = nil
-        liveGen += 1
-        request?.endAudio()
-        request = nil
+        liveBox.value = nil
         analysis.async {
             self.analyzer?.completeAnalysis()
             self.analyzer = nil
@@ -523,7 +692,9 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
     // MARK: Audio in
 
     private func heard(_ buffer: AVAudioPCMBuffer, _ when: AVAudioTime) {
-        if closingTask {
+        if useAnalyzer {
+            if #available(iOS 26.0, *), let live = liveBox.value as? LiveSpeech { live.append(buffer) }
+        } else if closingTask {
             // The engine reuses this buffer after the tap returns, so keep a copy.
             if held.count < 40, let copy = Self.copyBuffer(buffer) { held.append(copy) }
         } else {
@@ -593,21 +764,22 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
             guard let self else { return }
             if let result {
                 let text = result.bestTranscription
-                DispatchQueue.main.async {
+                let final = result.isFinal
+                self.speechQueue.async {
                     guard gen == self.liveGen else { return }
                     self.pendingTranscript = text
                     self.pendingStarted = started
-                    if result.isFinal { self.finish(gen: gen, final: text) }
+                    if final { self.finish(gen: gen, final: text) }
                 }
             } else if let error {
                 let quiet = Self.quietWindow(error)
-                DispatchQueue.main.async {
+                // The task has ended. A one-minute limit used to arrive as a "quiet" cancel and then nothing
+                // restarted, because the restart waited on the main thread. Always open the next task here.
+                self.speechQueue.async {
                     guard gen == self.liveGen else { return }
                     if !quiet { self.defaults.set("Speech: \(error.localizedDescription)", forKey: Key.speechError) }
-                    // A quiet window ends the task only when we asked it to finish. Otherwise the 50 s rotation closes it.
-                    guard !quiet || self.closingTask else { return }
-                    let delay: TimeInterval = Date().timeIntervalSince(self.taskOpened) < 2 ? 2 : 0
-                    DispatchQueue.main.asyncAfter(deadline: .now() + delay) { self.finish(gen: gen, final: nil) }
+                    let delay: TimeInterval = Date().timeIntervalSince(self.taskOpened) < 1 ? 1 : 0
+                    self.speechQueue.asyncAfter(deadline: .now() + delay) { self.finish(gen: gen, final: nil) }
                 }
             }
         }
@@ -616,8 +788,12 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
 
     /// One 50 s window, measured from the task that just opened.
     private func armTimer() {
-        taskTimer?.invalidate()
-        taskTimer = Timer.scheduledTimer(withTimeInterval: Self.taskSeconds, repeats: false) { [weak self] _ in self?.rotate() }
+        speechTimer?.cancel()
+        let timer = DispatchSource.makeTimerSource(queue: speechQueue)
+        timer.schedule(deadline: .now() + Self.taskSeconds)
+        timer.setEventHandler { [weak self] in self?.rotate() }
+        speechTimer = timer
+        timer.resume()
     }
 
     /// "No speech detected" and a cancel are normal. 301 is the cancel that starting another task used to cause.
@@ -645,7 +821,8 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
         let gen = liveGen
         request?.endAudio()
         closeTimer?.invalidate()
-        closeTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: false) { [weak self] _ in
+        closeTimer = nil
+        speechQueue.asyncAfter(deadline: .now() + 2) { [weak self] in
             self?.finish(gen: gen, final: nil)
         }
     }
@@ -659,7 +836,7 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
         let started = pendingStarted ?? taskStart
         pendingTranscript = nil
         if let text { landOnce(gen: gen, text: text, started: started) }
-        guard running else {
+        guard running, !useAnalyzer else {
             closingTask = false
             held.removeAll()
             return
@@ -668,8 +845,8 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
         if !words && Date().timeIntervalSince(taskOpened) < 1 {
             // Ended at once with nothing. Opening another immediately would spin.
             closingTask = false
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
-                guard let self, gen == self.liveGen, self.running else { return }
+            speechQueue.asyncAfter(deadline: .now() + 2) { [weak self] in
+                guard let self, gen == self.liveGen, self.running, !self.useAnalyzer else { return }
                 self.closingTask = true
                 self.newTask()
                 self.closingTask = false
@@ -706,6 +883,61 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
             return dst
         }
         return nil
+    }
+
+    @available(iOS 26.0, *)
+    private func startLiveSpeech(format: AVAudioFormat) async {
+        do {
+            let live = try await LiveSpeech.start(format: format, onWords: { [weak self] text, from, to in
+                self?.landPlain(text, from: from, to: to)
+            }, onFailure: { [weak self] message in
+                guard let self else { return }
+                self.defaults.set("Speech: \(message)", forKey: Key.speechError)
+                self.speechQueue.async {
+                    self.useAnalyzer = false
+                    guard self.running, self.request == nil else { return }
+                    self.newTask()
+                }
+            })
+            speechQueue.async {
+                guard self.running else { live.stop(); return }
+                self.liveBox.value = live
+                self.useAnalyzer = true
+                self.speechTimer?.cancel()
+                self.speechTimer = nil
+                self.liveGen += 1
+                self.request?.endAudio()
+                self.request = nil
+                self.defaults.removeObject(forKey: Key.speechError)
+            }
+        } catch {
+            defaults.set("Speech: \(error.localizedDescription)", forKey: Key.speechError)
+        }
+    }
+
+    /// Words from the long-running transcriber. Same voice print as a recognition-task row.
+    private func landPlain(_ text: String, from: TimeInterval, to: TimeInterval) {
+        let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard clean.count > 1, to > from else { return }
+        let onCall = calls.calls.contains { !$0.hasEnded }
+        work.async {
+            guard from >= self.lastPlainEnd - 0.3 else { return }
+            self.lastPlainEnd = to
+            var row = HeardRow(kind: "speech", id: "sp:\(Int((from * 1000).rounded()))", at: (from * 1000).rounded(), end: (to * 1000).rounded(), text: clean)
+            let fs = self.frames.filter { $0.t >= from - 0.3 && $0.t <= to + 0.6 }.map(\.f)
+            let lv = self.levels.filter { $0.t >= from && $0.t <= to + 0.1 }.map(\.db)
+            if !lv.isEmpty { row.db = Double((lv.reduce(0, +) / Float(lv.count) * 10).rounded() / 10) }
+            if let print = self.ownerPrint(), let mine = VoicePrinter.summary(fs) {
+                let score = VoicePrinter.similarity(print, mine)
+                let meAt = self.meThreshold()
+                row.me = (score * 1000).rounded() / 1000
+                row.voice = score >= meAt ? "me" : score < meAt - 0.08 ? "other" : "unknown"
+            } else {
+                row.voice = "unknown"
+            }
+            if onCall { row.onCall = true }
+            self.appendNow(row)
+        }
     }
 
     private func stalled() {
