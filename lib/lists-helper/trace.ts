@@ -8,6 +8,7 @@
 
 import type { Intent } from "./parse"
 import type { ToolCall, ToolResult, World } from "./types"
+import { listAttributeDefs } from "./view-feature"
 
 export interface TraceLine {
   /** heard: the line; pick: tool and slots; stage: inside the tool; out: what came back. */
@@ -105,7 +106,12 @@ export function describeCall(w: World, c: ToolCall): string[] {
       if (c.op === "add") {
         add("kind", c.kind)
         add("label", q(c.label))
-        add("attribute", c.attributeId)
+        if (c.kind === "hide-toggle") {
+          add("shown as", q(c.showLabel))
+          const list = w.lists.find((l) => l.id === c.listId)
+          const defs = list ? listAttributeDefs(w, list) : []
+          add("hides when", c.matches.map((m) => `${defs.find((d) => d.id === m.attributeId)?.name ?? m.attributeId} = ${q(m.value)}`).join(" and "))
+        } else add("attribute", c.attributeId)
       } else add("feature", c.featureId)
       break
     case "retype-items":

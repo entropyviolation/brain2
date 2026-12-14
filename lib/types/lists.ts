@@ -324,26 +324,40 @@ export interface ListDefaultView {
   sort?: ListItemSort
   /**
    * Prebuilt view features hooked onto this list's Default display (a labelled
-   * semantic search bar, …). Independent of `custom`. The Lists BIMBY adds them
-   * by filling the slots of a kind from `lib/list-view-features/`.
+   * semantic search bar, a hide/show button, …). Independent of `custom`. The
+   * Lists BIMBY adds them by filling the slots of a kind from `lib/list-view-features/`.
    */
   features?: ListViewFeature[]
 }
 
 /** Kinds of prebuilt Default-view feature. The catalog is `lib/list-view-features/catalog.ts`. */
-export const LIST_VIEW_FEATURE_KINDS = ["semantic-search"] as const
+export const LIST_VIEW_FEATURE_KINDS = ["semantic-search", "hide-toggle"] as const
 export type ListViewFeatureKind = (typeof LIST_VIEW_FEATURE_KINDS)[number]
 
+/** One attribute value a hide button matches. Every match on a button must hold. */
+export interface ListViewFeatureMatch {
+  attributeId: string
+  /** Compared without case. A multi-value hits when any entry equals it. */
+  value: string
+}
+
 /**
- * One prebuilt feature on a list's Default display. `semantic-search`: a bar
- * labelled `label`; typing ranks the rows by how closely the terms of
- * `attributeId` mean the words typed (`lib/list-view-features/semantic-search.ts`).
+ * One prebuilt feature on a list's Default display.
+ *
+ * `semantic-search`: a bar labelled `label`; typing ranks the rows by how closely
+ * the terms of `attributeId` mean the words typed (`lib/list-view-features/semantic-search.ts`).
+ *
+ * `hide-toggle`: a button labelled `label`. Pressed, it reads `showLabel` and hides
+ * rows that match every entry of `matches` (`lib/list-view-features/hide-toggle.ts`).
+ * `attributeId` is the first match's attribute.
  */
 export interface ListViewFeature {
   id: string
   kind: ListViewFeatureKind
   label: string
   attributeId: string
+  matches?: ListViewFeatureMatch[]
+  showLabel?: string
 }
 
 /** Built-in sort keys. Attribute sorts are `attr:<AttributeDefinition.id>`. */

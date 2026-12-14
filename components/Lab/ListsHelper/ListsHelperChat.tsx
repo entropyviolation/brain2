@@ -27,7 +27,7 @@ import "./lists-helper-lab.css"
 const GREETING: Turn = {
   id: 0,
   who: "helper",
-  replies: [{ kind: "say", text: "Hi, I'm the Lists BIMBY. I find duplicates, make bulk list and item changes, and add prebuilt features like a semantic search bar to a list's view, one plan at a time. Try one of these.", choices: [
+  replies: [{ kind: "say", text: "Hi, I'm the Lists BIMBY. I find duplicates, make bulk list and item changes, and add prebuilt features like a semantic search bar or a hide button to a list's view, one plan at a time. Try one of these.", choices: [
     { label: "Find duplicates", text: "help me find and merge duplicate items" },
     { label: "What can you do?", text: "help" },
   ] }],

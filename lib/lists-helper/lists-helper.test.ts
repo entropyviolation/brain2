@@ -847,6 +847,109 @@ describe("view feature: semantic search on a list's Default view", () => {
   })
 })
 
+describe("view feature: a hide button on a list's Default view", () => {
+  const status: AttributeDefinition = { id: "attr_status", name: "Status", type: "selection", options: ["Built", "Partial", "Planned", "Missing", "Shifted", "Ops", "In progress"] }
+  const owner: AttributeDefinition = { id: "attr_owner", name: "Owner", type: "string" }
+  const LINE = 'add a button to default view "hide built" which hides items with status = built (toggle hide built/show built)'
+  const make = () =>
+    harness(
+      [
+        task("a", "Login", { lists: ["all"], attributes: { attr_status: "Built", attr_owner: "Ada Lovelace" } }),
+        task("b", "Search", { lists: ["all"], attributes: { attr_status: "Partial", attr_owner: "Ada Lovelace" } }),
+        task("c", "Dock", { lists: ["all"], attributes: { attr_status: "Built", attr_owner: "Alan Turing" } }),
+      ],
+      [list("all", "Roadmap", { itemAttributes: [status, owner] }), list("other", "Films")],
+    )
+
+  it("plans a hide button for the open list instead of adding an item, writes only the Default view, and undoes", () => {
+    const h = make()
+    h.say("focus on list Roadmap")
+    const before = JSON.stringify(h.state.tasks)
+    const replies = h.sayAll(LINE)
+    const text = JSON.stringify(replies)
+    expect(text).toContain("Picked tool view-feature")
+    expect(text).toContain("hide-toggle")
+    expect(text).toContain('Status = \\"built\\"')
+    expect(text).not.toContain("add-items")
+    const plan = replies.find((r) => r.kind === "plan")
+    expect(plan && plan.kind === "plan" && plan.plan.title).toBe('Add "hide built" to "Roadmap"')
+    expect(plan && plan.kind === "plan" && plan.plan.oneTime).toBe(false)
+    expect(plan && plan.kind === "plan" && plan.plan.impacts.some((i) => i.count === 2 && /would hide/.test(i.label))).toBe(true)
+    expect(h.state.lists.find((l) => l.id === "all")!.defaultView).toBeUndefined()
+    h.say("yes")
+    expect(h.state.tasks).toHaveLength(3)
+    expect(JSON.stringify(h.state.tasks)).toBe(before)
+    expect(h.state.lists.find((l) => l.id === "all")!.defaultView?.features).toEqual([
+      {
+        id: "hide-built",
+        kind: "hide-toggle",
+        label: "hide built",
+        showLabel: "show built",
+        attributeId: "attr_status",
+        matches: [{ attributeId: "attr_status", value: "Built" }],
+      },
+    ])
+    expect(JSON.stringify(h.say(LINE))).toContain("already has")
+    h.say("undo")
+    expect(h.state.lists.find((l) => l.id === "all")!.defaultView).toBeUndefined()
+  })
+
+  it("hides on every named attribute, on a list named in the line", () => {
+    const h = make()
+    const out = JSON.stringify(h.say('add a button on list "Roadmap" called "hide ada" which hides items with status = built and owner = Ada Lovelace'))
+    expect(out).toContain('Add \\"hide ada\\" to \\"Roadmap\\"')
+    expect(out).toContain("Status is Built and Owner is Ada Lovelace")
+    expect(out).toContain("item it would hide")
+    expect(out).toContain('"count":1')
+    h.say("yes")
+    expect(h.state.lists.find((l) => l.id === "all")!.defaultView?.features?.[0]).toMatchObject({
+      label: "hide ada",
+      showLabel: "show ada",
+      matches: [
+        { attributeId: "attr_status", value: "Built" },
+        { attributeId: "attr_owner", value: "Ada Lovelace" },
+      ],
+    })
+  })
+
+  it("asks which list, which attribute, and still plans a value that is not a selection option", () => {
+    const h = make()
+    expect(JSON.stringify(h.say(LINE))).toContain("Which list?")
+    h.say("focus on list Roadmap")
+    const asked = JSON.stringify(h.say('add a button "hide cooked" which hides items with cooked = yes'))
+    expect(asked).toContain("no attribute called")
+    expect(asked).toContain("Status")
+    const odd = JSON.stringify(h.say('add a button "hide mystery" which hides items with status = mystery'))
+    expect(odd).toContain("not one of")
+    expect(odd).toContain('Add \\"hide mystery\\"')
+    expect(odd).not.toContain("add-items")
+  })
+
+  it("puts the button on the open All Items list", () => {
+    const h = harness(
+      [task("a", "Login", { lists: ["__all-items__root"], attributes: { attr_status: "Built" } })],
+      [list("__all-items__root", "All Items", { itemAttributes: [status] })],
+    )
+    h.say("focus on list all items")
+    expect(h.session.listId).toBe("__all-items__root")
+    h.say(LINE)
+    h.say("yes")
+    expect(h.state.tasks).toHaveLength(1)
+    expect(h.state.lists[0]!.defaultView?.features?.[0]).toMatchObject({ kind: "hide-toggle", label: "hide built", showLabel: "show built" })
+  })
+
+  it("removes the button by its label", () => {
+    const h = make()
+    h.say("focus on list Roadmap")
+    h.say(LINE)
+    h.say("yes")
+    const plan = h.say("remove the hide built button").find((r) => r.kind === "plan")
+    expect(plan && plan.kind === "plan" && plan.plan.title).toBe('Remove "hide built" from "Roadmap"')
+    h.say("yes")
+    expect(h.state.lists.find((l) => l.id === "all")!.defaultView?.features).toBeUndefined()
+  })
+})
+
 describe("All Items lists work like any other list", () => {
   const folder: Folder = { id: "f-books", name: "Books", createdAt: new Date(), listIds: ["own", "want", "__all-items__f-books"] }
   const base = () =>

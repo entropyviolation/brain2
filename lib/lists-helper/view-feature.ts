@@ -4,13 +4,17 @@
  * The features are built in `lib/list-view-features/`; this tool only fills a kind's slots for one list and plans the
  * new `List.defaultView`. No item is touched. Add replaces a feature of the same label; remove takes one away.
  * `apply.ts` writes `Plan.listView.after` through `Port.updateList`; undo puts the old Default view back.
+ *
+ * `semantic-search` fills a label and one attribute. `hide-toggle` fills two legends and any number of
+ * attribute = value matches; a row hides only when every match holds.
  */
 
 import { sanitizeListDefaultView } from "@/lib/default-view-prefs"
 import { composeListAttributes } from "@/lib/item-types"
 import { VIEW_FEATURES, viewFeatureId, viewFeaturesOf, withViewFeature, withoutViewFeature } from "@/lib/list-view-features/catalog"
+import { rowMatchesHide } from "@/lib/list-view-features/hide-toggle"
 import { distinctTerms, termsOf } from "@/lib/list-view-features/semantic-search"
-import type { AttributeDefinition, List, ListViewFeature, Task } from "@/lib/types"
+import type { AttributeDefinition, List, ListViewFeature, ListViewFeatureMatch, Task } from "@/lib/types"
 import { titleOf } from "./resolve"
 import { membersOf, onTest } from "./membership"
 import type { Plan, ToolCall, ToolResult, World } from "./types"
@@ -68,16 +72,19 @@ export function viewFeature(w: World, c: Extract<ToolCall, { tool: "view-feature
   if (c.op === "remove") {
     const gone = had.find((f) => f.id === c.featureId)
     if (!gone) return { kind: "error", text: `"${list.name}" has no feature like that. It has ${had.length ? had.map((f) => `"${f.label}"`).join(", ") : "none"}.` }
+    const noun = gone.kind === "hide-toggle" ? "button" : "bar"
     const after: List = { ...list, defaultView: sanitizeListDefaultView({ ...prefs, features: withoutViewFeature(had, gone.id) }) }
     return { kind: "plan", plan: base(list, after, {
       title: `Remove "${gone.label}" from "${list.name}"`,
-      summary: [`The "${gone.label}" bar leaves the top of Default view. Items and their values stay as they are.`],
-      impacts: [{ count: 1, label: "search bar taken off Default view" }],
+      summary: [`The "${gone.label}" ${noun} leaves the top of Default view. Items and their values stay as they are.`],
+      impacts: [{ count: 1, label: `${noun} taken off Default view` }],
       samples: [],
       warnings: [],
       trace: [`"${list.name}" has ${had.length} view feature(s); removing "${gone.label}".`],
     }) }
   }
+
+  if (c.kind === "hide-toggle") return planHide(w, list, prefs, had, items, c)
 
   const spec = VIEW_FEATURES[c.kind]
   const defs = listAttributeDefs(w, list)
@@ -121,6 +128,91 @@ export function viewFeature(w: World, c: Extract<ToolCall, { tool: "view-feature
   }) }
 }
 
+/** A selection's option when the words differ only by case, plus a warning when they are not an option at all. */
+function storedValue(def: AttributeDefinition, raw: string): { value: string; note?: string } {
+  const v = raw.trim()
+  if (def.type === "selection" && def.options?.length) {
+    const opt = def.options.find((o) => o.toLowerCase() === v.toLowerCase())
+    if (opt) return { value: opt }
+    return { value: v, note: `"${v}" is not one of ${def.options.join(", ")} for ${def.name}. The button still hides rows whose ${def.name} is exactly "${v}".` }
+  }
+  if (def.type === "boolean") {
+    if (/^(yes|y|true|on|1)$/i.test(v)) return { value: "yes" }
+    if (/^(no|n|false|off|0)$/i.test(v)) return { value: "no" }
+    return { value: v, note: `"${v}" is not yes or no for ${def.name}. The button still hides rows whose ${def.name} is exactly "${v}".` }
+  }
+  return { value: v }
+}
+
+function sameHide(a: ListViewFeature, b: ListViewFeature): boolean {
+  if (a.kind !== b.kind || a.label.toLowerCase() !== b.label.toLowerCase()) return false
+  if ((a.showLabel ?? "").toLowerCase() !== (b.showLabel ?? "").toLowerCase()) return false
+  const am = a.matches ?? []
+  const bm = b.matches ?? []
+  if (am.length !== bm.length) return false
+  return am.every((m, i) => m.attributeId === bm[i]!.attributeId && m.value.toLowerCase() === bm[i]!.value.toLowerCase())
+}
+
+function planHide(
+  w: World,
+  list: List,
+  prefs: ReturnType<typeof sanitizeListDefaultView>,
+  had: ListViewFeature[],
+  items: Task[],
+  c: Extract<ToolCall, { tool: "view-feature"; op: "add"; kind: "hide-toggle" }>,
+): ToolResult {
+  const spec = VIEW_FEATURES["hide-toggle"]
+  const defs = listAttributeDefs(w, list)
+  const resolved: { def: AttributeDefinition; value: string; note?: string }[] = []
+  for (const m of c.matches) {
+    const def = defs.find((d) => d.id === m.attributeId)
+    if (!def) return { kind: "error", text: `"${list.name}" has no attribute with id ${m.attributeId}.` }
+    resolved.push({ def, ...storedValue(def, m.value) })
+  }
+  if (!resolved.length) return { kind: "error", text: "Say at least one attribute and value for the button to hide, such as status = built." }
+  const matches: ListViewFeatureMatch[] = resolved.map((r) => ({ attributeId: r.def.id, value: r.value }))
+  const feature: ListViewFeature = {
+    id: viewFeatureId(c.label),
+    kind: "hide-toggle",
+    label: c.label.trim(),
+    showLabel: c.showLabel.trim(),
+    attributeId: matches[0]!.attributeId,
+    matches,
+  }
+  const replaced = had.find((f) => f.label.toLowerCase() === feature.label.toLowerCase() || f.id === feature.id)
+  if (replaced && sameHide(replaced, feature)) {
+    return { kind: "answer", text: `"${list.name}" already has "${replaced.label}". Nothing to change.` }
+  }
+  const nextFeatures = withViewFeature(had, feature)
+  if (nextFeatures.length > 8) return { kind: "error", text: `"${list.name}" already has 8 view features. Remove one first.` }
+  const after: List = { ...list, defaultView: sanitizeListDefaultView({ ...prefs, features: nextFeatures }) }
+  const hidden = items.filter((t) => rowMatchesHide(t.attributes as Record<string, unknown> | undefined, matches))
+  const clause = resolved.map((r) => `${r.def.name} is ${r.value}`).join(" and ")
+  const warnings = resolved.flatMap((r) => (r.note ? [r.note] : []))
+  if (!hidden.length) warnings.push(`No item on "${list.name}" has ${clause} yet, so the button will hide nothing until some do.`)
+  if (replaced) warnings.push(`Replaces the "${replaced.label}" button.`)
+  return { kind: "plan", plan: base(list, after, {
+    title: `Add "${feature.label}" to "${list.name}"`,
+    summary: [
+      `A button on "${list.name}" in Default view.`,
+      `It reads "${feature.label}" while every row shows. Pressed, it reads "${feature.showLabel}" and hides rows whose ${clause}. Press again and those rows come back.`,
+      resolved.length > 1 ? `A row hides only when every one of those holds.` : `One condition: ${clause}.`,
+      `${spec.title} is prebuilt; this only fills its slots: labels "${feature.label}" / "${feature.showLabel}", ${clause}.`,
+    ],
+    impacts: [
+      { count: 1, label: "button on Default view" },
+      { count: hidden.length, label: hidden.length === 1 ? "item it would hide" : "items it would hide" },
+    ],
+    samples: hidden.slice(0, 8).map((t) => titleOf(t)),
+    warnings,
+    trace: [
+      `Feature kind hide-toggle; slots label "${feature.label}", shown as "${feature.showLabel}", when ${clause}.`,
+      `"${list.name}": ${items.length} items, ${hidden.length} match.`,
+      `Default view has ${had.length} feature(s) now; ${replaced ? "this replaces one" : "this adds one"}.`,
+    ],
+  }) }
+}
+
 function base(before: List, after: List, p: Pick<Plan, "title" | "summary" | "impacts" | "samples" | "warnings" | "trace">): Plan {
   return {
     tool: "view-feature",
@@ -136,7 +228,7 @@ function base(before: List, after: List, p: Pick<Plan, "title" | "summary" | "im
 /** The feature on this list whose label best fits the words, for "remove the X search". */
 export function findViewFeature(list: List, words: string): ListViewFeature | undefined {
   const had = viewFeaturesOf(sanitizeListDefaultView(list.defaultView))
-  const q = norm(words).replace(/\b(?:search|bar|the)\b/g, " ").replace(/\s+/g, " ").trim()
+  const q = norm(words).replace(/\b(?:search|bar|button|toggle|key|feature|the)\b/g, " ").replace(/\s+/g, " ").trim()
   if (!q) return had.length === 1 ? had[0] : undefined
   return (
     had.find((f) => norm(f.label) === norm(words)) ??

@@ -6,11 +6,13 @@
  * Reads `List.defaultView.features` (`lib/list-view-features/`). A `semantic-search` feature is a labelled CRT bar.
  * Typing ranks the rows by how closely the feature's attribute means the words (`rankRows`); the rows come back in
  * that order with a `lead` the Default rows draw: that attribute right after the name, each term lit by its hit.
- * Empty bar: the rows are as they were (stored order or the list's Sort). The query is kept for this list only while
- * it is open.
+ * Empty bar: the rows are as they were (stored order or the list's Sort). A `hide-toggle` feature is a button:
+ * pressed, it hides rows that match every one of its attribute values and its legend swaps; pressed again, they
+ * return. The query and which buttons are pressed are kept for this list only while it is open.
  */
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import { viewFeaturesOf } from "@/lib/list-view-features/catalog"
+import { rowMatchesHide } from "@/lib/list-view-features/hide-toggle"
 import {
   distinctTerms,
   rankRows,
@@ -40,18 +42,22 @@ const TYPE_PAUSE_MS = 260
  */
 export function useViewFeatureSearch(list: List | null, tasks: Task[], defs: readonly AttributeDefinition[]) {
   const features = useMemo(() => viewFeaturesOf(sanitizeListDefaultView(list?.defaultView)), [list?.defaultView])
+  const searches = useMemo(() => features.filter((f) => f.kind === "semantic-search"), [features])
+  const hides = useMemo(() => features.filter((f) => f.kind === "hide-toggle"), [features])
   const [queries, setQueries] = useState<Record<string, string>>({})
+  const [hiding, setHiding] = useState<Record<string, boolean>>({})
   const [activeId, setActiveId] = useState<string | null>(null)
   const [scored, setScored] = useState<{ key: string; strengths: Map<string, number>; mode: ScoreMode } | null>(null)
   const [working, setWorking] = useState(false)
 
   useEffect(() => {
     setQueries({})
+    setHiding({})
     setActiveId(null)
     setScored(null)
   }, [list?.id])
 
-  const active = features.find((f) => f.id === activeId && (queries[f.id] ?? "").trim()) ?? null
+  const active = searches.find((f) => f.id === activeId && (queries[f.id] ?? "").trim()) ?? null
   const query = active ? queries[active.id]!.trim() : ""
   const terms = useMemo(() => (active ? distinctTerms(tasks, active.attributeId) : []), [active, tasks])
   const key = active ? `${active.id}\n${active.attributeId}\n${query}\n${terms.length}` : ""
@@ -90,6 +96,13 @@ export function useViewFeatureSearch(list: List | null, tasks: Task[], defs: rea
     return { rows, mode: fresh?.mode ?? ("words" as ScoreMode), settled: !!fresh }
   }, [active, query, scored, key, tasks, terms])
 
+  const ranked = ranking ? ranking.rows.map((r) => r.task) : tasks
+  const shown = useMemo(() => {
+    const on = hides.filter((f) => hiding[f.id])
+    if (!on.length) return ranked
+    return ranked.filter((t) => !on.some((f) => rowMatchesHide(t.attributes as Record<string, unknown> | undefined, f.matches ?? [])))
+  }, [ranked, hides, hiding])
+
   const lead = useMemo<ViewFeatureLead | null>(() => {
     if (!active || !ranking) return null
     const def = defs.find((d) => d.id === active.attributeId)
@@ -107,13 +120,19 @@ export function useViewFeatureSearch(list: List | null, tasks: Task[], defs: rea
     else if (activeId === id) setActiveId(null)
   }
 
+  const toggleHide = (id: string) => setHiding((prev) => ({ ...prev, [id]: !prev[id] }))
+
   return {
     features,
+    searches,
+    hides,
     queries,
+    hiding,
+    toggleHide,
     setQuery,
     active,
     lead,
-    shown: ranking ? ranking.rows.map((r) => r.task) : tasks,
+    shown,
     hitCount: ranking ? ranking.rows.filter((r) => r.hits > 0).length : null,
     mode: ranking?.mode ?? null,
     working: working && !ranking?.settled,
@@ -178,7 +197,42 @@ function SemanticBar({
   )
 }
 
-/** The bars, one per feature. Draws nothing when the list has none. */
+function hideTitle(feature: ListViewFeature, defs: readonly AttributeDefinition[]): string {
+  const parts = (feature.matches ?? []).map((m) => {
+    const name = defs.find((d) => d.id === m.attributeId)?.name ?? m.attributeId
+    return `${name} is ${m.value}`
+  })
+  return parts.length ? `Hides rows whose ${parts.join(" and ")}` : feature.label
+}
+
+function HideButton({
+  feature,
+  pressed,
+  onToggle,
+  defs,
+}: {
+  feature: ListViewFeature
+  pressed: boolean
+  onToggle: () => void
+  defs: readonly AttributeDefinition[]
+}) {
+  const legend = pressed ? feature.showLabel || feature.label : feature.label
+  return (
+    <button
+      type="button"
+      className="fm-feature-hide"
+      aria-pressed={pressed}
+      title={hideTitle(feature, defs)}
+      data-testid="view-feature-hide"
+      data-feature={feature.id}
+      onClick={onToggle}
+    >
+      {legend}
+    </button>
+  )
+}
+
+/** The bars and hide buttons, one per feature. Draws nothing when the list has none. */
 export function ViewFeatureBars({
   search,
   defs,
@@ -189,7 +243,14 @@ export function ViewFeatureBars({
   if (!search.features.length) return null
   return (
     <div className="fm-feature-bars">
-      {search.features.map((f) => {
+      {search.hides.length ? (
+        <div className="fm-feature-hide-row">
+          {search.hides.map((f) => (
+            <HideButton key={f.id} feature={f} pressed={!!search.hiding[f.id]} onToggle={() => search.toggleHide(f.id)} defs={defs} />
+          ))}
+        </div>
+      ) : null}
+      {search.searches.map((f) => {
         const on = search.active?.id === f.id
         return (
           <SemanticBar

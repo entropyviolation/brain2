@@ -2,8 +2,8 @@
  * lib/list-view-features/catalog.ts — Prebuilt features a list's Default display can wear (pure)
  *
  * A feature is built once, in code, and hooked onto a list by filling a few slots. The Lists BIMBY only picks a kind
- * and fills its slots (a label, an attribute); everything a feature does lives here and in its engine file. Stored on
- * `List.defaultView.features`. Plan: `lib/list-view-features/README.md`.
+ * and fills its slots (a label, an attribute, or the values a hide button matches); everything a feature does lives
+ * here and in its engine file. Stored on `List.defaultView.features`. Plan: `lib/list-view-features/README.md`.
  */
 
 import {
@@ -11,6 +11,7 @@ import {
   type ListDefaultView,
   type ListViewFeature,
   type ListViewFeatureKind,
+  type ListViewFeatureMatch,
 } from "@/lib/types"
 
 export interface ViewFeatureSpec {
@@ -33,10 +34,26 @@ export const VIEW_FEATURES: Record<ListViewFeatureKind, ViewFeatureSpec> = {
     slots: ["label", "attribute"],
     defaultLabel: (name) => `Semantic ${name} Search`,
   },
+  "hide-toggle": {
+    kind: "hide-toggle",
+    title: "Hide toggle",
+    does: "A button at the top of Default view. Pressed, it hides rows whose attributes equal the values you named (every value must hold) and its legend swaps. Pressed again, the rows come back.",
+    slots: ["label", "showLabel", "matches"],
+    defaultLabel: (name) => `Hide ${name}`,
+  },
 }
 
 export function isViewFeatureKind(value: unknown): value is ListViewFeatureKind {
   return typeof value === "string" && (LIST_VIEW_FEATURE_KINDS as readonly string[]).includes(value)
+}
+
+function cleanMatch(raw: unknown): ListViewFeatureMatch | null {
+  if (!raw || typeof raw !== "object") return null
+  const r = raw as Record<string, unknown>
+  const attributeId = typeof r.attributeId === "string" ? r.attributeId.trim() : ""
+  const value = typeof r.value === "string" ? r.value.trim().slice(0, 120) : ""
+  if (!attributeId || !value) return null
+  return { attributeId, value }
 }
 
 /** Keep only well-formed features, one per id, at most 8. Undefined when none are left. */
@@ -49,10 +66,20 @@ export function sanitizeViewFeatures(value: unknown): ListViewFeature[] | undefi
     const r = raw as Record<string, unknown>
     const id = typeof r.id === "string" ? r.id.trim() : ""
     const label = typeof r.label === "string" ? r.label.trim().slice(0, 80) : ""
-    const attributeId = typeof r.attributeId === "string" ? r.attributeId.trim() : ""
-    if (!id || !label || !attributeId || seen.has(id) || !isViewFeatureKind(r.kind)) continue
-    seen.add(id)
-    out.push({ id, kind: r.kind, label, attributeId })
+    if (!id || !label || seen.has(id) || !isViewFeatureKind(r.kind)) continue
+    if (r.kind === "hide-toggle") {
+      const matches = (Array.isArray(r.matches) ? r.matches : []).map(cleanMatch).filter((m): m is ListViewFeatureMatch => !!m)
+      const unique = matches.filter((m, i) => matches.findIndex((x) => x.attributeId === m.attributeId && x.value.toLowerCase() === m.value.toLowerCase()) === i)
+      if (!unique.length) continue
+      const showLabel = typeof r.showLabel === "string" ? r.showLabel.trim().slice(0, 80) : ""
+      seen.add(id)
+      out.push({ id, kind: "hide-toggle", label, attributeId: unique[0]!.attributeId, matches: unique, ...(showLabel ? { showLabel } : {}) })
+    } else {
+      const attributeId = typeof r.attributeId === "string" ? r.attributeId.trim() : ""
+      if (!attributeId) continue
+      seen.add(id)
+      out.push({ id, kind: r.kind, label, attributeId })
+    }
     if (out.length >= 8) break
   }
   return out.length ? out : undefined

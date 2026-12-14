@@ -60,4 +60,38 @@ describe("view feature bars on Default", () => {
     fireEvent.change(screen.getByLabelText("Semantic Subject Search"), { target: { value: "" } })
     expect([...container.querySelectorAll(".fm-read-name")].map((n) => n.textContent)).toEqual(["Cookbook", "Apology", "Tables"])
   })
+
+  it("toggles a hide button and drops rows whose attributes match", () => {
+    const list: List = {
+      ...own,
+      itemAttributes: [...(own.itemAttributes ?? []), { id: "status", name: "Status", type: "selection", options: ["Built", "Partial"] }],
+      defaultView: {
+        features: [
+          {
+            id: "hide-built",
+            kind: "hide-toggle",
+            label: "hide built",
+            showLabel: "show built",
+            attributeId: "status",
+            matches: [{ attributeId: "status", value: "Built" }],
+          },
+        ],
+      },
+    }
+    const row = (id: string, status: string): Task =>
+      ({ id, description: id, title: id, lists: ["own"], stage: "list", completed: false, createdAt: new Date("2026-01-01"), attributes: { status } }) as Task
+    const { container } = render(
+      <DefaultWithFeatures
+        openCategory={list}
+        tasks={[row("Login", "Built"), row("Search", "Partial"), row("Dock", "Built")]}
+        render={(shown) => <ListContentDefault tasks={shown} lead={null} openCategory={list} categories={[list]} onTaskSelect={vi.fn()} onCompleteTask={vi.fn()} onTaskDragStart={vi.fn()} onDragEnd={vi.fn()} />}
+      />,
+    )
+    expect([...container.querySelectorAll(".fm-read-name")].map((n) => n.textContent)).toEqual(["Login", "Search", "Dock"])
+    fireEvent.click(screen.getByRole("button", { name: "hide built" }))
+    expect(screen.getByRole("button", { name: "show built" }).getAttribute("aria-pressed")).toBe("true")
+    expect([...container.querySelectorAll(".fm-read-name")].map((n) => n.textContent)).toEqual(["Search"])
+    fireEvent.click(screen.getByRole("button", { name: "show built" }))
+    expect([...container.querySelectorAll(".fm-read-name")].map((n) => n.textContent)).toEqual(["Login", "Search", "Dock"])
+  })
 })

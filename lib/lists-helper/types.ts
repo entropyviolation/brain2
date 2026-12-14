@@ -9,7 +9,7 @@
 import type { ItemMergePlan } from "@/lib/item-merge"
 import type { DueFilter } from "./dates"
 import type { AffirmationLogs } from "@/lib/affirmation-type"
-import type { Folder, ItemTypeDefinition, List, ListViewFeatureKind, Task } from "@/lib/types"
+import type { Folder, ItemTypeDefinition, List, Task } from "@/lib/types"
 
 /** Everything a tool may read. Never mutated. */
 export interface World {
@@ -82,9 +82,20 @@ export type ToolCall =
       op: "add"
       listId: string
       /** A prebuilt kind from `lib/list-view-features/catalog.ts`; the request only fills its slots. */
-      kind: ListViewFeatureKind
+      kind: "semantic-search"
       label: string
       attributeId: string
+    }
+  | {
+      tool: "view-feature"
+      op: "add"
+      listId: string
+      kind: "hide-toggle"
+      /** Legend while every row is showing. Pressed, the button reads `showLabel`. */
+      label: string
+      showLabel: string
+      /** Every one must hold for a row to be hidden. */
+      matches: { attributeId: string; value: string }[]
     }
   | { tool: "view-feature"; op: "remove"; listId: string; featureId: string }
   | {

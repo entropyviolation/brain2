@@ -2239,6 +2239,38 @@ body.win95-app .fm-sort-menu[role="listbox"] {
   color: color-mix(in srgb, var(--fm-crt) 70%, transparent);
 }
 
+.fm98 .fm-feature-hide-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.fm98 .fm-feature-hide {
+  box-sizing: border-box;
+  height: 22px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--fm-key-face);
+  box-shadow: var(--fm-key-ring);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #000;
+  cursor: pointer;
+}
+
+.fm98 .fm-feature-hide:hover {
+  filter: brightness(1.05);
+}
+
+.fm98 .fm-feature-hide[aria-pressed="true"] {
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.35),
+    0 0 0 1px var(--chrome-pressed);
+}
+
 /* The searched attribute, right after the name, while a feature search is on. */
 .fm98 .fm-readlist.has-lead .fm-read-name {
   flex: 0 0 min(30%, 280px);

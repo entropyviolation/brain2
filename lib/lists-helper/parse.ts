@@ -11,6 +11,7 @@ import { parseDueClause } from "./dates"
 import { looksLikePaste, parsePaste } from "./paste"
 import { itemIdsIn, listsNamed, resolveFolder, resolveList, resolveType, type Resolved } from "./resolve"
 import { VIEW_FEATURES } from "@/lib/list-view-features/catalog"
+import { hideLegends, readHideButton } from "@/lib/list-view-features/hide-toggle"
 import { findViewFeature, listAttributeDefs, resolveAttribute } from "./view-feature"
 import type { CollectDest, CollectFilter, ToolCall, World } from "./types"
 
@@ -730,7 +731,7 @@ function parseShouldBeType(w: World, text: string, ctx: Context): Intent | null 
 
 const QUOTED = `["“”'‘’]([^"“”'‘’]+)["“”'‘’]`
 
-/** Which list a feature line means: one it names, else the open one. */
+/** Which list a feature line means: one it names, else the open one. "default view" is that list's view, not a list name. */
 function featureList(w: World, t: string, ctx: Context): { listId?: string; fail?: Intent } {
   const named =
     new RegExp(`\\b(?:on|to|in|for|of)\\s+(?:the\\s+|my\\s+)?list\\s+${QUOTED}`, "i").exec(t) ??
@@ -738,6 +739,13 @@ function featureList(w: World, t: string, ctx: Context): { listId?: string; fail
   if (named) {
     const r = resolveList(w, named[1]!)
     return r.ok ? { listId: r.id } : { fail: failed(t, named[1]!, r) }
+  }
+  const theList = /\b(?:on|to|in|for|of)\s+the\s+(.+?)\s+list\b/i.exec(t)
+  const theName = theList?.[1]?.trim()
+  if (theName && !/^(?:default|this|open|same|current|a|an)$/i.test(theName)) {
+    const r = resolveList(w, theName)
+    if (r.ok) return { listId: r.id }
+    if (r.options?.length || r.choices?.length) return { fail: failed(t, theName, r) }
   }
   if (ctx.listId) return { listId: ctx.listId }
   return { fail: err("Which list? Open the list and ask from its BIMBY key, or name it: on list \"Books I Own\".") }
@@ -748,11 +756,44 @@ function featureList(w: World, t: string, ctx: Context): { listId?: string; fail
  * "Dewey subjects" attribute." The kind is prebuilt; the line fills its slots (label, attribute, list). Also
  * "remove the Semantic Subject Search". Null when the line is not about a view feature.
  */
+function attributeMiss(t: string, listName: string, words: string, defs: { name?: string }[], options: string[]): Intent {
+  const suggest = options.flatMap((name) => {
+    const line = swapName(t, words, name)
+    return line ? [{ label: name, text: line }] : []
+  })
+  return {
+    kind: "error",
+    text: options.length
+      ? `"${listName}" has no attribute called "${words}". Did you mean one of these?`
+      : `"${listName}" has no attribute called "${words}". Its attributes: ${defs.slice(0, 12).map((d) => d.name).join(", ")}.`,
+    suggest,
+  }
+}
+
+function parseHideButton(w: World, t: string, ctx: Context, read: Extract<ReturnType<typeof readHideButton>, { pairs: unknown }>): Intent {
+  const fl = featureList(w, t, ctx)
+  if (fl.fail) return fl.fail
+  const list = w.lists.find((l) => l.id === fl.listId)
+  if (!list) return err("That list is gone.")
+  const defs = listAttributeDefs(w, list)
+  const matches: { attributeId: string; value: string }[] = []
+  for (const pair of read.pairs) {
+    const ar = resolveAttribute(defs, pair.attr)
+    if (!ar.ok) return attributeMiss(t, list.name, pair.attr, defs, ar.options)
+    matches.push({ attributeId: ar.def.id, value: pair.value })
+  }
+  const legends = hideLegends(read, read.pairs)
+  return {
+    kind: "tool",
+    call: { tool: "view-feature", op: "add", listId: list.id, kind: "hide-toggle", label: legends.label, showLabel: legends.showLabel, matches },
+  }
+}
+
 function parseViewFeature(w: World, t: string, ctx: Context): Intent | null {
   // A feature request is one sentence. A pasted block that happens to say "semantic search" is not one.
   if (t.split("\n").filter((l) => l.trim()).length > 2) return null
-  const remove = /^(?:please\s+)?(?:remove|delete|drop|take\s+(?:off|away|down))\s+(?:the\s+)?(.+?)(?:\s+(?:search\s+)?bar)?(?:\s+(?:from|on|off)\s+[\s\S]*)?[.!]?$/i.exec(t)
-  if (remove && /\bsearch\b/i.test(t)) {
+  const remove = /^(?:please\s+)?(?:remove|delete|drop|take\s+(?:off|away|down))\s+(?:the\s+)?(.+?)(?:\s+(?:search\s+bar|bar|button|toggle|key))?(?:\s+(?:from|on|off)\s+[\s\S]*)?[.!]?$/i.exec(t)
+  if (remove && /\b(?:search|button|toggle|key|feature)\b/i.test(t)) {
     const fl = featureList(w, t, ctx)
     if (fl.fail) return null
     const list = w.lists.find((l) => l.id === fl.listId)
@@ -761,6 +802,9 @@ function parseViewFeature(w: World, t: string, ctx: Context): Intent | null {
     if (f) return { kind: "tool", call: { tool: "view-feature", op: "remove", listId: list!.id, featureId: f.id } }
     return null
   }
+
+  const hide = readHideButton(t)
+  if (hide) return "error" in hide ? err(hide.error) : parseHideButton(w, t, ctx, hide)
 
   const semantic = /\bsemantic(?:al(?:ly)?)?\b|\bby\s+meaning\b|\bmeaning\s+search\b/i.test(t)
   const wantsBar = /\b(?:add|create|make|put|build|set\s+up|give|want|need|like|hook\s+up)\b/i.test(t) && /\bsearch(?:es|ing)?\b/i.test(t)
@@ -785,19 +829,7 @@ function parseViewFeature(w: World, t: string, ctx: Context): Intent | null {
   if (!attrWords) return err(`Which attribute should it search? Say it in quotes: by "Dewey subjects" attribute.`)
   const defs = listAttributeDefs(w, list)
   const ar = resolveAttribute(defs, attrWords)
-  if (!ar.ok) {
-    const suggest = ar.options.flatMap((name) => {
-      const line = swapName(t, attrWords!, name)
-      return line ? [{ label: name, text: line }] : []
-    })
-    return {
-      kind: "error",
-      text: ar.options.length
-        ? `"${list.name}" has no attribute called "${attrWords}". Did you mean one of these?`
-        : `"${list.name}" has no attribute called "${attrWords}". Its attributes: ${defs.slice(0, 12).map((d) => d.name).join(", ")}.`,
-      suggest,
-    }
-  }
+  if (!ar.ok) return attributeMiss(t, list.name, attrWords, defs, ar.options)
 
   // The label: quoted after labeled / called / named / titled, else unquoted up to the next clause, else built.
   const labelQuoted = new RegExp(`\\b(?:label(?:l)?ed|called|named|titled|label)\\s*:?\\s*${QUOTED}`, "i").exec(t)

@@ -38,8 +38,8 @@ export const USE_CASES: readonly UseCase[] = [
     id: "change",
     label: "Change items",
     about: "Retype, copy fields, make a type primary, hook on a view feature.",
-    tools: ["retype-items", "exclusive-type", "copy-attributes", "view-feature"],
-    hint: "Edits to existing items. A new type for items is retype-items; stopping an item from being two types is exclusive-type (watch for a no or a stop); sharing one item's fields is copy-attributes; a search bar or ranking on a list's view is view-feature.",
+    tools: ["retype-items", "exclusive-type", "copy-attributes", "view-feature", "doc-update"],
+    hint: "Edits to existing items. A new type for items is retype-items; stopping an item from being two types is exclusive-type (watch for a no or a stop); sharing one item's fields is copy-attributes; a search bar or a hide button on a list's view is view-feature; a pasted document or status table to bring a list up to date is doc-update.",
   },
   {
     id: "merge",
