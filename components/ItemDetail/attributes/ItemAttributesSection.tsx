@@ -76,6 +76,12 @@ export interface ItemAttributesSectionProps {
   onBindTextList?: (attributeId: string, listId: string) => void
   /** Open the list joined to a text list or a list reference. */
   onOpenTextList?: (listId: string) => void
+  /**
+   * What a cell shows while the item stores nothing for it: the value in effect
+   * (an operation with no saved panels shows its default panels). Not saved
+   * until that cell is edited, and not counted as filled.
+   */
+  effectiveValues?: Record<string, AttributeValue>
 }
 
 function AttributeCell({
@@ -166,6 +172,7 @@ export function ItemAttributesSection({
   hiddenAttributeIds,
   onBindTextList,
   onOpenTextList,
+  effectiveValues,
 }: ItemAttributesSectionProps) {
   const types = useItemTypeStore((s) => s.types)
   const [creating, setCreating] = useState(defaultCreating)
@@ -249,7 +256,7 @@ export function ItemAttributesSection({
         key={d.id}
         def={d}
         source={source}
-        value={values[d.id]}
+        value={values[d.id] ?? effectiveValues?.[d.id]}
         allDefs={allDefs}
         values={values}
         onChange={(v) => set(d.id, v)}

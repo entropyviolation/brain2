@@ -8,7 +8,7 @@ import {
   operationRowFacts,
   targetLabel,
 } from "@/lib/operation-card"
-import { OPERATION_ATTR, OPERATION_TYPE_ID } from "@/lib/operation-types"
+import { OPERATION_ATTR, OPERATION_TYPE_ID, operationEffectiveValues, resolveOperationPanels } from "@/lib/operation-types"
 import type { Task } from "@/lib/types"
 
 const NOW = new Date(2026, 11, 6, 12)
@@ -106,5 +106,12 @@ describe("operationRowFacts", () => {
     const facts = operationRowFacts(op({}, { [OPERATION_ATTR.stage]: "done", [OPERATION_ATTR.targetDate]: "2026-12-04" }), [], [], NOW)
     expect(facts.target).toBeNull()
     expect(facts.overdue).toBe(false)
+  })
+})
+
+describe("operationEffectiveValues", () => {
+  it("shows the default panels when none are saved, and the saved ones otherwise", () => {
+    expect(operationEffectiveValues({ attributes: {} })[OPERATION_ATTR.panels]).toEqual(resolveOperationPanels({ attributes: {} }))
+    expect(operationEffectiveValues({ attributes: { [OPERATION_ATTR.panels]: ["home", "log"] } })[OPERATION_ATTR.panels]).toEqual(["home", "docs", "log", "bimby"])
   })
 })

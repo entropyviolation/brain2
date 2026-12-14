@@ -544,6 +544,15 @@ export function withOperationType(existing: ItemTypeDefinition[]): ItemTypeDefin
   return [...existing, getOperationTypeDefinition()]
 }
 
+/**
+ * Values an operation's Details tab shows when it stores none: the panels in
+ * effect (`resolveOperationPanels`), so an operation on the default set shows
+ * those boxes ticked. Display only; nothing is written.
+ */
+export function operationEffectiveValues(operation: OperationAttributeSource | null | undefined): Record<string, AttributeValue> {
+  return { [OPERATION_ATTR.panels]: resolveOperationPanels(operation) }
+}
+
 /** Attribute patch that stores a panel selection (serializable). */
 export function operationPanelsAttribute(ids: Iterable<OperationPanelId>): Record<string, AttributeValue> {
   return { [OPERATION_ATTR.panels]: sortOperationPanelIds(ids) }

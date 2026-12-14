@@ -7,7 +7,7 @@
 "use client"
 
 import { isOperation } from "@/lib/operations"
-import { OPERATION_WIRING_ATTRS } from "@/lib/operation-types"
+import { OPERATION_WIRING_ATTRS, operationEffectiveValues } from "@/lib/operation-types"
 import type { Dispatch, SetStateAction } from "react"
 import type { AttributeDefinition, AttributeValue, ItemTypeCapabilities, List, Task } from "@/lib/types"
 import { AlertTriangle, FileText, Star } from "lucide-react"
@@ -126,6 +126,7 @@ export function PopupDetailsMain({
                           itemAttributeDefinitions={task.itemAttributeDefinitions}
                           itemType={viewAsTypeId ?? task.type}
                           layout={detailView.layout}
+                          effectiveValues={isOperation(task) ? operationEffectiveValues(task) : undefined}
                           omitAttributeIds={[
                             ...(itemShowsPersonPipelines(task, lists)
                               ? [PERSON_ATTR.birthday, PERSON_ATTR.phone, PERSON_ATTR.notes]
