@@ -1,8 +1,19 @@
 # Brain2
 
-A personal second brain: capture an item once, then use it everywhere. Lists,
-Plan, Tracking, Habits, Docs and Data are rooms on one graph. A Telegram
-assistant (BIM) and small single-job helpers (BIMBIES) file what you say.
+A personal second brain that **keeps a picture of you** — wants, intentions,
+values, plans, and open loops — so you can ask it, correct it, and plan from
+it. You say a few words a day, or none. Chat, texts, places, spend, listening,
+calendar, and the rooms you already use say the rest. Cheap code sorts that
+into dated claims with reasons; small models propose wording and answers.
+Lists, Plan, Tracking, Habits, Docs and Data stay as rooms on one graph: views
+of that picture you can still edit by hand.
+
+**BIM** (Brain Interface Manager) is the talk door — Telegram and in-app chat.
+A **BIMBY** does one job (file a grocery line, ask a question about you,
+correct a belief). The product is not a better filing clerk. It is an
+externalized Self-image that works for the next person with no one life in the
+code (`docs/PEOPLE_AND_KEYS.md`). Full shape and build order:
+`docs/BRAIN_MODEL_PLAN.md`.
 
 ## Stack
 

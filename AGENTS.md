@@ -20,6 +20,17 @@ When you map a module in depth (by reading it or through a subagent), write back
 - If changes are planned for the module, say so in its README and link the plan doc (for example `docs/archive/TODO_REDESIGN.md`).
 - Keep the house voice: short, plain sentences, file paths in backticks, and approximate line numbers (`~123`) only where they save a search.
 
+## The Self-image
+
+Brain2 keeps a picture of the person outside them: wants, intentions, values,
+open loops, plans. A few words a day, or none; chat, texts, places, spend,
+listening, calendar, and the rooms say the rest. Code counts and places;
+small models propose. BIM is the talk door. BIMBIES each do one job (file,
+ask, correct, tidy). You can ask the vault questions about yourself, and a
+plain-language correction should change every room that held the wrong idea.
+The same code must build an equally good picture for the next person. Shape
+and slices: `docs/BRAIN_MODEL_PLAN.md`. Rules: `docs/BIMBY_RULES.md`.
+
 ## Build for more than one person
 
 Brain2 is meant for more people now, starting with a trusted circle. Keep it adaptable, not bespoke. No name, phrasing, place, or number from one life goes in code or env. It belongs in that person's data or settings. A router rule names a class of line, not one sentence. A new room composes items, lists, and types before it gets its own store. Type rules suggest and never block a save. Full list: `docs/PEOPLE_AND_KEYS.md` → Trusted circle first.
