@@ -12,7 +12,7 @@ import { looksLikeFlightConfirmation } from "@/lib/flight-bimby/extract"
 import { mediaAnswer } from "./apply-media"
 import { clausesOf as factClauses, factRest, parseInstantStatement, pruneFacts } from "./bim-facts"
 import { tryResistance, tryResistanceOutcome, tryResistanceWhy } from "./bim-resistance"
-import { trySelfAsk } from "@/lib/self-ask/run"
+import { askSelf } from "@/lib/self-ask/run"
 import { tryReframe } from "@/lib/reframe-bimby/run"
 import { routable } from "./bim-switchboard"
 import { tryHabitAuto, tryHabitPurge, tryHandoff } from "./bimby-handoff"
@@ -428,9 +428,12 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
     return follow ? bimLine(follow.text, { route: follow.route, ...(follow.reportId ? { reportId: follow.reportId } : {}) }) : null
   },
   "ask-back": ({ text, now }) => answerAskBack(text, now),
-  "self-ask": ({ text, now }) => {
-    const said = trySelfAsk(text, now)
-    return said ? bimLine(said.text, { route: said.route }) : null
+  "self-ask": async ({ text, now, opts }) => {
+    const model = opts.llm ? () => chatCrew().then((crew) => (crew ? ollamaCall(crew.main, AbortSignal.timeout(45_000)) : null)) : null
+    const said = await askSelf(text, now, model)
+    return said
+      ? bimLine(said.text, { route: said.route, ...(said.evidence?.length ? { evidence: said.evidence } : {}), ...(said.choices?.length ? { choices: said.choices } : {}), ...(said.reportId ? { reportId: said.reportId } : {}) })
+      : null
   },
   "self-correct": async ({ text, now }) => {
     const said = await tryCorrect(text, now)

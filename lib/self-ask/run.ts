@@ -24,10 +24,17 @@ import { LOOP_WINDOW_DAYS, liveLoops } from "@/lib/open-loops/run"
 import { liveBlindMap } from "@/lib/blind-map/live"
 import { leanLines, matchWhen, rankImportant, rankPuttingOff, type AskTask, type Dated } from "./answer"
 import { readSelfAsk } from "./read"
+import { answerCompiled, answerCompiledCode, answerKey, isAnswerKey, rerunLensesIfDue } from "@/lib/questions/live"
+import { worthModelCompile } from "@/lib/questions/compile"
+import type { ModelCall } from "@/lib/bim-flow/ollama"
 
 export interface SelfAskReply {
   text: string
   route: string
+  /** Compiled answers (S5): the rows and items they stand on, and Right / Wrong / Pin keys. */
+  evidence?: string[]
+  choices?: { label: string; text: string }[]
+  reportId?: string
 }
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
@@ -185,8 +192,11 @@ function withLean(reply: SelfAskReply, kind: string, about: string | undefined, 
 
 /** The lane body. Null leaves the line to the next lane. */
 export function trySelfAsk(text: string, now: Date): SelfAskReply | null {
+  const key = answerKey(text, now)
+  if (key) return key
   const ask = readSelfAsk(text)
   if (!ask) return null
+  if (ask.kind === "compiled") return compiledReply(answerCompiledCode(text, now))
   if (ask.kind === "important") return answerImportant(now, ask.period)
   if (ask.kind === "putting-off") return withLean(answerPuttingOff(now), ask.kind, undefined, now)
   if (ask.kind === "forgetting") return withLean(answerForgetting(now, ask.about), ask.kind, ask.about, now)
@@ -195,4 +205,29 @@ export function trySelfAsk(text: string, now: Date): SelfAskReply | null {
   // A question the Flight items answer stays with the `flight-ask` lane, which has the times and gates.
   if (answerFlightQuestion(text, now, useTaskStore.getState().tasks)) return null
   return answerWhen(text, ask.verb, ask.rest, now)
+}
+
+const compiledReply = (r: Awaited<ReturnType<typeof answerCompiled>>): SelfAskReply | null =>
+  r ? { text: r.text, route: r.route, evidence: r.evidence, choices: r.choices } : null
+
+/**
+ * The lane body with a model (S5): a compiled question gets one phrasing call, and a self-shaped question no
+ * template placed may get one plan call. Everything else is `trySelfAsk`, unchanged. Pinned lenses rerun here once
+ * a night, on the first ask after the night hour.
+ */
+export async function askSelf(text: string, now: Date, model: (() => Promise<ModelCall | null>) | null): Promise<SelfAskReply | null> {
+  try {
+    rerunLensesIfDue(now)
+  } catch (e) {
+    console.warn("[self-ask] lens rerun", e)
+  }
+  if (model && !isAnswerKey(text)) {
+    const ask = readSelfAsk(text)
+    if (ask?.kind === "compiled" || (!ask && worthModelCompile(text))) {
+      const call = await model().catch(() => null)
+      const r = call ? await answerCompiled(text, now, call) : null
+      if (r) return compiledReply(r)
+    }
+  }
+  return trySelfAsk(text, now)
 }
