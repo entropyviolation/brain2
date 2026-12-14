@@ -28,6 +28,7 @@ import {
   type Face,
   type MeRoot,
 } from "@/lib/modas/claim-type"
+import { claimModaKey, type Moda } from "@/lib/modas/moda-type"
 
 export interface SelfClaim {
   id: string
@@ -57,6 +58,8 @@ export interface SelfClaim {
   correction?: CorrectionKind
   offTopic?: string
   corrects: string[]
+  /** The moda it belongs to (M2). Unset: the person's `self` moda. */
+  modaId?: string
 }
 
 /** What a model (or a person, or a reader) proposes. Code fills the rest. */
@@ -76,6 +79,8 @@ export interface ClaimProposal {
   seenLast?: string
   etc?: string
   standsOn?: string[]
+  /** The moda it goes on. Unset: the `self` moda. */
+  modaId?: string
 }
 
 /** Items carrying a claim: the fields this module reads. */
@@ -134,6 +139,7 @@ export function readClaim(item: ClaimItemLike): SelfClaim | null {
     correction: (CORRECTION_KINDS as readonly string[]).includes(str(a[CLAIM_ATTR.correction])) ? (str(a[CLAIM_ATTR.correction]) as CorrectionKind) : undefined,
     offTopic: str(a[CLAIM_ATTR.offTopic]) || undefined,
     corrects: Array.isArray(a[CLAIM_ATTR.corrects]) ? (a[CLAIM_ATTR.corrects] as unknown[]).map(String) : [],
+    modaId: str(a[CLAIM_ATTR.modaId]).trim() || undefined,
   }
 }
 
@@ -179,13 +185,20 @@ export type ClaimProblem =
   | "off-limits"
   /** Evidence names a machine record (a self-sheet, a narration): Brain2 never cites itself (law 11). */
   | "cites-machine"
+  /** `modaId` names no moda the person has (M2). */
+  | "no-moda"
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 
 /** Local `YYYY-MM-DD`. */
 export const dayOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
 
-export function checkClaim(p: ClaimProposal): ClaimProblem[] {
+/** What `checkClaim` may look up. Without `modas`, the moda checks are skipped (pure callers, old tests). */
+export interface ClaimCheckContext {
+  modas?: readonly Moda[]
+}
+
+export function checkClaim(p: ClaimProposal, ctx: ClaimCheckContext = {}): ClaimProblem[] {
   const problems: ClaimProblem[] = []
   const text = p.text.trim()
   if (!text) problems.push("empty-text")
@@ -207,13 +220,31 @@ export function checkClaim(p: ClaimProposal): ClaimProblem[] {
   if (p.face === "unsaid" && (p.by === "told" || p.order === "said")) problems.push("unsaid-cannot-be-told")
   if (p.face === "charged" && p.order !== "counted") problems.push("charged-needs-count")
   for (const d of [p.seenFirst, p.seenLast]) if (d && !DAY.test(d)) problems.push("bad-date")
+  if (ctx.modas) {
+    if (p.modaId && !ctx.modas.some((m) => m.id === p.modaId)) problems.push("no-moda")
+    // A moda a model wrote is never evidence (law 11).
+    const machine = new Set(ctx.modas.filter((m) => m.machine).map((m) => m.id))
+    if ([...p.supportedBy, ...(p.refutedBy ?? [])].some((s) => machine.has(s.trim()))) problems.push("cites-machine")
+  }
   return [...new Set(problems)]
 }
 
-/** The same claim, said twice: same Me, kind, context, and sentence (case, spaces, and punctuation aside). */
-export function claimKey(c: Pick<SelfClaim, "me" | "kind" | "index" | "text">): string {
+/**
+ * The same claim, said twice: same moda, Me, kind, context, and sentence (case, spaces, and punctuation aside).
+ * A `self` claim (no `modaId`) keeps the key it had before modas, so old rows still match.
+ */
+export function claimKey(c: Pick<SelfClaim, "me" | "kind" | "index" | "text"> & { modaId?: string }): string {
   const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()
-  return [norm(c.me), c.kind, norm(c.index || "always"), norm(c.text)].join("|")
+  const key = [norm(c.me), c.kind, norm(c.index || "always"), norm(c.text)].join("|")
+  return c.modaId ? `${c.modaId}|${key}` : key
+}
+
+/** Claims on one moda; `key` is a moda id or `self` (see `claimModaKey`). Non-claims pass through unread. */
+export function claimsOfModa<T extends ClaimItemLike>(items: readonly T[], key: string, modas: readonly Moda[]): T[] {
+  return items.filter((item) => {
+    const claim = readClaim(item)
+    return !!claim && claimModaKey(claim.modaId, modas) === key
+  })
 }
 
 /** Attributes and links for a checked proposal. The caller writes them through the item door. */
@@ -232,6 +263,7 @@ export function claimFields(p: ClaimProposal, status: ClaimStatus = p.by === "de
   if (p.seenLast) attributes[CLAIM_ATTR.seenLast] = p.seenLast
   if (p.etc) attributes[CLAIM_ATTR.etc] = p.etc
   if (p.standsOn?.length) attributes[CLAIM_ATTR.standsOn] = [...p.standsOn]
+  if (p.modaId?.trim()) attributes[CLAIM_ATTR.modaId] = p.modaId.trim()
   return { attributes, links: evidenceLinks(p.supportedBy, p.refutedBy ?? []) }
 }
 

@@ -16,6 +16,7 @@ import { ItemDetailPageTaskInfo } from "@/components/ItemDetail/page/ItemDetailP
 import { ReminderScheduleFields } from "@/components/ItemDetail/tabs/details/ReminderScheduleFields"
 import type { ItemDetailDraft } from "@/components/ItemDetail/draft/useItemDetailDraft"
 import { PersonDetail } from "@/components/People/person-detail"
+import { ModaClaimsSection } from "@/components/Lab/SelfImage/ModaClaimsSection"
 import { PersonPipelinesEditor } from "@/components/People/person-pipelines"
 import { TabsContent } from "@/components/ui/tabs"
 import { COMPUTER_PROJECT_DESK_ATTRS, COMPUTER_PROJECT_TYPE_ID } from "@/lib/computer-project-types"
@@ -273,6 +274,7 @@ export function ItemDetailPageDetails({
               onOpenTextList={handleNavigateToList}
             />
           </div>
+          <ModaClaimsSection subjectId={task.id} />
           {isTask && (
             <ItemDetailPageTaskInfo
               task={task}

@@ -35,7 +35,9 @@ import { placeCalendarClaims, type CalendarRunCount } from "@/lib/modas/self-ima
 import { useTaskStore } from "@/lib/task-store"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import { CLAIM_TYPE_ID, FACES, type Face } from "@/lib/modas/claim-type"
-import { meCircle, meRoot, selfImageBoard, type BoardClaim } from "@/lib/modas/claim"
+import { claimsOfModa, meCircle, meRoot, selfImageBoard, type BoardClaim } from "@/lib/modas/claim"
+import { listModas, SELF, type Moda } from "@/lib/modas/moda-type"
+import { ensureSelfModa } from "@/lib/modas/moda-run"
 import { shiftDay } from "@/lib/graph/vault-graph"
 import { heartbeat, streamCounts, streamOf, streamRange, type StreamSource } from "@/lib/stream/stream"
 import { readLoops } from "@/lib/open-loops/loops"
@@ -199,6 +201,26 @@ function ClaimCell({ claims, onMath }: { claims: BoardClaim[]; onMath: (id: stri
   )
 }
 
+/**
+ * Whose page the board shows (M2): you first, then each subject Brain2 holds a page for. Hidden while you are the
+ * only one. The word "moda" stays out of the UI.
+ */
+function ModaPicker({ modas, on, onPick }: { modas: readonly Moda[]; on: string; onPick: (key: string) => void }) {
+  if (modas.length < 2) return null
+  return (
+    <div className="lf-row si-modas" role="group" aria-label="What Brain2 knows about">
+      {modas.map((m) => {
+        const key = m.kind === "self" ? SELF : m.id
+        return (
+          <button key={m.id} type="button" className="lf-key is-small" aria-pressed={on === key} onClick={() => onPick(key)}>
+            {m.kind === "self" ? "You" : m.title}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
 /** Stores and today's date are the browser's, so nothing renders on the server. */
 export function SelfImagePanel() {
   const [mounted, setMounted] = useState(false)
@@ -222,8 +244,15 @@ function SelfImageBody() {
   const [day, setDay] = useState(() => formatLocalDateKey(new Date()))
 
   const claims = useMemo(() => tasks.filter((t) => t.type === CLAIM_TYPE_ID), [tasks])
+  // The `self` moda is seeded on first read, so an empty vault shows an empty page of you.
+  useEffect(() => void ensureSelfModa(), [])
+  const modas = useMemo(() => listModas(tasks), [tasks])
+  const [modaKey, setModaKey] = useState<string>(SELF)
+  const onModa = modaKey === SELF || modas.some((m) => m.id === modaKey) ? modaKey : SELF
+  const modaClaims = useMemo(() => claimsOfModa(claims, onModa, modas), [claims, onModa, modas])
+  const modaTitle = onModa === SELF ? null : (modas.find((m) => m.id === onModa)?.title ?? null)
   const math = useClaimMathSettings()
-  const board = useMemo(() => selfImageBoard(claims, new Date(), tasks, math), [claims, tasks, math])
+  const board = useMemo(() => selfImageBoard(modaClaims, new Date(), tasks, math), [modaClaims, tasks, math])
   const { showMath } = useTodoPrefs()
   const [mathOpen, setMathOpen] = useState(showMath)
   const [mathClaim, setMathClaim] = useState<string | null>(null)
@@ -269,7 +298,7 @@ function SelfImageBody() {
         k="Self-image"
         aside={
           <span className="lf-row">
-            <span>{`${claims.length} ${claims.length === 1 ? "claim" : "claims"} · by Me and face`}</span>
+            <span>{`${modaClaims.length} ${modaClaims.length === 1 ? "claim" : "claims"}${modaTitle ? ` about ${modaTitle}` : ""} · by Me and face`}</span>
             {!mathOpen ? (
               <button type="button" className="lf-key is-small" onClick={() => openMath(mathClaim)}>
                 Show the math
@@ -278,6 +307,7 @@ function SelfImageBody() {
           </span>
         }
       >
+        <ModaPicker modas={modas} on={onModa} onPick={setModaKey} />
         <Readers />
         <CalendarSource />
         {board.length ? (
@@ -309,7 +339,7 @@ function SelfImageBody() {
           </div>
         ) : (
           <div className="lf-empty">
-            <b>No self-claims yet.</b>
+            <b>{modaTitle ? `Nothing about ${modaTitle} yet.` : "No self-claims yet."}</b>
             Claims come from readers of the Stream below and from what you tell BIM. Each one shows its reasons, when it
             was seen, and how strong the evidence is.
           </div>

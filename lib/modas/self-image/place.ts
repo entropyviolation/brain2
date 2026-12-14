@@ -15,6 +15,8 @@ import { CLAIM_ATTR, CLAIM_TYPE_ID } from "@/lib/modas/claim-type"
 import { offLimitTopics } from "@/lib/correct/plan"
 import { contentWords, touches } from "@/lib/correct/words"
 import { checkClaim, claimFields, claimKey, evidenceLinks, readClaim, type ClaimItemLike, type ClaimProblem, type ClaimProposal, type SelfClaim } from "@/lib/modas/claim"
+import { claimModaKey, SELF, type Moda } from "@/lib/modas/moda-type"
+import { ensureSelfModa, currentModas } from "@/lib/modas/moda-run"
 
 export type Placement =
   | { kind: "refused"; problems: ClaimProblem[] }
@@ -26,8 +28,13 @@ export type Placement =
 const earlier = (a?: string, b?: string) => (!a ? b : !b ? a : a < b ? a : b)
 const later = (a?: string, b?: string) => (!a ? b : !b ? a : a > b ? a : b)
 
-export function placement(existing: readonly ClaimItemLike[], proposal: ClaimProposal): Placement {
-  const problems = checkClaim(proposal)
+/**
+ * `modas` turns on the moda checks (M2): a `modaId` that names no moda is refused, and a machine moda cannot be
+ * evidence. A `modaId` naming the `self` moda is dropped, so self claims keep the key and shape they had before.
+ */
+export function placement(existing: readonly ClaimItemLike[], proposal: ClaimProposal, modas?: readonly Moda[]): Placement {
+  if (proposal.modaId && modas && claimModaKey(proposal.modaId, modas) === SELF) proposal = { ...proposal, modaId: undefined }
+  const problems = checkClaim(proposal, { modas })
   if (problems.length) return { kind: "refused", problems }
   // Readers stop reading a topic you put off limits (§11). Your own correction may still name it.
   if (proposal.by !== "corrected") {
@@ -35,7 +42,7 @@ export function placement(existing: readonly ClaimItemLike[], proposal: ClaimPro
     const said = `${proposal.title ?? ""} ${proposal.text}`
     if (offLimitTopics(claims).some((t) => touches(contentWords(t.topic), said))) return { kind: "refused", problems: ["off-limits"] }
   }
-  const key = claimKey({ me: proposal.me, kind: proposal.kind, index: proposal.index ?? "always", text: proposal.text })
+  const key = claimKey({ me: proposal.me, kind: proposal.kind, index: proposal.index ?? "always", text: proposal.text, modaId: proposal.modaId })
   for (const item of existing) {
     const claim = readClaim(item)
     if (!claim || claimKey(claim) !== key) continue
@@ -60,10 +67,12 @@ let seq = 0
 /** Check, dedupe, and write one proposal. Returns what was done; a refused proposal writes nothing. */
 export function placeClaim(proposal: ClaimProposal, now = new Date(), attribution: ItemWriteAttribution = SELF_IMAGE_WRITER): Placement & { itemId?: string } {
   useItemTypeStore.getState().seedSelfImageTypes()
+  ensureSelfModa(now)
   const tasks = useTaskStore.getState().tasks
   const answer = placement(
     tasks.filter((t) => t.type === CLAIM_TYPE_ID),
     proposal,
+    currentModas(),
   )
   if (answer.kind === "feed") {
     commitItemEdit(answer.id, answer.patch, attribution, "derived", [...proposal.supportedBy, ...(proposal.refutedBy ?? [])])

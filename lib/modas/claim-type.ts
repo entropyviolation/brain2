@@ -8,6 +8,7 @@
  */
 import type { AttributeDefinition, ItemTypeDefinition } from "@/lib/types"
 import { BELIEF_ATTR, BELIEF_TYPE_ID, withSecondBrainTypes } from "@/lib/second-brain-types"
+import { withModaTypes } from "@/lib/modas/moda-type"
 
 export const CLAIM_TYPE_ID = "claim"
 
@@ -39,6 +40,8 @@ export const CLAIM_ATTR = {
   offTopic: "offTopic",
   /** On a correction you said: the ids of the claims it changed. */
   corrects: "corrects",
+  /** The moda the claim belongs to (M2). Unset reads as the person's `self` moda. */
+  modaId: "modaId",
 } as const
 
 export const ME_ROOTS = ["material", "social", "spiritual"] as const
@@ -103,6 +106,7 @@ const CLAIM_ATTRIBUTES: AttributeDefinition[] = [
   select(CLAIM_ATTR.correction, "Correction", CORRECTION_KINDS),
   { id: CLAIM_ATTR.offTopic, name: "Off-limits topic", type: "string" },
   { id: CLAIM_ATTR.corrects, name: "Corrects", type: "multistring" },
+  { id: CLAIM_ATTR.modaId, name: "About", type: "string" },
 ]
 
 export function getClaimTypeDefinition(): ItemTypeDefinition {
@@ -139,17 +143,17 @@ export function getClaimTypeDefinition(): ItemTypeDefinition {
 }
 
 /**
- * Source, Belief, then Self-claim, each added only when missing. A Self-claim type saved before a field was added
+ * Source, Belief, Self-claim, then Moda, each added only when missing. A Self-claim type saved before a field was added
  * gets the missing fields appended; nothing it has is changed. Idempotent; user types are kept.
  */
 export function withSelfImageTypes(existing: ItemTypeDefinition[]): ItemTypeDefinition[] {
   const base = withSecondBrainTypes(existing)
   const at = base.findIndex((t) => t.id === CLAIM_TYPE_ID)
-  if (at < 0) return [...base, getClaimTypeDefinition()]
+  if (at < 0) return withModaTypes([...base, getClaimTypeDefinition()])
   const have = new Set((base[at]!.attributes ?? []).map((a) => a.id))
   const missing = CLAIM_ATTRIBUTES.filter((a) => !have.has(a.id))
-  if (!missing.length) return base
+  if (!missing.length) return withModaTypes(base)
   const next = [...base]
   next[at] = { ...base[at]!, attributes: [...(base[at]!.attributes ?? []), ...missing] }
-  return next
+  return withModaTypes(next)
 }
