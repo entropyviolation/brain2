@@ -16,13 +16,16 @@
  *   model today. Tune that lane's prompt or routing for a cheap local model, then judge it with a model run (`--llm`).
  * Both come from replaying the waiting proposals on today's code (`proposed-check.jsonl`). A line that is right
  * now drops out, so a suggestion made from lines fixed since they were said resolves itself.
+ * - `review`: a rewrite Claude proposed after reading every BIM and BIMBY message since its last review
+ *   (`scripts/bim-review.mjs`, the `brain2-bim-review` task). The nightly merge never resolves one: only the person
+ *   or the fix task changes its status.
  */
 
 import { CHAT_LANES } from "@/lib/ingest/bim-lanes"
 import type { CardRow, LaneSlip, HealthTurn, LoopDraft } from "./loop"
 import { rowRight } from "./loop"
 
-export type SuggestionKind = "label" | "code-fix" | "reliability" | "code-rule" | "model-tune"
+export type SuggestionKind = "label" | "code-fix" | "reliability" | "code-rule" | "model-tune" | "review"
 export type SuggestionStatus = "open" | "queued" | "working" | "branch-ready" | "needs-you" | "resolved" | "dismissed"
 
 export interface SuggestionLine {
@@ -164,6 +167,10 @@ export function mergeSuggestions(kept: readonly Suggestion[], fresh: readonly Su
   const now = new Map(fresh.map((s) => [s.id, s]))
   const out: Suggestion[] = []
   for (const k of kept) {
+    if (k.kind === "review") {
+      out.push(k)
+      continue
+    }
     const f = now.get(k.id)
     now.delete(k.id)
     if (f) out.push({ ...f, firstSeen: k.firstSeen, status: KEEP.has(k.status) ? k.status : "open", ...(k.branch ? { branch: k.branch } : {}), ...(k.result ? { result: k.result } : {}), ...(k.updatedAt ? { updatedAt: k.updatedAt } : {}) })

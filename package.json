@@ -25,6 +25,7 @@
     "bim:scorecard": "node scripts/bim-scorecard.mjs",
     "bim:new-lines": "node scripts/bim-new-lines.mjs",
     "bim:loop": "node scripts/bim-loop.mjs",
+    "bim:review": "node scripts/bim-review.mjs",
     "bim:gate-data": "node scripts/bim-gate.mjs data",
     "bim:gate-score": "node scripts/bim-gate.mjs score",
     "bim:gate-replay": "node scripts/bim-gate.mjs replay",
