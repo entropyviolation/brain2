@@ -1,7 +1,7 @@
 /**
  * Self-image panel — claims land in their Me row and face column; the Stream shows the day's rows.
  */
-import { render, screen } from "@testing-library/react"
+import { fireEvent, render, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { resetLocalStorage } from "@/tests/test-utils"
 import { useTaskStore } from "@/lib/task-store"
@@ -47,5 +47,16 @@ describe("SelfImagePanel", () => {
     expect(screen.getByText(/counted · relation/)).toBeTruthy()
     expect(screen.getByText(/· proposed/)).toBeTruthy()
     expect(screen.getByText("Redo the merch site")).toBeTruthy()
+  })
+
+  it("keeps the Calendar source off until turned on", async () => {
+    render(<SelfImagePanel />)
+    const read = (await screen.findByText("Read calendar")) as HTMLButtonElement
+    expect(read.disabled).toBe(true)
+    expect(screen.getByText(/0 calendar/)).toBeTruthy()
+    fireEvent.click(screen.getByLabelText(/Calendar source/))
+    expect(read.disabled).toBe(false)
+    fireEvent.click(read)
+    expect(screen.getByText(/calendar claim|No routine, people or plan/)).toBeTruthy()
   })
 })
