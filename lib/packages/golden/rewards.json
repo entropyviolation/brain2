@@ -3,7 +3,7 @@
   "id": "rewards",
   "name": "Rewards",
   "version": "1",
-  "description": "Every points and miles account in one place: balances and what they are worth, credits to check posted, card perks to use before they reset, and expiring points.",
+  "description": "Every points and miles account in one place: what each balance is worth, credits to check posted, card perks to use before they reset, expiring points, and where each login lives. Paste a statement to update a balance.",
   "slots": [
     {
       "role": "programs",

@@ -101,6 +101,12 @@ function buildLists(now: Date): List[] {
 
 function buildTasks(now: Date): Task[] {
   const d = (n: number) => addDays(now, n)
+  // Midday of a day, so a stored timestamp keeps that calendar day in any timezone.
+  const noon = (n: number) => {
+    const x = addDays(now, n)
+    x.setHours(12, 0, 0, 0)
+    return x
+  }
   const today = ymd(now)
   const tomorrow = ymd(d(1))
   return [
@@ -217,7 +223,7 @@ function buildTasks(now: Date): Task[] {
       parentTaskId: "demo-op-kiln",
       estimatedDuration: 30,
       completed: true,
-      completedDate: d(-2),
+      completedDate: noon(-2),
     }),
     task({
       id: "demo-op-phase-order",
@@ -226,7 +232,7 @@ function buildTasks(now: Date): Task[] {
       parentTaskId: "demo-op-kiln",
       estimatedDuration: 20,
       completed: true,
-      completedDate: d(-1),
+      completedDate: noon(-1),
     }),
     task({
       id: "demo-op-phase-install",
@@ -321,9 +327,19 @@ function buildTasks(now: Date): Task[] {
       description: "Send the friends-of-the-library newsletter",
       lists: ["list-work"],
       completed: true,
-      completedDate: d(-3),
+      completedDate: noon(-3),
       actualDuration: 70,
     }),
+    // One finished chore per recent day, so every day of the current week up to today shows a completion.
+    ...[0, 4, 5, 6].map((back, i) =>
+      task({
+        id: `demo-done-recent-${i}`,
+        description: ["Wipe down the studio bench", "Reply to the class sign-ups", "Restock glaze buckets", "Water the studio plants"][i],
+        lists: ["list-studio"],
+        completed: true,
+        completedDate: noon(-back),
+      }),
+    ),
     task({
       id: "demo-overdue-tax",
       description: "Mail the studio insurance renewal",
