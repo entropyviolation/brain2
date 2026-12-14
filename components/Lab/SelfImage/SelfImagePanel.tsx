@@ -43,6 +43,7 @@ import { LoopsSheetBody } from "./LoopsSheet"
 import { CorrectionsSheetBody } from "./CorrectionsSheet"
 import { BlindMapSheet } from "./BlindMapSheet"
 import { GardenerSheetBody } from "./GardenerSheet"
+import { EpisodesSheet } from "./EpisodesSheet"
 import { markClaim } from "@/lib/correct/apply"
 import { placeToldFromLines, useSelfImageReadersStore, type ToldRunCount } from "@/lib/self-image/told-run"
 import "./self-image.css"
@@ -278,6 +279,7 @@ function SelfImageBody() {
       </Sheet>
 
       <BlindMapSheet items={tasks} byDay={range} />
+      <EpisodesSheet />
 
       <Sheet k="Corrections"aside="what you said was wrong, changed, scoped, or off limits">
         <CorrectionsSheetBody items={claims} />
