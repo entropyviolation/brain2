@@ -3,16 +3,18 @@
  *
  * M4. Every write goes through `commitItemEdit` as one undo step, so the ledger names who changed a sensor. A person
  * can switch any sensor off (law 10: see and switch off every reader) and set a target's weight. Accepting a
- * proposed sensor clears `machine`. No sensor is seeded here: the Told reader's patterns become seed sensors in a
- * follow-up (**Planned**, after M1b).
+ * proposed sensor clears `machine`. `addSensor` is the one door for a new sensor (seeds use it:
+ * `lib/modas/self-image/told-sensors.ts`).
  */
 "use client"
 
 import { runAsAction } from "@/lib/action-history"
 import { commitItemEdit } from "@/lib/commit-item-edit"
-import type { ItemWriteAttribution } from "@/lib/item-write-source"
+import { useItemTypeStore } from "@/lib/item-type-store"
+import { withItemWriteSource, type ItemWriteAttribution } from "@/lib/item-write-source"
 import { useTaskStore } from "@/lib/task-store"
-import { listSensors, readSensor, sensorEdit, SENSOR_ATTR, type Sensor } from "./sensor-type"
+import type { Task } from "@/lib/types"
+import { listSensors, readSensor, sensorEdit, SENSOR_ATTR, SENSOR_TYPE_ID, type Sensor } from "./sensor-type"
 
 export const SENSOR_WRITER: ItemWriteAttribution = { surface: "bim", name: "Sensors" }
 
@@ -48,4 +50,34 @@ export function setTargetWeight(id: string, modaId: string, weight: number): boo
   const w = Math.max(0, Math.min(1, weight))
   const targets = s.targets.map((t) => (t.modaId === modaId ? { ...t, weight: w } : t))
   return write(id, `Weight: ${s.title}`, sensorEdit(s, { targets }))
+}
+
+/** Writes a new sensor Item (the types are seeded first). Returns false when the id is taken. */
+export function addSensor(id: string, title: string, attributes: Task["attributes"], now = new Date()): boolean {
+  if (useTaskStore.getState().tasks.some((t) => t.id === id)) return false
+  useItemTypeStore.getState().seedSelfImageTypes()
+  const task = {
+    id,
+    title,
+    description: "",
+    type: SENSOR_TYPE_ID,
+    stage: "list",
+    estimatedDuration: 0,
+    cognitiveLoad: 1,
+    urgency: 1,
+    importance: 1,
+    dependencies: [],
+    context: "@anywhere",
+    entropy: 0,
+    rewardValue: 0,
+    completed: false,
+    lists: [],
+    allowPartialCompletion: false,
+    minimumChunkSize: 0,
+    createdAt: now,
+    attributes,
+    links: [],
+  } as Task
+  withItemWriteSource(SENSOR_WRITER, () => useTaskStore.getState().addTask(task, SENSOR_WRITER))
+  return true
 }

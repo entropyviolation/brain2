@@ -1,8 +1,8 @@
 /**
  * lib/modas/activation/live.ts — Run activation on a live row from the stores, behind the switch
  *
- * M5. `off` (the default) does nothing. `shadow` activates the row, runs the readers, and writes only the trace and
- * the sensors' `fired` counts; nothing is placed, and readers keep running on the old path. `on` behaves as shadow
+ * M5. `off` (the default) does nothing. `shadow` activates the row, runs the readers, and writes only the trace
+ * (sensors' `fired` counts stay with the Told path, so one line is not counted twice); nothing is placed, and readers keep running on the old path. `on` behaves as shadow
  * until placement through activation is wired (**Planned**: after the Told port and the shadow report's exit
  * criteria). No model is called here: day time allows sensors and code readers only. Never throws into a caller.
  */
@@ -10,7 +10,6 @@
 
 import { useTaskStore } from "@/lib/task-store"
 import { currentModas } from "@/lib/modas/moda-run"
-import { useSensorCountsStore } from "@/lib/modas/sensors/counters"
 import { currentSensors } from "@/lib/modas/sensors/sensor-run"
 import type { Moda } from "@/lib/modas/moda-type"
 import type { Sensor } from "@/lib/modas/sensors/sensor-type"
@@ -50,15 +49,7 @@ export function activateLiveRow(row: ActivationRow): ActivationRun | null {
     const names = namesFor(useTaskStore.getState().tasks, modas, sensors)
     const run = runActivation(row, { sensors, modas, settings, rates, names }, { readers: DEFAULT_READERS, allowModel: false })
     const fired = run.results[0]?.fired ?? []
-    const firstTime = !trace.counted[`${row.address}|${row.day}`]
     trace.record(traceEntryOf(run, row, settings.mode), fired.map((f) => f.sensorId))
-    if (firstTime) {
-      const bySensor = new Map(sensors.map((s) => [s.id, s]))
-      for (const f of fired) {
-        const s = bySensor.get(f.sensorId)
-        if (s) useSensorCountsStore.getState().countFired(s, row.at)
-      }
-    }
     return run
   } catch (e) {
     console.warn("[modas] activation", e)

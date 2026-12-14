@@ -130,7 +130,7 @@ export function SensorsSheet({ items }: { items: readonly (SensorItemLike & Moda
       ) : (
         <div className="lf-empty">
           <b>No sensors yet.</b> A sensor is a small detector that reads one row and says how strongly it points at a
-          subject. It never writes a claim. The Told reader&apos;s patterns become the first sensors next.
+          subject. It never writes a claim. The Told reader writes its patterns here the first time it reads a chat line.
         </div>
       )}
     </Sheet>
