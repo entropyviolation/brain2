@@ -6,8 +6,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { resetLocalStorage } from "@/tests/test-utils"
 import { useTaskStore } from "@/lib/task-store"
 import { formatLocalDateKey } from "@/lib/date-utils"
-import { CLAIM_TYPE_ID } from "@/lib/self-image/claim-type"
-import { claimFields } from "@/lib/self-image/claim"
+import { CLAIM_TYPE_ID } from "@/lib/modas/claim-type"
+import { claimFields } from "@/lib/modas/claim"
 import type { Task } from "@/lib/types"
 import { SelfImagePanel } from "./SelfImagePanel"
 
@@ -97,7 +97,7 @@ describe("The math sheet (M0)", () => {
   })
 
   it("a what-if K moves the numbers and saves nothing until Make this my default", async () => {
-    const { useMathSettingsStore } = await import("@/lib/self-image/math-settings")
+    const { useMathSettingsStore } = await import("@/lib/modas/math-settings")
     render(<SelfImagePanel />)
     fireEvent.click(await screen.findByText("Math"))
     fireEvent.change(screen.getAllByLabelText("K")[0]!, { target: { value: "3" } })

@@ -7,12 +7,12 @@
  *   add --text                                also print what each `whole` claim says
  *
  * Reads only; writes nothing. Counts only, unless `--text`. Run it locally and never commit its output: the counts
- * go in `docs/BRAIN_MODEL_PLAN.md` §6 under a dated note, the content nowhere. Logic: `lib/self-image/faces-audit.ts`.
+ * go in `docs/BRAIN_MODEL_PLAN.md` §6 under a dated note, the content nowhere. Logic: `lib/modas/faces-audit.ts`.
  */
 import fs from "node:fs"
 import path from "node:path"
-import { auditFaces, auditLines } from "@/lib/self-image/faces-audit"
-import type { ClaimItemLike } from "@/lib/self-image/claim"
+import { auditFaces, auditLines } from "@/lib/modas/faces-audit"
+import type { ClaimItemLike } from "@/lib/modas/claim"
 
 function vaultFile(args: string[]): string {
   const at = (flag: string) => {

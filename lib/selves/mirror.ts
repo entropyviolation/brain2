@@ -12,8 +12,8 @@
  * live days (law 12): a window with too few live days writes no line.
  */
 import type { AttributeValue } from "@/lib/types"
-import type { ClaimKind } from "@/lib/self-image/claim-type"
-import { claimHolds, claimStrength, dayOf, identityTrait, meCircle, readClaim, type ClaimItemLike, type SelfClaim } from "@/lib/self-image/claim"
+import type { ClaimKind } from "@/lib/modas/claim-type"
+import { claimHolds, claimStrength, dayOf, identityTrait, meCircle, readClaim, type ClaimItemLike, type SelfClaim } from "@/lib/modas/claim"
 import { contentWords } from "@/lib/correct/words"
 import { heartbeat, sourceLive, type StreamRow, type StreamSource } from "@/lib/stream/stream"
 

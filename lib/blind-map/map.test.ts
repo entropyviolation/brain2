@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { CLAIM_ATTR, CLAIM_TYPE_ID } from "@/lib/self-image/claim-type"
-import { claimFields, type ClaimItemLike, type ClaimProposal } from "@/lib/self-image/claim"
+import { CLAIM_ATTR, CLAIM_TYPE_ID } from "@/lib/modas/claim-type"
+import { claimFields, type ClaimItemLike, type ClaimProposal } from "@/lib/modas/claim"
 import type { SourceBeat } from "@/lib/stream/stream"
 import { blindCandidates, blindMap, coverageOf, evidenceFamily, evidenceWords, gapNote, leanNote, meTopic, sourceGaps } from "./map"
 

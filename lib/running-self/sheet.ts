@@ -10,8 +10,8 @@
 
 import type { AttributeValue } from "@/lib/types"
 import type { ModelCall } from "@/lib/bim-flow/ollama"
-import { claimHolds, claimStrength, dayOf, identityTrait, meCircle, meRoot, readClaim, type ClaimItemLike, type SelfClaim } from "@/lib/self-image/claim"
-import type { ClaimOrder, Face } from "@/lib/self-image/claim-type"
+import { claimHolds, claimStrength, dayOf, identityTrait, meCircle, meRoot, readClaim, type ClaimItemLike, type SelfClaim } from "@/lib/modas/claim"
+import type { ClaimOrder, Face } from "@/lib/modas/claim-type"
 import { contentWords, touches } from "@/lib/correct/words"
 import type { SelfSheet, SheetLeftOut, SheetSentence, WrittenBy } from "./types"
 

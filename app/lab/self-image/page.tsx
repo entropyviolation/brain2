@@ -1,7 +1,7 @@
 /**
  * app/lab/self-image/page.tsx — The Self-image by Me and face, and one day's Stream
  *
- * A standalone route, like `/lab/overcome`, inside the shared lab frame. See `lib/self-image/README.md` and
+ * A standalone route, like `/lab/overcome`, inside the shared lab frame. See `lib/modas/self-image/README.md` and
  * `lib/stream/README.md`.
  */
 "use client"

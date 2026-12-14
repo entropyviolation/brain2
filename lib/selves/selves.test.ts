@@ -4,8 +4,8 @@
  */
 import { beforeEach, describe, expect, it } from "vitest"
 import { resetAllStores } from "@/tests/test-utils"
-import { CLAIM_ATTR, CLAIM_TYPE_ID } from "@/lib/self-image/claim-type"
-import { claimFields, type ClaimItemLike, type ClaimProposal } from "@/lib/self-image/claim"
+import { CLAIM_ATTR, CLAIM_TYPE_ID } from "@/lib/modas/claim-type"
+import { claimFields, type ClaimItemLike, type ClaimProposal } from "@/lib/modas/claim"
 import type { StreamRow } from "@/lib/stream/stream"
 import { useTaskStore } from "@/lib/task-store"
 import type { Task } from "@/lib/types"

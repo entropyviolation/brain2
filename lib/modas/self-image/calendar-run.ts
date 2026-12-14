@@ -1,5 +1,5 @@
 /**
- * lib/self-image/calendar-run.ts — Run the calendar reader on the live calendar and place what it proposes
+ * lib/modas/self-image/calendar-run.ts — Run the calendar reader on the live calendar and place what it proposes
  *
  * Reads `useEventStore` (the app's one calendar) as Stream rows for `LOOK_BACK_DAYS` back and the plan window
  * ahead, then places each proposal (`place.ts`): a repeat feeds the claim already there, a rejected one stays a
@@ -14,8 +14,8 @@ import { personRecords } from "@/lib/people-i-know"
 import { calendarRowsRange } from "@/lib/stream/calendar"
 import { useStreamSourcesStore } from "@/lib/stream/sources-store"
 import { useTaskStore } from "@/lib/task-store"
-import { calendarProposals, PLAN_AHEAD_DAYS } from "./calendar-reader"
-import { placeClaim } from "./place"
+import { calendarProposals, PLAN_AHEAD_DAYS } from "@/lib/modas/self-image/calendar-reader"
+import { placeClaim } from "@/lib/modas/self-image/place"
 
 export const LOOK_BACK_DAYS = 120
 

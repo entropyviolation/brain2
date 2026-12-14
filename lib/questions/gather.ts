@@ -10,7 +10,7 @@
 
 import type { PlanThread, QuestionPlan } from "@/lib/graph/question-plan"
 import type { OpenLoop } from "@/lib/open-loops/loops"
-import { claimHolds, claimStrength, dayOf, meCircle, meRoot, type SelfClaim } from "@/lib/self-image/claim"
+import { claimHolds, claimStrength, dayOf, meCircle, meRoot, type SelfClaim } from "@/lib/modas/claim"
 import type { SourceBeat, StreamRow, StreamSource } from "@/lib/stream/stream"
 import { contentWords, overlap, touches } from "@/lib/correct/words"
 

@@ -1,5 +1,5 @@
 /**
- * lib/self-image/claim-type.ts — The `claim` item type, a child of `belief` (pure)
+ * lib/modas/claim-type.ts — The `claim` item type, a child of `belief` (pure)
  *
  * A self-claim is a Belief about you (`docs/BRAIN_MODEL_PLAN.md` §4–§5, slice S2). It inherits the Belief's
  * statement, strength, certainty, and `supported-by` / `refuted-by` links, and adds the fields that sort it:

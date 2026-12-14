@@ -11,9 +11,9 @@
 import { useMemo } from "react"
 import { Sheet } from "@/components/Lab/LabFrame"
 import { blindCandidates, blindMap, type CoverageCell } from "@/lib/blind-map/map"
-import { meCircle, meRoot, type ClaimItemLike } from "@/lib/self-image/claim"
-import { FACES, type Face } from "@/lib/self-image/claim-type"
-import { useClaimMathSettings } from "@/lib/self-image/math-settings"
+import { meCircle, meRoot, type ClaimItemLike } from "@/lib/modas/claim"
+import { FACES, type Face } from "@/lib/modas/claim-type"
+import { useClaimMathSettings } from "@/lib/modas/math-settings"
 import { heartbeat, type StreamRow } from "@/lib/stream/stream"
 import "./blind-map.css"
 

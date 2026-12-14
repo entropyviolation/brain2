@@ -9,8 +9,8 @@
  * Your word: a why you say about a charged Thread is a `told` claim (order `said`, `by: told`, held), in your
  * words, citing the charged claim and the same rows. Brain2 never writes a why itself.
  */
-import { CLAIM_ATTR, CLAIM_TYPE_ID } from "@/lib/self-image/claim-type"
-import { evidenceLinks, readClaim, type ClaimItemLike, type ClaimProposal } from "@/lib/self-image/claim"
+import { CLAIM_ATTR, CLAIM_TYPE_ID } from "@/lib/modas/claim-type"
+import { evidenceLinks, readClaim, type ClaimItemLike, type ClaimProposal } from "@/lib/modas/claim"
 import type { AttributeValue } from "@/lib/types"
 import type { Thread } from "./indicators"
 import type { ChargeRow } from "./score"

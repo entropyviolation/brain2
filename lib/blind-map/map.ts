@@ -12,8 +12,8 @@
  * Nothing here writes or calls a model. Wording names classes of data, never one person's life.
  */
 import type { AttributeValue } from "@/lib/types"
-import { FACES, ME_ROOTS, type Face, type MeRoot } from "@/lib/self-image/claim-type"
-import { claimFreshness, claimStrength, meCircle, meRoot, readClaim, type ClaimItemLike, type ClaimMathSettings, type SelfClaim } from "@/lib/self-image/claim"
+import { FACES, ME_ROOTS, type Face, type MeRoot } from "@/lib/modas/claim-type"
+import { claimFreshness, claimStrength, meCircle, meRoot, readClaim, type ClaimItemLike, type ClaimMathSettings, type SelfClaim } from "@/lib/modas/claim"
 import type { SourceBeat } from "@/lib/stream/stream"
 
 // ── Evidence sources ──────────────────────────────────────────────────────
@@ -167,7 +167,7 @@ const ME_ORDER: Record<MeRoot, number> = { material: 0, social: 1, spiritual: 2 
  * The blind map over every claim item. The three root Me's always have a row, so an empty one shows as blind; each
  * `social:<who>` with a claim gets its own row. Non-claim items are skipped, so the whole vault may be passed.
  * `sources` gives trust to item-id evidence, as in `selfImageBoard`. `beats` (from `heartbeat`) adds source gaps.
- * `math` is the person's half-life and K settings (`lib/self-image/math-settings.ts`).
+ * `math` is the person's half-life and K settings (`lib/modas/math-settings.ts`).
  */
 export function blindMap(items: readonly ClaimItemLike[], now: Date, options: { sources?: SourceList; beats?: readonly SourceBeat[]; math?: ClaimMathSettings } = {}): BlindMap {
   const today = iso(now)

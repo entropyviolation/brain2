@@ -18,7 +18,7 @@ import { forgetChargeCache, liveSideInput, peopleAndItems, placeChargedClaims, t
 import { chargeBoard, MIN_BASELINE, type ChargeRow } from "@/lib/charge/score"
 import { useChargeStore } from "@/lib/charge/store"
 import type { OpenLoop } from "@/lib/open-loops/loops"
-import type { ClaimItemLike } from "@/lib/self-image/claim"
+import type { ClaimItemLike } from "@/lib/modas/claim"
 import type { StreamRow } from "@/lib/stream/stream"
 import { useTaskStore } from "@/lib/task-store"
 import type { Task } from "@/lib/types"

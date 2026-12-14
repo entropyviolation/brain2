@@ -122,7 +122,7 @@ export interface StreamVault {
 export const BIM_CHAT_CHANNEL = "simulate"
 
 /**
- * Item types built from the Stream (self-claims, `lib/self-image/`). Their creates and edits are not Stream rows,
+ * Item types built from the Stream (self-claims, `lib/modas/`). Their creates and edits are not Stream rows,
  * or a claim could cite its own writing as evidence.
  */
 export const DERIVED_ITEM_TYPES: ReadonlySet<string> = new Set(["claim"])

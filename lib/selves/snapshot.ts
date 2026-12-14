@@ -9,8 +9,8 @@
  * says what a change means.
  */
 import type { AttributeValue } from "@/lib/types"
-import type { ClaimKind, Face } from "@/lib/self-image/claim-type"
-import { claimFreshness, claimHolds, claimKey, claimStrength, meCircle, meRoot, readClaim, type ClaimItemLike } from "@/lib/self-image/claim"
+import type { ClaimKind, Face } from "@/lib/modas/claim-type"
+import { claimFreshness, claimHolds, claimKey, claimStrength, meCircle, meRoot, readClaim, type ClaimItemLike } from "@/lib/modas/claim"
 
 /** One claim as it stood in a month. */
 export interface SnapClaim {

@@ -10,7 +10,7 @@
 
 import { useMemo } from "react"
 import type { Task } from "@/lib/types"
-import { claimHolds, dayOf, readClaim, type SelfClaim } from "@/lib/self-image/claim"
+import { claimHolds, dayOf, readClaim, type SelfClaim } from "@/lib/modas/claim"
 import { offLimitTopics } from "@/lib/correct/plan"
 import { liftOffLimits } from "@/lib/correct/apply"
 

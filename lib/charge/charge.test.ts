@@ -2,8 +2,8 @@
  * Charge (S7): indicators, baseline, ranking, wording, claims, and your word. Demo fiction only.
  */
 import { describe, expect, it } from "vitest"
-import { CLAIM_ATTR, CLAIM_TYPE_ID } from "@/lib/self-image/claim-type"
-import { checkClaim, claimFields, type ClaimItemLike } from "@/lib/self-image/claim"
+import { CLAIM_ATTR, CLAIM_TYPE_ID } from "@/lib/modas/claim-type"
+import { checkClaim, claimFields, type ClaimItemLike } from "@/lib/modas/claim"
 import type { OpenLoop } from "@/lib/open-loops/loops"
 import type { StreamChatLine, StreamRow } from "@/lib/stream/stream"
 import { CHARGE_ATTR, chargePlan, chargeProposal, whyProposal, whysByThread } from "./claims"

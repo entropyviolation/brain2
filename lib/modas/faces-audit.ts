@@ -1,5 +1,5 @@
 /**
- * lib/self-image/faces-audit.ts — How the six stored faces hold up against the evidence (M1, pure)
+ * lib/modas/faces-audit.ts — How the six stored faces hold up against the evidence (M1, pure)
  *
  * `docs/MODELS_AND_SENSORS_PLAN.md` M1. Faces (told, shown, lived, unsaid, charged, whole) are stored on each claim
  * today. M1b will store `sources` (the evidence families a claim stands on) and compute faces as filters. This
@@ -13,8 +13,8 @@
  * `statement:` spend · `place:` place · `calendar:` calendar · anything else (an item id) item.
  * Lived families: counted, text, spend, place, calendar. No outward source exists yet, so nothing computes shown.
  */
-import { claimStrength, readClaim, type ClaimItemLike, type SelfClaim } from "./claim"
-import { FACES, type Face } from "./claim-type"
+import { claimStrength, readClaim, type ClaimItemLike, type SelfClaim } from "@/lib/modas/claim"
+import { FACES, type Face } from "@/lib/modas/claim-type"
 import type { SourceLike } from "@/lib/belief-strength"
 
 export const EVIDENCE_FAMILIES = ["told", "text", "counted", "spend", "place", "calendar", "outward", "item"] as const

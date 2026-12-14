@@ -12,7 +12,7 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { Sheet } from "@/components/Lab/LabFrame"
-import { dayOf, type ClaimItemLike } from "@/lib/self-image/claim"
+import { dayOf, type ClaimItemLike } from "@/lib/modas/claim"
 import type { StreamRow } from "@/lib/stream/stream"
 import { diffLines, monthName, selfDiff, snapshotLines, type SelfSnapshot } from "@/lib/selves/snapshot"
 import { mirrorDue, mirrorLines, type MirrorLine } from "@/lib/selves/mirror"

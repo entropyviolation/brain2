@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest"
-import { CLAIM_ATTR, CLAIM_TYPE_ID } from "@/lib/self-image/claim-type"
-import { checkClaim, claimFields, type ClaimItemLike, type ClaimProposal } from "@/lib/self-image/claim"
+import { CLAIM_ATTR, CLAIM_TYPE_ID } from "@/lib/modas/claim-type"
+import { checkClaim, claimFields, type ClaimItemLike, type ClaimProposal } from "@/lib/modas/claim"
 import type { OpenLoop } from "@/lib/open-loops/loops"
 import type { StreamRow } from "@/lib/stream/stream"
 import { useTaskStore } from "@/lib/task-store"

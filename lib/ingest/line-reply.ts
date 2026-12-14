@@ -23,7 +23,7 @@ import { useTaskStore } from "@/lib/task-store"
 import type { Task } from "@/lib/types"
 import { finishTodo } from "./apply-todos"
 import { applyTodoAmend, readTodoAmend } from "./todo-amend"
-import { CLAIM_TYPE_ID } from "@/lib/self-image/claim-type"
+import { CLAIM_TYPE_ID } from "@/lib/modas/claim-type"
 import { cueBody } from "./loop-reply-read"
 import { replyToLoop } from "./loop-reply"
 

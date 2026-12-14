@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { checkClaim } from "./claim"
-import { readToldLine, readToldSentence, toldProposals } from "./told"
+import { checkClaim } from "@/lib/modas/claim"
+import { readToldLine, readToldSentence, toldProposals } from "@/lib/modas/self-image/told"
 
 const kindOf = (s: string) => readToldSentence(s)?.kind ?? null
 

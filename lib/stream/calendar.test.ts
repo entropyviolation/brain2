@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { isObservationAddress } from "@/lib/graph/vault-graph"
-import { calendarProposals, peopleInTitle } from "@/lib/self-image/calendar-reader"
-import { checkClaim } from "@/lib/self-image/claim"
+import { calendarProposals, peopleInTitle } from "@/lib/modas/self-image/calendar-reader"
+import { checkClaim } from "@/lib/modas/claim"
 import { calendarDays, calendarEventId, calendarRows, calendarRowsRange, type StreamCalendarEvent } from "./calendar"
 import { heartbeat, sourceLive, streamCounts, streamOf, streamRange } from "./stream"
 

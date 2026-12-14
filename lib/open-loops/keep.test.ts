@@ -4,7 +4,7 @@ import { resetLocalStorage } from "@/tests/test-utils"
 import { allItemActivity } from "@/lib/item-activity"
 import { useTaskStore } from "@/lib/task-store"
 import type { StreamRow } from "@/lib/stream/stream"
-import { CLAIM_TYPE_ID } from "@/lib/self-image/claim-type"
+import { CLAIM_TYPE_ID } from "@/lib/modas/claim-type"
 import { decideLoop, decisionsFrom, keepLoops, useLoopReadersStore } from "./keep"
 import { readLoops } from "./loops"
 

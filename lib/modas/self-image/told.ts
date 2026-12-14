@@ -1,5 +1,5 @@
 /**
- * lib/self-image/told.ts — Told reader: a line you said about yourself becomes a told claim (pure, no model)
+ * lib/modas/self-image/told.ts — Told reader: a line you said about yourself becomes a told claim (pure, no model)
  *
  * `docs/BRAIN_MODEL_PLAN.md` §6, the `told` face: the highest trust. A BIM chat line of yours is split into
  * sentences, and each sentence that starts with "I" and names a like, a dislike, a want, a value, or a habit of
@@ -12,8 +12,8 @@
  * a want "to be" or "to feel" something is spiritual. Correction comes with the Correct BIMBY (S4).
  */
 import { questionShaped } from "@/lib/self-ask/read"
-import type { ClaimKind } from "./claim-type"
-import type { ClaimProposal } from "./claim"
+import type { ClaimKind } from "@/lib/modas/claim-type"
+import type { ClaimProposal } from "@/lib/modas/claim"
 
 export interface ToldRead {
   kind: ClaimKind

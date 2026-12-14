@@ -1,5 +1,5 @@
 /**
- * lib/self-image/place.ts — Code places a proposed self-claim (law 1)
+ * lib/modas/self-image/place.ts — Code places a proposed self-claim (law 1)
  *
  * `placement` is pure: check the proposal, find the same claim if one exists, and say what to do. A repeat feeds
  * the old claim (new evidence, later `seenLast`) instead of writing a second one; this is Piaget's assimilate.
@@ -11,10 +11,10 @@ import { useItemTypeStore } from "@/lib/item-type-store"
 import { withItemWriteSource, type ItemWriteAttribution } from "@/lib/item-write-source"
 import { useTaskStore } from "@/lib/task-store"
 import type { Task } from "@/lib/types"
-import { CLAIM_ATTR, CLAIM_TYPE_ID } from "./claim-type"
+import { CLAIM_ATTR, CLAIM_TYPE_ID } from "@/lib/modas/claim-type"
 import { offLimitTopics } from "@/lib/correct/plan"
 import { contentWords, touches } from "@/lib/correct/words"
-import { checkClaim, claimFields, claimKey, evidenceLinks, readClaim, type ClaimItemLike, type ClaimProblem, type ClaimProposal, type SelfClaim } from "./claim"
+import { checkClaim, claimFields, claimKey, evidenceLinks, readClaim, type ClaimItemLike, type ClaimProblem, type ClaimProposal, type SelfClaim } from "@/lib/modas/claim"
 
 export type Placement =
   | { kind: "refused"; problems: ClaimProblem[] }

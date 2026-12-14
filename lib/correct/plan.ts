@@ -12,8 +12,8 @@
  * A claim that stands on a corrected one (`standsOn`, any depth) goes back to `proposed` with a `recheck` note, so it
  * feeds no answer until it is derived again. That is the build graph's "dirty" mark; the nightly rebuild is Planned.
  */
-import { CLAIM_ATTR, type CorrectionKind } from "@/lib/self-image/claim-type"
-import { claimHolds, type SelfClaim } from "@/lib/self-image/claim"
+import { CLAIM_ATTR, type CorrectionKind } from "@/lib/modas/claim-type"
+import { claimHolds, type SelfClaim } from "@/lib/modas/claim"
 import { touches } from "./words"
 
 export interface ClaimChange {

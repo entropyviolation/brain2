@@ -3,8 +3,8 @@
  */
 import { render, screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
-import { CLAIM_TYPE_ID } from "@/lib/self-image/claim-type"
-import { claimFields } from "@/lib/self-image/claim"
+import { CLAIM_TYPE_ID } from "@/lib/modas/claim-type"
+import { claimFields } from "@/lib/modas/claim"
 import type { StreamRow } from "@/lib/stream/stream"
 import { BlindMapSheet } from "./BlindMapSheet"
 

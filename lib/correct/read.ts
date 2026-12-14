@@ -12,7 +12,7 @@
  * Only the topic and the kind are read here. Whether any claim holds that topic is `plan.ts`'s question; a line that
  * touches no claim is left to the other lanes. A question is never a correction.
  */
-import type { CorrectionKind } from "@/lib/self-image/claim-type"
+import type { CorrectionKind } from "@/lib/modas/claim-type"
 import { contentWords } from "./words"
 
 export interface ReadCorrection {

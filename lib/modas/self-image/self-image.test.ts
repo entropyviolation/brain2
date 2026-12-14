@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { getItemType, collectTypeAttributes } from "@/lib/item-types"
 import { BELIEF_TYPE_ID } from "@/lib/second-brain-types"
-import { CLAIM_ATTR, CLAIM_TYPE_ID, withSelfImageTypes } from "./claim-type"
+import { CLAIM_ATTR, CLAIM_TYPE_ID, withSelfImageTypes } from "@/lib/modas/claim-type"
 import {
   checkClaim,
   claimFields,
@@ -17,8 +17,8 @@ import {
   selfImageBoard,
   type ClaimItemLike,
   type ClaimProposal,
-} from "./claim"
-import { placement } from "./place"
+} from "@/lib/modas/claim"
+import { placement } from "@/lib/modas/self-image/place"
 
 const linen: ClaimProposal = {
   text: "Chose linen over wool 7 of 9 times, Sep–Dec 2026",

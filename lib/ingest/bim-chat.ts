@@ -680,8 +680,8 @@ function bimChatActions(set: StoreApi<BimChatState>["setState"], get: StoreApi<B
         const plain = !!text && !photos.length && !about && !line && !lookup
         const slot: BimLine = { id: lineId(), at: sentAt.toISOString(), who: "bim", text: ahead ? `queued · ${ahead} ahead` : "…", waiting: true, replyTo: mine.id, ...(plain ? { resume: { convo, page: PAGE_ID } } : {}) }
         set((s) => ({ queued: s.queued + 1, lines: [...s.lines, mine, slot].slice(-TRANSCRIPT_CAP), openStartedAt: s.openStartedAt || sentAt.toISOString() }))
-        // Told reader (`lib/self-image/told.ts`): "I love …", "I value …" said here becomes a told self-claim citing this line.
-        if (plain) void import("@/lib/self-image/told-run").then((m) => m.readToldOnSend(mine)).catch(() => {})
+        // Told reader (`lib/modas/self-image/told.ts`): "I love …", "I value …" said here becomes a told self-claim citing this line.
+        if (plain) void import("@/lib/modas/self-image/told-run").then((m) => m.readToldOnSend(mine)).catch(() => {})
         await queueTurn({ text, photos, about, line, lookup, convo, sentAt, mine, slot, fast: isFastBimCommand(text, sentAt) && !photos.length })
         // Cues (`lib/open-loops/cues.ts`): a person or thing an open loop names comes up, so the loop comes back once today.
         if (plain)

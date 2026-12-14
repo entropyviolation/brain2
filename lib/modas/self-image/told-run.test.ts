@@ -3,9 +3,9 @@ import { beforeEach, describe, expect, it } from "vitest"
 import { resetLocalStorage } from "@/tests/test-utils"
 import { useTaskStore } from "@/lib/task-store"
 import { useItemTypeStore } from "@/lib/item-type-store"
-import { CLAIM_ATTR, CLAIM_TYPE_ID } from "./claim-type"
-import { readClaim } from "./claim"
-import { placeToldFromLines, readToldOnSend, useSelfImageReadersStore } from "./told-run"
+import { CLAIM_ATTR, CLAIM_TYPE_ID } from "@/lib/modas/claim-type"
+import { readClaim } from "@/lib/modas/claim"
+import { placeToldFromLines, readToldOnSend, useSelfImageReadersStore } from "@/lib/modas/self-image/told-run"
 
 const at = new Date(2026, 11, 13, 9).toISOString()
 const later = new Date(2026, 11, 14, 9).toISOString()

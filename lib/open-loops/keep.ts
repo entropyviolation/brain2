@@ -21,9 +21,9 @@ import { createCogsJSONStorage } from "@/lib/persist-storage"
 import { persistKey } from "@/lib/storage-keys"
 import { useTaskStore } from "@/lib/task-store"
 import type { Task } from "@/lib/types"
-import { CLAIM_ATTR, CLAIM_TYPE_ID, type ClaimKind } from "@/lib/self-image/claim-type"
-import type { ClaimProposal } from "@/lib/self-image/claim"
-import { placeClaim, SELF_IMAGE_WRITER } from "@/lib/self-image/place"
+import { CLAIM_ATTR, CLAIM_TYPE_ID, type ClaimKind } from "@/lib/modas/claim-type"
+import type { ClaimProposal } from "@/lib/modas/claim"
+import { placeClaim, SELF_IMAGE_WRITER } from "@/lib/modas/self-image/place"
 import { puttingOff, type LoopDecision, type OpenLoop } from "./loops"
 
 export const LOOP_ATTR = { key: "loopKey", kind: "loopKind", decision: "loopDecision", decidedAt: "loopDecidedAt" } as const

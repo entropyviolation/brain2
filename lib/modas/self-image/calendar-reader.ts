@@ -1,5 +1,5 @@
 /**
- * lib/self-image/calendar-reader.ts — Calendar reader: routines, people seen, and plans (pure, no model)
+ * lib/modas/self-image/calendar-reader.ts — Calendar reader: routines, people seen, and plans (pure, no model)
  *
  * `docs/BRAIN_MODEL_PLAN.md` §22, slice S14. Reads calendar Stream rows (`lib/stream/calendar.ts`) into proposed
  * self-claims, each citing its `calendar:` rows. Face `lived`: the calendar is part of the record. Order `counted`:
@@ -16,7 +16,7 @@
  */
 import { calendarEventId } from "@/lib/stream/calendar"
 import type { StreamRow } from "@/lib/stream/stream"
-import type { ClaimProposal } from "./claim"
+import type { ClaimProposal } from "@/lib/modas/claim"
 
 export const ROUTINE_MIN = 3
 export const PEOPLE_MIN = 2

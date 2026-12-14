@@ -18,7 +18,7 @@ import { resetOpsAskForTests } from "@/lib/ops-bimby/ask-run"
 import { resetHeadListForTests } from "@/lib/head-list-bimby/run"
 import { replyToLoop, resetLoopReplyForTests } from "./loop-reply"
 import type { OpenLoop } from "@/lib/open-loops/loops"
-import { CLAIM_TYPE_ID } from "@/lib/self-image/claim-type"
+import { CLAIM_TYPE_ID } from "@/lib/modas/claim-type"
 
 const NOW = new Date(2026, 11, 13, 23, 0)
 const later = (min: number) => new Date(NOW.getTime() + min * 60_000)

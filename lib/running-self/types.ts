@@ -6,7 +6,7 @@
  * may never cite them (`isMachineAddress`, checked by `checkClaim`).
  */
 
-import type { ClaimOrder } from "@/lib/self-image/claim-type"
+import type { ClaimOrder } from "@/lib/modas/claim-type"
 
 /** Who wrote the words: code alone (model off, or the model gave nothing usable) or a model over code's picks. */
 export type WrittenBy = "code" | "model"

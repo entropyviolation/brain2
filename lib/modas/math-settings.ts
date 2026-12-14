@@ -1,5 +1,5 @@
 /**
- * lib/self-image/math-settings.ts — Per-person math settings: half-lives by kind, K, observation trust
+ * lib/modas/math-settings.ts — Per-person math settings: half-lives by kind, K, observation trust
  *
  * M0 of `docs/MODELS_AND_SENSORS_PLAN.md`. The defaults stay in code (`FADE_HALF_LIFE_DAYS`, K = 1,
  * `OBSERVATION_TRUST` = 1); this store holds only a person's overrides, under `brain2-self-image-math`, which
@@ -13,8 +13,8 @@ import { create } from "zustand"
 import { persist } from "zustand/middleware"
 import { createCogsJSONStorage } from "@/lib/persist-storage"
 import { persistKey } from "@/lib/storage-keys"
-import type { ClaimKind } from "./claim-type"
-import type { ClaimMathSettings } from "./claim"
+import type { ClaimKind } from "@/lib/modas/claim-type"
+import type { ClaimMathSettings } from "@/lib/modas/claim"
 
 interface MathSettingsState {
   halfLives: Partial<Record<ClaimKind, number>>

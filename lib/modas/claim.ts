@@ -1,5 +1,5 @@
 /**
- * lib/self-image/claim.ts — Self-claims: read, check, fade, sort (pure)
+ * lib/modas/claim.ts — Self-claims: read, check, fade, sort (pure)
  *
  * `docs/BRAIN_MODEL_PLAN.md` §3 and §5, slice S2. The model proposes, code places: `checkClaim` is the code side.
  * A proposal that fails it is never written. A claim never says what you **are**; it says what was seen, how
@@ -27,7 +27,7 @@ import {
   type CorrectionKind,
   type Face,
   type MeRoot,
-} from "./claim-type"
+} from "@/lib/modas/claim-type"
 
 export interface SelfClaim {
   id: string

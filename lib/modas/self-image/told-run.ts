@@ -1,5 +1,5 @@
 /**
- * lib/self-image/told-run.ts — Run the Told reader on BIM chat lines and place what it finds
+ * lib/modas/self-image/told-run.ts — Run the Told reader on BIM chat lines and place what it finds
  *
  * Called by `useBimChatStore.send` for each line you send, and by the Self-image view for every chat line on the
  * device. Placing is idempotent: a sentence already held is fed (new reason, wider seen span), a rejected one stays
@@ -12,8 +12,8 @@ import { persist } from "zustand/middleware"
 import { createCogsJSONStorage } from "@/lib/persist-storage"
 import { persistKey } from "@/lib/storage-keys"
 import { stripSecretsDeep } from "@/lib/secrets"
-import { placeClaim } from "./place"
-import { toldProposals, type ToldChatLine } from "./told"
+import { placeClaim } from "@/lib/modas/self-image/place"
+import { toldProposals, type ToldChatLine } from "@/lib/modas/self-image/told"
 
 interface ReadersState {
   /** The Told reader: lines you say about yourself in BIM chat become told claims. */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
-import { CLAIM_TYPE_ID } from "./claim-type"
-import { claimFields, type ClaimItemLike, type ClaimProposal } from "./claim"
-import { auditFaces, auditLines, claimFamilies, computedFaces, evidenceFamily } from "./faces-audit"
+import { CLAIM_TYPE_ID } from "@/lib/modas/claim-type"
+import { claimFields, type ClaimItemLike, type ClaimProposal } from "@/lib/modas/claim"
+import { auditFaces, auditLines, claimFamilies, computedFaces, evidenceFamily } from "@/lib/modas/faces-audit"
 
 const base: ClaimProposal = {
   text: "Chose linen over wool",

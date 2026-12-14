@@ -12,7 +12,7 @@
 import { useMemo, useState } from "react"
 import { Sheet } from "@/components/Lab/LabFrame"
 import { formatLocalDateKey } from "@/lib/date-utils"
-import { readClaim, type SelfClaim } from "@/lib/self-image/claim"
+import { readClaim, type SelfClaim } from "@/lib/modas/claim"
 import { compileNight, liveSheets } from "@/lib/running-self/run"
 import { periodStory } from "@/lib/running-self/narrate"
 import { sheetTitle } from "@/lib/running-self/sheet"

@@ -11,7 +11,7 @@ import { create } from "zustand"
 import { persist } from "zustand/middleware"
 import { createCogsJSONStorage } from "@/lib/persist-storage"
 import { persistKey } from "@/lib/storage-keys"
-import { dayOf, type ClaimItemLike } from "@/lib/self-image/claim"
+import { dayOf, type ClaimItemLike } from "@/lib/modas/claim"
 import { backfillSnapshots, monthOf, snapshotOf, type SelfSnapshot } from "./snapshot"
 
 export const SNOOZE_DAYS = 30

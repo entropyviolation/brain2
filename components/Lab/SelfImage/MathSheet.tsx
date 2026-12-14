@@ -6,7 +6,7 @@
  * evidence table (one row per link, skipped links with the reason), the formula typeset with live numbers, two
  * plots (confidence against mass, freshness against days), what-if controls, and the half-life table.
  * Sliders are what-if only and save nothing. "Make this my default" writes K or the kind's half-life to
- * `lib/self-image/math-settings.ts`. Stance and trust save only through Right / Wrong and source trust.
+ * `lib/modas/math-settings.ts`. Stance and trust save only through Right / Wrong and source trust.
  * Every number is the one the code used (`explainClaimStrength`); hover shows it unrounded. Plain SVG.
  * `ChargeMath` is the same layout for one Thread's charge (`explainCharge`), opened from the Charge sheet.
  */
@@ -17,7 +17,7 @@ import { Sheet } from "@/components/Lab/LabFrame"
 import { STANCE_WEIGHTS } from "@/lib/links"
 import type { ItemLink, LinkStance } from "@/lib/types"
 import type { SourceLike } from "@/lib/belief-strength"
-import { CLAIM_KINDS, type ClaimKind } from "@/lib/self-image/claim-type"
+import { CLAIM_KINDS, type ClaimKind } from "@/lib/modas/claim-type"
 import {
   FADE_HALF_LIFE_DAYS,
   claimHolds,
@@ -27,8 +27,8 @@ import {
   type ClaimItemLike,
   type ClaimMathSettings,
   type SelfClaim,
-} from "@/lib/self-image/claim"
-import { useMathSettingsStore } from "@/lib/self-image/math-settings"
+} from "@/lib/modas/claim"
+import { useMathSettingsStore } from "@/lib/modas/math-settings"
 import { OBSERVATION_TRUST } from "@/lib/graph/vault-graph"
 import { explainCharge, type Baseline } from "@/lib/charge/score"
 import type { ThreadCounts } from "@/lib/charge/indicators"

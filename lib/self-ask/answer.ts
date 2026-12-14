@@ -8,7 +8,7 @@
 import { priorityBreakdown } from "@/lib/priority"
 import type { Task } from "@/lib/types"
 import { gapNote, leanNote, type BlindMap } from "@/lib/blind-map/map"
-import { meCircle } from "@/lib/self-image/claim"
+import { meCircle } from "@/lib/modas/claim"
 
 const DAY_MS = 86_400_000
 
