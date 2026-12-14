@@ -23,6 +23,9 @@ import { useTaskStore } from "@/lib/task-store"
 import type { Task } from "@/lib/types"
 import { finishTodo } from "./apply-todos"
 import { applyTodoAmend, readTodoAmend } from "./todo-amend"
+import { CLAIM_TYPE_ID } from "@/lib/self-image/claim-type"
+import { cueBody } from "./loop-reply-read"
+import { replyToLoop } from "./loop-reply"
 
 export interface LineRef {
   id: string
@@ -100,7 +103,9 @@ const words = (s: string) => norm(s).split(" ").filter((w) => w && !STOP.has(w))
 export function findTodo(texts: string[], now = new Date(), tasks: Task[] = useTaskStore.getState().tasks): Task | null {
   // A Tracking log's mirror item ("Logged: …") is never a To Do. On 2026-12-02 a reply adding more ideas to a
   // logged line took that log's mirror "Off To Do" (route REPLY · to-do dropped · model).
-  const open = tasks.filter((t) => !t.completed && !t.hiddenFromTodo && !t.id.startsWith(TRACKING_MIRROR) && itemTitleOrUntitled(t, "").trim())
+  // A Self-claim ("Asked to: send the forms", kept by the Loop keeper) is a belief, never a To Do: on 2026-12-14 a
+  // reply to an open loop cue ticked the claim off and left the real to-dos open.
+  const open = tasks.filter((t) => !t.completed && !t.hiddenFromTodo && t.type !== CLAIM_TYPE_ID && !t.id.startsWith(TRACKING_MIRROR) && itemTitleOrUntitled(t, "").trim())
   const names = texts.flatMap(todoNamesIn).map(norm)
   const rank = (t: Task) => (taskScheduledOnDay(t, now) ? 1 : 0)
   // Newest first among equals: the one the line just filed.
@@ -143,6 +148,12 @@ function noteOn(task: Task, text: string, now: Date): void {
 export async function replyToLine(text: string, ref: LineRef & { pair?: string }, now = new Date(), gate?: ResolveGate): Promise<LineReplyResult | null> {
   // A reply to a recap is a correction to that day (the Recap BIMBY), never a To Do the recap happens to quote.
   if (RECAP_HEAD.test(ref.text) || RECAP_HEAD.test(ref.pair ?? "")) return null
+  // A reply to an "Open loop:" cue closes the loop and the to-dos that are its errand (`loop-reply.ts`).
+  const cue = [ref.text, ref.pair ?? ""].find((t) => cueBody(t))
+  if (cue) {
+    const closed = replyToLoop(text, cue, now, readResolution(text))
+    if (closed) return closed
+  }
   const task = findTodo([ref.text, ref.pair ?? ""].filter(Boolean), now)
   if (!task) return null
   const name = itemTitleOrUntitled(task)

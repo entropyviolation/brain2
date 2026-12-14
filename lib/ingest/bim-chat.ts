@@ -47,7 +47,8 @@ import { askConvoTitle, cleanTitle, RETITLE_AT, yourLineCount } from "./bim-chat
 import { notePassing } from "@/lib/passing-bimby/run"
 import type { WebSearch } from "@/lib/bim-flow/web-lane"
 import { replyToCard } from "@/lib/report-bimby/card-reply"
-import { replyToLine, quoteOf, useLineReply, type LineRef } from "./line-reply"
+import { readResolution, replyToLine, quoteOf, useLineReply, type LineRef } from "./line-reply"
+import { cueBody } from "./loop-reply-read"
 import { readTodoAmend } from "./todo-amend"
 import { learnFrom } from "@/lib/learn-bimby/run"
 import { parseLearnedLine } from "@/lib/learn-bimby/read"
@@ -211,6 +212,16 @@ export async function sendToBim(
       rec.add({ kind: "tool-call", actor: "line-reply", status: prepStatus(step), t0, ...prepNote(step) })
       if (replied) return close(bimLine(replied.text, { route: replied.route, kind: "todo-today" as BimLine["kind"] }))
       opts = { ...opts, lastBim: opts.line.who === "bim" ? opts.line.text : opts.line.pair ?? opts.lastBim }
+      turn.stage = "correct"
+    }
+    // The line right under an "Open loop:" cue that says it is done ("sent it yesterday") closes it without Reply to.
+    if (!opts.line && opts.lastBim && cueBody(opts.lastBim) && readResolution(text) === "done" && text.length <= 160) {
+      turn.stage = "line-reply"
+      const t0 = rec.clock()
+      const step = await prep(() => replyToLine(text, { id: "last-bim", who: "bim", text: opts.lastBim! }, now))
+      const replied = step.got
+      rec.add({ kind: "tool-call", actor: "line-reply", status: prepStatus(step), t0, note: step.failed ? `loop cue · ${step.failed}` : "loop cue" })
+      if (replied) return close(bimLine(replied.text, { route: replied.route, kind: "todo-today" as BimLine["kind"] }))
       turn.stage = "correct"
     }
     // The next line after BIM filed a to-do can amend it without Reply to: not today, a price, a list.
