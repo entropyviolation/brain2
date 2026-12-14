@@ -1,7 +1,7 @@
 /**
  * lib/charge/claims.ts — Charged Threads as counted Self-claims, and your word on why (pure)
  *
- * `docs/BRAIN_MODEL_PLAN.md` §6 and §8. A charged Thread becomes one claim of face `charged`, order `counted`,
+ * `docs/BRAIN_MODEL_PLAN.md` §6 and §8. A charged Thread becomes one claim with source `charge` (the charged face filter), order `counted`,
  * kind `pattern`, `by: derived` (so it lands `proposed`), citing the rows that were counted. Its title quotes the
  * Thread; its sentence only counts (`wording.ts`). One claim per Thread: the claim carries `chargeThread`, and a
  * later read updates its counts instead of writing a second one. A claim you marked Wrong stays a tombstone.
@@ -10,7 +10,7 @@
  * words, citing the charged claim and the same rows. Brain2 never writes a why itself.
  */
 import { CLAIM_ATTR, CLAIM_TYPE_ID } from "@/lib/modas/claim-type"
-import { evidenceLinks, readClaim, type ClaimItemLike, type ClaimProposal } from "@/lib/modas/claim"
+import { evidenceLinks, proposalSources, readClaim, type ClaimItemLike, type ClaimProposal } from "@/lib/modas/claim"
 import type { AttributeValue } from "@/lib/types"
 import type { Thread } from "./indicators"
 import type { ChargeRow } from "./score"
@@ -30,7 +30,7 @@ export function chargeProposal(row: ChargeRow): ClaimProposal | null {
     title: `Charged: ${row.thread.title}`,
     text,
     me: meOf(row.thread),
-    face: "charged",
+    sources: ["charge"],
     kind: "pattern",
     order: "counted",
     by: "derived",
@@ -75,7 +75,8 @@ export function chargePlan(items: readonly ClaimItemLike[], rows: readonly Charg
       out.push({ kind: "same", key, id: old.id })
       continue
     }
-    const attributes: Record<string, AttributeValue> = { ...(old.attributes ?? {}), [CLAIM_ATTR.text]: proposal.text }
+    // An update also stores sources (M1b), so an old charged row stops leaning on its stored face.
+    const attributes: Record<string, AttributeValue> = { ...(old.attributes ?? {}), [CLAIM_ATTR.text]: proposal.text, [CLAIM_ATTR.sources]: proposalSources(proposal) }
     if (proposal.seenFirst) attributes[CLAIM_ATTR.seenFirst] = proposal.seenFirst
     if (proposal.seenLast) attributes[CLAIM_ATTR.seenLast] = proposal.seenLast
     out.push({ kind: "update", key, id: old.id, proposal, patch: { title: proposal.title!, description: proposal.text, attributes, links: evidenceLinks(proposal.supportedBy) } })
@@ -91,7 +92,6 @@ export function whyProposal(row: Pick<ChargeRow, "thread" | "evidence" | "seenLa
     title: `Why, in your words: ${row.thread.title}`,
     text,
     me: meOf(row.thread),
-    face: "told",
     kind: "pattern",
     order: "said",
     by: "told",

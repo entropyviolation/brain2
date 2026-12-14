@@ -2,7 +2,8 @@
  * lib/blind-map/map.ts — The blind map: what the Self-image covers, and where it is blind (pure)
  *
  * `docs/BRAIN_MODEL_PLAN.md` §19, slice S11. The map does not cover all of the territory, so the Self-image keeps a
- * map of its own coverage. For each Me and each face: how many Self-claims, how strong (`lib/belief-strength.ts`,
+ * map of its own coverage. For each Me and each face filter (`lib/modas/sources.ts`, M1b; a claim feeds every face it
+ * passes): how many Self-claims, how strong (`lib/belief-strength.ts`,
  * faded by kind), how fresh, and from how many independent sources. Beside it, gaps in days from the source
  * heartbeat (`heartbeat` in `lib/stream/`), so gaps in days show beside gaps in claims (law 12).
  *
@@ -14,6 +15,7 @@
 import type { AttributeValue } from "@/lib/types"
 import { FACES, ME_ROOTS, type Face, type MeRoot } from "@/lib/modas/claim-type"
 import { claimFreshness, claimStrength, meCircle, meRoot, readClaim, type ClaimItemLike, type ClaimMathSettings, type SelfClaim } from "@/lib/modas/claim"
+import { passesFace } from "@/lib/modas/sources"
 import type { SourceBeat } from "@/lib/stream/stream"
 
 // ── Evidence sources ──────────────────────────────────────────────────────
@@ -183,7 +185,7 @@ export function blindMap(items: readonly ClaimItemLike[], now: Date, options: { 
   }
   const rows: BlindMapRow[] = []
   for (const [me, scored] of byRow) {
-    const faces = Object.fromEntries(FACES.map((f) => [f, cellOf(me, f, scored.filter((s) => s.claim.face === f))])) as Record<Face, CoverageCell>
+    const faces = Object.fromEntries(FACES.map((f) => [f, cellOf(me, f, scored.filter((s) => passesFace(s.claim, f, s.strength)))])) as Record<Face, CoverageCell>
     rows.push({ me, faces, all: cellOf(me, "all", scored) })
   }
   rows.sort((a, b) => ME_ORDER[meRoot(a.me) ?? "spiritual"] - ME_ORDER[meRoot(b.me) ?? "spiritual"] || (a.me === "social" ? -1 : b.me === "social" ? 1 : a.me.localeCompare(b.me)))
@@ -323,10 +325,9 @@ export interface BlindCandidate {
   weight: number
 }
 
-/** Faces a question can fill: you say it, so you can be asked. The rest fill from sources. */
+/** Faces a question can fill: you say it, so you can be asked. The rest fill from sources. `whole` is gone (M1b). */
 const ASK_FACE: Partial<Record<Face, (topic: string) => string>> = {
   told: (t) => `What would you say about ${t}?`,
-  whole: (t) => `Where do you want ${t} to go?`,
 }
 
 /** Classes of source that feed each Me's lived, shown and charged faces. Never one person's apps. */

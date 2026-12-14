@@ -4,7 +4,8 @@
 .si-body { display: flex; flex-direction: column; gap: 14px; }
 .si-scroll { overflow-x: auto; }
 .si-stream { max-height: 60vh; overflow-y: auto; }
-.si-board { table-layout: fixed; min-width: 960px; }
+.si-board { table-layout: fixed; min-width: 640px; }
+.si-faces { gap: 4px; margin-bottom: 8px; flex-wrap: wrap; }
 .si-board th[scope="row"] { width: 150px; text-align: left; font-weight: 700; vertical-align: top; }
 .si-none { color: var(--rule-soft); }
 .si-claims { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }

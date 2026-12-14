@@ -1,5 +1,5 @@
 /**
- * Self-image panel — claims land in their Me row and face column; the Stream shows the day's rows; the blind map shows coverage.
+ * Self-image panel — claims land in their Me row and face chips filter them; the Stream shows the day's rows; the blind map shows coverage.
  */
 import { fireEvent, render, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
@@ -26,21 +26,21 @@ describe("SelfImagePanel", () => {
         claimTask(
           "c1",
           "Saw Ada Lovelace 11 weeks in a row",
-          claimFields({ text: "Saw Ada Lovelace 11 weeks in a row", me: "social:Ada Lovelace", face: "lived", kind: "relation", order: "counted", by: "derived", supportedBy: ["block:b1@2026-12-01"], seenFirst: "2026-09-20", seenLast: today }),
+          claimFields({ text: "Saw Ada Lovelace 11 weeks in a row", me: "social:Ada Lovelace", kind: "relation", order: "counted", by: "derived", supportedBy: ["block:b1@2026-12-01"], seenFirst: "2026-09-20", seenLast: today }),
         ),
         claimTask(
           "c2",
           "I want a film camera",
-          claimFields({ text: "I want a film camera", me: "material", face: "told", kind: "wants", order: "said", by: "told", supportedBy: ["message:bim:x1"], seenLast: today }),
+          claimFields({ text: "I want a film camera", me: "material", kind: "wants", order: "said", by: "told", supportedBy: ["message:bim:x1"], seenLast: today }),
         ),
         { id: "t1", title: "Redo the merch site", description: "Redo the merch site", stage: "list", createdAt: new Date(), completed: false, lists: [] } as Task,
       ],
     })
   })
 
-  it("draws claims by Me and face, and the day's Stream", async () => {
+  it("draws claims by Me, filters them by face, and the day's Stream", async () => {
     render(<SelfImagePanel />)
-    expect(await screen.findByText("2 claims · by Me and face")).toBeTruthy()
+    expect(await screen.findByText("2 claims · by Me, filtered by face")).toBeTruthy()
     // Once on the claim board, once on the blind map, once as a Running self sheet.
     expect(screen.getAllByText("Social · Ada Lovelace")).toHaveLength(3)
     expect(screen.getAllByText("Material")).toHaveLength(3)
@@ -52,6 +52,20 @@ describe("SelfImagePanel", () => {
     // The blind map (S11): spiritual has no claims, so its row reads blind.
     expect(screen.getByText(/of \d+ known · \d+ days of sources/)).toBeTruthy()
     expect(screen.getAllByText("blind").length).toBeGreaterThan(0)
+  })
+
+  it("face chips are filters over sources (M1b)", async () => {
+    render(<SelfImagePanel />)
+    await screen.findByText("2 claims · by Me, filtered by face")
+    expect(screen.getByText(/from told/)).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: "Told 1" }))
+    expect(screen.queryByText(/counted · relation/)).toBeNull()
+    expect(screen.getByText(/said · wants/)).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: "Lived 1" }))
+    expect(screen.getByText(/counted · relation/)).toBeTruthy()
+    expect(screen.queryByText(/said · wants/)).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "All 2" }))
+    expect(screen.getByText(/said · wants/)).toBeTruthy()
   })
 
   it("keeps the Calendar source off until turned on", async () => {
@@ -75,7 +89,7 @@ describe("The math sheet (M0)", () => {
         claimTask(
           "c2",
           "I want a film camera",
-          claimFields({ text: "I want a film camera", me: "material", face: "told", kind: "wants", order: "said", by: "told", supportedBy: ["message:bim:x1", "not-in-vault"], seenLast: today }),
+          claimFields({ text: "I want a film camera", me: "material", kind: "wants", order: "said", by: "told", supportedBy: ["message:bim:x1", "not-in-vault"], seenLast: today }),
         ),
       ],
     })

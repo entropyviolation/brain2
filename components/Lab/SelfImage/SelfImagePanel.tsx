@@ -2,10 +2,12 @@
  * components/Lab/SelfImage/SelfImagePanel.tsx — The Self-image by Me and face, over one day's Stream
  *
  * Slices S1 and S2 of `docs/BRAIN_MODEL_PLAN.md`. Top: every self-claim, rows by Me (material, each social
- * circle, spiritual), columns by face (told, shown, lived, unsaid, charged, whole). Each cell lists claims
- * strongest first with their order, seen span, and evidence count. Proposed claims are marked. Bottom: the Stream
+ * circle, spiritual), strongest first with their order, seen span, sources, and evidence count. Proposed claims are
+ * marked. Face chips (told, shown, lived, unsaid, charged) are filters over each claim's sources (M1b,
+ * `lib/modas/sources.ts`); a claim can pass several. Unsaid claims show only when that chip is picked (§17). Bottom: the Stream
  * for a day (`streamOf`), every source in one shape, with the address a claim cites. Faces say where a
  * belief came from; they never label you, and the unsaid face is never called anything else on screen.
+ * `whole` is no longer a face (M1b).
  * Middle: open loops (S3) by kind, read from the last `LOOP_WINDOW_DAYS` of the Stream (`LoopsSheet.tsx`).
  * The Stream line marks a source `quiet` or `off` against its usual (the heartbeat, law 12).
  * Chats are pulled from the hub while this view is open (`useBimChatSync`), as BIM does.
@@ -35,7 +37,7 @@ import { placeCalendarClaims, type CalendarRunCount } from "@/lib/modas/self-ima
 import { useTaskStore } from "@/lib/task-store"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import { CLAIM_TYPE_ID, FACES, type Face } from "@/lib/modas/claim-type"
-import { claimsOfModa, meCircle, meRoot, selfImageBoard, type BoardClaim } from "@/lib/modas/claim"
+import { claimsOfModa, meCircle, meRoot, selfImageBoard, type BoardClaim, type BoardRow } from "@/lib/modas/claim"
 import { listModas, SELF, type Moda } from "@/lib/modas/moda-type"
 import { ensureSelfModa } from "@/lib/modas/moda-run"
 import { shiftDay } from "@/lib/graph/vault-graph"
@@ -65,7 +67,6 @@ const FACE_LABEL: Record<Face, string> = {
   lived: "Lived",
   unsaid: "Unsaid",
   charged: "Charged",
-  whole: "Whole",
 }
 
 const FACE_NOTE: Record<Face, string> = {
@@ -74,7 +75,6 @@ const FACE_NOTE: Record<Face, string> = {
   lived: "What the record counts",
   unsaid: "Lived, never told",
   charged: "Where the feeling is",
-  whole: "The direction",
 }
 
 const SOURCE_LABEL: Record<StreamSource, string> = {
@@ -175,6 +175,7 @@ function ClaimCell({ claims, onMath }: { claims: BoardClaim[]; onMath: (id: stri
           <span className="si-text">{c.title}</span>
           <span className="si-meta">
             {c.order} · {c.kind}
+            {c.sources.length ? ` · from ${c.sources.join(", ")}` : ""}
             {c.index !== "always" ? ` · in ${c.index}` : ""} · {span(c)} · {c.evidence.length} {c.evidence.length === 1 ? "reason" : "reasons"} ·{" "}
             {c.strength.toFixed(2)}
             {c.status === "proposed" ? " · proposed" : ""}
@@ -199,6 +200,30 @@ function ClaimCell({ claims, onMath }: { claims: BoardClaim[]; onMath: (id: stri
       ))}
     </ul>
   )
+}
+
+/** All, or one face. A face is a filter over sources (M1b), not a column a claim is filed in. */
+type FaceFilter = Face | "all"
+
+/** Face chips: pick one to see only the claims that pass it, with a count of how many do. */
+function FaceChips({ on, counts, onPick }: { on: FaceFilter; counts: Record<FaceFilter, number>; onPick: (f: FaceFilter) => void }) {
+  return (
+    <div className="lf-row si-faces" role="group" aria-label="Filter by face">
+      <button type="button" className="lf-key is-small" aria-pressed={on === "all"} onClick={() => onPick("all")}>
+        {`All ${counts.all}`}
+      </button>
+      {FACES.map((f) => (
+        <button key={f} type="button" className="lf-key is-small" aria-pressed={on === f} title={FACE_NOTE[f]} onClick={() => onPick(f)}>
+          {`${FACE_LABEL[f]} ${counts[f]}`}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** The claims a row shows under a filter. All leaves unsaid-only claims in: they are lived claims first. */
+function rowClaims(row: BoardRow, face: FaceFilter): BoardClaim[] {
+  return face === "all" ? row.all : row.faces[face]
 }
 
 /**
@@ -253,6 +278,15 @@ function SelfImageBody() {
   const modaTitle = onModa === SELF ? null : (modas.find((m) => m.id === onModa)?.title ?? null)
   const math = useClaimMathSettings()
   const board = useMemo(() => selfImageBoard(modaClaims, new Date(), tasks, math), [modaClaims, tasks, math])
+  const [face, setFace] = useState<FaceFilter>("all")
+  const faceCounts = useMemo(() => {
+    const out = { all: 0, ...Object.fromEntries(FACES.map((f) => [f, 0])) } as Record<FaceFilter, number>
+    for (const row of board) {
+      out.all += row.all.length
+      for (const f of FACES) out[f] += row.faces[f].length
+    }
+    return out
+  }, [board])
   const { showMath } = useTodoPrefs()
   const [mathOpen, setMathOpen] = useState(showMath)
   const [mathClaim, setMathClaim] = useState<string | null>(null)
@@ -298,7 +332,7 @@ function SelfImageBody() {
         k="Self-image"
         aside={
           <span className="lf-row">
-            <span>{`${modaClaims.length} ${modaClaims.length === 1 ? "claim" : "claims"}${modaTitle ? ` about ${modaTitle}` : ""} · by Me and face`}</span>
+            <span>{`${modaClaims.length} ${modaClaims.length === 1 ? "claim" : "claims"}${modaTitle ? ` about ${modaTitle}` : ""} · by Me, filtered by face`}</span>
             {!mathOpen ? (
               <button type="button" className="lf-key is-small" onClick={() => openMath(mathClaim)}>
                 Show the math
@@ -310,28 +344,23 @@ function SelfImageBody() {
         <ModaPicker modas={modas} on={onModa} onPick={setModaKey} />
         <Readers />
         <CalendarSource />
+        {board.length ? <FaceChips on={face} counts={faceCounts} onPick={setFace} /> : null}
         {board.length ? (
           <div className="si-scroll">
             <table className="lf-table si-board">
               <thead>
                 <tr>
                   <th>Me</th>
-                  {FACES.map((f) => (
-                    <th key={f} title={FACE_NOTE[f]}>
-                      {FACE_LABEL[f]}
-                    </th>
-                  ))}
+                  <th title={face === "all" ? undefined : FACE_NOTE[face]}>{face === "all" ? "Claims" : FACE_LABEL[face]}</th>
                 </tr>
               </thead>
               <tbody>
                 {board.map((row) => (
                   <tr key={row.me}>
                     <th scope="row">{meLabel(row.me)}</th>
-                    {FACES.map((f) => (
-                      <td key={f}>
-                        <ClaimCell claims={row.faces[f]} onMath={openMath} />
-                      </td>
-                    ))}
+                    <td>
+                      <ClaimCell claims={rowClaims(row, face)} onMath={openMath} />
+                    </td>
                   </tr>
                 ))}
               </tbody>

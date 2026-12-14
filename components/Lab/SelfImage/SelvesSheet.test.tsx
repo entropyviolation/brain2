@@ -12,7 +12,7 @@ import { SelvesSheet } from "./SelvesSheet"
 
 const NOW = new Date(2026, 11, 13, 12)
 
-const told = claimFields({ text: "I want to make music every week", me: "spiritual", face: "told", kind: "wants", order: "said", by: "told", supportedBy: ["message:bim:m1"], seenFirst: "2026-11-01", seenLast: "2026-11-01" })
+const told = claimFields({ text: "I want to make music every week", me: "spiritual", kind: "wants", order: "said", by: "told", supportedBy: ["message:bim:m1"], seenFirst: "2026-11-01", seenLast: "2026-11-01" })
 const items = [{ id: "music", title: "Music", type: CLAIM_TYPE_ID, ...told }]
 
 function byDay(): Map<string, StreamRow[]> {

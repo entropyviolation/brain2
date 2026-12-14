@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { proposalSources } from "@/lib/modas/claim"
 import type { StreamRow } from "@/lib/stream/stream"
 import { cueLine, cuesFor, cuesOf } from "./cues"
 import { decisionsFrom, loopProposal } from "./keep"
@@ -38,7 +39,9 @@ describe("kept loops", () => {
   const [loop] = readLoops([sent("2026-12-08", "Ada Lovelace", "I'll send the mix file tomorrow")], now)
 
   it("is a told self-claim about that person, citing the text", () => {
-    expect(loopProposal(loop!, "told")).toMatchObject({ me: "social:Ada Lovelace", kind: "intends", face: "told", order: "said", supportedBy: [loop!.mentions[0]!.address] })
+    expect(loopProposal(loop!, "told")).toMatchObject({ me: "social:Ada Lovelace", kind: "intends", order: "said", supportedBy: [loop!.mentions[0]!.address] })
+    // Faces are filters (M1b): your decision makes it told, the text it cites makes it lived.
+    expect(proposalSources(loopProposal(loop!, "told"))).toEqual(["told", "counted"])
   })
 
   it("reads decisions back from claims; a rejected claim is Not a loop", () => {

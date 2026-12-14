@@ -16,7 +16,7 @@ import { isMachineAddress, sheetAddress } from "./types"
 const NOW = new Date(2026, 11, 13, 4, 0)
 
 function claim(id: string, p: Partial<ClaimProposal> & Pick<ClaimProposal, "text">, attrs: Record<string, string> = {}, status?: string): ClaimItemLike {
-  const full: ClaimProposal = { me: "material", face: "told", kind: "likes", order: "said", by: "told", supportedBy: [`message:bim:${id}`], seenFirst: "2026-11-01", seenLast: "2026-12-10", ...p }
+  const full: ClaimProposal = { me: "material", kind: "likes", order: "said", by: "told", supportedBy: [`message:bim:${id}`], seenFirst: "2026-11-01", seenLast: "2026-12-10", ...p }
   const f = claimFields(full)
   Object.assign(f.attributes, attrs)
   if (status) f.attributes[CLAIM_ATTR.status] = status
@@ -25,13 +25,14 @@ function claim(id: string, p: Partial<ClaimProposal> & Pick<ClaimProposal, "text
 
 const items: ClaimItemLike[] = [
   claim("c-linen", { text: "I love linen shirts" }),
-  claim("c-wool", { text: "Chose linen over wool 7 of 9 times, Sep–Dec 2026", face: "lived", order: "counted", by: "derived", supportedBy: ["activity:a1", "block:b1"] }),
-  claim("c-ada", { text: "Texted Ada Lovelace on 12 of the last 30 days", me: "social:Ada Lovelace", face: "lived", kind: "relation", order: "counted", by: "derived" }),
+  claim("c-wool", { text: "Chose linen over wool 7 of 9 times, Sep–Dec 2026", order: "counted", by: "derived", supportedBy: ["activity:a1", "block:b1"] }),
+  claim("c-ada", { text: "Texted Ada Lovelace on 12 of the last 30 days", me: "social:Ada Lovelace", kind: "relation", order: "counted", by: "derived" }),
   claim("c-values", { text: "I value long walks before work", me: "spiritual", kind: "values" }),
   // Left out, each for its own reason:
   claim("c-closed", { text: "I want a wool coat", kind: "wants" }, { [CLAIM_ATTR.until]: "2026-12-01" }),
-  claim("c-private", { text: "Drank coffee on 20 of 30 days", face: "lived", kind: "pattern", order: "counted", by: "derived" }, { [CLAIM_ATTR.tier]: "private" }),
-  claim("c-unsaid", { text: "Skipped the studio on 9 of 10 planned days", me: "spiritual", face: "unsaid", kind: "pattern", order: "counted", by: "derived" }),
+  claim("c-private", { text: "Drank coffee on 20 of 30 days", kind: "pattern", order: "counted", by: "derived" }, { [CLAIM_ATTR.tier]: "private" }),
+  // An old row stored with the unsaid face (before M1b).
+  claim("c-unsaid", { text: "Skipped the studio on 9 of 10 planned days", me: "spiritual", kind: "pattern", order: "counted", by: "derived" }, { [CLAIM_ATTR.face]: "unsaid" }),
   claim("c-cards", { text: "I love playing cards late at night", me: "spiritual" }),
   claim("c-off", { text: "Stop tracking cards", me: "spiritual", kind: "values" }, { [CLAIM_ATTR.correction]: "off-limits", [CLAIM_ATTR.offTopic]: "cards" }),
   claim("c-gone", { text: "I hate rain" }, {}, "rejected"),
@@ -117,7 +118,7 @@ describe("machine flag (law 11)", () => {
     expect(isMachineAddress(sheetAddress("material", "2026-12-12"))).toBe(true)
     expect(isMachineAddress("narration:2026-12-12")).toBe(true)
     expect(isMachineAddress("message:bim:1")).toBe(false)
-    const p: ClaimProposal = { text: "Liked linen", me: "material", face: "lived", kind: "likes", order: "counted", by: "derived", supportedBy: ["sheet:material:2026-12-12", "activity:a1"] }
+    const p: ClaimProposal = { text: "Liked linen", me: "material", kind: "likes", order: "counted", by: "derived", supportedBy: ["sheet:material:2026-12-12", "activity:a1"] }
     expect(checkClaim({ ...p, text: "Liked linen 3 times" })).toContain("cites-machine")
   })
 })

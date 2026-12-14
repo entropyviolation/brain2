@@ -12,7 +12,6 @@ import { placeClaim, placement } from "@/lib/modas/self-image/place"
 const told: ClaimProposal = {
   text: "I value quiet mornings",
   me: "spiritual",
-  face: "told",
   kind: "values",
   order: "said",
   by: "told",

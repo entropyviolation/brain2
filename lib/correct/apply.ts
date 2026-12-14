@@ -85,7 +85,6 @@ export function applyCorrection(input: CorrectionInput, now = new Date()): Corre
           title: `Corrected (${input.kind}): ${topic}`,
           text: input.said.trim(),
           me,
-          face: "told",
           kind: input.kind === "off-limits" ? "values" : "pattern",
           order: "said",
           by: "corrected",

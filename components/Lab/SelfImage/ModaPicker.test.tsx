@@ -27,18 +27,18 @@ describe("moda picker and item section", () => {
       tasks: [
         { id: "moda-self-a", title: "You", type: MODA_TYPE_ID, ...base, attributes: modaFields({ kind: "self", by: "seeded" }) } as Task,
         { id: "moda-ada", title: "Ada Lovelace", type: MODA_TYPE_ID, ...base, attributes: modaFields({ kind: "person", subject: "person-ada", by: "named" }) } as Task,
-        claimTask("c1", claimFields({ text: "I want a film camera", me: "material", face: "told", kind: "wants", order: "said", by: "told", supportedBy: ["message:bim:x1"], seenLast: today })),
-        claimTask("c2", claimFields({ text: "Writes about engines in most letters", me: "material", face: "lived", kind: "pattern", order: "said", by: "told", supportedBy: ["message:bim:x2"], seenLast: today, modaId: "moda-ada" })),
+        claimTask("c1", claimFields({ text: "I want a film camera", me: "material", kind: "wants", order: "said", by: "told", supportedBy: ["message:bim:x1"], seenLast: today })),
+        claimTask("c2", claimFields({ text: "Writes about engines in most letters", me: "material", kind: "pattern", order: "said", by: "told", supportedBy: ["message:bim:x2"], seenLast: today, modaId: "moda-ada" })),
       ],
     })
   })
 
   it("shows you first and switches the board to another page", async () => {
     render(<SelfImagePanel />)
-    expect(await screen.findByText("1 claim · by Me and face")).toBeTruthy()
+    expect(await screen.findByText("1 claim · by Me, filtered by face")).toBeTruthy()
     const ada = screen.getByRole("button", { name: "Ada Lovelace" })
     fireEvent.click(ada)
-    expect(await screen.findByText("1 claim about Ada Lovelace · by Me and face")).toBeTruthy()
+    expect(await screen.findByText("1 claim about Ada Lovelace · by Me, filtered by face")).toBeTruthy()
     expect(screen.getByRole("button", { name: "You" }).getAttribute("aria-pressed")).toBe("false")
   })
 

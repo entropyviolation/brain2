@@ -24,6 +24,7 @@ function claim(id: string, over: Partial<SelfClaim>): SelfClaim {
     title: over.text ?? id,
     text: id,
     me: "material",
+    sources: ["told"],
     face: "told",
     kind: "wants",
     order: "said",

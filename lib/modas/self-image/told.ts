@@ -102,7 +102,6 @@ export function toldProposals(lines: readonly ToldChatLine[]): ClaimProposal[] {
       out.push({
         text: read.text,
         me: read.me,
-        face: "told",
         kind: read.kind,
         order: "said",
         by: "told",

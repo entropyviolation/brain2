@@ -23,7 +23,6 @@ import { placement } from "@/lib/modas/self-image/place"
 const linen: ClaimProposal = {
   text: "Chose linen over wool 7 of 9 times, Sep–Dec 2026",
   me: "material",
-  face: "lived",
   kind: "likes",
   order: "counted",
   by: "derived",
@@ -77,13 +76,13 @@ describe("checkClaim", () => {
 
   it("refuses a trait label unless it is your own quote", () => {
     expect(checkClaim({ ...linen, text: "You are a linen person, 7 times" })).toContain("identity")
-    expect(checkClaim({ ...linen, text: "I'm a linen person", order: "said", face: "told", by: "told" })).toEqual([])
+    expect(checkClaim({ ...linen, text: "I'm a linen person", order: "said", by: "told" })).toEqual([])
   })
 
-  it("keeps faces honest about where a claim came from", () => {
-    expect(checkClaim({ ...linen, face: "told" })).toContain("told-face-needs-said")
-    expect(checkClaim({ ...linen, face: "unsaid", order: "said", by: "told" })).toContain("unsaid-cannot-be-told")
-    expect(checkClaim({ ...linen, face: "charged", order: "inferred", standsOn: ["c1"] })).toContain("charged-needs-count")
+  it("keeps sources honest about where a claim came from (M1b: no face to propose)", () => {
+    expect(checkClaim({ ...linen, sources: ["charge"], order: "inferred", standsOn: ["c1"] })).toContain("charged-needs-count")
+    expect(checkClaim({ ...linen, sources: ["charge"] })).toEqual([])
+    expect(checkClaim({ ...linen, sources: ["nope" as never] })).toContain("bad-field")
     expect(checkClaim({ ...linen, order: "inferred" })).toContain("inferred-needs-claims")
     expect(checkClaim({ ...linen, text: "Chose linen over wool most times" })).toContain("counted-needs-count")
   })
@@ -145,7 +144,7 @@ describe("placement", () => {
     const a = placement([], linen)
     expect(a.kind).toBe("new")
     if (a.kind === "new") expect(a.fields.attributes[CLAIM_ATTR.status]).toBe("proposed")
-    const told = placement([], { ...linen, text: "I want a film camera", face: "told", order: "said", by: "told", kind: "wants" })
+    const told = placement([], { ...linen, text: "I want a film camera", order: "said", by: "told", kind: "wants" })
     if (told.kind === "new") expect(told.fields.attributes[CLAIM_ATTR.status]).toBe("held")
   })
 
@@ -179,7 +178,7 @@ describe("selfImageBoard", () => {
       [
         item("c1", linen),
         item("c2", { ...linen, text: "Saw Ada Lovelace 11 weeks in a row", me: "social:Ada Lovelace", kind: "relation" }),
-        item("c3", { ...linen, text: "I value making things", me: "spiritual", face: "told", order: "said", by: "told", kind: "values" }),
+        item("c3", { ...linen, text: "I value making things", me: "spiritual", order: "said", by: "told", kind: "values" }),
         item("c4", { ...linen, text: "Bought 3 wool scarves" }, "rejected"),
       ],
       now,
