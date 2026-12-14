@@ -83,6 +83,9 @@ export const CHAT_LANES = [
   // Before ask-back and the day plan's answers: the line under "Where do you live?" is home, not an answer to them.
   { id: "web-home", cost: "code", does: "The line under BIM's “where do you live?”, or “I live in …”, is kept as home, and the held web question is run." },
   { id: "ask-back", cost: "code", does: "The line answers a question BIM asked (a check-in, or a fact it could not find) and is filed as that." },
+  // Ahead of `today` and every shape lane: "what have I been putting off" was read as resistance, "what are my most
+  // important to dos" as a question needing the model, and "when am I going home for Christmas" was logged (2026-12-13).
+  { id: "self-ask", cost: "code", skipWhen: ["question-open"], does: "“What are my most important to dos?”, “what have I been putting off?” and “when am I going home for Christmas?” are answered in code from To Do (marks, deadlines, urgency, pushes) and the calendar, each line with its reason; a “when” with nothing found asks once and files the answer as a Plan event." },
   // After ask-back (a check-in BIM asked is more specific); ahead of every shape lane, so the answer to a Today question ("1 and 3", "until 11pm") is not read as a log line, and ahead of `tell`, which read "what is overall the plan for today" as an event.
   { id: "today", cost: "code", does: "“What is the plan for today?” is answered from To Do, the plan card, the calendar, what you said matters, the date and the moon; then a few questions about the day, one at a time, in any words; “make the plan” lays the answers out as a day plan card. A before/owed question (“what do I have to do before X gets home”, “who do I need to text back?”) is left to its own lane." },
   // Right after today, ahead of every model lane: "what's happening monday?" was answered by the Ask from an older

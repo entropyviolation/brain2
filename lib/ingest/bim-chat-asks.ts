@@ -188,6 +188,18 @@ export async function answerAskBack(text: string, now: Date): Promise<BimLine | 
   mem.ask = null
   // "Where should … go?": a list name, shopping, log it or never mind (`bim-where.ts`).
   if (held.kind === "where") return answerWhere(held, text, now)
+  // "When are you going home for Christmas?" → "the 20th": told as a plan, so it becomes a calendar event.
+  if (held.kind === "plan") {
+    if (/^(skip|no|nah|not now|pass|idk|i don'?t know|not sure)$/i.test(text.trim())) return askLine("Okay. Tell me when you know.", { status: "ok" })
+    if (looksLikeVerb(text, now) || /\?\s*$/.test(text)) return null
+    const when = text.trim().replace(/[.!]+$/, "")
+    const joined = /^(on|at|in|by|around|next|this|tomorrow|today|tonight)\b/i.test(when) ? when : `on ${when}`
+    const told = tryTell(`I'm ${held.phrase} ${joined}`, now)
+    if (told) return told
+    const note = askedNote(held.question, text)
+    if (note) keepFact(note, now)
+    return askLine(`Kept: ${held.phrase}, ${when}. I could not read a day from it, so it is not on the calendar.`, { status: "ok", route: "SELF-ASK · plan answer · fact · code" })
+  }
   if (/^(skip|no|nah|not now|pass)$/i.test(text.trim())) {
     return askLine(held.kind === "fact" ? "Okay. I will say I do not know if you ask again." : "Okay, skipped.", { status: "ok" })
   }

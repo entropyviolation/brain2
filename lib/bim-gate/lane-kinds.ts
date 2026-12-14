@@ -34,6 +34,7 @@ export const LANE_KINDS: Record<ChatLaneId, LaneKinds> = {
   "web-home": "any",
   "ask-back": "any",
   today: ["ask", "plan-day", "command"],
+  "self-ask": ["ask", "todo", "plan-day"],
   "day-ask": ["ask", "plan-day"],
   "recap-reply": "any",
   "fill-day": ["track", "command"],

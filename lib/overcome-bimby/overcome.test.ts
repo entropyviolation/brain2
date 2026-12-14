@@ -80,3 +80,12 @@ describe("overcome", () => {
     expect(res.push.tactics).toHaveLength(3)
   })
 })
+
+describe("pushProblem (2026-12-13)", () => {
+  it("refuses a short push and a template slot", async () => {
+    const { pushProblem } = await import("./push")
+    expect(pushProblem("go")).toMatch(/short/)
+    expect(pushProblem("If this stays undone, [insert cost here]. Start with one tab.")).toMatch(/placeholder/)
+    expect(pushProblem("Open one flight search tab and pick the first date that works.")).toBeNull()
+  })
+})

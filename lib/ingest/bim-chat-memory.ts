@@ -20,6 +20,8 @@ export type AskBack =
   | { kind: "doing" | "mood" | "fact"; question: string }
   /** "Where should “2 color tights” go?" (`bim-where.ts`): `thing` is your line, filed where the answer says. */
   | { kind: "where"; question: string; thing: string; more?: string[] }
+  /** "When are you going home for Christmas?" (`lib/self-ask/run.ts`): the answer is told as `I'm <phrase> <answer>` so it lands as a Plan event. */
+  | { kind: "plan"; question: string; phrase: string }
 
 /**
  * The turn a correction would be about: what you sent, when, how BIM took it, and the executor line it

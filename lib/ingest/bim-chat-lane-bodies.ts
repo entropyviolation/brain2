@@ -12,6 +12,7 @@ import { looksLikeFlightConfirmation } from "@/lib/flight-bimby/extract"
 import { mediaAnswer } from "./apply-media"
 import { clausesOf as factClauses, factRest, parseInstantStatement, pruneFacts } from "./bim-facts"
 import { tryResistance, tryResistanceOutcome, tryResistanceWhy } from "./bim-resistance"
+import { trySelfAsk } from "@/lib/self-ask/run"
 import { tryReframe } from "@/lib/reframe-bimby/run"
 import { routable } from "./bim-switchboard"
 import { tryHabitAuto, tryHabitPurge, tryHandoff } from "./bimby-handoff"
@@ -426,6 +427,10 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
     return follow ? bimLine(follow.text, { route: follow.route, ...(follow.reportId ? { reportId: follow.reportId } : {}) }) : null
   },
   "ask-back": ({ text, now }) => answerAskBack(text, now),
+  "self-ask": ({ text, now }) => {
+    const said = trySelfAsk(text, now)
+    return said ? bimLine(said.text, { route: said.route }) : null
+  },
   "screen-time": async ({ text, now }) => {
     if (!asksScreenTime(text)) return null
     const apps = namedApps(text, useTimeTrackingStore.getState().scopes)

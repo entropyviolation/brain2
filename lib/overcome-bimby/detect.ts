@@ -8,6 +8,7 @@
  */
 
 import { mundaneLine } from "@/lib/follow-through/ask"
+import { asksAboutSelf, stripStrayTail } from "@/lib/ingest/question-shape"
 
 export interface Detection {
   hit: boolean
@@ -38,7 +39,9 @@ export function detectResistance(text: string): Detection {
   const t = text.trim()
   if (!t || t.length > 400 || t.includes("\n") || mundaneLine(t)) return { hit: false, score: 0, signs: [] }
   // A question or a command is not someone avoiding a task.
-  if (/\?\s*$/.test(t) || /^(log|intake|dh|ask|tell|remind|add|make|create)\b[: ]/i.test(t)) return { hit: false, score: 0, signs: [] }
+  // "what have I been putting off" asks for a list; it is not someone stuck (2026-12-13). Read with the shared
+  // question shape, so a missing or stray-tailed `?` still counts.
+  if (/\?\s*$/.test(stripStrayTail(t)) || asksAboutSelf(t) || /^(what|which|whats|what's|show|list)\b/i.test(t) || /^(log|intake|dh|ask|tell|remind|add|make|create)\b[: ]/i.test(t)) return { hit: false, score: 0, signs: [] }
   const strong = STRONG.filter(([, re]) => re.test(t)).map(([k]) => k)
   if (strong.length) return { hit: true, score: 2, signs: strong }
   const weak = WEAK.filter(([, re]) => re.test(t)).map(([k]) => k)

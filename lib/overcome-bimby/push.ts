@@ -18,9 +18,9 @@ export const PUSH_SCHEMA: Record<string, unknown> = {
 
 export const PUSH_SYSTEM = `You are a kind, direct coach for someone with ADHD who is avoiding a task. Shame and panic make ADHD paralysis worse, so lean on novelty, tiny starts and shrinking decisions, never guilt.
 Write 4 to 6 short sentences. Use ONLY the tactics, quotes and costs you are given. Quote their own reasons back in their words.
-Name the resistance as normal, say the cost once and plainly, then give the first tactic as a step small enough to do in five minutes.
+Name the resistance as normal. If COSTS are given, say the cost once and plainly; if COSTS says none, say nothing about cost. Then give the first tactic as a step small enough to do in five minutes.
 Make each tactic concrete to THIS task: use the task's own nouns (a "flights" task gets "open one flight search tab"), and write out exact words for any message to send.
-You may reword a tactic for the task, but never invent a reason, a deadline, a price or a fact about the person.
+You may reword a tactic for the task, but never invent a reason, a deadline, a price or a fact about the person. Never write a placeholder in brackets.
 End with one line: if it still does not work, ask them to name what is in the way.`
 
 export function pushPrompt(reading: Reading, history: History, tactics: Tactic[]): string {
@@ -47,6 +47,14 @@ export function pushByRules(reading: Reading, history: History, tactics: Tactic[
   return parts.join(" ")
 }
 
+/** Why a model push is refused: too short, or a template slot left in ("[cost]", "[task]") (2026-12-13). */
+export function pushProblem(message: string): string | null {
+  const m = message.trim()
+  if (m.length <= 20) return "message too short"
+  if (/\[[^\]\n]{1,40}\]|\{\{[^}]*\}\}|<[A-Z_ ]{2,30}>/.test(m)) return "placeholder left in the message"
+  return null
+}
+
 export async function writePush(input: { reading: Reading; history: History; tactics: Tactic[]; call: ModelCall | null; ladder: string[] }): Promise<Push> {
   const { reading, history, tactics } = input
   const rules = (): Push => ({ message: pushByRules(reading, history, tactics), tactics, by: "rules" })
@@ -55,8 +63,8 @@ export async function writePush(input: { reading: Reading; history: History; tac
     input.call,
     input.ladder,
     { system: PUSH_SYSTEM, user: pushPrompt(reading, history, tactics), schema: PUSH_SCHEMA, maxTokens: 400 },
-    (o) => (String(o?.message ?? "").trim().length > 20 ? null : "message too short"),
+    (o) => pushProblem(String(o?.message ?? "")),
   )
   const message = String(out?.message ?? "").trim()
-  return message.length > 20 ? { message, tactics, by: "model" } : rules()
+  return pushProblem(message) ? rules() : { message, tactics, by: "model" }
 }
