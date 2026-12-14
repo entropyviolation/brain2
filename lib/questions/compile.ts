@@ -39,7 +39,7 @@ const PROJECTS = [
   /\b(?:forgetting|forgotten|neglect\w*|dropped|abandon\w*|ignoring|stalled)\b.*\bprojects?\b/i,
 ]
 const PEOPLE = [
-  /^who\b.*\b(?:neglect\w*|been ignoring|am i ignoring|lost touch|losing touch|drifted|drifting|haven'?t (?:talked|spoken|texted|seen|called|reached)|not (?:talked|spoken|texted) to|should i (?:call|text|reach out to|check in (?:on|with)))\b/i,
+  /^who\b.*\b(?:neglect\w*|been ignoring|am i ignoring|lost touch|losing touch|drifted|drifting|haven'?t (?:i )?(?:talked|spoken|texted|seen|called|reached)|not (?:talked|spoken|texted) to|should i (?:call|text|reach out to|check in (?:on|with)))\b/i,
   /\b(?:friends?|people)\b.*\b(?:neglect\w*|losing touch|lost touch|drifted|drifting) (?:from|with)?\b/i,
 ]
 const VALUES = [

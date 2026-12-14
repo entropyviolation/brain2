@@ -12,7 +12,7 @@ import type { PlanThread, QuestionPlan } from "@/lib/graph/question-plan"
 import type { OpenLoop } from "@/lib/open-loops/loops"
 import { claimHolds, claimStrength, dayOf, meCircle, meRoot, type SelfClaim } from "@/lib/modas/claim"
 import type { SourceBeat, StreamRow, StreamSource } from "@/lib/stream/stream"
-import { contentWords, overlap, touches } from "@/lib/correct/words"
+import { contentWords, overlap, stem, touches } from "@/lib/correct/words"
 
 const DAY_MS = 86_400_000
 
@@ -75,7 +75,8 @@ const plural = (n: number, w: string, many = `${w}s`) => `${n} ${n === 1 ? w : m
 const shortDay = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" })
 
 /** Words that say wanting or liking, not the thing: "Wants a film camera" → film, camera. */
-const WANT_WORDS = new Set(["want", "wants", "wanted", "like", "likes", "liked", "love", "loves", "loved", "wish", "need", "needs", "buy", "get", "really", "always", "time", "times"])
+/** Stemmed, as `contentWords` returns them: "times" comes back as "tim". */
+const WANT_WORDS = new Set(["want", "wants", "wanted", "like", "likes", "liked", "love", "loves", "loved", "wish", "need", "needs", "buy", "get", "really", "always", "time", "times"].map(stem))
 export function thingWords(text: string): string[] {
   return contentWords(text).filter((w) => !WANT_WORDS.has(w) && !/^\d+$/.test(w))
 }
