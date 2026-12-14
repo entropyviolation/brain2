@@ -18,6 +18,7 @@
  * The Gardener sheet (S8, `lib/gardener/`) holds its switches and the card of tidy-ups.
  * The math sheet (M0, `MathSheet.tsx`) opens from a claim's Math key or "Show the math", and starts open when
  * Settings → Show the math is on. Strengths on the board use the person's half-life and K settings.
+ * The Sensors sheet (M4, `SensorsSheet.tsx`) lists every sensor with its switch, weights, counts and math.
  */
 "use client"
 
@@ -55,6 +56,7 @@ import { EpisodesSheet } from "./EpisodesSheet"
 import { ChargeSheet } from "./ChargeSheet"
 import { SelvesSheet } from "./SelvesSheet"
 import { RunningSelfSheet } from "./RunningSelfSheet"
+import { SensorsSheet } from "./SensorsSheet"
 import { markClaim } from "@/lib/correct/apply"
 import { placeToldFromLines, useSelfImageReadersStore, type ToldRunCount } from "@/lib/modas/self-image/told-run"
 import "./self-image.css"
@@ -355,6 +357,7 @@ function SelfImageBody() {
       <ChargeSheet items={tasks} byDay={range} loops={loops} />
       <SelvesSheet items={tasks} byDay={range} />
       <RunningSelfSheet />
+      <SensorsSheet items={tasks} />
 
       <Sheet k="Corrections"aside="what you said was wrong, changed, scoped, or off limits">
         <CorrectionsSheetBody items={claims} />

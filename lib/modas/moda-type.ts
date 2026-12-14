@@ -7,6 +7,7 @@
  * save. The word "moda" stays out of what a person reads; the UI says "what Brain2 knows about …".
  */
 import type { AttributeValue, ItemTypeDefinition, AttributeDefinition } from "@/lib/types"
+import { withSensorTypes } from "@/lib/modas/sensors/sensor-type"
 
 export const MODA_TYPE_ID = "moda"
 
@@ -80,8 +81,12 @@ export function getModaTypeDefinition(): ItemTypeDefinition {
   }
 }
 
-/** Adds the `moda` type when missing and appends fields a saved one lacks. Idempotent; user types are kept. */
+/** Adds the `moda` and `sensor` types when missing and appends fields a saved one lacks. Idempotent; user types are kept. */
 export function withModaTypes(existing: ItemTypeDefinition[]): ItemTypeDefinition[] {
+  return withSensorTypes(withModaType(existing))
+}
+
+function withModaType(existing: ItemTypeDefinition[]): ItemTypeDefinition[] {
   const at = existing.findIndex((t) => t.id === MODA_TYPE_ID)
   if (at < 0) return [...existing, getModaTypeDefinition()]
   const have = new Set((existing[at]!.attributes ?? []).map((a) => a.id))
