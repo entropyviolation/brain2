@@ -21,7 +21,8 @@ import { taskIsPrioritized, taskIsRequired, todoPeriodKey } from "@/lib/todo-com
 import type { Task } from "@/lib/types"
 import { calibration, confidenceLabel, forgetting, loopsAbout, puttingOff, type OpenLoop } from "@/lib/open-loops/loops"
 import { LOOP_WINDOW_DAYS, liveLoops } from "@/lib/open-loops/run"
-import { matchWhen, rankImportant, rankPuttingOff, type AskTask, type Dated } from "./answer"
+import { liveBlindMap } from "@/lib/blind-map/live"
+import { leanLines, matchWhen, rankImportant, rankPuttingOff, type AskTask, type Dated } from "./answer"
 import { readSelfAsk } from "./read"
 
 export interface SelfAskReply {
@@ -176,15 +177,21 @@ function answerPredictions(now: Date): SelfAskReply {
   }
 }
 
+/** An answer that leans on a blind or thin area says so on its last lines (S11, `lib/blind-map/`). */
+function withLean(reply: SelfAskReply, kind: string, about: string | undefined, now: Date): SelfAskReply {
+  const lines = leanLines(kind, about, liveBlindMap(now))
+  return lines.length ? { text: `${reply.text}\n\n${lines.join("\n")}`, route: `${reply.route} · lean` } : reply
+}
+
 /** The lane body. Null leaves the line to the next lane. */
 export function trySelfAsk(text: string, now: Date): SelfAskReply | null {
   const ask = readSelfAsk(text)
   if (!ask) return null
   if (ask.kind === "important") return answerImportant(now, ask.period)
-  if (ask.kind === "putting-off") return answerPuttingOff(now)
-  if (ask.kind === "forgetting") return answerForgetting(now, ask.about)
-  if (ask.kind === "waiting") return answerWaiting(now)
-  if (ask.kind === "predictions") return answerPredictions(now)
+  if (ask.kind === "putting-off") return withLean(answerPuttingOff(now), ask.kind, undefined, now)
+  if (ask.kind === "forgetting") return withLean(answerForgetting(now, ask.about), ask.kind, ask.about, now)
+  if (ask.kind === "waiting") return withLean(answerWaiting(now), ask.kind, undefined, now)
+  if (ask.kind === "predictions") return withLean(answerPredictions(now), ask.kind, undefined, now)
   // A question the Flight items answer stays with the `flight-ask` lane, which has the times and gates.
   if (answerFlightQuestion(text, now, useTaskStore.getState().tasks)) return null
   return answerWhen(text, ask.verb, ask.rest, now)

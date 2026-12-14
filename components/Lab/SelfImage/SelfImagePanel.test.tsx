@@ -1,5 +1,5 @@
 /**
- * Self-image panel — claims land in their Me row and face column; the Stream shows the day's rows.
+ * Self-image panel — claims land in their Me row and face column; the Stream shows the day's rows; the blind map shows coverage.
  */
 import { render, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
@@ -41,11 +41,15 @@ describe("SelfImagePanel", () => {
   it("draws claims by Me and face, and the day's Stream", async () => {
     render(<SelfImagePanel />)
     expect(await screen.findByText("2 claims · by Me and face")).toBeTruthy()
-    expect(screen.getByText("Social · Ada Lovelace")).toBeTruthy()
-    expect(screen.getByText("Material")).toBeTruthy()
+    // Once on the claim board, once on the blind map.
+    expect(screen.getAllByText("Social · Ada Lovelace")).toHaveLength(2)
+    expect(screen.getAllByText("Material")).toHaveLength(2)
     expect(screen.getByText("Saw Ada Lovelace 11 weeks in a row")).toBeTruthy()
     expect(screen.getByText(/counted · relation/)).toBeTruthy()
     expect(screen.getByText(/· proposed/)).toBeTruthy()
     expect(screen.getByText("Redo the merch site")).toBeTruthy()
+    // The blind map (S11): spiritual has no claims, so its row reads blind.
+    expect(screen.getByText(/of \d+ known · \d+ days of sources/)).toBeTruthy()
+    expect(screen.getAllByText("blind").length).toBeGreaterThan(0)
   })
 })

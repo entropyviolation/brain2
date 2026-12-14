@@ -11,6 +11,8 @@
  * Chats are pulled from the hub while this view is open (`useBimChatSync`), as BIM does.
  * Each claim has Right / Wrong keys, and the Corrections sheet lists what you corrected, closed claims, and topics
  * off limits (S4, `lib/correct/`).
+ * Under the claims, the blind map (S11, `BlindMapSheet.tsx`): coverage by Me and face, and gaps in days per source,
+ * from the same items and Stream range the loops read.
  */
 "use client"
 
@@ -33,6 +35,7 @@ import { decisionsFrom } from "@/lib/open-loops/keep"
 import { LOOP_WINDOW_DAYS } from "@/lib/open-loops/run"
 import { LoopsSheetBody } from "./LoopsSheet"
 import { CorrectionsSheetBody } from "./CorrectionsSheet"
+import { BlindMapSheet } from "./BlindMapSheet"
 import { markClaim } from "@/lib/correct/apply"
 import { placeToldFromLines, useSelfImageReadersStore, type ToldRunCount } from "@/lib/self-image/told-run"
 import "./self-image.css"
@@ -231,7 +234,9 @@ function SelfImageBody() {
         )}
       </Sheet>
 
-      <Sheet k="Corrections" aside="what you said was wrong, changed, scoped, or off limits">
+      <BlindMapSheet items={tasks} byDay={range} />
+
+      <Sheet k="Corrections"aside="what you said was wrong, changed, scoped, or off limits">
         <CorrectionsSheetBody items={claims} />
       </Sheet>
 

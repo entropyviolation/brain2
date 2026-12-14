@@ -7,6 +7,8 @@
 
 import { priorityBreakdown } from "@/lib/priority"
 import type { Task } from "@/lib/types"
+import { gapNote, leanNote, type BlindMap } from "@/lib/blind-map/map"
+import { meCircle } from "@/lib/self-image/claim"
 
 const DAY_MS = 86_400_000
 
@@ -167,4 +169,35 @@ export function matchWhen(question: string, things: Dated[], now: Date): Dated[]
     })
     .filter((s) => s.score >= 2 || (s.hits > 0 && !window))
   return scored.sort((a, b) => b.score - a.score || a.t.date.localeCompare(b.t.date)).map((s) => s.t)
+}
+
+// ── Saying when an answer leans on a blind area (S11) ─────────────────────
+
+/** Which Stream sources each answer kind is read from. Loops come from what you said; waiting also from texts. */
+const LEANS_ON: Partial<Record<string, string[]>> = {
+  forgetting: ["chat"],
+  "putting-off": ["chat"],
+  waiting: ["chat", "text"],
+  predictions: ["chat"],
+}
+
+/**
+ * The lines an answer adds when it leans on a blind or thin area (`docs/BRAIN_MODEL_PLAN.md` §19): a gap note for
+ * each source it is read from that was off for much of the window, and, for a question about someone, a lean note
+ * when that person's own row on the map is thin. A name with no row adds nothing: it may not be a person.
+ */
+export function leanLines(kind: string, about: string | undefined, map: BlindMap | null): string[] {
+  if (!map) return []
+  const out: string[] = []
+  for (const source of LEANS_ON[kind] ?? []) {
+    const note = gapNote(map.gaps, source)
+    if (note) out.push(note)
+  }
+  if (about) {
+    const who = about.trim().toLowerCase()
+    const row = map.rows.find((r) => meCircle(r.me)?.toLowerCase() === who)
+    const note = row ? leanNote(map, row.me) : null
+    if (note) out.push(note)
+  }
+  return out
 }
