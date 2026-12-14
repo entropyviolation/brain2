@@ -52,6 +52,7 @@
     "ingest": "node scripts/telegram-ingest.mjs",
     "phone:hub": "node scripts/phone-hub.mjs",
     "location:import": "node scripts/location-import.mjs",
+    "faces:audit": "node --no-warnings scripts/faces-audit.mjs",
     "shortcut:iphone-notes": "node scripts/build-iphone-notes-shortcut.mjs",
     "shortcut:iphone-phone": "node scripts/build-iphone-phone-shortcuts.mjs",
     "shortcut:iphone-location": "node scripts/build-iphone-phone-shortcuts.mjs",

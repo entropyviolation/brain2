@@ -1,0 +1,67 @@
+import { describe, expect, it } from "vitest"
+import { CLAIM_TYPE_ID } from "./claim-type"
+import { claimFields, type ClaimItemLike, type ClaimProposal } from "./claim"
+import { auditFaces, auditLines, claimFamilies, computedFaces, evidenceFamily } from "./faces-audit"
+
+const base: ClaimProposal = {
+  text: "Chose linen over wool",
+  me: "material",
+  face: "told",
+  kind: "likes",
+  order: "counted",
+  by: "derived",
+  supportedBy: ["message:bim:a1"],
+  seenLast: "2026-12-10",
+}
+
+function item(id: string, p: Partial<ClaimProposal>): ClaimItemLike {
+  const f = claimFields({ ...base, ...p })
+  return { id, title: id, type: CLAIM_TYPE_ID, attributes: f.attributes, links: f.links }
+}
+
+describe("faces audit (M1)", () => {
+  it("names the family of each evidence address", () => {
+    expect(evidenceFamily("message:bim:a1")).toBe("told")
+    expect(evidenceFamily("message:2026-12-01:3")).toBe("text")
+    expect(evidenceFamily("block:ps-calls-x")).toBe("text")
+    expect(evidenceFamily("block:2026-12-02:x")).toBe("counted")
+    expect(evidenceFamily("statement:s1")).toBe("spend")
+    expect(evidenceFamily("place:p1")).toBe("place")
+    expect(evidenceFamily("some-item-id")).toBe("item")
+  })
+
+  it("computes faces as filters: a claim can be told and lived", () => {
+    const c = { evidence: claimFields({ ...base, supportedBy: ["message:bim:a1", "activity:a1"] }).links, face: "told" as const }
+    expect([...computedFaces(c, 0.6)].sort()).toEqual(["lived", "told"])
+    const unsaid = { evidence: claimFields({ ...base, supportedBy: ["activity:a1"] }).links, face: "lived" as const }
+    expect(computedFaces(unsaid, 0.8).has("unsaid")).toBe(true)
+    expect(computedFaces(unsaid, 0.6).has("unsaid")).toBe(false)
+    expect(claimFamilies(c).size).toBe(2)
+  })
+
+  it("counts claims per face, kind, by, family, and what would move", () => {
+    const items = [
+      item("c1", {}),
+      item("c2", { supportedBy: ["message:2026-12-01:3"] }),
+      item("c3", { face: "whole", supportedBy: ["activity:a1", "message:bim:a1"], by: "told" }),
+      { id: "other", title: "x", type: "task", attributes: {}, links: [] } as ClaimItemLike,
+    ]
+    const a = auditFaces(items, new Date(2026, 11, 14))
+    expect(a.claims).toBe(3)
+    expect(a.byFace).toMatchObject({ told: 2, whole: 1 })
+    expect(a.multiFamily).toBe(1)
+    expect(a.wouldMove).toBe(2) // c2 told → lived, c3 whole → told+lived
+    expect(a.whole).toHaveLength(1)
+    expect(a.whole[0]!.text).toBeUndefined()
+    expect(auditFaces(items, new Date(2026, 11, 14), { withText: true }).whole[0]!.text).toBe(base.text)
+    const lines = auditLines(a)
+    expect(lines[0]).toBe("claims 3")
+    expect(lines.join("\n")).not.toContain(base.text)
+  })
+
+  it("an empty vault audits to zeros", () => {
+    const a = auditFaces([], new Date())
+    expect(a.claims).toBe(0)
+    expect(auditLines(a)[0]).toBe("claims 0")
+  })
+})
