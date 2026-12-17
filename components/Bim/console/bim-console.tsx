@@ -995,7 +995,7 @@ export function BimConsole({ open, onOpenChange, onMinimize }: { open: boolean; 
             {tab === "chat" ? <ChatPane onThought={setThought} /> : null}
             {tab === "log" ? <LogPane /> : null}
             {tab === "commands" ? <CommandsPane /> : null}
-            {tab === "graph" ? <MemoryGraphPane onAsk={ask} onThought={setThought} /> : null}
+            {tab === "graph" ? <MemoryGraphPane onAsk={ask} onThought={setThought} onChat={() => setTab("chat")} /> : null}
             {tab === "llm" ? (
               <div className="bim-bezel">
                 <div className="bim-glass bim-scroll">

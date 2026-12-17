@@ -25,6 +25,9 @@ import type { ItemWriteAttribution } from "@/lib/item-write-source"
 import { membersAnswer, projectsAnswer, readThreadAsk, readWhoIs, todoAnswer, whatAnswer, whoAnswer, type ThreadAnswer } from "./answer"
 import { GROUP_KIND_ATTR, GROUP_TYPE_ID, declaredGroups, groupKey, readMemberships, roleIn, says } from "./group"
 import { groupTypeDefinition } from "./group-type"
+import { aboutAnswer, itemNamed, readAboutWords } from "@/lib/memory-graph/about"
+import { allRelations } from "@/lib/relation-registry"
+import { useBimChatStore } from "@/lib/ingest/bim-chat"
 import { threadNamedIn, threadNames, threadOf, type ThreadWorld } from "./thread"
 
 export const THREAD_WRITE: ItemWriteAttribution = { surface: "bim", name: "Threads" }
@@ -167,6 +170,15 @@ function tellMembership(text: string, now: Date): ThreadReply | null {
 
 // ------------------------------------------------------------------ the lane
 
+/** "Tell me everything you know about <item>": read from the graph and the moda page, never logged. */
+function aboutItem(words: string, w: ThreadWorld): ThreadReply | null {
+  const item = itemNamed(words, w.tasks)
+  if (!item) return null
+  const rules = useItemTypeStore.getState().relationRules
+  const said = aboutAnswer({ item, items: w.tasks, lists: w.lists, defs: allRelations().filter((d) => !d.archived), rules, lines: useBimChatStore.getState().lines, now: w.now })
+  return { text: said.text, evidence: said.evidence, itemIds: said.itemIds, route: "THREADS · about · graph · code" }
+}
+
 export function tryThreadAsk(text: string, now = new Date()): ThreadReply | null {
   const keep = KEEP.exec(text)
   if (keep) {
@@ -191,11 +203,13 @@ export function tryThreadAsk(text: string, now = new Date()): ThreadReply | null
     }
   }
   const who = readWhoIs(text)
-  if (!who) return null
+  const about = readAboutWords(text)
+  if (!who && !about) return null
+  if (!who) return aboutItem(about!, w)
   const g = groups.find((x) => groupKey(x.name) === groupKey(who))
   if (g) return { ...whatAnswer(threadOf(g.name, w, groups)), route: "THREADS · what · code" }
   const hit = personFor(who, w.tasks)
-  if (!hit) return null
+  if (!hit) return aboutItem(who, w)
   const kinds = new Map(groups.map((x) => [groupKey(x.name), x.kind]))
   const memberships = readMemberships(w.tasks, groups)
     .filter((m) => m.personId === hit.person.id)

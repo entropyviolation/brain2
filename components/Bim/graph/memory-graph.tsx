@@ -25,6 +25,8 @@ import { useBimChatStore, type BimLine } from "@/lib/ingest/bim-chat"
 import { useShownLines } from "@/components/Bim/use-bim-chat"
 import { searchItems, type GraphNode, type GraphNodeKind, type MemoryGraph } from "@/lib/memory-graph/build"
 import { vaultGraph } from "@/lib/memory-graph/vault"
+import { postAbout } from "@/lib/memory-graph/about-chat"
+import { themes } from "@/lib/memory-graph/themes"
 import { topMentions } from "@/lib/memory-graph/top-mentions"
 import { useItemTypeStore } from "@/lib/item-type-store"
 import { allRelations } from "@/lib/relation-registry"
@@ -234,7 +236,7 @@ function useLayout(graph: MemoryGraph, size: { w: number; h: number }) {
   return { bodies: bodies.current, kick, step, maxRing }
 }
 
-export function MemoryGraphPane({ onAsk, onThought }: { onAsk: (text: string) => void; onThought: (line: BimLine) => void }) {
+export function MemoryGraphPane({ onAsk, onThought, onChat }: { onAsk: (text: string) => void; onThought: (line: BimLine) => void; onChat?: () => void }) {
   const tasks = useTaskStore((s) => s.tasks)
   const lists = useTaskStore((s) => s.lists)
   const lines = useShownLines(useBimChatStore((s) => s.lines))
@@ -258,6 +260,7 @@ export function MemoryGraphPane({ onAsk, onThought }: { onAsk: (text: string) =>
   const proposedCount = graph.nodes.filter((n) => n.kind === "proposal").length
   const byId = useMemo(() => new Map(graph.nodes.map((n) => [n.id, n])), [graph])
   const top = useMemo(() => topMentions(lines, tasks), [lines, tasks])
+  const recurring = useMemo(() => themes(lines, tasks.map((t) => itemTitle(t))), [lines, tasks])
   const found = useMemo(() => searchItems(query, tasks), [query, tasks])
   const groups = useGraphGroupsStore((s) => s.groups)
   const groupActs = useGraphGroupsStore()
@@ -413,6 +416,17 @@ export function MemoryGraphPane({ onAsk, onThought }: { onAsk: (text: string) =>
           </div>
         </div>
 
+        {recurring.length ? (
+          <div className="bim-graph-top" aria-label="Phrases you keep coming back to">
+            <span className="bim-graph-top-label">YOU KEEP SAYING</span>
+            {recurring.map((r) => (
+              <button data-no95 type="button" key={r.phrase} className="bim-graph-key" title={`You said "${r.phrase}" in ${r.count} lines. Puts a question about it in the chat; nothing is sent until you send.`} onClick={() => onAsk(`What have I said about ${r.phrase}?`)}>
+                {r.phrase}
+                <small> {r.count}</small>
+              </button>
+            ))}
+          </div>
+        ) : null}
         {top.length ? (
           <div className="bim-graph-top" aria-label="What you bring up most">
             <span className="bim-graph-top-label">YOU BRING UP</span>
@@ -535,9 +549,14 @@ export function MemoryGraphPane({ onAsk, onThought }: { onAsk: (text: string) =>
                     Link it ✓
                   </button>
                 ) : null}
-                {sel.ask ? (
+                {sel.ask && (!sel.itemId || sel.kind === "claim") ? (
                   <button data-no95 type="button" className="bim-graph-ask" title="Put a question about this in the chat. Nothing is sent until you send." onClick={() => onAsk(sel.ask!)}>
                     Ask BIM about this ↵
+                  </button>
+                ) : null}
+                {sel.itemId && !sel.day ? (
+                  <button data-no95 type="button" className="bim-graph-ask" title="BIM summarizes what the graph holds on this: facts, beliefs, links. Read straight from the node; nothing is logged." onClick={() => postAbout(sel.itemId!) && onChat?.()}>
+                    Summarize ↵
                   </button>
                 ) : null}
                 {sel.itemId ? (

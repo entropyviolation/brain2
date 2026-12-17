@@ -22,7 +22,9 @@ export interface ItemAsk {
 const LEAD = /^(?:(?:hey|hi|ok(?:ay)?|so|also|and|but|wait|quick question|question)\b[\s,:-]*)*(?:bim\b[\s,:-]*)?/i
 
 const OPEN =
-  /^(?:(?:can|could|would) you\s+)?(?:please\s+)?(?:pull up|bring up|open|show(?: me)?|get(?: me)?|see|find)\b/i
+  /^(?:(?:can|could|would) you\s+)?(?:please\s+)?(?:pull up|bring up|open|show(?: me)?|get(?: me)?|see|find|summari[sz]e|sum up)\b/i
+/** "Summarize Ada Lovelace from the graph": a graph node is an item, so its card opens (2026-12-14 loop: asked where to file it). */
+const GRAPH = /\s*\b(?:from|on|in)\s+(?:the\s+|my\s+)?(?:memory\s+)?graph\b/i
 
 const CARD = /\b(?:item cards?|item popups?|item details?|detail cards?)\b/i
 const CONCEPT = /\b(?:the )?concept of\b/i
@@ -73,6 +75,7 @@ export function readItemAsk(raw: string): ItemAsk | null {
   const concept = CONCEPT.test(text)
   const type = TYPE_PHRASES.find((p) => p.re.test(text))
   const page = PAGE.test(text)
+  const graph = GRAPH.test(text)
   if (!opened && !card && !concept) return null
 
   const names: string[] = []
@@ -89,7 +92,7 @@ export function readItemAsk(raw: string): ItemAsk | null {
 
   let rest = text
   if (opened) rest = rest.replace(OPEN, " ")
-  rest = rest.replace(CARD, " ").replace(CONCEPT, " ")
+  rest = rest.replace(CARD, " ").replace(CONCEPT, " ").replace(GRAPH, " ")
   if (page) rest = rest.replace(new RegExp(PAGE.source, "gi"), " ")
   for (const p of TYPE_PHRASES) rest = rest.replace(p.re, " ")
   addName(names, rest)
@@ -98,7 +101,7 @@ export function readItemAsk(raw: string): ItemAsk | null {
   return {
     names,
     ...(type ? { typeId: type.id } : {}),
-    must: card || concept || !!type || /\b(?:pull up|bring up)\b/i.test(text),
+    must: card || concept || graph || !!type || /\b(?:pull up|bring up)\b/i.test(text),
     ...(page ? { page: true } : {}),
   }
 }
