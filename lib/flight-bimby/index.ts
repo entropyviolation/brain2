@@ -8,5 +8,6 @@
 export { extractFlights, looksLikeFlightConfirmation, missingFields } from "./extract"
 export { fillBlanks, searchFlightInfo } from "./lookup"
 export { addFlightFromInfo, buildFlightEvent, buildFlightItem, createEventFromFlight, fileFlightDraft, findFlightItem, flightList, flightMinutes } from "./file"
+export { buildCarEvent, maskPaste, readCarRental, splitCarRental } from "./car"
 export type { AddFlightsResult } from "./file"
 export type { ExtractResult, FiledFlight, FlightDraft } from "./types"

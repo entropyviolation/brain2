@@ -16,6 +16,7 @@ import { FLIGHT_ATTR, FLIGHT_TYPE_ID } from "@/lib/flight-types"
 import { useTaskStore } from "@/lib/task-store"
 import type { CalendarEvent, List, Task } from "@/lib/types"
 import { airportInfo, utcToWall, wallToUtc } from "./airports"
+import { buildCarEvent, carLine, readCarRental, splitCarRental, type CarRental } from "./car"
 import { extractFlights } from "./extract"
 import { fillBlanks } from "./lookup"
 import type { FiledFlight, FlightDraft } from "./types"
@@ -320,6 +321,8 @@ function draftFromMerged(found: Task | undefined, d: FlightDraft): FlightDraft {
 
 export interface AddFlightsResult {
   filed: FiledFlight[]
+  /** The car rental in the same paste, put on the calendar (`car.ts`). */
+  car?: { rental: CarRental; eventId: string; eventStatus: "created" | "updated" | "existing" }
   /** Chatter after the last flight fact, for the normal ingest. */
   leftover: string
   /** The reply, one line per flight. */
@@ -337,8 +340,12 @@ export async function addFlightFromInfo(
   const now = opts.now ?? new Date()
   let drafts: FlightDraft[]
   let leftover = ""
+  let rental: CarRental | null = null
   if (typeof input === "string") {
-    const read = extractFlights(input, now)
+    // The car block is read on its own: its airport code and clocks are not another leg.
+    const split = splitCarRental(input)
+    rental = split.car ? readCarRental(split.car, now) : null
+    const read = extractFlights(split.rest, now)
     drafts = read.flights
     leftover = read.leftover
   } else {
@@ -351,5 +358,8 @@ export async function addFlightFromInfo(
     if (!full.departDate || !full.from || !full.to) continue
     filled.push(fileFlightDraft(full, now))
   }
-  return { filed: filled, leftover, text: filled.map((f) => f.line).join("\n") }
+  const carEvent = rental && filled.length ? buildCarEvent(rental) : null
+  const car = carEvent && rental ? { rental, eventId: carEvent.id, eventStatus: runAsAction("flight bimby", () => upsertEvent(carEvent)) } : undefined
+  const lines = [...filled.map((f) => f.line), ...(car ? [carLine(car.rental)] : [])]
+  return { filed: filled, leftover, text: lines.join("\n"), ...(car ? { car } : {}) }
 }

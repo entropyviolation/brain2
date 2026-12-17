@@ -49,7 +49,7 @@ function ymd(month: string, day: string, year: string | undefined, now: Date): s
   return `${year ? Number(year) : inferFlightYear(m, d, now)}-${pad(m)}-${pad(d)}`
 }
 
-function readDate(line: string, now: Date): string | null {
+export function readDate(line: string, now: Date): string | null {
   const iso = line.match(/\b(20\d{2})-(\d{2})-(\d{2})\b/)
   if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`
   const us = line.match(/\b(\d{1,2})\/(\d{1,2})\/(20\d{2})\b/)
@@ -74,7 +74,7 @@ function firstClock(s?: string): string | undefined {
 }
 
 /** Clock times in order of appearance, repeats of a recent clock folded (a page prints each twice). */
-function readClocks(text: string): string[] {
+export function readClocks(text: string): string[] {
   const out: string[] = []
   const push = (v: string) => {
     if (!out.slice(-2).includes(v)) out.push(v)
