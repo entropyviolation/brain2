@@ -31,6 +31,7 @@ describe("settings index", () => {
       "Birthday",
       "Default time of day",
       "Activity rules",
+      "Steering",
       "Secrets",
     ])
   })
@@ -43,7 +44,16 @@ describe("settings index", () => {
   it("matches title, group, and indexed labels", () => {
     expect(matchingSections("birthday").map((section) => section.id)).toEqual(["settings-birthday"])
     expect(matchingSections("star lord").map((section) => section.id)).toEqual(["settings-birthday"])
-    expect(matchingSections("you").map((section) => section.groupId)).toEqual(["you", "you", "you", "you", "you", "you"])
+    expect(matchingSections("you").map((section) => section.groupId)).toEqual([
+      "you",
+      "you",
+      "you",
+      "you",
+      "you",
+      "you",
+      "you",
+    ])
+    expect(matchingSections("steer").map((section) => section.id)).toEqual(["settings-steer"])
     expect(matchingSections("window gray").map((section) => section.id)).toEqual(["settings-window-gray"])
     expect(sectionShown("settings-points", "goal focus")).toBe(true)
     expect(matchingSections("points").map((section) => section.id)).toEqual(["settings-points"])

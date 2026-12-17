@@ -63,6 +63,12 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     keywords: "folder app activity rule tracking screen time pen needle",
   },
   {
+    id: "settings-steer",
+    groupId: "you",
+    title: "Steering",
+    keywords: "steer nudge strategy tone blunt kind start smaller if then mental contrasting pairing body doubling friction commitment framing timing plain warm playful coach self-compassion",
+  },
+  {
     id: "settings-secrets",
     groupId: "you",
     title: "Secrets",

@@ -4,10 +4,14 @@
  * Week, month, season, and year. The night ritual does not use this.
  * Numbers come from the same habit, points, and tracking summaries as the
  * rest of the app. The questions are optional and live on `review.arc`.
+ * The week also shows the ways-of-thinking trial and the steer block
+ * (scoreboard, calibration, thought map).
  */
 "use client"
 
 import { GraphReviewSection } from "@/components/Reviews/graph/GraphReviewSection"
+import { SteerWeek } from "@/components/Reviews/end/SteerWeek"
+import { ThinkingTrialCard } from "@/components/Reviews/end/ThinkingTrialCard"
 import { useMemo } from "react"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
@@ -276,6 +280,8 @@ export function PeriodReviewStudio({
         <h3 className="font-semibold text-sm">This period</h3>
         <StatsBlock stats={stats} />
       </div>
+      {period === "week" ? <ThinkingTrialCard /> : null}
+      {period === "week" ? <SteerWeek /> : null}
       {period === "week" ? <GraphReviewSection /> : null}
       <div className="space-y-2">
         <h3 className="font-semibold text-sm">Reflection</h3>

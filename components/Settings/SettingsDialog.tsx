@@ -61,6 +61,9 @@ const BirthdayField = lazy(() =>
 const ActivityRulesField = lazy(() =>
   import("@/components/Settings/you/ActivityRulesField").then((m) => ({ default: m.ActivityRulesField })),
 )
+const SteerPrefs = lazy(() =>
+  import("@/components/Settings/SteerPrefs").then((m) => ({ default: m.SteerPrefs })),
+)
 const SecretsField = lazy(() =>
   import("@/components/Settings/you/SecretsField").then((m) => ({ default: m.SecretsField })),
 )
@@ -87,6 +90,9 @@ const DataProfileField = lazy(() =>
 )
 const BackupRestore = lazy(() =>
   import("@/components/Settings/BackupRestore").then((m) => ({ default: m.BackupRestore })),
+)
+const ShapeExport = lazy(() =>
+  import("@/components/Settings/ShapeExport").then((m) => ({ default: m.ShapeExport })),
 )
 const DesktopAppPanel = lazy(() =>
   import("@/components/Settings/data/DesktopAppPanel").then((m) => ({ default: m.DesktopAppPanel })),
@@ -267,6 +273,7 @@ export function SettingsDialog({
                   {selected.id === "settings-birthday" ? <BirthdayField /> : null}
                   {selected.id === "settings-day-anchor" ? <DayAnchorField /> : null}
                   {selected.id === "settings-activity-rules" ? <ActivityRulesField /> : null}
+                  {selected.id === "settings-steer" ? <SteerPrefs /> : null}
                   {selected.id === "settings-secrets" ? <SecretsField /> : null}
                   {selected.id === "settings-window-gray" ? <ChromeFaceField /> : null}
                   {selected.id === "settings-desktop" ? <PcbBackdropField /> : null}
@@ -274,7 +281,12 @@ export function SettingsDialog({
                   {selected.id === "settings-points" ? <PointAllocationField /> : null}
                   {selected.id === "settings-user" ? <AccountField /> : null}
                   {selected.id === "settings-profile" ? <DataProfileField /> : null}
-                  {selected.id === "settings-backup" ? <BackupRestore /> : null}
+                  {selected.id === "settings-backup" ? (
+                    <>
+                      <BackupRestore />
+                      <ShapeExport />
+                    </>
+                  ) : null}
                   {selected.id === "settings-desktop-app" ? <DesktopAppPanel /> : null}
                   {selected.id === "settings-mobile" ? <MobileSyncPanel /> : null}
                   {selected.id === "settings-notes" ? (
