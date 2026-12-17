@@ -528,6 +528,16 @@ body.win95-app .baby-friend-dialog:has(.friend-instrument) > button.keycap-close
   letter-spacing: 0.04em;
 }
 
+/* counted, your line, or guessed: the same small mark as a BIM reply, quieter than the name */
+.baby-friend-bubble-order {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  text-transform: lowercase;
+  opacity: 0.7;
+}
+
 .baby-friend-bubble-copy {
   display: flex;
   flex-direction: column;

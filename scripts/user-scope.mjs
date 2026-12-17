@@ -34,6 +34,7 @@ export const OWNER_ONLY_API = [
   "/api/instagram",
   "/api/phone-sync",
   "/api/code-docs",
+  "/api/rule-ladder",
 ]
 /**
  * Rows anyone may call with no session (`auth: "public"` in `scripts/api/router.mjs`).

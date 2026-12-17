@@ -91,6 +91,7 @@ export function TodoTable({
   onEstimateChange,
   onStepsChange,
   stepsOf,
+  doneMeansOf,
   estimateOf,
   defaultEstimateMin = 0,
   spentOf,
@@ -137,6 +138,8 @@ export function TodoTable({
   onEstimateChange: (todoId: string, minutes: number | undefined) => void
   onStepsChange: (todoId: string, steps: Subtask[]) => void
   stepsOf: (todoId: string) => Subtask[] | undefined
+  /** The task's "Done means" line, shown above Done in the open drawer. Optional. */
+  doneMeansOf?: (todoId: string) => string | undefined
   estimateOf: (todoId: string) => number | undefined
   /** Shown as a dim `~30` (or `~0h30` when the pair is in hours) on rows with no estimate and no steps. 0 or missing = a blank, as before. */
   defaultEstimateMin?: number
@@ -597,6 +600,10 @@ export function TodoTable({
                   {getScheduleLabel(todo)}
                   {todo.daysOverdue > 0 ? ` · ${waitingSinceLabel(todo.daysOverdue)}` : ""}
                 </div>
+                {(() => {
+                  const means = doneMeansOf?.(todo.id)?.trim()
+                  return means ? <div className="todo-lid-done-means"><span>Done means</span> {means}</div> : null
+                })()}
                 <div className="todo-lid-actions" role="toolbar" aria-label="Drawer actions">
                   <button
                     type="button"

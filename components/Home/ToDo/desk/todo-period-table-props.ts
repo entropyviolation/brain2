@@ -45,6 +45,7 @@ export function periodTableProps(input: {
     onEstimateChange: desk.handleEstimate,
     onStepsChange: desk.handleSteps,
     stepsOf: (todoId: string) => taskFor(todoId)?.subtasks,
+    doneMeansOf: (todoId: string) => taskFor(todoId)?.definitionOfDone,
     estimateOf: (todoId: string) => taskFor(todoId)?.estimatedDuration,
     defaultEstimateMin: desk.defaultEstimateMin,
     spentOf: (todoId: string) => desk.todoTime.spentOf(taskFor(todoId)?.id ?? todoId),

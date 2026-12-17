@@ -52,7 +52,7 @@ import {
   migrateInboxLinkStarts,
 } from "@/lib/migrations"
 import { dispatchItemMutation } from "@/lib/workflow-hooks"
-import { listItemActivity, recordListMembershipHistory, recordRuledHistory, type ItemActivityMeta, type RuledHistoryInput } from "@/lib/item-activity"
+import { listItemActivity, noteCorrectedMachineWrites, recordListMembershipHistory, recordRuledHistory, type ItemActivityMeta, type RuledHistoryInput } from "@/lib/item-activity"
 import { itemWriteActor, peekItemWriteAttribution, resolveItemWriteAttribution, type ItemWriteAttribution } from "@/lib/item-write-source"
 import { deleteReversal } from "@/lib/graph-integrity/reversal"
 import { recordReversals } from "@/lib/bim-scorecard/reversals"
@@ -72,6 +72,7 @@ import { useItemTypeStore } from "@/lib/item-type-store"
 import { normalizeTag } from "@/lib/links"
 import { taskIndexOf } from "@/lib/task-index"
 import { createCogsJSONStorage, registerPersistRehydrator } from "@/lib/persist-storage"
+import { setKeptLocalReader } from "@/lib/keep-local"
 import { persistKey } from "@/lib/storage-keys"
 import { migrateTaskFileValues, migrateTaskImageAttributes } from "@/lib/attachments"
 import { migratePersonNoteLogs } from "@/lib/person-notes-fold"
@@ -419,6 +420,7 @@ export const useTaskStore = create<TaskState>()(
               caller,
               userSnapshot,
               rules: traced.mutations,
+              suggestions: traced.suggestions,
               afterRules: traced.item,
               afterLinks: staged.afterLinks,
               afterJoin: staged.afterJoin,
@@ -569,6 +571,7 @@ export const useTaskStore = create<TaskState>()(
               previous: prev,
               userSnapshot,
               rules: traced.mutations,
+              suggestions: traced.suggestions,
               afterRules: traced.item,
               afterLinks: staged.afterLinks,
               afterJoin: staged.afterJoin,
@@ -614,7 +617,10 @@ export const useTaskStore = create<TaskState>()(
           try {
             const frame = peekItemWriteAttribution()
             const row = deleteReversal(listItemActivity(id), id, new Date().toISOString(), frame ? itemWriteActor(frame) : undefined)
-            if (row) recordReversals([row])
+            if (row) {
+              recordReversals([row])
+              noteCorrectedMachineWrites([row], frame ?? undefined)
+            }
           } catch {}
         }
       },
@@ -1180,3 +1186,6 @@ export function migrateStripKanbanListDisplays(state: any): any {
   }
 }
 
+
+// Kept-local scrub (`lib/keep-local.ts`): the model gate reads the items here without importing this store.
+setKeptLocalReader(() => useTaskStore.getState().tasks)

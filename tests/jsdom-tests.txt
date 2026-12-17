@@ -14,6 +14,7 @@ lib/bim-demo/cards.test.ts
 lib/bim-feedback.test.tsx
 lib/bim-flow/accept.test.ts
 lib/bim-flow/run-history.test.ts
+lib/bim-gate/shadow.test.ts
 lib/bim-line-checks/line-checks.test.ts
 lib/bim-scorecard/convos.live.test.ts
 lib/bim-scorecard/convos.test.ts
@@ -135,6 +136,8 @@ lib/instagram-lists.test.ts
 lib/instagram-person-links.test.ts
 lib/instagram-sessions.test.ts
 lib/item-activity.test.ts
+lib/item-expert-bimby/person-file.test.ts
+lib/item-expert-bimby/relate.test.ts
 lib/item-show-bimby/item-show.test.ts
 lib/item-show-bimby/miss-fix.test.ts
 lib/item-show-bimby/ops-page.test.ts
@@ -167,6 +170,7 @@ lib/module-package.test.ts
 lib/money-book.test.ts
 lib/notes-bimby/notes-bimby.test.ts
 lib/operation-bimby/operation-bimby.test.ts
+lib/operation-bimby/panels.test.ts
 lib/operation-bimby/paste.test.ts
 lib/operation-model.test.ts
 lib/operation-setup/operation-setup.test.ts

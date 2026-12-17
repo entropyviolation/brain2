@@ -130,7 +130,7 @@ export function livedPaintMinutes(entries: TimeEntry[], dateKey: string): number
   return uniqueMinutes(waking, [dateKey])
 }
 
-export function planAndLivedFace(plannedMinutes: number, livedMinutes: number): GlanceFace & { word: PaintWord } {
+export function planAndLivedFace(plannedMinutes: number, livedMinutes: number, shared?: number): GlanceFace & { word: PaintWord } {
   const planned = Math.max(0, Math.round(plannedMinutes))
   const lived = Math.max(0, Math.round(livedMinutes))
   const planBit = formatDuration(planned)
@@ -139,6 +139,7 @@ export function planAndLivedFace(plannedMinutes: number, livedMinutes: number): 
   if (planned === 0 && lived === 0) footer = "Nothing planned or tracked"
   else if (lived === 0) footer = `plan ${planBit} · nothing tracked`
   else if (planned === 0) footer = `nothing planned · lived ${livedBit}`
+  else if (shared && shared > 0) footer = `${footer} · ${shared} in both`
 
   let word: PaintWord = "Open"
   if (planned === 0 && lived === 0) word = "Open"

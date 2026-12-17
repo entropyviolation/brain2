@@ -137,6 +137,10 @@ describe("window shells", () => {
     expect(read("scripts/phone-hub.ts")).toMatch(/handlePersistApi\(req, res, pathname\)/)
   })
 
+  it("the phone hub serves BIM chats on the same route as the window", () => {
+    expect(read("scripts/phone-hub.ts")).toMatch(/handleBimChatsApi\(req, res, pathname\)/)
+  })
+
   it("answers /api/health and leaves other paths to the shell", async () => {
     const handleApi = createWindowApi()
     const res = fakeRes()

@@ -23,6 +23,7 @@ import { useHomeDayStats, type HomeDayCount } from "@/components/Home/home-day-s
 import { useHomePeriodStats } from "@/components/Home/home-period-stats"
 import { useTodoPrefs } from "@/components/Home/ToDo/todo-prefs"
 import { plannedMinutesForDay } from "@/components/Home/Plan/plan-capacity"
+import { pensInBoth } from "@/lib/graph/offers"
 import {
   ArcGauge,
   BarMeter,
@@ -819,8 +820,10 @@ function PaintFace(props: DashFaceProps) {
   const entries = useTimeTrackingStore((s) => s.entries)
   const face = useMemo(() => {
     const planned = plannedMinutesForDay(currentDate, tasks, events, actions, defaultEstimateMin)
-    const lived = livedPaintMinutes(entries, formatLocalDateKey(currentDate))
-    return { ...planAndLivedFace(planned, lived), planned, lived }
+    const dayKey = formatLocalDateKey(currentDate)
+    const lived = livedPaintMinutes(entries, dayKey)
+    const shared = pensInBoth(tasks, entries, currentDate, dayKey)
+    return { ...planAndLivedFace(planned, lived, shared), planned, lived }
   }, [currentDate, tasks, events, actions, entries, defaultEstimateMin])
   const readout = pick(settings, "readout", ["word", "plan", "lived"] as const, "word")
   const hm = (m: number) => `${Math.floor(m / 60)}h${String(Math.round(m % 60)).padStart(2, "0")}`

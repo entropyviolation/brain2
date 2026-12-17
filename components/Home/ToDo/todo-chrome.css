@@ -1356,6 +1356,17 @@ body.win95-app .todo95 button.todo-row-name,
   margin-bottom: 6px;
 }
 
+.todo95 .todo-lid-done-means {
+  font-size: 11px;
+  color: #2a2c2e;
+  margin-bottom: 6px;
+}
+
+.todo95 .todo-lid-done-means span {
+  font-weight: 600;
+  margin-right: 4px;
+}
+
 .todo95 .todo-lid-section {
   display: flex;
   flex-direction: column;

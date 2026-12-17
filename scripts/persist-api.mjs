@@ -56,6 +56,7 @@
  * 10%. Whatever the merge decides, the older copy stays restorable.
  */
 import fs from "node:fs"
+import os from "node:os"
 import zlib from "node:zlib"
 import path from "node:path"
 import { createRequire } from "node:module"
@@ -1286,6 +1287,8 @@ function bimTestContents() {
  * what the person is doing now, so the window is capped: `days` defaults to 14
  * and never exceeds 60. `day=YYYY-MM-DD` returns that one local day (it must
  * fall inside the cap). `index=1` returns text counts per local day instead.
+ * `sample=1&h=` is the exception: one person's numbers, up to 400 days, counts
+ * and a short sample (`lib/phone-sync/text-for-person.mjs`).
  */
 const TEXTS_FILE = path.join(ROOT, "data", "phone-sync", "messages.jsonl")
 const TEXTS_MAX_DAYS = 60
@@ -1316,6 +1319,38 @@ async function handlePhoneTexts(req, res) {
     return true
   }
   const q = persistQuery(req)
+  // One person's texts for the Item Expert: `sample=1&h=+1555…&days=365` (optional `q`).
+  // Counts, repeating words, a spread of lines, and a search. Up to 400 days.
+  // The 60-day read below stays for everyone else.
+  if (q.get("sample") === "1") {
+    const { personHandleSet, messageMatchesPerson, summarizePersonTexts, personTextSince, PERSON_TEXT_MAX_DAYS } = await import(
+      "../lib/phone-sync/text-for-person.mjs"
+    )
+    const wanted = personHandleSet(q.getAll("h"))
+    if (!wanted.size) {
+      sendJson(res, 400, { ok: false, error: "h is required" })
+      return true
+    }
+    const days = Math.min(PERSON_TEXT_MAX_DAYS, Math.max(1, Number(q.get("days")) || 365))
+    const now = Date.now()
+    const since = personTextSince(days, now)
+    const records = []
+    if (fs.existsSync(TEXTS_FILE)) {
+      const rl = (await import("node:readline")).createInterface({ input: fs.createReadStream(TEXTS_FILE), crlfDelay: Infinity })
+      for await (const line of rl) {
+        if (!line.includes('"type":"message"')) continue
+        let r
+        try {
+          r = JSON.parse(line)
+        } catch {
+          continue
+        }
+        if (messageMatchesPerson(r, wanted)) records.push(r)
+      }
+    }
+    sendJson(res, 200, { ok: true, summary: summarizePersonTexts(records, { wanted, since, now, days, query: String(q.get("q") ?? "") }) })
+    return true
+  }
   const days = Math.min(TEXTS_MAX_DAYS, Math.max(1, Number(q.get("days")) || 14))
   const startOfToday = new Date()
   startOfToday.setHours(0, 0, 0, 0)
@@ -1719,6 +1754,7 @@ async function handleReviewer(req, res, pathname) {
     sendJson(res, 200, readTextsDay(date))
     return true
   }
+  if (pathname === "/api/reviewer/packet") return handleReviewerPacket(req, res)
   if (req.method !== "POST") {
     sendJson(res, 405, { ok: false, error: "Method not allowed" })
     return true
@@ -1739,6 +1775,69 @@ async function handleReviewer(req, res, pathname) {
     modelActivity().inFlight = Math.max(0, modelActivity().inFlight - 1)
     modelActivity().lastAt = Date.now()
   }
+  return true
+}
+
+/**
+ * The Claude Code engine's mailbox (`lib/reviewer-bimby/packet.ts`): the app writes `inbox/<id>.md`, a scheduled
+ * Claude Code task writes `outbox/<id>.json`, the app reads it and files both under `done/`.
+ * GET ?id= → { status: "missing" | "waiting" | "answered", answer? }. POST {id, markdown} writes; POST {id, done} files.
+ */
+const reviewerBox = () => path.join(userDataDir(ROOT), "reviewer")
+const PACKET_ID = /^review-(?:day|week)-\d{4}-\d{2}-\d{2}$/
+
+async function handleReviewerPacket(req, res) {
+  const box = reviewerBox()
+  const file = (dir, id, ext) => path.join(box, dir, `${id}.${ext}`)
+  if (req.method === "GET") {
+    const id = persistQuery(req).get("id") ?? ""
+    if (!PACKET_ID.test(id)) {
+      sendJson(res, 400, { ok: false, error: "bad packet id" })
+      return true
+    }
+    const out = file("outbox", id, "json")
+    if (fs.existsSync(out)) sendJson(res, 200, { ok: true, status: "answered", answer: fs.readFileSync(out, "utf8") })
+    else sendJson(res, 200, { ok: true, status: fs.existsSync(file("inbox", id, "md")) ? "waiting" : "missing", inbox: path.join(box, "inbox") })
+    return true
+  }
+  if (req.method !== "POST") {
+    sendJson(res, 405, { ok: false, error: "Method not allowed" })
+    return true
+  }
+  const raw = await readBody(req)
+  if (raw.length > 4 * 1024 * 1024) {
+    sendJson(res, 413, { ok: false, error: "packet too large" })
+    return true
+  }
+  let body
+  try {
+    body = JSON.parse(raw || "{}")
+  } catch {
+    sendJson(res, 400, { ok: false, error: "bad JSON" })
+    return true
+  }
+  const id = String(body?.id ?? "")
+  if (!PACKET_ID.test(id)) {
+    sendJson(res, 400, { ok: false, error: "bad packet id" })
+    return true
+  }
+  for (const dir of ["inbox", "outbox", "done"]) fs.mkdirSync(path.join(box, dir), { recursive: true })
+  if (body.done) {
+    for (const [dir, ext] of [["inbox", "md"], ["outbox", "json"]]) {
+      const from = file(dir, id, ext)
+      if (fs.existsSync(from)) fs.renameSync(from, file("done", id, ext))
+    }
+    sendJson(res, 200, { ok: true })
+    return true
+  }
+  if (typeof body.markdown !== "string" || !body.markdown.trim()) {
+    sendJson(res, 400, { ok: false, error: "markdown is required" })
+    return true
+  }
+  // A fresh packet replaces an old answer, so a stale one is never read back.
+  fs.rmSync(file("outbox", id, "json"), { force: true })
+  fs.writeFileSync(file("inbox", id, "md"), body.markdown)
+  sendJson(res, 200, { ok: true, path: file("inbox", id, "md") })
   return true
 }
 
@@ -1845,6 +1944,42 @@ async function handlePhoneKbLog(req, res) {
   return true
 }
 
+const LOCATION_UPLOAD_MAX = 1_000_000
+
+function captureKeyFile() {
+  return String(brain2Env("CAPTURE_PRIVATE_KEY_FILE") || "").trim() || path.join(os.homedir(), ".brain2", "capture-private.key")
+}
+
+/**
+ * The phone's location relay. `GET /api/location-relay` returns the capture
+ * public key. `POST /api/location-upload` opens a sealed batch into the inbox
+ * the hub drains (`scripts/location-inbox.mjs`).
+ */
+async function handleLocationRelay(req, res, pathname) {
+  const { acceptLocationUpload, inboxFile, relayStatus } = await import("./location-inbox.mjs")
+  if (pathname === "/api/location-relay" && req.method === "GET") {
+    sendJson(res, 200, relayStatus(captureKeyFile()))
+    return true
+  }
+  if (pathname === "/api/location-upload" && req.method === "POST") {
+    const raw = await readBody(req).catch(() => "")
+    if (raw.length > LOCATION_UPLOAD_MAX) {
+      sendJson(res, 413, { ok: false, error: "Too big" })
+      return true
+    }
+    try {
+      acceptLocationUpload(captureKeyFile(), inboxFile(userDataDir(ROOT)), raw)
+    } catch (err) {
+      sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : "bad upload" })
+      return true
+    }
+    sendJson(res, 200, { ok: true })
+    return true
+  }
+  sendJson(res, 405, { ok: false, error: "Method not allowed" })
+  return true
+}
+
 /**
  * Wraps a handler in the guards its `auth` names. Every persist route refuses a
  * public website `Origin`; `owner` then refuses anyone but user 1; `vault` checks the LAN hub token.
@@ -1871,7 +2006,7 @@ export const PERSIST_ROUTES = [
   persistRoute("ollama", [...OLLAMA_PATHS], ["GET", "POST"], "user", handleOllamaProxy),
   persistRoute("cloud-llm", ["/api/cloud-llm/models", "/api/cloud-llm/chat"], ["GET", "POST"], "user", handleCloudLlm),
   persistRoute("cloud-keys", ["/api/cloud-llm/keys"], ["GET"], "owner", handleCloudKeys),
-  persistRoute("reviewer", ["/api/reviewer/claude", "/api/reviewer/texts"], ["GET", "POST"], "owner", handleReviewer),
+  persistRoute("reviewer", ["/api/reviewer/claude", "/api/reviewer/texts", "/api/reviewer/packet"], ["GET", "POST"], "owner", handleReviewer),
   persistRoute("phone-texts", ["/api/phone-texts"], ["GET"], "owner", handlePhoneTexts),
   persistRoute("ambient", ["/api/ambient"], ["GET", "POST"], "owner", handleAmbient),
   persistRoute("ledger", ["/api/ledger"], ["GET", "POST"], "user", handleLedger),
@@ -1911,6 +2046,7 @@ export const PERSIST_ROUTES = [
     handleBimLaneCoverage(req, res, { root: ROOT, scorecardDir: SCORECARDS_DIR, testSetsDir: TEST_SETS_DIR, sendJson }),
   ),
   persistRoute("phone-kb-log", ["/api/phone-kb-log"], ["POST"], "vault", handlePhoneKbLog),
+  persistRoute("location-relay", ["/api/location-relay", "/api/location-upload"], ["GET", "POST"], "vault", handleLocationRelay),
   persistRoute("recovery-backups", ["/api/recovery-backups"], ["GET"], "vault", handleRecoveryBackupsApi, "prefix"),
   persistRoute("persist", ["/api/persist", "/api/persist/health", "/api/persist/rows"], ["GET", "PUT", "POST"], "vault", handleSharedPersist),
 ]

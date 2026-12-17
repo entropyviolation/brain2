@@ -311,6 +311,7 @@ export function bindPhoneDeskRemnant(bag: PhoneDeskRemnantBag) {
       onEstimateChange: handleEstimate,
       onStepsChange: handleSteps,
       stepsOf: (todoId: string) => taskFor(todoId)?.subtasks,
+      doneMeansOf: (todoId: string) => taskFor(todoId)?.definitionOfDone,
       estimateOf: (todoId: string) => taskFor(todoId)?.estimatedDuration,
       defaultEstimateMin,
       spentOf: (todoId: string) => todoTime.spentOf(taskFor(todoId)?.id ?? todoId),

@@ -21,6 +21,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { BabyAnimalFriendGallery } from "@/components/baby-animal-gallery"
 import { FriendDetailsPanel } from "@/components/friend-details"
 import { FriendSpeechBubble } from "@/components/friend-details/FriendSpeechBubble"
+import { friendOrder, replyOrderLabel } from "@/lib/graph/reply-order"
 import { pickFriendTodoNudge, type FriendNudge } from "@/lib/baby-animal-nudge"
 import { personalityFor } from "@/lib/baby-animal-personality"
 import { ensureWeeklyFriend, uploadFriendPicture } from "@/lib/baby-animal-friend"
@@ -313,6 +314,7 @@ export function BabyAnimalNest() {
         <FriendSpeechBubble
           effect={nudge.effect}
           name={who}
+          order={replyOrderLabel(friendOrder(nudge))}
           line={nudge.line}
           onLineClick={() => setMissionOpen(true)}
           onClose={() => {

@@ -2,7 +2,7 @@
  * The one `/api` route table. Every server shell takes its routes from here:
  * - `scripts/cogs-dev-server.mjs` (Next dev, `npm run dev`, `electron:dev`)
  * - `scripts/cogs-prod-server.mjs` (static `out/`, `electron:local`)
- * - `scripts/phone-hub.ts` mounts the `hub` rows through `handlePersistApi`.
+ * - `scripts/phone-hub.ts` mounts the `hub` rows through `handlePersistApi`, and `/api/bim-chats` beside them.
  *
  * A new endpoint is one row here (or in `PERSIST_ROUTES`), not an edit per server.
  * Row shape and matching: `scripts/api/route-match.mjs`.
@@ -23,7 +23,9 @@ import { handleSpeedReadApi } from "../speed-read-api.mjs"
 import { handleBimChatsApi } from "../bim-chats-api.mjs"
 import { handleAppHealthApi } from "../app-health-api.mjs"
 import { handleItemExpertApi } from "../item-expert-api.mjs"
+import { handleBimbyThreadsApi } from "../bimby-threads-api.mjs"
 import { handleLinkPeekApi } from "../link-peek-api.mjs"
+import { handleRuleLadderApi } from "../rule-ladder-api.mjs"
 import { handleAuthApi } from "../auth-api.mjs"
 import { handleReleasesApi } from "../releases-api.mjs"
 import { dispatchRoutes } from "./route-match.mjs"
@@ -62,9 +64,11 @@ export const API_ROUTES = [
   { name: "bim-chats", paths: ["/api/bim-chats"], match: "exact", methods: ["GET", "POST"], auth: "user", surfaces: WINDOW, handle: handleBimChatsApi },
   { name: "app-health", paths: ["/api/app-health"], match: "exact", methods: ["POST"], auth: "user", surfaces: WINDOW, handle: handleAppHealthApi },
   { name: "item-expert", paths: ["/api/item-expert"], match: "exact", methods: ["GET", "POST"], auth: "user", surfaces: WINDOW, handle: handleItemExpertApi },
+  { name: "bimby-threads", paths: ["/api/bimby-threads"], match: "exact", methods: ["POST"], auth: "user", surfaces: WINDOW, handle: handleBimbyThreadsApi },
   // The download page's builds (`scripts/release.mjs`). Public: no vault, read only. In `PUBLIC_API`.
   { name: "releases", paths: ["/api/releases"], match: "prefix", methods: ["GET", "HEAD"], auth: "public", surfaces: WINDOW, handle: handleReleasesApi },
   { name: "link-peek", paths: ["/api/link-peek"], match: "exact", methods: ["GET"], auth: "user", surfaces: WINDOW, handle: handleLinkPeekApi },
+  { name: "rule-ladder", paths: ["/api/rule-ladder"], match: "exact", methods: ["GET", "POST"], auth: "owner", surfaces: WINDOW, handle: handleRuleLadderApi },
 ]
 
 /**

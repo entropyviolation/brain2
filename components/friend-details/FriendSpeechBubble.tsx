@@ -12,6 +12,7 @@ export function FriendSpeechBubble({
   effect,
   name,
   line,
+  order,
   onLineClick,
   onClose,
   className = "",
@@ -19,6 +20,8 @@ export function FriendSpeechBubble({
   effect: FriendDialogEffect
   name?: string
   line: string
+  /** counted, your line, or guessed. The same mark as a BIM reply. */
+  order?: string
   onLineClick?: () => void
   onClose?: () => void
   className?: string
@@ -27,6 +30,7 @@ export function FriendSpeechBubble({
     <div className={`baby-friend-bubble is-${effect}${className ? ` ${className}` : ""}`} role="status">
       <div className="baby-friend-bubble-copy">
         {name ? <p className="baby-friend-bubble-name">{name}</p> : null}
+        {order ? <p className="baby-friend-bubble-order">{order}</p> : null}
         {onLineClick ? (
           <button
             type="button"
