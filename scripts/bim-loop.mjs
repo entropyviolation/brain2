@@ -14,7 +14,10 @@
  *   npm run bim:loop -- --confirm-convos 1,2 --drafts 2026-12-05   add those conversation drafts to the conversation set
  *   npm run bim:loop -- --judge                   the night's scorecards also run the judge (a local model)
  *   npm run bim:loop -- --set "code-fix|keep" branch-ready --branch fix/bim-keep-2026-12-05 --result "6/6 right"
- *                                             set a suggestion's status (the fix task and the dashboard use this)
+ *                                             set a suggestion's status (the fix task and the dashboard use this).
+ *                                             branch-ready runs the G10 gate first, on the checked-out fix: the loop
+ *                                             set is scored again and compared with the night's card; more invented
+ *                                             writes and it lands as needs-you with both numbers (--no-gate skips it)
  *
  * The labels in between are proposed by the nightly Claude Code task (or by hand) into each flagged draft's
  * `proposed`, never into `expectedLane`; only `--confirm` saves one. Everything it writes is under gitignored `data/`:
@@ -25,6 +28,7 @@ import { spawnSync } from "node:child_process"
 import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
+import { inventedGate } from "../lib/bim-scorecard/invented-gate.mjs"
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 process.chdir(ROOT)
@@ -74,6 +78,46 @@ const health = path.join(LOOP, day, "health.jsonl")
 const SUGGESTIONS = path.join(LOOP, "suggestions.json")
 const STATUSES = ["open", "queued", "working", "branch-ready", "needs-you", "resolved", "dismissed"]
 
+const CARDS = "data/bim-scorecards"
+const GATE_LOG = path.join(LOOP, "gate.jsonl")
+/** The newest saved code-only card of the loop set, written at or after `sinceMs`. */
+function newestLoopCard(sinceMs = 0) {
+  if (!fs.existsSync(CARDS)) return ""
+  const want = path.basename(SET)
+  for (const f of fs.readdirSync(CARDS).filter((f) => f.endsWith("-code.json")).sort().reverse()) {
+    const file = path.join(CARDS, f)
+    if (fs.statSync(file).mtimeMs < sinceMs) break
+    if ((readJson(file, {}).source || "").startsWith(want)) return file
+  }
+  return ""
+}
+/**
+ * G10 (docs/GRAPH_INTEGRITY_PLAN.md): score the loop set on the checked-out fix and compare its invented writes with
+ * the night's card (`state.baselineCard`, scored on the code before the fix). Logged to data/bim-loop/gate.jsonl.
+ * Null when there is nothing to compare.
+ */
+function gateInvented() {
+  const baseline = state.baselineCard
+  if (!fs.existsSync(SET) || !baseline || !fs.existsSync(baseline)) {
+    console.log("[bim-loop] G10 gate: no loop set or no night card to compare with; not gated")
+    return null
+  }
+  const started = Date.now()
+  console.log(`[bim-loop] G10 gate: scoring ${SET} on this checkout`)
+  run("node", ["scripts/bim-scorecard.mjs", "--file", SET, "--no-regressions", "--accept-loss"])
+  const after = newestLoopCard(started)
+  if (!after) {
+    console.error("[bim-loop] G10 gate: the scorecard saved no card; not gated")
+    return null
+  }
+  const gate = inventedGate(readJson(baseline, {}), readJson(after, {}))
+  fs.mkdirSync(LOOP, { recursive: true })
+  fs.appendFileSync(GATE_LOG, JSON.stringify({ at: new Date().toISOString(), branch: opt("--branch") || undefined, baseline, after, ...gate }) + "\n")
+  console.log(`[bim-loop] G10 gate: ${gate.line}`)
+  for (const l of gate.newly.slice(0, 20)) console.log(`  newly invented: ${l}`)
+  return gate
+}
+
 if (args.includes("--set")) {
   const i = args.indexOf("--set")
   const [id, status] = [args[i + 1], args[i + 2]]
@@ -87,11 +131,20 @@ if (args.includes("--set")) {
     console.error(`no suggestion ${id}`)
     process.exit(1)
   }
-  Object.assign(s, { status, updatedAt: new Date().toISOString() }, opt("--branch") ? { branch: opt("--branch") } : {}, opt("--result") ? { result: opt("--result") } : {})
+  let landed = status
+  let result = opt("--result")
+  if (status === "branch-ready" && !args.includes("--no-gate")) {
+    const gate = gateInvented()
+    if (gate && !gate.ok) {
+      landed = "needs-you"
+      result = `G10 gate: ${gate.line}${result ? ` · ${result}` : ""}`
+    }
+  }
+  Object.assign(s, { status: landed, updatedAt: new Date().toISOString() }, opt("--branch") ? { branch: opt("--branch") } : {}, result ? { result } : {})
   fs.writeFileSync(`${SUGGESTIONS}.tmp`, JSON.stringify(list, null, 1))
   fs.renameSync(`${SUGGESTIONS}.tmp`, SUGGESTIONS)
-  console.log(`${id} → ${status}`)
-  process.exit(0)
+  console.log(`${id} → ${landed}`)
+  process.exit(landed === status ? 0 : 1)
 }
 
 const fileStep = (mode, drafts, extra = {}) =>
@@ -185,7 +238,10 @@ if (!drafts || (drafts === before && fs.statSync(drafts).mtimeMs === beforeAt)) 
 const setSize = fs.existsSync(SET) ? fs.readFileSync(SET, "utf8").split("\n").filter((l) => l.trim()).length : 0
 if (setSize && !args.includes("--no-score")) {
   console.log(`[bim-loop] scorecard on ${SET} (${setSize} lines)`)
+  const scoredAt = Date.now()
   run("node", ["scripts/bim-scorecard.mjs", "--file", SET, "--no-regressions", ...(args.includes("--judge") ? ["--judge"] : [])])
+  // G10: tonight's card on the code before any fix is what a fix branch is gated against.
+  state.baselineCard = newestLoopCard(scoredAt) || state.baselineCard
 }
 // Conversations, turn by turn (`data/bim-test-sets/convos/`, else the committed fixture).
 if (!args.includes("--no-score")) {
@@ -205,6 +261,6 @@ const r = fileStep("report", drafts, { BIM_LOOP_CHECK: checkProposals(drafts) })
 // does not fail the night.
 console.log("[bim-loop] rule ladder")
 run("node", ["scripts/rule-ladder.mjs"])
-fs.writeFileSync(STATE, JSON.stringify({ lastRunDay: day, lastRunAt: new Date().toISOString(), since, open: r.status !== 0, drafts, health }, null, 1))
+fs.writeFileSync(STATE, JSON.stringify({ lastRunDay: day, lastRunAt: new Date().toISOString(), since, open: r.status !== 0, drafts, health, ...(state.baselineCard ? { baselineCard: state.baselineCard } : {}) }, null, 1))
 console.log(`[bim-loop] done · drafts ${drafts} · report ${path.join(LOOP, "latest.md")}`)
 process.exit(r.status ?? 1)
