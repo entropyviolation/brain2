@@ -24,9 +24,11 @@ beforeEach(() => {
 
 describe("chatCrew on the iPhone", () => {
   it("uses the Mac's models while it answers, and copies its keys", async () => {
-    listOllamaModels.mockResolvedValue(["qwen2.5:3b-instruct", "qwen2.5:14b-instruct"])
+    listOllamaModels.mockResolvedValue(["qwen3.5:4b", "qwen3:30b-a3b"])
     const crew = await chatCrew()
-    expect(crew?.main).toBe("qwen2.5:14b-instruct")
+    expect(crew?.main).toBe("qwen3.5:4b")
+    expect(crew?.route).toEqual(["qwen3.5:4b"])
+    expect(crew?.extract).toEqual(["qwen3.5:4b"])
     expect(directCloud()).toBe(false)
     expect(copyKeys).toHaveBeenCalledWith(hub)
   })

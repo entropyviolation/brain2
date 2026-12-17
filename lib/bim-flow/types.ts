@@ -223,6 +223,12 @@ export interface SearchHit {
   lists?: string[]
   /** G3: the names in `lists` a machine placed and the person has not confirmed. */
   unconfirmedLists?: string[]
+  /** G3b: the item's type, when a machine set it and the person has not confirmed it. */
+  typeName?: string
+  unconfirmedType?: boolean
+  /** G3b: link targets (by title) a machine placed and the person has not confirmed. */
+  linkNames?: string[]
+  unconfirmedLinks?: string[]
   /** How many of the message's words it matched. */
   matched: number
   words: string[]

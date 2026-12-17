@@ -43,6 +43,7 @@ describe("replies follow replyTo", () => {
   it("puts the paired reply on each draft", () => {
     const drafts = newLines(msgs, { since: 0, known: [], source: "test" })
     expect(drafts.find((d) => d.text === "what time is it")?.reply).toBe("It's 10:00.")
+    expect(drafts.find((d) => d.text === "add oat milk to the grocery list")?.context?.map((c) => c.text)).toEqual(["what time is it"])
   })
 
   it("keeps the old order rule for a transcript with no ids", () => {

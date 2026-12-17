@@ -47,6 +47,7 @@ export function useBimChat() {
   const send = useBimChatStore((s) => s.send)
   const clear = useBimChatStore((s) => s.clear)
   const checkIn = useBimChatStore((s) => s.checkIn)
+  const askMe = useBimChatStore((s) => s.askMe)
   const llm = useBimLlmMode((s) => s.on)
   const setLlm = useBimLlmMode((s) => s.setOn)
   const [draft, setDraftState] = useState("")
@@ -223,7 +224,7 @@ export function useBimChat() {
     }
   }
 
-  return { lines, busy, draft, setDraft, submit, onKeyDown, clear, checkIn, logRef, llm, setLlm, photos, addPhotos, addFiles, dropProps, dragging, removePhoto, photoError, replyTarget, clearReplyTarget: () => setReplyTarget(null), lineTarget, replyToLine: setLineTarget, lookup, clearLookup: () => setLookup(null) }
+  return { lines, busy, draft, setDraft, submit, onKeyDown, clear, checkIn, askMe, logRef, llm, setLlm, photos, addPhotos, addFiles, dropProps, dragging, removePhoto, photoError, replyTarget, clearReplyTarget: () => setReplyTarget(null), lineTarget, replyToLine: setLineTarget, lookup, clearLookup: () => setLookup(null) }
 }
 
 /** Last BIM line, when it still carries tap answers. */

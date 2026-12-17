@@ -1,9 +1,9 @@
 /**
  * lib/ingest/bim-chat-golden.test.ts — The seven turns of 2026-12-04, as they must be handled
  *
- * The transcript is paraphrased in `docs/BIM_CHAT_GOLDEN_TURNS.md`. This file pins the four the code owns:
- * a question about the app is answered (3), a bare prefix asks (4), a prefixed requirement is not a correction (6),
- * and habits come from the board (2).
+ * The transcript is paraphrased in `docs/BIM_CHAT_GOLDEN_TURNS.md`. This file pins what the code owns:
+ * a question about the app is answered (3), a bare prefix asks (4), habits come from the board (2),
+ * a deadline is one required to-do (1), and a requirement said again amends (6).
  */
 import { beforeEach, describe, expect, it } from "vitest"
 import { resetAllStores } from "@/tests/test-utils"
@@ -12,6 +12,9 @@ import { useHabitsStore } from "@/lib/habits-store"
 import { useTaskStore } from "@/lib/task-store"
 import { TaskType, type WeeklyTask } from "@/lib/types"
 import { isBrain2IdeaLine } from "./brain2-chat-idea"
+import { acceptEffect } from "@/lib/report-bimby/decide"
+import { useReportStore } from "@/lib/report-bimby/store"
+import { fieldValue } from "@/lib/report-bimby/types"
 import { sendToBim, useBimChatStore } from "./bim-chat"
 import { askWhichReading, fixOnlyWhenFixShaped } from "./bim-chat-ladder"
 import { canonicalPrefix, carriedPrefix, emptyPrefixReply, readLinePrefix } from "./bim-chat-prefix"
@@ -190,11 +193,28 @@ describe("turns 1 and 5: a brief is kept whole, never “0 plans”", () => {
   const DEADLINE = 'A bandmate just left to record with the band. I hit the model limit on both accounts. So I am going to be forced to work on the CD art like I honestly have to, until at least midnight. My goals are to fully finish and ship the CDs, including the 3D CD file that anybody can open just by double-clicking it. "and then a long quoted block that is clearly not the person\'s own words, running on for more than forty characters"'
   const BRIEF = "brain2: need to fix habit settings for surreeeeeee need to simplify it way way way way down and fix and improve the ui (dont like the leds). also add more to double clicking habit box for more info, like the completions."
 
-  it("files a deadline dump as one brief and leaves the quoted block out", async () => {
+  it("files one goal with a deadline and leaves the quoted block out", async () => {
     const line = await sendToBim(DEADLINE, NOW, { llm: false })
     expect(line.route).toContain("DUMP")
-    expect(line.text).toContain("1 brief kept whole")
-    expect(line.text).toContain("quoted block")
+    expect(line.route ?? "").not.toMatch(/^COMMANDS/)
+    expect(line.text).toBe(
+      "One goal with a deadline: ship the CDs by midnight — done when the 3D CD file opens on a double-click. The quoted block isn't yours, so I left it out.\n\nNothing is filed until you accept.",
+    )
+    expect(line.text).not.toMatch(/brain dump/i)
+    expect(line.choices).toEqual([{ label: "break it down", text: "break it down" }])
+    expect(useTaskStore.getState().tasks).toHaveLength(0)
+    const row = useReportStore.getState().plans[line.reportId!]!.effects[0]!
+    expect(fieldValue(row, "line")).toBe("to do today: Ship the CDs")
+    expect(fieldValue(row, "required")).toBe("yes")
+    expect(fieldValue(row, "by")).toBe("2026-12-04T23:59")
+    expect(fieldValue(row, "note")).toBe("Done when the 3D CD file opens on a double-click.")
+    expect(row.fields.find((f) => f.key === "break")?.label).toBe("Break it down")
+    await acceptEffect(line.reportId!, row.id)
+    const filed = useTaskStore.getState().tasks.find((t) => /ship the cds/i.test(`${t.title ?? ""} ${t.description ?? ""}`))
+    expect(filed?.todoMarks?.[0]).toMatchObject({ required: true })
+    expect(new Date(filed!.deadline!).getHours()).toBe(23)
+    expect(new Date(filed!.deadline!).getMinutes()).toBe(59)
+    expect(filed?.noteLog?.some((n) => /double-click/i.test(n.text))).toBe(true)
   })
 
   it("files a redesign brief on the brain2 list, nothing until Accept", async () => {
@@ -208,8 +228,7 @@ describe("turns 1 and 5: a brief is kept whole, never “0 plans”", () => {
 /**
  * The same evening, at full length. The pins above use trimmed lines; these keep every clause the person said
  * (paraphrased, example names only), because the trimmed lines hid the misroutes. Added 2026-12-05.
- * `it.fails` marks a known open bug: it passes while the bug is there and goes red once it is fixed,
- * so drop the `.fails` in the fixing change. `it.todo` is the handling in `docs/BIM_CHAT_GOLDEN_TURNS.md` not yet built.
+ * `it.todo` is the handling in `docs/BIM_CHAT_GOLDEN_TURNS.md` not yet built.
  */
 describe("the full lines of 2026-12-04", () => {
   const TURN_1 = "Ada just left a little bit ago to go to Carl's to record with the band. I hit the model limit on both of my accounts. So I'm going to be forced to work on the CD art until at least midnight. My goals are to fully finish and ship the CDs, including the 3D CD file that anybody can open just by double-clicking it. Then at 12:10 once the limit resets, i want to 1. implement always listening phone that serves as a mic to record all conversations. and make it so the ios app records phone calls by default. 2. continue improving bim chat. I can start by doing some daily habits maybe like cleaning for 30 min, use speedreader to read 5 pages, work req... what are my other habits?"
@@ -225,7 +244,24 @@ describe("the full lines of 2026-12-04", () => {
     expect(line.text).not.toContain("ios:reinstall")
   })
   it.todo("turn 1: the question at the end (“what are my other habits?”) is answered from the board inside the dump reply")
-  it.todo("turn 1: the CDs goal is a required To Do due 11:59 PM, done when the 3D CD file opens on a double-click")
+  it("turn 1: the CDs goal is a required To Do due 11:59 PM, done when the 3D CD file opens on a double-click", async () => {
+    const line = await sendToBim(TURN_1, NOW, { llm: false })
+    expect(line.route).toContain("DUMP")
+    expect(line.route ?? "").not.toMatch(/^COMMANDS/)
+    expect(line.text).not.toContain("ios:reinstall")
+    expect(line.text).not.toMatch(/brain dump/i)
+    expect(line.text).toBe(
+      "One goal with a deadline: ship the CDs by midnight — done when the 3D CD file opens on a double-click.\n\nNothing is filed until you accept.",
+    )
+    expect(useTaskStore.getState().tasks).toHaveLength(0)
+    const row = useReportStore.getState().plans[line.reportId!]!.effects.find((e) => e.kind === "line")!
+    expect(fieldValue(row, "line")).toBe("to do today: Ship the CDs")
+    expect(fieldValue(row, "required")).toBe("yes")
+    expect(fieldValue(row, "by")).toBe("2026-12-04T23:59")
+    expect(fieldValue(row, "note")).toContain("3D CD file opens on a double-click")
+    expect(line.choices?.map((c) => c.label)).toContain("break it down")
+    expect(useReportStore.getState().plans[line.reportId!]!.effects.filter((e) => e.kind === "line")).toHaveLength(1)
+  })
   it.todo("turn 1: “at 12:10 once the limit resets” becomes a reminder at 12:10 AM holding the after-reset list")
   it.todo("turn 1: company and place are logged: alone at home from about the time the bandmate left")
 
@@ -248,7 +284,23 @@ describe("the full lines of 2026-12-04", () => {
     expect(line.text).not.toContain("reads as a fix")
     expect(line.status).not.toBe("needs_clarify")
   })
-  it.todo("turn 6: said before, it amends the rollout goal instead of adding a twin")
+  it("turn 6: said before, it amends the rollout goal instead of adding a twin", async () => {
+    const first = await sendToBim(TURN_6, NOW, { llm: false })
+    expect(first.route ?? "").not.toMatch(/CORRECT/)
+    expect(first.text).not.toContain("reads as a fix")
+    const open = () => useTaskStore.getState().tasks.filter((t) => !t.completed)
+    expect(open().length).toBeGreaterThan(0)
+    const before = open().length
+    const line = await sendToBim(TURN_6, new Date(NOW.getTime() + 3 * 60_000), { llm: false })
+    expect(line.route).toBe("DUMP · amend · code")
+    expect(line.text).toBe(
+      "Not a fix — a rollout requirement. Kept once: “BIM chat actually works, for real, before the first multiuser rollout — and it's where the advice comes from.”\n\nYou've said this before, so it amends that goal instead of adding a twin. Nothing is filed until you accept.",
+    )
+    expect(open()).toHaveLength(before)
+    const plan = useReportStore.getState().plans[line.reportId!]!
+    expect(plan.effects.map((e) => e.kind)).toEqual(["amend"])
+    expect(plan.effects[0]!.ref).toBe(open()[0]!.id)
+  })
 
   it("turn 7: tutorial and hosting are a dump with briefs, never “0 plans”", async () => {
     const line = await sendToBim(TURN_7, NOW, { llm: false })

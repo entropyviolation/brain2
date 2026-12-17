@@ -41,13 +41,15 @@ export function vaultFileFor(user: string | undefined, fallback = VAULT): string
 /**
  * Loads the hub's vault copy into the stores once, and returns a reset that puts every store back to it. A reset
  * given a line with a `user` puts that person's vault in instead (loaded once, then kept), so each line is read
- * against the data of the person who sent it.
+ * against the data of the person who sent it. `BIM_SCORECARD_VAULT_FILE` names another vault, and
+ * `BIM_SCORECARD_VAULT_PIN=1` keeps every line on that file (the G10 test-account pass).
  */
-export async function vaultReset(useVault: boolean, file = VAULT): Promise<{ reset: (line?: { user?: string }) => void | Promise<void>; loaded: boolean }> {
+export async function vaultReset(useVault: boolean, file = process.env.BIM_SCORECARD_VAULT_FILE || VAULT): Promise<{ reset: (line?: { user?: string }) => void | Promise<void>; loaded: boolean }> {
   const plain = () => {
     resetAllStores()
     useBimChatStore.getState().clear()
   }
+  const pin = process.env.BIM_SCORECARD_VAULT_PIN === "1"
   if (!useVault || !fs.existsSync(file)) return { reset: plain, loaded: false }
   const stores = await vaultStores()
   const saved = new Map<string, object[]>()
@@ -65,7 +67,7 @@ export async function vaultReset(useVault: boolean, file = VAULT): Promise<{ res
   return {
     loaded: true,
     reset: async (line) => {
-      const vault = line ? vaultFileFor(line.user, file) : file
+      const vault = !pin && line ? vaultFileFor(line.user, file) : file
       // Another person's vault: their own browser storage too, since some stores read it lazily.
       if (vault !== current) await load(vault)
       stores.forEach((s, i) => s.setState(saved.get(vault)![i]!, true))

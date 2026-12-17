@@ -532,6 +532,22 @@ export function pullNow(): Promise<boolean> {
   return job
 }
 
+/** Every line of yours the hub still holds. The device chat is capped; the hub is not. Empty when the hub is quiet. */
+export async function hubChatLines(): Promise<Pick<BimLine, "id" | "at" | "who" | "text">[]> {
+  const hub = await deps.hub()
+  if (!hub) return []
+  const res = await deps.fetch(`${hub.base}/api/bim-chats?since=0`, { headers: { Accept: "application/json", ...hub.headers } })
+  const body = (await res.json().catch(() => null)) as HubPull | null
+  if (!res.ok || !body?.ok || !Array.isArray(body.convos)) return []
+  const out: Pick<BimLine, "id" | "at" | "who" | "text">[] = []
+  for (const convo of body.convos) {
+    for (const line of convo.lines ?? []) {
+      if (line?.who === "you" && line.id && line.text) out.push({ id: line.id, at: line.at ?? "", who: line.who, text: line.text })
+    }
+  }
+  return out
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // Start
 

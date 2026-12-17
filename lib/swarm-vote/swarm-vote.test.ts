@@ -118,7 +118,7 @@ describe("runSwarm", () => {
 })
 
 import { cleanKeys, rewordSplit } from "./reword"
-import { sweep, subset, type Recorded } from "./bench"
+import { freezeFamilies, sweep, subset, type Recorded } from "./bench"
 
 describe("reword", () => {
   it("cleans keys to the given actions, falling back to the name", () => {
@@ -175,6 +175,20 @@ describe("bench", () => {
     const mixed = rows.find((r) => r.pick === "mixed")!
     expect(copies.borda).toBe(0)
     expect(mixed.borda).toBe(1)
+  })
+
+  it("names a family only when one voter matches the crowd on two lines", () => {
+    const match = (line: string, expected: string): Recorded => ({
+      case: { line, expected },
+      ballots: [ballot("a", "qwen", [expected]), ballot("b", "llama", [expected]), ballot("c", "gemma", ["find-items"])],
+    })
+    const families = freezeFamilies([
+      match("join the two lists", "merge-lists"),
+      match("fold Gym into Fitness", "merge-lists"),
+      match("one line only", "find-items"),
+      { case: { line: "the crowd disagrees", expected: "exclusive-type" }, ballots: [ballot("a", "qwen", ["find-items"]), ballot("b", "llama", ["exclusive-type"]), ballot("c", "gemma", ["exclusive-type"])] },
+    ])
+    expect(families).toEqual([{ action: "merge-lists", lines: [{ line: "join the two lists", expected: "merge-lists" }, { line: "fold Gym into Fitness", expected: "merge-lists" }] }])
   })
 })
 

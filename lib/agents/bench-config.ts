@@ -211,8 +211,11 @@ export function countByUseCase(all: BenchCase[]): Record<string, number> {
   return out
 }
 
-/** Model calls a run will make, so the person can see its cost before starting. A swarm makes one per voter per line. */
-export function callsOf(o: { lines: number; voters: number; singles: number; prompts: number; swarm: boolean; clear: boolean }): number {
-  const per = o.singles + (o.swarm ? o.voters : 0) + (o.clear ? o.voters : 0)
+/**
+ * Model calls a run will make, so the person can see its cost before starting. A swarm makes one per voter
+ * per line. One-then-climb counts its cap (`climbCalls`, default 2): the second call happens only on a thin margin.
+ */
+export function callsOf(o: { lines: number; voters: number; singles: number; prompts: number; swarm: boolean; clear: boolean; climb?: boolean; climbCalls?: number }): number {
+  const per = o.singles + (o.swarm ? o.voters : 0) + (o.clear ? o.voters : 0) + (o.climb ? (o.climbCalls ?? 2) : 0)
   return o.lines * per * Math.max(1, o.prompts)
 }

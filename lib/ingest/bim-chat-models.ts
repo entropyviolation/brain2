@@ -32,7 +32,7 @@ export async function learnQuietly(text: string, now: Date): Promise<void> {
 /** A model call as a Trace event: `t0` is when it started, the note says why it took that long (load, prompt, answer). */
 export function modelEvent(call: ModelCallSeen, actor: string, at: number): EventDraft {
   const parts = [call.task]
-  if (call.cached) parts.push("cached")
+  if (call.cached) parts.push(call.cache ? `cached ${call.cache}` : "cached")
   if (call.loadMs) parts.push(`load ${call.loadMs}ms`)
   if (call.promptMs) parts.push(`prompt ${call.promptMs}ms`)
   if (call.evalMs) parts.push(`answer ${call.evalMs}ms`)
@@ -46,7 +46,7 @@ export function modelEvent(call: ModelCallSeen, actor: string, at: number): Even
     t0: Math.max(0, at - call.ms),
     t1: at,
     note: parts.join(" · "),
-    data: { ...(call.loadMs !== undefined ? { loadMs: call.loadMs } : {}), ...(call.promptMs !== undefined ? { promptMs: call.promptMs } : {}), ...(call.evalMs !== undefined ? { evalMs: call.evalMs } : {}), ...(call.tokensIn !== undefined ? { tokensIn: call.tokensIn } : {}), ...(call.tokensOut !== undefined ? { tokensOut: call.tokensOut } : {}), ...(call.cached ? { cached: true } : {}), ...(call.system ? { system: clip(call.system, 4000) } : {}), ...(call.user ? { user: clip(call.user, 4000) } : {}), ...(call.output !== undefined ? { output: clip(call.output, 3000) } : {}) },
+    data: { ...(call.loadMs !== undefined ? { loadMs: call.loadMs } : {}), ...(call.promptMs !== undefined ? { promptMs: call.promptMs } : {}), ...(call.evalMs !== undefined ? { evalMs: call.evalMs } : {}), ...(call.tokensIn !== undefined ? { tokensIn: call.tokensIn } : {}), ...(call.tokensOut !== undefined ? { tokensOut: call.tokensOut } : {}), ...(call.cached ? { cached: true, ...(call.cache ? { cache: call.cache } : {}) } : {}), ...(call.system ? { system: clip(call.system, 4000) } : {}), ...(call.user ? { user: clip(call.user, 4000) } : {}), ...(call.output !== undefined ? { output: clip(call.output, 3000) } : {}) },
   }
 }
 

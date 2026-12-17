@@ -11,7 +11,7 @@
  * - `unsure`: also when the last local rung of a ladder is still unsure (`escalate` climbs to it).
  * - `always`: every chat step that thinks (pick, extract, prose, check, critic) runs on it first.
  *
- * Route and gate stay local: they are quick yes/no reads, and the 3B does them well.
+ * Route and gate stay local: they are quick yes/no reads, and the resident (`qwen3.5:4b`) does them.
  * Background jobs (Day Log, learning) never call a cloud model: free quotas are for the line you are waiting on.
  */
 

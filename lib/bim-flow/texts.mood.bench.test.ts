@@ -6,7 +6,7 @@
 import fs from "node:fs"
 import path from "node:path"
 import { describe, it } from "vitest"
-import { ollamaCall } from "./ollama"
+import { DEFAULT_MODEL, ollamaCall } from "./ollama"
 import { textsToFeed, toRows, type RawText } from "./texts"
 
 const ROOT = process.cwd()
@@ -31,7 +31,7 @@ describe.skipIf(!run)("texts mood bench (real data)", () => {
       if (r.at >= since.getTime()) raw.push({ at: r.at, dir: r.direction, h: r.party?.handle ?? "", th: r.threadId, g: r.members?.length ? 1 : undefined, t: String(r.body ?? "") })
     }
     const rows = toRows(raw, (h) => h.slice(-4))
-    const call = ollamaCall("qwen2.5:14b-instruct")
+    const call = ollamaCall(DEFAULT_MODEL)
     const schema = {
       type: "object",
       properties: { mood: { type: "string", maxLength: 60 }, sure: { type: "string", enum: ["clear", "weak", "none"] } },

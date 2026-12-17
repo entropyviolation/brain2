@@ -5,7 +5,7 @@
  * The store (`bim-chat.ts`) asks after the first reply lands, and once more when you have said three
  * things, so the name follows what the chat turned out to be about. A name you typed is never replaced.
  *
- * The smallest resident model does it (`crew.route[0]`, the 3B), so it is quick. With no model reachable,
+ * The resident model does it (`crew.route[0]`, `qwen3.5:4b`), so it is quick. With no model reachable,
  * or a reply that is empty or junk, the title falls back to your first line, cut short (`convoTitle`).
  * Secret spans are cut before the model sees anything (`ollamaCall` does it for every call).
  */

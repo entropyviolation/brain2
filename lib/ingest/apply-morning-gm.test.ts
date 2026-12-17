@@ -293,11 +293,35 @@ describe("closing steps", () => {
   }
 
   it("day plan is appended to the Plan log once", () => {
-    const r = say(atDayPlan(), "write, then gym, then dinner")
+    const asked = say(atDayPlan(), "write, then gym, then dinner")
+    // Three things is a heavier day, so the likely day is asked before the plan is left as written.
+    expect(stepOf(asked)).toBe("likely-day")
+    const r = say(asked, "1")
     expect(stepOf(r)).toBe("circumstances")
     expect(ritualOf(r).draft.dayPlanText).toBe("write, then gym, then dinner")
     expect(ritualOf(r).draft.dayPlanLogged).toBe(true)
+    expect(ritualOf(r).draft.likelyChoice).toBe("keep")
     expect(stored()?.dayPlanText).toBe("write, then gym, then dinner")
+  })
+
+  it("a heavier plan asks the likely day, and using it keeps the moves", () => {
+    const asked = say(atDayPlan(), "must: paint shelf for 90 min, sand the frame. maybe: water plants, plan outfits")
+    expect(stepOf(asked)).toBe("likely-day")
+    expect(replyOf(asked)).toMatch(/Likely day: about/)
+    expect(replyOf(asked)).not.toMatch(/0\.\d/)
+    const used = say(asked, "2")
+    expect(stepOf(used)).toBe("circumstances")
+    expect(ritualOf(used).draft.likelyChoice).toBe("use")
+    expect(ritualOf(used).draft.dayPlanText).toMatch(/Drop "/)
+    expect(stored()?.likelyChoice).toBe("use")
+  })
+
+  it("keeping the likely day leaves the plan text alone", () => {
+    const asked = say(atDayPlan(), "must: call Hedy, pack the merch. maybe: water plants")
+    const kept = say(asked, "keep as is")
+    expect(stepOf(kept)).toBe("circumstances")
+    expect(ritualOf(kept).draft.likelyChoice).toBe("keep")
+    expect(ritualOf(kept).draft.dayPlanText).toBe("must: call Hedy, pack the merch. maybe: water plants")
   })
 
   it("circumstances route through each picked branch, then best day and gratitude, then save", () => {

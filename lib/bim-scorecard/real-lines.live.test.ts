@@ -125,7 +125,8 @@ describe.skipIf(!live)("BIM real-line scorecard (live, opt-in)", () => {
     })
     const { lines, source } = readLines()
     const { reset, loaded } = await vaultReset(process.env.BIM_SCORECARD_VAULT !== "0")
-    const src = `${source}${loaded ? " · vault" : " · test vault"}`
+    const testAccount = process.env.BIM_SCORECARD_VAULT_PIN === "1" && /[/\\]users[/\\]3[/\\]/.test(process.env.BIM_SCORECARD_VAULT_FILE ?? "")
+    const src = `${source}${loaded ? " · vault" : " · test vault"}${testAccount ? " · test account" : ""}`
     const variants: { id: string; label: string; llm: boolean }[] = []
     if (process.env.BIM_SCORECARD_LLM !== "only") variants.push({ id: "code", label: "Code only", llm: false })
     if (process.env.BIM_SCORECARD_LLM === "1" || process.env.BIM_SCORECARD_LLM === "only") variants.push({ id: "llm", label: "LLM on (chat crew)", llm: true })

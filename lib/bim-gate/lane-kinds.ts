@@ -41,6 +41,10 @@ export const LANE_KINDS: Record<ChatLaneId, LaneKinds> = {
   "social-follow": "any",
   "web-home": "any",
   "ask-back": "any",
+  // Owns the reviewer's question: the next line is a tap or the words that answer it.
+  review: "any",
+  // "Summarize <record>" is an ask; the lane itself returns null for every other line.
+  "record-summary": "any",
   // A question about a group or a person, a membership line, or "keep them as a band".
   "thread-ask": ["ask", "tell", "social", "command"],
   today: ["ask", "plan-day", "command"],

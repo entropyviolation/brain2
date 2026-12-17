@@ -10,7 +10,7 @@
 
 import { isPhoneWebStorage } from "@/lib/phone-device"
 import { cloudOnlyCrew, withCloudRung } from "./cloud"
-import { crewFor, type Crew } from "./crew"
+import { crewFor, PROSE_MODEL, type Crew } from "./crew"
 import { listOllamaModels, setModelEndpoint } from "./ollama"
 import { copyKeysFromMac, macOffModel, setDirectCloud } from "./phone-cloud"
 
@@ -28,12 +28,12 @@ function savedMainModel(): string | undefined {
 }
 
 /**
- * Models too big to sit beside the 3B and the 14B on a 32 GB Mac. A call to one pushes the others out, and the
+ * Models too big to sit beside the resident on a 32 GB Mac. A call to one pushes it out, and the
  * next chat turn pays a reload (a router call took the whole 45 s timeout after one: `docs/BIM_CHAT_USAGE.md` §9).
- * Chat and its BIMBIES leave them out of every ladder, unless one is the only model or the chosen main model.
+ * Chat and its BIMBIES leave them out of every ladder, unless one is the only model installed.
  * A lab that wants one names it on the node or the run.
  */
-export const NOT_RESIDENT = ["qwen3:30b-a3b"]
+export const NOT_RESIDENT = [PROSE_MODEL]
 
 export function residentCrew(crew: Crew | null): Crew | null {
   if (!crew) return null

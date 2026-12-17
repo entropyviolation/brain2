@@ -2,7 +2,7 @@
  * components/Lab/Agents/AgentBench.tsx — Score ways of answering the same lines, and compare runs
  *
  * The experiment room for BIMBIES with a closed tool list. Pick variants (a free code baseline, one small model,
- * a swarm), run them on the same labelled lines, read a scorecard, and compare any two runs to see which lines
+ * one voter that climbs once, a swarm), run them on the same labelled lines, read a scorecard, and compare any two runs to see which lines
  * flipped. Cases and the last runs are kept in this browser only. The engine is `lib/agents/bench.ts`;
  * Drawn on the shared `LabFrame`: 01 models, 02 variants, 03 lines in the rail; best run, scorecards and compare
  * on the right. Esc or the back key returns to the app (the Agents desk tab). Plan: `docs/AGENT_LAB_PLAN.md` §6 and `docs/BIMBY_IDEAS.md`. Nothing here writes to the vault.
@@ -10,11 +10,12 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
+import { RESIDENT_MODEL } from "@/lib/bim-flow/crew"
 import { listOllamaModels, ollamaCall } from "@/lib/bim-flow/ollama"
 import { compareCards, confusions, runSuite, trimHistory, type BenchCase, type Scorecard, type Variant } from "@/lib/agents/bench"
 import { LISTS_CASES } from "@/lib/agents/bench-cases"
 import { callsOf, cleanSettings, countByUseCase, DEFAULT_SETTINGS, MAX_VOTERS, phrasing, promptOf, PROMPTS, roomFor, selectCases, setCopies, tempFor, USE_CASES, whichUseCase, type BenchSettings } from "@/lib/agents/bench-config"
-import { keywordBaseline, singleModelVariant, swarmVariant, type ClosedList } from "@/lib/agents/bench-variants"
+import { keywordBaseline, oneThenClimb, singleModelVariant, swarmVariant, type ClosedList } from "@/lib/agents/bench-variants"
 import { TOOLS } from "@/lib/lists-helper/tools"
 import { pointSystem, VOTE_POINTS } from "@/lib/swarm-vote/points"
 import type { SwarmVoter } from "@/lib/swarm-vote/run"
@@ -41,7 +42,14 @@ const AGENT = "lists-helper"
 const QUESTION = "Lists BIMBY: which tool"
 /** The models behind a variant id: `one:<model>` is one; a swarm is every picked model; the keyword baseline has none. */
 const modelsOfVariant = (rawId: string, picked: string[] = []): string[] => modelsOfId(rawId.replace(/^[a-z-]+~/, ""), picked)
-const modelsOfId = (id: string, picked: string[]): string[] => (id.startsWith("one:") ? [id.slice(4).split("@")[0]!] : id.startsWith("swarm") ? picked : [])
+const modelsOfId = (id: string, picked: string[]): string[] => {
+  if (id.startsWith("one-then-climb")) {
+    const resident = picked.includes(RESIDENT_MODEL) ? RESIDENT_MODEL : picked[0]
+    const climb = picked.find((m) => m !== resident)
+    return [resident, climb].filter((m): m is string => !!m)
+  }
+  return id.startsWith("one:") ? [id.slice(4).split("@")[0]!] : id.startsWith("swarm") ? picked : []
+}
 const family = (m: string) => m.split(/[:/-]/)[0] ?? m
 
 function load<T>(key: string, fallback: T): T {
@@ -195,6 +203,24 @@ export function AgentBench() {
       prompted: true,
       make: (p, tag) => singleModelVariant(m, ollamaCall(m, undefined, { fresh: true }), listFor(p), family(m), { id: `one:${m}@${p}`, label: `One ${m}${tag}`, temperature: settings.temperature, timeoutMs, maxTokens: settings.maxTokens }),
     })),
+    ...(pickedModels.length
+      ? [{
+          key: "one-then-climb",
+          label: "One, then climb",
+          about: "One resident voter. A thin margin climbs once, then keys. At most two calls. The crowd stays the other rows.",
+          prompted: true,
+          make: (p: string, tag: string) => {
+            const resident = pickedModels.includes(RESIDENT_MODEL) ? RESIDENT_MODEL : pickedModels[0]!
+            const next = pickedModels.find((m) => m !== resident) ?? null
+            return oneThenClimb(
+              listFor(p),
+              { model: resident, call: ollamaCall(resident, undefined, { fresh: true }), family: family(resident) },
+              next ? { model: next, call: ollamaCall(next, undefined, { fresh: true }), family: family(next) } : null,
+              { id: `one-then-climb@${p}`, label: `One, then climb${tag}`, temperature: settings.temperature, timeoutMs, maxTokens: settings.maxTokens },
+            )
+          },
+        }]
+      : []),
     ...(total > 1
       ? [
           { key: "swarm", label: `Swarm of ${total}`, about: `${total} voters, Borda merged.`, prompted: true, make: (p: string, tag: string) => swarmVariant(`swarm:${total}@${p}`, `Swarm of ${total}${tag}`, listFor(p), voters(p), { timeoutMs, maxTokens: settings.maxTokens, stopEarly: settings.stopEarly }) },
@@ -215,6 +241,8 @@ export function AgentBench() {
     prompts: promptIds.length,
     swarm: !!chosen.swarm && total > 1,
     clear: !!chosen["swarm-clear"] && total > 1,
+    climb: !!chosen["one-then-climb"] && pickedModels.length > 0,
+    climbCalls: pickedModels.length > 1 ? 2 : 1,
   })
   const runs = ticked.reduce((n, o) => n + (o.prompted ? promptIds.length : 1), 0)
 

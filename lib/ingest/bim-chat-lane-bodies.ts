@@ -84,7 +84,7 @@ import { trySocialFollow } from "@/lib/social-bimby/session"
 import { tryStream } from "@/lib/stream-bimby/run"
 import { tryFiling } from "@/lib/filing-bimby/run"
 import { tryLinkBack } from "@/lib/stream-bimby/link-back"
-import { tryDump } from "@/lib/dump-bimby/run"
+import { tryAmendSaid, tryDump } from "@/lib/dump-bimby/run"
 import { tryBefore } from "@/lib/before-bimby/run"
 import { fileListAdd, readFromStore as readListAddFromStore } from "@/lib/list-add-bimby/run"
 import { readShownAddAsk } from "@/lib/list-add-bimby/shown"
@@ -96,6 +96,8 @@ import { tryOpsAsk } from "@/lib/ops-bimby/ask-run"
 import { tryHeadList } from "@/lib/head-list-bimby/run"
 import { tryWorkSpan } from "@/lib/screentime/work-span-run"
 import { tryGraphTell, tryPersonTell } from "@/lib/graph-bimby/run"
+import { summarizeNamed } from "@/lib/record-summary/run"
+import { readSummaryAsk } from "@/lib/record-summary/read"
 import { owedList, tryOwed } from "./bim-owed-run"
 import { parseCheckTexts } from "./bim-owed"
 import { asksBeforeOrOwed } from "./bim-question-owner"
@@ -304,8 +306,14 @@ export async function fanoutLane(ctx: LaneCtx): Promise<BimLine | null> {
       const own = await LANE_BODIES[part.via.lane](c)
       if (own) return own
     }
-    const hit = await runLanes(CHAT_LANES, LANE_BODIES, c, { is: (guard) => guardHolds(guard, c), rec: opts.rec, note: (l) => l.route ?? l.kind })
-    return hit?.line ?? (await LANE_BODIES.ladder(c))!
+    const catchAll: { error?: unknown } = {}
+    const hit = await runLanes(CHAT_LANES, LANE_BODIES, c, { is: (guard) => guardHolds(guard, c), rec: opts.rec, note: (l) => l.route ?? l.kind, catchAll })
+    if (hit) return hit.line
+    if (catchAll.error) {
+      const message = catchAll.error instanceof Error ? catchAll.error.message : String(catchAll.error)
+      return bimLine(`Error: ${message}`, { status: "error" })
+    }
+    return (await LANE_BODIES.ladder(c))!
   }
   const done: { label: string; line: BimLine }[] = []
   // Past the turn's limit no part writes: the cut reply already said what was saved.
@@ -442,6 +450,12 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
     // "That's not brain2, that's the tide clock app": the note is ruled out, and the question is asked again of Operations.
     const again = said?.reask ? tryOpsAsk(said.reask, now) : null
     return notesLine(again && said ? { ...said, text: `${said.text}\n\n${again.text}`, route: `${said.route} + ${again.route}` } : said)
+  },
+  "record-summary": async ({ text, opts }) => {
+    const asked = readSummaryAsk(text)
+    if (!asked) return null
+    const said = await summarizeNamed(asked.name, { llm: !!opts.llm })
+    return said ? bimLine(said.text, { route: said.route, kind: "tell", summaryFor: said.itemId }) : null
   },
   "thread-ask": ({ text, now, opts }) => {
     if (opts.photos?.length) return null
@@ -768,8 +782,8 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
   dump: ({ text, now }) => {
     const ask = parsePatternAsk(text)
     if (ask) return bimLine(patternSummaryText(summarize(useThoughtPatternStore.getState().observations, now, ask.days), ask.days), { route: "PATTERNS · ledger · code", kind: "tell" })
-    const dump = tryDump(text, now)
-    return dump ? bimLine(dump.text, { route: dump.route, reportId: dump.reportId }) : null
+    const dump = tryDump(text, now) ?? tryAmendSaid(text, now)
+    return dump ? bimLine(dump.text, { route: dump.route, reportId: dump.reportId, ...(dump.choices?.length ? { choices: dump.choices } : {}) }) : null
   },
   food: async ({ text, now, opts }) => {
     // A run-on line that also says when someone gets home is the fact lane's: it keeps its clause and hands

@@ -22,6 +22,8 @@ import { awardCapturePoints } from "@/lib/capture-points"
 import { setSaidInChat } from "./apply-tell"
 import { looksLikeFactQuestion } from "./bim-facts"
 import { useBimLlmMode } from "./bim-switchboard"
+import { editSummarized } from "@/lib/record-summary/run"
+import { readsAsRecordEdit } from "@/lib/record-summary/read"
 import { daysBack } from "./log-relative-day"
 import { liveFocus, resolveFollowUp, useBimThread } from "./bim-thread"
 import { contextScope, readInContext } from "@/lib/context-bimby/run"
@@ -31,6 +33,8 @@ import { BIG_RETRY_LABEL, bigRetryText, cloudReady, readBigAsk, withBigModel } f
 import { fireCues } from "./bim-keep"
 import { tryMoneyPhoto } from "@/lib/finance-bimby/run"
 import { isDayStory } from "@/lib/recap-bimby/story"
+import { gateData, gateNote } from "@/lib/bim-gate/trace-gate"
+import { shadowTurn } from "@/lib/bim-gate/shadow"
 import { CHAT_LANES, runLanes, type ChatLaneId } from "./bim-lanes"
 import { BIM_CHAT_AGENT_ID, BIM_CHAT_REV } from "@/lib/agents/adapters/bim-chat"
 import { recorder, type StopReason, type TraceOrigin, type TraceRecorder } from "@/lib/agents/trace"
@@ -67,6 +71,7 @@ import { attachmentTag } from "./chat-drop"
 import { type BimChatState, type BimConvo, type ConvoMeta, NEW_META, allBimLines, earlierTurns, byLastAt, convoEntries, convoId, convoLinesWhere, convoRecord, convoTitle, inConvo, metaOf, openEntry, pairOf, shelve, unwaited, withMeta } from "./bim-chat-convos"
 import { forgetConvo, mem, memoryOwnerId, switchMemoryTo } from "./bim-chat-memory"
 import { checkInLine, rememberLearned } from "./bim-chat-asks"
+import { settleAskMe } from "@/lib/ask-me/run"
 import { cutReplyText, noteTurn, tryCorrect, undoTop, writesSince } from "./bim-chat-correct-run"
 import { cueGate, learnModelRead, learnQuietly, modelEvent, resolveGate } from "./bim-chat-models"
 import { LANE_BODIES, guardHolds, hasCard } from "./bim-chat-lane-bodies"
@@ -129,7 +134,7 @@ async function inContext(text: string, now: Date, opts: SendOpts & { line?: unkn
  * One line from you. Never throws. A follow-up is made whole from the thread first; the reply carries
  * `readAs` so you can see what BIM took it to mean. Any question becomes the thread's new focus.
  */
-type SendToBimOpts = { llm?: boolean; lastBim?: string; photos?: IncomingAttachment[]; origin?: TraceOrigin; about?: CardRef; line?: LineRef & { pair?: string }; search?: WebSearch; chatId?: string; learned?: { query: string }; lineId?: string; signal?: AbortSignal; onLive?: (live: TurnLive) => void }
+type SendToBimOpts = { llm?: boolean; lastBim?: string; photos?: IncomingAttachment[]; origin?: TraceOrigin; about?: CardRef; line?: LineRef & { pair?: string }; search?: WebSearch; chatId?: string; learned?: { query: string }; lineId?: string; signal?: AbortSignal; onLive?: (live: TurnLive) => void; summaryFor?: string }
 
 /**
  * One turn is one write run (graph integrity G1): every item write any lane makes in it shares one `runId`, names
@@ -247,6 +252,16 @@ async function sendToBimTurn(text: string, now: Date, opts: SendToBimOpts): Prom
       const replied = step.got
       rec.add({ kind: "tool-call", actor: "line-reply", status: prepStatus(step), t0, note: step.failed ? `last-bim · ${step.failed}` : "last-bim" })
       if (replied) return close(bimLine(replied.text, { route: replied.route, kind: "todo-today" as BimLine["kind"] }))
+      turn.stage = "correct"
+    }
+    // The line after a record summary, when it states something, proposes edits to that record. A question stays a question.
+    if (opts.summaryFor && !opts.photos?.length && readsAsRecordEdit(text) && !useIngestStore.getState().getPending(BIM_CHAT_SOURCE.channel, BIM_CHAT_ID)) {
+      turn.stage = "record-edit"
+      const t0 = rec.clock()
+      const step = await prep(() => editSummarized(opts.summaryFor!, text, now, { llm: !!opts.llm }))
+      const edited = step.got
+      rec.add({ kind: "tool-call", actor: "record-summary", status: prepStatus(step), t0, ...prepNote(step) })
+      if (edited) return close(bimLine(edited.text, { route: edited.route, kind: "tell", reportId: edited.reportId, summaryFor: edited.itemId }))
       turn.stage = "correct"
     }
     // The Setup BIMBY (`lib/onboard-bimby/`): while setup runs it owns every line in its own chat (`opts.chatId`), ahead
@@ -471,20 +486,31 @@ async function sendLine(text: string, now = new Date(), opts: SendOpts = {}): Pr
       return bimLine(bimReplyText(result), { status: result.status, kind: result.kind, ...(choices.length ? { choices } : {}) })
     }
     const ctx: LaneCtx = { text, now, opts }
+    // Shadow always records. The flag narrows only when it is on, the kind is sure, and no replay filter is set.
+    const shadow = shadowTurn(text, now.getHours(), learnedGateOn())
+    const narrowed = !!shadow?.allow && !evalLaneFilter
+    if (shadow) opts.rec?.add({ kind: "decision", actor: "gate", status: "pass", note: gateNote(shadow.pick, narrowed), data: gateData(shadow.pick, narrowed) })
+    const catchAll: { error?: unknown } = {}
     const hit = await runLanes(CHAT_LANES, LANE_BODIES, ctx, {
-      ...(evalLaneFilter ? { allow: evalLaneFilter } : {}),
+      ...(evalLaneFilter ? { allow: evalLaneFilter } : shadow?.allow ? { allow: shadow.allow } : {}),
       ...(opts.signal ? { signal: opts.signal } : {}),
       is: (guard) => guardHolds(guard, ctx),
       rec: opts.rec,
       note: (line) => line.route ?? line.kind,
+      catchAll,
       onLane: (lane) => {
         if (opts.turn) opts.turn.stage = lane
       },
       wrap: (lane, run) => withItemWriteSource({ surface: "bim", name: `BIM chat · ${lane}`, actor: "machine" }, run),
     })
-    // The ladder is last and always answers, so this is only reached if the lane list is ever cut short.
+    // The ladder is last and always answers, so a miss here means the lane list was cut short.
+    // A throw from that lane already ran the body (`catchAll`); it is not run again.
     // The lane that took the turn is a typed fact on the reply (`bim-line-facts.ts`), not read back from its label.
     if (hit) return { ...hit.line, facts: { ...hit.line.facts, v: LINE_FACTS_V, lane: hit.lane } }
+    if (catchAll.error) {
+      const message = catchAll.error instanceof Error ? catchAll.error.message : String(catchAll.error)
+      return bimLine(`Error: ${message}`, { status: "error" })
+    }
     return (await LANE_BODIES.ladder(ctx))!
   } catch (error) {
     return bimLine(`Error: ${error instanceof Error ? error.message : String(error)}`, { status: "error" })
@@ -494,8 +520,21 @@ async function sendLine(text: string, now = new Date(), opts: SendOpts = {}): Pr
 let evalLaneFilter: ((lane: ChatLaneId) => boolean) | null = null
 
 /**
+ * The one switch for C2 (`docs/AGENT_COST_PLAN.md`). Default off, so a real turn offers every lane.
+ * On, a sure kind offers only its lanes (`shadowTurn`). Read here, beside the replay filter.
+ */
+export function learnedGateOn(): boolean {
+  try {
+    return typeof process !== "undefined" && process.env.BRAIN2_LEARNED_GATE === "1"
+  } catch {
+    return false
+  }
+}
+
+/**
  * Scorecard replays only: keep some lanes out of the next turns (the learned gate's G1.5 test, `lib/bim-gate/`).
- * The app never sets it, so a real turn offers every lane. Pass null to clear.
+ * The app never sets it. A real turn offers every lane unless `learnedGateOn` is set. Pass null to clear.
+ * When this is set it wins over the flag, so a replay's own filter stays the one that runs.
  */
 export function setEvalLaneFilter(filter: ((lane: ChatLaneId) => boolean) | null): void {
   evalLaneFilter = filter
@@ -549,7 +588,7 @@ function titleConvo(id: string, opts: { background?: boolean; force?: boolean } 
   return job
 }
 
-type BimChatActions = Pick<BimChatState, "send" | "checkIn" | "clear" | "newConvo" | "openConvo" | "dropConvo" | "archiveConvo" | "unarchiveConvo" | "renameConvo" | "nameUntitled" | "makeSecret" | "dropLine" | "markLine" | "commentLine" | "dropLineComment" | "resumeQueued">
+type BimChatActions = Pick<BimChatState, "send" | "checkIn" | "askMe" | "clear" | "newConvo" | "openConvo" | "dropConvo" | "archiveConvo" | "unarchiveConvo" | "renameConvo" | "nameUntitled" | "makeSecret" | "dropLine" | "markLine" | "commentLine" | "dropLineComment" | "resumeQueued">
 
 type QueuedTurn = { text: string; photos: IncomingAttachment[]; about?: CardRef; line?: LineRef; lookup?: { query: string }; convo: string; sentAt: Date; mine: BimLine; slot: BimLine; fast: boolean }
 
@@ -622,20 +661,24 @@ function bimChatActions(set: StoreApi<BimChatState>["setState"], get: StoreApi<B
         // BIM's last reply before this line, finished ones only: what this line answers.
         const own = convoLinesWhere(hasSlot)
         const at = own.findIndex((l) => l.id === slot.id)
-        const lastBim = own.slice(0, at < 0 ? undefined : at).reverse().find((l) => l.who === "bim" && !l.waiting)?.text
+        const earlier = own.slice(0, at < 0 ? undefined : at).reverse()
+        const prevBim = earlier.find((l) => l.who === "bim" && !l.waiting)
+        const lastBim = prevBim?.text
+        const replied = line ? own.find((l) => l.id === line.id) : undefined
+        const summaryFor = replied?.summaryFor ?? (line ? undefined : prevBim?.summaryFor)
         const newestBefore = useIngestStore.getState().events[0]?.id
         // A turn that never ends must not hold every line sent after it: past TURN_LIMIT_MS this line is marked
         // failed (with "try again") and the next one runs.
         // The timer also aborts the turn's signal: every later stage, lane and ladder write is refused, so a late
         // turn never writes or touches `mem` while the next line runs (2026-12-05).
-        // The slot shows what the turn is doing while it waits: "route · qwen2.5:3b-instruct · lane: lists".
+        // The slot shows what the turn is doing while it waits: "route · qwen3.5:4b · lane: lists".
         const onLive = (live: TurnLive) => {
           if (stop.signal.aborted) return
           const said = liveLine(live)
           set((s) => inConvo(s, hasSlot, (ls) => ls.map((l) => (l.id === slot.id && l.waiting && l.text !== said ? { ...l, text: said } : l))))
         }
         reply = await Promise.race([
-          sendToBim(text, sentAt, { llm: useBimLlmMode.getState().on, lastBim, photos, chatId: convo, lineId: mine.id, signal: stop.signal, onLive, ...(lookup ? { learned: lookup } : {}), ...(about ? { about } : line ? { line: { ...line, pair: pairOf(line, own) } } : {}) }),
+          sendToBim(text, sentAt, { llm: useBimLlmMode.getState().on, lastBim, photos, chatId: convo, lineId: mine.id, signal: stop.signal, onLive, ...(summaryFor ? { summaryFor } : {}), ...(lookup ? { learned: lookup } : {}), ...(about ? { about } : line ? { line: { ...line, pair: pairOf(line, own) } } : {}) }),
           new Promise<BimLine>((done) => {
             timer = setTimeout(() => {
               stop.abort(new TurnCancelled())
@@ -708,6 +751,7 @@ function bimChatActions(set: StoreApi<BimChatState>["setState"], get: StoreApi<B
         set((s) => ({ queued: s.queued + 1, lines: [...s.lines, mine, slot].slice(-TRANSCRIPT_CAP), openStartedAt: s.openStartedAt || sentAt.toISOString() }))
         // Told reader (`lib/modas/self-image/told.ts`): "I love …", "I value …" said here becomes a told self-claim citing this line.
         if (plain) void import("@/lib/modas/self-image/told-run").then((m) => m.readToldOnSend(mine)).catch(() => {})
+        if (plain) void import("@/lib/graph/extract/line-run").then((m) => m.extractOnSend(text)).catch(() => {})
         await queueTurn({ text, photos, about, line, lookup, convo, sentAt, mine, slot, fast: isFastBimCommand(text, sentAt) && !photos.length })
         // Cues (`lib/open-loops/cues.ts`): a person or thing an open loop names comes up, so the loop comes back once today.
         if (plain)
@@ -737,6 +781,23 @@ function bimChatActions(set: StoreApi<BimChatState>["setState"], get: StoreApi<B
         if (get().busy || get().queued) return
         const line = checkInLine(kind)
         set((s) => ({ lines: [...s.lines, line].slice(-TRANSCRIPT_CAP) }))
+      },
+      askMe: () => {
+        if (get().busy || get().queued) return
+        const source = get().lines
+        const slotId = lineId()
+        const at = new Date().toISOString()
+        const waitingLine: BimLine = { id: slotId, at, who: "bim", text: "reading this chat", waiting: true }
+        set((s) => ({ busy: true, lines: [...s.lines, waitingLine].slice(-TRANSCRIPT_CAP) }))
+        const place = (reply: { text: string; route: string; status: "error" | "needs_clarify"; traceId: string }) => {
+          const has = (ls: BimLine[]) => ls.some((l) => l.id === slotId)
+          const done: BimLine = { id: slotId, at, who: "bim", text: reply.text, status: reply.status, route: reply.route, traceId: reply.traceId }
+          set((s) => {
+            const held = has(s.lines) || s.past.some((c) => has(c.lines))
+            return { busy: s.queued ? s.busy : false, ...(held ? inConvo(s, has, (ls) => ls.map((l) => (l.id === slotId ? done : l))) : {}) }
+          })
+        }
+        void settleAskMe(source).then(place, () => place({ text: "The models are quiet, so I can't ask from this chat right now.", route: "ASK ME · models quiet", status: "error", traceId: "" }))
       },
       clear: () => {
         // The other device drops these lines too; a line it sent that this one never saw stays.

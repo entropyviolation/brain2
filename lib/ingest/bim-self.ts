@@ -30,6 +30,11 @@ const LLM_OFF_GENERAL = "LLM is off right now, so a general question gets no ans
 /** One per thing BIM does. The first topics win when a line names several; at most two are said. */
 const TOPICS: Topic[] = [
   {
+    id: "ask-me",
+    words: /\bask me\b/i,
+    say: () => "Yes. The ask me key reads this chat and asks one to three short questions about what is still unclear in it. It uses the whole conversation. Your next line is a normal reply.",
+  },
+  {
     id: "setup",
     words: /\b(?:set ?up|onboard(?:ing)?|tutorials?|tours?|guide me|show me around|walk me through|get started|teach me (?:the app|brain ?2))\b/i,
     say: () =>
@@ -142,7 +147,7 @@ const TOPICS: Topic[] = [
     id: "tracking",
     words: /\b(?:track(?:ing)?|log(?:s|ging)?|food|mood|meds?|sleep|intakes?)\b/i,
     say: () =>
-      "Yes. Plain lines are filed as logs: “took another advil”, “starting dishes”, “done with shower”. “Mark that …” logs what follows, and the **ask me** key asks what you're doing or how you feel. “Use all available info including location data, logs, chat logs to fill in tracking timeblocks for yesterday” proposes Activity blocks for that day's gaps from Screen Time, iPhone location, files, calls, and your own timed words, with notes that cite those sources. Nothing is saved until you Accept.",
+      "Yes. Plain lines are filed as logs: “took another advil”, “starting dishes”, “done with shower”. “Mark that …” logs what follows. “Use all available info including location data, logs, chat logs to fill in tracking timeblocks for yesterday” proposes Activity blocks for that day's gaps from Screen Time, iPhone location, files, calls, and your own timed words, with notes that cite those sources. Nothing is saved until you Accept.",
   },
   {
     id: "data",

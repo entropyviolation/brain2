@@ -109,7 +109,7 @@ export async function routeChat(text: string, call: ModelCall | null, ladder: st
   const user = `${examples}${lastBim ? `BIM's last reply: ${lastBim.slice(0, 200)}\n` : ""}LINE: ${text}`
   const { out, hops } = await escalate<Raw>(call, ladder, { system: SYSTEM, user, schema: SCHEMA, maxTokens: 80 }, (r) => {
     if (!isIntent(r.intent)) return "label off the list"
-    // A climb to the 14B that ends in "log" files the same line 3–80 s later (2026-12-04 review). An unsure "log" with
+    // A climb that ends in "log" files the same line later (2026-12-04 review, when the next rung was the 14B). An unsure "log" with
     // no code hint against it is taken: the executor files it either way.
     if (r.intent === "log" && !hint) return null
     if (r.sure !== "high") return "unsure"

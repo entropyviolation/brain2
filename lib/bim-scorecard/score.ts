@@ -14,6 +14,7 @@
  */
 
 import type { Trace } from "@/lib/agents/trace"
+import { gateTraceOf, type GateTrace } from "@/lib/bim-gate/trace-gate"
 import { CHAT_LANES, type ChatLaneId } from "@/lib/ingest/bim-lanes"
 import type { IngestEvent } from "@/lib/ingest/types"
 import { isSilentDrop, scoreFields, type Field, type FieldScore } from "./fields"
@@ -328,6 +329,8 @@ export interface LineScore {
   fields: FieldScore
   /** Kept as a plain Text log and nothing else, on a line not meant as a plain log. */
   silentDrop: boolean
+  /** The learned gate's shadow pick, when the turn recorded one. `right` uses the coarse lane's `ACCEPTS`. */
+  gate?: GateTrace & { right: boolean }
 }
 
 export function scoreLine(want: LabelledLine, o: Observed): LineScore {
@@ -345,6 +348,7 @@ export function scoreLine(want: LabelledLine, o: Observed): LineScore {
     } else if (["log", "dream", "thought"].includes(want.expectedLane)) actionRight = writeLanes.some((x) => accepts.includes(x.lane))
   }
   const chatLane = observedChatLane(o.trace)
+  const picked = gateTraceOf(o.trace)
   const expects = writeExpects(want)
   // The store diff is the truth about a filing: when the line says what it should write, that is its action.
   const write = expects && o.diff ? gradeDiff(o.diff, expects, o.present) : undefined
@@ -359,6 +363,7 @@ export function scoreLine(want: LabelledLine, o: Observed): LineScore {
     ...(write ? { write } : {}),
     fields: scoreFields(want, o),
     silentDrop: isSilentDrop(want, o),
+    ...(picked ? { gate: { ...picked, right: !!picked.kind && accepts.includes(picked.kind) } } : {}),
   }
 }
 

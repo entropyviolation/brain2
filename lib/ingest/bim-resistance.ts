@@ -13,11 +13,15 @@ import { overcome } from "@/lib/overcome-bimby/run"
 import { useOvercomeStore } from "@/lib/overcome-bimby/store"
 import { BARRIER_WHY, KIND_HEADING, TACTICS } from "@/lib/overcome-bimby/tactics"
 import type { Barrier, Tactic } from "@/lib/overcome-bimby/types"
+import type { StrategyTrace } from "@/lib/strategy-library/bandit"
+import { settleTap } from "@/lib/strategy-library/run-pick"
 
 export interface ResistanceReply {
   text: string
   route: string
   choices: { label: string; text: string }[]
+  /** Strategy id, why it was picked, and the current score. Shown on a tap of the push. */
+  trace?: StrategyTrace
 }
 
 /** Tactics under their headings ("Shrink the first step", "Cut the decision load"…), the test one marked. */
@@ -49,6 +53,7 @@ export async function tryResistance(text: string, llm: boolean, now = new Date()
     text: `${r.push.message}\n\n${grouped(r.push.tactics, r.experiment)}\n\nTell me which you tried, so I learn what works for you.`,
     route: `RESISTANCE · ${r.reading.barrier} · ${r.reading.task} · ${d.signs.join(", ")} · ${r.readBy === "model" ? "model" : "rules"}`,
     choices: tapChoices(r.push.tactics),
+    ...(r.trace ? { trace: r.trace } : {}),
   }
 }
 
@@ -64,12 +69,13 @@ export function tryResistanceOutcome(text: string): ResistanceReply | null {
   if (!entry) return null
   const outcome = m[1]!.toLowerCase() === "started" ? "started" : "stuck"
   store.mark(entry.id, tactic.id, outcome)
+  const afterMiss = entry.strategyOfferId ? settleTap(entry.strategyOfferId, outcome, new Date()) : null
   if (outcome === "started") {
     return { text: `Good. Logged "${tactic.name}" as a start on ${entry.reading.task}. Reward yourself right after.`, route: "RESISTANCE · started", choices: [] }
   }
   const reset = TACTICS.find((t) => t.id === "reset")!
   return {
-    text: `Logged "${tactic.name}" as not working for ${entry.reading.task}. That is data, not failure. ${reset.do}\n\nIf you are still stuck, name why and I will pick different tactics.`,
+    text: `Logged "${tactic.name}" as not working for ${entry.reading.task}. That is data, not failure. ${reset.do}${afterMiss ? `\n\n${afterMiss}` : ""}\n\nIf you are still stuck, name why and I will pick different tactics.`,
     route: "RESISTANCE · stuck",
     choices: (Object.keys(BARRIER_WHY) as Barrier[]).filter((b) => b !== "unknown").map((b) => ({ label: BARRIER_WHY[b], text: `why: ${b}` })),
   }
@@ -88,5 +94,6 @@ export async function tryResistanceWhy(text: string, llm: boolean, now = new Dat
     text: `${BARRIER_WHY[barrier]}: fair. Different angle.\n\n${r.push.message}\n\n${grouped(r.push.tactics, r.experiment)}`,
     route: `RESISTANCE · why ${barrier} · ${r.reading.task}`,
     choices: tapChoices(r.push.tactics),
+    ...(r.trace ? { trace: r.trace } : {}),
   }
 }

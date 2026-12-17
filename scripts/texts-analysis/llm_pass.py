@@ -29,7 +29,7 @@ OUT = ROOT / "out"
 CACHE = OUT / "llm_cache"
 LOG = OUT / "llm_progress.log"
 URL = "http://localhost:11434/api/chat"
-MODEL = "qwen2.5:14b-instruct"
+MODEL = "qwen3.5:4b"
 WORKERS = 2          # Ollama serves 2 parallel requests well on an M2 Max
 NUM_CTX = 16384
 ME = os.environ.get("BRAIN2_OWNER_NAME", "the owner")
@@ -69,7 +69,7 @@ def ask(system, user, max_tokens=1200, fresh=False):
         with _lock:
             tally["cached"] += 1
         return json.loads(f.read_text())
-    body = json.dumps({"model": MODEL, "stream": False, "format": "json",
+    body = json.dumps({"model": MODEL, "stream": False, "format": "json", "think": False,
                        "options": {"temperature": 0.6 if fresh else 0.3, "num_ctx": NUM_CTX, "num_predict": max_tokens},
                        "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}).encode()
     for attempt in range(5):

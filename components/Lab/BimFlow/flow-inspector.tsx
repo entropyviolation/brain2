@@ -122,7 +122,7 @@ export function FlowInspector(props: {
       {["gate", "route", "choose", "extract", "related", "answer"].includes(node.kind) ? (
         <label className="bf-field">
           <span>Model for this step only (blank = the run&apos;s plan)</span>
-          <input className="bf-input" list="bf-models" value={c.model ?? ""} placeholder="e.g. qwen2.5:3b-instruct" onChange={(e) => set({ model: e.target.value.trim() || undefined })} />
+          <input className="bf-input" list="bf-models" value={c.model ?? ""} placeholder="e.g. qwen3.5:4b" onChange={(e) => set({ model: e.target.value.trim() || undefined })} />
         </label>
       ) : null}
 

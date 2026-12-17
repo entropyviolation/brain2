@@ -1,12 +1,13 @@
 /**
- * Opt-in: G0 and G1 of the learned gate on the person's real labelled lines. Run with `npm run bim:gate-data` or
- * `npm run bim:gate-score` (`scripts/bim-gate.mjs`), or by hand:
+ * Opt-in: G0, G1, and G1.5 of the learned gate on the person's real labelled lines. Run with `npm run bim:gate-data`
+ * or `npm run bim:gate-score` (`scripts/bim-gate.mjs`), or by hand:
  *
  *   BIM_GATE=data  npx vitest run lib/bim-gate/gate.live.test.ts
  *   BIM_GATE=score npx vitest run lib/bim-gate/gate.live.test.ts
  *   BIM_GATE=replay npx vitest run lib/bim-gate/gate.live.test.ts
  *
- * `replay` is G1.5: the gate trained on older days picks each held-out line's kind, and the line is replayed through
+ * `score` appends G1.5's offline two-level table (kept winner, hidden labelled chat lane, open line). `replay` is the
+ * live half of G1.5: the gate trained on older days picks each held-out line's kind, and the line is replayed through
  * the real BIM chat turn three ways: today's order, the order with lanes of other kinds skipped (`filter`), and
  * that plus the kind's prefix (`prefix`). `BIM_GATE_LIMIT` keeps the first N held-out lines; `BIM_GATE_MODES`
  * (comma list) picks the ways.
@@ -28,6 +29,7 @@ import { trainGate } from "./score"
 import { twoLevelPlan, type TwoLevelMode } from "./two-level"
 import { cardSet, countRows, dedupe, orderFromCards, rowsOf, withOrder, type CardFile, type CardRow, type GateRow } from "./data"
 import { formatSweep, formatTable, scoreFolds, scoreLastDays, tally, type ScoreOptions, type Target } from "./score"
+import { formatTwoLevel, scoreTwoLevelFolds, scoreTwoLevelLastDays, twoLevelSummary } from "./two-level-score"
 
 const mode = process.env.BIM_GATE
 const OUT = "data/bim-gate"
@@ -125,6 +127,19 @@ describe.skipIf(!mode)("learned gate, live", () => {
     }
     run("lane", "Coarse lane", rows)
     run("chatLane", "Chat lane", rows.filter((r) => r.chatLane))
+    const twoLast = scoreTwoLevelLastDays(rows)
+    const twoFolds = scoreTwoLevelFolds(rows)
+    console.log(`G1.5 two-level, offline: last days ${twoLevelSummary(twoLast.results)} · folds ${twoLevelSummary(twoFolds)}`)
+    parts.push(
+      "## G1.5 two-level, offline",
+      "",
+      "The gate picks the coarse kind. Lanes of other kinds are skipped only when it is sure. A line whose winning chat lane is still offered scores as today's order. A labelled chat lane the filter would hide is a chat miss. An open line is left to `bim:gate-replay`. Prefix mode is not in this table.",
+      "",
+      formatTwoLevel(`Held out: the last 20% of days (${twoLast.testDays[0]} to ${twoLast.testDays[twoLast.testDays.length - 1]})`, twoLast.results),
+      "",
+      formatTwoLevel("Five folds of whole days (every dated line tested once)", twoFolds),
+      "",
+    )
     const file = path.join(OUT, `${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}-score.md`)
     fs.writeFileSync(file, parts.join("\n"))
     console.log(`Wrote ${file}`)

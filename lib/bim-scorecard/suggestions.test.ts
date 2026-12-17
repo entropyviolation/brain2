@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { LaneSlip, LoopDraft } from "./loop"
-import { freshSuggestions, mergeSuggestions, weekByUser, weekReport, type Suggestion, shiftSuggestions } from "./suggestions"
+import { freshSuggestions, mergeSuggestions, sideSuggestions, weekByUser, weekReport, type Suggestion, shiftSuggestions } from "./suggestions"
 
 const NOW = Date.parse("2026-12-05T12:00:00Z")
 const draft = (text: string, extra: Partial<LoopDraft> = {}): LoopDraft => ({
@@ -65,6 +65,28 @@ describe("freshSuggestions", () => {
     ],
     slips: [slip],
     userOf: () => "3",
+  })
+
+  it("aims a flagged side chat at that BIMBY and leaves it out of BIM reliability", () => {
+    const side = freshSuggestions({
+      day: "2026-12-05",
+      now: NOW,
+      draftFiles: [],
+      health: [
+        { user: "3", at: "2026-12-05T01:00:00Z", reasons: ["undone"], text: "all drafts done", reply: "Marked.", bimby: "operation", subject: "studio" },
+        { user: "3", at: "2026-12-05T02:00:00Z", reasons: ["error"], text: "a" },
+      ],
+      slips: [],
+    })
+    expect(side.find((s) => s.id === "side|operation")).toMatchObject({
+      kind: "side",
+      lane: "operation",
+      detail: expect.stringContaining("lib/operation-bimby"),
+      lines: [{ subject: "studio", text: "all drafts done" }],
+    })
+    expect(side.map((s) => s.id)).toEqual(["reliability|3|error", "side|operation"])
+    expect(side[1].title).toContain("1 turn")
+    expect(sideSuggestions([{ user: "1", at: "2026-12-05T01:00:00Z", reasons: ["slow"], bimby: "nope" }], { firstSeen: "2026-12-05", lastSeen: "2026-12-05", status: "open" })).toEqual([])
   })
 
   it("makes one label suggestion for the waiting proposals, one per slipping lane, one per user and failure reason this week", () => {

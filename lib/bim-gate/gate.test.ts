@@ -7,6 +7,7 @@ import { featuresOf, wordsOf } from "./features"
 import { explain, predict, train } from "./model"
 import { rightFor, scoreSplit, sweep, tally } from "./score"
 import { LANE_KINDS, laneAllowed, withKindPrefix } from "./lane-kinds"
+import { judgeTwoLevel, scoreTwoLevelSplit, tallyTwoLevel } from "./two-level-score"
 import { twoLevelPlan } from "./two-level"
 import { CHAT_LANES } from "@/lib/ingest/bim-lanes"
 
@@ -202,5 +203,44 @@ describe("two levels", () => {
     const unsure = twoLevelPlan(m, "zebra quartz", 18, "prefix", 0.99, 0.5)
     expect(unsure.pick.acted).toBe(false)
     expect(unsure.allow).toBeNull()
+  })
+
+  it("keeps a sure line's winning lane, and leaves an unsure line on the order", () => {
+    const train: GateRow[] = rowsOf(TOY.map(([t, l], i) => line(t, l, nov(1 + (i % 5)))), "t")
+    const test: GateRow[] = withOrder(
+      rowsOf([line("add tahini to grocery list", "shopping", nov(20), "kitchen"), line("zebra quartz", "mood", nov(20), "food")], "t"),
+      new Map([
+        ["add tahini to grocery list", { lane: "shopping", laneRight: true, chatLane: "kitchen", chatLaneRight: true, card: "c" }],
+        ["zebra quartz", { lane: "mood", laneRight: true, chatLane: "resistance", chatLaneRight: true, card: "c" }],
+      ]),
+    )
+    const results = scoreTwoLevelSplit({ train, test, testDays: ["2026-11-20"] }, { take: 0.5, gap: 0.1 })
+    const grocery = results.find((r) => r.row.chatLane === "kitchen")!
+    expect(grocery.acted).toBe(true)
+    expect(grocery.kept).toBe(true)
+    expect(grocery.laneRight).toBe(true)
+    expect(grocery.chatRight).toBe(true)
+    const odd = results.find((r) => r.row.chatLane === "food")!
+    expect(odd.acted).toBe(false)
+    expect(odd.chatRight).toBe(true)
+  })
+
+  it("counts a hidden labelled lane as a chat miss, and leaves a still-offered label open", () => {
+    const order = { lane: "shopping", laneRight: true, chatLane: "food", chatLaneRight: true, card: "c" }
+    const row = (chat: string): GateRow => ({ text: "x", key: chat, lane: "shopping", chatLane: chat, confidence: 1, source: "t", order })
+    const pick = { kind: "shopping", p: 0.9, lead: 0.5, acted: true }
+    const open = judgeTwoLevel(row("kitchen"), pick)
+    expect(open.kept).toBe(false)
+    expect(open.open).toBe(true)
+    expect(open.chatRight).toBeUndefined()
+    const hidden = judgeTwoLevel(row("food"), pick)
+    expect(hidden.hidden).toBe(true)
+    expect(hidden.chatRight).toBe(false)
+    const t = tallyTwoLevel([open, hidden])
+    expect(t.chatN).toBe(1)
+    expect(t.chatOrder).toBe(1)
+    expect(t.chatRight).toBe(0)
+    expect(t.laneN).toBe(0)
+    expect(t.open).toBe(1)
   })
 })

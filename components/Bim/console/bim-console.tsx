@@ -9,7 +9,7 @@
  * RULES are **Planned**. Keys sound (`lib/key-foley.ts`; the speaker key mutes). A reply's route chip opens a
  * THOUGHT strip, and that opens the whole turn (`../thought-popup.tsx`).
  * Every line runs through the Telegram bot's executor (`lib/ingest/bim-chat.ts`). The MODE switch on
- * top of the chat picks plain routing or the local models; BIM checks in ("ask me", and on open).
+ * top of the chat picks plain routing or the local models. The ask me key reads this chat and asks what is still unclear.
  */
 "use client"
 
@@ -21,6 +21,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { KeycapClose } from "@/components/keycap-close"
 import { BIM_CONSOLE_BIO, BIM_FULL, BIM_SHORT } from "@/lib/ingest/bim"
 import { BIM_CHAT_ID, useBimChatStore, type BimLine } from "@/lib/ingest/bim-chat"
+import { replyOrder, replyOrderLabel } from "@/lib/graph/reply-order"
 import { OnboardCard } from "@/components/Bim/onboard-card"
 import { GoKeys, GoNow, OpenItemNow } from "@/components/Bim/go-keys"
 import { ConvoKeys, ConvoList } from "../convo-list"
@@ -195,6 +196,7 @@ const ChatLog = memo(function ChatLog({ lines, onTry, onThought, onRetry, onRepl
             {line.readAs ? <span className="bim-msg-route">read as: {line.readAs}</span> : null}
             {line.route || (line.who === "bim" && line.traceId && !line.waiting) ? <ThoughtChip line={line} onThought={onThought} /> : null}
             {line.general ? <span className="bim-msg-route">general, not from your data</span> : null}
+            {line.who === "bim" && !line.waiting && replyOrder(line) ? <span className="bim-msg-route">{replyOrderLabel(replyOrder(line)!)}</span> : null}
             {line.retry && !line.waiting ? (
               <button data-no95 type="button" className="bim-msg-route bim-route-key bim-retry" title={`Send again: ${line.retry}`} onClick={() => onRetry(line.retry!)}>
                 <span aria-hidden="true">↻</span> retry
@@ -311,7 +313,7 @@ function EvidenceFold({ line, onThought }: { line: BimLine; onThought: (line: Bi
 }
 
 function ChatPane({ onThought }: { onThought: (line: BimLine) => void }) {
-  const { lines, busy, draft, setDraft, submit, onKeyDown, checkIn, logRef, llm, setLlm, photos, addPhotos, dropProps, dragging, removePhoto, photoError, replyTarget, clearReplyTarget, lineTarget, replyToLine, lookup, clearLookup } = useBimChat()
+  const { lines, busy, draft, setDraft, submit, onKeyDown, askMe, logRef, llm, setLlm, photos, addPhotos, dropProps, dragging, removePhoto, photoError, replyTarget, clearReplyTarget, lineTarget, replyToLine, lookup, clearLookup } = useBimChat()
   const box = useRef<HTMLTextAreaElement>(null)
   useFirstRunIntro()
   // Built-in keys plus the ones you asked BIM for, the same on the Mac and the iPhone (`lib/bim-quick-keys.ts`).
@@ -504,7 +506,7 @@ function ChatPane({ onThought }: { onThought: (line: BimLine) => void }) {
         >
           secret
         </button>
-        <button data-no95 type="button" className="bim-quick-gap" disabled={busy} title="BIM asks what you are doing or how you feel" onClick={() => checkIn()}>
+        <button data-no95 type="button" className="bim-quick-gap" disabled={busy} title="Read this chat and ask what is still unclear" onClick={() => askMe()}>
           ask me
         </button>
         {/* TIDY UP took the CLEAR key's place on 2026-12-16 (it went unused); the store still has `clear`. */}

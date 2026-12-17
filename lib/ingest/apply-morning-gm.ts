@@ -5,7 +5,8 @@
  * (or all nighter) → 5 affirmations one-at-a-time → today's to-dos
  * (add, required indexes, 3–5 priorities) → daily habit priorities (1–3) →
  * go through each to-do (six slots; importance / resistance / excitement may
- * be decimals; SKIP ALL leaves the list) → plaintext day plan → branching
+ * be decimals; SKIP ALL leaves the list) → plaintext day plan → the Likely day,
+ * when that plan is heavier than the days you finish → branching
  * circumstances → best day → Gardener tidy-ups (only when the Gardener is on and last night's card has any;
  * `lib/gardener/ritual.ts`) → 10 gratitude.
  *
@@ -36,6 +37,9 @@ import {
   parseTodoWalkReply,
   todoWalkGrammarHelp,
 } from "@/lib/morning-todo-walk"
+import { followLedger } from "@/lib/follow-through/store"
+import { readLikelyChoice, withLikelyMoves, type LikelyChoice } from "@/lib/follow-through/likely"
+import { forecastText } from "@/lib/plan-bimby/day/likely"
 import { appendPlanEntry } from "@/lib/plan-text"
 import { localDayKey, morningReviewPhase, useReviewsStore } from "@/lib/reviews-store"
 import { removeSchedulePlacement } from "@/lib/scheduling"
@@ -79,6 +83,7 @@ export type MorningGmStep =
   | "habit-priorities"
   | "todo-walk"
   | "day-plan"
+  | "likely-day"
   | "circumstances"
   | "must-do"
   | "must-not-do"
@@ -121,6 +126,8 @@ export interface MorningGmDraft {
     bestDayWhy?: string
     gratitude?: string[]
     dayPlanText?: string
+    /** Set once the Likely day step is answered, so a resume does not ask it again. */
+    likelyChoice?: LikelyChoice
     /** Copied from the saved slice while the start menu is showing. */
     savedStep?: string
     /** True when the stored review was already a full submit. */
@@ -431,7 +438,7 @@ function stepLabel(step: string | undefined): string {
 function isResumeStep(step: string | undefined): step is MorningGmStep {
   if (!step) return false
   if (MORNING_JUMP_QUESTIONS.some((q) => q.step === step)) return true
-  return step === "must-do" || step === "must-not-do" || step === "new-events" || step === "excited" || step === "todo-add"
+  return step === "must-do" || step === "must-not-do" || step === "new-events" || step === "excited" || step === "todo-add" || step === "likely-day"
 }
 
 function savedHint(value: string | undefined): string {
@@ -456,6 +463,7 @@ function draftFromStored(morning: NonNullable<PeriodReview["morning"]>): Morning
     walkIndex: morning.walkIndex,
     dayPlanLogged: morning.dayPlanLogged,
     dayPlanText: morning.dayPlanText,
+    likelyChoice: morning.likelyChoice,
     mustDo: morning.mustDo,
     mustNotDo: morning.mustNotDo,
     newEvents: morning.newEvents,
@@ -483,6 +491,19 @@ function firstOpenStep(draft: MorningGmDraft["draft"]): MorningGmStep | "done" {
   if (draft.priorityTaskIds === undefined) return "todo-priorities"
   if (draft.priorityHabitIds === undefined) return "habit-priorities"
   if (!draft.dayPlanText && !draft.dayPlanLogged) return "day-plan"
+  if (
+    draft.dayPlanText &&
+    !draft.likelyChoice &&
+    !draft.bestDayWhy &&
+    !draft.gratitude?.length &&
+    draft.mustNotDo === undefined &&
+    draft.newEvents === undefined &&
+    draft.excitedAbout === undefined &&
+    !draft.circumstanceNums?.length &&
+    forecastText(draft.dayPlanText, followLedger(), new Date())?.slips.length
+  ) {
+    return "likely-day"
+  }
   const branchesOpen =
     draft.mustNotDo === undefined &&
     draft.newEvents === undefined &&
@@ -523,6 +544,7 @@ function persistMorning(ritual: MorningGmDraft, now: Date, finish = false) {
   if (d.priorityHabitIds?.length) morning.priorityHabitIds = [...d.priorityHabitIds]
   if (d.dayPlanLogged) morning.dayPlanLogged = true
   if (d.dayPlanText) morning.dayPlanText = d.dayPlanText
+  if (d.likelyChoice) morning.likelyChoice = d.likelyChoice
   if (d.mustDo) morning.mustDo = d.mustDo
   if (d.mustNotDo) morning.mustNotDo = d.mustNotDo
   if (d.newEvents) morning.newEvents = d.newEvents
@@ -738,6 +760,11 @@ function morningPrompt(step: MorningGmStep, ritual: MorningGmDraft, now: Date): 
         `Plaintext day plan?${savedHint(ritual.draft.dayPlanText)} Send the plan text to append today's Plan log (stamped from text), or skip / no / n to leave it open.`,
         skipHint,
       ].join("\n")
+    case "likely-day": {
+      const day = forecastText(ritual.draft.dayPlanText ?? "", followLedger(), now)
+      if (!day?.slips.length) return morningPrompt("circumstances", ritual, now)
+      return [day.text, "", "Reply 1 to keep it as is, 2 to use the likely day, or 3 to change it. Skip keeps it as is."].join("\n")
+    }
     case "circumstances":
       return [
         "Which apply today? Reply with the numbers (e.g. 1 3), or no / skip / n to leave them open:",
@@ -1120,6 +1147,37 @@ export function advanceMorningGm(ritual: MorningGmDraft, text: string, now: Date
       appendPlanEntry("day", ritual.periodKey, trimmed, now, { stampSuffix: "from text" })
       ritual.draft.dayPlanLogged = true
       ritual.draft.dayPlanText = trimmed
+      // A new plan gets its own forecast. The previous key was about the old words.
+      ritual.draft.likelyChoice = undefined
+    }
+    const forecast = ritual.draft.dayPlanText ? forecastText(ritual.draft.dayPlanText, followLedger(), now) : null
+    if (forecast?.slips.length && !ritual.draft.likelyChoice) {
+      ritual.step = "likely-day"
+      return ask(ritual, now)
+    }
+    ritual.step = "circumstances"
+    return ask(ritual, now)
+  }
+
+  if (step === "likely-day") {
+    const choice = readLikelyChoice(trimmed, { numbers: true }) ?? (isNoSkip(trimmed) ? "keep" : null)
+    if (!choice) {
+      return makePending(ritual, now, `Reply 1 to keep it as is, 2 to use the likely day, or 3 to change it.\n\n${morningPrompt("likely-day", ritual, now)}`)
+    }
+    ritual.draft.likelyChoice = choice
+    if (choice === "change") {
+      ritual.step = "day-plan"
+      return makePending(ritual, now, `Send the plan you want instead.\n\n${morningPrompt("day-plan", ritual, now)}`)
+    }
+    if (choice === "use" && ritual.draft.dayPlanText) {
+      const forecast = forecastText(ritual.draft.dayPlanText, followLedger(), now)
+      if (forecast?.slips.length) {
+        const next = withLikelyMoves(ritual.draft.dayPlanText, forecast)
+        if (next !== ritual.draft.dayPlanText) {
+          ritual.draft.dayPlanText = next
+          appendPlanEntry("day", ritual.periodKey, forecast.slips.map((s) => s.line).join("\n"), now, { stampSuffix: "likely day" })
+        }
+      }
     }
     ritual.step = "circumstances"
     return ask(ritual, now)

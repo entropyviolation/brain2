@@ -446,14 +446,22 @@ async function runNode(node: FlowNode, ctx: Ctx, call: ModelCall, snap: VaultSna
   }
 
   if (node.kind === "choose") {
-    // G3: a membership a machine made and the person has not confirmed is still shown, labeled, so it is not copied as fact.
-    const onLists = (h: SearchHit) => h.lists!.map((name) => (h.unconfirmedLists?.includes(name) ? `${name} [${UNCONFIRMED_LABEL}]` : name)).join(", ")
+    // G3: structure a machine made and the person has not confirmed is still shown, labeled, so it is not copied as fact.
+    const mark = (name: string, open?: readonly string[]) => (open?.includes(name) ? `${name} [${UNCONFIRMED_LABEL}]` : name)
+    const onLists = (h: SearchHit) => h.lists!.map((name) => mark(name, h.unconfirmedLists)).join(", ")
+    const about = (h: SearchHit) => {
+      const parts: string[] = []
+      if (h.lists?.length) parts.push(`on: ${onLists(h)}`)
+      if (h.typeName) parts.push(`type: ${h.unconfirmedType ? `${h.typeName} [${UNCONFIRMED_LABEL}]` : h.typeName}`)
+      if (h.linkNames?.length) parts.push(`links: ${h.linkNames.map((name) => mark(name, h.unconfirmedLinks)).join(", ")}`)
+      return parts.length ? ` (${parts.join("; ")})` : ""
+    }
     const from = ctx.outputs.get(c.fromNodeId ?? "") as SearchOutput | undefined
     const options = from?.options ?? []
     if (options.length === 0) return { port: "out", output: { picks: [], note: "no options" } }
     const evidence = (from?.hits ?? [])
       .slice(0, 12)
-      .map((h) => `- ${h.title}${h.lists?.length ? ` (on: ${onLists(h)})` : ""}`)
+      .map((h) => `- ${h.title}${about(h)}`)
       .join("\n")
     const prompt =
       `${c.question ?? "Which fit?"}\nOptions: ${options.join(" | ")}` +

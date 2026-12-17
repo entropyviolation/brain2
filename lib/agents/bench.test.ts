@@ -1,7 +1,9 @@
+import { readdirSync, readFileSync } from "node:fs"
+import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 import { compareCards, confusions, runSuite, trimHistory, type BenchCase, type Variant } from "./bench"
 import { LISTS_CASES } from "./bench-cases"
-import { keywordBaseline, swarmVariant, type ClosedList } from "./bench-variants"
+import { keywordBaseline, oneThenClimb, swarmVariant, type ClosedList } from "./bench-variants"
 import { TOOLS } from "@/lib/lists-helper/tools"
 
 const cases: BenchCase[] = [
@@ -74,6 +76,54 @@ describe("variants", () => {
     const clear = [voter("a", "f1", ["find-items"]), voter("b", "f2", ["find-items"]), voter("c", "f3", ["find-items"])]
     expect((await swarmVariant("s", "S", list, clear, { declineOnSplit: true }).run("x")).pick).toBe("find-items")
   })
+  it("one voter climbs once on a thin margin, then keys, and never a third call", async () => {
+    const thin = ["find-items", "merge-items", "add-items", "lookup-id"]
+    let residentCalls = 0
+    let climbCalls = 0
+    const resident = { model: "resident", call: async () => { residentCalls++; return { ranking: ["find-items"] } } }
+    const up = { model: "climb", call: async () => { climbCalls++; return { ranking: ["merge-items"] } } }
+    expect((await oneThenClimb(list, resident, up).run("clear")).pick).toBe("find-items")
+    expect(residentCalls).toBe(1)
+    expect(climbCalls).toBe(0)
+
+    residentCalls = 0
+    const thinResident = { model: "resident", call: async () => { residentCalls++; return { ranking: thin } } }
+    const climbed = await oneThenClimb(list, thinResident, up).run("thin")
+    expect(climbed.pick).toBe("merge-items")
+    expect(climbed.note).toContain("climbed")
+    expect(residentCalls).toBe(1)
+    expect(climbCalls).toBe(1)
+
+    climbCalls = 0
+    const stillThin = { model: "climb", call: async () => { climbCalls++; return { ranking: thin } } }
+    const keys = await oneThenClimb(list, thinResident, stillThin).run("still")
+    expect(keys.pick).toBeNull()
+    expect(keys.note).toContain("keys")
+    expect(climbCalls).toBe(1)
+
+    residentCalls = 0
+    const alone = await oneThenClimb(list, thinResident, null).run("no-rung")
+    expect(alone.pick).toBeNull()
+    expect(alone.note).toContain("1 call")
+    expect(residentCalls).toBe(1)
+
+    residentCalls = 0
+    const same = { model: "resident", call: async () => { residentCalls += 10; return { ranking: ["merge-items"] } } }
+    expect((await oneThenClimb(list, thinResident, same).run("same")).pick).toBeNull()
+    expect(residentCalls).toBe(1)
+  })
+  it("a thrown first ballot climbs once", async () => {
+    let n = 0
+    const resident = { model: "resident", call: async () => { n++; throw new Error("bad json") } }
+    const up = { model: "climb", call: async () => { n++; return { ranking: ["find-items"] } } }
+    expect((await oneThenClimb(list, resident, up).run("x")).pick).toBe("find-items")
+    expect(n).toBe(2)
+  })
+  it("no chat lane imports runSwarm", () => {
+    const dir = join(process.cwd(), "lib/ingest")
+    const hits = readdirSync(dir).filter((entry) => entry.endsWith(".ts") && !entry.endsWith(".test.ts") && /\brunSwarm\b/.test(readFileSync(join(dir, entry), "utf8")))
+    expect(hits).toEqual([])
+  })
 })
 
 describe("LISTS_CASES", () => {
@@ -114,5 +164,6 @@ describe("bench config", () => {
   it("cleans stored settings and counts calls", () => {
     expect(cleanSettings({ maxTokens: -5, temperature: 9 })).toMatchObject({ maxTokens: 20, temperature: 2, timeoutSec: 30 })
     expect(callsOf({ lines: 10, voters: 50, singles: 1, prompts: 2, swarm: true, clear: true })).toBe(2020)
+    expect(callsOf({ lines: 10, voters: 50, singles: 1, prompts: 2, swarm: true, clear: true, climb: true, climbCalls: 2 })).toBe(2060)
   })
 })

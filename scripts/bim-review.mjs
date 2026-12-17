@@ -9,7 +9,7 @@
  *
  * The digest is `data/bim-review/<day>/digest.md`: per user, per chat, each line the person said and every reply
  * BIM or a BIMBY gave (the route chip names which), with the turn's status and any flags from `bim-health`, plus
- * the item expert threads. A scheduled Claude Code task (`brain2-bim-review`) reads it and the code, and writes
+ * the item expert threads and the other side BIMBY threads (operation, doc, topic). A scheduled Claude Code task (`brain2-bim-review`) reads it and the code, and writes
  * suggestions of kind `review`: a rewrite of a prompt, a lane, a BIMBY's reply, a router rule. The person queues
  * the ones to make on the admin dashboard's Suggestions page; `brain2-bim-fixes` makes each on its own branch.
  *
@@ -134,7 +134,16 @@ for (const p of people) {
   const threads = Object.entries(readJson(path.join(p.dir, "private", "item-expert-threads.json"), { threads: {} }).threads ?? {})
     .map(([item, t]) => ({ item, lines: (t.lines ?? []).filter((l) => l.at > since) }))
     .filter((x) => x.lines.length)
-  if (!chats.length && !threads.length) continue
+  const sideFile = readJson(path.join(p.dir, "private", "bimby-side-threads.json"), { threads: {} }).threads ?? {}
+  const sideThreads = []
+  for (const [bimby, subjects] of Object.entries(sideFile)) {
+    if (!subjects || typeof subjects !== "object") continue
+    for (const [subject, t] of Object.entries(subjects)) {
+      const lines = (t?.lines ?? []).filter((l) => l.at > since)
+      if (lines.length) sideThreads.push({ bimby, subject, lines })
+    }
+  }
+  if (!chats.length && !threads.length && !sideThreads.length) continue
   out.push(`## User ${p.id}`, "")
   for (const { c, lines } of chats) {
     out.push(`### ${one(c.title) || c.id} (${c.origin || "chat"})`, "")
@@ -158,7 +167,19 @@ for (const p of people) {
     out.push(`### Item expert BIMBY · ${item}`, "")
     for (const l of lines) {
       if (l.at > newest) newest = l.at
+      if (l.who === "you") turns++
+      else replies++
       out.push(`- ${l.at.slice(0, 16)} ${l.who === "you" ? "YOU" : "BIMBY"}  ${one(l.text)}`)
+    }
+    out.push("")
+  }
+  for (const { bimby, subject, lines } of sideThreads) {
+    out.push(`### ${bimby} · ${subject}`, "")
+    for (const l of lines) {
+      if (l.at > newest) newest = l.at
+      if (l.who === "you") turns++
+      else replies++
+      out.push(`- ${String(l.at).slice(0, 16)} ${l.who === "you" ? "YOU" : "BIMBY"}  ${one(l.text)}`)
     }
     out.push("")
   }

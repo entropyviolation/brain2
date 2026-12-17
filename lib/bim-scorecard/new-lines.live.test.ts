@@ -7,7 +7,7 @@
  * Reads, never writes: the hub's synced chats (`data/private/bim-chats.json`, Mac and iPhone), then the older
  * exports in `data/bim-log-export/` (the text transcripts and `bim-chat.jsonl`), the first source winning a line
  * two of them hold. Then every other user's synced chats (`data/users/<id>/private/bim-chats.json`), each draft
- * tagged with `user`. Each draft whose turn `lib/bim-health/flags.mjs` flags carries `flags`, and those go first. Known lines: `real-lines.labelled.jsonl` and every `data/bim-test-sets/*.jsonl`.
+ * tagged with `user`. Each draft whose turn `lib/bim-health/flags.mjs` flags carries `flags`. The file stays in chat order, so one chat is read whole. A flag is a hint, not a filter. Known lines: `real-lines.labelled.jsonl` and every `data/bim-test-sets/*.jsonl`.
  * Out: `data/bim-test-sets/drafts/<date>-new-lines.jsonl` (gitignored). A draft has BIM's reply and blank
  * `expectedLane` / `expectedAction`; once they are filled, move the rows into a set to run them.
  */
@@ -17,7 +17,8 @@ import path from "node:path"
 import { describe, expect, it } from "vitest"
 import { fromChatRows, fromSyncedChats, mergeSources, parseTranscriptText } from "@/lib/verdict-replay/transcript"
 import { flagTurns } from "@/lib/bim-health/flags.mjs"
-import { convoDrafts, flaggedFirst, newLines, type ConvoDraft, type DraftLine } from "./new-lines"
+import { chatOrder } from "./loop"
+import { chatsTouched, convoDrafts, newLines, type ConvoDraft, type DraftLine } from "./new-lines"
 
 const live = process.env.BIM_NEW_LINES === "1"
 const SINCE = process.env.BIM_NEW_LINES_SINCE ?? "2026-11-21"
@@ -64,16 +65,16 @@ describe.skipIf(!live)("BIM new lines (live, opt-in)", () => {
         return { ...d, user, ...(reasons?.length ? { flags: reasons } : {}) }
       })
     const ownerHub = fs.existsSync(SYNCED) ? JSON.parse(fs.readFileSync(SYNCED, "utf8")) : null
-    let drafts: DraftLine[] = tag(newLines(msgs, { since, known, source: "bim-chat-synced" }), flagsOf(ownerHub), "1")
+    let drafts: DraftLine[] = tag(newLines(chatsTouched(msgs, since), { since: 0, known, source: "bim-chat-synced" }), flagsOf(ownerHub), "1")
     const usersDir = "data/users"
     for (const id of fs.existsSync(usersDir) ? fs.readdirSync(usersDir).filter((n) => /^[a-z0-9-]{1,32}$/.test(n)) : []) {
       const file = path.join(usersDir, id, "private", "bim-chats.json")
       if (!fs.existsSync(file)) continue
       const hub = JSON.parse(fs.readFileSync(file, "utf8"))
-      const mine = newLines(fromSyncedChats(hub), { since, known: [...known, ...drafts.map((d) => d.text)], source: `bim-chat-user-${id}` })
+      const mine = newLines(chatsTouched(fromSyncedChats(hub), since), { since: 0, known: [...known, ...drafts.map((d) => d.text)], source: `bim-chat-user-${id}` })
       drafts = drafts.concat(tag(mine, flagsOf(hub), id))
     }
-    drafts = flaggedFirst(drafts)
+    drafts = chatOrder(drafts)
     // Conversations: a line that leans on the one before, with the turns before it (`convoDrafts`).
     const flagIn = (flags: Map<string, string[]>) => (m: { at: number; text: string }) => flags.get(`${m.at}|${m.text}`)
     let convos: ConvoDraft[] = convoDrafts(msgs, { since, source: "bim-chat-synced", user: "1", flagsOf: flagIn(flagsOf(ownerHub)) })

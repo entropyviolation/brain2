@@ -11,6 +11,7 @@
  */
 
 import { CHAT_LANES } from "@/lib/ingest/bim-lanes"
+import { timeSplit, type TimeSplit } from "./cost-rollup"
 import { takenBy, type Trace } from "./trace"
 
 /**
@@ -220,6 +221,8 @@ export interface BudgetReading {
   tokens: number
   /** What went over, in words. Empty when the turn stayed inside its budget. */
   over: string[]
+  /** Reload, prompt and generation, when any call reported them. Absent on an old trace. */
+  times?: TimeSplit
 }
 
 /** The turn's spend against the budget of the BIMBY that took it. Null when no contract owns the lane. */
@@ -232,8 +235,11 @@ export function readBudget(trace: Trace): BudgetReading | null {
   const tokens = (trace.cost.tokens?.in ?? 0) + (trace.cost.tokens?.out ?? 0)
   const b = contract.budget
   const over: string[] = []
-  if (calls > b.maxModelCalls) over.push(`${calls} model calls, budget ${b.maxModelCalls}`)
+  if (calls > b.maxModelCalls) over.push(`${calls} model ${calls === 1 ? "call" : "calls"}, budget ${b.maxModelCalls}`)
+  // A climb may take a second hop. A third in one turn is over, even when the contract allowed the calls.
+  if (calls >= 3) over.push("a third hop is over")
   if (ms > b.maxMs) over.push(`${ms}ms, budget ${b.maxMs}ms`)
   if (b.maxTokens !== undefined && tokens > b.maxTokens) over.push(`${tokens} tokens, budget ${b.maxTokens}`)
-  return { contract, calls, ms, tokens, over }
+  const times = timeSplit(trace.events) ?? undefined
+  return { contract, calls, ms, tokens, over, ...(times ? { times } : {}) }
 }

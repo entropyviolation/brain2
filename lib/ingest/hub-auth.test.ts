@@ -6,6 +6,8 @@ describe("hub auth", () => {
     expect(isGatedHubPath("/api/persist")).toBe(true)
     expect(isGatedHubPath("/api/persist/health")).toBe(true)
     expect(isGatedHubPath("/api/recovery-backups/a.json")).toBe(true)
+    expect(isGatedHubPath("/api/location-relay")).toBe(true)
+    expect(isGatedHubPath("/api/location-upload")).toBe(true)
     expect(isGatedHubPath("/health")).toBe(false)
     expect(isGatedHubPath("/api/ingest/status")).toBe(false)
     expect(isGatedHubPath("/telegram/webhook")).toBe(false)

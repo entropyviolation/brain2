@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { routeByCode, routeChat } from "./chat-router"
 import { crewFor, escalate } from "./crew"
+import { RESIDENT_MODEL } from "./ollama"
 import type { ModelCall } from "./ollama"
 
 /** A model that answers by name, recording who was asked. */
@@ -117,11 +118,19 @@ describe("routeChat", () => {
 })
 
 describe("crew", () => {
-  it("keeps only installed models, smallest first", () => {
-    const crew = crewFor(["qwen2.5:14b-instruct", "qwen2.5:3b-instruct"])!
-    expect(crew.route).toEqual(["qwen2.5:3b-instruct", "qwen2.5:14b-instruct"])
-    expect(crew.prose).toEqual(["qwen2.5:14b-instruct"])
-    expect(crew.main).toBe("qwen2.5:14b-instruct")
+  it("keeps the resident on every schema job, and one installed model when the resident is missing", () => {
+    const crew = crewFor(["qwen2.5:14b-instruct", RESIDENT_MODEL, "qwen3:30b-a3b"])!
+    expect(crew.route).toEqual([RESIDENT_MODEL])
+    expect(crew.extract).toEqual([RESIDENT_MODEL])
+    expect(crew.check).toEqual([RESIDENT_MODEL])
+    expect(crew.prose).toEqual([RESIDENT_MODEL])
+    expect(crew.critic).toEqual([RESIDENT_MODEL])
+    expect(crew.prose).not.toContain("qwen3:30b-a3b")
+    expect(crew.main).toBe(RESIDENT_MODEL)
+    expect(crew.route).not.toContain("qwen2.5:14b-instruct")
+    const fallen = crewFor(["qwen2.5:14b-instruct"])!
+    expect(fallen.route).toEqual(["qwen2.5:14b-instruct"])
+    expect(fallen.main).toBe("qwen2.5:14b-instruct")
     expect(crewFor([])).toBeNull()
   })
 

@@ -7,6 +7,8 @@
  * model can only answer in that shape. Arrays carry `maxItems`: a small model
  * under a grammar will otherwise repeat items until it runs out of tokens.
  * `num_ctx` stays fixed, because a new value reloads the model (about 25s).
+ * `BRAIN2_PROMPT_HEAD=1` puts one stable head in front of every system prompt (`prompt-head.ts`). Unset, the prompt is unchanged.
+ * `BRAIN2_INTENT_CACHE=1` answers a paraphrase from a second map (`intent-cache.ts`) when the caller passes gate features and resolved ids. Unset, only the exact prompt cache answers.
  *
  * Every request goes through `modelFetch`: a time cap per try, retries on a
  * refused connection or a 5xx, and a circuit breaker. After `BREAK_AFTER` calls
@@ -16,9 +18,15 @@
  */
 
 import { archive } from "./archive"
-import { stripSecretSpans } from "@/lib/secrets"
+import { RESIDENT_MODEL } from "./crew"
+import { promptHeadOn, splitPrompt } from "./prompt-head"
+import { intentCacheKey, intentCacheOn, type IntentKey } from "./intent-cache"
+import { hasSecretSpans, stripSecretSpans } from "@/lib/secrets"
+import { currentKeptLocalTexts, isOnDevice, scrubKeptLocal } from "@/lib/keep-local"
 import { askCloud, isCloudModel } from "./cloud"
 import { askCloudDirect, directCloud } from "./phone-cloud"
+
+export { RESIDENT_MODEL }
 
 /** This Mac's own daemon: the default, and what the Mac-side setup scripts check. */
 export const LOCAL_OLLAMA_URL = "http://127.0.0.1:11434"
@@ -217,7 +225,8 @@ async function fetchWithRetries(url: string, init: RequestInit & { signal?: Abor
   throw new Error(`Ollama ${why}`)
 }
 
-export const DEFAULT_MODEL = "qwen2.5:14b-instruct"
+/** Labs and live checks call this. It is the resident, so a bench does not load a second model. */
+export const DEFAULT_MODEL = RESIDENT_MODEL
 const NUM_CTX = 4096
 
 export type ModelCall = (req: {
@@ -229,9 +238,23 @@ export type ModelCall = (req: {
   maxTokens?: number
   /** Default 0 (same prompt, same answer). Conversation raises it so two reads of a book do not sound alike. */
   temperature?: number
+  /**
+   * C3. Set when the lane already has gate features and resolved ids. Used only when
+   * `BRAIN2_INTENT_CACHE=1`. The raw line is not part of this key.
+   */
+  intent?: IntentKey
 }) => Promise<unknown>
 
+/** Exact prompt cache: model, system, user, schema, temperature. Process lifetime. */
 const cache = new Map<string, unknown>()
+/** Intent cache: hash of model, schema name, gate features, resolved ids. Process lifetime. Same value shape. */
+const intentCache = new Map<string, unknown>()
+
+/** Tests. Drops both prompt caches in this process. */
+export function clearPromptCaches(): void {
+  cache.clear()
+  intentCache.clear()
+}
 
 /**
  * One finished (or failed) model call, as seen by `ollamaCall`. `loadMs`, `promptMs` and `evalMs` are Ollama's own
@@ -246,6 +269,8 @@ export interface ModelCallSeen {
   ms: number
   ok: boolean
   cached?: boolean
+  /** Which cache answered, when `cached` is set. `exact` is the whole prompt. `intent` is the feature hash. */
+  cache?: "exact" | "intent"
   error?: string
   loadMs?: number
   promptMs?: number
@@ -338,13 +363,13 @@ export function liveText(partial: string): string {
 }
 
 /**
- * How long Ollama keeps a model loaded after a call. The 3B router stays for good (-1): every chat turn asks it first,
- * and it is 2 GB. Every other model (the 14B, the 30B) unloads after `bigModelIdle()`, 5 minutes by default.
+ * How long Ollama keeps a model loaded after a call. The resident (`qwen3.5:4b`, about 6 GB) stays for good (-1):
+ * every schema step uses it, and loading anything else beside it is the swap that made the next turn cold.
+ * Every other model unloads after `bigModelIdle()`, 5 minutes by default.
  *
  * 2026-12-06: the 14B had been pinned too (2026-12-04). On a 32 GB Mac that kept about 11 GB of shared memory off
- * limits to every other app, and macOS swapped hard (Photoshop would not run). Now the first line after a quiet spell
- * waits a few seconds for the 14B to load. A machine with memory to spare (the planned home Mac mini) sets
- * `localStorage["bimflow-big-idle"]` to "-1" to pin it again, or to any Ollama duration ("15m", "1h").
+ * limits to every other app, and macOS swapped hard. The 14B rung is retired (2026-12-16). A machine with memory
+ * to spare sets `localStorage["bimflow-big-idle"]` to "-1" to pin a bigger model, or to any Ollama duration ("15m", "1h").
  */
 export const BIG_IDLE_KEY = "bimflow-big-idle"
 export const BIG_IDLE_DEFAULT = "5m"
@@ -359,7 +384,7 @@ export function bigModelIdle(): string | number {
 }
 
 export function keepAliveFor(model: string): string | number {
-  return /:3b\b|3b-instruct/.test(model) ? -1 : bigModelIdle()
+  return model === RESIDENT_MODEL ? -1 : bigModelIdle()
 }
 
 const nsToMs = (ns: unknown) => (typeof ns === "number" && ns > 0 ? Math.round(ns / 1e6) : undefined)
@@ -475,32 +500,52 @@ async function asBackground<T>(run: (signal: AbortSignal) => Promise<T>, signal?
 }
 
 /**
- * A `ModelCall` bound to one Ollama model. Identical prompts are answered from memory, unless `fresh` (a test run: real timings, every call archived).
+ * A `ModelCall` bound to one Ollama model. Identical prompts are answered from memory, unless `fresh` (a test run: real timings, every call archived). `fresh` also skips the intent cache.
  * `background` marks a job no one is waiting on (the Day Log BIMBY, the Coach BIMBY's quiet read): it yields to chat (see `CHAT_HOLD_MS`).
  *
  * Secrets: every `\secret … \secret` span is cut from the system and user text before the model sees it, the
  * cache keys it, the trace shows it, or the archive keeps it. Only `secrets: "included"` keeps them, and only a
  * line that EXPLICITLY said "secrets included" passes that (`secretsAskedFor`, `docs/SECRETS.md`). This is the
  * one gate every model call goes through, so a new caller is secret-free until it opts in.
+ *
+ * Kept local: when the call leaves this device (a cloud model, or a base that is not this Mac), the words of every
+ * `keepLocal` or secret item are replaced with a mark first (`lib/keep-local.ts`). Local calls see them as stored.
  */
 export function ollamaCall(bound: string, signal?: AbortSignal, opts: { fresh?: boolean; background?: boolean; secrets?: "included" } = {}): ModelCall {
-  return async ({ model: only, system: rawSystem, user: rawUser, schema, maxTokens = 200, temperature = 0 }) => {
+  return async ({ model: only, system: rawSystem, user: rawUser, schema, maxTokens = 200, temperature = 0, intent }) => {
     const model = only || bound
     const cloud = isCloudModel(model)
+    // A cloud model, a rented GPU, or a tailnet box is off this device (`lib/keep-local.ts`).
+    const offDevice = cloud || !isOnDevice(endpoint.base)
     // Secrets never leave this device, even on a line that unlocked them.
-    const keep = opts.secrets === "included" && !opts.background && !cloud
-    const system = keep ? rawSystem : stripSecretSpans(rawSystem)
-    const user = keep ? rawUser : stripSecretSpans(rawUser)
+    const keep = opts.secrets === "included" && !opts.background && !offDevice
+    const stripped = { system: keep ? rawSystem : stripSecretSpans(rawSystem), user: keep ? rawUser : stripSecretSpans(rawUser) }
+    // Kept-local items (idea 42): local models read them; any other machine gets the mark instead.
+    const scrub = offDevice ? currentKeptLocalTexts() : []
+    const scrubbed = scrubKeptLocal(stripped.system, scrub)
+    const user = scrubKeptLocal(stripped.user, scrub)
+    // The head is off unless BRAIN2_PROMPT_HEAD=1. The exact cache key is the whole prompt either way.
+    const parts = splitPrompt(scrubbed, promptHeadOn())
+    const system = parts.system
+    const task = taskOf(parts.suffix || system)
     const key = JSON.stringify([model, system, user, schema, temperature])
+    // A secret span skips the intent cache even when this call is allowed to keep secrets.
+    // The key is a hash of features and ids. It never includes the line.
+    const secretLine = hasSecretSpans(rawSystem) || hasSecretSpans(rawUser)
+    const intentOk = !!intent?.schema && !!intent.features && intentCacheOn() && !secretLine
+    const iKey = intent && intentOk ? intentCacheKey(model, intent) : ""
     const startedAt = Date.now()
     if (!opts.fresh && cache.has(key)) {
-      tell({ model, task: taskOf(system), startedAt, ms: 0, ok: true, cached: true, system, user, output: cache.get(key) })
+      tell({ model, task, startedAt, ms: 0, ok: true, cached: true, cache: "exact", system, user, output: cache.get(key) })
       return cache.get(key)
+    }
+    if (!opts.fresh && intentOk && intentCache.has(iKey)) {
+      tell({ model, task, startedAt, ms: 0, ok: true, cached: true, cache: "intent", system, user, output: intentCache.get(iKey) })
+      return intentCache.get(iKey)
     }
     try {
       // A cloud model (`lib/bim-flow/cloud.ts`) skips Ollama's one-at-a-time lanes, and never runs a background job.
       if (cloud && opts.background) throw new Error("cloud models only answer the line you are waiting on")
-      const task = taskOf(system)
       const onText = opts.background ? undefined : (text: string) => tellLive({ model, task, startedAt, text })
       onText?.("")
       const ask = (s?: AbortSignal) => askOllama(model, system, user, schema, maxTokens, temperature, s, onText)
@@ -510,12 +555,14 @@ export function ollamaCall(bound: string, signal?: AbortSignal, opts: { fresh?: 
           ? await asBackground(ask, signal)
           : await asForeground(() => ask(signal))
       cache.set(key, parsed)
+      // `fresh` skips the intent map both ways, so a timing run does not replace a paraphrase hit.
+      if (intentOk && !opts.fresh) intentCache.set(iKey, parsed)
       const ms = Date.now() - startedAt
-      tell({ model, task: taskOf(system), startedAt, ms, ok: true, ...times, system, user, output: parsed })
+      tell({ model, task, startedAt, ms, ok: true, ...times, system, user, output: parsed })
       archive("model-call", { model, system, user, schema, maxTokens, output: parsed, ms, ...times })
       return parsed
     } catch (error) {
-      tell({ model, task: taskOf(system), startedAt, ms: Date.now() - startedAt, ok: false, error: error instanceof Error ? error.message : String(error), system, user })
+      tell({ model, task, startedAt, ms: Date.now() - startedAt, ok: false, error: error instanceof Error ? error.message : String(error), system, user })
       throw error
     }
   }
@@ -540,7 +587,8 @@ async function askOllama(
       model,
       stream,
       format: schema,
-      // qwen3 thinks by default and spends `num_predict` on it, leaving `content` empty. Others ignore the flag.
+      // Qwen 3 and 3.5 think by default. Left on, the JSON lands in the thinking channel and `content` comes back empty.
+      // This flag is what makes the resident usable. Do not drop it when the model name changes. Others ignore it.
       think: false,
       keep_alive: keepAliveFor(model),
       options: { temperature, num_ctx: NUM_CTX, num_predict: maxTokens },

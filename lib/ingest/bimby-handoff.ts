@@ -5,12 +5,13 @@
  * typed there. BIM chat does not read it, route it, or file it. The BIMBY runs its usual flow (the
  * Tracking BIMBY proposes blocks that wait for Add; the Habits BIMBY proposes cells that wait for Accept).
  * A line that names no BIMBY but reads as a daily-habit log is handed to the Habits BIMBY too (`tryHabitAuto`),
+ * and so is a line that says to update the daily habit, with only the deed that names the habit (`habitUpdateDeed`),
  * and so is "delete all … habits" with the yes or no that answers its "are you sure?" (`tryHabitPurge`).
  * The words start after a colon or dash. With "bimby" or "helper" said, no colon is needed:
  * "tell habits bimby i did skincare, stretched". To add a BIMBY, add a row to `TARGETS`.
  */
 import { buildContext } from "@/lib/habit-helper/accept"
-import { readHabitLog } from "@/lib/habit-helper/auto"
+import { habitUpdateDeed, readHabitLog } from "@/lib/habit-helper/auto"
 import { isPurgeNo, isPurgeYes, readPurge } from "@/lib/habit-helper/purge"
 import { livePurge } from "@/lib/habit-helper/run"
 import { openAsks, openProposals, useHabitsBimby } from "@/lib/habit-helper/store"
@@ -28,7 +29,7 @@ type Target = {
   /** Names the person may say, lowercase, without "bimby" or "helper". */
   names: string[]
   /** Runs the payload in that BIMBY's chat and returns what it answered with. `habitLineId` is the Habits BIMBY line BIM chat draws as a card; `reportId` is a plan the Report card draws. */
-  run: (payload: string, opts: { llm: boolean }) => Promise<{ text: string; habitLineId?: string; reportId?: string }>
+  run: (payload: string, opts: { llm: boolean }) => Promise<{ text: string; habitLineId?: string; reportId?: string; model?: string }>
 }
 
 const TARGETS: Target[] = [
@@ -61,7 +62,7 @@ const TARGETS: Target[] = [
       // The rows are drawn under BIM's reply as the BIMBY's own table (`components/Bim/habit-card.tsx`), so they are not repeated as text.
       const waits = openProposals(reply).length || openAsks(reply).length
       const tail = waits ? "\nNothing is saved until you Accept, here or in the Habits chat." : ""
-      return { text: reply.text + tail, ...(waits ? { habitLineId: reply.id } : {}) }
+      return { text: reply.text + tail, ...(reply.model ? { model: reply.model } : {}), ...(waits ? { habitLineId: reply.id } : {}) }
     },
   },
   {
@@ -166,13 +167,20 @@ export async function tryHandoff(text: string, opts: { llm?: boolean } = {}): Pr
 export async function tryHabitAuto(text: string, now: Date, verb = false, opts: { llm?: boolean } = {}): Promise<{ text: string; route: string; habitLineId?: string } | null> {
   if (verb && !/^\s*did\b/i.test(text)) return null
   if (useHabitsBimby.getState().busy) return null
-  const read = readHabitLog(text, buildContext(now), { multiOnly: verb })
-  if (!read) return null
+  const ctx = buildContext(now)
+  // "(update daily habit)": the deed only, so an earlier count in the same sentence is not the amount.
+  const deed = habitUpdateDeed(text, ctx.habits)
+  const read = deed ? null : readHabitLog(text, ctx, { multiOnly: verb })
+  if (!deed && !read) return null
   const target = TARGETS.find((t) => t.id === "habits")!
-  const answer = await target.run(text, { llm: opts.llm !== false })
+  const payload = deed ?? text
+  const answer = await target.run(payload, { llm: opts.llm !== false })
+  const by = answer.model ?? "code"
   return {
-    text: `That reads as daily habits, so I sent it to the ${target.label}, as written.\n\n${answer.text}`,
-    route: `HANDOFF · ${target.label} · auto`,
+    text: deed
+      ? `You asked to update the daily habit, so I sent “${payload}” to the ${target.label}.\n\n${answer.text}`
+      : `That reads as daily habits, so I sent it to the ${target.label}, as written.\n\n${answer.text}`,
+    route: deed ? `HANDOFF · ${target.label} · update · ${by}` : `HANDOFF · ${target.label} · auto`,
     ...(answer.habitLineId ? { habitLineId: answer.habitLineId } : {}),
   }
 }

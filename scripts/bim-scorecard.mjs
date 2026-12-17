@@ -8,6 +8,7 @@
  *   npm run bim:scorecard -- --llm --cold no warm-up: a cold model load shows inside the turns
  *   npm run bim:scorecard -- --llm-only   the live run alone
  *   npm run bim:scorecard -- --limit 50 --lanes track,todo --no-vault
+ *   npm run bim:scorecard -- --vault data/users/3/shared-persist.json --pin-vault   every line on that vault
  *   npm run bim:scorecard -- --no-regressions   leave out data/bim-test-sets/regressions.jsonl (added by default)
  *   npm run bim:scorecard -- --judge [model]     a local model grades every row with a written expectation
  *   npm run bim:scorecard -- --convos [file]     conversations, turn by turn (data/bim-test-sets/convos/)
@@ -27,6 +28,8 @@ for (let i = 0; i < args.length; i++) {
   else if (a === "--llm-only") env.BIM_SCORECARD_LLM = "only"
   else if (a === "--cold") env.BIM_SCORECARD_COLD = "1"
   else if (a === "--no-vault") env.BIM_SCORECARD_VAULT = "0"
+  else if (a === "--vault") env.BIM_SCORECARD_VAULT_FILE = args[++i]
+  else if (a === "--pin-vault") env.BIM_SCORECARD_VAULT_PIN = "1"
   else if (a === "--limit") env.BIM_SCORECARD_LIMIT = args[++i]
   else if (a === "--lanes") env.BIM_SCORECARD_LANES = args[++i]
   else if (a === "--file") env.BIM_SCORECARD_FILE = args[++i]

@@ -79,14 +79,20 @@ describe("a bug or idea line that names the app", () => {
 })
 
 describe("summarize a node from the graph", () => {
-  it("reads it as an item to open", () => {
-    expect(readItemAsk("Summarize Ada Lovelace from the graph.")).toMatchObject({ names: ["Ada Lovelace"], must: true })
+  it("is not a request to open the card", () => {
+    expect(readItemAsk("Summarize Ada Lovelace from the graph.")).toBeNull()
   })
-  it("opens the person's card", async () => {
-    useTaskStore.getState().addTask({ ...createListItem("Ada Lovelace"), title: "Ada Lovelace" } as never)
+  it("distills the record, and the next statement proposes an edit", async () => {
+    useTaskStore.getState().addTask({ ...createListItem("Ada Lovelace"), title: "Ada Lovelace", type: "person", personProfile: { relation: "friend" } } as never)
     const line = await sendToBim("Summarize Ada Lovelace from the graph.", NOW, { llm: false })
-    expect(line.route ?? "").toMatch(/^ITEM/)
-    expect(line.openItemId).toBeTruthy()
+    expect(line.route).toBe("RECORD · summary · code")
+    expect(line.openItemId).toBeUndefined()
+    expect(line.text).toMatch(/Ada Lovelace/)
+    expect(line.summaryFor).toBeTruthy()
+    const edit = await sendToBim("She lives at 245 Wallaby Way.", NOW, { llm: false, summaryFor: line.summaryFor })
+    expect(edit.route).toMatch(/^RECORD · edit/)
+    expect(edit.reportId).toBeTruthy()
+    expect(edit.summaryFor).toBe(line.summaryFor)
   })
 })
 

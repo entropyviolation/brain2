@@ -84,6 +84,40 @@ function pluralityWinner(ballots: Ballot[]): string | null {
   return best?.[0] ?? null
 }
 
+export interface FreezeLine {
+  line: string
+  /** The label a person gave this line. A family can still hold a miss; freezing it is a later decision. */
+  expected: string
+}
+
+export interface FreezeFamily {
+  /** The action the first ballot and the full crowd both put first. */
+  action: string
+  lines: FreezeLine[]
+}
+
+/**
+ * Families of lines where one voter matches the crowd. The first ballot's top pick equals the full
+ * crowd's Borda winner, and at least two lines share that action. One match is not a family yet.
+ * A person may freeze a family into a code test or a gate feature later. This does not rewrite lanes.
+ */
+export function freezeFamilies(recorded: Recorded[]): FreezeFamily[] {
+  const byAction = new Map<string, FreezeLine[]>()
+  for (const r of recorded) {
+    const one = r.ballots[0]?.ranking[0]
+    if (!one) continue
+    const crowd = tally(r.ballots).standings[0]?.action
+    if (one !== crowd) continue
+    const lines = byAction.get(one) ?? []
+    lines.push({ line: r.case.line, expected: r.case.expected })
+    byAction.set(one, lines)
+  }
+  return [...byAction.entries()]
+    .filter(([, lines]) => lines.length >= 2)
+    .map(([action, lines]) => ({ action, lines }))
+    .sort((a, b) => a.action.localeCompare(b.action))
+}
+
 export function sweep(recorded: Recorded[], counts: number[], picks: Pick[] = ["copies", "mixed"], opts: TallyOptions = {}): SweepRow[] {
   const rows: SweepRow[] = []
   for (const pick of picks) {

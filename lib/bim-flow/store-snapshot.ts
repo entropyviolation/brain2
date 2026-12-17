@@ -23,7 +23,7 @@ import { buildDatasets } from "./datasets"
 import type { TelegramFeedRow } from "@/lib/ingest/telegram-feed"
 import { itemTitle } from "@/lib/item-utils"
 import { useTaskStore } from "@/lib/task-store"
-import { unconfirmedListsNow } from "@/lib/graph-integrity/read"
+import { unconfirmedFromPersist, unconfirmedStructureNow, type OpenStructure } from "@/lib/graph-integrity/read"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import type { OperationReview } from "@/lib/reviews-store"
 import type { PeriodReview, Task, WeeklyData, WeeklyTask } from "@/lib/types"
@@ -212,13 +212,10 @@ function buildSnapshotFromStores(includeSecrets: boolean): VaultSnapshot {
     health: useHealthImportStore.getState().days,
     events: withHolidays(useEventStore.getState().events),
   })
-  const unconfirmed = unconfirmedListsNow(tasks)
+  const unconfirmed = unconfirmedStructureNow(tasks)
   return {
     items: tasks
-      .map((t) => {
-        const open = unconfirmed.get(t.id)
-        return { id: t.id, title: itemTitle(t), type: t.type, listIds: t.lists ?? [], ...(open ? { unconfirmedListIds: open } : {}) }
-      })
+      .map((t) => ({ id: t.id, title: itemTitle(t), type: t.type, listIds: t.lists ?? [], ...openFlags(t.id, unconfirmed) }))
       .filter((t) => t.title),
     lists: plainLists,
     habits: habits.map((h) => ({ id: h.id, title: h.name })),
@@ -241,6 +238,18 @@ function buildSnapshotFromStores(includeSecrets: boolean): VaultSnapshot {
       followThrough: followLedger(),
       now: new Date(),
     }),
+  }
+}
+
+/** G3: flags for structure a machine placed and the person has not confirmed. Omitted when there is none. */
+function openFlags(id: string, open: OpenStructure) {
+  const lists = open.lists.get(id)
+  const links = open.links.get(id)
+  const type = open.types.get(id)
+  return {
+    ...(lists?.length ? { unconfirmedListIds: lists } : {}),
+    ...(links?.length ? { unconfirmedLinkIds: links } : {}),
+    ...(type?.length ? { unconfirmedType: true } : {}),
   }
 }
 
@@ -284,11 +293,12 @@ function buildFromPersistItems(items: Record<string, string>, now: Date, include
     dayNotes: visibleDayNotes((tg?.dayNotes ?? {}) as Record<string, string>, tg?.secretDayNotes as Record<string, true> | undefined, includeSecrets),
     events: (hubState(items, "event-storage")?.events ?? []) as RawEvent[],
   })
+  const unconfirmed = unconfirmedFromPersist(items, task?.tasks ?? [], now)
   return {
     feed,
     snap: {
       items: (task?.tasks ?? [])
-        .map((t) => ({ id: t.id, title: itemTitle(t), type: t.type, listIds: t.lists ?? [] }))
+        .map((t) => ({ id: t.id, title: itemTitle(t), type: t.type, listIds: t.lists ?? [], ...openFlags(t.id, unconfirmed) }))
         .filter((t) => t.title),
       lists,
       habits: habits.map((h) => ({ id: h.id, title: h.name })),

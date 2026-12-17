@@ -40,6 +40,10 @@ export interface VaultSnapshot {
     listIds: string[]
     /** G3: list ids a machine placed this item on and the person has not confirmed. Shown, labeled, never hidden. */
     unconfirmedListIds?: string[]
+    /** G3b: link targets a machine placed and the person has not confirmed. */
+    unconfirmedLinkIds?: string[]
+    /** G3b: the type is machine-made and the person has not confirmed it. */
+    unconfirmedType?: boolean
   }[]
   lists: { id: string; name: string }[]
   habits: { id: string; title: string }[]
@@ -198,7 +202,13 @@ export function searchVault(
       if (item.listIds.length > 0 && listIds.length === 0) continue
       const open = new Set(item.unconfirmedListIds ?? [])
       const unconfirmed = listIds.filter((id) => open.has(id)).map((id) => listName.get(id) ?? id)
-      push(item.id, item.title, { lists: listIds.map((id) => listName.get(id) ?? id), ...(unconfirmed.length ? { unconfirmedLists: unconfirmed } : {}) })
+      const linkNames = (item.unconfirmedLinkIds ?? []).map((id) => snap.items.find((other) => other.id === id)?.title || id)
+      push(item.id, item.title, {
+        lists: listIds.map((id) => listName.get(id) ?? id),
+        ...(unconfirmed.length ? { unconfirmedLists: unconfirmed } : {}),
+        ...(item.unconfirmedType && item.type ? { typeName: item.type, unconfirmedType: true } : {}),
+        ...(linkNames.length ? { linkNames, unconfirmedLinks: linkNames } : {}),
+      })
     }
   } else if (opts.source === "lists") {
     for (const l of snap.lists) if (!snap.skipListIds.has(l.id)) push(l.id, l.name)

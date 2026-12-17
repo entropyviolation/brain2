@@ -37,9 +37,9 @@ export const SWARM_VOTE_PIPELINES: NamedPipeline[] = [
     { id: "store", label: "Store", cost: "code", does: "The run is kept in the test-run archive and shows at /lab/tests." },
   ] },
   { id: "swarm-size-lab", name: "Crowd vs one big judge", does: "Compares a crowd of small judges with one big one across swarm size, temperature and token cap, with charts and a per-user store.", status: "built", stages: [], plan: "lib/swarm-lab/" },
-  { id: "confidence-escalation", name: "Confidence-driven escalation", does: "Climb to a stronger model when the vote is unsure.", status: "planned", stages: [], plan: "docs/BIMBY_IDEAS.md" },
-  { id: "bench-from-own-lines", name: "Bench from my own lines", does: "Feed the replay bench from the person's recorded lines and the picks they made.", status: "planned", stages: [], plan: "docs/BIMBY_IDEAS.md" },
-  { id: "slot-voting", name: "Slot-by-slot voting", does: "Vote on each slot of a filing (when, who, where) instead of one action.", status: "planned", stages: [], plan: "docs/BIMBY_IDEAS.md" },
+  { id: "confidence-escalation", name: "Confidence-driven escalation", does: "The bench scores one-then-climb: one resident voter, one climb when the margin is thin, then keys. Chat does not climb. Confidence-weighted voting stays off.", status: "planned", stages: [], plan: "docs/AGENT_COST_PLAN.md" },
+  { id: "bench-from-own-lines", name: "Bench from my own lines", does: "Feed the replay bench from the person's recorded lines and the picks they made. A family where one voter matches the crowd is a candidate to freeze, by a person, into code or the gate.", status: "planned", stages: [], plan: "docs/BIMBY_IDEAS.md" },
+  { id: "slot-voting", name: "Slot-by-slot voting", does: "Stays an experiment until a slot schema is worth voting on. Even then the lab votes. Chat does not.", status: "planned", stages: [], plan: "docs/BIMBY_IDEAS.md" },
 ]
 
 export function swarmVoteBlueprint(): Blueprint {

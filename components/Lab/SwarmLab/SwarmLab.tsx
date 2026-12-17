@@ -13,6 +13,7 @@
 
 import { useRouter } from "next/navigation"
 import { useEffect, useMemo, useRef, useState } from "react"
+import { RESIDENT_MODEL } from "@/lib/bim-flow/ollama"
 import { calibration, compare, health, pools, scaling, shares, type Rule } from "@/lib/swarm-lab/analyze"
 import { runPlan } from "@/lib/swarm-lab/call"
 import { jobsOf, planWarnings, tempOf, VARIANTS } from "@/lib/swarm-lab/plan"
@@ -613,7 +614,7 @@ function RunTab({ onSaved }: { onSaved: (id: string) => void }) {
   const [title, setTitle] = useState("")
   const [points, setPoints] = useState<string[]>(["output-good"])
   const [lines, setLines] = useState<Record<string, number[]>>({})
-  const [groups, setGroups] = useState<VoterGroup[]>([{ model: "qwen2.5:3b-instruct", copies: 10, temperature: 0.8, maxTokens: 400, variant: 0 }])
+  const [groups, setGroups] = useState<VoterGroup[]>([{ model: RESIDENT_MODEL, copies: 10, temperature: 0.8, maxTokens: 400, variant: 0 }])
   const [numCtx, setNumCtx] = useState(4096)
   const [conc, setConc] = useState(4)
   const [open, setOpen] = useState<string | null>(null)

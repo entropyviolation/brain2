@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { answeredElsewhere, carryProposals, confirmRows, healthCounts, isParked, laneSlips, loopReport, mergeLoopSet, missCause, rowRight, type CardRow, type LoopDraft } from "./loop"
+import { answeredElsewhere, carryProposals, chatOrder, confirmRows, healthCounts, isParked, laneSlips, loopReport, mergeLoopSet, missCause, rowRight, type CardRow, type LoopDraft } from "./loop"
 
 const draft = (text: string, extra: Partial<LoopDraft> = {}): LoopDraft => ({
   text,
@@ -110,7 +110,7 @@ describe("laneSlips", () => {
 
 describe("loopReport", () => {
   it("counts flagged turns since the day, lists labels to confirm, and says when nothing is confirmed yet", () => {
-    expect(healthCounts([{ user: "3", at: "2026-12-04T01:00:00Z", reasons: ["undone", "slow"] }, { user: "3", at: "2026-11-01T00:00:00Z", reasons: ["error"] }], "2026-12-03")).toEqual([
+    expect(healthCounts([{ user: "3", at: "2026-12-04T01:00:00Z", reasons: ["undone", "slow"] }, { user: "3", at: "2026-11-01T00:00:00Z", reasons: ["error"] }, { user: "3", at: "2026-12-04T02:00:00Z", reasons: ["undone"], bimby: "operation" }], "2026-12-03")).toEqual([
       { user: "3", flagged: 1, reasons: { undone: 1, slow: 1 } },
     ])
     const md = loopReport({
@@ -123,8 +123,33 @@ describe("loopReport", () => {
       slips: [],
       setSize: 0,
     })
-    expect(md).toContain("| 1 | 3 | resent | text Ada Lovelace back |")
+    expect(md).toContain("| 1 | 3 | Test chat | resent | text Ada Lovelace back |")
     expect(md).toContain("npm run bim:loop -- --confirm all --drafts 2026-12-05")
     expect(md).toContain("No confirmed lines yet.")
+    expect(md).not.toContain("Side BIMBYs")
+  })
+
+  it("lists a side BIMBY miss on its own and refuses to confirm it as a BIM lane", () => {
+    const md = loopReport({
+      day: "2026-12-16",
+      since: "2026-12-16",
+      draftsFile: "data/bim-test-sets/drafts/2026-12-16-new-lines.jsonl",
+      drafts: [],
+      health: [
+        { user: "3", at: "2026-12-16T12:00:00Z", reasons: ["undone"], text: "all drafts done", reply: "Marked the drafts.", bimby: "operation", subject: "studio" },
+        { user: "3", at: "2026-12-16T12:01:00Z", reasons: [], text: "what phase am I on", reply: "Phase two.", bimby: "operation", subject: "studio" },
+      ],
+      card: null,
+      slips: [],
+      setSize: 0,
+    })
+    expect(md).toContain("## Side BIMBYs")
+    expect(md).toContain("lib/operation-bimby")
+    expect(md).toContain("all drafts done")
+    expect(md).toContain("what phase am I on")
+    expect(chatOrder([draft("later", { chat: "b", ts: "2026-12-16T12:02:00Z" }), draft("first", { chat: "a", ts: "2026-12-16T12:01:00Z" }), draft("second", { chat: "a", ts: "2026-12-16T12:03:00Z" })]).map((d) => d.text)).toEqual(["first", "second", "later"])
+    expect(md).toContain("No flagged turns since then.")
+    const side = carryProposals([draft("all drafts done", { bimby: "operation", proposed: { expectedLane: "todo", expectedAction: "ticks them" } })], [])
+    expect(confirmRows(side, "all", "2026-12-16T12:00:00Z")).toMatchObject({ lines: [], refused: [{ n: 1, problems: ["This line is the Operation BIMBY. It is not a BIM chat lane."] }] })
   })
 })

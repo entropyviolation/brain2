@@ -97,6 +97,27 @@ describe("the budget reading", () => {
     expect(over.join("|")).toMatch(/ms, budget 1500ms/)
   })
 
+  it("is over when a code lane made one model call", () => {
+    const over = readBudget(run(1, 40))?.over ?? []
+    expect(over).toEqual(["1 model call, budget 0"])
+  })
+
+  it("allows a second hop and marks a third over", () => {
+    expect(readBudget(run(2, 40))?.over ?? []).toEqual(["2 model calls, budget 0"])
+    expect(readBudget(run(3, 40))?.over ?? []).toContain("a third hop is over")
+  })
+
+  it("keeps the time split on the reading when a call reported one", () => {
+    let t = 1000
+    const rec = recorder({ blueprint: { id: "bim-chat", rev: "1" }, input: "keep this", origin: "test" }, () => t)
+    rec.add({ kind: "decision", actor: "timer", status: "ok" })
+    rec.add({ kind: "model-reply", actor: "timer", status: "ok", model: "m", data: { loadMs: 12, promptMs: 1800, evalMs: 40 } })
+    t += 40
+    const spent = readBudget(rec.finish("done"))
+    expect(spent?.times).toEqual({ loadMs: 12, promptMs: 1800, evalMs: 40, marks: ["prefix"] })
+    expect(spent?.over).toEqual(["1 model call, budget 0"])
+  })
+
   it("says nothing for a lane no contract owns", () => {
     const rec = recorder({ blueprint: { id: "bim-chat", rev: "1" }, input: "hi", origin: "test" })
     rec.add({ kind: "decision", actor: "hello", status: "ok" })

@@ -6,9 +6,9 @@
  *   health turns (`BIM_LOOP_HEALTH`) and the newest two cards of the loop set, and writes
  *   `data/bim-loop/reports/<day>.md` and `data/bim-loop/latest.md`. It also merges tonight's suggestions into
  *   `data/bim-loop/suggestions.json` (`suggestions.ts`) and writes the week per user to `data/bim-loop/weekly/<day>.md`.
- * - report also writes the coverage map (`coverage.ts`) to `data/bim-loop/coverage.json`, numbers the drafts in the
- *   order to label them (`labelOrder`: told first, then the areas used most and tested least), and lists tonight's
- *   conversation drafts (`<day>-convos.jsonl`).
+ * - report also writes the coverage map (`coverage.ts`) to `data/bim-loop/coverage.json`, numbers the drafts in
+ *   chat order (one chat stays together, oldest line first), and lists tonight's conversation drafts
+ *   (`<day>-convos.jsonl`).
  * - confirm-convos: adds the picked conversation drafts (`BIM_LOOP_PICK`) to `data/bim-test-sets/convos/loop.jsonl`.
  * - confirm: adds the picked drafts (`BIM_LOOP_PICK`: `all` or `1,3,4`) to `data/bim-test-sets/loop.jsonl` and marks
  *   them confirmed in the drafts file. A pick with no label or a bad one is refused and printed.
@@ -19,8 +19,8 @@
 import fs from "node:fs"
 import path from "node:path"
 import { describe, expect, it } from "vitest"
-import { carryConvoProposals, carryProposals, confirmConvos, confirmRows, CONVO_SET, convoSection, laneSlips, LOOP_DIR, LOOP_SET, loopReport, mergeLoopSet, type CardRow, type HealthTurn, type LoopConvoDraft, type LoopDraft, type LoopLine } from "./loop"
-import { coverageMap, formatCoverage, labelOrder } from "./coverage"
+import { carryConvoProposals, carryProposals, chatOrder, confirmConvos, confirmRows, CONVO_SET, convoSection, laneSlips, LOOP_DIR, LOOP_SET, loopReport, mergeLoopSet, type CardRow, type HealthTurn, type LoopConvoDraft, type LoopDraft, type LoopLine } from "./loop"
+import { coverageMap, formatCoverage } from "./coverage"
 import type { SavedCard } from "./card"
 import type { Conversation } from "./convo"
 import { FIXTURE_CONVOS } from "./fixture-convos"
@@ -103,8 +103,8 @@ describe.skipIf(!MODE)("BIM loop (live, opt-in)", () => {
       cards: [newest((c) => c.kind !== "convo" && !c.llm), newest((c) => c.kind === "convo" && !c.llm)].filter((c): c is SavedCard => !!c),
       lanes: LABEL_LANES,
     })
-    // Tonight's numbers follow the label order; a confirm keeps the order the report wrote.
-    let drafts = carryProposals(MODE === "report" ? labelOrder(raw, coverage) : raw, earlier)
+    // Tonight's numbers follow chat order, so one chat stays together. A confirm keeps the order the report wrote.
+    let drafts = carryProposals(MODE === "report" ? chatOrder(raw) : raw, earlier)
     const convoFile = DRAFTS.replace(/-new-lines\.jsonl$/, "-convos.jsonl")
     const earlierConvos = fs.readdirSync(draftsDir).filter((f) => f.endsWith("-convos.jsonl") && path.join(draftsDir, f) !== convoFile).flatMap((f) => jsonl<LoopConvoDraft>(path.join(draftsDir, f)))
     let convoDrafts = carryConvoProposals(jsonl<LoopConvoDraft>(convoFile), earlierConvos)

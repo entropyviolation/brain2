@@ -555,7 +555,7 @@ export function MemoryGraphPane({ onAsk, onThought, onChat }: { onAsk: (text: st
                   </button>
                 ) : null}
                 {sel.itemId && !sel.day ? (
-                  <button data-no95 type="button" className="bim-graph-ask" title="BIM summarizes what the graph holds on this: facts, beliefs, links. Read straight from the node; nothing is logged." onClick={() => postAbout(sel.itemId!) && onChat?.()}>
+                  <button data-no95 type="button" className="bim-graph-ask" title="A short account of everything Brain2 holds on this" onClick={() => { void postAbout(sel.itemId!); onChat?.() }}>
                     Summarize ↵
                   </button>
                 ) : null}

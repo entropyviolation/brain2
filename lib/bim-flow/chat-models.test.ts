@@ -1,27 +1,35 @@
 import { describe, expect, it, vi } from "vitest"
-import { crewFor } from "./crew"
+import { crewFor, PROSE_MODEL } from "./crew"
 import { residentCrew } from "./chat-models"
-import { BIG_IDLE_KEY, keepAliveFor } from "./ollama"
+import { BIG_IDLE_KEY, keepAliveFor, RESIDENT_MODEL } from "./ollama"
 
 describe("the chat crew stays resident", () => {
-  const all = ["qwen2.5:3b-instruct", "qwen2.5:14b-instruct", "qwen3:30b-a3b"]
+  const retired = "qwen2.5:14b-instruct"
+  const all = [RESIDENT_MODEL, retired, PROSE_MODEL]
 
-  it("leaves the 30B out of every chat ladder, so it never pushes the 3B and 14B out", () => {
+  it("uses the 4B for every schema job and leaves the 30B and the retired 14B unloaded", () => {
     const crew = residentCrew(crewFor(all))!
-    for (const role of ["route", "gate", "pick", "extract", "prose", "check", "critic"] as const) expect(crew[role]).not.toContain("qwen3:30b-a3b")
-    expect(crew.prose).toEqual(["qwen2.5:14b-instruct"])
-    expect(crew.main).toBe("qwen2.5:14b-instruct")
+    for (const role of ["route", "gate", "pick", "extract", "prose", "check", "critic"] as const) {
+      expect(crew[role]).toEqual([RESIDENT_MODEL])
+      expect(crew[role]).not.toContain(PROSE_MODEL)
+      expect(crew[role]).not.toContain(retired)
+    }
+    expect(crew.main).toBe(RESIDENT_MODEL)
   })
 
-  it("keeps the 30B when it is the chosen main model or the only one", () => {
-    expect(residentCrew(crewFor(all, "qwen3:30b-a3b"))!.prose).toContain("qwen3:30b-a3b")
-    expect(residentCrew(crewFor(["qwen3:30b-a3b"]))!.prose).toEqual(["qwen3:30b-a3b"])
+  it("keeps the 30B when it is the only model, and does not let a saved 30B evict the resident", () => {
+    expect(residentCrew(crewFor(all, PROSE_MODEL))!.main).toBe(RESIDENT_MODEL)
+    expect(residentCrew(crewFor(all, PROSE_MODEL))!.prose).toEqual([RESIDENT_MODEL])
+    expect(residentCrew(crewFor([PROSE_MODEL]))!.prose).toEqual([PROSE_MODEL])
+    expect(residentCrew(crewFor([PROSE_MODEL]))!.route).toEqual([PROSE_MODEL])
+    expect(residentCrew(crewFor([PROSE_MODEL]))!.main).toBe(PROSE_MODEL)
   })
 
-  it("keeps the 3B router loaded for good, the rest for 5 idle minutes", () => {
-    expect(keepAliveFor("qwen2.5:3b-instruct")).toBe(-1)
-    expect(keepAliveFor("qwen2.5:14b-instruct")).toBe("5m")
-    expect(keepAliveFor("qwen3:30b-a3b")).toBe("5m")
+  it("keeps the resident loaded for good, and unloads everything else after 5 idle minutes", () => {
+    expect(keepAliveFor(RESIDENT_MODEL)).toBe(-1)
+    expect(keepAliveFor(PROSE_MODEL)).toBe("5m")
+    expect(keepAliveFor(retired)).toBe("5m")
+    expect(keepAliveFor("qwen2.5:3b-instruct")).toBe("5m")
   })
 
   it("lets a roomier machine pin the big models or pick another idle time", () => {
@@ -30,12 +38,12 @@ describe("the chat crew stays resident", () => {
     vi.stubGlobal("localStorage", fake)
     try {
       store.set(BIG_IDLE_KEY, "-1")
-      expect(keepAliveFor("qwen2.5:14b-instruct")).toBe(-1)
+      expect(keepAliveFor(PROSE_MODEL)).toBe(-1)
       store.set(BIG_IDLE_KEY, "15m")
-      expect(keepAliveFor("qwen3:30b-a3b")).toBe("15m")
+      expect(keepAliveFor(PROSE_MODEL)).toBe("15m")
       store.set(BIG_IDLE_KEY, "soon")
-      expect(keepAliveFor("qwen2.5:14b-instruct")).toBe("5m")
-      expect(keepAliveFor("qwen2.5:3b-instruct")).toBe(-1)
+      expect(keepAliveFor(retired)).toBe("5m")
+      expect(keepAliveFor(RESIDENT_MODEL)).toBe(-1)
     } finally {
       vi.unstubAllGlobals()
     }

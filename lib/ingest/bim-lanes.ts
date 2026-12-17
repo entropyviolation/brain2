@@ -99,6 +99,8 @@ export const CHAT_LANES = [
   // Right after ask-back, ahead of self-ask, today, recap-reply, list-show and fact: on 2026-12-13 "what all do i need
   // to do for <a band>?" got the open recap's To Do for one day, "what is <the band>?" one list named for it, and
   // "who is <a boyfriend>?" a coffee note from chat. A named group or a person in People I Know is the Threads BIMBY's.
+  // Before thread-ask's "everything you know" dump and item-show: "Summarize Ada Lovelace from the graph" was a link list, then an opened card (2026-12-16).
+  { id: "record-summary", cost: "local-model", does: "“Summarize Ada Lovelace”, “summarize Ada Lovelace from the graph”, or “tell me everything you know about Life 3.0” distills that one record from its page, notes, links, beliefs, and every other record and chat line that names it. The next statement proposes edits to it." },
   { id: "thread-ask", cost: "code", does: "“What is Moth Parade?”, “what all do I need to do for Moth Parade right now?”, “who's in Moth Parade?”, “who plays drums in Moth Parade?”, “what projects do I have with Moth Parade?” and “who is Ada?” are answered in code from every room: the group and who is in it with the part each plays (read from people's pages and member-of links), your relation to each, the operations named for it now and past with stage, to-dos and last note, its lists, and loose to-dos that say its name. “Ada plays bass in Moth Parade” or “Ada left Moth Parade” goes on Ada's page, dated; “keep Moth Parade as a band” makes the Group item with a member-of link from each member. One undo step each." },
   // Ahead of `today` and every shape lane: "what have I been putting off" was read as resistance, "what are my most
   // important to dos" as a question needing the model, and "when am I going home for Christmas" was logged (2026-12-13).
@@ -200,7 +202,7 @@ export const CHAT_LANES = [
   // before self, coach, web, fact, tell and the Ask, which would search the web, read log rows or log the question.
   // Only a question a kept note covers well (two topic words, half of them) comes here.
   { id: "notes-ask", agent: "notes-bimby", cost: "local-model", skipWhen: ["question-open"], does: "“What were the options for keeping my mac always on?” finds the kept note that covers the question and answers from its paragraphs (the main chat model, or the best paragraphs with LLM off), with the note and the paragraphs used in the fold." },
-  { id: "dump", cost: "code", skipWhen: OPEN, does: "A brain dump (one long message with several plans and no clocks) becomes a card: new plans as To Dos or Inbox items, plans already on your list as amendments to them, a dose, things on the way, notes to BIM, and the thought patterns it shows; “what are my thought patterns?” counts them." },
+  { id: "dump", cost: "code", skipWhen: OPEN, does: "A brain dump (one long message with several plans, or one goal with a clock) becomes a card: new plans as To Dos or Inbox items, plans already on your list as amendments to them, a dose, things on the way, notes to BIM, and the thought patterns it shows; a goal with a clock is one required To Do due then, with the done-when as its note and a break-it-down key; a prefixed requirement said again amends that goal instead of adding a twin; “what are my thought patterns?” counts them." },
   { id: "owed", cost: "code", skipWhen: OPEN, does: "“Who do I need to text back?” lists who is waiting on a text (their last text, how long, their number) and your “text X back” to-dos; “already texted Richard at 3pm” checks those to-dos off with that time." },
   { id: "flight-ask", cost: "code", skipWhen: ["tell-open"], does: "“When am I flying to New York?” is answered from the Flight items." },
   // Before self, which would answer "can you log what I ate: …" as a question about BIM, and before money, day and
@@ -235,7 +237,7 @@ export const CHAT_LANES = [
   { id: "tell", cost: "code", does: "Facts, questions and widget commands in plain words, and the answer to an open tell question." },
   { id: "wire", cost: "code", skipWhen: OWNED, does: "A request to wire a module to a habit becomes a checked plan card." },
   // After every lane with a shape of its own, before the report: a list of habits done is not a status report.
-  { id: "habit-auto", agent: "habit-helper", cost: "local-model", skipWhen: OPEN, does: "A plain line that reads as daily habits done (“did skincare, stretched, drank water”) is handed to the Habits BIMBY, which proposes the cells." },
+  { id: "habit-auto", agent: "habit-helper", cost: "local-model", skipWhen: OPEN, does: "A plain line that reads as daily habits done (“did skincare, stretched, drank water”), or that says to update the daily habit (“unfollowed 54 people (update daily habit)”), is handed to the Habits BIMBY, which proposes the cells. The number next to the habit is the amount; an earlier count in the same sentence is not." },
   // Right before report: "started my period yesterday" and its "also bleeding today" are one card, and a bare
   // "bleeding" is asked, not sent to the router's "should I log that?" (2026-12-13).
   { id: "cycle", cost: "code", skipWhen: OWNED, does: "A plain cycle line (“started my period yesterday”, “spotting a bit today”) becomes a card with a Cycle calendar mark on the day said; “also bleeding today” within 15 minutes joins that card. A bare “bleeding” asks Period or Something else. Nothing is marked until you accept." },
@@ -267,7 +269,9 @@ export interface LaneHit<Id extends string, Line> {
  * Offers `ctx` to each lane in order and returns the first reply. A lane whose guard holds is skipped. Each
  * lane leaves one `decision` event on `rec`: `skip` with the guard, `pass`, or `ok` with `note(line)`. A lane
  * that throws leaves an `error` event and the next lane is offered the line (2026-12-05: a throw used to end the
- * whole turn as `Error: …`). An aborted `signal` stops the run before the next lane, and its reason is thrown.
+ * whole turn as `Error: …`). The catch-all (`ladder`) is the exception: its throw is the line's one outcome, the
+ * run stops, and `catchAll.error` is set. A caller must not run that body again. An aborted `signal` stops the
+ * run before the next lane, and its reason is thrown.
  */
 export async function runLanes<Id extends string, Ctx, Line>(
   lanes: readonly LaneDef<Id>[],
@@ -278,10 +282,15 @@ export async function runLanes<Id extends string, Ctx, Line>(
     rec?: TraceRecorder
     note?: (line: Line) => string | undefined
     onLane?: (lane: Id) => void
-    /** Lanes the learned gate keeps out of this line (scorecard replays only, `lib/bim-gate/`). Skipped with note `gate`. */
+    /** Lanes kept out of this line. A replay filter, or the learned gate when its flag is on and the kind is sure. Skipped with note `gate`. */
     allow?: (lane: Id) => boolean
     /** The turn's time limit (`TurnCancelled`): once aborted, no further lane runs and a lane's throw is not swallowed. */
     signal?: AbortSignal
+    /**
+     * Set when the catch-all body throws. That throw already ran the body, so it is the outcome.
+     * Callers that would invoke the ladder again must check this first.
+     */
+    catchAll?: { error?: unknown }
     /** Runs each body inside it: BIM chat names the lane on every write the body makes (graph integrity G1). */
     wrap?: <T>(lane: Id, run: () => T) => T
   },
@@ -307,6 +316,11 @@ export async function runLanes<Id extends string, Ctx, Line>(
     } catch (error) {
       if (opts.signal?.aborted) throw opts.signal.reason
       rec?.add({ kind: "error", actor: lane.id, status: "error", t0, note: error instanceof Error ? error.message : String(error), ...agent })
+      // The catch-all already ran. Offering another lane, or letting the caller invoke this body again, is a second outcome.
+      if (lane.id === "ladder") {
+        if (opts.catchAll) opts.catchAll.error = error
+        return null
+      }
       continue
     }
     if (line === null) {

@@ -4,21 +4,21 @@ import { readJsonReply, splitCloudModel, cloudChat } from "./cloud-llm.mjs"
 import type { Crew } from "./crew"
 
 const local: Crew = {
-  route: ["qwen2.5:3b-instruct"],
-  gate: ["qwen2.5:3b-instruct"],
-  pick: ["qwen2.5:14b-instruct"],
-  extract: ["qwen2.5:14b-instruct"],
-  prose: ["qwen2.5:14b-instruct"],
-  check: ["qwen2.5:14b-instruct"],
-  critic: ["qwen2.5:14b-instruct"],
-  main: "qwen2.5:14b-instruct",
+  route: ["qwen3.5:4b"],
+  gate: ["qwen3.5:4b"],
+  pick: ["qwen3.5:4b"],
+  extract: ["qwen3.5:4b"],
+  prose: ["qwen3.5:4b"],
+  check: ["qwen3.5:4b"],
+  critic: ["qwen3.5:4b"],
+  main: "qwen3.5:4b",
 }
 const big = "groq/llama-3.3-70b-versatile"
 
 describe("withCloudRung", () => {
   it("leaves the crew alone when BIG is off or no cloud model is set", () => {
     expect(withCloudRung(local, { mode: "off", model: big }, true)).toBe(local)
-    expect(withCloudRung(local, { mode: "always", model: "qwen2.5:14b-instruct" }, true)).toBe(local)
+    expect(withCloudRung(local, { mode: "always", model: "qwen3.5:4b" }, true)).toBe(local)
   })
 
   it("ask: only a big turn uses it, alone on thinking steps; route and gate stay local", () => {
@@ -32,7 +32,7 @@ describe("withCloudRung", () => {
 
   it("unsure: the cloud model is the last rung of each thinking ladder", () => {
     const c = withCloudRung(local, { mode: "unsure", model: big }, false)!
-    expect(c.pick).toEqual(["qwen2.5:14b-instruct", big])
+    expect(c.pick).toEqual(["qwen3.5:4b", big])
     expect(c.main).toBe(local.main)
     expect(c.route).toEqual(local.route)
   })
@@ -66,7 +66,7 @@ describe("big: lines", () => {
 describe("cloud-llm.mjs", () => {
   it("splits provider names", () => {
     expect(splitCloudModel("openrouter/deepseek/deepseek-chat-v3-0324:free")).toEqual({ provider: "openrouter", id: "deepseek/deepseek-chat-v3-0324:free" })
-    expect(splitCloudModel("qwen2.5:14b-instruct")).toBeNull()
+    expect(splitCloudModel("qwen3.5:4b")).toBeNull()
   })
 
   it("reads JSON plain, fenced, or after words", () => {

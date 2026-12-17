@@ -1,8 +1,9 @@
 /**
  * components/Lab/Agents/AgentsDesk.tsx — The Agents desk tab
  *
- * One opaque board in the family of `/lab/swarm-vote`: a header strip (pixel title, keys to the Agent bench and
- * the swarm vote), every agent numbered in a rail on the left with a lamp (seafoam built, cornflower only planned,
+ * One opaque board in the family of `/lab/swarm-vote`: a header strip (pixel title), the shared room strip
+ * (`LabRooms`: Picture, Bench, Tests — Self-image lives under Picture), every agent numbered in a rail on the
+ * left with a lamp (seafoam built, cornflower only planned,
  * grey no lab), and the picked one's purpose, named pipelines and lab key on the right. Reads only Blueprints (`lib/agents/`). The full `/lab/agents` rooms are still
  * planned (`docs/AGENT_LAB_PLAN.md`); until then this is the way in.
  */
@@ -13,8 +14,8 @@ import { listBlueprints } from "@/lib/agents/registry"
 import { MindGlyph, MIND_LABEL } from "./AgentRail"
 import { OVERCOME_ID } from "@/lib/agents/adapters/overcome-bimby"
 import { OvercomeBimbyPopup } from "../OvercomeBimby/OvercomeBimbyPopup"
-import { SWARM_VOTE_HREF } from "@/lib/agents/adapters/swarm-vote"
 import { agentLabHref } from "./agent-href"
+import { LabRooms, useLabHere } from "../LabFrame"
 import "./agents-desk.css"
 
 export function AgentsDesk() {
@@ -23,6 +24,7 @@ export function AgentsDesk() {
   const [activeId, setActiveId] = useState<string | null>(agents[0]?.id ?? null)
   const active = agents.find((a) => a.id === activeId) ?? null
   const href = active ? (agentLabHref(active) ?? (active.mind.kind === "graph" ? "/lab/bim-flow" : null)) : null
+  const here = useLabHere()
 
   const lampOf = (a: (typeof agents)[number]) => {
     if (a.mind.kind !== "pipeline" || !a.mind.pipelines?.length) return agentLabHref(a) ? "is-on" : "is-off"
@@ -34,16 +36,10 @@ export function AgentsDesk() {
       <header className="ad-top">
         <div className="ad-title">
           <h1>Agent lab</h1>
-          <p>Every agent and BIMBY in the house. Pick one to read its pipelines and open its lab.</p>
+          <p>Rooms across the top. Agents below, each with its own lab.</p>
         </div>
-        <nav className="ad-top-keys" aria-label="Lab rooms">
-          <a className="ad-key" href="/lab/agents" data-testid="agents-open-bench">Agent bench</a>
-          <a className="ad-key" href={SWARM_VOTE_HREF}>Swarm vote</a>
-          <a className="ad-key" href="/lab/swarm">Swarm lab</a>
-          <a className="ad-key" href="/lab/bim-tests" data-testid="agents-open-test-runs">Test runs</a>
-          <a className="ad-key" href="/lab/tests" data-testid="agents-open-all-tests">All tests</a>
-        </nav>
       </header>
+      <LabRooms here={here} />
       <div className="ad-cols">
         <nav className="ad-list" aria-label="Agents">
           <span className="ad-k">Agents · {agents.length}</span>

@@ -96,6 +96,32 @@ describe("runLanes", () => {
     expect(rec.finish("done").events[0]).toMatchObject({ actor: "a", kind: "decision", status: "skip", note: "gate" })
   })
 
+  it("stops when the catch-all throws, and names that throw so the body is not run again", async () => {
+    const ran: string[] = []
+    const catchAll: { error?: unknown } = {}
+    const lanes = [
+      { id: "a", cost: "code", does: "first" },
+      { id: "ladder", cost: "code", does: "catch-all" },
+      { id: "after", cost: "code", does: "must not run" },
+    ] as const satisfies readonly LaneDef[]
+    const hit = await runLanes(
+      lanes,
+      {
+        a: () => (ran.push("a"), null),
+        ladder: () => {
+          ran.push("ladder")
+          throw new Error("router down")
+        },
+        after: () => (ran.push("after"), "after"),
+      },
+      {},
+      { is: none, catchAll },
+    )
+    expect(hit).toBeNull()
+    expect(ran).toEqual(["a", "ladder"])
+    expect(catchAll.error).toMatchObject({ message: "router down" })
+  })
+
   it("returns null when no lane answers", async () => {
     expect(await runLanes(LANES, { a: () => null, b: () => null, c: () => null }, {}, { is: none })).toBeNull()
   })
@@ -142,6 +168,7 @@ describe("CHAT_LANES", () => {
       "web-home",
       "ask-back",
       "review",
+      "record-summary",
       "thread-ask",
       "self-ask",
       "self-correct",

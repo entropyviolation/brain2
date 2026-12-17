@@ -1,10 +1,11 @@
 /**
  * lib/bim-scorecard/new-lines.ts — The person's BIM chat lines no line set holds yet (pure)
  *
- * Reads a merged transcript (`lib/verdict-replay/transcript.ts`) and keeps each line the person said after `since`
+ * Reads a merged transcript (`lib/verdict-replay/transcript.ts`) and keeps each line the person said
  * that is not an answer to BIM ("yes", "2", "skip"), not a secret (`\secret`), and not already labelled in any set
- * (same words, case and spacing aside). Each comes with BIM's reply as it was, so a person or a labeller can say
- * what should have happened. The unlabelled rows are drafts: `expectedLane` and `expectedAction` are filled in
+ * (same words, case and spacing aside). `chatsTouched` keeps every message of a chat that spoke since a day, so the
+ * night reads the whole chat, not only the new line. Each draft carries BIM's reply and `context`, the lines before
+ * it. The unlabelled rows are drafts: `expectedLane` and `expectedAction` are filled in
  * by hand before the set runs. Used by `scripts/bim-new-lines.mjs` through `new-lines.live.test.ts`.
  */
 
@@ -31,6 +32,28 @@ export interface DraftLine {
   user?: string
   /** Why `lib/bim-health/flags.mjs` flagged the turn (`undone`, `resent`, `error` …). Flagged lines go first. */
   flags?: string[]
+  /**
+   * Set when the line was said to a side BIMBY (Item Expert, Operation, Doc Ask, Topic).
+   * Confirm refuses it: the fix is that BIMBY, not a BIM chat lane.
+   */
+  bimby?: string
+  subject?: string
+  /** The lines before this one in the same chat, oldest first, so it is read in place. */
+  context?: { at: string; who: "you" | "bim"; text: string }[]
+}
+
+const CONTEXT_CAP = 40
+
+/** Every message in a chat that has at least one message at or after `since`. */
+export function chatsTouched(msgs: readonly ChatMsg[], since: number): ChatMsg[] {
+  const hot = new Set<string>()
+  for (const m of msgs) if (m.at >= since) hot.add(m.chat)
+  return msgs.filter((m) => hot.has(m.chat))
+}
+
+function clipContext(s: string): string {
+  const t = s.replace(/\s+/g, " ").trim()
+  return t.length > 280 ? `${t.slice(0, 280)}…` : t
 }
 
 /** Flagged lines first (the person told us first), then by time. Pure. */
@@ -75,6 +98,10 @@ export function newLines(msgs: readonly ChatMsg[], opts: { since: number; known:
     known.add(n)
     const replies = repliesOf.get(m) ?? []
     const reply = replies.map((r) => r.text).join("\n")
+    const context = sorted
+      .filter((x) => x.chat === m.chat && x.i < m.i && !/\\secret/i.test(x.text))
+      .slice(-CONTEXT_CAP)
+      .map((x) => ({ at: new Date(x.at).toISOString(), who: x.role, text: clipContext(x.text) }))
     out.push({
       text: m.text,
       ts: new Date(m.at).toISOString(),
@@ -86,6 +113,7 @@ export function newLines(msgs: readonly ChatMsg[], opts: { since: number; known:
       expectedLane: "",
       expectedAction: "",
       labelConfidence: 0,
+      ...(context.length ? { context } : {}),
     })
   }
   return out

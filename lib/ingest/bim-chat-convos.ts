@@ -182,6 +182,8 @@ export type BimChatState = {
   send: (text: string, photos?: IncomingAttachment[], about?: CardRef, line?: LineRef, lookup?: { query: string }) => Promise<void>
   /** BIM asks you something (a check-in). Without `kind` it alternates doing and mood. */
   checkIn: (kind?: "doing" | "mood") => void
+  /** The ask me key: clarifying questions from the open chat (`lib/ask-me/`). */
+  askMe: () => void
   clear: () => void
   /** Start a new conversation. The open one is kept in `past`; what BIM held between messages is dropped. */
   newConvo: () => void

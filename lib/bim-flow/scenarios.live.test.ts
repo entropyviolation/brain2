@@ -1,7 +1,7 @@
 /**
  * Opt-in: the new flows against a real local model, on the made-up week in `scenarios.ts`.
  * `BIM_LIVE=1 npx vitest run lib/bim-flow/scenarios.live.test.ts`
- * Needs Ollama with the model (BIM_MODEL, default qwen2.5:14b-instruct). The
+ * Needs Ollama with the model (BIM_MODEL, default qwen3.5:4b). The
  * vault is the fixture, so the right numbers are known; each case names a
  * number code must have counted and checks the model repeated it. Results go
  * to the scratchpad dir named by BIM_LIVE_OUT, else are only printed.

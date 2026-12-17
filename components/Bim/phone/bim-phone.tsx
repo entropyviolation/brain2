@@ -17,6 +17,7 @@ import { useQuickKeys } from "@/lib/bim-quick-keys"
 import { useFitTextarea } from "@/lib/fit-textarea"
 import { insertSecretMarks } from "@/lib/secrets"
 import type { BimLine } from "@/lib/ingest/bim-chat"
+import { replyOrder, replyOrderLabel } from "@/lib/graph/reply-order"
 import { ReportCard } from "@/components/Bim/report-card"
 import { WireCard } from "@/components/Bim/wire-card"
 import { DayCard } from "@/components/Bim/day-card"
@@ -62,6 +63,7 @@ const PhoneLog = memo(function PhoneLog({ lines, onRetry, onReply, onAnswer }: {
             {line.aboutLookup ? <span className="bim-about">↳ learned from Google: {line.aboutLookup}</span> : null}
             {line.readAs ? <span className="bim-phone-route">read as: {line.readAs}</span> : null}
             {line.route ? <span className="bim-phone-route">{line.route}</span> : null}
+            {line.who === "bim" && !line.waiting && replyOrder(line) ? <span className="bim-phone-route">{replyOrderLabel(replyOrder(line)!)}</span> : null}
             {line.general ? <span className="bim-phone-route">general, not from your data</span> : null}
             {line.retry && !line.waiting ? (
               <button type="button" className="m-keycap bim-phone-retry" onClick={() => onRetry(line.retry!)}>

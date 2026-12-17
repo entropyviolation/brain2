@@ -1,7 +1,8 @@
 /**
  * lib/ingest/hub-auth.ts — Shared-secret gate for the phone hub's vault API
  *
- * The hub serves `/api/persist` and `/api/recovery-backups` (the whole vault).
+ * The hub serves `/api/persist`, `/api/recovery-backups`, and the location relay
+ * (`/api/location-relay`, `/api/location-upload`). Those write or read the vault.
  * On localhost that is fine. On a public host it must not be. When
  * `BRAIN2_PHONE_HUB_TOKEN` is set, those routes need `Authorization: Bearer <token>`.
  * A browser Origin from a public website is refused (`request-origin.mjs`).
@@ -18,7 +19,9 @@ export function isGatedHubPath(pathname: string): boolean {
     pathname === "/api/persist" ||
     pathname.startsWith("/api/persist/") ||
     pathname === "/api/recovery-backups" ||
-    pathname.startsWith("/api/recovery-backups/")
+    pathname.startsWith("/api/recovery-backups/") ||
+    pathname === "/api/location-relay" ||
+    pathname === "/api/location-upload"
   )
 }
 

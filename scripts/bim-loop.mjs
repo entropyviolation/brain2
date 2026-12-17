@@ -16,19 +16,22 @@
  *   npm run bim:loop -- --set "code-fix|keep" branch-ready --branch fix/bim-keep-2026-12-05 --result "6/6 right"
  *                                             set a suggestion's status (the fix task and the dashboard use this).
  *                                             branch-ready runs the G10 gate first, on the checked-out fix: the loop
- *                                             set is scored again and compared with the night's card; more invented
- *                                             writes and it lands as needs-you with both numbers (--no-gate skips it)
+ *                                             set is scored again and compared with the night's card, and again on
+ *                                             the test account's vault when that file is here; more invented
+ *                                             writes on either and it lands as needs-you (--no-gate skips it)
  *
- * The labels in between are proposed by the nightly Claude Code task (or by hand) into each flagged draft's
+ * The labels in between are proposed by the nightly Claude Code task (or by hand) into each draft's
  * `proposed`, never into `expectedLane`; only `--confirm` saves one. Everything it writes is under gitignored `data/`:
  * `data/bim-loop/` (state, health turns, reports, `latest.md`) and `data/bim-test-sets/loop.jsonl`.
+ * Whole side BIMBY chats (item, operation, document, topic) arrive in the health file and become
+ * `side|<bimby>` suggestions. A flag is a hint. They are not scored as BIM chat lanes.
  * See `lib/bim-scorecard/README.md` § The nightly loop.
  */
 import { spawnSync } from "node:child_process"
 import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
-import { inventedGate } from "../lib/bim-scorecard/invented-gate.mjs"
+import { inventedGates } from "../lib/bim-scorecard/invented-gate.mjs"
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 process.chdir(ROOT)
@@ -36,6 +39,8 @@ const LOOP = "data/bim-loop"
 const STATE = path.join(LOOP, "state.json")
 const DRAFTS = "data/bim-test-sets/drafts"
 const SET = "data/bim-test-sets/loop.jsonl"
+/** The test account (user 3). G10 scores the loop set on this vault as well as on the hub's. */
+const TEST_VAULT = "data/users/3/shared-persist.json"
 
 const args = process.argv.slice(2)
 const opt = (name) => {
@@ -80,14 +85,16 @@ const STATUSES = ["open", "queued", "working", "branch-ready", "needs-you", "res
 
 const CARDS = "data/bim-scorecards"
 const GATE_LOG = path.join(LOOP, "gate.jsonl")
-/** The newest saved code-only card of the loop set, written at or after `sinceMs`. */
-function newestLoopCard(sinceMs = 0) {
+/** The newest saved code-only card of the loop set, written at or after `sinceMs`. `account` keeps the test-account pass. */
+function newestLoopCard(sinceMs = 0, account = false) {
   if (!fs.existsSync(CARDS)) return ""
   const want = path.basename(SET)
   for (const f of fs.readdirSync(CARDS).filter((f) => f.endsWith("-code.json")).sort().reverse()) {
     const file = path.join(CARDS, f)
     if (fs.statSync(file).mtimeMs < sinceMs) break
-    if ((readJson(file, {}).source || "").startsWith(want)) return file
+    const source = String(readJson(file, {}).source || "")
+    if (!source.startsWith(want) || source.includes("test account") !== account) continue
+    return file
   }
   return ""
 }
@@ -96,6 +103,20 @@ function newestLoopCard(sinceMs = 0) {
  * the night's card (`state.baselineCard`, scored on the code before the fix). Logged to data/bim-loop/gate.jsonl.
  * Null when there is nothing to compare.
  */
+/** Score the loop set on the test account's vault. Returns the saved card, or "" when there is no vault. */
+function scoreTestAccount(acceptLoss = false) {
+  if (!fs.existsSync(TEST_VAULT)) {
+    console.log("[bim-loop] G10: no test-account vault; that comparison is skipped")
+    return ""
+  }
+  const started = Date.now()
+  console.log(`[bim-loop] G10: scoring ${SET} on the test account`)
+  const flags = ["--file", SET, "--no-regressions", "--vault", TEST_VAULT, "--pin-vault"]
+  if (acceptLoss) flags.push("--accept-loss")
+  run("node", ["scripts/bim-scorecard.mjs", ...flags])
+  return newestLoopCard(started, true)
+}
+
 function gateInvented() {
   const baseline = state.baselineCard
   if (!fs.existsSync(SET) || !baseline || !fs.existsSync(baseline)) {
@@ -110,9 +131,14 @@ function gateInvented() {
     console.error("[bim-loop] G10 gate: the scorecard saved no card; not gated")
     return null
   }
-  const gate = inventedGate(readJson(baseline, {}), readJson(after, {}))
+  const sides = [{ name: "loop set", before: readJson(baseline, {}), after: readJson(after, {}) }]
+  const accountAfter = scoreTestAccount(true)
+  if (state.testAccountCard && fs.existsSync(state.testAccountCard) && accountAfter) {
+    sides.push({ name: "test account", before: readJson(state.testAccountCard, {}), after: readJson(accountAfter, {}) })
+  } else if (accountAfter) console.log("[bim-loop] G10 gate: no earlier test-account card to compare with; that side waits for a night run")
+  const gate = inventedGates(sides)
   fs.mkdirSync(LOOP, { recursive: true })
-  fs.appendFileSync(GATE_LOG, JSON.stringify({ at: new Date().toISOString(), branch: opt("--branch") || undefined, baseline, after, ...gate }) + "\n")
+  fs.appendFileSync(GATE_LOG, JSON.stringify({ at: new Date().toISOString(), branch: opt("--branch") || undefined, baseline, after, testAccount: state.testAccountCard || undefined, testAccountAfter: accountAfter || undefined, ...gate }) + "\n")
   console.log(`[bim-loop] G10 gate: ${gate.line}`)
   for (const l of gate.newly.slice(0, 20)) console.log(`  newly invented: ${l}`)
   return gate
@@ -186,9 +212,10 @@ if (args.includes("--confirm-convos")) {
   process.exit(fileStep("report", draftsFile).status ?? 1)
 }
 /**
- * The waiting proposals (flagged, proposed, not a skip, not confirmed) as a line set, replayed on today's code
- * (code only) before the report. A line flagged days ago may already be fixed: the report's "now" column says which
+ * The waiting proposals (proposed, not a skip, not confirmed) as a line set, replayed on today's code
+ * (code only) before the report. A line from days ago may already be fixed: the report's "now" column says which
  * still miss, so a fix branch is named only for those. The set and its card stay under `data/`.
+ * A line does not need a flag. A miss is often unmarked.
  */
 const checkFile = (drafts) => path.join(LOOP, day, "proposed-check.jsonl")
 function checkProposals(drafts) {
@@ -203,9 +230,9 @@ function checkProposals(drafts) {
       continue
     }
     const p = d.proposed
-    if (!d.flags?.length || d.confirmedAt || !p || p.skip || !p.expectedLane || !p.expectedAction) continue
+    if (d.bimby || d.confirmedAt || !p || p.skip || !p.expectedLane || !p.expectedAction) continue
     const writes = Array.isArray(p.expectWrites) ? p.expectWrites : typeof p.expectWrites === "string" && p.expectWrites.trim() ? [p.expectWrites] : []
-    rows.push({ text: d.text, ts: d.ts, source: d.source, expectedLane: p.expectedLane, expectedAction: p.expectedAction, ...(p.expectedChatLane ? { expectedChatLane: p.expectedChatLane } : {}), ...(writes.length ? { expectWrites: writes } : {}), labelConfidence: 0.5, user: d.user, missedAs: (d.flags ?? []).join(",") })
+    rows.push({ text: d.text, ts: d.ts, source: d.source, expectedLane: p.expectedLane, expectedAction: p.expectedAction, ...(p.expectedChatLane ? { expectedChatLane: p.expectedChatLane } : {}), ...(writes.length ? { expectWrites: writes } : {}), labelConfidence: 0.5, user: d.user, missedAs: (d.flags ?? []).join(",") || "new" })
   }
   if (!rows.length) return ""
   const file = checkFile(drafts)
@@ -242,6 +269,8 @@ if (setSize && !args.includes("--no-score")) {
   run("node", ["scripts/bim-scorecard.mjs", "--file", SET, "--no-regressions", ...(args.includes("--judge") ? ["--judge"] : [])])
   // G10: tonight's card on the code before any fix is what a fix branch is gated against.
   state.baselineCard = newestLoopCard(scoredAt) || state.baselineCard
+  const accountCard = scoreTestAccount()
+  if (accountCard) state.testAccountCard = accountCard
 }
 // Conversations, turn by turn (`data/bim-test-sets/convos/`, else the committed fixture).
 if (!args.includes("--no-score")) {
@@ -261,6 +290,6 @@ const r = fileStep("report", drafts, { BIM_LOOP_CHECK: checkProposals(drafts) })
 // does not fail the night.
 console.log("[bim-loop] rule ladder")
 run("node", ["scripts/rule-ladder.mjs"])
-fs.writeFileSync(STATE, JSON.stringify({ lastRunDay: day, lastRunAt: new Date().toISOString(), since, open: r.status !== 0, drafts, health, ...(state.baselineCard ? { baselineCard: state.baselineCard } : {}) }, null, 1))
+fs.writeFileSync(STATE, JSON.stringify({ lastRunDay: day, lastRunAt: new Date().toISOString(), since, open: r.status !== 0, drafts, health, ...(state.baselineCard ? { baselineCard: state.baselineCard } : {}), ...(state.testAccountCard ? { testAccountCard: state.testAccountCard } : {}) }, null, 1))
 console.log(`[bim-loop] done · drafts ${drafts} · report ${path.join(LOOP, "latest.md")}`)
 process.exit(r.status ?? 1)

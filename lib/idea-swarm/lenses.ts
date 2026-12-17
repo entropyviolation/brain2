@@ -6,6 +6,7 @@
  * installed one for the writing steps, by the parameter count in the model's name.
  */
 
+import { RESIDENT_MODEL } from "@/lib/bim-flow/ollama"
 import { DEFAULT_EMBED_MODEL } from "./embed"
 import type { Config, Knob, Lens } from "./types"
 
@@ -41,7 +42,7 @@ const sizeOf = (m: string) => Number(/(\d+(?:\.\d+)?)b\b/i.exec(m)?.[1] ?? NaN)
 export function pickModels(installed: string[]): { weak: string; mid: string; strong: string } {
   const chat = installed.filter((m) => !/embed/i.test(m))
   const ranked = [...chat].sort((a, b) => (sizeOf(a) || 99) - (sizeOf(b) || 99))
-  const weak = ranked[0] ?? "qwen2.5:3b-instruct"
+  const weak = ranked[0] ?? RESIDENT_MODEL
   const strong = ranked.at(-1) ?? weak
   return { weak, mid: ranked[Math.floor((ranked.length - 1) / 2)] ?? weak, strong }
 }

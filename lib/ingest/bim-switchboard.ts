@@ -90,7 +90,7 @@ function savedFlow(id: FlowId): Flow {
   return flowDef(id).build()
 }
 
-const short = (model: string) => model.replace(/-instruct$/, "").replace(/^qwen2\.5:/, "q2.5 ").replace(/^qwen3:/, "q3 ")
+const short = (model: string) => model.replace(/-instruct$/, "").replace(/^qwen3\.5:/, "q3.5 ").replace(/^qwen2\.5:/, "q2.5 ").replace(/^qwen3:/, "q3 ")
 
 /** "ASK · code · q2.5 14b → q3 30b-a3b · 4.2s": the route, who decided it, the models asked, the time. */
 export function routeChip(route: ChatRoute, ms: number, models: string[] = [], lane: { label?: string; notes?: string[] } = {}): string {

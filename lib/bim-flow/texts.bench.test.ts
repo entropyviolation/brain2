@@ -9,14 +9,14 @@
 import fs from "node:fs"
 import path from "node:path"
 import { describe, it } from "vitest"
-import { ollamaCall } from "./ollama"
+import { DEFAULT_MODEL, ollamaCall } from "./ollama"
 import { toRows, type RawText, type TextRow } from "./texts"
 
 const ROOT = process.cwd()
 const run = process.env.BIM_TEXTS_BENCH === "1"
 const DAYS = Number(process.env.BIM_TEXTS_DAYS ?? 14)
 const SAMPLE = Number(process.env.BIM_TEXTS_SAMPLE ?? 60)
-const MODEL = process.env.BIM_MODEL ?? "qwen2.5:14b-instruct"
+const MODEL = process.env.BIM_MODEL ?? DEFAULT_MODEL
 
 type Ctx = "alone" | "thread" | "burst" | "nearby"
 const CTXS: Ctx[] = ["alone", "thread", "burst", "nearby"]

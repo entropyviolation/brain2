@@ -7,6 +7,7 @@
  * that still miss, one proposed fix branch each. Nothing here reads or writes a file; `loop.live.test.ts` does.
  */
 
+import { SIDE_BIMBIES } from "@/lib/bim-health/side-threads.mjs"
 import { outcomeLaw } from "@/lib/rule-ladder/laws"
 import { labelProblems, type RegressionLabel } from "./regressions"
 import type { LabelledLine } from "./score"
@@ -33,6 +34,12 @@ export interface HealthTurn {
   user: string
   at: string
   reasons: string[]
+  text?: string
+  reply?: string
+  /** Set when the turn was said to a side BIMBY. It is not a BIM chat miss. */
+  bimby?: string
+  /** The person, item, list, operation, document, or topic that chat is about. */
+  subject?: string
 }
 
 export const draftKey = (d: Pick<DraftLine, "user" | "ts" | "text">) => `${d.user ?? "1"}|${d.ts}|${d.text}`
@@ -77,6 +84,10 @@ export function confirmRows(drafts: readonly LoopDraft[], pick: "all" | readonly
   const refused: { n: number; problems: string[] }[] = []
   const skipped: number[] = []
   for (const d of chosen) {
+    if (d.bimby) {
+      refused.push({ n: d.n ?? 0, problems: [`This line is the ${SIDE_BIMBIES[d.bimby]?.title ?? d.bimby}. It is not a BIM chat lane.`] })
+      continue
+    }
     const problems = d.confirmedAt ? ["Already confirmed."] : proposalProblems(d)
     if (problems.length || !d.proposed) {
       refused.push({ n: d.n ?? 0, problems })
@@ -219,12 +230,17 @@ export function laneSlips(rows: readonly CardRow[], prev: readonly CardRow[] | n
   return out.sort((a, b) => b.lost.length - a.lost.length || b.failing.length - a.failing.length || a.lane.localeCompare(b.lane))
 }
 
-/** Flagged turns since a day, per user and reason. */
+/** Drafts in chat order: one person's chat stays together, oldest line first. A flag does not pull a line out of its chat. */
+export function chatOrder<T extends Pick<DraftLine, "user" | "chat" | "ts">>(drafts: readonly T[]): T[] {
+  return [...drafts].sort((a, b) => (a.user ?? "1").localeCompare(b.user ?? "1") || a.chat.localeCompare(b.chat) || a.ts.localeCompare(b.ts))
+}
+
+/** Flagged turns since a day, per user and reason. A side BIMBY turn is not a BIM chat miss. */
 export function healthCounts(turns: readonly HealthTurn[], since: string) {
   const from = Date.parse(since)
   const by = new Map<string, { flagged: number; reasons: Record<string, number> }>()
   for (const t of turns) {
-    if (Date.parse(t.at) < from) continue
+    if (t.bimby || Date.parse(t.at) < from) continue
     const u = by.get(t.user) ?? { flagged: 0, reasons: {} }
     u.flagged++
     for (const r of t.reasons) u.reasons[r] = (u.reasons[r] ?? 0) + 1
@@ -279,17 +295,40 @@ export function loopReport(x: ReportInput): string {
   }
   if (counts.length) out.push("")
 
+  const side = x.health.filter((t) => t.bimby && SIDE_BIMBIES[t.bimby])
+  if (side.length) {
+    out.push("## Side BIMBYs", "")
+    out.push("The whole chat about one person, item, list, operation, document, or topic. A flag on a line is a hint. An unmarked line is still here, because a miss is often not marked and the lines around it are the context. The fix belongs to that BIMBY. These lines do not join the BIM chat loop set.", "")
+    const by = new Map<string, HealthTurn[]>()
+    for (const t of side) by.set(t.bimby!, [...(by.get(t.bimby!) ?? []), t])
+    for (const [bimby, turns] of [...by.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+      const meta = SIDE_BIMBIES[bimby]
+      const subjects = new Map<string, HealthTurn[]>()
+      for (const t of [...turns].sort((a, b) => a.at.localeCompare(b.at))) subjects.set(t.subject ?? "", [...(subjects.get(t.subject ?? "") ?? []), t])
+      out.push(`### ${meta.title} · ${subjects.size} chat${subjects.size === 1 ? "" : "s"} · \`${meta.lib}\``, "")
+      out.push(`Each chat is ${meta.holds}.`, "")
+      for (const [subject, lines] of subjects) {
+        out.push(`#### ${cut(subject, 80)}`, "")
+        for (const t of lines) {
+          const mark = t.reasons?.length ? `${t.reasons.join(", ")} · ` : ""
+          out.push(`- ${mark}${t.at.slice(0, 16)} “${cut(t.text ?? "", 140)}” → ${cut(t.reply ?? "(no reply)", 140)}`)
+        }
+        out.push("")
+      }
+    }
+  }
+
   const flagged = x.drafts.filter((d) => d.flags?.length)
-  const waiting = flagged.filter((d) => !d.confirmedAt)
+  const waiting = x.drafts.filter((d) => !d.confirmedAt && !d.bimby)
   out.push("## 2. Labels to confirm", "")
-  out.push(`${x.drafts.length} new lines, ${flagged.length} flagged, ${waiting.filter((d) => d.proposed).length} with a proposed label waiting, ${flagged.filter((d) => d.confirmedAt).length} confirmed.`, "")
+  out.push(`${x.drafts.length} new lines, in chat order, ${flagged.length} of them flagged. A line with no flag is still here: a miss is often unmarked, and the chat around it is the context. ${waiting.filter((d) => d.proposed).length} with a proposed label waiting, ${x.drafts.filter((d) => d.confirmedAt).length} confirmed.`, "")
   if (x.now?.length) {
     const cells = waiting.filter((d) => d.proposed && !d.proposed.skip).map((d) => nowCell(d, x.now))
     const n = (c: string) => cells.filter((s) => s === c).length
     out.push(`Today's code (no model) on the ${cells.filter(Boolean).length} proposed lines: ${n("right now")} right now (fixed since, or the miss was the model or a slow turn), ${cells.filter((s) => s.startsWith("misses")).length} still miss in code, ${n("model")} left to the model.`, "")
   }
   if (waiting.length) {
-    out.push("| # | user | flags | line | BIM did | proposed | now | problem |", "|---|---|---|---|---|---|---|---|")
+    out.push("| # | user | chat | flags | line | BIM did | proposed | now | problem |", "|---|---|---|---|---|---|---|---|---|")
     for (const d of waiting) {
       const p = d.proposed
       const label = p?.skip
@@ -298,7 +337,7 @@ export function loopReport(x: ReportInput): string {
         ? [p.expectedLane, p.expectedChatLane && `chat ${p.expectedChatLane}`, p.expectWrites?.length && `writes ${p.expectWrites.join("; ")}`, p.expectedAction && `“${p.expectedAction}”`].filter(Boolean).join(" · ")
         : "(none yet)"
       const problems = proposalProblems(d).join(" ")
-      out.push(`| ${d.n} | ${d.user ?? "1"} | ${(d.flags ?? []).join(", ")} | ${cut(d.text, 90)} | ${cut(d.reply, 70)} | ${cut(label, 110)}${p?.why ? ` (${cut(p.why, 80)})` : ""} | ${nowCell(d, x.now)} | ${problems} |`)
+      out.push(`| ${d.n} | ${d.user ?? "1"} | ${cut(d.chat, 24)} | ${(d.flags ?? []).join(", ")} | ${cut(d.text, 90)} | ${cut(d.reply, 70)} | ${cut(label, 110)}${p?.why ? ` (${cut(p.why, 80)})` : ""} | ${nowCell(d, x.now)} | ${problems} |`)
     }
     out.push("")
     const fileDay = /(\d{4}-\d{2}-\d{2})-new-lines/.exec(x.draftsFile)?.[1] ?? x.day

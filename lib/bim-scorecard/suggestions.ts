@@ -19,13 +19,16 @@
  * - `review`: a rewrite Claude proposed after reading every BIM and BIMBY message since its last review
  *   (`scripts/bim-review.mjs`, the `brain2-bim-review` task). The nightly merge never resolves one: only the person
  *   or the fix task changes its status.
+ * - `side`: a whole BIMBY chat about one person, item, list, operation, document, or topic.
+ *   A flag is a hint. The fix is that BIMBY. The lines are not scored as BIM chat lanes.
  */
 
+import { SIDE_BIMBIES } from "@/lib/bim-health/side-threads.mjs"
 import { CHAT_LANES } from "@/lib/ingest/bim-lanes"
 import type { CardRow, LaneSlip, HealthTurn, LoopDraft } from "./loop"
 import { MISS_CAUSE_SAYS, rowRight, type MissCause } from "./loop"
 
-export type SuggestionKind = "label" | "code-fix" | "reliability" | "code-rule" | "model-tune" | "review"
+export type SuggestionKind = "label" | "code-fix" | "reliability" | "code-rule" | "model-tune" | "review" | "side"
 export type SuggestionStatus = "open" | "queued" | "working" | "branch-ready" | "needs-you" | "resolved" | "dismissed"
 
 export interface SuggestionLine {
@@ -36,6 +39,8 @@ export interface SuggestionLine {
   reply?: string
   flags?: string[]
   lost?: boolean
+  /** The thing a side-BIMBY chat was about. */
+  subject?: string
   /** A label suggestion's proposal, in short: `ask · chat flight-ask · writes none · "…" (why)`, or `skip (why)`. */
   proposed?: string
 }
@@ -75,6 +80,38 @@ export const RELIABILITY = ["error", "no-model", "no-reply", "slow"] as const
 const WEEK_MS = 7 * 86400000
 const cutLine = (s: string | undefined, n: number) => String(s ?? "").replace(/\s+/g, " ").slice(0, n)
 
+/**
+ * One suggestion per side BIMBY that has a chat in tonight's health file.
+ * Every turn of the chat is included. A flag on a line is a hint, not a filter.
+ * The lines stay out of the BIM chat loop set.
+ */
+export function sideSuggestions(health: readonly HealthTurn[], base: Pick<Suggestion, "firstSeen" | "lastSeen" | "status">): Suggestion[] {
+  const by = new Map<string, HealthTurn[]>()
+  for (const t of health) {
+    if (!t.bimby || !(t.bimby in SIDE_BIMBIES)) continue
+    by.set(t.bimby, [...(by.get(t.bimby) ?? []), t])
+  }
+  return [...by.entries()]
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([bimby, turns]) => {
+      const meta = SIDE_BIMBIES[bimby as keyof typeof SIDE_BIMBIES]
+      const ordered = [...turns].sort((a, b) => (a.subject ?? "").localeCompare(b.subject ?? "") || a.at.localeCompare(b.at))
+      const chats = new Set(ordered.map((t) => t.subject ?? "")).size
+      const n = ordered.length
+      return {
+        ...base,
+        id: `side|${bimby}`,
+        kind: "side" as const,
+        users: [...new Set(ordered.map((t) => t.user))].sort(),
+        lane: bimby,
+        title: `Improve the ${meta.title}: ${n} turn${n === 1 ? "" : "s"} in ${chats} chat${chats === 1 ? "" : "s"}`,
+        detail: `The whole chat is here, not only marked misses. Each chat is ${meta.holds}. Fix ${meta.lib}. These are not BIM chat lines: they do not join the loop set and they are not scored as a lane.`,
+        count: n,
+        lines: ordered.slice(0, 80).map((t) => ({ user: t.user, ts: t.at, text: cutLine(t.text, 300), reply: cutLine(t.reply, 200), ...(t.reasons?.length ? { flags: t.reasons } : {}), ...(t.subject ? { subject: t.subject } : {}) })),
+      }
+    })
+}
+
 /** Tonight's suggestions, before they are merged with the kept ones. */
 export function freshSuggestions(x: {
   day: string
@@ -92,7 +129,7 @@ export function freshSuggestions(x: {
   const base = { firstSeen: x.day, lastSeen: x.day, status: "open" as const }
 
   for (const { file, drafts } of x.draftFiles) {
-    const waiting = drafts.filter((d) => d.flags?.length && d.proposed && !d.confirmedAt)
+    const waiting = drafts.filter((d) => d.proposed && !d.confirmedAt && !d.bimby)
     if (!waiting.length) continue
     out.push({
       ...base,
@@ -100,7 +137,7 @@ export function freshSuggestions(x: {
       kind: "label",
       users: [...new Set(waiting.map((d) => d.user ?? "1"))].sort(),
       title: `Confirm ${waiting.length} proposed label${waiting.length === 1 ? "" : "s"}`,
-      detail: "Each flagged line has a proposed lane or a skip. Confirmed lines join the loop set and are scored.",
+      detail: "Each new line has a proposed lane or a skip, flagged or not. Confirmed lines join the loop set and are scored.",
       count: waiting.length,
       lines: waiting.map((d) => ({ n: d.n, user: d.user, ts: d.ts, text: cutLine(d.text, 300), reply: cutLine(d.reply, 200), flags: d.flags, ...(d.proposed ? { proposed: proposalText(d.proposed) } : {}) })),
       draftsFile: file,
@@ -126,7 +163,7 @@ export function freshSuggestions(x: {
   const from = x.now - WEEK_MS
   const by = new Map<string, (HealthTurn & { text?: string; reply?: string })[]>()
   for (const t of x.health) {
-    if (Date.parse(t.at) < from) continue
+    if (t.bimby || Date.parse(t.at) < from) continue
     for (const r of t.reasons) {
       if (!(RELIABILITY as readonly string[]).includes(r)) continue
       const k = `${t.user}|${r}`
@@ -147,6 +184,7 @@ export function freshSuggestions(x: {
       lines: turns.slice(0, 12).map((t) => ({ user, ts: t.at, text: cutLine(t.text, 300), reply: cutLine(t.reply, 200), flags: t.reasons })),
     })
   }
+  out.push(...sideSuggestions(x.health, base))
   return out
 }
 
@@ -214,6 +252,7 @@ export function weekByUser(health: readonly HealthTurn[], suggestions: readonly 
     return w
   }
   for (const t of health) {
+    if (t.bimby) continue
     const d = days.indexOf(t.at.slice(0, 10))
     if (d === -1) continue
     const w = get(t.user)

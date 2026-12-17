@@ -82,6 +82,11 @@ export type BimLine = {
   goNow?: BimPageId
   /** An item to open as a popup as soon as the line shows ("pull up the item card for Brain2"). */
   openItemId?: string
+  /**
+   * The record this reply summarizes. The next statement in chat proposes edits to it
+   * (`lib/record-summary/`). Absent on every other reply.
+   */
+  summaryFor?: string
   /** The Habits BIMBY line this reply came from (`lib/habit-helper/store.ts`); the chat draws its proposals to approve. */
   habitLineId?: string
   /** The turn's Trace (`lib/agents/trace-store.ts`): which lanes were tried, which took it, what it cost. */

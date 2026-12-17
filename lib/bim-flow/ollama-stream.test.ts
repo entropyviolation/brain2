@@ -62,7 +62,7 @@ describe("streamWanted", () => {
 
 describe("liveLine", () => {
   it("names the stage and model, then the newest words", () => {
-    expect(liveLine({ stage: "route", model: "qwen2.5:3b-instruct", text: "" })).toBe("route · qwen2.5:3b-instruct")
+    expect(liveLine({ stage: "route", model: "qwen3.5:4b", text: "" })).toBe("route · qwen3.5:4b")
     const long = "w".repeat(LIVE_CHARS + 20) + "END"
     const line = liveLine({ stage: "answer", model: "m", text: long })
     expect(line.endsWith("END")).toBe(true)
