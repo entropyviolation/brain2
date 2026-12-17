@@ -69,6 +69,14 @@
         "PORT=3021 BRAIN2_STRICT_PORT=1 exec npm run dev"
       ],
       "port": 3021
+    },
+    {
+      "name": "admin-dashboard",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "data/private/admin-dashboard.mjs"
+      ],
+      "port": 4791
     }
   ]
 }
