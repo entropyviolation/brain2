@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import { taskScheduledOnDay } from "@/lib/date-utils"
+import { usePredictStore } from "@/lib/follow-through/predict-store"
 import { useFollowStore } from "@/lib/follow-through/store"
 import { allSteps, emptyLedger } from "@/lib/follow-through/types"
 import { looksLikeVerb } from "@/lib/ingest/parse-message"
@@ -220,6 +221,12 @@ describe("in BIM chat, end to end", () => {
     expect(steps.length).toBe(9)
     expect(steps.filter((s) => s.hedge === "must").length).toBe(5)
 
+    // The forecast was in the reply. That fact stays on the plan, not on the held guesses.
+    expect(plan.likely?.shown).toBe(true)
+    const held = usePredictStore.getState().predictions.filter((p) => steps.some((s) => s.id === p.stepId))
+    expect(held).toHaveLength(9)
+    expect(held.every((p) => p.shown)).toBe(false)
+
     // Filing again makes no copies.
     fileDay(id, now)
     expect(useTaskStore.getState().tasks.length).toBe(before + 9)
@@ -342,5 +349,24 @@ describe("touring review: labels and time windows", () => {
     const reply = await tryDay("restring guitar, call Hedy, pack the merch", at(16, 51))
     expect(reply?.dayId).toBeTruthy()
     expect(useDayPlanStore.getState().plans[reply!.dayId!]!.until).toBe("17:30")
+  })
+
+  it("keeps the likely-day choice and drops the if-time steps when it is used", async () => {
+    const now = at(15)
+    const reply = await tryDay("must: paint shelf for 90 min, sand the frame. maybe: water plants, plan outfits", now, { llm: false })
+    expect(reply!.text).toMatch(/Likely day: about \d of \d/)
+    expect(reply!.text).not.toMatch(/0\.\d/)
+    expect(reply!.choices?.some((c) => c.label === "Use the likely day")).toBe(true)
+    const used = await tryDay("use the likely day", now, { llm: false, lastBim: reply!.text })
+    expect(used!.text).toMatch(/Dropped on purpose: /)
+    const plan = useDayPlanStore.getState().plans[reply!.dayId!]!
+    expect(plan.likely?.choice).toBe("use")
+    expect(plan.items.map((i) => i.title)).not.toContain("water plants")
+    expect(plan.likely?.dropped).toContain("water plants")
+    const kept = await tryDay("must: call Hedy, pack the merch. maybe: water plants", at(16), { llm: false })
+    const stay = await tryDay("keep the plan as is", at(16), { llm: false, lastBim: kept!.text })
+    expect(stay!.text).toMatch(/Kept as it is/)
+    expect(useDayPlanStore.getState().plans[kept!.dayId!]!.likely?.choice).toBe("keep")
+    expect(useDayPlanStore.getState().plans[kept!.dayId!]!.items.map((i) => i.title)).toContain("water plants")
   })
 })

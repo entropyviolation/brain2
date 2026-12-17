@@ -2,8 +2,9 @@
  * components/Home/Tracking/helper/tracking-helper-dialog.tsx — Chat with the Tracking Helper
  *
  * Tell it what you did and roughly when; it proposes Activity and Location blocks (`ProposalBoard`).
- * Enter sends, Shift+Enter is a new line. The flow behind it is `lib/tracking-helper/`, tuned in
- * `/lab/tracking-helper`. A correction ("actually the walk ended at 4:45") re-reads the account on screen.
+ * Enter sends, Shift+Enter is a new line. Ask me runs the gap-question pipeline and asks;
+ * a question key puts its opening words in the box. The flow behind it is `lib/tracking-helper/`,
+ * tuned in `/lab/tracking-helper`. A correction ("actually the walk ended at 4:45") re-reads the account on screen.
  */
 "use client"
 
@@ -24,9 +25,11 @@ export function TrackingHelperDialog({ open, onOpenChange }: { open: boolean; on
   const lines = useTrackingHelper((s) => s.lines)
   const busy = useTrackingHelper((s) => s.busy)
   const send = useTrackingHelper((s) => s.send)
+  const askMe = useTrackingHelper((s) => s.askMe)
   const clear = useTrackingHelper((s) => s.clear)
   const [draft, setDraft] = useState("")
   const log = useRef<HTMLDivElement>(null)
+  const box = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight
@@ -73,6 +76,18 @@ export function TrackingHelperDialog({ open, onOpenChange }: { open: boolean; on
                 <span className="th-who">{l.who === "you" ? "YOU" : "HELPER"} · {clock(l.at)}{l.who === "helper" && l.ms ? ` · ${(l.ms / 1000).toFixed(1)}s${l.model ? ` · ${l.model}` : l.route === "log" || l.route === "revise" ? " · rules" : ""}` : ""}</span>
                 <p>{l.text}</p>
               </div>
+              {l.gapAsk?.questions.length ? (
+                <ol className="th-gaps">
+                  {l.gapAsk.questions.map((q) => {
+                    const done = l.gapAsk!.answered.includes(q.id)
+                    return (
+                      <li key={q.id} data-done={done ? "1" : "0"}>
+                        <button type="button" className="th-chip" data-no95="" disabled={done || busy} title={q.seed} onClick={() => { setDraft(q.seed); box.current?.focus() }}>{q.text}</button>
+                      </li>
+                    )
+                  })}
+                </ol>
+              ) : null}
               {l.who === "helper" && l.wireId ? <WireCard wireId={l.wireId} /> : null}
               {l.who === "helper" ? <ProposalBoard line={l} /> : null}
             </div>
@@ -81,6 +96,7 @@ export function TrackingHelperDialog({ open, onOpenChange }: { open: boolean; on
         </div>
         <div className="th-compose">
           <textarea
+            ref={box}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={onKey}
@@ -88,7 +104,10 @@ export function TrackingHelperDialog({ open, onOpenChange }: { open: boolean; on
             placeholder="On Friday I was walking around Ocean Beach from about 4:30 until 5…"
             aria-label="Tell the Tracking Helper what you did"
           />
-          <button type="button" className="th-key th-key-go th-send" data-no95="" disabled={busy || !draft.trim()} onClick={() => submit()}>Send</button>
+          <span className="th-compose-keys">
+            <button type="button" className="th-key" data-no95="" disabled={busy} title="Ask about the biggest gaps in the past 7 days" onClick={() => askMe()}>ask me</button>
+            <button type="button" className="th-key th-key-go th-send" data-no95="" disabled={busy || !draft.trim()} onClick={() => submit()}>Send</button>
+          </span>
         </div>
       </DialogContent>
     </Dialog>

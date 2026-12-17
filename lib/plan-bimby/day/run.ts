@@ -10,6 +10,7 @@
  */
 "use client"
 
+import { readLikelyChoice, type LikelyChoice } from "@/lib/follow-through/likely"
 import { dreadLine, realismLine } from "@/lib/follow-through/learn"
 import { followLedger } from "@/lib/follow-through/store"
 import { looksLikeVerb } from "@/lib/ingest/parse-message"
@@ -18,6 +19,7 @@ import { matchTasks } from "../links"
 import { usePlanRunStore } from "../store"
 import { fileDay, rejectDay, startDayRun } from "./apply"
 import { nextAsk, readDayAnswer, type DayQuestion } from "./ask"
+import { applyLikely, forecastPlan } from "./likely"
 import { estimateFor, type PastRun } from "./estimate"
 import { pastRuns } from "./history"
 import { thinkWithModel } from "./llm"
@@ -197,7 +199,24 @@ function start(text: string, now: Date, llm: boolean, window: { until: string; s
 }
 
 function present(plan: DayPlan, past: readonly PastRun[], now: Date, llm: boolean, t0: number, lead?: string): DayReply {
-  useDayPlanStore.getState().put({ ...plan, thinking: llm })
+  const forecast = forecastPlan(plan, followLedger(), now)
+  if (forecast) {
+    plan.trace.push(forecast.slips.length ? `Likely day: about ${forecast.about} of ${forecast.n}. ${forecast.slips.length} named to move.` : `Likely day: about ${forecast.about} of ${forecast.n}. It already looks like a day you finish.`)
+  }
+  useDayPlanStore.getState().put({
+    ...plan,
+    thinking: llm,
+    ...(forecast
+      ? {
+          likely: {
+            shown: true,
+            expected: forecast.expected,
+            n: forecast.n,
+            slips: forecast.slips.map(({ itemId, title, move, hour }) => ({ itemId, title, move, ...(hour !== undefined ? { hour } : {}) })),
+          },
+        }
+      : {}),
+  })
   if (llm) void think(plan.id, past, now)
   const count = (tier: DayItem["tier"]) => plan.items.filter((i) => i.tier === tier).length
   const weights = [count("must") ? `${count("must")} must` : "", count("important") ? `${count("important")} important` : "", count("rest") ? `${count("rest")} if there is time` : ""].filter(Boolean).join(", ")
@@ -215,14 +234,54 @@ function present(plan: DayPlan, past: readonly PastRun[], now: Date, llm: boolea
   const realism = realismLine(followLedger(), plan.items.length)
   const q = ask(plan.id)
   const webQuestion = plan.remarks.find((r) => looksLikeWebQuestion(`${r}?`))
+  const choices = [...(q?.choices ?? []), ...(forecast?.choices ?? [])]
   const text2 = [
     firstLine,
     realism ?? "",
+    forecast?.text ?? "",
     `Every row is editable: the time, the weight, the order, and the reasons. Nothing is on To Do until you file it.`,
     webQuestion ? `I am looking up "${webQuestion}" and will answer under this.` : "",
     q?.text ?? "",
   ].filter(Boolean).join("\n\n")
-  return { text: text2, route: `DAY · rules · ${((Date.now() - t0) / 1000).toFixed(1)}s`, dayId: plan.id, ...(webQuestion ? { webQuestion: `${webQuestion}?` } : {}), ...(q ? { choices: q.choices } : {}) }
+  return { text: text2, route: `DAY · rules · ${((Date.now() - t0) / 1000).toFixed(1)}s`, dayId: plan.id, ...(webQuestion ? { webQuestion: `${webQuestion}?` } : {}), ...(choices.length ? { choices } : {}) }
+}
+
+/** Keep / Use / Change. The choice stays on the plan. Use rewrites the rows, then the open question continues. */
+function settleLikely(live: DayPlan, choice: LikelyChoice, now: Date): DayReply {
+  const chosenAt = now.toISOString()
+  if (choice === "change") {
+    useDayPlanStore.getState().patch(live.id, (p) => ({ ...p, asking: undefined, likely: { ...p.likely!, choice, chosenAt } }))
+    return { text: "Say the change: drop something, shorten it, or move it.", route: "DAY · likely · change", dayId: live.id }
+  }
+  if (choice === "use") {
+    const forecast = forecastPlan(live, followLedger(), now)
+    if (forecast?.slips.length) {
+      const applied = applyLikely(live, forecast)
+      useDayPlanStore.getState().put({
+        ...applied.plan,
+        likely: {
+          shown: true,
+          expected: forecast.expected,
+          n: forecast.n,
+          slips: forecast.slips.map(({ itemId, title, move, hour }) => ({ itemId, title, move, ...(hour !== undefined ? { hour } : {}) })),
+          choice,
+          chosenAt,
+          dropped: applied.dropped,
+        },
+      })
+      const q = ask(applied.plan.id)
+      return {
+        text: [applied.said, fitLines(applied.plan, now), q?.text ?? ""].filter(Boolean).join("\n\n"),
+        route: "DAY · likely · use",
+        dayId: live.id,
+        ...(q ? { choices: q.choices } : {}),
+      }
+    }
+  }
+  useDayPlanStore.getState().patch(live.id, (p) => ({ ...p, likely: { ...p.likely!, choice: "keep", chosenAt } }))
+  const plan = useDayPlanStore.getState().plans[live.id] ?? live
+  const q = plan.asking ? nextAsk(plan) : null
+  return { text: ["Kept as it is.", q?.text ?? ""].filter(Boolean).join("\n\n"), route: "DAY · likely · keep", dayId: live.id, ...(q ? { choices: q.choices } : {}) }
 }
 
 const hhmmOf = (d: Date) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`
@@ -264,6 +323,10 @@ export async function tryDay(text: string, now = new Date(), opts: { llm?: boole
   if (looksLikeDayPlan(t)) return start(t, now, !!opts.llm)
 
   if (live) {
+    if (live.likely?.shown && !live.likely.choice) {
+      const choice = readLikelyChoice(t)
+      if (choice) return settleLikely(live, choice, now)
+    }
     const store = useDayPlanStore.getState()
     // A change to the plan, said in chat.
     const tw = tweakDay(live, t, pastRuns())

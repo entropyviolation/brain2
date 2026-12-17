@@ -10,7 +10,12 @@
 "use client"
 
 import { lazy, Suspense, useEffect, useState } from "react"
+import { BlockCheckIn } from "@/components/Bim/block-check-in"
 import { useBimChatStore } from "@/lib/ingest/bim-chat"
+import { inCoachQuietHours } from "@/lib/coach-bimby/tick"
+import { useMeStore } from "@/lib/coach-bimby/me-store"
+import { checkInPrompt } from "@/lib/follow-through/check-in"
+import { useFollowStore } from "@/lib/follow-through/store"
 import { fileDay, rejectDay, startDayRun } from "@/lib/plan-bimby/day/apply"
 import { span } from "@/lib/plan-bimby/day/estimate"
 import { reviseDay } from "@/lib/plan-bimby/day/run"
@@ -129,6 +134,12 @@ export function DayCard({ dayId, lineId }: { dayId: string; lineId: string }) {
   })
   const run = usePlanRunStore((s) => s.run)
   const now = useMinute()
+  const intentions = useFollowStore((s) => s.intentions)
+  const actions = useFollowStore((s) => s.actions)
+  const feelings = useFollowStore((s) => s.feelings)
+  const morning = useMeStore((s) => s.prefs.morning)
+  const evening = useMeStore((s) => s.prefs.evening)
+  const checkIn = checkInPrompt({ intentions, actions, feelings }, now, inCoachQuietHours(now, { morning, evening }))
   const [tweak, setTweak] = useState("")
   const [said, setSaid] = useState<{ text: string; bad?: boolean } | null>(null)
   if (!plan) return <p className="rc-gone">This plan is no longer kept on this device.</p>
@@ -180,6 +191,13 @@ export function DayCard({ dayId, lineId }: { dayId: string; lineId: string }) {
         </>
       )}
       {said ? <p className={`rc-result${said.bad ? " is-bad" : ""}`}>{said.text}</p> : null}
+      {checkIn && newest === lineId ? (
+        <BlockCheckIn
+          what={checkIn.what}
+          onSave={(tap) => useFollowStore.getState().recordCheckIn(checkIn.id, tap, now)}
+          onLater={() => useFollowStore.getState().declineCheckIn(checkIn.id)}
+        />
+      ) : null}
       {running ? (
         <div className="dc-run">
           <Suspense fallback={<p>Loading the run list…</p>}><RunView /></Suspense>

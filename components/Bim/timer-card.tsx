@@ -15,6 +15,8 @@ import { useEffect, useRef, useState } from "react"
 import { DvdTransportKey } from "@/components/dvd-transport-keys"
 import { timerTitle, timerView } from "@/lib/timer-bimby/face"
 import { useTimerStore } from "@/lib/timer-bimby/store"
+import { formatUsualDuration, usualDurationMinutes } from "@/lib/estimated-values"
+import { useTaskStore } from "@/lib/task-store"
 import "./report-card.css"
 import "./timer-card.css"
 import { useTimerCardSeen } from "./timer-pin"
@@ -23,6 +25,8 @@ export function TimerCard({ timerId, onSend }: { timerId: string; onSend: (text:
   const timer = useTimerStore((s) => s.timers.find((t) => t.id === timerId))
   const ticking = !!timer && !timer.stoppedAt && !timer.pausedAt
   const [nowMs, setNowMs] = useState(() => Date.now())
+  const [sampleOpen, setSampleOpen] = useState(false)
+  const tasks = useTaskStore((s) => s.tasks)
   useEffect(() => {
     if (!ticking) return
     setNowMs(Date.now())
@@ -34,6 +38,7 @@ export function TimerCard({ timerId, onSend }: { timerId: string; onSend: (text:
   useTimerCardSeen(box, timerId)
   if (!timer) return null
   const view = timerView(timer, ticking ? nowMs : Date.now())
+  const usual = usualDurationMinutes(tasks, { id: timer.id, title: timer.label || timer.pen || "timer" })
   const live = !timer.stoppedAt
   return (
     <div className="rc tc" data-state={view.phase} data-timer-card={timer.id} ref={box}>
@@ -44,6 +49,22 @@ export function TimerCard({ timerId, onSend }: { timerId: string; onSend: (text:
       <div className="tc-face" role="timer" aria-live="off" aria-label={`${timer.label} ${view.face}`}>
         {view.face}
       </div>
+      {usual ? (
+        <div className="tc-note">
+          <button type="button" className="todo-cap" onClick={() => setSampleOpen((value) => !value)}>
+            {formatUsualDuration(usual)}
+          </button>
+          {sampleOpen ? (
+            <ul>
+              {usual.sample.map((row, index) => (
+                <li key={`${row.id}-${index}`}>
+                  {row.title} · {row.minutes} min
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
       {timer.pen ? <div className="tc-note">On the Tracking clock as {timer.pen}{timer.pausedAt ? " (off while paused)" : ""}</div> : null}
       {live ? (
         <div className="rc-actions tc-keys">

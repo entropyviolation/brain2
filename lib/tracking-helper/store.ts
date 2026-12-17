@@ -4,6 +4,7 @@
  * Per device, in `localStorage` (`trackinghelper-chat-v1`), outside the vault. A helper line carries its
  * proposed blocks; each block is `added`, `dismissed` or `replaced` (a later correction took its place)
  * or still open. Editing a card changes the block in place. Nothing is written to Tracking until Add.
+ * Ask me runs the gap-question pipeline and asks; a short reply finishes the first open question.
  */
 "use client"
 
@@ -19,12 +20,15 @@ import { loadBank } from "@/lib/skills/bank"
 import type { Reaction } from "@/lib/skills/experience"
 import { recordReaction } from "@/lib/skills/learn"
 import { TRACKING_HELPER_SKILLS } from "@/lib/skills/seeds"
-import { acceptBlocks, buildContext } from "./accept"
-import { loadFlow } from "./flow"
+import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import { helperBlueprint } from "@/lib/agents/adapters/tracking-helper"
 import { infoText, isInfoRequest } from "@/lib/agents/info"
+import { acceptBlocks, buildContext } from "./accept"
+import { loadFlow } from "./flow"
+import { gapAskText, gapReply, isGapAsk, openGaps, type GapAsk } from "./gap-ask"
+import { runGapQuestions } from "./gaps"
 import { HELPER_AGENT_ID, reactionOfCorrection, reactionOfDismiss, reactionsOfAdd } from "./learn"
-import { QUESTION_REPLY, runHelper } from "./run"
+import { QUESTION_REPLY, routeOf, runHelper } from "./run"
 import type { HelperRoute, ProposedBlock, TraceStage } from "./types"
 
 export type Decision = "added" | "dismissed" | "replaced"
@@ -51,6 +55,8 @@ export interface HelperLine {
   wireId?: string
   /** The words came from BIM chat ("send this to tracking bimby: …"), so the Inbox shows a waiting notice until they are decided. */
   fromBim?: boolean
+  /** Gap questions this line asked. A short reply finishes the first one still open. */
+  gapAsk?: GapAsk
 }
 
 /** Learn from the person's reaction to a line's blocks. Credit goes to the skills once per block, on its first reaction. */
@@ -69,6 +75,8 @@ interface HelperState {
   msgs: Record<string, string>
   /** `llm: false` (BIM chat with LLM off) runs the rules alone: no model is asked. */
   send: (text: string, opts?: { fromBim?: boolean; llm?: boolean }) => Promise<void>
+  /** Run the gap-question pipeline on the past 7 days and ask what it found. Writes nothing. */
+  askMe: () => void
   edit: (lineId: string, blockId: string, patch: Partial<ProposedBlock>) => void
   /** Starts the write and returns at once; the write runs after the next paint, in the store, so leaving the screen does not stop it. Resolves with the message. */
   add: (lineId: string, blockIds?: string[], force?: boolean) => Promise<string>
@@ -90,9 +98,29 @@ export const useTrackingHelper = create<HelperState>()(
       adding: {},
       msgs: {},
 
+      askMe: () => {
+        if (get().busy) return
+        const t0 = Date.now()
+        const run = runGapQuestions(useTimeTrackingStore.getState().entries)
+        const questions = openGaps(run)
+        const line: HelperLine = {
+          id: newId(),
+          who: "helper",
+          text: gapAskText(run),
+          at: new Date().toISOString(),
+          ms: Date.now() - t0,
+          ...(questions.length ? { gapAsk: { questions, answered: [] } } : {}),
+        }
+        set((s) => ({ lines: [...s.lines, line].slice(-MAX_LINES) }))
+      },
+
       send: async (raw, opts) => {
         const text = raw.trim()
         if (!text || get().busy) return
+        if (isGapAsk(text)) {
+          get().askMe()
+          return
+        }
         const at = new Date().toISOString()
         set((s) => ({ busy: true, lines: [...s.lines, { id: newId(), who: "you" as const, text, at }].slice(-MAX_LINES) }))
         const t0 = Date.now()
@@ -109,13 +137,16 @@ export const useTrackingHelper = create<HelperState>()(
         }
         try {
           const pendingLine = [...get().lines].reverse().find((l) => l.who === "helper" && openBlocks(l).length && l.account)
+          const gapLine = [...get().lines].reverse().find((l) => l.gapAsk && l.gapAsk.answered.length < l.gapAsk.questions.length)
           const flow = loadFlow()
+          const routeGuess = routeOf(text, flow, pendingLine?.account ?? null)
+          const answered = gapReply(gapLine?.gapAsk, text, routeGuess)
           const crew = opts?.llm === false ? null : await chatCrew().catch(() => null)
           const ladder = flow.wire.ladder.length ? flow.wire.ladder : crew?.extract ?? []
           // The shipped seeds restate WIRE_SYSTEM, so only skills learned on this device ride in the prompt.
           const bank = loadBank(HELPER_AGENT_ID, TRACKING_HELPER_SKILLS)
           const learned = { ...bank, skills: bank.skills.filter((s) => s.source !== "hand") }
-          const run = await runHelper({ text, flow, ctx: buildContext(), call: crew ? ollamaCall(crew.main) : null, ladder, pending: pendingLine?.account ?? null, bank: learned })
+          const run = await runHelper({ text: answered?.account ?? text, flow, ctx: buildContext(), call: crew ? ollamaCall(crew.main) : null, ladder, pending: answered ? null : (pendingLine?.account ?? null), bank: learned })
           // The common Trace (`lib/agents/trace.ts`), beside the stage trace the chat line keeps.
           try {
             saveTrace(traceOfHelperRun(run, { origin: "app", input: text, startedAt: new Date(t0).toISOString() }))
@@ -139,7 +170,11 @@ export const useTrackingHelper = create<HelperState>()(
           set((s) => ({
             busy: false,
             lines: [
-              ...s.lines.map((l) => (run.route === "revise" && l.id === pendingLine?.id ? { ...l, decided: { ...l.decided, ...Object.fromEntries(openBlocks(l).map((b) => [b.id, "replaced" as const])) } } : l)),
+              ...s.lines.map((l) => {
+                if (run.route === "revise" && l.id === pendingLine?.id) return { ...l, decided: { ...l.decided, ...Object.fromEntries(openBlocks(l).map((b) => [b.id, "replaced" as const])) } }
+                if (answered && l.id === gapLine?.id && l.gapAsk) return { ...l, gapAsk: { ...l.gapAsk, answered: [...l.gapAsk.answered, answered.id] } }
+                return l
+              }),
               line,
             ].slice(-MAX_LINES),
           }))

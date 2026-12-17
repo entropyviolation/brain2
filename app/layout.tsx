@@ -68,6 +68,7 @@ import "./pcb-backdrop.css"
 import "@/components/spell-menu.css"
 import { AlwaysMic } from "./always-mic"
 import { ChromePatina } from "./chrome-patina"
+import { PredictCueBind } from "@/lib/follow-through/bind-cues"
 import { PcbBackdrop } from "./pcb-backdrop"
 import { CompletionPopupHost } from "@/components/Completion/CompletionPopupHost"
 import { UiNamesHost } from "@/components/UiNames/UiNamesHost"
@@ -127,6 +128,7 @@ export default function RootLayout({
       </head>
       <body className={`${karla.className} win95-app`}>
         <ChromePatina />
+        <PredictCueBind />
         <PcbBackdrop />
         <AuthGate>
           {/* Crashes and screen opens per user, for the admin (`lib/app-health.ts`). */}

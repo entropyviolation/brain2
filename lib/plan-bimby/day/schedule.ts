@@ -98,7 +98,9 @@ export function layout(plan: Pick<DayPlan, "items" | "until" | "from">, now: Dat
   const open = plan.items.filter((i) => !i.doneAt)
   let at = start
   const rows: Row[] = open.map((item) => {
-    const row = { id: item.id, start: at, end: at + item.estimate.minutes, over: at + item.estimate.minutes > end }
+    // A row the likely day moved waits until its hour. It never starts before the row ahead of it.
+    const begin = item.startAt ? Math.max(at, toMin(item.startAt)) : at
+    const row = { id: item.id, start: begin, end: begin + item.estimate.minutes, over: begin + item.estimate.minutes > end }
     at = row.end
     return row
   })
@@ -117,6 +119,12 @@ export function layout(plan: Pick<DayPlan, "items" | "until" | "from">, now: Dat
     }
     if (mustNeed > left) lines.push(`The musts alone do not fit: ${span(mustNeed - left)} over. Shorten one, or move the end of the day.`)
     else lines.push(`It does not all fit: ${span(need - left)} over. First to let go: ${overflow.join(", ")}.`)
+  } else if (rows.some((r) => r.over)) {
+    const pushed = rows.flatMap((r) => {
+      const item = open.find((i) => i.id === r.id)
+      return r.over && item ? [item.title] : []
+    })
+    lines.push(`The work fits, and ${pushed.join(", ")} still starts past ${plan.until}.`)
   } else {
     lines.push(`It fits, with ${span(left - need)} spare.`)
   }

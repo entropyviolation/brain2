@@ -105,8 +105,11 @@ export interface Feeling {
   /** Push away from it. Not the opposite of excitement: both can be high. */
   resistance?: Scale
   importance?: Scale
-  /** After only. */
+  /** After only. How the action sat. */
   satisfaction?: Scale
+  /** Block-end check-in. Pull is `excitement`, push is `resistance`. */
+  energy?: Scale
+  mood?: Scale
   /** The words it was read from; empty when it was a tap. */
   words: string
   /** `said`: read from words by rules. `model`: read by the model. `asked`: a one-tap answer. */

@@ -15,14 +15,19 @@ import { fieldValue } from "@/lib/report-bimby/types"
 import type { ResistanceEntry } from "@/lib/overcome-bimby/types"
 import { readClock, segments, type Filing, type Piece } from "@/lib/stream-bimby/parse"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
+import { getTodoPrefs } from "@/components/Home/ToDo/todo-prefs"
 import { isDayStory } from "@/lib/recap-bimby/story"
+import { useStrategyStore } from "@/lib/strategy-library/store"
+import { thoughtBook } from "@/lib/thought-see/cues"
 import { mundaneLine, nextQuestion, openGap, readAnswer, readTypedReason, type Answer, type Choice, type Question } from "./ask"
 import { clock, LATE_AFTER_MIN, sameStep, span, unplanned, type LinkChange } from "./link"
 import { readFollowWithModel, type FollowAsk, type FollowReading } from "./llm"
+import { beforeDoingFrom } from "./before-doing"
+import { dayReview } from "./day-review"
 import { dayEnd, dreadLine, findings, realismLine, unconfirmed } from "./learn"
 import { dayKey, displacementIn, readPieces, routeOf, type ModelHint, type ReadPiece, type Reading } from "./read"
 import { followLedger, useFollowStore } from "./store"
-import { predictionScorecard } from "./predict-store"
+import { predictionMath, predictionScorecard, usePredictStore } from "./predict-store"
 import { AFTER_WORDS, allSteps, asScale, hashId, LEVEL_WORDS, VERDICT_LABEL, VERDICTS, type Action, type Feeling, type Ledger, type RecordSource, type Step, type Verdict } from "./types"
 
 const pad = (n: number) => String(n).padStart(2, "0")
@@ -380,14 +385,31 @@ export function tryFollowCommand(text: string, now: Date, sources: () => MineSou
   if (/^(day'?s end|plan vs (?:day|reality|what happened)|how did (?:my|the|today'?s) plan go|follow[- ]through(?: today)?)$/.test(t)) {
     const day = dayKey(now)
     useFollowStore.getState().take({ intentions: [], actions: trackedActions(day), feelings: [] }, now)
-    return withNext(dayEnd(followLedger(), day), now, "FOLLOW · day's end")
+    const ledger = followLedger()
+    const book = thoughtBook()
+    const marks = book.cues.map((c) => ({ ...c, name: book.names[c.cluster] }))
+    const block = beforeDoingFrom(ledger, marks)
+    const body = dayEnd(ledger, day)
+    const steps = ledger.intentions.filter((i) => i.day === day).flatMap((i) => i.steps.map((s) => ({ id: s.id, order: s.order, what: s.what, verdict: s.verdict })))
+    const review = dayReview({
+      day,
+      now,
+      steps,
+      predictions: usePredictStore.getState().predictions,
+      offers: useStrategyStore.getState().offers,
+      cues: book.cues,
+      names: book.names,
+    })
+    const parts = [body, block, review].filter(Boolean)
+    return withNext(parts.join("\n"), now, "FOLLOW · day's end")
   }
   if (/^(findings|follow[- ]through findings|what have (?:i|you) learned)$/.test(t)) {
     const l = followLedger()
     const waiting = unconfirmed(l)
     const body = findings(l).map((f) => `${f.title}: ${f.text}${f.ready && f.days.length ? ` Days: ${f.days.slice(-6).join(", ")}.` : ""}`).join("\n")
-    const guesses = predictionScorecard().line
-    return { text: `${body}\n${guesses}${waiting ? `\n\n${waiting} proposed link${waiting === 1 ? "" : "s"} or feeling${waiting === 1 ? "" : "s"} not confirmed yet, so not counted.` : ""}`, route: "FOLLOW · findings · counted by code", choices: [] }
+    const card = predictionScorecard(now)
+    const math = getTodoPrefs().showMath ? predictionMath(now) : ""
+    return { text: `${body}\n${card.line}${math ? `\n${math}` : ""}${waiting ? `\n\n${waiting} proposed link${waiting === 1 ? "" : "s"} or feeling${waiting === 1 ? "" : "s"} not confirmed yet, so not counted.` : ""}`, route: "FOLLOW · findings · counted by code", choices: [] }
   }
   if (/^mine follow[- ]through$/.test(t)) {
     const got = mine(sources(), now)

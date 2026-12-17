@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest"
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { buildContext } from "@/lib/tracking-helper/accept"
 import { assemble } from "@/lib/tracking-helper/assemble"
 import { SHIPPED_TESTS } from "@/lib/tracking-helper/tests"
@@ -69,5 +69,28 @@ describe("Tracking Helper dialog", () => {
     render(<TrackingHelperDialog open onOpenChange={() => {}} />)
     expect(screen.getByRole("link", { name: "Flow lab" }).getAttribute("href")).toBe("/lab/tracking-helper")
     expect(screen.getAllByRole("button", { name: /Friday I walked Ocean Beach/ })).toHaveLength(1)
+  })
+
+  it("ask me asks the gap questions, and a short reply is filed on that clock", async () => {
+    useTimeTrackingStore.setState({ entries: [] })
+    useTrackingHelper.setState({ lines: [], busy: false })
+    render(<TrackingHelperDialog open onOpenChange={() => {}} />)
+    fireEvent.click(screen.getByRole("button", { name: "ask me" }))
+    const asked = useTrackingHelper.getState().lines.at(-1)!
+    const first = asked.gapAsk!.questions[0]!
+    expect(asked.who).toBe("helper")
+    expect(asked.text).toMatch(/^Activity /)
+    const question = screen.getByRole("button", { name: first.text })
+    fireEvent.click(question)
+    const box = screen.getByRole("textbox", { name: "Tell the Tracking Helper what you did" })
+    expect((box as HTMLTextAreaElement).value).toBe(first.seed)
+    await act(async () => {
+      await useTrackingHelper.getState().send("napped", { llm: false })
+    })
+    await waitFor(() => expect(useTrackingHelper.getState().lines.some((l) => l.text.startsWith("Timeblocks detected"))).toBe(true))
+    const kept = useTrackingHelper.getState().lines.find((l) => l.gapAsk)
+    expect(kept?.gapAsk?.answered).toContain(first.id)
+    const filed = useTrackingHelper.getState().lines.find((l) => l.account?.includes("napped"))
+    expect(filed?.account).toContain(first.seed.trim())
   })
 })

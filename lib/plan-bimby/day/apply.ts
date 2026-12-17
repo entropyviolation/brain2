@@ -13,15 +13,16 @@
 import { createScheduledTodoTask } from "@/components/Home/ToDo/todo-utils"
 import { runAsAction } from "@/lib/action-history"
 import { taskScheduledOnDay } from "@/lib/date-utils"
+import { hedgeForTier } from "@/lib/follow-through/likely"
 import { useFollowStore } from "@/lib/follow-through/store"
-import { hashId, type Feeling, type Hedge, type Intention, type Scale, type Step } from "@/lib/follow-through/types"
+import { hashId, type Feeling, type Intention, type Scale, type Step } from "@/lib/follow-through/types"
 import { useTaskStore } from "@/lib/task-store"
 import { todoPeriodKey, withTodoCommitment } from "@/lib/todo-commitment"
 import type { Subtask, Task } from "@/lib/types"
 import { usePlanRunStore } from "../store"
 import type { PlanItem } from "../types"
 import { useDayPlanStore } from "./store"
-import type { DayItem, DayPlan, DayTier } from "./types"
+import type { DayItem, DayPlan } from "./types"
 import { withItemWriteSource } from "@/lib/item-write-source"
 
 /** G1: every write this BIMBY makes names it. */
@@ -29,7 +30,6 @@ const SOURCE = { surface: "bim", name: "Day Plan BIMBY" } as const
 
 const pad = (n: number) => String(n).padStart(2, "0")
 const dayKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-const HEDGE: Record<DayTier, Hedge> = { must: "must", important: "will", rest: "maybe" }
 const TODO_TIER = { must: "A+", important: "A", rest: "B" } as const
 export const DAY_PLAN_NOTE = "From today's plan in BIM chat."
 
@@ -95,7 +95,7 @@ export function fileDay(planId: string, now = new Date()): Filed {
       if (fresh.length) {
         const day = dayKey(now)
         const id = hashId("in", day, plan.text, String(plan.items.filter((i) => i.stepId).length))
-        const steps: Step[] = fresh.map((item, order) => ({ id: `${id}_${order}`, intentionId: id, order, what: item.title.trim(), hedge: HEDGE[item.tier], verdict: "open", standing: "proposed", repeats: [], asked: [], ...(item.blocker.trim() ? { blocker: item.blocker.trim() } : {}) }))
+        const steps: Step[] = fresh.map((item, order) => ({ id: `${id}_${order}`, intentionId: id, order, what: item.title.trim(), hedge: hedgeForTier(item.tier), verdict: "open", standing: "proposed", repeats: [], asked: [], ...(item.blocker.trim() ? { blocker: item.blocker.trim() } : {}) }))
         const intention: Intention = { id, at: now.toISOString(), day, said: plan.text, steps, source: "chat" }
         const feelings: Feeling[] = []
         fresh.forEach((item, order) => {

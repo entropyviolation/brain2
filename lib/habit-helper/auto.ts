@@ -10,13 +10,16 @@
  * two or more clauses name habits and they are at least half of the clauses, or when its one clause names
  * a habit, covers every content word, carries an amount and is not negated ("read 10 pages"). A yes/no habit
  * needs no amount when the line says it was just done ("also just stretched"); a bare "stretched" is still left.
+ * A line that says to update the daily habit ("unfollowed 54 people (update daily habit)") is a deed even
+ * when the rest of the sentence is not (`habitUpdateDeed`): the short span that names the habit, with the
+ * number beside it, not an earlier count in the same sentence.
  */
 
-import { scoreClause } from "./lexicon"
+import { scoreClause, tiedAtTop } from "./lexicon"
 import { headOf } from "./match"
 import { readSubjects } from "./subject"
 import { tagText } from "./tags"
-import type { BimbyContext } from "./types"
+import type { BimbyContext, HabitBrief } from "./types"
 import { contentStems } from "./words"
 
 /** "just stretched", "also brushed teeth", "and i just meditated": a one-habit line that says it is done now. */
@@ -66,3 +69,49 @@ export function readHabitLog(text: string, ctx: BimbyContext, opts: { multiOnly?
 }
 
 export const readsAsHabitLog = (text: string, ctx: BimbyContext, opts: { multiOnly?: boolean } = {}): boolean => !!readHabitLog(text, ctx, opts)
+
+/**
+ * "(update daily habit)", or the same order at the end of the line ("please log this as my daily habit").
+ * The instruction is not part of the deed.
+ */
+const ASK_PAREN = /\([^)]{0,80}\b(?:update|log|mark|check(?:\s+off)?|count)\b[^)]{0,40}\bhabits?\b[^)]*\)/i
+const ASK_TAIL = /(?:^|\s)(?:please\s+|pls\s+)?(?:update|log|mark|check(?:\s+off)?|count)(?:\s+(?:this|it|that))?(?:\s+(?:as|for|on|toward|towards))?(?:\s+(?:my|the|a))?\s+(?:daily\s+)?habits?\b[.!]?\s*$/i
+
+export function asksHabitUpdate(text: string): boolean {
+  return ASK_PAREN.test(text) || ASK_TAIL.test(text)
+}
+
+function stripAsk(text: string): string {
+  return text.replace(ASK_PAREN, " ").replace(ASK_TAIL, " ").replace(/\s+/g, " ").trim()
+}
+
+/**
+ * The short deed to hand the Habits BIMBY when the line asks to update the daily habit.
+ * "…2577 so unfollowed 54 people just now (update daily habit)" → "unfollowed 54 people".
+ * A number earlier in the sentence is a different count (the follower total), so the whole line
+ * is not sent: the first amount tag on it would be that number. Null when the line does not ask,
+ * or no short span names one habit.
+ */
+export function habitUpdateDeed(text: string, habits: HabitBrief[]): string | null {
+  if (!asksHabitUpdate(text) || !habits.length) return null
+  const tokens = stripAsk(text).split(/\s+/).filter(Boolean)
+  let best: { phrase: string; score: number; hasNum: boolean } | null = null
+  for (let i = 0; i < tokens.length; i++) {
+    for (let len = 2; len <= 8 && i + len <= tokens.length; len++) {
+      const phrase = tokens.slice(i, i + len).join(" ")
+      const scored = scoreClause(phrase, habits)
+      const top = scored[0]
+      if (!top || top.score < 1 || tiedAtTop(scored).length) continue
+      const stems = contentStems(phrase)
+      if (!stems.length || top.hits.length * 2 < stems.length) continue
+      const hasNum = /\d/.test(phrase)
+      const better =
+        !best ||
+        top.score > best.score ||
+        (top.score === best.score && hasNum && !best.hasNum) ||
+        (top.score === best.score && hasNum === best.hasNum && phrase.length < best.phrase.length)
+      if (better) best = { phrase, score: top.score, hasNum }
+    }
+  }
+  return best?.phrase.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "") || null
+}

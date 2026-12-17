@@ -209,6 +209,49 @@
   padding: 0 10px;
 }
 
+/* Four taps after a block. The pressed key uses the same ink as a must row. */
+.dc-check {
+  display: grid;
+  gap: 6px;
+}
+
+.dc-check-scale {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.dc-check-scale span {
+  width: 4.5rem;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #9fb6bb;
+}
+
+.dc-check-scale button {
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0 6px;
+  font: 12px var(--bim-mono, ui-monospace, monospace);
+  color: #e8fbff;
+  background: #0e1b1a;
+  border: 1px solid #2c5650;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.dc-check-scale button[aria-pressed="true"] {
+  color: #041614;
+  background: var(--bim-ink, #5cf2d6);
+  border-color: var(--bim-ink, #5cf2d6);
+}
+
+.dc-check input {
+  width: 100%;
+}
+
 .dc.is-rejected > :not(.rc-actions) {
   opacity: 0.55;
 }
@@ -226,7 +269,8 @@
   .dc input,
   .dc select,
   .dc textarea,
-  .dc .rc-actions button {
+  .dc .rc-actions button,
+  .dc-check-scale button {
     min-height: 44px;
     font-size: 16px;
   }

@@ -71,6 +71,8 @@ export interface DayItem {
   doneAt?: string
   /** Done somewhere inside this window ("16:10-19:00"); the minute is not known. */
   doneWindow?: string
+  /** Local `HH:mm` this row waits until, when the likely day moved it to the hour it usually gets done. */
+  startAt?: string
 }
 
 export type AskKey = "why" | "resistance" | "blocker" | "ifNot"
@@ -105,6 +107,24 @@ export interface DayPlan {
   revisions: number
   /** ISO. The last update message read against this plan (`update.ts`). The next "so far" starts here. */
   heardAt?: string
+  /**
+   * The Likely day shown with this plan (P1). `shown` is true once the block was in a reply.
+   * That fact stays on this record. `choice` is the key the person pressed.
+   */
+  likely?: DayLikely
+}
+
+/** Kept with the plan: the forecast, and which key was pressed. */
+export interface DayLikely {
+  shown: boolean
+  /** Sum of `pDone`. */
+  expected: number
+  n: number
+  slips: { itemId: string; title: string; move: "shrink" | "move" | "pair" | "drop"; hour?: number }[]
+  choice?: "keep" | "use" | "change"
+  chosenAt?: string
+  /** Titles removed by "Use the likely day". */
+  dropped?: string[]
 }
 
 let seq = 0

@@ -14,7 +14,8 @@ import { persistKey } from "@/lib/storage-keys"
 import { merge, proposeLinks, type LinkChange } from "./link"
 import { usePredictStore } from "./predict-store"
 import type { Displacement, Reading } from "./read"
-import { emptyLedger, type Action, type Feeling, type Ledger, type Scale, type Step, type Verdict } from "./types"
+import { checkInFeeling, isCheckIn, type CheckInTap } from "./check-in"
+import { emptyLedger, asScale, type Action, type Feeling, type Ledger, type Scale, type Step, type Verdict } from "./types"
 
 const MAX = { intentions: 2000, actions: 8000, feelings: 4000 }
 
@@ -28,8 +29,14 @@ interface FollowState extends Ledger {
   setFeeling: (feelingId: string, patch: Partial<Feeling>) => void
   /** A one-tap answer: one scale on the feeling for a step or an action, created when there is none. */
   answer: (target: { stepId?: string; actionId?: string }, phase: "before" | "after", key: "excitement" | "resistance" | "satisfaction", value: Scale, now?: Date) => void
+  /** The four-tap check-in for a block that ended. One confirmed feeling, and the block is not asked again. */
+  recordCheckIn: (actionId: string, tap: CheckInTap, now?: Date) => void
+  /** Set the check-in aside. It counts toward the day's cap and does not ask again for this block. */
+  declineCheckIn: (actionId: string) => void
   confirmStep: (stepId: string, verdict: Verdict, displacedBy?: string) => void
 }
+
+const withCheckInAsked = (a: Action): Action => (a.asked.includes("check-in") && a.asked.includes("after") ? a : { ...a, asked: [...new Set([...a.asked, "check-in", "after"])] })
 
 const pick = (s: FollowState): Ledger => ({ intentions: s.intentions, actions: s.actions, feelings: s.feelings })
 
@@ -63,6 +70,21 @@ export const useFollowStore = create<FollowState>()(
           const feeling: Feeling = { id: `f${phase[0]}_${now.getTime().toString(36)}_${Math.random().toString(36).slice(2, 6)}`, at, day, phase, ...target, [key]: value, words: "", by: "asked", standing: "confirmed" }
           return { feelings: [...s.feelings, feeling] }
         }),
+      recordCheckIn: (actionId, tap, now = new Date()) => {
+        const energy = asScale(tap.energy)
+        const mood = asScale(tap.mood)
+        const pull = asScale(tap.pull)
+        const push = asScale(tap.push)
+        if (energy === undefined || mood === undefined || pull === undefined || push === undefined) return
+        const action = get().actions.find((a) => a.id === actionId)
+        if (!action) return
+        const feeling = checkInFeeling(action, { energy, mood, pull, push, note: tap.note }, now)
+        set((s) => ({
+          feelings: [...s.feelings.filter((f) => !(f.actionId === actionId && isCheckIn(f))), feeling].slice(-MAX.feelings),
+          actions: s.actions.map((a) => (a.id === actionId ? withCheckInAsked(a) : a)),
+        }))
+      },
+      declineCheckIn: (actionId) => set((s) => ({ actions: s.actions.map((a) => (a.id === actionId ? withCheckInAsked(a) : a)) })),
       confirmStep: (stepId, verdict, displacedBy) => get().setStep(stepId, { verdict, standing: "confirmed", ...(displacedBy ? { displacedBy } : {}) }),
     }),
     { name: persistKey("follow-through"), storage: createCogsJSONStorage(), partialize: (s) => pick(s as FollowState), version: 1 },

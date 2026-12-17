@@ -6,6 +6,7 @@
  * yet" below its minimum. Nothing here is a model's opinion: code counts, and the sentence is built
  * from the count.
  */
+import { isCheckIn } from "./check-in"
 import { clock, span, unplanned } from "./link"
 import { contentWords } from "./read"
 import { allSteps, VERDICT_LABEL, type Action, type Feeling, type Intention, type Ledger, type Step } from "./types"
@@ -208,8 +209,10 @@ export function dayEnd(l: Ledger, day: string): string {
   }
   const extra = unplanned(l, day)
   if (extra.length) lines.push(`Unplanned: ${extra.map((a) => `${a.what} at ${clock(a.at)}`).join(", ")}.`)
-  const felt = l.feelings.filter((f) => f.day === day && f.phase === "after" && f.words)
+  const felt = l.feelings.filter((f) => f.day === day && f.phase === "after" && f.words && !isCheckIn(f))
   if (felt.length) lines.push(`Said afterwards: ${felt.map((f) => `"${f.words.slice(0, 80)}"`).join("; ")}.`)
+  const checks = l.feelings.filter((f) => f.day === day && isCheckIn(f))
+  if (checks.length) lines.push(`Check-in: ${checks.map((f) => `energy ${f.energy}, mood ${f.mood}, pull ${f.excitement}, push ${f.resistance}${f.words ? ` — "${f.words.slice(0, 80)}"` : ""}`).join("; ")}.`)
   const steps = plans.flatMap((i) => i.steps)
   if (steps.length) lines.push(`${steps.filter((s) => s.verdict === "done" || s.verdict === "late").length} of ${steps.length} planned steps done.`)
   return lines.join("\n")
