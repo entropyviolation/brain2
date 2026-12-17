@@ -8,7 +8,7 @@
  */
 
 import type { ModelCall } from "@/lib/bim-flow/ollama"
-import { idsOf, pickSkills, renderSkills } from "@/lib/skills/bank"
+import { pickSkills, pinSkills, type SkillPin } from "@/lib/skills/bank"
 import type { SkillBank } from "@/lib/skills/types"
 import { assemble, type Assembled } from "./assemble"
 import { readCounts } from "./count"
@@ -29,6 +29,8 @@ export interface HelperRun extends Assembled {
   fallback?: string
   /** Ids of the learned skills that were in the WIRE prompt. */
   skillsUsed: string[]
+  /** The skill block this turn gave the model. A later change to the bank does not rewrite it. */
+  skillPin: SkillPin
 }
 
 export const QUESTION_REPLY = "I file what already happened. Tell me what you did and roughly when, like “Friday I walked Ocean Beach from 4:30 to 5, then did dishes until 6:19.”"
@@ -69,15 +71,16 @@ export async function runHelper(input: RunInput): Promise<HelperRun> {
   const route = routeOf(input.text, flow, input.pending ?? null)
   trace.push({ stage: "route", ms: Date.now() - t0, note: route, output: route })
   const empty = { blocks: [], unplaced: [] }
-  if (route === "question") return { route, text: input.text, marked: input.text, trace, skillsUsed: [], ...empty }
+  const noSkills: SkillPin = { ids: [], text: "" }
+  if (route === "question") return { route, text: input.text, marked: input.text, trace, skillsUsed: [], skillPin: noSkills, ...empty }
 
   const text = route === "revise" && input.pending ? `${input.pending.trim()}\nCorrection: ${input.text.trim()}` : input.text
   const t1 = Date.now()
   const { tokens, marked } = tokenize(text)
   trace.push({ stage: "tokenize", ms: Date.now() - t1, note: `${tokens.length} tags`, output: tokens })
 
-  const picked = input.bank ? pickSkills(input.bank, text) : { general: [], task: [] }
-  const skillText = renderSkills(picked)
+  const pin = input.bank ? pinSkills(pickSkills(input.bank, text)) : noSkills
+  const skillText = pin.text
   const t2 = Date.now()
   const wired = await wire(input.call, input.ladder, flow, marked, tokens, ctx, skillText).catch((err) => ({
     wiring: { segments: [] },
@@ -86,7 +89,7 @@ export async function runHelper(input: RunInput): Promise<HelperRun> {
     model: undefined,
     fallback: err instanceof Error ? err.message : "model failed",
   }))
-  trace.push({ stage: "wire", ms: Date.now() - t2, note: `${wired.model ?? wired.fallback ?? "rules"}${idsOf(picked).length ? ` · ${idsOf(picked).length} skills` : ""}`, prompt: wired.prompt, output: wired.wiring, model: wired.model })
+  trace.push({ stage: "wire", ms: Date.now() - t2, note: `${wired.model ?? wired.fallback ?? "rules"}${pin.ids.length ? ` · ${pin.ids.length} skills` : ""}`, prompt: wired.prompt, output: wired.wiring, model: wired.model })
 
   const t3 = Date.now()
   const placeCtx = flow.place.learnPlaces ? ctx : { ...ctx, history: [] }
@@ -97,5 +100,5 @@ export async function runHelper(input: RunInput): Promise<HelperRun> {
   // Tags and the daily habit are read from the person's words, in code.
   out.blocks = out.blocks.map((b) => ({ ...b, ...readCounts(b, ctx.habits ?? []) }))
   trace.push({ stage: "place", ms: Date.now() - t3, note: `${out.blocks.length} blocks`, output: out.blocks })
-  return { route, text, marked, trace, ...out, model: wired.model, fallback: wired.fallback, skillsUsed: idsOf(picked) }
+  return { route, text, marked, trace, ...out, model: wired.model, fallback: wired.fallback, skillsUsed: pin.ids, skillPin: pin }
 }

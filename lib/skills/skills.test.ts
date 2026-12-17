@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { addSkill, idsOf, loadBank, pickSkills, proposedIn, recordUse, renderSkills, saveBank, setStatus } from "./bank"
+import { addSkill, idsOf, loadBank, pickSkills, pinSkills, proposedIn, recordUse, renderSkills, saveBank, setStatus } from "./bank"
 import { cleanSkills, distillWithModel, lessonOf, lessonsOf } from "./distill"
 import { appendExperience, loadExperiences, makeExperience, saveExperiences } from "./experience"
 import { evolve, sampleFailures, statsByCategory, weakCategories, withProposals } from "./evolve"
@@ -60,6 +60,12 @@ describe("pickSkills / renderSkills", () => {
     expect(pickSkills(bank(...[1, 2, 3].map((i) => skill({ id: `t${i}`, name: `n${i}`, whenToApply: "reading until" }))), "reading until", { k: 2 }).task).toHaveLength(2)
     expect(renderSkills({ general: [], task: [] })).toBe("")
     expect(renderSkills(pickSkills(b, "reading until three thirty"))).toContain("SKILLS FOR THIS INPUT")
+    const s = skill()
+    const pin = pinSkills(pickSkills(bank(s), "reading until three thirty"))
+    s.principle = "changed later"
+    expect(pin.ids).toEqual(["s1"])
+    expect(pin.text).toContain("End is the plain time.")
+    expect(pin.text).not.toContain("changed later")
   })
 })
 

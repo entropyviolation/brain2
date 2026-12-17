@@ -62,6 +62,19 @@ export function pickSkills(bank: SkillBank, query: string, opts: PickOptions = {
 
 export const idsOf = (pick: Picked): string[] => [...pick.general, ...pick.task].map((s) => s.id)
 
+/**
+ * The skills a turn actually put in the prompt, copied out of the bank.
+ * A later edit to the bank does not change this. Replay and credit read `ids`; the model read `text`.
+ */
+export interface SkillPin {
+  ids: string[]
+  text: string
+}
+
+export function pinSkills(pick: Picked): SkillPin {
+  return { ids: idsOf(pick), text: renderSkills(pick) }
+}
+
 /** The block a model reads. Empty when nothing was picked, so a bank with nothing in it changes no prompt. */
 export function renderSkills(pick: Picked): string {
   const line = (s: Skill) => `- ${s.name}: ${s.principle} (when: ${s.whenToApply})`

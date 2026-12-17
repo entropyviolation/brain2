@@ -28,6 +28,10 @@ export interface ChatMsg {
   mark?: "up" | "down"
   /** On a BIM reply from the synced chats: the person's feedback comments, oldest first. */
   comments?: string[]
+  /** From the synced chats: the line's own id. */
+  id?: string
+  /** On a BIM reply from the synced chats: the id of the person's line it answers. A slow reply can land after later lines. */
+  replyTo?: string
 }
 
 const HEAD = /^===\s+(.*?)\s*(\d{4}-\d{2}-\d{2}T[\d:.]+Z)?\s*$/
@@ -68,6 +72,8 @@ interface SyncedLine {
   text?: string
   kind?: string
   status?: string
+  id?: string
+  replyTo?: string
   feedback?: { mark?: string; comments?: { text?: string }[] }
 }
 
@@ -97,6 +103,8 @@ export function fromSyncedChats(store: unknown): ChatMsg[] {
         ...(role === "bim" && typeof l.kind === "string" ? { kind: l.kind } : {}),
         ...(role === "bim" && typeof l.status === "string" && l.status !== "ok" && l.status !== "done" ? { status: l.status } : {}),
         ...(role === "bim" ? feedbackOf(l) : {}),
+        ...(typeof l.id === "string" && l.id ? { id: l.id } : {}),
+        ...(role === "bim" && typeof l.replyTo === "string" && l.replyTo ? { replyTo: l.replyTo } : {}),
       })
     }
   }
