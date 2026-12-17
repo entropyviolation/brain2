@@ -8,6 +8,7 @@
  * share a word with what was said, so a guess cannot tick something unnamed.
  */
 
+import type { PlanBreakdown } from "@/lib/plan-paste-bimby/extract"
 import { stem, tokens } from "./read"
 import { worldSheet, type OpWorld } from "./world"
 
@@ -28,6 +29,12 @@ export interface OpLine {
   undone?: boolean
   /** Tap answers to a question the BIMBY asked. */
   choices?: { label: string; text: string }[]
+  /** A pasted plan, broken into items (`lib/plan-paste-bimby/`). Nothing is filed until File. */
+  plan?: PlanBreakdown
+  /** Item ids ticked on the plan card. */
+  planPicked?: string[]
+  /** `filed` or `dismissed` once the card is answered. */
+  planState?: "filed" | "dismissed"
 }
 
 export const OP_SCHEMA: Record<string, unknown> = {

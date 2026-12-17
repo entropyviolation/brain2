@@ -165,3 +165,154 @@ body.win95-app .ops95 button.ops-keycap.opb-small[data-no95] {
   resize: none;
   line-height: 1.4;
 }
+
+/* Plan Paste BIMBY card: a pasted plan broken into items, each with a tick. */
+.ops95 .opp-card {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #d8e8de;
+  font-size: 13px;
+  white-space: normal;
+}
+
+.ops95 .opp-card.is-answered {
+  opacity: 0.7;
+}
+
+.ops95 .opp-group {
+  padding: 6px 10px;
+  border-left: 2px solid rgba(116, 198, 149, 0.5);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.ops95 .opp-group-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--o-phosphor);
+}
+
+.ops95 .opp-count {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+
+.ops95 .opp-list {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+
+.ops95 .opp-phase + .opp-phase {
+  margin-top: 6px;
+}
+
+.ops95 .opp-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  padding: 2px 0;
+}
+
+.ops95 .opp-item.is-nested {
+  padding-left: 22px;
+}
+
+.ops95 .opp-tick {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex: 1 1 60%;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.ops95 .opp-tick input {
+  flex: none;
+  accent-color: #9fb8c8;
+}
+
+.ops95 .opp-title {
+  overflow-wrap: anywhere;
+}
+
+.ops95 .opp-kind {
+  margin-right: 6px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.65;
+}
+
+.ops95 .opp-date {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: #cfe0ea;
+  opacity: 0.85;
+}
+
+.ops95 .opp-why {
+  border: 0;
+  background: none;
+  padding: 0 2px;
+  font: inherit;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--o-phosphor);
+  opacity: 0.7;
+  cursor: pointer;
+}
+
+.ops95 .opp-source {
+  flex-basis: 100%;
+  margin: 2px 0 4px 22px;
+  padding-left: 8px;
+  border-left: 1px solid rgba(255, 255, 255, 0.2);
+  white-space: pre-wrap;
+  opacity: 0.8;
+}
+
+.ops95 .opp-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 4px 10px;
+  font-size: 12px;
+  color: #cfe0ea;
+  border-left: 2px solid #9fb8c8;
+}
+
+.ops95 .opp-changes {
+  flex-basis: 100%;
+  margin: 4px 0 0;
+  padding-left: 16px;
+  opacity: 0.85;
+}
+
+.ops95 .opp-mark {
+  margin-left: 6px;
+  padding: 0 4px;
+  border: 1px solid rgba(159, 184, 200, 0.6);
+  border-radius: 2px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #cfe0ea;
+}
+
+.ops95 .opp-note {
+  flex-basis: 100%;
+  margin: 0 0 2px 22px;
+  font-size: 12px;
+  opacity: 0.7;
+}

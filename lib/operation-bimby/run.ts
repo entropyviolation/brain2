@@ -28,6 +28,7 @@ import { operationTime } from "@/lib/operation-links"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import type { FieldEstimate, Task } from "@/lib/types"
 import { logTime, setPartCurrentStage } from "@/components/Operations/operation-actions"
+import { planSummary, readPastedPlan } from "@/lib/plan-paste-bimby/run"
 import { codeAnswer } from "./answer"
 import { checkReply, OP_SCHEMA, opPrompt, type OpLine } from "./ask"
 import { askChoices, readQuestion, readTell, type Tell, type When, type WorkSitting } from "./read"
@@ -126,6 +127,16 @@ export interface OpModel {
   ladder: string[]
 }
 
+/**
+ * The model for the Plan Paste BIMBY's pass over a pasted plan, or why there is none.
+ * A secret operation goes to no model while chat secrets are off.
+ */
+export async function planPolishModel(operationId: string): Promise<OpModel & { why?: string }> {
+  const op = useTaskStore.getState().tasks.find((t) => t.id === operationId)
+  if (op && isSecret(op) && !secretsShown("chat")) return { call: null, ladder: [], why: "This operation is secret and chat secrets are off, so no model read the plan." }
+  return liveModel()
+}
+
 async function liveModel(): Promise<OpModel> {
   const crew = await chatCrew().catch(() => null)
   return crew ? { call: ollamaCall(crew.main, undefined, { fresh: true }), ladder: [crew.main] } : { call: null, ladder: [] }
@@ -157,6 +168,21 @@ export async function askOperationBimby(input: {
   const world = liveWorld(input.operationId, now)
   if (!world) return { id: lineId("bimby"), who: "bimby", text: "This operation is gone.", at, by: "code" }
   const said = input.said.trim()
+  // A pasted plan document is broken into items on a card. Nothing is written until File.
+  const plan = readPastedPlan(said, now)
+  if (plan) {
+    return {
+      id: lineId("bimby"),
+      who: "bimby",
+      text: planSummary(plan),
+      at,
+      by: "code",
+      ms: Date.now() - started,
+      thought: "Read by code (Plan Paste BIMBY): sections, tables, dated rows, lists and sentences. The local model then reads each section to tidy titles, add missed work and untick non-work; every change is checked against the plan's words.",
+      plan,
+      planPicked: plan.items.map((i) => i.id),
+    }
+  }
   const tell = readTell(said, world, now)
   const question = tell.question ?? readQuestion(said)
   const code = question ? codeAnswer(question, world) : null

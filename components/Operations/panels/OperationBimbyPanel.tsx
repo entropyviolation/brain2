@@ -16,10 +16,14 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { peekUndoLabel, undoLastAction } from "@/lib/action-history"
 import { starterLines } from "@/lib/operation-bimby/answer"
 import type { OpLine } from "@/lib/operation-bimby/ask"
-import { askOperationBimby, lineId, liveWorld, loadThread, saveThread } from "@/lib/operation-bimby/run"
+import { askOperationBimby, lineId, liveWorld, loadThread, planPolishModel, saveThread } from "@/lib/operation-bimby/run"
 import type { OpWorld } from "@/lib/operation-bimby/world"
+import { applyPlanPaste } from "@/lib/plan-paste-bimby/apply"
+import type { PlanBreakdown } from "@/lib/plan-paste-bimby/extract"
+import { polishPlan } from "@/lib/plan-paste-bimby/polish"
 import { useTaskStore } from "@/lib/task-store"
 import type { Task } from "@/lib/types"
+import { PlanPasteCard } from "./PlanPasteCard"
 import "./operation-bimby.css"
 
 export function OperationBimbyPanel({ operation }: { operation: Task }) {
@@ -39,9 +43,48 @@ export function OperationBimbyPanel({ operation }: { operation: Task }) {
     if (el) el.scrollTop = el.scrollHeight
   }, [lines, busy])
 
+  const linesRef = useRef(lines)
+  linesRef.current = lines
+
   const keep = (next: OpLine[]) => {
+    linesRef.current = next
     setLines(next)
     saveThread(operation.id, next)
+  }
+
+  /** Change one line from the newest lines, so a slow model pass never writes over a later turn. */
+  const patchLatest = (id: string, fn: (line: OpLine) => OpLine) => keep(linesRef.current.map((l) => (l.id === id ? fn(l) : l)))
+
+  /**
+   * The model pass over a pasted plan (`lib/plan-paste-bimby/polish.ts`), one section at a time.
+   * Items it adds are ticked once; items it unticks are unticked once, so your own ticks win after.
+   */
+  const polish = async (id: string, plan: PlanBreakdown) => {
+    const model = await planPolishModel(operation.id)
+    const offered = new Set(plan.items.map((i) => i.id))
+    const unticked = new Set<string>()
+    const answered = () => Boolean(linesRef.current.find((l) => l.id === id)?.planState)
+    await polishPlan(plan, model, {
+      stopped: answered,
+      onStep: (next, untick) => {
+        if (answered()) return
+        const shown = model.why && next.polish ? { ...next, polish: { ...next.polish, note: model.why } } : next
+        patchLatest(id, (line) => {
+          const picked = new Set(line.planPicked ?? [])
+          for (const item of next.items) {
+            if (offered.has(item.id)) continue
+            offered.add(item.id)
+            picked.add(item.id)
+          }
+          for (const u of untick) {
+            if (unticked.has(u)) continue
+            unticked.add(u)
+            picked.delete(u)
+          }
+          return { ...line, plan: shown, planPicked: next.items.filter((i) => picked.has(i.id)).map((i) => i.id) }
+        })
+      },
+    })
   }
 
   const send = async (text: string) => {
@@ -55,6 +98,7 @@ export function OperationBimbyPanel({ operation }: { operation: Task }) {
     try {
       const reply = await askOperationBimby({ operationId: operation.id, thread: before, said })
       keep([...before, mine, reply])
+      if (reply.plan) void polish(reply.id, reply.plan)
     } finally {
       setBusy(false)
       inputRef.current?.focus()
@@ -65,6 +109,14 @@ export function OperationBimbyPanel({ operation }: { operation: Task }) {
     if (!line.undoLabel || peekUndoLabel() !== line.undoLabel) return
     undoLastAction()
     keep(lines.map((l) => (l.id === line.id ? { ...l, undone: true } : l)))
+  }
+
+  const patch = (id: string, change: Partial<OpLine>) => patchLatest(id, (l) => ({ ...l, ...change }))
+
+  const fileplan = (line: OpLine) => {
+    if (!line.plan || line.planState) return
+    const { wrote, undoLabel } = applyPlanPaste(operation.id, line.plan, new Set(line.planPicked ?? []))
+    patch(line.id, { planState: "filed", wrote: wrote.length ? wrote : ["Nothing new to file."], ...(undoLabel ? { undoLabel } : {}) })
   }
 
   const open = world ? world.todos.filter((t) => !t.done).length : 0
@@ -111,6 +163,17 @@ export function OperationBimbyPanel({ operation }: { operation: Task }) {
             <div key={line.id} className={`opb-line is-bimby${line.undone ? " is-undone" : ""}`}>
               <span className="opb-who">BIMBY</span>
               <p className="opb-text">{line.text}</p>
+              {line.plan ? (
+                <PlanPasteCard
+                  plan={line.plan}
+                  picked={line.planPicked ?? []}
+                  state={line.planState}
+                  busy={busy}
+                  onPick={(ids) => patch(line.id, { planPicked: ids })}
+                  onFile={() => fileplan(line)}
+                  onDismiss={() => patch(line.id, { planState: "dismissed" })}
+                />
+              ) : null}
               {line.wrote?.length ? (
                 <div className="opb-wrote" aria-label={line.undone ? "Undone" : "Written"}>
                   <span className="opb-wrote-head">{line.undone ? "Undone" : "Written"}</span>
@@ -175,7 +238,7 @@ export function OperationBimbyPanel({ operation }: { operation: Task }) {
           className="ops-input opb-input"
           rows={2}
           value={draft}
-          placeholder="Ask, or tell it what you did…"
+          placeholder="Ask, tell it what you did, or paste a whole plan…"
           aria-label="Message the Operation BIMBY"
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => {
