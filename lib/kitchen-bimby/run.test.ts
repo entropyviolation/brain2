@@ -6,7 +6,7 @@ import type { List, Task } from "@/lib/types"
 import type { Visit } from "@/lib/browser-history"
 import { useKitchenStore } from "@/lib/kitchen-store"
 import { looksLikeDump } from "@/lib/dump-bimby/parse"
-import { tryKitchen } from "./run"
+import { moreThanShown, tryKitchen } from "./run"
 
 const NOW = new Date(2026, 11, 1, 6, 17)
 const list = (id: string, name: string) => ({ id, name, color: "#999", createdAt: new Date(2026, 0, 1) }) as List
@@ -111,6 +111,26 @@ describe("filing the 2026-12-01 lines", () => {
     expect(r.text).toContain("• chuck steak + sous vide = ribeeye tender")
     expect(r.text).toContain("• beef panange curry")
     expect(new Date(tasks().find((t) => itemTitle(t) === "Confit egg yolks")!.createdAt).getTime()).toBe(NOW.getTime())
+  })
+
+  it("shows every cooking list for “been wanting to cook”, which used to match only the list titled want to cook", () => {
+    const r = tryKitchen("what are some things ive been wanting to cook?", NOW)!
+    expect(r.show?.listIds?.sort()).toEqual(["cook", "cooking", "want"])
+    expect(r.text).toContain("• beef panange curry")
+    expect(r.text).toContain("• chuck steak + sous vide = ribeeye tender")
+  })
+
+  it("after one cooking list, “aren't there more?” shows the rest, and says when that is all", () => {
+    const wider = moreThanShown("arent there more?", { title: "want to cook", listIds: ["want"] })!
+    expect(wider.text).toMatch(/^Yes\. want to cook was only part of it\./)
+    expect(wider.text).toContain("• chuck steak + sous vide = ribeeye tender")
+    expect(wider.route).toMatch(/more · code$/)
+    expect(wider.show?.listIds?.sort()).toEqual(["cook", "cooking", "want"])
+    const all = moreThanShown("arent there more?", { title: "Cooking ideas", listIds: ["cook", "cooking", "want"] })!
+    expect(all.text).toMatch(/^No\. Those 2 on Cooking ideas are all the open cooking ideas/)
+    expect(all.route).toBe("KITCHEN · recall · all · code")
+    expect(moreThanShown("arent there more?", { title: "Books I Own", listIds: ["books"] })!.text).toMatch(/^Those 0 are everything on Books I Own|^Books I Own is empty\./)
+    expect(moreThanShown("log the curry", { title: "want to cook", listIds: ["want"] })).toBeNull()
   })
 
   it("brings up every cooking idea for a bare ask that used to be logged", () => {

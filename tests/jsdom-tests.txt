@@ -261,3 +261,4 @@ lib/cycle-bimby/cycle-bimby.test.ts
 lib/ingest/bim-fact-handoff.test.ts
 lib/threads/threads.test.ts
 lib/ingest/bim-chat-observed-1214.test.ts
+lib/ingest/bim-loop-1214.test.ts

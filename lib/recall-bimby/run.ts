@@ -10,6 +10,7 @@
 import type { Task } from "@/lib/types"
 import { gatherRecall, type Mention, type RecallResult, type RecallSource } from "./gather"
 import type { RecallKind } from "./kinds"
+import { gatherMentions, readMentionAsk, type MentionAsk } from "./mentions"
 import { readRecallAsk, type RecallAsk } from "./parse"
 
 export interface RecallDeps {
@@ -76,7 +77,7 @@ export function taskSources(tasks: readonly Task[], lists: readonly { id: string
 /** Lines you typed in BIM chat; the recall questions themselves are left out. */
 export function chatSources(lines: readonly { id: string; at: string; text: string }[]): RecallSource[] {
   return lines
-    .filter((l) => l.text && !readRecallAsk(l.text))
+    .filter((l) => l.text && !readRecallAsk(l.text) && !readMentionAsk(l.text, new Date()))
     .map((l) => ({ id: l.id, where: "BIM chat", at: asDate(l.at), text: l.text, ...(l.text.length > PASTE_CHARS ? { pasted: true } : {}) }))
 }
 
@@ -167,10 +168,33 @@ export function answerRecall(ask: RecallAsk, deps: RecallDeps, now: Date): Recal
   }
 }
 
+/** At most this many mentions in the reply; every one is in the fold. */
+const SHOWN = 8
+
+/** "What did I write about X this week?" (`mentions.ts`): every sentence that names it, newest first. */
+export function answerMentions(ask: MentionAsk, deps: RecallDeps, now: Date): RecallReply {
+  const sources = [...chatSources(deps.chat()), ...taskSources(deps.tasks(), deps.lists())]
+  const { hits, read } = gatherMentions(ask, sources)
+  const when = ask.span ? ` ${ask.span}` : ""
+  const route = `RECALL · mentions · ${hits.length} · code`
+  if (!hits.length) return { text: `I read ${read} things${when} in Brain2 and none names ${ask.topic}.`, route, evidence: [] }
+  const where = (h: (typeof hits)[number]) => (h.where === "doc" && h.title ? `doc “${h.title.slice(0, 40)}”` : h.where)
+  const lines = hits.slice(0, SHOWN).map((h, i) => `${i + 1}. ${day(h.at, now)} · ${where(h)}: “${h.quote}”`)
+  const more = hits.length > SHOWN ? `\n${hits.length - SHOWN} more in the fold.` : ""
+  const head = ask.ideas ? `Ideas and notes for ${ask.topic}, ideas first` : `What you wrote about ${ask.topic}${when}`
+  return {
+    text: `${head} (${hits.length} from ${read} things read):\n${lines.join("\n")}${more}`,
+    route,
+    evidence: hits.map((h) => `${day(h.at, now)} · ${where(h)} — “${h.quote}”`),
+  }
+}
+
 /** The lane's entry: null when the line is not a recall question. */
 export function tryRecall(text: string, deps: RecallDeps, now: Date): RecallReply | null {
   const ask = readRecallAsk(text)
-  return ask ? answerRecall(ask, deps, now) : null
+  if (ask) return answerRecall(ask, deps, now)
+  const mention = readMentionAsk(text, now)
+  return mention ? answerMentions(mention, deps, now) : null
 }
 
 export type { RecallKind }

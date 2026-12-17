@@ -32,6 +32,26 @@ export function isBrain2IdeaLine(text: string): boolean {
   return IDEA.test(t)
 }
 
+/** The line itself names the app or its phone surface, so no Brain2 chat is needed around it. */
+const SELF_ABOUT = /\b(?:brain2|bim\s+chat|bim\s+app|iphone\s+app|ios\s+(?:app|interface|keyboard|build|version)|on\s+ios)\b/i
+/** Wider than `IDEA` because the line names the app: "you should be better at chatting", "it erases everything". */
+const SELF_IDEA =
+  /\b(?:bug|broken|crash(?:es|ed)?|fix|feature|idea|wish|should|better\s+at|needs?\s+to|must|interface|keyboard|button|ui|ux|glitch|regression|eras(?:e|es|ed|ing)|restarts?|starts?\s+over|freez(?:e|es|ing)|lag(?:s|gy)?|slow)\b/i
+
+/**
+ * A bug or idea line that names the app itself ("MUST FIX ON IOS: dictation erases everything", "… about brain2 and the
+ * iOS interface for bim chat, you should be better at chatting"). Filed in any chat. A feeling word does not stop it
+ * here: "super sad" about a bug is still the bug. Added 2026-12-14 from the nightly loop (both had gone to a dump or
+ * the day's must).
+ */
+export function isSelfNamedBrain2Idea(text: string): boolean {
+  const t = text.trim()
+  if (t.length < 8 || t.length > 400 || t.includes("\n\n")) return false
+  if (/^(log:|inbox:|brain2\s*:)/i.test(t) || QUESTION.test(t)) return false
+  // "put everything into brain2" names the app as a place to file, not a thing to fix.
+  return SELF_ABOUT.test(t) && SELF_IDEA.test(t)
+}
+
 /** True when an open task on the brain2 list already has the same words. */
 export function brain2IdeaDuplicate(text: string): boolean {
   const key = norm(text)

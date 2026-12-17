@@ -304,7 +304,22 @@ const COOK_ASK_LEAD =
   "(?:(?:show|list|pull up|give|tell)(?: me)?\\s+)?" +
   "(?:(?:all|any|my|the|some|of)\\s+)*"
 const COOK_IDEAS_LINE = new RegExp(`^${COOK_ASK_LEAD}(?:cooking|cook|recipe|recipes|meal|meals|dinner|food)\\s+ideas?(?:\\s+list)?$`, "i")
-const WANT_COOK_LINE = new RegExp(`^${COOK_ASK_LEAD}(?:things|stuff)\\s+(?:i|ive|i've)\\s+(?:want|wanted|wanna)\\s+to\\s+(?:cook|make|bake)(?:\\s+list)?$`, "i")
+const WANT_COOK_LINE = new RegExp(
+  `^${COOK_ASK_LEAD}(?:things|stuff)\\s+(?:i|ive|i've)\\s+(?:been\\s+)?(?:want(?:ing)?|wanted|wanna)\\s+to\\s+(?:cook|make|bake)(?:\\s+list)?$`,
+  "i",
+)
+
+/**
+ * A short challenge to the list just shown: "aren't there more?", "is that all?", "only those?".
+ * Not a thing to log. The Kitchen lane answers it from that card.
+ */
+const MORE_THAN =
+  /^(?:(?:are|arent|aren't|isnt|isn't)\s+(?:there|that)\s+(?:more|others|any(?:thing)?(?:\s+else)?)|(?:is|was)\s+that\s+(?:all|it|everything)|only\s+(?:those|that|these|\d+)|any\s+(?:more|others)|(?:there(?:'s| is| are)|thats|that's)\s+more|what about (?:the )?(?:rest|others))$/i
+
+export function asksMoreThanShown(raw: string): boolean {
+  const one = raw.trim().replace(/\s+/g, " ").replace(/[?.!]+$/, "")
+  return one.length > 0 && one.length <= 60 && MORE_THAN.test(one)
+}
 
 export function asksCookIdeas(raw: string): boolean {
   const one = raw.trim().replace(/\s+/g, " ").replace(/[.?!]+$/, "")

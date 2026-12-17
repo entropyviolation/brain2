@@ -11,7 +11,7 @@
  * unsure one is put to a model as one yes/no question when `gate` is given, and stays quiet otherwise.
  */
 
-import { cueGatePrompt, cuesFor, parseCue, type Cue } from "@/lib/cues/cue"
+import { cueGatePrompt, cuesFor, parseCue, untilNice, type Cue } from "@/lib/cues/cue"
 import { openCues, useCueStore } from "@/lib/cues/store"
 import { applyMoney, dropPerk, markPerkUsed, newestPerk, readContext } from "@/lib/finance-bimby/apply"
 import { moneyTokens, readMoney } from "@/lib/finance-bimby/read"
@@ -35,6 +35,8 @@ export interface KeepTodo {
 export function parseKeepTodo(raw: string): KeepTodo | null {
   const text = raw.replace(/\s+/g, " ").trim()
   if (/\n/.test(raw.trim())) return null
+  const plain = plainTodo(text)
+  if (plain) return plain
   const m = FORGET.exec(text)
   if (!m) return null
   let what = m[1]!.replace(/[.!]+$/g, "").trim()
@@ -45,6 +47,25 @@ export function parseKeepTodo(raw: string): KeepTodo | null {
   what = what.replace(/\b(?:today|tonight|later(?:\s+today)?|soon|asap)\b/gi, " ").replace(/\s+/g, " ").replace(/^[\s,]+|[\s,]+$/g, "")
   if (what.length < 2) return null
   return { what, dayOffset: tomorrow ? 1 : 0 }
+}
+
+/** `add "help Ada with the boxes"`: only a quote after "add", no list named. A list name after it is the list lanes'. */
+const ADD_QUOTED = /^(?:please\s+)?add\s+["“'‘](.{2,200}?)["”'’]\s*[.!]?$/i
+/** "ask Ada for a mac mini", "ask Carl about the lease": a word that is not BIM or a question word, then for / about. */
+const ASK_SOMEONE = /^(?:i\s+(?:need|have|gotta|should)\s+(?:to\s+)?)?ask\s+(?!(?:me|you|bim|brain2|it|them|if|whether|what|why|how|when|where|who|the|a|an)\b)([a-z][\w'.-]{1,30})\s+(?:for|about)\s+(.{2,160})$/i
+
+/**
+ * Two plain To Do shapes with no "remember" in them (2026-12-14 loop: both fell to a log). `add "…"` keeps the
+ * quoted words; "ask Ada for X" keeps the whole line. A question, a clock or a day is left for the rest of chat.
+ */
+function plainTodo(text: string): KeepTodo | null {
+  if (/\?\s*$/.test(text)) return null
+  const q = ADD_QUOTED.exec(text)
+  if (q) return { what: q[1]!.trim(), dayOffset: 0 }
+  const a = ASK_SOMEONE.exec(text)
+  if (!a || TIMED.test(a[2]!) || /\b(?:if|when|whenever)\b/i.test(a[2]!)) return null
+  const what = text.replace(/^(?:i\s+(?:need|have|gotta|should)\s+(?:to\s+)?)/i, "").replace(/[.!]+$/g, "").trim()
+  return { what: what.charAt(0).toUpperCase() + what.slice(1), dayOffset: 0 }
 }
 
 /** "to do later", "todo tomorrow:", "to-do -": the marker one To Do starts with. */
@@ -142,7 +163,7 @@ export function tryKeepCue(text: string, now: Date): { text: string; route: stri
   const cue = useCueStore.getState().add({ ...parsed, ...(perkId ? { perkId } : {}) }, now)
   if (perkId) patchPerk(perkId, (p) => ({ ...p, cueId: cue.id }))
   lastMade = { cueId: cue.id, ...(perkId ? { perkId } : {}), at: now.getTime() }
-  const lines = [`Kept: ${parsed.fact}.`, `I will say it back when you are ${parsed.when}, and only then.`]
+  const lines = [`Kept: ${parsed.fact}.`, `I will say it back when you are ${parsed.when}${untilNice(parsed.until)}, and only then.`]
   if (perkId) lines.push("The Financial BIMBY has it as a discount too, and will ask if you used it when you log a buy there.")
   lines.push("Say “used it” or “stop reminding me” when it is gone.")
   return { text: lines.join("\n"), route: "KEEP · cue · code" }
@@ -189,7 +210,7 @@ export function tryCueCommand(raw: string, now: Date): { text: string; route: st
   if (LIST.test(text)) {
     const open = openCues()
     if (!open.length) return { text: "Nothing. Tell me a fact and when you want it back: “got $15 off on instacart, remind me if I'm thinking about ordering food”.", route }
-    return { text: ["I will remind you of these:", ...open.map((c) => `• ${c.fact}, when you are ${c.when}${c.fires ? ` (said ${c.fires}×)` : ""}`)].join("\n"), route }
+    return { text: ["I will remind you of these:", ...open.map((c) => `• ${c.fact}, when you are ${c.when}${untilNice(c.until)}${c.fires ? ` (said ${c.fires}×)` : ""}`)].join("\n"), route }
   }
   const about = STOP_ABOUT.exec(text)
   if (about && !/^(?:it|that)$/i.test(about[1]!)) {

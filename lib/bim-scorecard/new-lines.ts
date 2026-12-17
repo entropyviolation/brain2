@@ -40,9 +40,32 @@ export function flaggedFirst(drafts: readonly DraftLine[]): DraftLine[] {
   return [...drafts].sort((a, b) => rank(a) - rank(b) || a.ts.localeCompare(b.ts))
 }
 
+/**
+ * Each of the person's lines with BIM's replies to it, the way the health flags pair them (`turnsOf` in
+ * `lib/bim-health/flags.mjs`): a reply joins the line it names (`replyTo`), since a slow reply can land after lines
+ * sent later; a reply that names none joins the person's line before it in that chat. Pure.
+ */
+export function pairReplies(msgs: readonly ChatMsg[]): Map<ChatMsg, ChatMsg[]> {
+  const out = new Map<ChatMsg, ChatMsg[]>()
+  const byId = new Map<string, ChatMsg>()
+  const last = new Map<string, ChatMsg>()
+  for (const m of [...msgs].sort((a, b) => a.i - b.i)) {
+    if (m.role === "you") {
+      out.set(m, [])
+      if (m.id) byId.set(`${m.chat}|${m.id}`, m)
+      last.set(m.chat, m)
+      continue
+    }
+    const owner = (m.replyTo && byId.get(`${m.chat}|${m.replyTo}`)) || last.get(m.chat)
+    if (owner) out.get(owner)!.push(m)
+  }
+  return out
+}
+
 export function newLines(msgs: readonly ChatMsg[], opts: { since: number; known: Iterable<string>; source: string }): DraftLine[] {
   const known = new Set([...opts.known].map(normLine))
   const sorted = [...msgs].sort((a, b) => a.i - b.i)
+  const repliesOf = pairReplies(sorted)
   const out: DraftLine[] = []
   for (let k = 0; k < sorted.length; k++) {
     const m = sorted[k]!
@@ -50,13 +73,7 @@ export function newLines(msgs: readonly ChatMsg[], opts: { since: number; known:
     const n = normLine(m.text)
     if (n.length < 2 || CONTROL.test(n) || /\\secret/i.test(m.text) || known.has(n)) continue
     known.add(n)
-    const replies: ChatMsg[] = []
-    for (let j = k + 1; j < sorted.length; j++) {
-      const r = sorted[j]!
-      if (r.chat !== m.chat) continue
-      if (r.role === "you") break
-      replies.push(r)
-    }
+    const replies = repliesOf.get(m) ?? []
     const reply = replies.map((r) => r.text).join("\n")
     out.push({
       text: m.text,
@@ -119,11 +136,9 @@ export function convoDrafts(msgs: readonly ChatMsg[], opts: { since: number; sou
   const out: ConvoDraft[] = []
   for (const [chat, list] of byChat) {
     const yours = list.filter((m) => m.role === "you")
+    const repliesOf = pairReplies(list)
     const replyTo = (m: ChatMsg) => {
-      const k = list.indexOf(m)
-      const r: string[] = []
-      for (let j = k + 1; j < list.length && list[j]!.role === "bim"; j++) r.push(list[j]!.text)
-      const s = r.join("\n")
+      const s = (repliesOf.get(m) ?? []).map((r) => r.text).join("\n")
       return s.length > 400 ? `${s.slice(0, 400)}…` : s || "(no reply)"
     }
     let lastEnd = -1

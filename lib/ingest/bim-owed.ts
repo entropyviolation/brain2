@@ -19,6 +19,14 @@ export const OWED_DAYS = 14
 const ASK =
   /\b(?:who(?:\s+all)?\s+(?:do|should|must)\s+i\s+(?:need\s+to\s+|have\s+to\s+|still\s+)?(?:text|reply|respond|write|get back)|who(?:'s|\s+is|\s+are)?\s+(?:still\s+)?waiting\s+on\s+(?:a\s+)?(?:text|reply|message|me)|who(?:\s+all)?\s+(?:haven'?t|have\s+i\s+not|didn'?t)\s+i?\s*(?:texted|replied|responded|written)|do\s+i\s+owe\s+(?:anyone|anybody|someone)\s+(?:a\s+)?(?:text|reply|message)|(?:texts?|messages?)\s+(?:i\s+)?(?:owe|need\s+to\s+(?:answer|reply\s+to|return))|who\s+am\s+i\s+(?:ignoring|leaving\s+on\s+read)|unanswered\s+texts?)\b/i
 
+/**
+ * "check my texts", "any new texts?", "did anyone text me?": no person named, so the texts lane answers with who is
+ * waiting (2026-12-14 loop: "check my texts" was logged). A line that names someone stays `parseTextQuestion`'s.
+ */
+const CHECK =
+  /^(?:(?:can|could)\s+you\s+|please\s+|hey\s+bim,?\s+)?(?:(?:check|read|look\s+at|go\s+through|catch\s+me\s+up\s+on|show\s+me)\s+(?:my\s+|the\s+)?(?:new\s+|recent\s+|latest\s+|unread\s+)?(?:texts?|messages|imessages?)|(?:any|got\s+any)\s+(?:new\s+|unread\s+)?(?:texts?|messages)|did\s+(?:anyone|anybody|someone)\s+(?:text|message)\s+me)(?:\s+(?:for\s+me|please|today|lately))?\s*[.!?]*$/i
+export const parseCheckTexts = (text: string): boolean => CHECK.test(text.trim())
+
 /** "who do I need to text back?" and the like. */
 export const parseOwedAsk = (text: string): boolean => ASK.test(text.trim())
 

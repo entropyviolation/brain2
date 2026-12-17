@@ -25,6 +25,8 @@ export const LANE_KINDS: Record<ChatLaneId, LaneKinds> = {
   "graph-tell": ["tell", "social"],
   commands: ["command", "ask"],
   notes: ["paste", "ask", "list"],
+  // A pasted set ranked against one list, or the bare "which of these…" question right after the paste.
+  "which-of": ["paste", "ask", "list"],
   ops: ["build", "list", "todo", "plan-day", "command"],
   // A "<things> to <verb>:" list, and the lines about it after: "make operations for those", "goal: … before …", a bare day.
   "head-list": "any",

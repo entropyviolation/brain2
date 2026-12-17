@@ -180,7 +180,17 @@ export const atSay = (iso: string): string => {
   return `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, "0")} ${d.getHours() < 12 ? "AM" : "PM"}`
 }
 
+/**
+ * A remark about the rest, not a thing to do: "everything else is done", "the rest is finished". It closes the other
+ * to-dos (the ops-ask lane's job) and was filed as a to-do of its own (2026-12-14 loop).
+ */
+const STATUS_REMARK = /^(?:and\s+|but\s+)?(?:everything|all|the\s+rest|everything\s+else|all\s+else|the\s+others?)(?:\s+else)?\s+(?:is|are|'s)\s+(?:already\s+)?(?:done|finished|complete(?:d)?|good|sorted|handled)\b/i
+
 export function file(scan: Scan, f: Filing, clause?: number): void {
+  if (f.file?.as === "todo" && STATUS_REMARK.test(f.file.title.trim())) {
+    if (clause !== undefined) scan.taken.add(clause)
+    return
+  }
   const keyOf = (g: Filing) => `${g.lane}|${g.file?.as ?? ""}|${(g.file?.title ?? g.line ?? g.title).toLowerCase()}|${g.file?.note ?? ""}|${g.file?.under ?? ""}`
   const key = keyOf(f)
   if (scan.filings.some((g) => keyOf(g) === key)) return

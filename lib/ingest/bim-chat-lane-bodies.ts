@@ -6,6 +6,7 @@
  */
 import { snapshotFromStores } from "@/lib/bim-flow/store-snapshot"
 import { answerFlightQuestion } from "@/lib/flight-bimby/ask"
+import { maskPaste } from "@/lib/flight-bimby/car"
 import { addFlightFromInfo } from "@/lib/flight-bimby/file"
 import { useTaskStore } from "@/lib/task-store"
 import { looksLikeFlightConfirmation } from "@/lib/flight-bimby/extract"
@@ -22,6 +23,7 @@ import { fanoutOpener, fanoutReplyByModel, gatheredLines, recordGathered } from 
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import { appUse, appUseText, asksScreenTime, namedApps } from "@/lib/screentime/app-use"
 import { answerPlaceFollowUp, answerPlaceVisit, askedPlace, setPlacePeople, trySavePlaceVisit } from "@/lib/phone-sync/place-ask"
+import { answerTopPlaces } from "@/lib/phone-sync/place-top"
 import { livePlacePeople, tryPlaceTell } from "@/lib/phone-sync/place-tell-run"
 import { answerHeardQuestion, parseHeardAsk, personSpans } from "@/lib/ambient/ask"
 import { loadHeard } from "@/lib/ambient/client"
@@ -67,13 +69,14 @@ import { notePhoneWrite } from "./phone-undo"
 import { tryRoom } from "@/lib/room-bimby/run"
 import { readKitchen } from "@/lib/kitchen-bimby/parse"
 import { loadKeptVisits } from "@/lib/browser-history-store"
-import { cookShow, tryKitchen } from "@/lib/kitchen-bimby/run"
-import { brain2IdeaDuplicate, chatIsAboutBrain2, isBrain2IdeaLine } from "./brain2-chat-idea"
+import { cookShow, moreThanShown, tryKitchen } from "@/lib/kitchen-bimby/run"
+import { brain2IdeaDuplicate, chatIsAboutBrain2, isBrain2IdeaLine, isSelfNamedBrain2Idea } from "./brain2-chat-idea"
 import { answerQuickAsk, readQuickAsk, shownQuickKeys, useQuickKeysStore } from "@/lib/bim-quick-keys"
 import { tryReport } from "@/lib/report-bimby/run"
 import { tryCycle } from "@/lib/cycle-bimby/run"
 import { tryCorrect } from "@/lib/correct/run"
 import { tryCommands } from "@/lib/commands-bimby/run"
+import { answerWhich } from "@/lib/lists-helper/books"
 import { askNotes, tryNotes, type NotesReply } from "@/lib/notes-bimby/run"
 import { liveSessionDeps, trySocial } from "@/lib/social-bimby/run"
 import { trySocialFollow } from "@/lib/social-bimby/session"
@@ -92,7 +95,8 @@ import { tryOpsAsk } from "@/lib/ops-bimby/ask-run"
 import { tryHeadList } from "@/lib/head-list-bimby/run"
 import { tryWorkSpan } from "@/lib/screentime/work-span-run"
 import { tryGraphTell, tryPersonTell } from "@/lib/graph-bimby/run"
-import { tryOwed } from "./bim-owed-run"
+import { owedList, tryOwed } from "./bim-owed-run"
+import { parseCheckTexts } from "./bim-owed"
 import { asksBeforeOrOwed } from "./bim-question-owner"
 import { parsePatternAsk, patternSummaryText, summarize, useThoughtPatternStore } from "@/lib/thought-patterns/store"
 import { tryWire } from "@/lib/wire-bimby/run"
@@ -136,6 +140,21 @@ function notesLine(said: NotesReply | null): BimLine | null {
 }
 
 /**
+ * The pasted line as kept in chat, with loyalty, account and card numbers and emails masked (`maskPaste`). Filing
+ * read the whole paste first. Only your newest line with exactly these words is changed. 2026-12-14 loop.
+ */
+function maskKeptPaste(text: string): void {
+  const masked = maskPaste(text)
+  if (masked === text) return
+  const st = chatStore()
+  const lines = st.getState().lines
+  let at = -1
+  for (let i = lines.length - 1; i >= 0; i--) if (lines[i]!.who === "you" && lines[i]!.text === text) { at = i; break }
+  if (at === -1) return
+  st.setState({ lines: lines.map((l, i) => (i === at ? { ...l, text: masked } : l)) })
+}
+
+/**
  * A pasted flight confirmation (the Flight BIMBY, `lib/flight-bimby/`): every flight in it becomes a
  * Flight item with its booking details and a calendar event, blanks filled from facts and never guessed.
  * Chatter left on the last fact's line ("…now it's time to order…") goes on through the normal path.
@@ -156,12 +175,13 @@ export async function tryFlights(text: string, now: Date): Promise<BimLine | nul
     at: now.toISOString(),
     channel: BIM_CHAT_SOURCE.channel,
     chatId: BIM_CHAT_ID,
-    raw: text,
+    raw: maskPaste(text),
     kind: "tell",
     status: "applied",
     itemIds: done.filed.map((f) => f.taskId),
-    summary: `Flights: ${done.filed.map((f) => `${f.draft.from}→${f.draft.to} ${f.status}`).join(", ")}`,
+    summary: `Flights: ${done.filed.map((f) => `${f.draft.from}→${f.draft.to} ${f.status}`).join(", ")}${done.car ? ` · car ${done.car.rental.pickPlace ?? ""} ${done.car.eventStatus}` : ""}`,
   })
+  maskKeptPaste(text)
   return { id: lineId(), at: new Date().toISOString(), who: "bim", text: reply, status, kind: "tell" }
 }
 
@@ -170,6 +190,11 @@ export async function tryFlights(text: string, now: Date): Promise<BimLine | nul
  * LLM mode alike; the model only sums up the texts it is handed, and only with LLM on. The iPhone asks the Mac hub.
  */
 export async function tryTexts(text: string, now: Date, llm: boolean): Promise<BimLine | null> {
+  if (parseCheckTexts(text)) {
+    const t0 = Date.now()
+    const said = await owedList(now, () => `TEXTS · check · code · ${((Date.now() - t0) / 1000).toFixed(1)}s`)
+    return bimLine(said.text, { route: said.route, kind: "tell", ...(said.evidence ? { evidence: said.evidence } : {}) })
+  }
   if (!mentionsTexts(text)) return null
   const snap = snapshotFromStores()
   const found = await answerTextQuestion(text, now, {
@@ -401,6 +426,15 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
     const said = tryCommands(text, now)
     return said ? bimLine(said.text, { route: said.route, kind: "tell" }) : null
   },
+  "which-of": ({ text }) => {
+    const s = useTaskStore.getState()
+    const said = answerWhich(
+      { tasks: s.tasks, lists: s.lists, types: useItemTypeStore.getState().types, folders: s.folders },
+      text,
+      earlierTurns(text, false, 12).flatMap((t) => (t.who === "you" ? [t.text] : [])),
+    )
+    return said ? bimLine(said, { route: "lists-helper", kind: "tell" }) : null
+  },
   notes: async ({ text, now, opts }) => {
     if (opts.photos?.length) return null
     const said = await tryNotes(text, now, { llm: !!opts.llm, isVerb: (t) => looksLikeVerb(t, now), notPaste: (t) => looksLikeFlightConfirmation(t, now) })
@@ -514,9 +548,12 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
     if (saved) return bimLine(saved, { route: "LOCATION · save · code", kind: "tell" })
     const follow = await answerPlaceFollowUp(text, opts.lastBim)
     if (follow) return bimLine(follow, { route: "LOCATION · follow-up · code", kind: "tell" })
-    if (!askedPlace(text)) return null
     const tt = useTimeTrackingStore.getState()
     const pens = tt.scopes.find((s) => s.id === "location")?.pens ?? []
+    // "where have I been most this week?", "top 5 locations": no place named, so ranked by time (`place-top.ts`).
+    const top = await answerTopPlaces(text, tt.entries, pens, now)
+    if (top) return bimLine(top, { route: "LOCATION · top · code", kind: "tell" })
+    if (!askedPlace(text)) return null
     const said = await answerPlaceVisit(text, tt.entries, pens, now)
     return said ? bimLine(said, { route: "LOCATION · code", kind: "tell" }) : null
   },
@@ -683,6 +720,8 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
     return bimLine(answerQuickAsk(ask), { route: "QUICK KEYS · code", kind: "tell" })
   },
   kitchen: async ({ text, now }) => {
+    const more = moreThanShown(text, recentListShow(text, now))
+    if (more) return bimLine(more.text, { route: more.route, kind: more.kind, ...(more.show ? { listShow: more.show } : {}) })
     const ctx = kitchenContext(text, now)
     // A recipe question reads the Google searches kept on this computer (Sources → Browser). Empty when none are saved.
     const visits = readKitchen(text, ctx)?.kind === "recipe" ? await loadKeptVisits().catch(() => []) : undefined
@@ -702,9 +741,11 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
   "brain2-idea": async ({ text, now }) => {
     const st = chatStore().getState()
     const about = chatIsAboutBrain2(st.lines) || /\bbrain2\b/i.test(st.openMeta.title)
-    if (!about || !isBrain2IdeaLine(text)) return null
+    if (!(about && isBrain2IdeaLine(text)) && !isSelfNamedBrain2Idea(text)) return null
     if (brain2IdeaDuplicate(text)) return bimLine("Already on your Brain2 list.", { route: "BRAIN2 IDEA · deduped · code" })
-    const result = await ingestIncomingAsync({ source: BIM_CHAT_SOURCE, text: `brain2: ${text.trim()}`, receivedAt: now.toISOString() }, now)
+    // A header of its own ("MUST FIX ON IOS: …") would be read as a list name after "brain2:", so it becomes a dash.
+    const body = text.trim().replace(/^([^:\n]{2,40}):\s+/, "$1 — ")
+    const result = await ingestIncomingAsync({ source: BIM_CHAT_SOURCE, text: `brain2: ${body}`, receivedAt: now.toISOString() }, now)
     return bimLine(bimReplyText(result), { status: result.status, kind: result.kind, route: "BRAIN2 IDEA · code" })
   },
   room: ({ text, now }) => {
@@ -836,6 +877,9 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
     // Filing sits before `before` and `owed` too, and answered "who do I need to text back?" from To Do
     // alone ("No to-do says to text someone back"), never reading the texts (2026-12-05 S1). Same guard as `today`.
     if (asksBeforeOrOwed(text)) return null
+    // "MUST FIX ON IOS: dictation erases everything" was made the day's must (2026-12-14 loop). A bug or idea that
+    // names the app is the brain2-idea lane's, a few lanes on.
+    if (isSelfNamedBrain2Idea(text)) return null
     const filed = await tryFiling(text, now, { llm: !!opts.llm, photos: opts.photos?.length ?? 0 })
     return filed ? bimLine(filed.text, { route: filed.route, kind: "tell", ...(filed.reportId ? { reportId: filed.reportId } : {}), ...(filed.choices?.length ? { choices: filed.choices } : {}), ...(filed.evidence?.length ? { evidence: filed.evidence } : {}) }) : null
   },

@@ -62,18 +62,21 @@ async function hubTexts() {
 
 const clock = (d: Date) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).toLowerCase()
 
+/** Who is waiting on a text, with their last words in the fold. Also the answer to a bare "check my texts". */
+export async function owedList(now: Date, chip: () => string): Promise<OwedReply> {
+  const rows = await hubTexts().catch(() => null)
+  const answered = readJson<Record<string, string>>(ANSWERED_KEY, {})
+  const owed = owedRows(rows, openTodos(), now, answered, formatHandle)
+  writeJson(LIST_KEY, { at: now.getTime(), who: owed.map((r) => r.who) })
+  const evidence = owed.filter((r) => r.lastAt).map((r) => `${r.who}${r.contact ? ` · ${r.contact}` : ""} · last text ${new Date(r.lastAt!).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} · ${r.lastText}`)
+  return { text: owedText(owed, now, !!rows), route: chip(), ...(evidence.length ? { evidence } : {}) }
+}
+
 export async function tryOwed(text: string, now = new Date()): Promise<OwedReply | null> {
   const t0 = Date.now()
   const chip = () => `TEXT-BACK · code · ${((Date.now() - t0) / 1000).toFixed(1)}s`
 
-  if (parseOwedAsk(text)) {
-    const rows = await hubTexts().catch(() => null)
-    const answered = readJson<Record<string, string>>(ANSWERED_KEY, {})
-    const owed = owedRows(rows, openTodos(), now, answered, formatHandle)
-    writeJson(LIST_KEY, { at: now.getTime(), who: owed.map((r) => r.who) })
-    const evidence = owed.filter((r) => r.lastAt).map((r) => `${r.who}${r.contact ? ` · ${r.contact}` : ""} · last text ${new Date(r.lastAt!).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} · ${r.lastText}`)
-    return { text: owedText(owed, now, !!rows), route: chip(), ...(evidence.length ? { evidence } : {}) }
-  }
+  if (parseOwedAsk(text)) return owedList(now, chip)
 
   const said = parseTextedBack(text, now)
   if (!said) return null

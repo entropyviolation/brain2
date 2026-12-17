@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { readKitchen, readMadeAgo } from "./parse"
+import { asksMoreThanShown, readKitchen, readMadeAgo } from "./parse"
 
 // The lines are BIM chat's own, 2026-12-01 06:16–06:53.
 describe("readKitchen", () => {
@@ -87,7 +87,7 @@ describe("readKitchen", () => {
   })
 
   it("reads asks back", () => {
-    for (const q of ["what are some things i was thinking of cooking", "what did I want to cook?", "cooking ideas?", "what should i make for dinner"])
+    for (const q of ["what are some things i was thinking of cooking", "what did I want to cook?", "what are some things ive been wanting to cook?", "cooking ideas?", "what should i make for dinner"])
       expect(readKitchen(q), q).toEqual({ kind: "recall", about: "cook" })
     expect(readKitchen("what are big expensive things i want?")).toBeNull()
     expect(readKitchen("what did I want from the japanese grocery store?")).toEqual({ kind: "recall", about: "store", store: "japanese grocery store" })
@@ -217,6 +217,14 @@ describe("the recipe book", () => {
     expect(readKitchen("what recipes did I want to make?")?.kind).not.toBe("recall-recipes")
     expect(readKitchen("what recipes did I want to make?")).not.toEqual(expect.objectContaining({ about: "recipes" }))
     expect(readKitchen("recipe for the corn soup")).toEqual({ kind: "recipe", dish: "corn soup" })
+  })
+})
+
+describe("aren't there more", () => {
+  it("is a challenge to the card just shown, not a line to log", () => {
+    for (const q of ["arent there more?", "aren't there more", "is that all?", "only those?", "any more?"]) expect(asksMoreThanShown(q), q).toBe(true)
+    expect(asksMoreThanShown("i want to cook more")).toBe(false)
+    expect(asksMoreThanShown("what are some things ive been wanting to cook?")).toBe(false)
   })
 })
 

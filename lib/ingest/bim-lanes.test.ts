@@ -132,6 +132,7 @@ describe("CHAT_LANES", () => {
       "ops-ask",
       "ops-setup",
       "ops-snapshot",
+      "which-of",
       "notes",
       "ops",
       "list-actions",

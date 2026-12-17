@@ -14,7 +14,7 @@ import { getWeekString, taskScheduledInWeek, taskScheduledOnDay } from "@/lib/da
 import { findGroceryList, groceryScore } from "@/lib/ingest/apply-grocery"
 import { taskStoreMutators } from "@/lib/ingest/apply-capture"
 import { itemTitle } from "@/lib/item-utils"
-import type { ListShow } from "@/lib/list-show-bimby/run"
+import { showItems, type ListShow } from "@/lib/list-show-bimby/run"
 import { attachLatestUndoHooks, runAsAction } from "@/lib/action-history"
 import { matchCatalog } from "@/lib/kitchen-catalog"
 import { resolveKitchenFood, useKitchenStore } from "@/lib/kitchen-store"
@@ -22,7 +22,7 @@ import { useTaskStore } from "@/lib/task-store"
 import { todoPeriodKey, withTodoCommitment } from "@/lib/todo-commitment"
 import type { ItemNoteEntry, Task } from "@/lib/types"
 import { googleSearches, type Visit } from "@/lib/browser-history"
-import { itemKey, placeName, readKitchen, type CookIdea, type KitchenAsk, type KitchenContext, type ShopItem, type ShopTarget, type When } from "./parse"
+import { asksMoreThanShown, itemKey, placeName, readKitchen, type CookIdea, type KitchenAsk, type KitchenContext, type ShopItem, type ShopTarget, type When } from "./parse"
 
 type NamedList = { id: string; name: string; parentListId?: string }
 
@@ -723,6 +723,37 @@ export function fileGroceryThing(name: string, note: string | undefined, now: Da
   const t = itemTask(title.replace(/^\p{Ll}/u, (c) => c.toUpperCase()), list.id, now)
   deps.add(note ? { ...t, noteLog: [noteEntry(note, now)] } : t)
   return "added"
+}
+
+/**
+ * "aren't there more?" after a list card. A cooking card that left other cooking lists out is widened to every
+ * one. A card that already holds them, or a card that is not about cooking, is answered as complete. Null when
+ * the line is not that question, or no card is still on screen.
+ */
+export function moreThanShown(text: string, show: ListShow | null, deps: KitchenDeps = storeDeps): KitchenReply | null {
+  if (!show?.listIds?.length || !asksMoreThanShown(text)) return null
+  const cooks = cookLists(deps.lists())
+  const cookIds = new Set(cooks.map((l) => l.id))
+  const shownIds = new Set(show.listIds)
+  if (show.listIds.some((id) => cookIds.has(id))) {
+    const idSet = cookIds
+    const rows = deps.tasks().filter((t) => !!itemTitle(t) && (t.lists ?? []).some((l) => idSet.has(l)))
+    const missed = rows.filter((t) => !(t.lists ?? []).some((l) => shownIds.has(l)))
+    if (missed.length) {
+      const full = recallCook(deps)
+      return { ...full, text: `Yes. ${show.title} was only part of it.\n\n${full.text}`, route: full.route.replace(" · code", " · more · code") }
+    }
+    const open = rows.filter((t) => !isClearedFromWork(t)).length
+    const done = rows.length - open
+    const where = show.title.trim() || cooks.filter((l) => shownIds.has(l.id)).map((l) => l.name.trim()).join(", ")
+    const tail = done ? ` ${done} more ${done === 1 ? "is" : "are"} done, on the card.` : ""
+    const said = open ? `No. Those ${open} on ${where} are all the open cooking ideas I can see.${tail}` : `No. Nothing else is open on ${where}.`
+    return { text: said, route: "KITCHEN · recall · all · code", kind: "tell", show: { title: "Cooking ideas", listIds: cooks.map((l) => l.id) } }
+  }
+  const items = showItems(show, deps.tasks())
+  const open = items.filter((t) => !isClearedFromWork(t)).length
+  const said = items.length === 0 ? `${show.title} is empty.` : `Those ${items.length} are everything on ${show.title}${items.length > open ? `, ${items.length - open} done` : ""}.`
+  return { text: said, route: "LIST · all · code", kind: "tell", show }
 }
 
 /** The lane body. Null leaves the line for the next lane. */

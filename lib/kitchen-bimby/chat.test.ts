@@ -44,6 +44,61 @@ describe("a chat named for groceries and cooking", () => {
   })
 })
 
+describe("wanting to cook, then aren't there more", () => {
+  beforeEach(() => openChat(""))
+
+  it("answers from every cooking list, and says when the card already held them", async () => {
+    useTaskStore.setState({
+      lists: [
+        { id: "want", name: "want to cook", color: "#999", createdAt: new Date(2026, 0, 1) } as List,
+        { id: "cook", name: "cooking", color: "#999", createdAt: new Date(2026, 0, 1) } as List,
+      ],
+      tasks: [
+        { id: "w1", title: "beef panang curry", description: "beef panang curry", lists: ["want"], completed: false, createdAt: new Date() },
+        { id: "c1", title: "something with a nut crust", description: "something with a nut crust", lists: ["cook"], completed: false, createdAt: new Date() },
+      ],
+    } as never)
+    await useBimChatStore.getState().send("what are some things ive been wanting to cook?")
+    const first = lastBim()
+    expect(first.route).toMatch(/^KITCHEN · recall/)
+    expect(first.text).toContain("beef panang curry")
+    expect(first.text).toContain("something with a nut crust")
+    expect(first.listShow?.listIds?.sort()).toEqual(["cook", "want"])
+    await useBimChatStore.getState().send("arent there more?")
+    const more = lastBim()
+    expect(more.text).toMatch(/^No\./)
+    expect(more.route).toBe("KITCHEN · recall · all · code")
+    expect(more.text).not.toMatch(/log that/i)
+  })
+
+  it("when the card was only want to cook, the follow-up names the ideas it left out", async () => {
+    useTaskStore.setState({
+      lists: [
+        { id: "want", name: "want to cook", color: "#999", createdAt: new Date(2026, 0, 1) } as List,
+        { id: "cook", name: "cooking", color: "#999", createdAt: new Date(2026, 0, 1) } as List,
+      ],
+      tasks: [
+        { id: "w1", title: "beef panang curry", description: "beef panang curry", lists: ["want"], completed: false, createdAt: new Date() },
+        { id: "c1", title: "something with a nut crust", description: "something with a nut crust", lists: ["cook"], completed: false, createdAt: new Date() },
+      ],
+    } as never)
+    const at = new Date().toISOString()
+    useBimChatStore.setState({
+      lines: [
+        { id: "y1", at, who: "you", text: "what are some things ive been wanting to cook?" },
+        { id: "b1", at, who: "bim", text: "want to cook: 1 item.", route: "LIST · title · code", kind: "tell", listShow: { title: "want to cook", listIds: ["want"] } },
+      ],
+    } as never)
+    await useBimChatStore.getState().send("arent there more?")
+    const more = lastBim()
+    expect(more.text).toMatch(/^Yes\. want to cook was only part of it\./)
+    expect(more.text).toContain("something with a nut crust")
+    expect(more.text).toContain("beef panang curry")
+    expect(more.route).toMatch(/^KITCHEN · recall · .+ · more · code$/)
+    expect(more.text).not.toMatch(/Should I log/)
+  })
+})
+
 describe("a chat with no name", () => {
   beforeEach(() => openChat(""))
 
