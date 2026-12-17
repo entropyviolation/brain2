@@ -26,6 +26,8 @@ import { COMPANY_SCOPE_ID, personTimePenIds } from "@/lib/people-i-know"
 import { lastSawSentence, lastTogetherDate } from "@/lib/person-profile"
 import { personMinuteMasks } from "@/lib/person-time"
 import { useTaskStore } from "@/lib/task-store"
+import { useBudgetStore } from "@/lib/budget-store"
+import { isOpen } from "@/lib/completion-status"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import type { ItemNoteEntry, Task } from "@/lib/types"
 import {
@@ -130,6 +132,35 @@ function lastSeenOf(person: Task): string | null {
   const stored = lastTogetherDate(person.personProfile, person.personPipelines, company)
   const tracked = [...personMinuteMasks(entries, scopes, personTimePenIds(person)).keys()].sort().at(-1) ?? null
   return [stored, tracked].filter(Boolean).sort().at(-1) ?? null
+}
+
+/** Names a person goes by, lowercased: title, full name, nicknames, and the first word of each (3+ letters). */
+function namesOf(person: Task): string[] {
+  const prof = person.personProfile
+  const full = [itemTitle(person), prof?.fullName ?? "", ...(prof?.nicknames ?? [])].map((n) => n.trim()).filter(Boolean)
+  const first = full.map((n) => n.split(/\s+/)[0]!).filter((n) => n.length >= 3)
+  return [...new Set([...full, ...first].map((n) => normalizeName(n)).filter(Boolean))]
+}
+
+const saysName = (text: string, names: readonly string[]) => {
+  const t = ` ${normalizeName(text)} `
+  return names.some((n) => t.includes(` ${n} `))
+}
+
+/**
+ * "…and is there anything I owe them?" (2026-12-14 loop). Read in code: money you owe them (Budget's debts) and
+ * open to-dos that name them, by full or first name. Says so plainly when there is none. Reads only.
+ */
+export function owedLine(person: Task, name: string): string {
+  const names = namesOf(person)
+  const debts = useBudgetStore.getState().debts.filter((d) => d.direction === "owe" && saysName(d.who, names))
+  const todos = useTaskStore
+    .getState()
+    .tasks.filter((t) => t.type !== "person" && isOpen(t) && saysName(itemTitle(t), names))
+    .slice(0, 10)
+  if (!debts.length && !todos.length) return `Nothing says you owe ${name} anything: no debt in Budget and no open to-do names them.`
+  const parts = [...debts.map((d) => `$${(d.cents / 100).toFixed(2)}${d.note ? ` (${d.note})` : ""}`), ...todos.map((t) => itemTitle(t))]
+  return `Open for ${name}: ${parts.join("; ")}.`
 }
 
 function whichPrompt(what: string, items: Task[], tell: Tell, kind: "person" | "task"): TellReply {
@@ -505,9 +536,11 @@ export function applyTell(tell: Tell, now: Date, pick: Picked = {}): TellReply |
       const person = found.item
       const name = itemTitle(person)
       const last = lastSeenOf(person)
+      const owed = tell.also === "owed" ? `\n${owedLine(person, name)}` : ""
       if (last) {
-        return say(`You last saw ${name} on ${dayLabel(last, now)} (${relative(last, now)}).`, `Last seen ${name}`)
+        return say(`You last saw ${name} on ${dayLabel(last, now)} (${relative(last, now)}).${owed}`, `Last seen ${name}`)
       }
+      if (owed) return say(`I have no day you last saw ${name}.${owed}`, `No last seen for ${name}`)
       return ask(
         `I don't have any info on that. When do you remember last seeing ${name}?`,
         { kind: "date", tell: { kind: "last-seen", who: name, date: "" }, personId: person.id },

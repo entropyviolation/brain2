@@ -18,6 +18,11 @@ export interface Facts {
   wake?: { from: Date; to: Date; said?: boolean }
   /** A company block was proposed (`blocks.ts`), so the one-instant company switch is not. */
   company?: { who: string; from: Date; to: Date }
+  /**
+   * A known person is here or with you now, said as the line's point ("Ada just got home", "hung out with Carl"):
+   * enough for the line to be this BIMBY's even with nothing else in it (2026-12-16 loop).
+   */
+  here?: string[]
   /** That person left at `since` ("when he gets back"). */
   away?: { who: string; since: Date }
   /** Working on something now (`blocks.ts`). */

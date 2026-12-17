@@ -208,6 +208,23 @@ describe("the date check", () => {
 })
 
 describe("what it leaves alone", () => {
+  it("a to-do due before an event, or a question about one: the Before BIMBY's", () => {
+    for (const t of [
+      "need to shower asap probs before Carl wakes up",
+      "need to clean the house before Marilyn gets home",
+      "what I need to do before Ada gets back: clean the house, shower (45 minutes)",
+      "what do i have to do before Carl gets home",
+    ]) {
+      expect(claims(t, readFiling(t, ctx(at(12, 0))), at(12, 0)), t).toBe(false)
+    }
+  })
+
+  it("still takes a many-part line that only mentions an event", () => {
+    for (const t of ["To do: order a menorah, book flights, clean house before Carl gets back", "Woke up at 9, need to clean house before Carl gets back"]) {
+      expect(claims(t, readFiling(t, ctx(at(12, 0))), at(12, 0)), t).toBe(true)
+    }
+  })
+
   it("typed commands, links and plain chat", () => {
     for (const t of ["log: went outside", "todo today: call Ada", "https://example.com/x", "hi", "ok thanks"]) {
       expect(claims(t, readFiling(t, ctx(at(12, 0)))), t).toBe(false)
@@ -277,3 +294,18 @@ describe("through BIM chat", () => {
   })
 })
 
+
+describe("a known person here, said alone (2026-12-16 loop)", () => {
+  const now = new Date(2026, 11, 5, 2, 31)
+  it("claims an arrival and a time together, with a company filing", () => {
+    for (const line of ["Carl just got home", "carl is home", "just cuddled carl for a bit and hung out, it was sweet"]) {
+      const r = readFiling(line, ctx(now))
+      expect(r.rich, line).toBe(true)
+      expect(r.filings.some((f) => /^Company: Carl/.test(f.title)), line).toBe(true)
+    }
+  })
+  it("leaves a past sighting and a stranger alone", () => {
+    expect(readFiling("saw carl yesterday", ctx(now)).filings.some((f) => /^Company/.test(f.title))).toBe(false)
+    expect(readFiling("the mailman just got here", ctx(now)).rich).toBe(false)
+  })
+})

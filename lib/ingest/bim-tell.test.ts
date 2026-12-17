@@ -34,6 +34,13 @@ describe("parseTell", () => {
     expect(parseTell("when was the last time i saw marilyn?", NOW)).toEqual({ kind: "ask-last-seen", who: "marilyn" })
     expect(parseTell("When did I last see Marilyn", NOW)).toEqual({ kind: "ask-last-seen", who: "Marilyn" })
   })
+  it("last seen, asked with a second clause: the name stops at it, and owing is answered too", () => {
+    expect(parseTell("When did I last see Ada Lovelace, and is there anything I owe them?", NOW)).toEqual({ kind: "ask-last-seen", who: "Ada Lovelace", also: "owed" })
+    expect(parseTell("when did i last see carl jung and do i owe him money?", NOW)).toEqual({ kind: "ask-last-seen", who: "carl jung", also: "owed" })
+    expect(parseTell("When did I last see Ada Lovelace, and how was it?", NOW)).toEqual({ kind: "ask-last-seen", who: "Ada Lovelace" })
+    // Two people joined by "and" stay one name: no clause word follows.
+    expect(parseTell("When did I last see Ada and Grace?", NOW)).toEqual({ kind: "ask-last-seen", who: "Ada and Grace" })
+  })
   it("overdue", () => {
     expect(parseTell("The Foxtide CDs are extremely overdue and need to be done immediately", NOW)).toEqual({
       kind: "overdue",

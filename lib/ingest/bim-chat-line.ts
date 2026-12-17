@@ -86,6 +86,11 @@ export type BimLine = {
   habitLineId?: string
   /** The turn's Trace (`lib/agents/trace-store.ts`): which lanes were tried, which took it, what it cost. */
   traceId?: string
+  /**
+   * The turn's write run (graph integrity G1, `lib/item-write-source.ts`): every item write the turn made carries
+   * it on its ledger row, so the turn can be found, judged and undone as one run (G4, G6).
+   */
+  runId?: string
   /** A reply slot whose turn has not finished: the line is queued or running. The finished reply takes its place. */
   waiting?: boolean
   /**

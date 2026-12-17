@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest"
 import { resetAllStores } from "@/tests/test-utils"
 import { useBimChatStore, sendToBim } from "@/lib/ingest/bim-chat"
 import { bestCommands, matchCommands, mergeCommands, SEED_COMMANDS } from "./commands.mjs"
-import { cleanPaste, looksLikeShell, ownThingOf, readCommandAsk } from "./read"
+import { cleanPaste, looksLikeShell, ownThingOf, readAddHow, readCommandAsk } from "./read"
 import { resetCommandsForTests, tryCommands } from "./run"
 import { knownCommands, useCommandsStore } from "./store"
 
@@ -146,5 +146,21 @@ describe("a command BIM does not know (2026-11-29: the stem sampler line was log
     expect(tryCommands("idk", now)?.text).toBe("Okay, nothing saved.")
     expect(knownCommands().some((c) => /backup/i.test(c.name))).toBe(false)
     expect(tryCommands("what's the command to unzip a file?", now)).toBeNull()
+  })
+})
+
+describe("add into here how to run X and also Y (2026-12-05 loop)", () => {
+  it("reads every thing to run, and drops a bracket aside that never closes", () => {
+    expect(readAddHow("add into here how to run screenshot reel and also cd3d (cd3d is stumping me rn because i need it for viewing changes (got it")).toEqual({ names: ["run screenshot reel", "run cd3d"] })
+    expect(readAddHow("put in here how to launch the merch server")).toEqual({ names: ["launch merch server"] })
+    expect(readAddHow("add this to the grocery list")).toBeNull()
+  })
+  it("asks for each command in turn and keeps both", () => {
+    const now = new Date(2026, 11, 5, 11, 23)
+    expect(tryCommands("add into here how to run screenshot reel and also cd3d", now)?.text).toMatch(/Run screenshot reel[\s\S]*Then Run cd3d/i)
+    const first = tryCommands("npm run screenshot:reel", now)
+    expect(first?.text).toMatch(/Next: Run cd3d/i)
+    tryCommands("npm run cd3d", now)
+    expect(tryCommands("what's the command to run cd3d?", now)?.text).toContain("npm run cd3d")
   })
 })

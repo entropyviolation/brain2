@@ -14,6 +14,7 @@ import { withHolidays } from "@/lib/holidays"
 import { openTodoToday } from "@/lib/ingest/apply-todos"
 import { useBimFactsStore } from "@/lib/ingest/bim-chat-asks"
 import { mem } from "@/lib/ingest/bim-chat-memory"
+import { chatStore } from "@/lib/ingest/bim-chat-convos"
 import { answerFact, matchFact, pruneFacts } from "@/lib/ingest/bim-facts"
 import { itemTitleOrUntitled } from "@/lib/item-utils"
 import { useTaskStore } from "@/lib/task-store"
@@ -72,6 +73,32 @@ function answerImportant(now: Date, period: "today" | "any"): SelfAskReply {
     text: `Most important first, by your marks, deadlines, urgency and importance:\n${lines.join("\n")}`,
     route: `SELF-ASK · important · ${ranked.length} of ${pool.length} · code`,
   }
+}
+
+/** Words that make one of your lines a plan: "gonna", "about to", "need to", "next", "maybe I'll". */
+const PLAN_WORDS = /\b(?:gonna|going\s+to|about\s+to|need\s+to|have\s+to|got\s+to|gotta|want\s+to|wanna|next|then\s+i|now\s+i|maybe\s+i'?ll|i'?ll|i\s+will|plan(?:ning)?\s+to|after\s+(?:this|that))\b/i
+const ABOUT_TO_WINDOW_MS = 3 * 60 * 60 * 1000
+
+/** Your own BIM chat lines from the last three hours that say a plan, newest first. */
+export function recentPlanLines(lines: readonly { who: string; text: string; at: string }[], asked: string, now: Date, cap = 3): { text: string; at: string }[] {
+  const since = now.getTime() - ABOUT_TO_WINDOW_MS
+  return lines
+    .filter((l) => l.who === "you" && l.text.trim() !== asked.trim() && Date.parse(l.at) >= since && Date.parse(l.at) <= now.getTime() && PLAN_WORDS.test(l.text))
+    .slice(-cap)
+    .reverse()
+}
+
+/** "What was I just about to do?": the plans in your last few lines, then today's To Do in order of weight. */
+function answerAboutTo(text: string, now: Date): SelfAskReply {
+  const said = recentPlanLines(chatStore().getState().lines, text, now)
+  const clock = (at: string) => new Date(at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
+  const parts: string[] = []
+  if (said.length) parts.push(`What you said last:\n${said.map((l) => `• ${clock(l.at)}: ${l.text.length > 140 ? `${l.text.slice(0, 137)}…` : l.text}`).join("\n")}`)
+  const today = answerImportant(now, "today")
+  const hasToday = !/^Nothing open/.test(today.text)
+  if (hasToday) parts.push(today.text.replace(/^Most important first[^\n]*/, "Open on today's To Do, most important first:"))
+  if (!parts.length) return { text: "Nothing you said in the last three hours reads as a plan, and nothing is open on today's To Do.", route: "SELF-ASK · about to · none · code" }
+  return { text: parts.join("\n\n"), route: `SELF-ASK · about to · ${said.length} said${hasToday ? " + to do" : ""} · code` }
 }
 
 const shortDay = (at: string) => new Date(at).toLocaleDateString("en-US", { month: "short", day: "numeric" })
@@ -204,6 +231,7 @@ export function trySelfAsk(text: string, now: Date): SelfAskReply | null {
   if (ask.kind === "compiled") return compiledReply(answerCompiledCode(text, now))
   if (ask.kind === "sheet") return answerSheet(now, ask.me)
   if (ask.kind === "important") return answerImportant(now, ask.period)
+  if (ask.kind === "about-to") return answerAboutTo(text, now)
   if (ask.kind === "putting-off") return withLean(answerPuttingOff(now), ask.kind, undefined, now)
   if (ask.kind === "forgetting") return withLean(answerForgetting(now, ask.about), ask.kind, ask.about, now)
   if (ask.kind === "waiting") return withLean(answerWaiting(now), ask.kind, undefined, now)

@@ -27,6 +27,7 @@ export function replyFor(scan: Scan, dial: TalkDial = "balanced"): string[] {
   if (f.pulled) out.push(`${f.pulled.what} up to now, from about ${clockSay(f.pulled.from)}.`)
   if (f.slipped) out.push(`${f.slipped.what} moves to about ${clockSay(f.slipped.from)}.`)
   if (f.dose) out.push(`${f.dose.name} logged${f.dose.nth ? `, your ${ordinal(f.dose.nth)} today` : ""}.`)
+  if (f.here?.length && !f.company) out.push(`${f.here.join(" and ")} with you from ${clockSay(scan.ctx.now)}.`)
   if (f.company) out.push(`${f.company.who} until ${clockSay(f.company.to)}${f.away ? ", then on your own" : ""}.`)
   if (f.working) out.push(`${f.working.what} from ${clockSay(f.working.from)}, still going.${f.working.operation ? "" : ` It's not an operation yet; accepting makes it one so the time counts.`}`)
   if (f.planned) out.push(`Next: ${f.planned.what}, about ${clockSay(f.planned.from)}.`)

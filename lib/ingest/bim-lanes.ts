@@ -279,6 +279,8 @@ export async function runLanes<Id extends string, Ctx, Line>(
     allow?: (lane: Id) => boolean
     /** The turn's time limit (`TurnCancelled`): once aborted, no further lane runs and a lane's throw is not swallowed. */
     signal?: AbortSignal
+    /** Runs each body inside it: BIM chat names the lane on every write the body makes (graph integrity G1). */
+    wrap?: <T>(lane: Id, run: () => T) => T
   },
 ): Promise<LaneHit<Id, Line> | null> {
   const { rec } = opts
@@ -298,7 +300,7 @@ export async function runLanes<Id extends string, Ctx, Line>(
     opts.onLane?.(lane.id)
     let line: Line | null
     try {
-      line = await bodies[lane.id](ctx)
+      line = await (opts.wrap ? opts.wrap(lane.id, () => bodies[lane.id](ctx)) : bodies[lane.id](ctx))
     } catch (error) {
       if (opts.signal?.aborted) throw opts.signal.reason
       rec?.add({ kind: "error", actor: lane.id, status: "error", t0, note: error instanceof Error ? error.message : String(error), ...agent })

@@ -89,6 +89,8 @@ describe("tryListShow", () => {
   })
   it("passes on a line that is not a show", () => {
     expect(tryListShow("starting dishes", now, deps)).toBeNull()
+    // A question about what to do before an event is the Before BIMBY's.
+    expect(tryListShow("what do i have to do before Carl gets home", now, deps)).toBeNull()
   })
   it("leaves a clock question to the clock, even with a list named for it", () => {
     const timed = { lists: () => [...lists, { id: "tm", name: "Time" }, { id: "dy", name: "Day" }], tasks: () => tasks }
@@ -132,5 +134,22 @@ describe("tryListShow leaves writes to the filing lanes", () => {
     expect(tryListShow("to do tomorrow call mom", now, deps)).toBeNull()
     expect(tryListShow("add call mom to my to do list for next week", now, deps)).toBeNull()
     expect(tryListShow("todo next month", now, deps)?.show.period?.kind).toBe("month")
+  })
+})
+
+describe("everyone I know (2026-12-05 loop)", () => {
+  const now = new Date("2026-12-05T09:57:00")
+  const person = (id: string, title: string) => ({ id, title, type: "person", lists: ["people-i-know"], createdAt: now, completed: false }) as unknown as Task
+  const tasks = [person("p1", "Carl Jung"), person("p2", "Ada Lovelace"), { id: "x", title: "Dune", lists: [], createdAt: now, completed: false } as unknown as Task]
+  const deps = { lists: () => [{ id: "people-i-know", name: "People I Know" }], tasks: () => tasks }
+  it("shows People I Know, names in the text, sorted", () => {
+    for (const line of ["list everyone I know", "who are all the people i know?", "show me everybody i know", "who do I know"]) {
+      const r = tryListShow(line, now, deps)
+      expect(r?.route, line).toBe("LIST · people · code")
+      expect(r?.text).toBe("2 people in People I Know: Ada Lovelace, Carl Jung.")
+    }
+  })
+  it("leaves other lines alone", () => {
+    expect(tryListShow("everyone I know is busy", now, deps)?.route).not.toBe("LIST · people · code")
   })
 })

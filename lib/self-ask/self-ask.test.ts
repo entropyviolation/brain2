@@ -134,3 +134,34 @@ describe("leanLines (S11)", () => {
     expect(leanLines("waiting", undefined, null)).toEqual([])
   })
 })
+
+describe("what was I just about to do (2026-12-16 loop)", () => {
+  it("reads the shape, and leaves statements alone", () => {
+    expect(readSelfAsk("what was i just about to do?")?.kind).toBe("about-to")
+    expect(readSelfAsk("wait where was i")?.kind).toBe("about-to")
+    expect(readSelfAsk("what was i doing")?.kind).toBe("about-to")
+    expect(readSelfAsk("i was about to do the dishes")).toBeNull()
+  })
+
+  it("answers from your plan lines in the last three hours, then today's To Do, and writes nothing", async () => {
+    const at = (min: number) => new Date(NOW.getTime() - min * 60_000).toISOString()
+    useBimChatStore.setState({
+      lines: [
+        { id: "a", who: "you", text: "gonna call Ada Lovelace about the poster", at: at(400) },
+        { id: "b", who: "you", text: "done with lunch", at: at(30) },
+        { id: "c", who: "you", text: "about to email Carl Jung the draft, then laundry", at: at(10) },
+      ] as never,
+      busy: false,
+      queued: 0,
+    })
+    todo("t1", "Pay rent", { urgency: 5 })
+    const before = useTaskStore.getState().tasks.length
+    const line = await sendToBim("what was i just about to do?", NOW)
+    expect(line.route).toMatch(/SELF-ASK · about to/)
+    expect(line.text).toContain("about to email Carl Jung")
+    expect(line.text).not.toContain("call Ada Lovelace") // older than three hours
+    expect(line.text).not.toContain("done with lunch") // not a plan
+    expect(line.text).toContain("Pay rent")
+    expect(useTaskStore.getState().tasks.length).toBe(before)
+  })
+})

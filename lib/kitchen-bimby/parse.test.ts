@@ -237,3 +237,16 @@ describe("out of a thing, outside a kitchen chat", () => {
     expect(readKitchen("ran out of tape", { isFood })).toBeNull()
   })
 })
+
+describe("wanted for a purpose (2026-12-10 loop)", () => {
+  it("reads the header, a full stop as its end, each thing, and drops 'more'", () => {
+    const ask = readKitchen("Wanted for painting. More canvases, more paintbrushes, more paints, metal palette knife, more solvents. Easel.")
+    expect(ask).toMatchObject({ kind: "shop", target: { kind: "wanted", purpose: "painting" } })
+    expect(ask && ask.kind === "shop" ? ask.items.map((i) => i.title) : []).toEqual(["Canvases", "Paintbrushes", "Paints", "Metal palette knife", "Solvents", "Easel"])
+    expect(readKitchen("supplies for the garden: twine, gloves")).toMatchObject({ target: { kind: "wanted", purpose: "the garden" } })
+  })
+  it("leaves a sentence and a question alone", () => {
+    expect(readKitchen("i wanted for nothing as a kid. it was nice")).toBeNull()
+    expect(readKitchen("what do i need for painting? canvases, paints")).not.toMatchObject({ target: { kind: "wanted" } })
+  })
+})

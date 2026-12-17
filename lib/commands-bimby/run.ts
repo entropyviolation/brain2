@@ -13,7 +13,7 @@ import { knownCommands, useCommandsStore } from "./store"
 
 export const PASTE_TTL_MS = 15 * 60 * 1000
 
-type Waiting = { kind: "paste"; name: string; at: number } | { kind: "name"; command: string; at: number }
+type Waiting = { kind: "paste"; name: string; at: number; more?: string[] } | { kind: "name"; command: string; at: number }
 let waiting: Waiting | null = null
 
 export function resetCommandsForTests(): void {
@@ -67,7 +67,13 @@ export function tryCommands(text: string, now: Date): CommandsReply | null {
         waiting = null
       } else {
         const command = cleanPaste(text)
-        if (command) return keep(waiting.name, command, now)
+        if (command) {
+          const more = waiting.more ?? []
+          const kept = keep(waiting.name, command, now)
+          if (!more.length) return kept
+          waiting = { kind: "paste", name: more[0]!, at: now.getTime(), ...(more.length > 1 ? { more: more.slice(1) } : {}) }
+          return { ...kept, text: `${kept.text}\n\nNext: ${titleOf(more[0]!)}. Paste its command. (cancel to stop)`, route: `${kept.route} · waiting` }
+        }
       }
     } else if (!looksLikeShell(t) && t.length <= 80) {
       return keep(t.replace(/[.!]+$/, ""), waiting.command, now)
@@ -86,8 +92,9 @@ export function tryCommands(text: string, now: Date): CommandsReply | null {
         waiting = { kind: "paste", name: "untitled command", at: now.getTime() }
         return { text: "Paste the command and I'll keep it. Next time, say what it is for too (\"remember this command to …\").", route: "COMMANDS · waiting · code" }
       }
-      waiting = { kind: "paste", name: ask.name, at: now.getTime() }
-      return { text: `Okay: ${titleOf(ask.name)}. Paste the command as your next message and I'll keep it word for word. (cancel to stop)`, route: "COMMANDS · waiting · code" }
+      waiting = { kind: "paste", name: ask.name, at: now.getTime(), ...(ask.more?.length ? { more: ask.more } : {}) }
+      const then = ask.more?.length ? ` Then ${ask.more.map(titleOf).join(", then ")}, one at a time.` : ""
+      return { text: `Okay: ${titleOf(ask.name)}. Paste the command as your next message and I'll keep it word for word.${then} (cancel to stop)`, route: "COMMANDS · waiting · code" }
     }
     case "save-unnamed":
       waiting = { kind: "name", command: ask.command, at: now.getTime() }

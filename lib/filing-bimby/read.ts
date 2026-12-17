@@ -10,6 +10,7 @@
  * or a question it answered. A typed command, a link or a paste is left to the lanes that own it.
  */
 
+import { readBeforeAsk, readFiling as readBeforeFiling } from "@/lib/before-bimby/parse"
 import { readCatchup } from "./catchup"
 import { readDone } from "./done"
 import { readItems } from "./items"
@@ -46,7 +47,7 @@ export function readFiling(text: string, ctx: FilingContext, dial: TalkDial = "b
   const f = scan.facts
   const lanes = new Set(scan.filings.filter((x) => !/^(?:Mood|Company|Kept as a log):/.test(x.title)).map((x) => x.lane))
   const todos = scan.filings.filter((x) => x.file?.as === "todo").length
-  const rich = lanes.size >= 2 || todos >= 2 || !!(f.backs?.length || f.late || f.trip || f.plannedTrip || f.event || f.must || f.fixFirst || f.start || f.need || f.wake || f.did || f.done?.length || f.bug || f.ideas?.length || f.company || f.working || f.planned || f.status || f.steps || f.ask || f.yesterday || f.asked || f.span || f.dose || f.pulled || f.slipped) || scan.filings.some((x) => x.habit || x.back)
+  const rich = lanes.size >= 2 || todos >= 2 || !!(f.backs?.length || f.late || f.trip || f.plannedTrip || f.event || f.must || f.fixFirst || f.start || f.need || f.wake || f.did || f.done?.length || f.bug || f.ideas?.length || f.company || f.here?.length || f.working || f.planned || f.status || f.steps || f.ask || f.yesterday || f.asked || f.span || f.dose || f.pulled || f.slipped) || scan.filings.some((x) => x.habit || x.back)
   return {
     rich, clauses: scan.clauses, filings: scan.filings, reply, choices: dedupeChoices(scan.choices).slice(0, 4), mended: scan.mended, trace: scan.trace, answered: !!scan.facts.answer?.length, owed: OWED.test(scan.text) }
 }
@@ -71,9 +72,13 @@ function keepRest(scan: Scan): void {
 }
 
 /** True when the Filing BIMBY should take this line. */
-export function claims(text: string, read: FilingRead): boolean {
+export function claims(text: string, read: FilingRead, now = new Date()): boolean {
   const t = text.trim()
   if (!t || OWNED.test(t) || /https?:\/\//i.test(t) || t.split("\n").length > 6) return false
+  // A to-do due before an event ("need to shower before Carl wakes up") or a question about one is the Before
+  // BIMBY's: it keeps the event as the deadline and asks when it is. Filing sits earlier in the lane order and made
+  // these plain to-dos (found by the lane shadow check, 2026-12-16).
+  if (readBeforeFiling(t, now) || readBeforeAsk(t)) return false
   if (read.answered || read.owed) return true
   // One plain to-do or note is the grammar's, the keep lane's or the executor's: they file it at once.
   return !!read.rich

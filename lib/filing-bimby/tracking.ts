@@ -330,12 +330,24 @@ function aboutOf(clause: string): string {
     .join(" and ")
 }
 
+/** Arrival or time together, said as the point of the line. "Saw" and "talked to" are left out: they may be past or a call. */
+const arrivedRe = (first: string) =>
+  new RegExp(
+    `\\b${first}\\s+(?:just\\s+|finally\\s+|already\\s+)?(?:got\\s+(?:home|back|here|in)|is\\s+(?:home|back|here|over)|came\\s+(?:home|back|over|by)|arrived|showed\\s+up|stopped\\s+by)\\b|` +
+      `\\b(?:cuddled|cuddling|hugged|hanging\\s+out\\s+with|hung\\s+out\\s+with|chilling\\s+with|chilled\\s+with)\\s+(?:with\\s+)?${first}\\b`,
+    "i",
+  )
+
 function readCompany(scan: Scan): void {
+  const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+  const firstOf = (p: string) => esc(p.split(/\s+/)[0]!)
+  const arrived = scan.people.filter((p) => arrivedRe(firstOf(p)).test(scan.text))
   const present = scan.people.filter((p) => {
-    const first = p.split(/\s+/)[0]!
-    return new RegExp(`\\b${first}\\s+(?:gave|handed|was|is|took|got|came|drove)\\b|\\bwith\\s+${first}\\b|\\bme\\s+and\\s+${first}\\b`, "i").test(scan.text)
+    const first = firstOf(p)
+    return arrived.includes(p) || new RegExp(`\\b${first}\\s+(?:just\\s+)?(?:gave|handed|was|is|took|got|came|drove)\\b|\\bwith\\s+${first}\\b|\\bme\\s+and\\s+${first}\\b`, "i").test(scan.text)
   })
   if (!present.length || /\bfamily\b/i.test(scan.text) || scan.facts.company) return
+  if (arrived.length) scan.facts.here = arrived
   file(scan, { lane: "tracking", title: `Company: ${present.join(", ")}`, line: `switch: company ${present.join(", ")} ${clock12(scan.ctx.now)}`, why: `${present.join(", ")} ${present.length === 1 ? "is" : "are"} with you on this line.`, source: present.join(", ") })
 }
 

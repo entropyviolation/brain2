@@ -182,6 +182,17 @@ describe("in BIM chat", () => {
     expect(back.filter((t) => itemTitle(t).startsWith("Titles —") && t.completed)).toHaveLength(0)
   })
 
+  it("leaves a question about an event to the Before BIMBY, even with an operation named for it", async () => {
+    seed()
+    createOperation("before Carl gets back")
+    for (const t of ["how many minutes until Carl gets back?", "what do i have to do before Carl gets home"]) {
+      const r = await sendToBim(t, now, { llm: false })
+      expect(r.route ?? "", t).not.toMatch(/^OPS/)
+    }
+    const spent = await sendToBim("how much time have i spent on before Carl gets back?", now, { llm: false })
+    expect(spent.route ?? "").toMatch(/^OPS · time/)
+  })
+
   it("leaves a line about something else", async () => {
     seed()
     const r = await sendToBim("talked to Ada about the lighthouse film and i need to call her back", now, { llm: false })

@@ -178,7 +178,7 @@ export async function tryFiling(text: string, now = new Date(), opts: { llm?: bo
   const model = await modelState(!!opts.llm)
   const ctx = vaultContext(now, model)
   const read = readFiling(text, ctx, dial.dial)
-  if (!claims(text, read)) return null
+  if (!claims(text, read, now)) return null
 
   // A who-to-text-back question: the Text-back BIMBY answers; this adds the link and the one-tap to-dos.
   let owedText: string | null = null

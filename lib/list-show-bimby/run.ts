@@ -10,6 +10,7 @@ import { format } from "date-fns"
 import { formatLocalMonthKey, getWeekString, parseLocalDate, taskScheduledInMonth, taskScheduledInWeek, taskScheduledOnDay } from "@/lib/date-utils"
 import { isClearedFromWork } from "@/lib/completion-status"
 import { itemTitle } from "@/lib/item-utils"
+import { readBeforeAsk } from "@/lib/before-bimby/parse"
 import { withoutSecrets } from "@/lib/secrets"
 import { secretsShown } from "@/lib/secrets-store"
 import { useTaskStore } from "@/lib/task-store"
@@ -20,6 +21,11 @@ import { asksCookIdeas } from "@/lib/kitchen-bimby/parse"
 import { parseClockAsk } from "@/lib/clock-math/clock-math"
 import { asksToSee, findList, readPeriod, type ShowPeriod } from "./find"
 import { alsoSay, findTopic, readTopicAsk } from "./topic"
+import { PEOPLE_I_KNOW_LIST_ID, PEOPLE_I_KNOW_LIST_NAME } from "@/lib/people-i-know"
+
+/** "list everyone I know", "who are all the people I know?", "show me everybody i know", "who do I know?". */
+const PEOPLE_ASK =
+  /^(?:(?:can\s+you|could\s+you|please|pls)\s+)?(?:(?:list|show(?:\s+me)?|name|give\s+me|who\s+are)\s+(?:all\s+)?(?:of\s+)?(?:everyone|everybody|all\s+the\s+people|the\s+people|people|my\s+people|my\s+friends)\s+(?:that\s+)?i\s+know|who\s+(?:all\s+)?do\s+i\s+know)\b[\s?.!]*$/i
 
 /** Bare grocery dump (`groc`, `store`, …). `groc milk` still adds. */
 const GROC_DUMP = /^(?:groc|grocery|groceries|shop|shopping|store)$/i
@@ -122,6 +128,9 @@ export function tryListShow(text: string, now: Date, deps: ShowDeps = storeDeps)
   if (asksCookIdeas(text)) return null
   // "What time is it?" and "what day is it?" are the clock's, even when a list is named Time or Day.
   if (parseClockAsk(text, now)) return null
+  // "What do I have to do before Carl gets home" is the Before BIMBY's: what you said you must do before that event,
+  // and the time left (the lane shadow check, 2026-12-16).
+  if (readBeforeAsk(text)) return null
   // "What (else) do I have (left) to do for X?": X as a list, an operation, or the open items named for it.
   const topic = readTopicAsk(text)
   if (topic) {
@@ -148,6 +157,16 @@ export function tryListShow(text: string, now: Date, deps: ShowDeps = storeDeps)
     const open = items.filter((t) => !isClearedFromWork(t)).length
     const said = items.length === 0 ? `Nothing is scheduled for ${period.label}.` : `${open} to do for ${period.label}${items.length > open ? `, ${items.length - open} done` : ""}.`
     return { text: said, route: "LIST · period · code", show }
+  }
+  // "list everyone I know" was Logged (2026-12-05 loop): no list is named "everyone". It means People I Know.
+  if (PEOPLE_ASK.test(text.trim())) {
+    const people = deps.tasks().filter((t) => t.type === "person" && !isClearedFromWork(t))
+    const show: ListShow = { title: PEOPLE_I_KNOW_LIST_NAME, listIds: [PEOPLE_I_KNOW_LIST_ID] }
+    const names = people.map((p) => itemTitle(p)).filter(Boolean).sort((a, b) => a.localeCompare(b))
+    const said = !names.length
+      ? "You have no one in People I Know yet."
+      : `${names.length} ${names.length === 1 ? "person" : "people"} in People I Know: ${names.slice(0, 10).join(", ")}${names.length > 10 ? `, and ${names.length - 10} more on the card` : ""}.`
+    return { text: said, route: "LIST · people · code", show: { ...show, itemIds: people.map((p) => p.id) } }
   }
   if (!asksToSee(text)) return null
   const lists = deps.lists()

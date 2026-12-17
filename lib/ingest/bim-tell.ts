@@ -15,7 +15,7 @@
 
 export type Tell =
   | { kind: "last-seen"; who: string; date: string }
-  | { kind: "ask-last-seen"; who: string }
+  | { kind: "ask-last-seen"; who: string; also?: "owed" }
   | { kind: "overdue"; what: string; severity: "overdue" | "extreme" }
   | { kind: "event"; title: string; date: string; time?: string }
   | { kind: "ask-event"; phrase: string }
@@ -204,6 +204,16 @@ function tidy(text: string): string {
 }
 
 /** The sentence with the lead-in, trailing punctuation, and a leading "the" cut off a name. */
+/** A second clause after a name: ", and is there…", " and do I owe…", "; also…". */
+const SECOND_CLAUSE = /\s*(?:[,;]\s*(?:and\s+|also\s+|plus\s+)?|\s+(?:and|&)\s+)(?=(?:is|are|was|were|do|does|did|have|has|what|anything|when|how|if|i|also)\b)/i
+const OWED_CLAUSE = /\b(?:owe|owed|owing|promised|need\s+to\s+(?:give|send|pay|return|get)|supposed\s+to\s+(?:give|send|pay|return))\b/i
+
+/** Split "Ada Lovelace, and is there anything I owe them" into the name and the clause after it. */
+export function splitSecondClause(text: string): [string, string] {
+  const m = SECOND_CLAUSE.exec(text)
+  return m ? [text.slice(0, m.index), text.slice(m.index + m[0].length).replace(/[\s?!.]+$/, "")] : [text, ""]
+}
+
 export function cleanName(text: string): string {
   return tidy(text.replace(/^the\s+/i, "").replace(/^my\s+/i, ""))
 }
@@ -265,8 +275,11 @@ export function parseTell(raw: string, now = new Date()): Tell | null {
   if (/^(?:when|how long|what day)\b/i.test(text) && /\?\s*$|^(?:when|how long)/i.test(text)) {
     const seen = new RegExp(`\\b(?:last\\s+time\\s+(?:that\\s+)?i\\s+${SEEN_VERB}|i\\s+last\\s+(?:saw|see|met|visited)|last\\s+(?:saw|see|met)|since\\s+i\\s+${SEEN_VERB})\\s+(.+?)[\\s?!.]*$`, "i").exec(text)
     if (seen) {
-      const who = cleanName(seen[1]!)
-      if (who) return { kind: "ask-last-seen", who }
+      // "When did I last see Ada Lovelace, and is there anything I owe them?" (2026-12-14 loop): the name ends where
+      // a second clause starts. A second clause about owing is answered too; any other is left off.
+      const [name, rest] = splitSecondClause(seen[1]!)
+      const who = cleanName(name)
+      if (who) return { kind: "ask-last-seen", who, ...(rest && OWED_CLAUSE.test(rest) ? { also: "owed" as const } : {}) }
     }
     const when = /^when\s+(?:is|are|does|do|will)\s+(.+?)[\s?!.]*$/i.exec(text)
     if (when) {

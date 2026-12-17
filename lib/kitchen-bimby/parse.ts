@@ -18,7 +18,7 @@ import { closeNameLead } from "@/lib/close-names"
 import { looksLikeVerb } from "@/lib/ingest/parse-message"
 import { shortLineKind } from "@/lib/ingest/short-reply"
 
-export type ShopTarget = { kind: "grocery" } | { kind: "store"; store: string } | { kind: "online"; header: string }
+export type ShopTarget = { kind: "grocery" } | { kind: "store"; store: string } | { kind: "online"; header: string } | { kind: "wanted"; purpose: string }
 
 export interface ShopItem {
   title: string
@@ -210,6 +210,15 @@ const STORE_HEAD = new RegExp(
 const ONLINE_HEAD = new RegExp(
   String.raw`^(?:(?:add|put)\s+(?:to|on)\s+(?:my\s+|the\s+)?)?((?:to\s+)?(?:order|buy|get)\s+online|online\s+orders?|online\s+shopping|order\s+online\s+list)${DASH}([\s\S]+)$`,
   "i",
+)
+
+/**
+ * "Wanted for painting. More canvases, more paintbrushes, …" (2026-12-10 loop, logged whole). A header of wants for a
+ * purpose, then the things. A full stop counts as the header's end here, as a colon or a dash does.
+ */
+const WANTED_HEAD = new RegExp(
+  String.raw`^(?:(?:things|stuff|supplies|items)\s+)?(?:i\s+)?(?:wanted|want|need(?:ed)?|to\s+get|to\s+buy|supplies)\s+for\s+([\p{L}\d' &-]{2,40}?)(?:${DASH}|\.\s+)([\s\S]+)$`,
+  "iu",
 )
 
 const COOK_HEAD = new RegExp(
@@ -566,6 +575,12 @@ export function readKitchen(raw: string, ctx: KitchenContext = {}): KitchenAsk |
   if (online) {
     const items = readShopItems(online[2]!)
     return items.length ? { kind: "shop", target: { kind: "online", header: tidy(online[1]!) }, items } : null
+  }
+  const wanted = WANTED_HEAD.exec(one)
+  if (wanted && !/\?/.test(one)) {
+    // "More canvases, more paints. Easel." : each sentence and comma is a thing, and "more" is not part of its name.
+    const items = readShopItems(wanted[2]!.replace(/\.\s+/g, ", ").replace(/\.\s*$/, "")).map((i) => ({ ...i, title: cap(i.title.replace(/^(?:more|another|some|new)\s+/i, "")) })).filter((i) => i.title)
+    return items.length >= 2 ? { kind: "shop", target: { kind: "wanted", purpose: tidy(wanted[1]!) }, items } : null
   }
   const store = STORE_HEAD.exec(text)
   if (store) {

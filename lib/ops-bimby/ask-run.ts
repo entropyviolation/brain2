@@ -24,6 +24,7 @@ import { OPERATION_ATTR } from "@/lib/operation-types"
 import { operationProgressPercent } from "@/lib/operation-card"
 import { operationTime, operationTimeContributors, type OperationTime } from "@/lib/operation-links"
 import { trackedTimeForItems } from "@/lib/tracked-time"
+import { readBeforeAsk } from "@/lib/before-bimby/parse"
 import { localDayKey } from "@/lib/reviews-store"
 import { clock, dayWords, length, looksLikeDoneTell, readFollowUp, readLastAsk, sittingMinutes, sittings, type Sitting } from "./last"
 import { collectOperationTodoTasks } from "@/lib/operation-parts"
@@ -362,6 +363,10 @@ export function tryOpsAsk(text: string, now = new Date()): OpsReply | null {
   const follow = talk ? readFollowUp(text) : null
   if (follow) return followUp(follow, now)
   if (talk?.waitingDone && looksLikeDoneTell(text) && !readLastAsk(text)) return keepDone(text, now)
+  // "How many minutes until Carl gets back?" counts down to an event; "what do I have to do before Carl gets home"
+  // asks for that event's list. Both are the Before BIMBY's, even when an operation is named for the event (the
+  // lane shadow check, 2026-12-16, found that operation answering "no time logged yet"). Time spent stays here.
+  if (readBeforeAsk(text) && !/\b(?:spent|logged|tracked|clocked)\b/i.test(text)) return null
   const all = tasks().filter((t) => isOperation(t))
   const lastName = readLastAsk(text)
   if (lastName) {

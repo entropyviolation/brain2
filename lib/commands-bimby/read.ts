@@ -13,7 +13,7 @@
  */
 
 export type CommandAsk =
-  | { kind: "save"; name: string; command?: string }
+  | { kind: "save"; name: string; command?: string; more?: string[] }
   | { kind: "save-unnamed"; command: string }
   | { kind: "recall"; words: string }
   | { kind: "list" }
@@ -58,6 +58,25 @@ const THE_COMMAND_IS = /^(?:the\s+)?(?:command|cmd)\s+(?:to|for)\s+(.{2,80}?)\s+
 const LIST = /^(?:(?:list|show)(?:\s+me)?\s+(?:all\s+)?(?:my|the|your|all|saved)?\s*(?:saved\s+)?commands|what\s+commands\s+(?:do\s+(?:you|i)\s+(?:know|have)|are\s+(?:there|saved))|(?:my|saved)\s+commands|commands)\s*\??$/i
 const FORGET = /^(?:please\s+)?(?:forget|delete|remove|drop)\s+(?:the\s+|my\s+|that\s+)?(?:saved\s+)?(?:command|cmd)\s+(?:for\s+|to\s+|called\s+)?(.{2,80}?)[.!]?$/i
 
+/**
+ * "add into here how to run screenshot reel and also 3dcd (3dcd is stumping me …" (2026-12-05 loop, logged whole):
+ * asks for each command in turn. An aside in brackets is dropped, even when its bracket never closes.
+ */
+const ADD_HOW = /^(?:(?:ok(?:ay)?|hey|bim|pls|please|can\s+you|could\s+you)[,\s]+)*(?:add|put|save|keep|note)\s+(?:in(?:to)?|to|on)\s+(?:here|this|commands|the\s+commands|my\s+commands)\s+how\s+(?:i\s+|to\s+)?(?:to\s+)?(run|launch|start|open|boot|build|use)\s+(.+)$/i
+
+export function readAddHow(text: string): { names: string[] } | null {
+  const m = ADD_HOW.exec(text.replace(/\s+/g, " ").trim())
+  if (!m) return null
+  const verb = m[1]!.toLowerCase()
+  const things = m[2]!
+    .replace(/\([^)]*\)?/g, " ")
+    .replace(/[.!?\s]+$/, "")
+    .split(/\s*,\s*|\s+(?:and\s+also|and|also|plus|&)\s+/i)
+    .map((t) => t.trim().replace(/^(?:the|my)\s+/i, ""))
+    .filter((t) => t && t.split(/\s+/).length <= 5)
+  return things.length ? { names: things.map((t) => `${verb} ${t}`) } : null
+}
+
 /** A question shape that asks how to run something. */
 const ASKS =
   /^(?:what(?:'s|s| is| was)?|how(?:'s| is| do| does| did| can| to| would)?|which|remind\s+me|tell\s+me|give\s+me|show\s+me|where(?:'s| is)?|can\s+you|could\s+you|again|i\s+(?:forgot|forget|need)|wait)\b|\?\s*$/i
@@ -100,6 +119,9 @@ export function readCommandAsk(raw: string): CommandAsk | null {
     const name = purposeOf(rest)
     return { kind: "save", name }
   }
+
+  const addHow = readAddHow(text)
+  if (addHow) return { kind: "save", name: addHow.names[0]!, ...(addHow.names.length > 1 ? { more: addHow.names.slice(1) } : {}) }
 
   const told = THE_COMMAND_IS.exec(text)
   if (told && looksLikeShell(told[2]!)) return { kind: "save", name: purposeOf(told[1]!), command: cleanPaste(told[2]!) }

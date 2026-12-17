@@ -14,6 +14,7 @@ import { getWeekString, taskScheduledInWeek, taskScheduledOnDay } from "@/lib/da
 import { findGroceryList, groceryScore } from "@/lib/ingest/apply-grocery"
 import { taskStoreMutators } from "@/lib/ingest/apply-capture"
 import { itemTitle } from "@/lib/item-utils"
+import { withItemWriteSource } from "@/lib/item-write-source"
 import { showItems, type ListShow } from "@/lib/list-show-bimby/run"
 import { attachLatestUndoHooks, runAsAction } from "@/lib/action-history"
 import { matchCatalog } from "@/lib/kitchen-catalog"
@@ -24,6 +25,9 @@ import type { ItemNoteEntry, Task } from "@/lib/types"
 import { googleSearches, type Visit } from "@/lib/browser-history"
 import { asksMoreThanShown, itemKey, placeName, readKitchen, type CookIdea, type KitchenAsk, type KitchenContext, type ShopItem, type ShopTarget, type When } from "./parse"
 
+
+/** G1: every write this BIMBY makes names it. */
+const SOURCE = { surface: "bim", name: "Kitchen BIMBY" } as const
 type NamedList = { id: string; name: string; parentListId?: string }
 
 /** What BIM reads of a Food book recipe card. */
@@ -59,8 +63,8 @@ export interface KitchenDeps {
 const storeDeps: KitchenDeps = {
   lists: () => useTaskStore.getState().lists,
   tasks: () => useTaskStore.getState().tasks,
-  add: (t) => useTaskStore.getState().addTask(t),
-  update: (t) => useTaskStore.getState().updateTask(t),
+  add: (t) => withItemWriteSource(SOURCE, () => useTaskStore.getState().addTask(t)),
+  update: (t) => withItemWriteSource(SOURCE, () => useTaskStore.getState().updateTask(t)),
   grocery: () => findGroceryList(),
   ensureList: (name) => {
     const made = ensureCaptureTarget({ category: name }, taskStoreMutators)
@@ -251,6 +255,9 @@ function shopTarget(target: ShopTarget, deps: KitchenDeps): NamedList {
   const tasks = deps.tasks()
   if (target.kind === "grocery") return deps.grocery() ?? deps.ensureList("Grocery list")
   if (target.kind === "online") return findOnlineList(target.header, lists, tasks) ?? deps.ensureList("Order online")
+  // A list you have that names the purpose ("Painting supplies", "Wanted for painting"), else "Wanted for <purpose>",
+  // which the Wants BIMBY pools with every other wanted list.
+  if (target.kind === "wanted") return findStoreList(target.purpose, lists, tasks) ?? deps.ensureList(`Wanted for ${target.purpose.toLowerCase()}`)
   return findStoreList(target.store, lists, tasks) ?? deps.ensureList(placeName(target.store).replace(/\b(Grocery|Store|Market)\b/g, (w) => w.toLowerCase()))
 }
 

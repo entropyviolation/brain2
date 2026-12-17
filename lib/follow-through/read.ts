@@ -91,32 +91,68 @@ export function overlap(a: string, b: string): number {
 
 // ── Intentions ─────────────────────────────────────────────────────────
 
-const LEAD = /^(?:and\s+|then\s+|so\s+|i\s+guess\s+|i(?:'m| am)\s+|i\s+)*(?:gonna|going to|about to|planning to|plan to|i'll|will|want to|wanna|need to|have to|gotta|must|should|maybe|might|probably|try to|trying to|hopefully)\s+/i
+const LEAD = /^(?:and\s+|then\s+|so\s+|i\s+guess\s+|i(?:'m| am)\s+|i\s+|still\s+|also\s+|really\s+|just\s+|actually\s+)*(?:gonna|going to|about to|planning to|plan to|i'll|will|want to|wanna|need to|have to|gotta|must|should|maybe|might|probably|try to|trying to|hopefully|ideal+y+)\s+/i
 
 export function hedgeOf(s: string): Hedge {
-  if (/\b(maybe|might|probably|try to|trying to|hopefully|if i|possibly|i guess)\b/i.test(s)) return "maybe"
+  if (/\b(maybe|might|probably|try to|trying to|hopefully|if i|possibly|i guess|ideal+y+)\b/i.test(s)) return "maybe"
   if (/\b(need to|have to|gotta|must|should)\b/i.test(s)) return "must"
   return "will"
 }
 
-/** "Gonna eat the samosa, maybe watch a video and then work on BRAIN2" → three ordered steps, each with its hedge. */
+/** Verbs a step starts on. A comma part that starts on none of them is a list item, not a step ("for elijah, mom, becca"). */
+const STEP_VERB = new Set(
+  "get buy make call text email message finish start clean tidy eat watch work go do check send write read pick take put plan book pay cook wash walk fix look find order see meet return set create measure enter submit shower stretch sleep wake drink run ask tell reply visit drive grab bring wrap ship mail print sign file sort pack unpack move schedule apply learn practice study review update post upload download install build draw paint play listen record edit".split(" "),
+)
+/** A step that ends on "for / to / with / from …" opens a list the next bare parts finish. */
+const LIST_TAIL = /\b(?:for|to|with|from|of)\s+[^,;]{1,40}$/i
+/** "have hit limit", "has been done": a state, not something to do. */
+const STATE = /^(?:have|has|had)\s+(?:been|already|just|hit|run|got|gotten|done|gone|made|lost|reached|used|\w+ed)\b/i
+/** "everything else is done": a report on the rest, not a step. */
+const SAID_DONE = /\b(?:is|are|was|were|'s)\s+(?:already\s+|all\s+)?(?:done|finished|complete|over|sorted)$/i
+/** "what I plan to do before then: …" — the lead-in names the list; the plan is what follows the colon. */
+const PLAN_LEAD_IN = /^[^:]{0,60}\b(?:plan|plans|planning|to do|todo|to-do|goals?|today|tonight|tomorrow)\b[^:]{0,30}:\s*/i
+
+/** A part that starts on no step verb: a name or a thing in a list. */
+const bareOf = (what: string): boolean => {
+  const first = what.toLowerCase().match(/^[a-z']+/)?.[0] ?? ""
+  return !STEP_VERB.has(first) && !/ing$/.test(first)
+}
+
+/**
+ * "Gonna eat the samosa, maybe watch a video and then work on BRAIN2" → three ordered steps, each with its hedge.
+ * A comma list of names or things stays inside the step that opened it ("get gifts for elijah, mom, becca" is one step),
+ * "before then" and "by then" do not split, and a state ("about to have hit limit") is not a step.
+ */
 export function splitSteps(sentence: string): { what: string; hedge: Hedge }[] {
   const parts = sentence
+    .replace(PLAN_LEAD_IN, "")
     .replace(/\b\d{1,2}:\d{2}\s*(?:am|pm)?\b/gi, " ")
-    .split(/,|;|\band then\b|\bthen\b|\bafter that\b|\bafterwards\b/i)
+    .split(/,|;|\band then\b|(?<!\b(?:before|by|until|till|since|from|until|and)\s+)\bthen\b|\bafter that\b|\bafterwards\b/i)
     .map((p) => p.trim())
     .filter(Boolean)
-  const out: { what: string; hedge: Hedge }[] = []
+  const out: { what: string; hedge: Hedge; list: boolean }[] = []
   for (const part of parts) {
     const hedge = hedgeOf(part)
     let what = part
-    for (let i = 0; i < 4; i++) what = what.replace(LEAD, "")
-    what = what.replace(/^(?:and|then|to)\s+/i, "").replace(/[.!?\s]+$/g, "").trim()
-    if (contentWords(what).length === 0 && !/[a-z]{3,}/i.test(what)) continue
-    if (what.length < 3) continue
-    out.push({ what: what.slice(0, 120), hedge })
+    let led = false
+    for (let i = 0; i < 4; i++) {
+      const next = what.replace(LEAD, "")
+      if (next !== what) led = true
+      what = next
+    }
+    what = what.replace(/^[\s:;\-–—]+/, "").replace(/^(?:and|then|to)\s+/i, "").replace(/[.!?\s]+$/g, "").trim()
+    if (!/[a-z]{2,}/i.test(what) || STATE.test(what) || SAID_DONE.test(what)) continue
+    const prev = out[out.length - 1]
+    // A list item joins the step that opened the list ("for elijah"), and every bare item after it.
+    if (prev && !led && bareOf(what) && (prev.list || LIST_TAIL.test(prev.what))) {
+      prev.what = `${prev.what}, ${what}`
+      prev.list = true
+      continue
+    }
+    if (what.length < 3 || (contentWords(what).length === 0 && !/[a-z]{3,}/i.test(what))) continue
+    out.push({ what, hedge, list: false })
   }
-  return out
+  return out.map(({ what, hedge }) => ({ what: what.slice(0, 200), hedge }))
 }
 
 /** A shouted to-do says itself several times ("CALL MARILYN I NEED TO I NEED TO …"): keep the thing, drop the pleading. */
@@ -226,7 +262,7 @@ function hintSteps(hint: ModelHint | undefined, text: string): { what: string; h
   return out.length ? out : null
 }
 
-function newStep(intentionId: string, order: number, what: string, hedge: Hedge): Step {
+export function newStep(intentionId: string, order: number, what: string, hedge: Hedge): Step {
   return { id: `${intentionId}_${order}`, intentionId, order, what, hedge, verdict: "open", standing: "proposed", repeats: [], asked: [] }
 }
 

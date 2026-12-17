@@ -245,7 +245,7 @@ server.listen(port, hostname, () => {
   }
   const baked = bakedHubWarning(lans[0], port)
   if (baked) console.log(baked)
-  console.log(`[brain2-dev] hub:     ${`http://127.0.0.1:${port}`}/api/sync/*  (admin/admin; live sync parked)`)
+  console.log(`[brain2-dev] hub:     http://127.0.0.1:${port}/api/sync/*  (sign in with an account; live sync parked)`)
   console.log(`[brain2-dev] ingest:  http://127.0.0.1:${port}/api/ingest/*  (${ingestDataPath()})`)
   console.log(`[brain2-dev] notes:   http://127.0.0.1:${port}/api/notes  (loopback, Notes.app)`)
   console.log(`[brain2-dev] screentime: http://127.0.0.1:${port}/api/screentime  (loopback, ActivityWatch)`)
