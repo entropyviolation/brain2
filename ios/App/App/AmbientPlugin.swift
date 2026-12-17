@@ -221,6 +221,12 @@ private final class LiveSpeech: @unchecked Sendable {
     static func start(format: AVAudioFormat, onWords: @escaping @Sendable (String, TimeInterval, TimeInterval) -> Void, onFailure: @escaping @Sendable (String) -> Void) async throws -> LiveSpeech {
         let locale = await SpeechTranscriber.supportedLocale(equivalentTo: Locale.current) ?? Locale(identifier: "en-US")
         let transcriber = SpeechTranscriber(locale: locale, preset: .progressiveTranscription)
+        // An app must hold a reservation for the locale it analyzes. Installing assets can take one, but a model
+        // already on the phone skips that, and analyzing an unreserved locale may trap inside Speech.
+        let held = await AssetInventory.reservedLocales
+        if !held.contains(where: { $0.identifier(.bcp47) == locale.identifier(.bcp47) }) {
+            try await AssetInventory.reserve(locale: locale)
+        }
         let status = await AssetInventory.status(forModules: [transcriber])
         if status == .unsupported { throw CocoaError(.featureUnsupported) }
         if status != .installed {
@@ -230,17 +236,18 @@ private final class LiveSpeech: @unchecked Sendable {
             try await request.downloadAndInstall()
         }
         let analyzer = SpeechAnalyzer(modules: [transcriber], options: SpeechAnalyzer.Options(priority: .userInitiated, modelRetention: .processLifetime))
-        var converter: AVAudioConverter?
-        var out = format
-        do {
-            try await analyzer.prepareToAnalyze(in: format)
-        } catch {
-            guard let best = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber], considering: format),
-                  let made = AVAudioConverter(from: format, to: best) else { throw error }
-            converter = made
-            out = best
-            try await analyzer.prepareToAnalyze(in: best)
+        // Always feed the analyzer its own best format. prepareToAnalyze accepts the raw mic format without
+        // throwing, and the analyzer then traps on the first buffer (preRunRecognition), killing the app at launch.
+        guard let best = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber], considering: format) else {
+            throw CocoaError(.featureUnsupported)
         }
+        var converter: AVAudioConverter?
+        if best != format {
+            guard let made = AVAudioConverter(from: format, to: best) else { throw CocoaError(.featureUnsupported) }
+            converter = made
+        }
+        let out = best
+        try await analyzer.prepareToAnalyze(in: best)
         let (stream, continuation) = AsyncStream.makeStream(of: AnalyzerInput.self)
         let live = LiveSpeech(transcriber: transcriber, analyzer: analyzer, continuation: continuation, outFormat: out, converter: converter, onWords: onWords, onFailure: onFailure)
         try await analyzer.start(inputSequence: stream)
@@ -351,6 +358,11 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
         static let lastError = "brain2.ambient.lastError"
         static let songError = "brain2.ambient.songError"
         static let speechError = "brain2.ambient.speechError"
+        // The long transcriber traps inside Apple's Speech code, which no catch can stop. Armed while it starts and
+        // for its first seconds of audio; found still armed at the next start means it killed the app, so this build
+        // uses the older recognizer instead. A new install tries the transcriber again.
+        static let analyzerArmed = "brain2.ambient.analyzerArmed"
+        static let analyzerOffBuild = "brain2.ambient.analyzerOffBuild"
         static let lastRowAt = "brain2.ambient.lastRowAt"
         static let songs = "brain2.ambient.songs"
     }
@@ -541,10 +553,14 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
         let started = Self.nowS()
         work.async { self.lastBufferAt = started }
         useAnalyzer = false
-        speechQueue.async { self.newTask() }
-        if #available(iOS 26.0, *) {
+        // SFSpeechRecognizer crashes if its task is created off the main thread. That ran from speechQueue
+        // during launch, so the app died as it opened. iOS 26 does not start that task: the long transcriber does.
+        if #available(iOS 26.0, *), analyzerAllowed() {
             let fmt = format
+            defaults.set(true, forKey: Key.analyzerArmed)
             Task { await self.startLiveSpeech(format: fmt) }
+        } else {
+            newTask()
         }
         if let gap = gapFrom {
             write(HeardRow(kind: "gap", id: "gap:\(Int(gap.at * 1000))", at: (gap.at * 1000).rounded(), end: Self.ms(Date()), why: gap.why))
@@ -744,7 +760,11 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
     // MARK: Speech
 
     private func newTask() {
-        guard let recognizer else { return }
+        if !Thread.isMainThread {
+            DispatchQueue.main.async { self.newTask() }
+            return
+        }
+        guard let recognizer, !useAnalyzer else { return }
         liveGen += 1
         let gen = liveGen
         let req = SFSpeechAudioBufferRecognitionRequest()
@@ -765,7 +785,7 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
             if let result {
                 let text = result.bestTranscription
                 let final = result.isFinal
-                self.speechQueue.async {
+                DispatchQueue.main.async {
                     guard gen == self.liveGen else { return }
                     self.pendingTranscript = text
                     self.pendingStarted = started
@@ -773,13 +793,13 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
                 }
             } else if let error {
                 let quiet = Self.quietWindow(error)
-                // The task has ended. A one-minute limit used to arrive as a "quiet" cancel and then nothing
-                // restarted, because the restart waited on the main thread. Always open the next task here.
-                self.speechQueue.async {
-                    guard gen == self.liveGen else { return }
-                    if !quiet { self.defaults.set("Speech: \(error.localizedDescription)", forKey: Key.speechError) }
+                let message = error.localizedDescription
+                // The task has ended. Open the next one on the main thread: the recognizer crashes off it.
+                DispatchQueue.main.async {
+                    guard gen == self.liveGen, !self.useAnalyzer else { return }
+                    if !quiet { self.defaults.set("Speech: \(message)", forKey: Key.speechError) }
                     let delay: TimeInterval = Date().timeIntervalSince(self.taskOpened) < 1 ? 1 : 0
-                    self.speechQueue.asyncAfter(deadline: .now() + delay) { self.finish(gen: gen, final: nil) }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + delay) { self.finish(gen: gen, final: nil) }
                 }
             }
         }
@@ -791,7 +811,9 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
         speechTimer?.cancel()
         let timer = DispatchSource.makeTimerSource(queue: speechQueue)
         timer.schedule(deadline: .now() + Self.taskSeconds)
-        timer.setEventHandler { [weak self] in self?.rotate() }
+        timer.setEventHandler { [weak self] in
+            DispatchQueue.main.async { self?.rotate() }
+        }
         speechTimer = timer
         timer.resume()
     }
@@ -822,7 +844,7 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
         request?.endAudio()
         closeTimer?.invalidate()
         closeTimer = nil
-        speechQueue.asyncAfter(deadline: .now() + 2) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
             self?.finish(gen: gen, final: nil)
         }
     }
@@ -845,7 +867,7 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
         if !words && Date().timeIntervalSince(taskOpened) < 1 {
             // Ended at once with nothing. Opening another immediately would spin.
             closingTask = false
-            speechQueue.asyncAfter(deadline: .now() + 2) { [weak self] in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
                 guard let self, gen == self.liveGen, self.running, !self.useAnalyzer else { return }
                 self.closingTask = true
                 self.newTask()
@@ -885,6 +907,23 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
         return nil
     }
 
+    /// An id for this install: the app binary's modified time. Changes on every reinstall.
+    private static let buildId: String = {
+        guard let path = Bundle.main.executablePath,
+              let date = (try? FileManager.default.attributesOfItem(atPath: path))?[.modificationDate] as? Date else { return "?" }
+        return String(Int(date.timeIntervalSince1970))
+    }()
+
+    /// False when the long transcriber crashed the app on this install. Main only.
+    private func analyzerAllowed() -> Bool {
+        if defaults.bool(forKey: Key.analyzerArmed) {
+            defaults.set(false, forKey: Key.analyzerArmed)
+            defaults.set(Self.buildId, forKey: Key.analyzerOffBuild)
+            defaults.set("Speech: the long transcriber crashed the app, so the older recognizer listens until the next install", forKey: Key.speechError)
+        }
+        return defaults.string(forKey: Key.analyzerOffBuild) != Self.buildId
+    }
+
     @available(iOS 26.0, *)
     private func startLiveSpeech(format: AVAudioFormat) async {
         do {
@@ -893,7 +932,7 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
             }, onFailure: { [weak self] message in
                 guard let self else { return }
                 self.defaults.set("Speech: \(message)", forKey: Key.speechError)
-                self.speechQueue.async {
+                DispatchQueue.main.async {
                     self.useAnalyzer = false
                     guard self.running, self.request == nil else { return }
                     self.newTask()
@@ -910,8 +949,19 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
                 self.request = nil
                 self.defaults.removeObject(forKey: Key.speechError)
             }
+            // Thirty seconds of audio without a trap: the transcriber is safe on this install.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 30) { [weak self] in
+                guard let self, self.running, self.useAnalyzer else { return }
+                self.defaults.set(false, forKey: Key.analyzerArmed)
+            }
         } catch {
-            defaults.set("Speech: \(error.localizedDescription)", forKey: Key.speechError)
+            let message = error.localizedDescription
+            DispatchQueue.main.async {
+                self.defaults.set(false, forKey: Key.analyzerArmed)
+                self.defaults.set("Speech: \(message)", forKey: Key.speechError)
+                guard self.running, self.request == nil else { return }
+                self.newTask()
+            }
         }
     }
 
