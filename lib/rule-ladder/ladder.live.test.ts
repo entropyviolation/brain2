@@ -8,7 +8,8 @@
  * Live skill banks and standing rules sit in the browser's storage, so they are not read here. Then the door (R2,
  * `door.ts`) compares with last night's `data/rule-ladder/state.json`, saves the new state and appends tonight's moves
  * to `data/rule-ladder/moves.jsonl`. Writes `data/rule-ladder/<stamp>-ladder.md` and `.json`, and `latest.md`
- * (all gitignored), with the BIMBY arrows (R3, `arrows.ts`) and correction reach over the vault copy (R4, `reach.ts`) at the end. Holds case ids, never line text. Asserts nothing.
+ * (all gitignored), with the BIMBY arrows (R3, `arrows.ts`), correction reach over the vault copy (R4, `reach.ts`) and the laws (R5,
+ * `laws.ts`, `graph-laws.ts`) at the end. Holds case ids, never line text. Asserts nothing.
  */
 
 import fs from "node:fs"
@@ -23,6 +24,11 @@ import { door, formatMoves, type LadderState } from "./door"
 import { arrowsOf, checkContracts, formatArrows } from "./arrows"
 import { BIMBY_ROOMS } from "./bimby-rooms"
 import { bimbySources } from "./sources"
+import { FLOWS } from "@/lib/bim-flow/flows"
+import type { ItemActivityEntry } from "@/lib/item-activity"
+import { allFlowLaws, formatGraphLaws, orphanClaims, sourcelessStructure, STRUCTURE_IDS_SINCE } from "./graph-laws"
+import { earnedLine, laneTableLaws } from "./laws"
+import type { RuleCard } from "./card"
 import { claimExposure, correctionReach, correctionsIn, formatReach, type ReachItem, type ReachRow } from "./reach"
 
 const on = !!process.env.RULE_LADDER
@@ -33,14 +39,34 @@ const MOVES = path.join(OUT, "moves.jsonl")
 /** The hub's vault copy (gitignored), read as JSON: no stores are loaded. */
 const VAULT = "data/shared-persist.json"
 
-/** Correction reach (R4) over the vault copy, or a line saying there is none. */
-function reachSection(today: string): string {
-  if (!fs.existsSync(VAULT)) return "## Correction reach (R4)\n\nNo vault copy at `data/shared-persist.json`.\n"
+/** Items and ledger from the hub's vault copy, or null when there is none. */
+function readVault(): { items: ReachItem[]; ledger: Record<string, ReachRow[]> } | null {
+  if (!fs.existsSync(VAULT)) return null
   const raw = (JSON.parse(fs.readFileSync(VAULT, "utf8")) as { items?: Record<string, string> }).items ?? {}
   const items = ((raw["brain2-task-storage"] ? JSON.parse(raw["brain2-task-storage"]) : {}).state?.tasks ?? []) as ReachItem[]
   const ledger = (raw["brain2-item-activity"] ? JSON.parse(raw["brain2-item-activity"]) : {}) as Record<string, ReachRow[]>
-  const reports = correctionsIn(items, ledger).map((c) => correctionReach(c, items, ledger, today))
-  return formatReach(reports, { claims: items.filter((i) => i.type === "claim").length, records: claimExposure(items, ledger, today).length })
+  return { items, ledger }
+}
+
+/** Correction reach (R4) over the vault copy, or a line saying there is none. */
+function reachSection(today: string): string {
+  const v = readVault()
+  if (!v) return "## Correction reach (R4)\n\nNo vault copy at `data/shared-persist.json`.\n"
+  const reports = correctionsIn(v.items, v.ledger).map((c) => correctionReach(c, v.items, v.ledger, today))
+  return formatReach(reports, { claims: v.items.filter((i) => i.type === "claim").length, records: claimExposure(v.items, v.ledger, today).length })
+}
+
+/** The laws (R5): the lane table and every flow from code, claims and structure from the vault copy. */
+function lawsSection(today: string, cards: readonly RuleCard[]): string {
+  const v = readVault()
+  const breaks = [
+    ...laneTableLaws(),
+    ...allFlowLaws(FLOWS),
+    ...(v ? orphanClaims(v.items, today) : []),
+    ...(v ? sourcelessStructure(v.items as never, v.ledger as unknown as Record<string, ItemActivityEntry[]>, STRUCTURE_IDS_SINCE) : []),
+  ]
+  const head = `${earnedLine(cards)} ${FLOWS.length} flows checked${v ? "" : "; no vault copy, so claims and structure were not"}.`
+  return formatGraphLaws(breaks, `## Laws (R5)\n\n${head}`)
 }
 
 function newestShadow(): { file: string; rep: ShadowReport } | null {
@@ -76,7 +102,7 @@ describe.skipIf(!on)("rule ladder (live)", () => {
     if (res.moves.length) fs.appendFileSync(MOVES, res.moves.map((m) => JSON.stringify({ at: res.state.at, ...m })).join("\n") + "\n")
     const arrows = arrowsOf(bimbySources())
     const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`
-    const md = `${formatLadder(sum, head)}\n${formatMoves(res, (r) => RUNG_NAMES[r])}\n${formatArrows(arrows, checkContracts(arrows, BIMBY_ROOMS))}\n${reachSection(today)}`
+    const md = `${formatLadder(sum, head)}\n${formatMoves(res, (r) => RUNG_NAMES[r])}\n${formatArrows(arrows, checkContracts(arrows, BIMBY_ROOMS))}\n${reachSection(today)}\n${lawsSection(today, cards)}`
     fs.writeFileSync(path.join(OUT, `${stamp}-ladder.md`), md)
     fs.writeFileSync(path.join(OUT, "latest.md"), md)
     fs.writeFileSync(path.join(OUT, `${stamp}-ladder.json`), JSON.stringify({ at: res.state.at, cards, moves: res.moves }, null, 2))

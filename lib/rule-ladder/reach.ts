@@ -81,8 +81,14 @@ export function correctionReach(correction: Correction, items: readonly ReachIte
     const visit = (id: string, via: string, edge: Reached["edge"]) => {
       if (seen.has(id)) return
       seen.add(id)
+      const r: Reached = { id, via, edge, depth, ...judge(id) }
+      reached.set(id, r)
+      // A claim that no longer holds and was not corrected here was already dead: what stands on it stood on a dead
+      // belief before this correction, which is the orphan law's business (`graph-laws.ts`), not this reach.
+      // Found by the R6 exhaustive check (`core.test.ts`), 2026-12-16.
+      const c = claims.get(id)
+      if (c && !claimHolds(c, today)) return
       next.push(id)
-      reached.set(id, { id, via, edge, depth, ...judge(id) })
     }
     for (const c of claims.values()) for (const s of c.standsOn) if (frontier.includes(s)) visit(c.id, s, "stands-on")
     for (const [itemId, rows] of Object.entries(ledger))

@@ -128,27 +128,51 @@ export function namesId(entry: string, id: string): boolean {
  * get a `recheck` note, and a claim that still holds goes back to `proposed`. Done items are left alone.
  */
 export function derivedRecords(changed: readonly ClaimChange[], items: readonly RecordLike[], ledger: ReasonLedger, claims: readonly SelfClaim[], kind: CorrectionKind, today: string): ClaimChange[] {
+  return madeFrom(
+    changed.map((c) => c.id),
+    items,
+    ledger,
+    claims,
+    today,
+    `made from a claim corrected ${today} (${kind})`,
+  )
+}
+
+/**
+ * The one walk forward along `derivedFrom` and `standsOn`: every open record made from `seeds` (ids of claims, items,
+ * ledger rows or runs), and every claim that stands on one it reached, at any depth, gets `note` as its `recheck`. A
+ * correction seeds it with the corrected claims; undoing a machine run (graph integrity G7,
+ * `lib/graph-integrity/undo-run.ts`) seeds it with the run and its rows.
+ *
+ * The walk stops at a claim that no longer holds: what was made from a dead claim stood on a dead belief before this
+ * change, which is the orphan law's business (`lib/rule-ladder/graph-laws.ts`). Both rules were found by the R6
+ * exhaustive check (`lib/rule-ladder/core.test.ts`, 2026-12-16): the walk used to miss a claim standing on a claim it
+ * reached by `derivedFrom`, and to walk on through dead claims.
+ */
+export function madeFrom(seeds: readonly string[], items: readonly RecordLike[], ledger: ReasonLedger, claims: readonly SelfClaim[], today: string, note: string): ClaimChange[] {
   const byId = new Map(items.map((i) => [i.id, i]))
   const claimById = new Map(claims.map((c) => [c.id, c]))
-  const seen = new Set(changed.map((c) => c.id))
+  const seen = new Set(seeds)
   const out: ClaimChange[] = []
-  const note = `made from a claim corrected ${today} (${kind})`
   let frontier = [...seen]
   while (frontier.length) {
     const next: string[] = []
-    for (const [itemId, rows] of Object.entries(ledger)) {
-      if (seen.has(itemId) || !rows.some((r) => (r.derivedFrom ?? []).some((e) => frontier.some((f) => namesId(e, f))))) continue
+    const reach = (itemId: string, why: ClaimChange["why"]) => {
       seen.add(itemId)
+      const claim = claimById.get(itemId)
+      if (claim && !claimHolds(claim, today)) return
       next.push(itemId)
       const item = byId.get(itemId)
-      if (!item || item.completed) continue
+      if (!item || item.completed) return
       const title = (item.title ?? item.description ?? "").trim() || itemId
-      const claim = claimById.get(itemId)
       if (claim) {
-        if (!claimHolds(claim, today) || claim.correction) continue
-        out.push({ id: itemId, title, why: "derived", before: `${quote(claim)} · ${claim.status}`, after: `${quote(claim)} · proposed, to recheck`, set: { [CLAIM_ATTR.status]: "proposed", [CLAIM_ATTR.recheck]: note } })
-      } else out.push({ id: itemId, title, why: "derived", before: `"${title}" · open`, after: `"${title}" · to recheck (${note})`, set: { [CLAIM_ATTR.recheck]: note } })
+        if (claim.correction) return
+        out.push({ id: itemId, title, why, before: `${quote(claim)} · ${claim.status}`, after: `${quote(claim)} · proposed, to recheck`, set: { [CLAIM_ATTR.status]: "proposed", [CLAIM_ATTR.recheck]: note } })
+      } else out.push({ id: itemId, title, why, before: `"${title}" · open`, after: `"${title}" · to recheck (${note})`, set: { [CLAIM_ATTR.recheck]: note } })
     }
+    for (const [itemId, rows] of Object.entries(ledger))
+      if (!seen.has(itemId) && rows.some((r) => (r.derivedFrom ?? []).some((e) => frontier.some((f) => namesId(e, f))))) reach(itemId, "derived")
+    for (const c of claims) if (!seen.has(c.id) && c.standsOn.some((s) => frontier.includes(s))) reach(c.id, "stands-on")
     frontier = next
   }
   return out
