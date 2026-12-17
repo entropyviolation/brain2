@@ -13,12 +13,17 @@
  * Vault API token (set on any public host): BRAIN2_PHONE_HUB_TOKEN
  * Scan door (bearer required even when the vault routes are open): POST /api/scan
  * Tag list for the phone reader: GET /api/nfc/tags (same bearer)
+ * BIM chats from the iPhone app: GET/POST /api/bim-chats (same file as the window server)
+ * iPhone location, once the app has saved the relay: POST /api/location-upload
+ *   (sealed). The hub drains data/location-inbox.jsonl into Location rows.
+ *   A two-day gap in Location and Health, while the Mac is still filing, notifies.
  *
  * Desktop Electron yields when data/phone-hub-status.json is fresh so Telegram
  * is not consumed twice. Push the vault from Settings → Sync vault.
  *
  * See docs/MESSAGE_INGEST.md.
  */
+import { spawnSync } from "node:child_process"
 import { readFileSync, writeFileSync, existsSync, watch, mkdirSync, statSync } from "node:fs"
 import { createServer, type IncomingMessage as HttpRequest, type ServerResponse } from "node:http"
 import { homedir } from "node:os"
@@ -26,6 +31,7 @@ import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { dumpLocalStorage, fillLocalStorage, installPhoneHubGlobals } from "./phone-hub-polyfill.mjs"
 import { handlePersistApi, mergeSharedPersistItems, readSharedPersist } from "./persist-api.mjs"
+import { handleBimChatsApi } from "./bim-chats-api.mjs"
 import { currentUser, hubServesRequest, runAsUser } from "./user-scope.mjs"
 import { deviceOwnerId, sessionAccount } from "./accounts.mjs"
 import { open as openSealed } from "./sealed-box.mjs"
@@ -141,6 +147,7 @@ const HUB_LLM = process.env.PHONE_HUB_LLM !== "0"
 const lastBimByChat = new Map<string, string>()
 let stores: HydratedStore[] = []
 let trackingKey = ""
+let trackingEntries: () => { scopeId?: string; date?: string }[] = () => []
 let flushing = false
 let ignoreWatch = false
 let lastPersistMtime = 0
@@ -225,6 +232,7 @@ async function loadStores() {
   ]
   await Promise.all(stores.map(waitHydrated))
   trackingKey = tracking.useTimeTrackingStore.persist.getOptions().name ?? ""
+  trackingEntries = () => tracking.useTimeTrackingStore.getState().entries
   ingestIncomingAsync = exec.ingestIncomingAsync
   if (HUB_LLM) telegramFollowUp = (await import("../lib/ingest/telegram-llm")).telegramFollowUp
   telegramCoachFirst = (await import("../lib/coach-bimby/apply")).telegramCoachFirst
@@ -565,7 +573,7 @@ function sendJson(res: ServerResponse, status: number, body: unknown) {
     "Content-Type": "application/json; charset=utf-8",
     "Content-Length": Buffer.byteLength(json),
     "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Headers": "Content-Type, Accept, Authorization, X-Telegram-Bot-Api-Secret-Token",
+    "Access-Control-Allow-Headers": "Content-Type, Accept, Authorization, X-Brain2-User, X-Brain2-Session, X-Telegram-Bot-Api-Secret-Token",
     "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS",
   })
   res.end(json)
@@ -676,6 +684,11 @@ async function onRequest(req: HttpRequest, res: ServerResponse) {
   if (isGatedHubPath(pathname) && !hubRequestAuthorized(HUB_TOKEN, req.headers.authorization)) {
     sendJson(res, 401, { ok: false, error: "hub token required" })
     return
+  }
+  // The iPhone posts chats to whichever Mac last answered the vault. That is often this
+  // process, not the window server. Same handler and the same per-user file.
+  if (pathname === "/api/bim-chats" || pathname === "/api/bim-chats/") {
+    if (await handleBimChatsApi(req, res, pathname)) return
   }
   const handled = await handlePersistApi(req, res, pathname)
   if (handled) return
@@ -870,6 +883,8 @@ async function main() {
   void startPhoneSync().catch((err) => {
     console.error("[phone-hub] phone sync", err instanceof Error ? err.message : err)
   })
+  startLocationInbox()
+  startPhoneQuiet()
   void startReminderTick().catch((err) => {
     console.error("[phone-hub] reminder tick", err instanceof Error ? err.message : err)
   })
@@ -961,6 +976,103 @@ async function startPhoneSync() {
  * the hub's copy of stores the app changed since the last read, and the vault
  * guard refuses those as stale.
  */
+/**
+ * Land sealed location batches the phone posted (`scripts/location-inbox.mjs`).
+ * Ids are stable, so a crash that re-reads writes nothing new.
+ */
+function startLocationInbox() {
+  const file = join(ROOT, "data", "location-inbox.jsonl")
+  let running = false
+  const tick = async () => {
+    if (running) return
+    running = true
+    try {
+      const { claimInbox, finishInbox } = await import("./location-inbox.mjs")
+      const waiting = claimInbox(file)
+      if (waiting.length === 0) return
+      const { applyLocationBatch, parseLocationBatch } = await import("../lib/phone-sync/location")
+      await rehydrateFromDisk()
+      let wrote = 0
+      for (const raw of waiting) {
+        const batch = parseLocationBatch(raw)
+        if (!batch) continue
+        wrote += applyLocationBatch(batch).written
+      }
+      if (wrote) {
+        flushTracking()
+        console.log(`[phone-hub] location inbox: +${wrote}`)
+      }
+      finishInbox(file)
+    } catch (err) {
+      console.error(`[phone-hub] location inbox: ${err instanceof Error ? err.message : err}`)
+    } finally {
+      running = false
+    }
+  }
+  console.log("[phone-hub] location inbox: every 15s")
+  void tick()
+  setInterval(() => void tick(), 15_000)
+}
+
+const PHONE_QUIET_FILE = join(homedir(), ".brain2", "phone-quiet.json")
+
+/** Latest `date` on rows of one scope. */
+function latestScopeDate(scopeId: string): string {
+  let latest = ""
+  for (const entry of trackingEntries()) {
+    if (entry.scopeId === scopeId && entry.date && entry.date > latest) latest = entry.date
+  }
+  return latest
+}
+
+function latestHealthDate(): string {
+  try {
+    const raw = (globalThis as { localStorage?: { getItem(key: string): string | null } }).localStorage?.getItem("brain2-health-import")
+    if (!raw) return ""
+    const days = (JSON.parse(raw) as { state?: { days?: Record<string, unknown> } }).state?.days
+    return days ? (Object.keys(days).sort().at(-1) ?? "") : ""
+  } catch {
+    return ""
+  }
+}
+
+/**
+ * Once an hour: Location and Health stopped, and the Mac is still filing.
+ * At most one Mac notification every 12 hours (`lib/phone-sync/phone-quiet.ts`).
+ */
+function startPhoneQuiet() {
+  const tick = async () => {
+    try {
+      const { localDateKey, phoneQuietLine, quietReminderDue } = await import("../lib/phone-sync/phone-quiet")
+      let state: { lastRemindAt?: string } = {}
+      try {
+        state = JSON.parse(readFileSync(PHONE_QUIET_FILE, "utf8")) as { lastRemindAt?: string }
+      } catch {
+        state = {}
+      }
+      const now = Date.now()
+      if (!quietReminderDue(state.lastRemindAt, now)) return
+      const macDate = [latestScopeDate("iphone-texts"), latestScopeDate("screentime")].sort().at(-1) ?? ""
+      const line = phoneQuietLine({
+        locationDate: latestScopeDate("location"),
+        healthDate: latestHealthDate(),
+        macDate,
+        today: localDateKey(now),
+      })
+      if (!line) return
+      spawnSync("osascript", ["-e", `display notification ${JSON.stringify(line)} with title "Brain2"`], { stdio: "ignore" })
+      mkdirSync(join(homedir(), ".brain2"), { recursive: true })
+      writeFileSync(PHONE_QUIET_FILE, JSON.stringify({ lastRemindAt: new Date(now).toISOString() }, null, 2) + "\n")
+      console.log(`[phone-hub] ${line}`)
+    } catch (err) {
+      console.error(`[phone-hub] phone quiet: ${err instanceof Error ? err.message : err}`)
+    }
+  }
+  console.log("[phone-hub] phone quiet: hourly")
+  setInterval(() => void tick(), 60 * 60 * 1000)
+  setTimeout(() => void tick(), 20_000)
+}
+
 function flushTracking() {
   flushVault(trackingKey ? [trackingKey] : undefined)
 }

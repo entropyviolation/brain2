@@ -23,6 +23,11 @@ import {
   typingField,
   typingSlip,
   leaveKey,
+  armForDeck,
+  deckIsMounted,
+  markDeckMounted,
+  outsideTapIsDeck,
+  outsideTapIsSystemKeyboard,
 } from "./keyboard-logic"
 
 describe("keyboard kind", () => {
@@ -326,6 +331,38 @@ describe("tapKeepsField", () => {
     expect(tapKeepsField(document.querySelector("a"), field)).toBe(false)
     expect(tapKeepsField(document.querySelector(".page"), field)).toBe(false)
     expect(tapKeepsField(document.querySelector(".pagekey"), field)).toBe(false)
+  })
+})
+
+describe("keyboard taps are not outside taps", () => {
+  it("arms a field and remembers that the deck is mounted", () => {
+    const root = document.createElement("div")
+    markDeckMounted(root, true)
+    expect(deckIsMounted(root)).toBe(true)
+    markDeckMounted(root, false)
+    expect(deckIsMounted(root)).toBe(false)
+    const field = document.createElement("input")
+    field.setAttribute("inputmode", "email")
+    armForDeck(field)
+    expect(field.getAttribute("inputmode")).toBe("none")
+    expect(field.dataset.mKbSavedMode).toBe("email")
+    armForDeck(field)
+    expect(field.dataset.mKbSavedMode).toBe("email")
+  })
+
+  it("treats a deck cap, the band under it, and the system keyboard as the keyboard", () => {
+    const cap = document.createElement("button")
+    const deck = document.createElement("div")
+    deck.className = "m-keyboard"
+    deck.append(cap)
+    const box = { top: 500, right: 400, bottom: 800, left: 0 }
+    expect(outsideTapIsDeck(cap, { x: 20, y: 600 }, box)).toBe(true)
+    expect(outsideTapIsDeck(document.createElement("div"), { x: 20, y: 490 }, box)).toBe(true)
+    expect(outsideTapIsDeck(document.createElement("div"), { x: 20, y: 400 }, box)).toBe(false)
+    expect(outsideTapIsDeck(document.createElement("div"), { x: 20, y: 600 }, { top: 0, right: 0, bottom: 0, left: 0 })).toBe(false)
+    expect(outsideTapIsSystemKeyboard(700, { height: 500, offsetTop: 0 }, 800)).toBe(true)
+    expect(outsideTapIsSystemKeyboard(200, { height: 500, offsetTop: 0 }, 800)).toBe(false)
+    expect(outsideTapIsSystemKeyboard(700, { height: 780, offsetTop: 0 }, 800)).toBe(false)
   })
 })
 

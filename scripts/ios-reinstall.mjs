@@ -3,7 +3,8 @@
 // and location stops with it. Run by launchd every few hours (deploy/mac/com.brain2.ios-reinstall.plist).
 // Each run: if the last good install is older than BRAIN2_IOS_REINSTALL_DAYS, build and install over
 // Wi-Fi or cable. If the phone is not reachable, try again next run. If the install is getting old,
-// remind on the Mac and, when configured, in Telegram.
+// or a later try failed and the phone is still on the previous build, remind on the Mac and, when
+// configured, in Telegram.
 //
 // Usage: node scripts/ios-reinstall.mjs [--force] [--dry-run]
 // Env:   BRAIN2_IOS_TEAM_ID         Apple team id (Xcode → Settings → Accounts). Required to build.
@@ -46,18 +47,34 @@ export function installAgeDays(state, now = Date.now()) {
   return Number.isFinite(at) ? (now - at) / DAY : Infinity
 }
 
+/**
+ * A try that failed after the last good install (or with no good install at all).
+ * The phone is still on the previous build, even when that build is only hours old.
+ */
+export function installFailedSinceSuccess(state) {
+  if (!state.lastError) return false
+  const attempt = Date.parse(state.lastAttemptAt ?? "")
+  if (!Number.isFinite(attempt)) return false
+  const success = Date.parse(state.lastSuccessAt ?? "")
+  return !Number.isFinite(success) || attempt > success
+}
+
 export function isDue(state, { now = Date.now(), reinstallDays = DEFAULT_REINSTALL_DAYS, force = false } = {}) {
   return force || installAgeDays(state, now) >= reinstallDays
 }
 
 export function shouldRemind(state, { now = Date.now(), remindDays = DEFAULT_REMIND_DAYS } = {}) {
-  if (installAgeDays(state, now) < remindDays) return false
+  const failed = installFailedSinceSuccess(state)
+  if (!failed && installAgeDays(state, now) < remindDays) return false
   const last = Date.parse(state.lastRemindAt ?? "")
   return !Number.isFinite(last) || now - last >= REMIND_EVERY_HOURS * 60 * 60 * 1000
 }
 
 /** Words for the reminder. Infinity means no install was ever recorded. */
 export function reminderText(state, now = Date.now()) {
+  if (installFailedSinceSuccess(state) && installAgeDays(state, now) < DEFAULT_REMIND_DAYS) {
+    return `Brain2 iPhone install failed, so the phone is still on the previous build. Plug it in, or leave it unlocked on the same Wi-Fi. Last try: ${state.lastError}`
+  }
   const age = installAgeDays(state, now)
   if (!Number.isFinite(age)) {
     return "Brain2 iPhone app: no automatic install has worked yet. Plug the phone into the Mac, or run npm run ios:reinstall -- --force."
@@ -159,6 +176,14 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
 
   if (!isDue(state, { now, reinstallDays, force })) {
     console.log(`[ios-reinstall] ${stamp} not due (installed ${installAgeDays(state, now).toFixed(1)} days ago)`)
+    // A failed try after a recent success never starts a new build here. It still
+    // reminds, or the phone stays on that build with no one told.
+    if (!dryRun && shouldRemind(state, { now, remindDays })) {
+      const text = reminderText(state, now)
+      notifyMac(text)
+      await notifyTelegram(text, env)
+      writeState({ ...state, lastRemindAt: stamp })
+    }
     return 0
   }
 

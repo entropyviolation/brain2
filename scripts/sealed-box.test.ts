@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { generateKeyPair, open, seal } from "./sealed-box.mjs"
+import { generateKeyPair, open, publicFromPrivate, seal } from "./sealed-box.mjs"
 
 describe("sealed box", () => {
   it("round-trips and hides the plaintext", () => {
@@ -17,6 +17,11 @@ describe("sealed box", () => {
     const parts = sealed.split(".")
     parts[4] = Buffer.from("tampered").toString("base64url")
     expect(() => open(a.privateKey, parts.join("."))).toThrow()
+  })
+
+  it("derives the public key the phone seals to", () => {
+    const { publicKey, privateKey } = generateKeyPair()
+    expect(publicFromPrivate(privateKey)).toBe(publicKey)
   })
 
   it("seals the same text differently each time", () => {

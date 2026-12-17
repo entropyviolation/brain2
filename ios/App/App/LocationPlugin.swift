@@ -287,8 +287,6 @@ final class LocationRecorder: NSObject, CLLocationManagerDelegate {
                 )
             }
         enqueue(events)
-        // A location event wakes the app in the background: a chance to restart a listener an interruption stopped.
-        if #available(iOS 16.0, *) { AmbientRecorder.shared.keepOn() }
     }
 
     func locationManager(_ manager: CLLocationManager, didVisit visit: CLVisit) {

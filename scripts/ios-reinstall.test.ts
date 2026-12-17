@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { installAgeDays, isDue, pickDevice, reminderText, shouldRemind } from "./ios-reinstall.mjs"
+import { installAgeDays, installFailedSinceSuccess, isDue, pickDevice, reminderText, shouldRemind } from "./ios-reinstall.mjs"
 
 const NOW = Date.parse("2026-10-22T12:00:00Z")
 const daysAgo = (d: number) => new Date(NOW - d * 86400000).toISOString()
@@ -20,6 +20,15 @@ describe("ios-reinstall", () => {
     expect(shouldRemind({ lastSuccessAt: daysAgo(6), lastRemindAt: daysAgo(0.25) }, { now: NOW })).toBe(false)
     expect(shouldRemind({ lastSuccessAt: daysAgo(6), lastRemindAt: daysAgo(0.5) }, { now: NOW })).toBe(true)
     expect(shouldRemind({}, { now: NOW })).toBe(true)
+  })
+
+  it("reminds when a later install failed, even if the last good one is recent", () => {
+    const failed = { lastSuccessAt: daysAgo(0.2), lastAttemptAt: daysAgo(0.1), lastError: "npm run failed (exit 1)" }
+    expect(installFailedSinceSuccess(failed)).toBe(true)
+    expect(shouldRemind(failed, { now: NOW })).toBe(true)
+    expect(shouldRemind({ ...failed, lastRemindAt: daysAgo(0.05) }, { now: NOW })).toBe(false)
+    expect(reminderText(failed, NOW)).toMatch(/still on the previous build/)
+    expect(reminderText(failed, NOW)).toMatch(/npm run failed/)
   })
 
   it("says how long the app has left and why the last try failed", () => {

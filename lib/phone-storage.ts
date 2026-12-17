@@ -3,8 +3,8 @@
  *
  * The desktop vault does not fit. A phone save stores item names and list
  * ids, and about a week of the time grid. A full box drops side vaults
- * (telegram, modules, sun times, …) so that write can land. NFC and the hub
- * URL stay. Desktop Electron never takes this path.
+ * (telegram, modules, sun times, …) so that write can land. NFC, the hub
+ * URL, and the BIM chat transcript and sync outbox stay. Desktop Electron never takes this path.
  */
 import { slimStoredVault } from "@/lib/phone-hub-view.mjs"
 import { isPhoneWebStorage } from "@/lib/phone-device"
@@ -28,7 +28,14 @@ const KEEP_SUFFIXES = [
   "last-persist-ok",
 ]
 
-const KEEP_EXACT = new Set(["points-store", "regret-store"])
+const KEEP_EXACT = new Set([
+  "points-store",
+  "regret-store",
+  // BIM chats live only in these two keys until the hub answers. Dropping them to make room
+  // throws away the lines the Mac has not seen yet (`lib/bim-chat-sync/`).
+  "bimchat-transcript",
+  "bimchat-sync",
+])
 
 function phoneKeepsKey(key: string): boolean {
   if (KEEP_EXACT.has(key)) return true

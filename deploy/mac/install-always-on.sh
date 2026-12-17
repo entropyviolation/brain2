@@ -6,7 +6,7 @@
 #   bash deploy/mac/install-always-on.sh --uninstall  stop and remove the launchd jobs (keeps models and data)
 #   flags: --skip-models  --skip-build  --no-backup
 #
-# Installs (Homebrew): node, ollama. Pulls the models BIM's flow uses. No ActivityWatch: screen
+# Installs (Homebrew): node, ollama. Pulls the resident model and the embed model. No ActivityWatch: screen
 # activity that matters is on the Mac you use, not this server.
 # Then installs launchd jobs that start at login and restart when they die:
 #   com.brain2.web     the app and its /api on :3000 (scripts/cogs-prod-server.mjs, from out/)
@@ -17,7 +17,7 @@
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-MODELS=("qwen2.5:14b-instruct" "qwen2.5:3b-instruct" "nomic-embed-text")
+MODELS=("qwen3.5:4b" "nomic-embed-text")
 JOBS=(web hub awake backup)
 DRY=0; UNINSTALL=0; SKIP_MODELS=0; SKIP_BUILD=0; NO_BACKUP=0
 for a in "$@"; do

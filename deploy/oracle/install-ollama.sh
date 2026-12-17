@@ -2,8 +2,7 @@
 # deploy/oracle/install-ollama.sh — Ollama on the Oracle Free VM, reachable on the tailnet only.
 #
 # Run ON the VM (Ubuntu or Oracle Linux, ARM), as a user with sudo:
-#   bash install-ollama.sh                      # Ollama + the small models
-#   bash install-ollama.sh --big                # also qwen2.5:14b-instruct (slow on CPU, about 9 GB)
+#   bash install-ollama.sh                      # Ollama + qwen3.5:4b and nomic-embed-text
 #   bash install-ollama.sh --dry-run            # print what it would do
 #   bash install-ollama.sh --uninstall          # stop and remove the service (models stay in /usr/share/ollama)
 #
@@ -14,17 +13,16 @@
 #   NEXT_PUBLIC_BRAIN2_OLLAMA_URL=http://<this VM's tailnet ip>:11434
 # and restart the app. Leave both unset to go back to the Mac's own daemon.
 #
-# CPU only: a 3B model answers at a handful of words a second, a 14B one at one or two.
+# CPU only: the 4B answers at a handful of words a second. The 14B is not installed.
 set -euo pipefail
 
-MODELS=("qwen2.5:3b-instruct" "nomic-embed-text")
-BIG="qwen2.5:14b-instruct"
+MODELS=("qwen3.5:4b" "nomic-embed-text")
 PORT=11434
-DRY=0; UNINSTALL=0; WANT_BIG=0
+DRY=0; UNINSTALL=0
 for a in "$@"; do
   case "$a" in
-    --dry-run) DRY=1 ;; --uninstall) UNINSTALL=1 ;; --big) WANT_BIG=1 ;;
-    -h|--help) sed -n 2,17p "$0"; exit 0 ;;
+    --dry-run) DRY=1 ;; --uninstall) UNINSTALL=1 ;;
+    -h|--help) sed -n 2,16p "$0"; exit 0 ;;
     *) echo "Unknown option: $a" >&2; exit 2 ;;
   esac
 done
@@ -53,10 +51,7 @@ echo "tailnet address $TS_IP"
 say "Memory"
 MEM_GB=$(awk '/MemTotal/ {printf "%d", $2/1048576}' /proc/meminfo)
 echo "${MEM_GB} GB RAM"
-[ "$MEM_GB" -ge 6 ] || echo "Under 6 GB: even the 3B model may not fit. Give this VM more of the free 24 GB in the Oracle console."
-if [ "$WANT_BIG" = 1 ]; then
-  if [ "$MEM_GB" -ge 16 ]; then MODELS+=("$BIG"); else echo "Skipping $BIG: it wants 16 GB or more."; fi
-fi
+[ "$MEM_GB" -ge 8 ] || echo "Under 8 GB: qwen3.5:4b wants about 6 GB resident. Give this VM more of the free 24 GB in the Oracle console."
 
 say "Ollama"
 if command -v ollama >/dev/null; then

@@ -16,9 +16,9 @@
  * Cut, Copy, Paste and spelling come from the deck's own menu (`text-menu.tsx`), not the stock bubble.
  *
  * In the iPhone app every field is armed (`inputmode=none`) as it lands in the
- * page, and stays armed. A field that focuses itself on open (Quick Add) then
- * never summons the system keyboard, whose open-and-close shoved the whole
- * screen down.
+ * page, and stays armed. A field that focuses itself on open (Quick Add, Search)
+ * arms first, then never summons the system keyboard, whose open-and-close
+ * shoved the whole screen down and whose key taps fell through onto the scrim.
  */
 "use client"
 
@@ -32,8 +32,10 @@ import {
   backspace,
   boardForKind,
   cycleShift,
+  armForDeck,
   fieldName,
   findFieldNamed,
+  markDeckMounted,
   tapKeepsField,
   typingSlip,
   type FieldName,
@@ -163,6 +165,12 @@ export class MobileKeyboard extends Component<object, { round: number }> {
 }
 
 function DeckBody() {
+  // Search and Quick Add focus a field on open. They arm only when this is set,
+  // and the ref runs before that focus, so iOS never opens its keyboard.
+  useLayoutEffect(() => {
+    markDeckMounted(document.documentElement, true)
+    return () => markDeckMounted(document.documentElement, false)
+  }, [])
   const [field, setField] = useState<HTMLElement | null>(null)
   const [board, setBoard] = useState<Board>("letters")
   const boardRef = useRef<Board>("letters")
@@ -836,11 +844,7 @@ function stopRepeat(touch: Touch) {
 }
 
 function arm(el: HTMLElement) {
-  if (el.dataset.mKbArmed !== "1") {
-    el.dataset.mKbSavedMode = el.getAttribute("inputmode") ?? ""
-    el.dataset.mKbArmed = "1"
-  }
-  if (el.getAttribute("inputmode") !== "none") el.setAttribute("inputmode", "none")
+  armForDeck(el)
 }
 
 function disarm(el: HTMLElement) {

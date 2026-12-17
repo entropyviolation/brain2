@@ -108,6 +108,59 @@ export const TYPING_MS = 1200
 export const NEAR_DECK_PX = 20
 
 /**
+ * Set on `<html>` while the keycap deck is mounted (the iPhone app). A field
+ * that focuses itself on open reads this and arms before that focus, so iOS
+ * never opens its own keyboard.
+ */
+export const DECK_MOUNTED_ATTR = "data-m-kb"
+
+export function markDeckMounted(root: HTMLElement, on: boolean): void {
+  if (on) root.setAttribute(DECK_MOUNTED_ATTR, "1")
+  else root.removeAttribute(DECK_MOUNTED_ATTR)
+}
+
+export function deckIsMounted(root: Element | null | undefined): boolean {
+  return root?.getAttribute(DECK_MOUNTED_ATTR) === "1"
+}
+
+/** Hide the system keyboard on this field. The deck types instead. */
+export function armForDeck(el: HTMLElement): void {
+  if (el.dataset.mKbArmed !== "1") {
+    el.dataset.mKbSavedMode = el.getAttribute("inputmode") ?? ""
+    el.dataset.mKbArmed = "1"
+  }
+  if (el.getAttribute("inputmode") !== "none") el.setAttribute("inputmode", "none")
+}
+
+export type TapBox = { top: number; right: number; bottom: number; left: number }
+
+const DECK_TAP_SELECTOR = ".m-keyboard, .m-keyboard-shield, .m-text-menu"
+
+function boxHasSize(box: TapBox): boolean {
+  return box.bottom > box.top && box.right > box.left
+}
+
+/**
+ * A tap that must not dismiss a dialog. It hit the deck, its shield, or the
+ * text menu, or it landed in the deck's box (iOS sometimes delivers a key tap
+ * to the scrim underneath, still at the key's coordinates). A box with no
+ * size does not count, so an unlaid-out deck cannot swallow every tap.
+ */
+export function outsideTapIsDeck(target: EventTarget | null, point: { x: number; y: number } | null, deck: TapBox | null): boolean {
+  if (target instanceof Element && (target.closest(DECK_TAP_SELECTOR) || onDeckCompanion(target))) return true
+  if (!point || !deck || !boxHasSize(deck)) return false
+  return point.x >= deck.left && point.x <= deck.right && point.y >= deck.top - NEAR_DECK_PX && point.y <= deck.bottom + 8
+}
+
+/** The system keyboard covers at least this much before a tap in that band is a key, not the scrim. */
+export const SYSTEM_KEYBOARD_MIN_PX = 120
+
+export function outsideTapIsSystemKeyboard(pointY: number, viewport: { height: number; offsetTop: number }, windowHeight: number): boolean {
+  if (windowHeight - viewport.height < SYSTEM_KEYBOARD_MIN_PX) return false
+  return pointY >= viewport.offsetTop + viewport.height - 8
+}
+
+/**
  * True when a tap off the deck is a slip while typing: it came within `TYPING_MS` of the last key, or landed
  * within `NEAR_DECK_PX` above the deck. A leave key (close, hide, back, a link) or another field still leaves.
  */

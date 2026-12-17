@@ -43,6 +43,11 @@ export function seal(publicKeyB64, plaintext) {
   return ["v1", b64u(epkDer), b64u(iv), b64u(cipher.getAuthTag()), b64u(ct)].join(".")
 }
 
+/** The SPKI public key for a PKCS8 private key from `generateKeyPair`, base64. */
+export function publicFromPrivate(privateKeyB64) {
+  return crypto.createPublicKey(privateObject(privateKeyB64)).export({ type: "spki", format: "der" }).toString("base64")
+}
+
 /** @returns {Buffer} @throws on a wrong key or tampered data */
 export function open(privateKeyB64, sealed) {
   const [v, epk, iv, tag, ct] = String(sealed).split(".")

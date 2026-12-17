@@ -9,6 +9,8 @@
  *
  * With no upload set, events stay in a journal on the phone and
  * `readLocationJournal` hands them to the app, which paints Location itself.
+ * The first open that can see the Mac hub saves that hub as the upload
+ * (`lib/mobile/location-relay.ts`), and later wakes post on their own.
  *
  * On the web and in Electron every call is a no-op that reports
  * `available: false`. Nothing here reads coordinates.

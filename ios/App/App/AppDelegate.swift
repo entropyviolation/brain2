@@ -7,10 +7,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // iOS relaunches the app in the background for a location event; pick monitoring back up.
+        // A location wake relaunches the app in the background. Only location
+        // resumes here. Ambient starts when the app is in front (applicationDidBecomeActive),
+        // so a mic or speech failure cannot kill the wake.
         LocationRecorder.shared.resumeIfEnabled()
-        // Always-on listening can only start in the front; this tries, and keepOn() below covers the rest.
-        if #available(iOS 16.0, *) { AmbientRecorder.shared.keepOn() }
+        LocationRecorder.shared.flush()
         // Reminders and BIM's messages as notifications, with the app closed (NotifyPlugin.swift).
         PhoneFeed.shared.start()
         return true

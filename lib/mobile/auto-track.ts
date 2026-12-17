@@ -8,9 +8,10 @@
  * catches up on everything since the last one.
  *
  * One run, in this order:
- *  1. Location. The journal's new events are painted on Location here
- *     (`applyLocationBatch`), relay or not. With a relay the Mac hub may land
- *     the same events too; rows carry the event's id, so a place lands once.
+ *  1. Location. The first open that can see the Mac saves the hub as the
+ *     upload relay (`ensureLocationRelay`), so later wakes post without this
+ *     web view. The journal's new events are painted here too
+ *     (`applyLocationBatch`). Rows carry the event's id, so a place lands once.
  *  2. Ambient. What the always-on listener heard since the last run is sent
  *     to the Mac hub (`/api/ambient`); the cursor moves only once the hub
  *     took it. Nothing is painted on the phone.
@@ -217,6 +218,12 @@ export function runAutoTrack(opts: { force?: boolean; now?: number } = {}): Prom
     let placed = 0
     let note: string | undefined
     const patch: Partial<AutoTrackState> = {}
+    try {
+      const { ensureLocationRelay } = await import("./location-relay")
+      await ensureLocationRelay()
+    } catch {
+      // The journal still paints. The relay is saved on a later open.
+    }
     try {
       const landed = await landLocationJournal(state)
       placed = landed.placed
