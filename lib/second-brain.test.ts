@@ -145,7 +145,7 @@ describe("withSecondBrainTypes (seed helper)", () => {
 
   it("appends Source + Belief, preserving existing types", () => {
     const next = withSecondBrainTypes(existing)
-    expect(next.map((t) => t.id)).toEqual(["task", "book", SOURCE_TYPE_ID, BELIEF_TYPE_ID])
+    expect(next.map((t) => t.id)).toEqual(["task", "book", SOURCE_TYPE_ID, BELIEF_TYPE_ID, "formulation"])
     expect(next).not.toBe(existing)
   })
 

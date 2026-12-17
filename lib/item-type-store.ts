@@ -18,6 +18,7 @@ import { createCogsJSONStorage } from "@/lib/persist-storage"
 import { persistKey } from "@/lib/storage-keys"
 import type { ItemTypeDefinition } from "@/lib/types"
 import { getBuiltinItemTypes, getItemType, mergeTypeRegistry } from "@/lib/item-types"
+import { withFormulationType } from "@/lib/graph/formulation"
 import { withSecondBrainTypes, withSourceIdentifierAttributes } from "@/lib/second-brain-types"
 import { withSelfImageTypes } from "@/lib/modas/claim-type"
 import { withBookType } from "@/lib/book-types"
@@ -252,7 +253,7 @@ export const useItemTypeStore = create<ItemTypeState>()(
       // System types always come from code; catalog types keep persisted edits.
       onRehydrateStorage: () => (state) => {
         if (state) {
-          state.types = withSourceIdentifierAttributes(mergeTypeRegistry(state.types ?? []))
+          state.types = withFormulationType(withSourceIdentifierAttributes(mergeTypeRegistry(state.types ?? [])))
           state.relations = cleanRelations(state.relations)
           state.relationOverrides = cleanRelationOverrides(state.relationOverrides)
           state.relationRules = cleanRules(state.relationRules)

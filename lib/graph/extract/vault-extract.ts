@@ -84,3 +84,27 @@ export function extractProposals(items: readonly ItemRecord[], defs: readonly Re
   }
   return out
 }
+
+/**
+ * The same extractor on one BIM line or one smart-parse capture (idea 14).
+ * `selfId` is the item the line just filed, so a sentence without its own
+ * subject hangs on that item. With no `selfId`, a proposal that would hang
+ * on the line itself is dropped: a chat line is not an item.
+ */
+export function extractFromLine(
+  text: string,
+  items: readonly ItemRecord[],
+  defs: readonly RelationDef[],
+  now: Date,
+  opts: ExtractOptions & { selfId?: string } = {},
+): GraphProposal[] {
+  const trimmed = text.trim()
+  if (!trimmed) return []
+  const id = opts.selfId ?? "__line__"
+  const carrier = { id, title: "", body: trimmed, links: [] } as ItemRecord
+  const rows = extractProposals([...items, carrier], defs, now, opts).map((row) =>
+    row.origin.startsWith("extract:") ? { ...row, origin: row.origin.replace("extract:", "extract:line-") as GraphProposal["origin"] } : row,
+  )
+  if (opts.selfId) return rows
+  return rows.filter((row) => row.sourceId !== "__line__" && row.targetId !== "__line__")
+}

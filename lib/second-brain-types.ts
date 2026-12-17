@@ -20,6 +20,7 @@
  * Pure + serializable: no store or React imports here.
  */
 import type { AttributeDefinition, ItemTypeDefinition } from "@/lib/types"
+import { withFormulationType } from "@/lib/graph/formulation"
 
 /** Item type ids (stable string ids, referenced by the seed helper + tests). */
 export const SOURCE_TYPE_ID = "source"
@@ -223,5 +224,5 @@ export function withSecondBrainTypes(existing: ItemTypeDefinition[]): ItemTypeDe
   const present = new Set(existing.map((t) => t.id))
   const additions = getSecondBrainTypeDefinitions().filter((t) => !present.has(t.id))
   const next = additions.length ? [...existing, ...additions] : existing
-  return withSourceIdentifierAttributes(next)
+  return withFormulationType(withSourceIdentifierAttributes(next))
 }

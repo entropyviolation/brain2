@@ -1,8 +1,8 @@
 /**
  * lib/graph/evidence-watch.ts — Evidence that left the day spine (E3, KG-L6 slice)
  *
- * A belief (the formulation type is not in the catalog; GS-5 is still planned)
- * may point `supported-by` / `refuted-by` at an observation address. Strength
+ * A formulation (`lib/graph/formulation.ts`), a belief, or a claim may point
+ * `supported-by` / `refuted-by` at an observation address. Strength
  * recomputes in `lib/belief-strength.ts`. This list is what the next review
  * raises. The graph does not rewrite the belief.
  */
