@@ -1,0 +1,155 @@
+/* components/Lab/ThoughtSee/thought-see.css — Map and weather on the lab board.
+   Cool paper, house lamps (seafoam, cornflower, dusty violet, phosphor, ice). No yellow. */
+
+.ts-map,
+.ts-river {
+  width: 100%;
+  height: auto;
+  display: block;
+  background: var(--paper);
+  border: 1px solid var(--rule-soft);
+}
+
+.ts-map { width: min(100%, 520px); }
+
+.ts-key {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ts-cluster {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 2px 6px;
+  align-items: center;
+  padding: 4px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+}
+.ts-cluster.is-on {
+  border-color: #2b3036;
+  background: #fff;
+}
+
+.ts-swatch-hit {
+  grid-row: 1 / span 2;
+  align-self: stretch;
+  min-height: 36px;
+  width: 28px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.ts-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+}
+
+.ts-cluster-main { display: grid; gap: 2px; min-width: 0; }
+
+.ts-rename {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 4px 6px;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  background: var(--sheet);
+  color: var(--ink);
+}
+
+.ts-rename:focus {
+  outline: 2px solid #121266;
+  outline-offset: 1px;
+}
+
+.ts-count {
+  display: grid;
+  gap: 1px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  color: var(--ink-2);
+  font-size: 12px;
+}
+.ts-count:hover { color: var(--ink); }
+.ts-topic-line { color: var(--ink); font-weight: 700; }
+
+.ts-counts { display: grid; gap: 2px; }
+
+.ts-tag {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: baseline;
+  width: 100%;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  padding: 3px 4px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--ink-2);
+  font: inherit;
+}
+.ts-tag b { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
+.ts-tag b.is-proposed { font-weight: 400; color: var(--ink-3); }
+.ts-tag.is-on { background: #fff; box-shadow: inset 0 0 0 1px #2b3036; color: var(--ink); }
+.ts-tag:hover { color: var(--ink); }
+
+.ts-topics,
+.ts-pills { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+
+.ts-lines {
+  display: grid;
+  gap: 8px;
+  max-height: min(68vh, 680px);
+  overflow: auto;
+}
+
+.ts-line {
+  display: grid;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--rule-soft);
+  border-left-width: 3px;
+  border-radius: 4px;
+  background: #fff;
+}
+.ts-line.is-on { border-color: #2b3036; box-shadow: inset 0 0 0 1px #2b3036; }
+
+.ts-line-open {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+.ts-line-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--ink-3);
+  font-size: 12px;
+}
+.ts-line-open p { margin: 0; white-space: pre-wrap; }
+.ts-label { display: grid; gap: 6px; }
+
+.ts-map .ts-pt,
+.ts-map .ts-disc,
+.ts-river .ts-day { cursor: pointer; }
+.ts-river .ts-day:focus { outline: none; }
+.ts-river .ts-day:focus-visible rect:first-of-type { stroke: #5d83d0; stroke-width: 1; }

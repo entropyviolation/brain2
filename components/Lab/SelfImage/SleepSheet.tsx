@@ -3,7 +3,7 @@
  *
  * M7 of `docs/MODELS_AND_SENSORS_PLAN.md` (§32). Behind one switch (off by default): while on, the night jobs run
  * as stages of one sleep (`lib/sleep/`) and leave one report with model calls and cost per stage. Each stage has its
- * own switch. Run now sleeps the last night on demand and is the only way a stage-only job runs by day.
+ * own switch. Pick a night and run it: the stages run on the vault as it is now, and the run does not stand in for that night.
  */
 "use client"
 
@@ -12,6 +12,11 @@ import { runSleep, runTotals, sleepLine, stageLine } from "@/lib/sleep/run"
 import { lastNightSlept, useSleepStore } from "@/lib/sleep/store"
 import { SLEEP_STAGES, STAGE_DOES, STAGE_LABEL } from "@/lib/sleep/types"
 import { formatLocalDateKey } from "@/lib/date-utils"
+
+function yesterdayKey(now = new Date()): string {
+  const [y, m, d] = formatLocalDateKey(now).split("-").map(Number)
+  return formatLocalDateKey(new Date(y!, m! - 1, d! - 1))
+}
 
 export function SleepSheetBody() {
   const enabled = useSleepStore((s) => s.enabled)
@@ -22,14 +27,21 @@ export function SleepSheetBody() {
   const setCost = useSleepStore((s) => s.setCostPerModelCall)
   const runs = useSleepStore((s) => s.runs)
   const [busy, setBusy] = useState(false)
-  const last = lastNightSlept(runs) ?? runs[runs.length - 1] ?? null
+  const [night, setNight] = useState(yesterdayKey)
+  const [picked, setPicked] = useState<string | null>(null)
+  const today = formatLocalDateKey(new Date())
+  const shownNight = picked ?? night
+  const match = [...runs].reverse().find((r) => r.night === shownNight) ?? null
+  const shown = match ?? (picked ? null : (lastNightSlept(runs) ?? runs[runs.length - 1] ?? null))
+  const recent = [...runs].reverse().map((r) => r.night).filter((n, i, all) => all.indexOf(n) === i).slice(0, 12)
 
   const runNow = async () => {
+    const key = /^\d{4}-\d{2}-\d{2}$/.test(night) && night <= today ? night : yesterdayKey()
+    setNight(key)
+    setPicked(key)
     setBusy(true)
     try {
-      const now = new Date()
-      const [y, m, d] = formatLocalDateKey(now).split("-").map(Number)
-      await runSleep(formatLocalDateKey(new Date(y!, m! - 1, d! - 1)), "run-now", now)
+      await runSleep(key, "run-now", new Date())
     } finally {
       setBusy(false)
     }
@@ -45,30 +57,44 @@ export function SleepSheetBody() {
             <span className="lf-dim"> · while you are away, Brain2 settles the day, tidies, fades and dreams in stages. The day stays cheap and the vault stays still.</span>
           </span>
         </label>
-        <button type="button" className="lf-key is-small" disabled={!enabled || busy} onClick={() => void runNow()}>
-          Run now
+        <label className="lf-switch">
+          <span>Night </span>
+          <input type="date" aria-label="Night to sleep" max={today} value={night} onChange={(e) => { setNight(e.target.value); setPicked(null) }} />
+        </label>
+        <button type="button" className="lf-key is-small" disabled={!enabled || busy || !night} onClick={() => void runNow()}>
+          Run this night
         </button>
       </div>
+      <p className="lf-dim lf-small">Runs the stages on the vault as it is now, for the night you pick. It does not stand in for that night.</p>
 
-      {last ? (
+      {shown ? (
         <section>
           <h4 className="lf-small">
-            {sleepLine(last)} · night of {last.night}
+            {sleepLine(shown)} · night of {shown.night}
           </h4>
           <ul className="si-claims">
-            {last.stages.map((s) => (
+            {shown.stages.map((s) => (
               <li key={s.stage} title={s.jobs.join(", ")}>
                 <span className="si-text">{stageLine(s)}</span>
                 <span className="si-meta">{s.status === "ran" ? `${s.rowsRead} rows · ${s.costEstimate ? s.costEstimate.toFixed(4) : "no"} cost` : s.status}</span>
               </li>
             ))}
           </ul>
-          <p className="lf-dim lf-small">{`${runTotals(last).modelCalls} model calls in all${last.by === "run-now" ? " (Run now)" : ""}.`}</p>
+          <p className="lf-dim lf-small">{`${runTotals(shown).modelCalls} model calls in all${shown.by === "run-now" ? " (Run now)" : ""}.`}</p>
+          {recent.length > 1 ? (
+            <p className="lf-row">
+              {recent.map((n) => (
+                <button type="button" key={n} className="lf-key is-small" onClick={() => { setNight(n); setPicked(n) }}>
+                  {n}
+                </button>
+              ))}
+            </p>
+          ) : null}
         </section>
       ) : (
         <div className="lf-empty">
           <b>No night slept yet.</b>
-          {enabled ? " The next sleep runs after 3 in the morning, or when you submit Night, or press Run now." : " Turn Sleep on to run the night as stages."}
+          {enabled ? " The next sleep runs after 3 in the morning, or when you submit Night, or pick a night and run it." : " Turn Sleep on to run the night as stages."}
         </div>
       )}
 

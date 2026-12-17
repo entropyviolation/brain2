@@ -3,7 +3,8 @@
  *
  * Sleep does not rewrite a job. Each stage calls what the old night hooks called and returns what it did. A stage
  * whose job is off (the Gardener, Episodes, the Running self each keep their own switch) returns `skippedWhy`.
- * Replay runs the sensor weight step, backtest and review (M6), then scores held step predictions (P0, S9 for steps).
+ * Replay runs the sensor weight step, the recall sample, proposals, the backtest and review, and the score (M6),
+ * then scores held step predictions and fits rung 2 (P0, P2), then the thought-see night (P5).
  */
 "use client"
 
@@ -15,6 +16,7 @@ import { runGardenerForNight } from "@/lib/gardener/ritual"
 import { runGardenerNow, useGardenerStore } from "@/lib/gardener/store"
 import { compileNight } from "@/lib/running-self/run"
 import { useRunningSelfStore } from "@/lib/running-self/store"
+import { runPropose, runRecall, runSensorScore, useSensorLearnStore } from "@/lib/modas/learning/learn-run"
 import { runWeightStep } from "@/lib/modas/learning/nightly"
 import { runSensorReview } from "@/lib/modas/learning/review-run"
 import { followLedger } from "@/lib/follow-through/store"
@@ -32,6 +34,7 @@ import { useGraphInboxStore } from "@/lib/graph/graph-inbox-store"
 import { useLinksViewStore } from "@/lib/graph/links-view-store"
 import { allItemActivity } from "@/lib/item-activity"
 import { itemTitleOrUntitled } from "@/lib/item-utils"
+import { thoughtSeeStage } from "./thought-see-stage"
 import type { SleepStage, StageContext, StageJob, StageOutcome } from "./types"
 
 /** Days of Stream the Settle stage reads to know a source's usual count. */
@@ -99,25 +102,43 @@ function prune({ now }: StageContext): StageOutcome {
   return { jobs: ["claim fade (read only)"], counts: pruneCounts(liveClaims(), now, sources, settings) }
 }
 
-function replay({ night, now }: StageContext): StageOutcome {
-  // M6: the weight step, then the backtest and the promote / retire calls.
+async function replay(ctx: StageContext): Promise<StageOutcome> {
+  const { night, now } = ctx
+  // M6: weights, then the recall sample and any proposal (distill, or a model the caller passed),
+  // then the backtest and the promote / retire calls, then the score and the stop rule.
   const w = runWeightStep()
+  const recall = await runRecall(night)
+  const proposed = await runPropose(night, now)
   const r = runSensorReview(night, now)
+  runSensorScore(night, recall.modelCalls + proposed.modelCalls)
   // P0: score yesterday's held step predictions against confirmed verdicts. Claims (S9 proper) are still Planned.
-  const scored = usePredictStore.getState().score(followLedger(), now)
-  const card = predictionScorecard()
+  // P2: fit rung 2 after scoring, so tonight's verdicts train tomorrow's hold. The gate still decides what is shown.
+  const ledger = followLedger()
+  const scored = usePredictStore.getState().score(ledger, now)
+  usePredictStore.getState().fit(ledger, now)
+  const card = predictionScorecard(now)
+  // P5: cluster the last 90 days after the score, so a thought-see miss cannot skip the prediction counts.
+  const thought = await thoughtSeeStage(ctx)
   return {
-    jobs: ["sensor weight step", "sensor backtest", "sensor review", "step predictions"],
+    jobs: ["sensor weight step", "sensor recall", "sensor propose", "sensor backtest", "sensor review", "sensor score", "step predictions", ...thought.jobs],
+    rowsRead: thought.rowsRead,
+    modelCalls: thought.modelCalls + recall.modelCalls + proposed.modelCalls,
     counts: {
       sensorsMoved: w.sensorsMoved,
       targetsMoved: w.targetsMoved,
       targetsHeld: w.fewTrials + w.pinned,
+      recallRows: recall.sampled,
+      sensorsProposed: proposed.proposed,
+      proposalsPaused: useSensorLearnStore.getState().paused ? 1 : 0,
       backtested: r.backtested,
       toSwitchOn: r.promote,
       toSwitchOff: r.retire,
       predictionsScored: scored,
       predictionsWaiting: card.waiting,
       ...(card.brier !== null ? { predictionBrier: card.brier, overallRateBrier: card.brierBase ?? 0.25 } : {}),
+      ...(card.brierOnTime !== null ? { onTimeBrier: card.brierOnTime } : {}),
+      ...(card.gateMet && card.brierRung2 !== null ? { predictionRung2Brier: card.brierRung2 } : {}),
+      ...thought.counts,
     },
   }
 }
