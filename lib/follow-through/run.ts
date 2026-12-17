@@ -22,6 +22,7 @@ import { readFollowWithModel, type FollowAsk, type FollowReading } from "./llm"
 import { dayEnd, dreadLine, findings, realismLine, unconfirmed } from "./learn"
 import { dayKey, displacementIn, readPieces, routeOf, type ModelHint, type ReadPiece, type Reading } from "./read"
 import { followLedger, useFollowStore } from "./store"
+import { predictionScorecard } from "./predict-store"
 import { AFTER_WORDS, allSteps, asScale, hashId, LEVEL_WORDS, VERDICT_LABEL, VERDICTS, type Action, type Feeling, type Ledger, type RecordSource, type Step, type Verdict } from "./types"
 
 const pad = (n: number) => String(n).padStart(2, "0")
@@ -385,7 +386,8 @@ export function tryFollowCommand(text: string, now: Date, sources: () => MineSou
     const l = followLedger()
     const waiting = unconfirmed(l)
     const body = findings(l).map((f) => `${f.title}: ${f.text}${f.ready && f.days.length ? ` Days: ${f.days.slice(-6).join(", ")}.` : ""}`).join("\n")
-    return { text: `${body}${waiting ? `\n\n${waiting} proposed link${waiting === 1 ? "" : "s"} or feeling${waiting === 1 ? "" : "s"} not confirmed yet, so not counted.` : ""}`, route: "FOLLOW · findings · counted by code", choices: [] }
+    const guesses = predictionScorecard().line
+    return { text: `${body}\n${guesses}${waiting ? `\n\n${waiting} proposed link${waiting === 1 ? "" : "s"} or feeling${waiting === 1 ? "" : "s"} not confirmed yet, so not counted.` : ""}`, route: "FOLLOW · findings · counted by code", choices: [] }
   }
   if (/^mine follow[- ]through$/.test(t)) {
     const got = mine(sources(), now)

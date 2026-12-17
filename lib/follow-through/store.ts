@@ -12,6 +12,7 @@ import { persist } from "zustand/middleware"
 import { createCogsJSONStorage, registerPersistRehydrator } from "@/lib/persist-storage"
 import { persistKey } from "@/lib/storage-keys"
 import { merge, proposeLinks, type LinkChange } from "./link"
+import { usePredictStore } from "./predict-store"
 import type { Displacement, Reading } from "./read"
 import { emptyLedger, type Action, type Feeling, type Ledger, type Scale, type Step, type Verdict } from "./types"
 
@@ -40,6 +41,12 @@ export const useFollowStore = create<FollowState>()(
         const merged = merge(pick(get()), reading)
         const { ledger, changes } = proposeLinks(merged, now, reading.displacements ?? [])
         set({ intentions: ledger.intentions.slice(-MAX.intentions), actions: ledger.actions.slice(-MAX.actions), feelings: ledger.feelings.slice(-MAX.feelings) })
+        // P0: hold a guess for each fresh open step before anything happens to it. Never blocks the reading.
+        try {
+          usePredictStore.getState().hold(pick(get()), now)
+        } catch {
+          /* a failed guess costs only that guess */
+        }
         return changes
       },
       setStep: (stepId, patch) => set((s) => ({ intentions: s.intentions.map((i) => (i.steps.some((x) => x.id === stepId) ? { ...i, steps: i.steps.map((x) => (x.id === stepId ? { ...x, ...patch } : x)) } : i)) })),

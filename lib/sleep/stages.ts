@@ -3,7 +3,7 @@
  *
  * Sleep does not rewrite a job. Each stage calls what the old night hooks called and returns what it did. A stage
  * whose job is off (the Gardener, Episodes, the Running self each keep their own switch) returns `skippedWhy`.
- * Replay runs the sensor weight step (M6); predictions (S9) and the sensor backtest are Planned.
+ * Replay runs the sensor weight step, backtest and review (M6), then scores held step predictions (P0, S9 for steps).
  */
 "use client"
 
@@ -16,12 +16,16 @@ import { runGardenerNow, useGardenerStore } from "@/lib/gardener/store"
 import { compileNight } from "@/lib/running-self/run"
 import { useRunningSelfStore } from "@/lib/running-self/store"
 import { runWeightStep } from "@/lib/modas/learning/nightly"
+import { runSensorReview } from "@/lib/modas/learning/review-run"
+import { followLedger } from "@/lib/follow-through/store"
+import { predictionScorecard, usePredictStore } from "@/lib/follow-through/predict-store"
 import { claimHolds, explainClaimStrength, type ClaimMathSettings, type SelfClaim } from "@/lib/modas/claim"
 import { useMathSettingsStore } from "@/lib/modas/math-settings"
 import type { SourceLike } from "@/lib/belief-strength"
 import { liveStreamRange } from "@/lib/stream/read"
 import { heartbeat, type SourceBeat } from "@/lib/stream/stream"
 import { useTaskStore } from "@/lib/task-store"
+import { placeHunches } from "@/lib/hunches/run"
 import { integrityCheck, integrityCounts } from "@/lib/graph-integrity/check"
 import { graphQuality } from "@/lib/graph/graph-quality"
 import { useGraphInboxStore } from "@/lib/graph/graph-inbox-store"
@@ -95,10 +99,27 @@ function prune({ now }: StageContext): StageOutcome {
   return { jobs: ["claim fade (read only)"], counts: pruneCounts(liveClaims(), now, sources, settings) }
 }
 
-function replay(): StageOutcome {
-  // The sensor weight step is built (M6); predictions (S9) and the sensor backtest are still Planned.
+function replay({ night, now }: StageContext): StageOutcome {
+  // M6: the weight step, then the backtest and the promote / retire calls.
   const w = runWeightStep()
-  return { jobs: ["sensor weight step"], counts: { sensorsMoved: w.sensorsMoved, targetsMoved: w.targetsMoved, targetsHeld: w.fewTrials + w.pinned } }
+  const r = runSensorReview(night, now)
+  // P0: score yesterday's held step predictions against confirmed verdicts. Claims (S9 proper) are still Planned.
+  const scored = usePredictStore.getState().score(followLedger(), now)
+  const card = predictionScorecard()
+  return {
+    jobs: ["sensor weight step", "sensor backtest", "sensor review", "step predictions"],
+    counts: {
+      sensorsMoved: w.sensorsMoved,
+      targetsMoved: w.targetsMoved,
+      targetsHeld: w.fewTrials + w.pinned,
+      backtested: r.backtested,
+      toSwitchOn: r.promote,
+      toSwitchOff: r.retire,
+      predictionsScored: scored,
+      predictionsWaiting: card.waiting,
+      ...(card.brier !== null ? { predictionBrier: card.brier, overallRateBrier: card.brierBase ?? 0.25 } : {}),
+    },
+  }
 }
 
 /**
@@ -117,7 +138,11 @@ function clean({ night, now, by }: StageContext): StageOutcome {
     muted: useLinksViewStore.getState().mutedSources,
   })
   const counts = integrityCounts(report, quality)
-  const jobs = ["graph integrity check"]
+  const jobs = ["graph integrity check", "hunches"]
+  // G9: thin patterns kept as weak claims. Never structure; a strong one reaches the Gardener's card as a link.
+  const hunches = placeHunches(now)
+  counts.hunches = hunches.seen
+  counts.hunchesNew = hunches.placed
   if (useGardenerStore.getState().enabled) {
     // Run now does not cover a night, the same as the Gardener's own Run now key.
     const card = by === "run-now" ? runGardenerNow(now) : runGardenerForNight(night, by, now)

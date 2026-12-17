@@ -8,6 +8,10 @@
  *
  * The activation switch (M5) sits on top: Off, Shadow (activation runs on each line you send and writes only its
  * trace), On (behaves as Shadow until placement through activation is wired).
+ *
+ * Under it, last night's calls (M6, `lib/modas/learning/review-run.ts`): proposed sensors whose backtest passed the
+ * bar, and live ones gone quiet or weak. Accept switches the sensor on or off (one undo step); No is not asked again
+ * until the sensor changes. A proposed sensor shows its backtest line.
  */
 "use client"
 
@@ -20,6 +24,8 @@ import { setSensorOn, setTargetWeight } from "@/lib/modas/sensors/sensor-run"
 import { ACTIVATION_DEFAULTS, useActivationSettingsStore } from "@/lib/modas/activation/settings"
 import { useActivationTraceStore } from "@/lib/modas/activation/trace"
 import type { ActivationMode } from "@/lib/modas/activation/types"
+import { acceptSensorCall, dismissSensorCall, useSensorReviewStore } from "@/lib/modas/learning/review-run"
+import { reviewHeadline } from "@/lib/modas/learning/review"
 
 const BY_LABEL: Record<Sensor["by"], string> = { seed: "seed", told: "made by you", proposed: "proposed by a model", learned: "learned" }
 
@@ -46,6 +52,34 @@ export function ActivationSwitch() {
         ))}
       </div>
       <span className="lf-dim lf-small">{`${says} Days traced: ${days} (the report wants 14).`}</span>
+    </div>
+  )
+}
+
+/** Last night's promote and retire calls. Nothing here is written until Accept. */
+export function SensorCalls({ onEdit }: { onEdit: (fn: () => boolean) => void }) {
+  const calls = useSensorReviewStore((s) => s.calls)
+  const night = useSensorReviewStore((s) => s.night)
+  if (!calls.length) return null
+  return (
+    <div className="lf-row" role="group" aria-label="Last night's sensor calls">
+      <span>{`Night of ${night}: ${reviewHeadline(calls)}`}</span>
+      <ul className="si-claims">
+        {calls.map((c) => (
+          <li key={c.id}>
+            <div className="lf-row">
+              <b>{c.line}</b>
+              <button type="button" className="rk-cap" onClick={() => onEdit(() => acceptSensorCall(c.id))}>
+                Accept
+              </button>
+              <button type="button" className="rk-cap" onClick={() => onEdit(() => (dismissSensorCall(c.id), true))}>
+                No
+              </button>
+            </div>
+            <div className="lf-dim lf-small">{c.reason}</div>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }
@@ -82,6 +116,7 @@ function WeightInput({ sensor, target, onSet }: { sensor: Sensor; target: Sensor
 
 function SensorRow({ sensor, modas, onEdit }: { sensor: Sensor; modas: readonly Moda[]; onEdit: (fn: () => boolean) => void }) {
   const counts = useSensorCountsStore((s) => s.counts)
+  const backtest = useSensorReviewStore((s) => (sensor.status === "proposed" ? s.backtests[sensor.id] : undefined))
   const on = sensor.status === "live"
   return (
     <li>
@@ -99,6 +134,7 @@ function SensorRow({ sensor, modas, onEdit }: { sensor: Sensor; modas: readonly 
         {`Reads ${sensor.scope.length ? sensor.scope.join(", ") : "every source"} for `}
         <code>{sensor.spec || "nothing yet"}</code>
       </div>
+      {backtest && backtest.version === sensor.version ? <div className="lf-dim lf-small">{`Last backtest: ${backtest.line}`}</div> : null}
       {sensor.targets.length ? (
         <table className="lf-table">
           <thead>
@@ -155,6 +191,7 @@ export function SensorsSheet({ items }: { items: readonly (SensorItemLike & Moda
   return (
     <Sheet k="Sensors" aside={`${live} live of ${sensors.length} · weight = (hits + a) / (hits + misses + a + b)`}>
       <ActivationSwitch />
+      <SensorCalls onEdit={onEdit} />
       {sensors.length ? (
         <ul className="si-claims">
           {sensors.map((s) => (

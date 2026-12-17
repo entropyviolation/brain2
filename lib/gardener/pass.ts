@@ -9,6 +9,7 @@ import { filings } from "./file"
 import { linkings, unlinkings } from "./link"
 import { itemMerges, listMerges } from "./merge"
 import { retirements } from "./retire"
+import { hunchLinkings } from "@/lib/hunches/find"
 import { dayKey } from "./shared"
 import { DEFAULT_PER_JOB, DEFAULT_RETIRE_DAYS, GARDENER_JOBS, type GardenerCard, type GardenerJob, type GardenerOptions, type GardenerWorld, type TidyUp } from "./types"
 
@@ -57,7 +58,9 @@ export function runGardener(world: GardenerWorld, opts: GardenerOptions = {}): G
 
   const files = jobs.has("file") ? filings({ tasks, lists, whereVerdicts: world.whereVerdicts, now: world.now, dismissed }).filter(free).slice(0, perJob) : []
   for (const t of files) for (const id of itemsOf(t)) busy.add(id)
-  const links = jobs.has("link") ? [...unlinkings(tasks, dismissed), ...linkings(tasks, dismissed, perJob * 2)].filter(free).slice(0, perJob) : []
+  // G9: a strong hunch (`lib/hunches/`) is offered as a link, after the fixes and before the densify links.
+  const linkPool = jobs.has("link") ? [...unlinkings(tasks, dismissed), ...hunchLinkings(tasks, dismissed, world.now), ...linkings(tasks, dismissed, perJob * 2)] : []
+  const links = linkPool.filter((t, i) => linkPool.findIndex((o) => o.id === t.id) === i).filter(free).slice(0, perJob)
   const retires = jobs.has("retire") ? retirements({ tasks, lists, now: world.now, dismissed, retireDays: opts.retireDays ?? DEFAULT_RETIRE_DAYS }).filter(free).slice(0, perJob) : []
 
   const tidyUps = [...merges, ...files, ...links, ...retires]

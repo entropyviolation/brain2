@@ -51,6 +51,9 @@ import { CorrectionsSheetBody } from "./CorrectionsSheet"
 import { BlindMapSheet } from "./BlindMapSheet"
 import { GardenerSheetBody } from "./GardenerSheet"
 import { SleepSheetBody } from "./SleepSheet"
+import { WritersSheetBody } from "./WritersSheet"
+import { HunchesSheetBody } from "./HunchesSheet"
+import { ReviewerSheetBody } from "./ReviewerSheet"
 import { MathSheet } from "./MathSheet"
 import { useClaimMathSettings } from "@/lib/modas/math-settings"
 import { useTodoPrefs } from "@/components/Home/ToDo/todo-prefs"
@@ -398,6 +401,18 @@ function SelfImageBody() {
 
       <Sheet k="Sleep" aside="the night as stages · one report, model calls and cost per stage">
         <SleepSheetBody />
+      </Sheet>
+
+      <Sheet k="Writers" aside="each BIMBY's track record · the tripwire · undo a run">
+        <WritersSheetBody />
+      </Sheet>
+
+      <Sheet k="Hunches" aside="thin patterns, counted · never filed until you say yes">
+        <HunchesSheetBody />
+      </Sheet>
+
+      <Sheet k="Reviewer" aside="Claude reads each day and week whole · hunches and questions to answer">
+        <ReviewerSheetBody />
       </Sheet>
 
       <Sheet k="Open loops" aside={`${loops.filter((l) => l.status === "open").length} open · last ${LOOP_WINDOW_DAYS} days`}>

@@ -17,21 +17,13 @@ import { currentModas } from "@/lib/modas/moda-run"
 import { selfModa, SELF } from "@/lib/modas/moda-type"
 import { currentActivationSettings, thresholdsOf } from "@/lib/modas/activation/settings"
 import { useActivationTraceStore, type TraceEntry } from "@/lib/modas/activation/trace"
-import { useSensorCountsStore, type SensorOutcome } from "@/lib/modas/sensors/counters"
+import { useSensorCountsStore } from "@/lib/modas/sensors/counters"
 import { currentSensors } from "@/lib/modas/sensors/sensor-run"
 import { blameNeeded } from "./blame"
 
-export type Decision = "right" | "wrong" | "keep" | "done" | "not-a-loop" | "accepted" | "rejected"
+import { OUTCOMES_OF, type Decision } from "./outcome-map"
 
-export const OUTCOMES_OF: Record<Decision, readonly SensorOutcome[]> = {
-  right: ["accepted", "hit"],
-  keep: ["accepted"],
-  done: ["accepted"],
-  accepted: ["accepted"],
-  wrong: ["rejected", "miss"],
-  "not-a-loop": ["rejected", "miss"],
-  rejected: ["rejected"],
-}
+export { OUTCOMES_OF, type Decision }
 
 export interface BlameShare {
   sensorId: string

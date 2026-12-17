@@ -100,17 +100,16 @@ function criterion(id: Criterion["id"], label: string, value: number, bar: numbe
   return { id, label, value, bar, rule, pass }
 }
 
-export function shadowReport(input: ShadowInput): ShadowReport {
-  const bars = { ...SHADOW_DEFAULTS, ...input.bars }
-  const rows = input.rows
-  const days = new Set(rows.map((r) => r.day))
-
-  // Base rates from the replay: rows each sensor fired on over rows in its scope.
+/** Base rates from a replay: rows each live sensor fired on over rows in its scope. Shared with the M6 backtest. */
+export function replayRates(
+  rows: readonly ActivationRow[],
+  ctx: { sensors: readonly Sensor[]; names: Readonly<Record<string, readonly string[]>> },
+): Map<string, number> {
   const inScope = new Map<string, number>()
   const firedOn = new Map<string, number>()
   for (const row of rows) {
-    const { fired } = fireAll(row, input)
-    for (const s of input.sensors) {
+    const { fired } = fireAll(row, ctx)
+    for (const s of ctx.sensors) {
       if (s.status !== "live" || (s.scope.length && !s.scope.includes(row.source))) continue
       inScope.set(s.id, (inScope.get(s.id) ?? 0) + 1)
       if (fired.has(s.id)) firedOn.set(s.id, (firedOn.get(s.id) ?? 0) + 1)
@@ -118,6 +117,15 @@ export function shadowReport(input: ShadowInput): ShadowReport {
   }
   const rates = new Map<string, number>()
   for (const [id, n] of inScope) rates.set(id, (firedOn.get(id) ?? 0) / n)
+  return rates
+}
+
+export function shadowReport(input: ShadowInput): ShadowReport {
+  const bars = { ...SHADOW_DEFAULTS, ...input.bars }
+  const rows = input.rows
+  const days = new Set(rows.map((r) => r.day))
+
+  const rates = replayRates(rows, input)
 
   const readers = [input.toldReader, ...(input.readers ?? [])]
   let passedNotice = 0

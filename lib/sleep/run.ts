@@ -96,6 +96,7 @@ export function sleepLine(run: SleepRun): string {
     [count(run, "prune", "faded"), "claim faded", "claims faded"],
     [count(run, "dream", "sheetsChanged"), "self-sheet changed", "self-sheets changed"],
     [count(run, "consolidate", "episodes"), "episode", "episodes"],
+    [count(run, "replay", "predictionsScored"), "prediction scored", "predictions scored"],
   ] as const
   const said = parts.filter(([n]) => n > 0).map(([n, one, many]) => plural(n, one, many))
   const head = `Slept ${plural(ran, "stage", "stages")}`

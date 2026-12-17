@@ -13,6 +13,7 @@ import { useSensorCountsStore } from "@/lib/modas/sensors/counters"
 import { currentSensors } from "@/lib/modas/sensors/sensor-run"
 import { useActivationSettingsStore, currentActivationSettings } from "@/lib/modas/activation/settings"
 import { useActivationTraceStore } from "@/lib/modas/activation/trace"
+import { useSensorReviewStore } from "@/lib/modas/learning/review-run"
 import { SensorsSheet } from "./SensorsSheet"
 
 const item = (id: string, title: string, type: string, attributes: Task["attributes"]): Task =>
@@ -30,6 +31,7 @@ beforeEach(() => {
   useSensorCountsStore.setState(useSensorCountsStore.getInitialState(), true)
   useActivationSettingsStore.setState(useActivationSettingsStore.getInitialState(), true)
   useActivationTraceStore.setState(useActivationTraceStore.getInitialState(), true)
+  useSensorReviewStore.setState(useSensorReviewStore.getInitialState(), true)
   useTaskStore.setState({
     tasks: [
       item("moda-self", "You", MODA_TYPE_ID, modaFields({ kind: "self", by: "seeded" })),
@@ -82,5 +84,22 @@ describe("SensorsSheet", () => {
     expect(currentActivationSettings().mode).toBe("shadow")
     expect(screen.getByRole("button", { name: "Shadow" })).toHaveAttribute("aria-pressed", "true")
     expect(screen.getByText(/writes only its trace/)).toBeInTheDocument()
+  })
+
+  it("shows last night's calls; Accept switches the sensor off and No is remembered", () => {
+    const call = { sensorId: "s1", version: 1, title: "Always shape", line: "Switch off the sensor Always shape", reason: "It has never fired." }
+    act(() => {
+      useSensorReviewStore.getState().setNight("2026-12-15", [
+        { id: "retire-idle:s1:v1", action: "retire", ...call },
+        { id: "retire-weak:s1:v1", action: "retire", ...call, reason: "Weak." },
+      ], {})
+    })
+    render(<Live />)
+    expect(screen.getByText("Night of 2026-12-15: 2 to switch off")).toBeInTheDocument()
+    act(() => fireEvent.click(screen.getAllByRole("button", { name: "No" })[1]!))
+    expect(useSensorReviewStore.getState().dismissed["retire-weak:s1:v1"]).toBe(true)
+    act(() => fireEvent.click(screen.getByRole("button", { name: "Accept" })))
+    expect(currentSensors()[0]!.status).toBe("retired")
+    expect(useSensorReviewStore.getState().calls).toEqual([])
   })
 })
