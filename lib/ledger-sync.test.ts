@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { LEDGER_OUTBOX_KEY, backfillLedgerOnce, flushLedgerOutbox, queueLedgerRows, resetLedgerSyncForTests } from "@/lib/ledger-sync"
+import { LEDGER_OUTBOX_KEY, backfillLedgerOnce, fetchLedgerRows, flushLedgerOutbox, mergeLedgerRows, queueLedgerRows, resetLedgerSyncForTests } from "@/lib/ledger-sync"
 
 vi.mock("@/lib/phone-device", () => ({ isPhoneWebStorage: () => false }))
 
@@ -52,5 +52,20 @@ describe("ledger outbox (G2)", () => {
     backfillLedgerOnce("item-activity", rows)
     expect(rows).toHaveBeenCalledTimes(1)
     expect(JSON.parse(store.get(LEDGER_OUTBOX_KEY)!)["item-activity"]).toHaveLength(1)
+  })
+})
+
+describe("reading the vault back (G2b)", () => {
+  it("joins the vault's rows with the cache once each, oldest first, and reads nothing when the hub is down", async () => {
+    const vaultRows = [
+      { id: "old", at: "2026-11-01T00:00:00Z" },
+      { id: "b", at: "2026-12-02T00:00:00Z" },
+    ]
+    vi.stubGlobal("fetch", async (url: string) => (hubUp && url.startsWith("/api/ledger?kind=item-activity") ? { ok: true, json: async () => ({ ok: true, rows: vaultRows }) } : { ok: false }))
+    const vault = await fetchLedgerRows("item-activity")
+    expect(mergeLedgerRows([{ id: "b", at: "2026-12-02T00:00:00Z" }, { id: "c", at: "2026-12-03T00:00:00Z" }], vault).map((r) => r.id)).toEqual(["old", "b", "c"])
+    resetLedgerSyncForTests()
+    hubUp = false
+    expect(await fetchLedgerRows("item-activity")).toEqual([])
   })
 })

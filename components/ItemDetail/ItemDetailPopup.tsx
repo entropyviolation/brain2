@@ -62,6 +62,10 @@ import { dmMonoFace } from "@/lib/fonts/dm-mono"
 import { useStampFontVariables } from "@/lib/fonts/stamp-font-variables"
 import { goToPage } from "@/lib/bim-go"
 import { isOperation } from "@/lib/operations"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "item-detail" } as const
 
 interface TaskDetailPopupProps {
   taskId: string | null
@@ -395,7 +399,7 @@ function ItemDetailWindow({
       scheduledYear: undefined,
     }
     setTask(updated)
-    updateTask(updated)
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask(updated))
   }, [task, updateTask])
 
   // Create a brand-new attribute from the detail view. When a list is targeted,
@@ -531,7 +535,7 @@ function ItemDetailWindow({
         textListIds: converted.textListIds,
       })
       const stored = useTaskStore.getState().tasks.find((row) => row.id === id)
-      if (stored) updateTask(stamp(stored))
+      if (stored) withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask(stamp(stored)))
       setOriginalTask(originalTask?.id === id ? stamp(originalTask) : stored ? stamp(stored) : converted)
       setTask(converted)
     },

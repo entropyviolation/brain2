@@ -230,7 +230,10 @@ export function applyStepItemFixes(): void {
   withoutUndo(() => {
     for (const { id, taskId } of fix.relink) {
       const item = useTaskStore.getState().tasks.find((t) => t.id === id)
-      if (item?.stepOf) withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => state.updateTask({ ...item, parentTaskId: taskId, stepOf: { taskId, stepId: item.stepOf.stepId } }))
+      if (item?.stepOf) {
+        const stepId = item.stepOf.stepId
+        withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => state.updateTask({ ...item, parentTaskId: taskId, stepOf: { taskId, stepId } }))
+      }
     }
     for (const id of fix.remove) state.deleteTask(id)
     if (revived) {

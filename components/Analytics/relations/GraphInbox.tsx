@@ -36,7 +36,7 @@ function attributionForOrigin(origin: string): ItemWriteAttribution {
     const name = origin.slice("import:".length).trim()
     return name ? { surface: "import", name } : { surface: "import" }
   }
-  return { surface: "unknown" }
+  return { surface: "graph-inbox" }
 }
 
 function acceptLink(source: Task, relation: string, targetId: string, origin: string) {

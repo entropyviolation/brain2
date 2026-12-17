@@ -81,6 +81,7 @@ const CORE_SURFACES: Record<string, string> = {
   "to-do": "to do",
   goals: "goals",
   analytics: "analytics",
+  "graph-inbox": "graph inbox",
 }
 
 const surfaceLabels = new Map<string, string>(Object.entries(CORE_SURFACES))

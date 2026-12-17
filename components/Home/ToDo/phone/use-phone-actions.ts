@@ -40,6 +40,10 @@ import type { ExistingTaskHit, NewTodoDraft } from "../ledger/AddTodoDialog"
 import { createScheduledTodoTask, getMonthKey, tierToUrgencyImportance, todoPeriodValue, type TodoPeriod } from "../todo-utils"
 import type { useTodoTime } from "../use-todo-time"
 import { DEFAULT_LOGGED_DONE_MINUTES, type TodoTab } from "./phone-constants"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "to-do" } as const
 
 type PeriodTab = Exclude<TodoTab, "other">
 
@@ -105,13 +109,13 @@ export function usePhoneActions(input: {
 
   const handleAddTodo = (draft: NewTodoDraft) => {
     // Same factory the Plan day sidebar uses — one task record, both views.
-    addTask(
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => addTask(
       createScheduledTodoTask({
         description: draft.description,
         tier: draft.tier,
         ...placement(),
       }),
-    )
+    ))
   }
 
   // Add task → From lists: schedule a task that already exists instead of making a new one.
@@ -148,7 +152,7 @@ export function usePhoneActions(input: {
     const next = { ...task }
     const place = placement()
     scheduleTaskForPeriod(next, place.period, place.date)
-    updateTask(next)
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask(next))
   }
 
   const handleAddDone = (description: string) => {
@@ -201,7 +205,7 @@ export function usePhoneActions(input: {
     }
 
     scheduleTaskForPeriod(task, loggedPeriod, refDate)
-    addTask(task)
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => addTask(task))
 
     const points = resolveCompletionPoints(task, categories, folders)
     if (points > 0) {
@@ -280,7 +284,7 @@ export function usePhoneActions(input: {
     if (isRitualTodoId(todoId)) return
     const task = tasks.find((t) => t.id === todoId)
     if (!task) return
-    updateTask({ ...task, description })
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({ ...task, description }))
   }
 
   const [reasonAsk, setReasonAsk] = useState<{ subject: string; askRegret?: boolean; apply: (reason: StoredBlockedReason | undefined, regret?: number) => void } | null>(null)
@@ -303,7 +307,7 @@ export function usePhoneActions(input: {
   const handleTierChange = (todoId: string, tier: TodoItem["tier"]) => {
     if (isRitualTodoId(todoId)) return
     const task = tasks.find((t) => t.id === todoId)
-    if (task) updateTask({ ...task, ...tierToUrgencyImportance(tier) })
+    if (task) withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({ ...task, ...tierToUrgencyImportance(tier) }))
   }
 
   const handlePush = (todoId: string, period: TodoPeriod) => {
@@ -324,14 +328,14 @@ export function usePhoneActions(input: {
   const handleEstimate = (todoId: string, minutes: number | undefined) => {
     const task = tasks.find((t) => t.id === todoId)
     if (!task) return
-    updateTask({ ...task, estimatedDuration: minutes })
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({ ...task, estimatedDuration: minutes }))
   }
 
   const handleSteps = (todoId: string, subtasks: Subtask[]) => {
     const task = tasks.find((t) => t.id === todoId)
     if (!task) return
     const settled = todoTime.settle(task, subtasks)
-    updateTask({ ...task, subtasks: settled })
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({ ...task, subtasks: settled }))
     // Phase 12: step points paid on tick, taken back on untick (lid and card).
     settleStepPoints({ id: task.id, description: itemTitleOrUntitled(task), stepPoints: task.stepPoints }, task.subtasks, settled)
   }
@@ -347,7 +351,7 @@ export function usePhoneActions(input: {
         apply: (reason) => {
           const ritualPrioritized = period === "day" && morningPriorities.includes(taskId)
           const patch = pushUndoneFields(task, period, value, focusedDate, new Date(), reason, ritualPrioritized)
-          updateTask({ ...task, ...patch })
+          withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({ ...task, ...patch }))
         },
       })
       return
@@ -356,7 +360,7 @@ export function usePhoneActions(input: {
       action === "assimilate"
         ? assimilateUndoneFields(task, period, value)
         : discardUndoneFields(task, period, value)
-    updateTask({ ...task, ...patch })
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({ ...task, ...patch }))
   }
 
   const getStatus = (todoId: string): CompletionStatus => {
@@ -380,7 +384,7 @@ export function usePhoneActions(input: {
       flag === "required"
         ? !taskIsRequired(task, period, key)
         : !taskIsPrioritized(task, period, key, ritualIds)
-    updateTask(patchTodoCommitment(task, period, key, { [flag]: on }))
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask(patchTodoCommitment(task, period, key, { [flag]: on })))
     if (period !== "day" || flag !== "prioritized") return
     const morning = useReviewsStore.getState().getMorningReview(key)
     if (!morning) return
@@ -394,7 +398,7 @@ export function usePhoneActions(input: {
     const task = tasks.find((t) => t.id === todoId)
     if (!task) return
     // `withStatus` flips `completed`; the store stamps/clears `completedDate`.
-    updateTask(withStatus(task, status))
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask(withStatus(task, status)))
   }
 
   const clockObjectives = usePenColorSessionStore((state) => state.session?.nowObjectives)
@@ -408,7 +412,7 @@ export function usePhoneActions(input: {
     const phonePeriod: TodoPeriod = isSpanTab(periodTab) ? "month" : periodTab
     if (phoneLens !== "period") return
     const created = createScheduledTodoTask({ description, tier, period: phonePeriod, date: focusedDate })
-    addTask(created)
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => addTask(created))
     if (focusFirstStep) window.setTimeout(() => setOpenRowId(created.id), 0)
   }
 

@@ -5,14 +5,23 @@
 
 import { useEffect, useState } from "react"
 import { formatHistoryLine, ITEM_ACTIVITY_STORAGE_KEY, listItemActivity, type ItemActivityEntry } from "@/lib/item-activity"
+import { fetchLedgerRows, mergeLedgerRows } from "@/lib/ledger-sync"
 import "@/components/ItemDetail/chrome/item-detail-chrome.css"
 
 export function ItemActivityPanel({ itemId }: { itemId: string }) {
   const [entries, setEntries] = useState<ItemActivityEntry[]>(() => listItemActivity(itemId))
 
   useEffect(() => {
-    const refresh = () => setEntries(listItemActivity(itemId))
+    // G2b: the vault keeps every row; the cache here is capped. Both, once each, newest first.
+    let vault: ItemActivityEntry[] = []
+    let live = true
+    const refresh = () => setEntries(vault.length ? mergeLedgerRows(listItemActivity(itemId), vault).reverse() : listItemActivity(itemId))
     refresh()
+    void fetchLedgerRows<ItemActivityEntry>("item-activity").then((rows) => {
+      if (!live) return
+      vault = rows.filter((r) => r.itemId === itemId)
+      if (vault.length) refresh()
+    })
     const onStorage = (e: StorageEvent) => {
       if (!e.key || e.key === ITEM_ACTIVITY_STORAGE_KEY || e.key === "cogs-item-activity") refresh()
     }
@@ -20,6 +29,7 @@ export function ItemActivityPanel({ itemId }: { itemId: string }) {
     window.addEventListener(ITEM_ACTIVITY_STORAGE_KEY, refresh)
     window.addEventListener("cogs-item-activity", refresh)
     return () => {
+      live = false
       window.removeEventListener("storage", onStorage)
       window.removeEventListener(ITEM_ACTIVITY_STORAGE_KEY, refresh)
       window.removeEventListener("cogs-item-activity", refresh)

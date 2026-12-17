@@ -5,7 +5,8 @@
  * Gardener verdicts; the vault (`lib/ledger/store.mjs`, `/api/ledger`) keeps every row. New rows wait in an outbox
  * in `localStorage` until the hub says it has them, so a closed tab or a hub that is down loses nothing. The hub
  * skips ids it already has, so a retry and the one-time backfill are both safe. Node (the phone hub) has no outbox:
- * it does nothing here.
+ * it does nothing here. G2b: `fetchLedgerRows` reads the vault back, and `mergeLedgerRows` joins it with the cache, so
+ * the History tab and the Gardener rates see rows this device's cache dropped or never had.
  */
 
 import { isPhoneWebStorage } from "@/lib/phone-device"
@@ -118,8 +119,45 @@ export function backfillLedgerOnce(kind: LedgerKind, rows: () => readonly Ledger
   }
 }
 
+const READ_TTL_MS = 60_000
+const reads = new Map<string, { at: number; rows: Promise<LedgerRow[]> }>()
+
+/**
+ * G2b: the rows the vault holds (`GET /api/ledger`), newest reads cached for a minute. Empty when the hub cannot be
+ * reached, so a reader falls back to this device's cache alone.
+ */
+export function fetchLedgerRows<T extends LedgerRow = LedgerRow>(kind: LedgerKind, since = ""): Promise<T[]> {
+  if (!hasStorage() || typeof fetch === "undefined") return Promise.resolve([])
+  const key = `${kind}|${since}`
+  const hit = reads.get(key)
+  if (hit && Date.now() - hit.at < READ_TTL_MS) return hit.rows as Promise<T[]>
+  const rows = (async () => {
+    try {
+      const base = await hubBase()
+      if (base === null) return []
+      const res = await fetch(`${base}/api/ledger?kind=${encodeURIComponent(kind)}${since ? `&since=${encodeURIComponent(since)}` : ""}`)
+      if (!res.ok) return []
+      const body = (await res.json()) as { rows?: LedgerRow[] }
+      return Array.isArray(body.rows) ? body.rows : []
+    } catch {
+      return []
+    }
+  })()
+  reads.set(key, { at: Date.now(), rows })
+  return rows as Promise<T[]>
+}
+
+/** This device's cache and the vault's rows together, once each by id, oldest first. */
+export function mergeLedgerRows<T extends LedgerRow>(cache: readonly T[], vault: readonly T[]): T[] {
+  const byId = new Map<string, T>()
+  for (const r of vault) if (r?.id) byId.set(r.id, r)
+  for (const r of cache) if (r?.id) byId.set(r.id, r)
+  return [...byId.values()].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0))
+}
+
 /** Tests start clean. */
 export function resetLedgerSyncForTests(): void {
+  reads.clear()
   if (timer) clearTimeout(timer)
   timer = null
   flushing = null

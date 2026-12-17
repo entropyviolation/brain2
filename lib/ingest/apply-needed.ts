@@ -8,6 +8,10 @@ import { isFolderAllItemsCategoryId } from "@/lib/folder-all-items"
 import { useTaskStore } from "@/lib/task-store"
 import type { List } from "@/lib/types"
 import type { ApplyResult } from "./types"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "bim", name: "needed filing" } as const
 
 export const NEEDED_LIST_NAME = "needed"
 const SENT_FROM_TEXT = "sent from text"
@@ -67,7 +71,7 @@ export function applyNeeded(payload: string, now = new Date()): ApplyResult {
       notes: mergeNotes(base.notes, SENT_FROM_TEXT),
       createdAt: now,
     }
-    useTaskStore.getState().addTask(task)
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().addTask(task))
     itemIds.push(task.id)
     titles.push(line)
   }

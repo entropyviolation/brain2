@@ -26,6 +26,10 @@ import { applyTodoAmend, readTodoAmend } from "./todo-amend"
 import { CLAIM_TYPE_ID } from "@/lib/modas/claim-type"
 import { cueBody } from "./loop-reply-read"
 import { replyToLoop } from "./loop-reply"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "bim", name: "line reply filing" } as const
 
 export interface LineRef {
   id: string
@@ -138,7 +142,7 @@ function noteOn(task: Task, text: string, now: Date): void {
   const hh = String(now.getHours()).padStart(2, "0")
   const mm = String(now.getMinutes()).padStart(2, "0")
   const entry = { id: `note-${now.getTime().toString(36)}`, date: localDayKey(now), time: `${hh}:${mm}`, text }
-  useTaskStore.getState().updateTask({ ...fresh, noteLog: [entry, ...(fresh.noteLog ?? [])] })
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().updateTask({ ...fresh, noteLog: [entry, ...(fresh.noteLog ?? [])] }))
 }
 
 /**
@@ -178,7 +182,7 @@ export async function replyToLine(text: string, ref: LineRef & { pair?: string }
     return { text: `Done: ${name} · ${clock(now)}\nNoted on it: ${text}`, route: `REPLY · to-do done · ${by}`, taskId: task.id }
   }
   const fresh = useTaskStore.getState().tasks.find((t) => t.id === task.id) ?? task
-  useTaskStore.getState().updateTask({ ...fresh, hiddenFromTodo: true })
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().updateTask({ ...fresh, hiddenFromTodo: true }))
   noteOn(task, text, now)
   return { text: `Off To Do: ${name}\nNoted on it: ${text}`, route: `REPLY · to-do dropped · ${by}`, taskId: task.id }
 }

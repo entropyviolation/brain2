@@ -12,6 +12,10 @@ import { creditInboxBatchHandling } from "@/lib/inbox-credit"
 import { itemTitle } from "@/lib/item-utils"
 import { safeToDate } from "@/lib/date-utils"
 import type { Task } from "@/lib/types"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "inbox" } as const
 
 export function InboxBulkEditHost({
   bulkSource,
@@ -54,12 +58,12 @@ export function InboxBulkEditHost({
           const live = useTaskStore.getState().tasks.find((row) => row.id === tasks[i].id) ?? tasks[i]
           const monkey = bulkSource.monkey && sendToInbox && live.stage === "inbox" && !live.monkeyBrain
           if (!sourceAt && !monkey && !sourceOrigin) continue
-          updateTask({
+          withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({
             ...live,
             ...(sourceAt ? { createdAt: sourceAt } : {}),
             ...(sourceOrigin ? { captureOrigin: sourceOrigin } : {}),
             ...(monkey ? { monkeyBrain: true } : {}),
-          })
+          }))
         }
         const openBefore = openRevisitInboxIds(useTaskStore.getState().tasks).size
         const removed = bulkSource.ids

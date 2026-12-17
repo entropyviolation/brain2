@@ -13,6 +13,10 @@ import { localDayKey } from "@/lib/reviews-store"
 import { clearedScheduleFields } from "@/lib/scheduling"
 import { useTaskStore } from "@/lib/task-store"
 import type { Task } from "@/lib/types"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "bim", name: "todo amend filing" } as const
 
 export type PricePeriod = "day" | "week" | "month" | "year"
 
@@ -153,7 +157,7 @@ export function applyTodoAmend(task: Task, amend: TodoAmend, said: string, now: 
     }
   }
   next = noteOn(next, said, now)
-  store.updateTask(next)
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.updateTask(next))
   if (!lines.length) lines.push(`Noted on ${name}.`)
   else lines.push(`Noted on it: ${said}`)
   return { task: next, lines }

@@ -36,6 +36,7 @@
 import type { ItemLink, AttributeValue, LinkStance } from "@/lib/types"
 import { defaultStanceForRelation, isEvidenceRelation, linkStanceWeight } from "@/lib/links"
 import { SOURCE_ATTR, DEFAULT_SOURCE_TRUST } from "@/lib/second-brain-types"
+import { formatLocalDateKey } from "@/lib/date-utils"
 import { isObservationAddress, OBSERVATION_TRUST } from "@/lib/graph/vault-graph"
 
 /** Minimal source shape: an id and attributes carrying `trust`. */
@@ -57,6 +58,8 @@ export interface BeliefStrengthOptions {
   observationTrust?: number
   /** What-if only (the math sheet): trust by target id, in place of the source's or the observation trust. */
   trustOverrides?: Readonly<Record<string, number>>
+  /** Local `YYYY-MM-DD`. An evidence link with `until` on or before this day does not count. Default: today. */
+  asOf?: string
 }
 
 export interface BeliefStrengthResult {
@@ -72,7 +75,7 @@ export interface BeliefStrengthResult {
 
 /** Where a link's trust came from. `what-if` is a math-sheet slider, never saved. */
 export type TrustFrom = "source" | "default" | "observation" | "what-if"
-export type TermSkipReason = "not-evidence" | "unknown-source"
+export type TermSkipReason = "not-evidence" | "unknown-source" | "ended"
 
 /** One evidence link, as the formula read it. */
 export interface StrengthTerm {
@@ -133,6 +136,8 @@ export function explainBeliefStrength(
   const observationTrust = clamp01(options.observationTrust ?? OBSERVATION_TRUST)
   const byId = new Map(linkedSources.map((s) => [s.id, s]))
   const terms: StrengthTerm[] = []
+  let asOf: string | undefined
+  const day = () => (asOf ??= options.asOf ?? formatLocalDateKey(new Date()))
 
   let net = 0
   let mass = 0
@@ -144,6 +149,10 @@ export function explainBeliefStrength(
     const base = { linkId: link.id, targetId: link.targetId, relation: link.relation, stance, sign }
     if (!isEvidenceRelation(link.relation)) {
       terms.push({ ...base, trust: 0, trustFrom: null, signed: 0, mass: 0, skipped: true, skipReason: "not-evidence" })
+      continue
+    }
+    if (link.until && link.until <= day()) {
+      terms.push({ ...base, trust: 0, trustFrom: null, signed: 0, mass: 0, skipped: true, skipReason: "ended" })
       continue
     }
     const observed = isObservationAddress(link.targetId)

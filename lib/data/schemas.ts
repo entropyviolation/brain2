@@ -62,6 +62,7 @@ export const itemLinkSchema = z.object({
   targetId: z.string(),
   stance: linkStanceSchema.optional(),
   weight: z.number().optional(),
+  until: z.string().optional(),
 })
 
 export const subtaskSchema: z.ZodTypeAny = z.lazy(() =>

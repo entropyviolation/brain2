@@ -6,6 +6,8 @@
  * Each job can be set to apply by itself (`auto`, default off for every job): its tidy-ups are written that night
  * as their own Undo step and counted as `auto` on the scorecard. Everything else waits on the card for Accept all,
  * Accept one, or No. A No is a tombstone: the same tidy-up id is never proposed again.
+ * G5: before it applies anything alone it runs the tripwire (`lib/graph-integrity/tripwire.ts`); while the Gardener
+ * is on hold, its auto jobs wait on the card like the rest.
  */
 "use client"
 
@@ -16,6 +18,9 @@ import { persistKey } from "@/lib/storage-keys"
 import { loadWhere } from "@/lib/ingest/bim-where"
 import { useTaskStore } from "@/lib/task-store"
 import { recordGardenerVerdicts, type GardenerVerdict } from "@/lib/bim-scorecard/gardener"
+import { autoApplyAllowed, registerAutoApplier } from "@/lib/graph-integrity/settings"
+import { GARDENER_WRITER } from "@/lib/graph-integrity/track-record"
+import { checkTripwires } from "@/lib/graph-integrity/tripwire"
 import { applyTidyUps } from "./apply"
 import { runGardener, withoutTidyUps } from "./pass"
 import { dayKey } from "./shared"
@@ -59,6 +64,9 @@ export const useGardenerStore = create<GardenerState>()(
   ),
 )
 
+// G5: the Gardener applies by itself while any job is set to auto.
+registerAutoApplier(GARDENER_WRITER, () => Object.values(useGardenerStore.getState().auto).some(Boolean))
+
 function verdictRows(tidyUps: readonly TidyUp[], verdict: GardenerVerdict, now: Date) {
   return tidyUps.map((t) => ({ at: now.toISOString(), job: t.job, tidyUpId: t.id, verdict }))
 }
@@ -93,7 +101,10 @@ export function runGardenerNow(now = new Date(), night?: string): GardenerCard {
     ),
     day: night ?? dayKey(now),
   }
-  const autoUps = card.tidyUps.filter((t) => g.auto[t.job])
+  let autoUps = card.tidyUps.filter((t) => g.auto[t.job])
+  // G5: the tripwire looks first, counting tonight's writes against the cap. On hold, everything waits on the card.
+  if (autoUps.length) checkTripwires(now, { [GARDENER_WRITER]: autoUps.length })
+  if (!autoApplyAllowed(GARDENER_WRITER)) autoUps = []
   let kept = card
   if (autoUps.length) {
     const done = applyTidyUps(autoUps, "Gardener: applied by itself", now)

@@ -23,6 +23,10 @@ import { selectableEntryIds } from "@/lib/lists-folder-search"
 import type { Folder, ItemTypeDefinition, List, Task } from "@/lib/types"
 import type { GridEntry, OpenTarget } from "@/components/Lists/types"
 import type { useListsSelection } from "@/components/Lists/hooks/useListsSelection"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "list" } as const
 
 export function useListsSelectionActions({
   searchActive,
@@ -179,7 +183,7 @@ export function useListsSelectionActions({
           folders: state.folders,
           types: itemTypes,
         })
-        updateTask(next)
+        withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask(next))
       })
       selection.cancelSelectMode()
     },

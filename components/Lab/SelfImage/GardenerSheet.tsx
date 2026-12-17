@@ -8,8 +8,9 @@
  */
 "use client"
 
-import { useState } from "react"
-import { gardenerRates, loadGardenerVerdicts } from "@/lib/bim-scorecard/gardener"
+import { useEffect, useState } from "react"
+import { gardenerRates, gardenerVerdictLedgerRow, loadGardenerVerdicts, type GardenerVerdictRow } from "@/lib/bim-scorecard/gardener"
+import { fetchLedgerRows, mergeLedgerRows } from "@/lib/ledger-sync"
 import { acceptTidyUps, dismissTidyUps, runGardenerNow, useGardenerStore } from "@/lib/gardener/store"
 import { GARDENER_JOBS, type GardenerJob } from "@/lib/gardener/types"
 
@@ -32,7 +33,16 @@ export function GardenerSheetBody() {
   const [open, setOpen] = useState<string | null>(null)
   const [note, setNote] = useState<string | null>(null)
   const [, redraw] = useState(0)
-  const rates = gardenerRates(loadGardenerVerdicts())
+  // G2b: the vault's verdicts too, not only this device's capped cache.
+  const [vault, setVault] = useState<GardenerVerdictRow[]>([])
+  useEffect(() => {
+    let live = true
+    void fetchLedgerRows<GardenerVerdictRow & { id: string }>("gardener-verdicts").then((rows) => live && setVault(rows))
+    return () => {
+      live = false
+    }
+  }, [])
+  const rates = gardenerRates(mergeLedgerRows(loadGardenerVerdicts().map(gardenerVerdictLedgerRow), vault.map(gardenerVerdictLedgerRow)))
 
   const accept = (ids: string[]) => {
     const done = acceptTidyUps(ids)

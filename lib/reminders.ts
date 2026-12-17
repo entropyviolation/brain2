@@ -658,12 +658,13 @@ export function dismissReminder(taskId: string, now: Date = new Date()): boolean
       ? nextScheduledTime(task, task.reminder.repeat)
       : task.scheduledTime
 
+  const reminder = task.reminder
   withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.updateTask({
     ...task,
     scheduledDate,
     scheduledTime,
     reminder: {
-      ...task.reminder,
+      ...reminder,
       ...(recurring ? { anchorDay } : {}),
       deliveredKey: occurrence.key,
       dismissedKey: occurrence.key,

@@ -19,6 +19,10 @@ import type { NewListFields } from "@/components/Lists/dialogs/NewListDialog"
 import type { NewFolderFields } from "@/components/Lists/dialogs/NewFolderDialog"
 import type { OpenTarget } from "@/components/Lists/types"
 import type { Folder, ItemTypeDefinition, List, Task } from "@/lib/types"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "list" } as const
 
 export function useListsCreate({
   categories,
@@ -106,7 +110,7 @@ export function useListsCreate({
       selectedTaskIds.forEach((taskId) => {
         const t = state.tasks.find((x) => x.id === taskId)
         if (!t) return
-        updateTask(
+        withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask(
           placeTaskInList(t, id, {
             mode,
             originListId,
@@ -115,7 +119,7 @@ export function useListsCreate({
             folders: state.folders,
             types: itemTypes,
           }),
-        )
+        ))
       })
       cancelSelectMode()
     }

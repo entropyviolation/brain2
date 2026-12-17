@@ -8,6 +8,7 @@
 import { loadGardenerVerdicts, type GardenerVerdictRow } from "@/lib/bim-scorecard/gardener"
 import { allItemActivity } from "@/lib/item-activity"
 import type { Task } from "@/lib/types"
+import { useGraphIntegrityStore } from "./settings"
 import { DEFAULT_PROBATION_LIVE_DAYS, liveDaysFromLedger, localDay, unconfirmedListIds, type ProbationOptions } from "./probation"
 
 /** `gardener:<id>` for every tidy-up the person accepted. Auto-applied ones are not a yes. */
@@ -17,7 +18,16 @@ export function acceptedFromVerdicts(rows: readonly GardenerVerdictRow[]): Set<s
   return out
 }
 
-export function probationOptionsNow(now = new Date(), probationDays = DEFAULT_PROBATION_LIVE_DAYS): ProbationOptions & { all: ReturnType<typeof allItemActivity> } {
+/** The person's live-day count (G3b), else the default. */
+export function probationDaysNow(): number {
+  try {
+    return useGraphIntegrityStore.getState().probationDays || DEFAULT_PROBATION_LIVE_DAYS
+  } catch {
+    return DEFAULT_PROBATION_LIVE_DAYS
+  }
+}
+
+export function probationOptionsNow(now = new Date(), probationDays = probationDaysNow()): ProbationOptions & { all: ReturnType<typeof allItemActivity> } {
   const all = allItemActivity()
   return { all, liveDays: liveDaysFromLedger(all), today: localDay(now.toISOString()), probationDays, accepted: acceptedFromVerdicts(loadGardenerVerdicts()) }
 }

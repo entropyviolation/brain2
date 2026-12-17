@@ -49,6 +49,11 @@ export interface ItemLink {
    * Stance stays the belief spectrum.
    */
   weight?: number
+  /**
+   * Local `YYYY-MM-DD` the edge stopped holding. The link stays on the item.
+   * Readers that answer for today skip it once `until` is today or earlier.
+   */
+  until?: string
 }
 
 /**

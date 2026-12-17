@@ -16,7 +16,7 @@ import { withDefaultItemWriteSource } from "@/lib/item-write-source"
 /** G1c: writes from this door name it; a caller's own source still wins. */
 const ITEM_WRITE_SOURCE = { surface: "import", name: "instagram person links" } as const
 
-const INSTAGRAM_LINK: { surface: "unknown" } = { surface: "unknown" }
+const INSTAGRAM_LINK = { surface: "import", name: "instagram person links" } as const
 
 const same = (a: string | undefined, b: string) => !!a && normalizeInstagram(a).toLowerCase() === b.toLowerCase()
 

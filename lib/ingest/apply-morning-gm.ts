@@ -207,6 +207,7 @@ function ensureAffirmationPool(): string[] {
     store.addList({ id, name: AFFIRMATIONS_LIST_NAME, color: "#a855f7", createdAt: new Date() })
     list = useTaskStore.getState().lists.find((l) => l.id === id)
     if (list) {
+      const listId = list.id
       for (const line of DEFAULT_AFFIRMATIONS) {
         withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.addTask({
           id: `affirm-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -215,7 +216,7 @@ function ensureAffirmationPool(): string[] {
           stage: "clarified",
           createdAt: new Date(),
           completed: false,
-          lists: [list.id],
+          lists: [listId],
           urgency: 1,
           importance: 1,
           estimatedDuration: 5,

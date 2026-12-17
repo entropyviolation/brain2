@@ -469,7 +469,7 @@ export function TaskPoints({ task }: { task: Task }) {
   const patch = (field: "pointsOverride" | "stepPoints", v: number | undefined) => {
     const next = { ...task, [field]: v } as Task
     if (v === undefined) delete next[field]
-    updateTask(next)
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask(next))
   }
   return (
     <section className="tcs-points tcs-control-card" aria-label="Points">
@@ -534,12 +534,12 @@ export function NeedsEditor({ task, step, steps, write }: NeedsTarget) {
     else {
       const t = { ...task, [field === "tasks" ? "dependencies" : field]: next } as Task & Record<string, unknown>
       if (next === undefined) delete t[field === "tasks" ? "dependencies" : field]
-      updateTask(t)
+      withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask(t))
     }
   }
   const make = (name: string, type: string) => {
     const item = { ...createListItem(name), type } as Task
-    addTask(item)
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => addTask(item))
     return item.id
   }
 
@@ -630,7 +630,7 @@ export function NeedsEditor({ task, step, steps, write }: NeedsTarget) {
               return (
                 <Chip key={id} label={nameOf(id)} state={eventHappened(ev) ? "done" : "wait"} onOpen={() => pushItemLayer(id)} onRemove={() => set("awaitIds", toggleId(awaits, id), "Awaiting")}>
                   {ev && !ev.completed ? (
-                    <button type="button" className="tcs-log" title="Log that this happened now. Unlocks what waits on it." onClick={() => runWithoutCompletionPopup(() => updateTask({ ...ev, completed: true, completedDate: new Date() }))}>
+                    <button type="button" className="tcs-log" title="Log that this happened now. Unlocks what waits on it." onClick={() => runWithoutCompletionPopup(() => withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({ ...ev, completed: true, completedDate: new Date() })))}>
                       log
                     </button>
                   ) : null}
@@ -719,12 +719,12 @@ export function TaskUnlocks({ task }: { task: Task }) {
   const updateTask = useTaskStore((s) => s.updateTask)
   const placed = placeSteps(task.subtasks)
   const waiters = tasks.filter((t) => (t.dependencies ?? []).includes(task.id))
-  const flip = (t: Task) => updateTask({ ...t, dependencies: toggleId(t.dependencies, task.id) ?? [] })
+  const flip = (t: Task) => withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({ ...t, dependencies: toggleId(t.dependencies, task.id) ?? [] }))
   const toggleStep = (stepId: string) => {
     const latest = useTaskStore.getState().tasks.find((row) => row.id === task.id)
     const step = latest ? flattenSteps(latest.subtasks).find((row) => row.id === stepId) : undefined
     if (!latest || !step) return
-    updateTask({ ...latest, subtasks: patchStep(latest.subtasks, stepId, { needsTaskIds: toggleId(step.needsTaskIds, task.id) }) })
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({ ...latest, subtasks: patchStep(latest.subtasks, stepId, { needsTaskIds: toggleId(step.needsTaskIds, task.id) }) }))
   }
   const rows: WaitRow[] = [
     ...placed
@@ -1064,10 +1064,10 @@ export function TaskPens({ task }: { task: Task }) {
       <ItemPenLinksField
         chain
         penLinks={task.penLinks}
-        onChange={(penLinks) => updateTask({ ...task, penLinks })}
+        onChange={(penLinks) => withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({ ...task, penLinks }))}
         onMakeClock={(penId) => {
           const next = withClockPen(task.penLinks, penId)
-          if (next && next !== task.penLinks) updateTask({ ...task, penLinks: next })
+          if (next && next !== task.penLinks) withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({ ...task, penLinks: next }))
         }}
       />
     </section>
@@ -1086,7 +1086,7 @@ function StepPens({ task, step, steps, write }: { task: Task; step: Subtask; ste
     if (!next || next === links) return
     if (own) set("Clock pen", next)
     else if (from) write("Clock pen", patchStep(steps, from.id, { penLinks: next }))
-    else updateTask({ ...task, penLinks: next })
+    else withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({ ...task, penLinks: next }))
   }
   return (
     <section aria-label="Pen" className="tcs-pens tcs-control-card">
@@ -1239,8 +1239,8 @@ export function LogNotes({ task, nodeId, nodeName }: { task: Task; nodeId?: stri
     if (!draft.trim()) return
     if (nodeId) {
       const entry = makeNoteEntry(draft)
-      if (entry) updateTask({ ...task, noteLog: [...(task.noteLog ?? []), { ...entry, nodeId }] })
-    } else updateTask(withNoticeAnswer(task, draft))
+      if (entry) withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({ ...task, noteLog: [...(task.noteLog ?? []), { ...entry, nodeId }] }))
+    } else withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask(withNoticeAnswer(task, draft)))
     left.current = ""
     setDraft("")
   }

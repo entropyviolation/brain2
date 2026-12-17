@@ -32,6 +32,10 @@ import { putSession } from "./drafts"
 import { fmtMinutes } from "./format"
 import { FutureNoteInput } from "./future-note"
 import { TIER_LABEL, TIER_SHORT } from "./tiers"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "to-do" } as const
 
 function ReviewView({ plan, tasks, onDone }: { plan: SessionPlan; tasks: Task[]; onDone: () => void }) {
   const setCurrent = (next: SessionPlan) => putSession(next)
@@ -149,7 +153,7 @@ function writeSessionTimeLogs(plan: SessionPlan): void {
   const store = useTaskStore.getState()
   for (const { taskId, entry } of sessionTimeLogs(plan, store.tasks)) {
     const task = useTaskStore.getState().tasks.find((t) => t.id === taskId)
-    if (task) store.updateTask({ ...task, timeLogs: [...(task.timeLogs ?? []), entry] })
+    if (task) withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.updateTask({ ...task, timeLogs: [...(task.timeLogs ?? []), entry] }))
   }
 }
 

@@ -22,10 +22,18 @@ import { parseClockAsk } from "@/lib/clock-math/clock-math"
 import { asksToSee, findList, readPeriod, type ShowPeriod } from "./find"
 import { alsoSay, findTopic, readTopicAsk } from "./topic"
 import { PEOPLE_I_KNOW_LIST_ID, PEOPLE_I_KNOW_LIST_NAME } from "@/lib/people-i-know"
+import { unconfirmedListsNow } from "@/lib/graph-integrity/read"
 
 /** "list everyone I know", "who are all the people I know?", "show me everybody i know", "who do I know?". */
 const PEOPLE_ASK =
   /^(?:(?:can\s+you|could\s+you|please|pls)\s+)?(?:(?:list|show(?:\s+me)?|name|give\s+me|who\s+are)\s+(?:all\s+)?(?:of\s+)?(?:everyone|everybody|all\s+the\s+people|the\s+people|people|my\s+people|my\s+friends)\s+(?:that\s+)?i\s+know|who\s+(?:all\s+)?do\s+i\s+know)\b[\s?.!]*$/i
+
+/** How many of `items` sit on one of `listIds` because a machine put them there and you have not confirmed it. */
+function unconfirmedOn(items: readonly Task[], listIds: readonly string[], now: Date): number {
+  const on = new Set(listIds)
+  const unsure = unconfirmedListsNow(items, now)
+  return items.filter((t) => (unsure.get(t.id) ?? []).some((id) => on.has(id))).length
+}
 
 /** Bare grocery dump (`groc`, `store`, …). `groc milk` still adds. */
 const GROC_DUMP = /^(?:groc|grocery|groceries|shop|shopping|store)$/i
@@ -176,5 +184,7 @@ export function tryListShow(text: string, now: Date, deps: ShowDeps = storeDeps)
   const items = showItems(show, deps.tasks())
   const open = items.filter((t) => !isClearedFromWork(t)).length
   const said = items.length === 0 ? `${hit.name} is empty.` : `${hit.name}: ${items.length} item${items.length === 1 ? "" : "s"}${items.length > open ? `, ${items.length - open} done` : ""}.`
-  return { text: said, route: "LIST · title · code", show }
+  // Graph integrity G3: entries a BIMBY put here that you have not accepted, edited or kept for a week are said as such.
+  const unsure = unconfirmedOn(items, hit.ids, now)
+  return { text: unsure ? `${said} ${unsure} placed by a BIMBY and not confirmed yet.` : said, route: "LIST · title · code", show }
 }
