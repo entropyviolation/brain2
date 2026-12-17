@@ -43,6 +43,9 @@ import type { RelationRule } from "@/lib/graph/relation-rules"
 import { isEvidenceRelation, relationLabel } from "@/lib/links"
 import { allRelations, getRelationDef } from "@/lib/relation-registry"
 import { BELIEF_TYPE_ID } from "@/lib/second-brain-types"
+import type { AttributeValue } from "@/lib/types"
+import { sentenceHolds } from "@/lib/graph/formulation"
+import { formatLocalDateKey } from "@/lib/date-utils"
 import { TRIPLE_SENTENCE_CAP, speakTriples, tripleSentences, type SpokenTriple } from "@/lib/graph/triple-sentence"
 
 export { TRIPLE_SENTENCE_CAP, tripleLine, tripleSentences } from "@/lib/graph/triple-sentence"
@@ -68,6 +71,8 @@ export interface HouseItem {
   lists?: readonly string[]
   tags?: readonly string[]
   links?: readonly { relation: string; targetId: string }[]
+  /** Present when the row is an item. A belief's end date lives here. */
+  attributes?: Record<string, AttributeValue>
 }
 
 export interface QuestionContext {
@@ -267,7 +272,8 @@ export function answerHouseQuestion(text: string, ctx: QuestionContext): Pattern
   const named = items.length ? withItemLabels(graph, items) : graph
 
   if (/^unsupported beliefs$/i.test(question)) {
-    const rows = items.filter((item) => item.type === BELIEF_TYPE_ID && !hasEvidence(item, items))
+    const today = ctx.asOf ?? formatLocalDateKey(new Date())
+    const rows = items.filter((item) => item.type === BELIEF_TYPE_ID && sentenceHolds(item, today) && !hasEvidence(item, items))
     const triples = rows.map((item) => fact(`item:${item.id}`, "has-no-evidence", `item:${item.id}`, "recorded"))
     const sentence = rows.length
       ? `${rows.length === 1 ? "1 belief has" : `${rows.length} beliefs have`} no supports or refutes link.`

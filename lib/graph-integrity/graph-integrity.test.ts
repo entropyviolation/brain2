@@ -75,7 +75,8 @@ describe("G3 probation", () => {
     const snap: Snap = {
       ...SCENARIO_VAULT,
       items: [
-        { id: "a", title: "Dune paperback", listIds: ["reading"], unconfirmedListIds: ["reading"] },
+        { id: "a", title: "Dune paperback", type: "book", listIds: ["reading"], unconfirmedListIds: ["reading"], unconfirmedType: true, unconfirmedLinkIds: ["ada"] },
+        { id: "ada", title: "Ada Lovelace", listIds: [] },
         { id: "b", title: "Dune audiobook", listIds: ["listening"] },
       ],
       lists: [
@@ -95,7 +96,7 @@ describe("G3 probation", () => {
     }
     const run = await runMessage(flow, { id: "x", text: "dune hardcover", at: "2026-12-16T10:00:00", prior: [] }, async () => ({ picks: [] }), snap)
     const prompt = run.steps.find((s) => s.nodeId === "c")?.prompt ?? ""
-    expect(prompt).toContain(`- Dune paperback (on: Reading [${UNCONFIRMED_LABEL}])`)
+    expect(prompt).toContain(`- Dune paperback (on: Reading [${UNCONFIRMED_LABEL}]; type: book [${UNCONFIRMED_LABEL}]; links: Ada Lovelace [${UNCONFIRMED_LABEL}])`)
     expect(prompt).toContain("- Dune audiobook (on: Listening)")
   })
 })

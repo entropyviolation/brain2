@@ -14,6 +14,7 @@ import { create } from "zustand"
 import { persist } from "zustand/middleware"
 import { createCogsJSONStorage } from "@/lib/persist-storage"
 import { persistKey } from "@/lib/storage-keys"
+import { DEFAULT_HUNCH_OPTIONS, type HunchOptions } from "@/lib/hunches/find"
 import { DEFAULT_PROBATION_LIVE_DAYS } from "./probation"
 import type { Trip, TripwireSettings } from "./track-record"
 
@@ -29,12 +30,25 @@ export const DEFAULT_TRIPWIRE: TripwireSettings = {
 interface GraphIntegrityState {
   probationDays: number
   tripwire: TripwireSettings
+  /** G9: how many sightings keep a hunch, offer it, and retire it. Missing on an older save: the defaults. */
+  hunches?: HunchOptions
   /** Writer name → the trip that turned its auto-apply off. */
   paused: Record<string, Trip>
   setProbationDays: (n: number) => void
   setTripwire: (patch: Partial<TripwireSettings>) => void
+  setHunches: (patch: Partial<HunchOptions>) => void
   pause: (trips: readonly Trip[]) => void
   resume: (writer: string) => void
+}
+
+function clampHunches(h: HunchOptions): HunchOptions {
+  const minCount = Math.max(1, Math.round(h.minCount) || DEFAULT_HUNCH_OPTIONS.minCount)
+  return {
+    lookbackDays: Math.max(1, Math.round(h.lookbackDays) || DEFAULT_HUNCH_OPTIONS.lookbackDays),
+    minCount,
+    promoteAt: Math.max(minCount, Math.round(h.promoteAt) || DEFAULT_HUNCH_OPTIONS.promoteAt),
+    retireDays: Math.max(1, Math.round(h.retireDays) || DEFAULT_HUNCH_OPTIONS.retireDays),
+  }
 }
 
 export const useGraphIntegrityStore = create<GraphIntegrityState>()(
@@ -42,9 +56,11 @@ export const useGraphIntegrityStore = create<GraphIntegrityState>()(
     (set) => ({
       probationDays: DEFAULT_PROBATION_LIVE_DAYS,
       tripwire: DEFAULT_TRIPWIRE,
+      hunches: DEFAULT_HUNCH_OPTIONS,
       paused: {},
       setProbationDays: (n) => set({ probationDays: Math.max(1, Math.round(n) || DEFAULT_PROBATION_LIVE_DAYS) }),
       setTripwire: (patch) => set((s) => ({ tripwire: { ...s.tripwire, ...patch } })),
+      setHunches: (patch) => set((s) => ({ hunches: clampHunches({ ...DEFAULT_HUNCH_OPTIONS, ...s.hunches, ...patch }) })),
       pause: (trips) =>
         set((s) => {
           if (!trips.length) return s
@@ -78,6 +94,15 @@ export function autoWriters(): Set<string> {
     } catch {}
   }
   return out
+}
+
+/** The person's hunch thresholds (G9), else the defaults. */
+export function hunchOptionsNow(): HunchOptions {
+  try {
+    return clampHunches({ ...DEFAULT_HUNCH_OPTIONS, ...useGraphIntegrityStore.getState().hunches })
+  } catch {
+    return { ...DEFAULT_HUNCH_OPTIONS }
+  }
 }
 
 /** False while the tripwire holds this writer. */

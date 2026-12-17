@@ -10,7 +10,11 @@
 
 import { useRef, useState } from "react"
 import { useGraphInboxStore } from "@/lib/graph/graph-inbox-store"
-import { extractProposals } from "@/lib/graph/extract/vault-extract"
+import { extractFromLine, extractProposals } from "@/lib/graph/extract/vault-extract"
+import { blastRadius } from "@/lib/graph/offers"
+import { sameAsMerge } from "@/lib/graph/formulation"
+import { formatLocalDateKey } from "@/lib/date-utils"
+import { useBimChatStore } from "@/lib/ingest/bim-chat"
 import { feedbackSentences, sourceAcceptance } from "@/lib/graph/feedback"
 import { useGraphUsageStore } from "@/lib/graph/graph-usage-store"
 import { mineChainRules, minedRuleProposal } from "@/lib/graph/insights"
@@ -40,11 +44,20 @@ function attributionForOrigin(origin: string): ItemWriteAttribution {
 }
 
 function acceptLink(source: Task, relation: string, targetId: string, origin: string) {
+  const order = origin.startsWith("model:") ? "inferred" : "recorded"
+  const attribution = attributionForOrigin(origin)
+  const target = useTaskStore.getState().tasks.find((task) => task.id === targetId)
+  const merged = sameAsMerge(source, relation, target, formatLocalDateKey(new Date()))
+  if (merged && target) {
+    commitItemDraft(source, { ...source, links: merged.survivor.links }, attribution, order)
+    commitItemDraft(target, { ...target, attributes: merged.retired.attributes }, attribution, order)
+    return
+  }
   commitItemDraft(
     source,
     { ...source, links: addLink(source.links, relation, targetId, source.id) },
-    attributionForOrigin(origin),
-    origin.startsWith("model:") ? "inferred" : "recorded",
+    attribution,
+    order,
   )
 }
 
@@ -89,12 +102,17 @@ export function GraphInbox() {
   }
 
   const scanVault = () => {
-    const rows = extractProposals(tasks, allRelations(), new Date(), {
-      title: (t) => itemTitleOrUntitled(t),
-      typeOf: (id) => (byId.get(id) ? itemLinkTypeId(byId.get(id)!, lists) : undefined),
-    })
-    const added = addProposals(rows)
-    setLine(`Read the text of ${tasks.length} items. Found ${rows.length} written link${rows.length === 1 ? "" : "s"}; ${added} new in the inbox.`)
+    const now = new Date()
+    const opts = {
+      title: (t: Task) => itemTitleOrUntitled(t),
+      typeOf: (id: string) => (byId.get(id) ? itemLinkTypeId(byId.get(id)!, lists) : undefined),
+    }
+    const rows = extractProposals(tasks, allRelations(), now, opts)
+    const chat = useBimChatStore.getState()
+    const yours = [...chat.past.flatMap((convo) => convo.lines), ...chat.lines].filter((line) => line.who === "you" && line.text.trim()).slice(-40)
+    const fromLines = yours.flatMap((line) => extractFromLine(line.text, tasks, allRelations(), now, opts))
+    const added = addProposals([...rows, ...fromLines])
+    setLine(`Read the text of ${tasks.length} items and ${yours.length} BIM lines. Found ${rows.length + fromLines.length} written link${rows.length + fromLines.length === 1 ? "" : "s"}; ${added} new in the inbox.`)
   }
   const minePatterns = () => {
     const graph = buildKnowledgeGraph({ items: tasks, lists })
@@ -128,13 +146,16 @@ export function GraphInbox() {
       {line ? <p className="rel-note">{line}</p> : null}
       <h4 className="rel-group-head">Open · {open.length}</h4>
       <ul className="rel-list">
-        {open.map((p) => (
+        {open.map((p) => {
+          const reach = p.kind === "link" && p.sourceId && p.relation && p.targetId ? blastRadius(tasks, { sourceId: p.sourceId, relation: p.relation, targetId: p.targetId }) : null
+          return (
           <li key={p.id} className="rel-row rel-inbox-row">
             <span>
               {p.kind === "link" ? `${title(p.sourceId)} ${relationLabel(p.relation!)} ${title(p.targetId)}` : p.kind === "relation" ? `New relation: ${p.relationDraft?.label}` : `New rule: ${p.ruleDraft?.label}`}
             </span>
             <span className="rel-scope" title={p.evidence?.span}>
               {p.reason}
+              {reach ? <span> {reach.length ? `Would touch ${reach.map((hit) => hit.title).join(", ")}.` : "Nothing else reads this yet."}</span> : null}
             </span>
             <span className="rel-origin" data-origin="proposed">
               {p.origin}
@@ -150,7 +171,8 @@ export function GraphInbox() {
               </button>
             </span>
           </li>
-        ))}
+          )
+        })}
       </ul>
       {feedback.length ? (
         <>

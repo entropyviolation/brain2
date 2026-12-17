@@ -16,6 +16,8 @@ import { egoChecks } from "@/lib/graph/relation-checks"
 import { isEvidenceRelation, relationLabel } from "@/lib/links"
 import { allRelations, getRelationDef } from "@/lib/relation-registry"
 import { BELIEF_TYPE_ID, SOURCE_TYPE_ID } from "@/lib/second-brain-types"
+import { sentenceHolds } from "@/lib/graph/formulation"
+import { formatLocalDateKey } from "@/lib/date-utils"
 import type { ItemRecord } from "@/lib/types"
 
 /** Dismissals of one source before the strip names it. */
@@ -50,11 +52,13 @@ export function graphQuality(input: {
   const unlinkedSources: QualityRow[] = []
   const functionalCollisions: QualityRow[] = []
   const seenLine = new Set<string>()
+  // An ended belief keeps its dates but no longer needs evidence.
+  const today = formatLocalDateKey(new Date())
   const noisy = new Map<string, number>()
 
   for (const item of input.tasks) {
     const name = title(item.id)
-    if (item.type === BELIEF_TYPE_ID) {
+    if (item.type === BELIEF_TYPE_ID && sentenceHolds(item, today)) {
       const evidence = links.steps(item.id).some((step) => isEvidenceRelation(step.relation) || (step.stored ? isEvidenceRelation(step.stored) : false))
       if (!evidence) unsupportedBeliefs.push({ id: item.id, line: name })
     }

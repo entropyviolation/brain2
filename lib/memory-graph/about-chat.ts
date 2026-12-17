@@ -1,27 +1,32 @@
 /**
  * lib/memory-graph/about-chat.ts — the GRAPH tab's Summarize key
  *
- * Posts what the graph holds about one node as a BIM reply, straight from its id. No words are routed, so a
- * "tell me" in an unrelated line never lands here, and a node never gets logged as something you said.
+ * Posts a distilled account of one record into BIM chat, from its id. The model writes it from everything
+ * Brain2 holds on that record. The next statement in chat proposes edits to it. Nothing is logged as a capture.
  */
 
-import { useBimChatStore } from "@/lib/ingest/bim-chat"
 import { bimLine, lineId } from "@/lib/ingest/bim-chat-line"
-import { useItemTypeStore } from "@/lib/item-type-store"
-import { itemTitle } from "@/lib/item-utils"
-import { allRelations } from "@/lib/relation-registry"
+import { useBimChatStore } from "@/lib/ingest/bim-chat"
+import { useBimLlmMode } from "@/lib/ingest/bim-switchboard"
+import { summaryTitle, summarizeItem } from "@/lib/record-summary/run"
 import { useTaskStore } from "@/lib/task-store"
-import { aboutAnswer } from "./about"
 
-export function postAbout(itemId: string): boolean {
-  const { tasks, lists } = useTaskStore.getState()
-  const item = tasks.find((t) => t.id === itemId)
+export async function postAbout(itemId: string): Promise<boolean> {
+  const item = useTaskStore.getState().tasks.find((t) => t.id === itemId)
   if (!item) return false
-  const chat = useBimChatStore.getState()
-  const said = aboutAnswer({ item, items: tasks, lists, defs: allRelations().filter((d) => !d.archived), rules: useItemTypeStore.getState().relationRules, lines: chat.lines })
   const at = new Date().toISOString()
-  const mine = { id: lineId(), at, who: "you" as const, text: `Summarize ${itemTitle(item) || "this"} from the graph.` }
-  const reply = bimLine(said.text, { route: "GRAPH · summary · code", kind: "tell", replyTo: mine.id, listShow: { title: itemTitle(item) || "Untitled", itemIds: said.itemIds } })
-  useBimChatStore.setState((s) => ({ lines: [...s.lines, mine, reply], openStartedAt: s.openStartedAt || at }))
+  const title = summaryTitle(item)
+  const mine = { id: lineId(), at, who: "you" as const, text: `Summarize ${title} from the graph.` }
+  const waitId = lineId()
+  const waiting = { id: waitId, at, who: "bim" as const, text: "…", waiting: true, replyTo: mine.id }
+  useBimChatStore.setState((s) => ({ lines: [...s.lines, mine, waiting], openStartedAt: s.openStartedAt || at }))
+  let reply = bimLine("I couldn't summarize that.", { route: "RECORD · summary · code", kind: "tell", replyTo: mine.id })
+  try {
+    const said = await summarizeItem(item, { llm: useBimLlmMode.getState().on })
+    reply = bimLine(said.text, { route: said.route, kind: "tell", replyTo: mine.id, summaryFor: said.itemId })
+  } catch {
+    /* the waiting line becomes the short miss below */
+  }
+  useBimChatStore.setState((s) => ({ lines: s.lines.map((l) => (l.id === waitId ? { ...reply, id: waitId, at, replyTo: mine.id } : l)) }))
   return true
 }

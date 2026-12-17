@@ -101,7 +101,7 @@ export function extractFromLine(
   const trimmed = text.trim()
   if (!trimmed) return []
   const id = opts.selfId ?? "__line__"
-  const carrier = { id, title: "", body: trimmed, links: [] } as ItemRecord
+  const carrier = { id, title: "", body: trimmed, links: [] } as unknown as ItemRecord
   const rows = extractProposals([...items, carrier], defs, now, opts).map((row) =>
     row.origin.startsWith("extract:") ? { ...row, origin: row.origin.replace("extract:", "extract:line-") as GraphProposal["origin"] } : row,
   )

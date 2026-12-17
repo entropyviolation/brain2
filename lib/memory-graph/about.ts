@@ -1,9 +1,8 @@
 /**
- * lib/memory-graph/about.ts — "Tell me everything you know about X", answered from the graph (pure)
+ * lib/memory-graph/about.ts — Facts the graph holds on one item (pure)
  *
- * The GRAPH tab asks this of any node. It is a question, never a log line. The answer is read, not guessed: the
- * item's own facts, the beliefs Brain2 holds about it (the moda page and its claims, strongest first), what it
- * is linked to (by the line's own label), and how often you name it in chat. A gap is said as a gap.
+ * The GRAPH tab and the record summary read this shape. Chat no longer posts it as the reply: "summarize X" and
+ * "tell me everything you know about X" are distilled by `lib/record-summary/`. `aboutAnswer` stays the structured read.
  */
 
 import { itemTitle } from "@/lib/item-utils"

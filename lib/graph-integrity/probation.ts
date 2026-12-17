@@ -167,18 +167,51 @@ export function liveDaysFromLedger(all: Record<string, readonly ItemActivityEntr
   return days
 }
 
+/**
+ * Per item: the targets of `kind` (list ids, link targets, or the type id) that a machine placed and the person
+ * has not confirmed. Items with none are left out.
+ */
+export function unconfirmedTargets(
+  items: readonly Pick<Task, "id" | "lists" | "links" | "type">[],
+  all: Record<string, readonly ItemActivityEntry[]>,
+  opts: ProbationOptions,
+  kind: StructureKind,
+): Map<string, string[]> {
+  const out = new Map<string, string[]>()
+  for (const item of items) {
+    const rows = all[item.id]
+    if (!rows?.length) continue
+    const open = itemStructure(item)
+      .filter((f) => f.kind === kind && !factStanding(rows, f, opts).confirmed)
+      .map((f) => f.target)
+    if (open.length) out.set(item.id, open)
+  }
+  return out
+}
+
 /** Per item: the list ids that are machine-made and unconfirmed. Items with none are left out. */
 export function unconfirmedListIds(
   items: readonly Pick<Task, "id" | "lists" | "links" | "type">[],
   all: Record<string, readonly ItemActivityEntry[]>,
   opts: ProbationOptions,
 ): Map<string, string[]> {
-  const out = new Map<string, string[]>()
-  for (const item of items) {
-    const rows = all[item.id]
-    if (!rows?.length || !item.lists?.length) continue
-    const open = item.lists.filter((id) => !factStanding(rows, { kind: "list", itemId: item.id, target: id }, opts).confirmed)
-    if (open.length) out.set(item.id, open)
-  }
-  return out
+  return unconfirmedTargets(items, all, opts, "list")
+}
+
+/** Per item: link targets a machine placed and the person has not confirmed. */
+export function unconfirmedLinkIds(
+  items: readonly Pick<Task, "id" | "lists" | "links" | "type">[],
+  all: Record<string, readonly ItemActivityEntry[]>,
+  opts: ProbationOptions,
+): Map<string, string[]> {
+  return unconfirmedTargets(items, all, opts, "link")
+}
+
+/** Per item: the type id, when a machine set it and the person has not confirmed it. */
+export function unconfirmedTypes(
+  items: readonly Pick<Task, "id" | "lists" | "links" | "type">[],
+  all: Record<string, readonly ItemActivityEntry[]>,
+  opts: ProbationOptions,
+): Map<string, string[]> {
+  return unconfirmedTargets(items, all, opts, "type")
 }

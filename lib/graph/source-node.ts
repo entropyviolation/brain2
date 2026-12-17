@@ -10,7 +10,7 @@ import { FORMULATION_ATTR, type FormulationItem } from "@/lib/graph/formulation"
 export interface SourceRef {
   messageId?: string
   blockId?: string
-  /** A saved URL. Stored lowercased, without a trailing slash. */
+  /** A saved URL. Scheme and host are lowercased; the path keeps its case. No trailing slash. */
   url?: string
   /** A Source item, a PDF item, or any other item the sentence cites. */
   itemId?: string
@@ -21,11 +21,18 @@ function prefix(id: string, kind: string): string {
   return trimmed.startsWith(`${kind}:`) ? trimmed : `${kind}:${trimmed}`
 }
 
+/** Scheme and host lowercased, path as written, trailing slashes dropped. Paths can be case-sensitive. */
+function normalUrl(raw: string): string {
+  const trimmed = raw.trim().replace(/\/+$/, "")
+  const match = /^([a-z][a-z0-9+.-]*:\/\/[^/?#]*)(.*)$/i.exec(trimmed)
+  return match ? `${match[1].toLowerCase()}${match[2]}` : trimmed.toLowerCase()
+}
+
 /** The address a formulation cites. Message, then block, then URL, then item. */
 export function sourceAddress(ref: SourceRef): string {
   if (ref.messageId?.trim()) return prefix(ref.messageId, "message")
   if (ref.blockId?.trim()) return prefix(ref.blockId, "block")
-  if (ref.url?.trim()) return `url:${ref.url.trim().replace(/\/+$/, "").toLowerCase()}`
+  if (ref.url?.trim()) return `url:${normalUrl(ref.url)}`
   if (ref.itemId?.trim()) return prefix(ref.itemId, "source")
   return ""
 }

@@ -8,7 +8,7 @@ import { resetAllStores } from "@/tests/test-utils"
 import { loadReversals, recordReversals } from "@/lib/bim-scorecard/reversals"
 import { commitItemEdit } from "@/lib/commit-item-edit"
 import { useGardenerStore } from "@/lib/gardener/store"
-import { allItemActivity, listItemActivity, resetItemActivity } from "@/lib/item-activity"
+import { allItemActivity, flushCorrectedRecheck, listItemActivity, resetItemActivity } from "@/lib/item-activity"
 import { withItemWriteSource, type ItemWriteAttribution } from "@/lib/item-write-source"
 import { CLAIM_ATTR } from "@/lib/modas/claim-type"
 import { useTaskStore } from "@/lib/task-store"
@@ -16,7 +16,7 @@ import type { List, Task } from "@/lib/types"
 import type { ReversalRow } from "./reversal"
 import { autoApplyAllowed, pausedLines, useGraphIntegrityStore, DEFAULT_TRIPWIRE } from "./settings"
 import { keptRate, trackRecord, tripwires, weekOf, type WriterWeek } from "./track-record"
-import { checkTripwires } from "./tripwire"
+import { checkTripwires, trackRecordJoined } from "./tripwire"
 import { previewUndo, undoRun } from "./undo-apply"
 import { planUndo, runsOf } from "./undo-run"
 
@@ -98,6 +98,11 @@ describe("G5 through the stores", () => {
     useGardenerStore.setState({ enabled: true, auto: { merge: false, file: false, link: false, retire: false } })
     expect(checkTripwires(new Date(), { Gardener: 500 })).toEqual([])
   })
+
+  it("the weekly table counts a reversal this device's cache no longer holds", () => {
+    const rev: ReversalRow = { id: "old", at: "2026-11-02T12:00:00Z", verdict: "reverted", itemId: "x", writer: "Lists BIMBY", surface: "agent", kind: "list", target: "reading", how: "removed", placedAt: "2026-11-01T12:00:00Z", placedRowId: "p" }
+    expect(trackRecordJoined({ reversals: [rev] })).toEqual([expect.objectContaining({ writer: "Lists BIMBY", reverted: 1, written: 0, kept: 0 })])
+  })
 })
 
 describe("G6 undo a run, G7 trace forward", () => {
@@ -149,6 +154,23 @@ describe("G6 undo a run, G7 trace forward", () => {
     const ada = useTaskStore.getState().tasks.find((t) => t.id === "ada")!
     expect(String(ada.attributes?.[CLAIM_ATTR.recheck])).toMatch(/^built on a machine run undone/)
     // The links stay: the person decides.
+    expect(ada.links?.map((l) => l.targetId)).toEqual(["dune"])
+  })
+
+  it("correcting a machine filing that is not a claim sends what was built on that write back to recheck", async () => {
+    useTaskStore.getState().addTask(task({ id: "dune", description: "Dune" }), HAND)
+    tick()
+    commitItemEdit("dune", { lists: ["reading"] }, LISTS("run-x"), "inferred")
+    const filing = listItemActivity("dune").find((r) => r.changes.some((c) => c.field === "lists"))!
+    useTaskStore.getState().addTask(task({ id: "ada", description: "Ada Lovelace" }), HAND)
+    tick()
+    const graph: ItemWriteAttribution = { surface: "agent", name: "Graph BIMBY", runId: "run-g", from: [filing.id] }
+    commitItemEdit("ada", { links: [{ id: "l1", relation: "related", targetId: "dune" }] }, graph, "derived", [filing.id])
+    tick()
+    commitItemEdit("dune", { lists: [] }, HAND)
+    await flushCorrectedRecheck()
+    const ada = useTaskStore.getState().tasks.find((t) => t.id === "ada")!
+    expect(String(ada.attributes?.[CLAIM_ATTR.recheck])).toMatch(/^built on a Lists BIMBY write corrected/)
     expect(ada.links?.map((l) => l.targetId)).toEqual(["dune"])
   })
 })

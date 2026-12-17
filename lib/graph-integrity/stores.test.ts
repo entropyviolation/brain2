@@ -18,6 +18,7 @@ import { SLEEP_STAGES, type StageJob } from "@/lib/sleep/types"
 import { useTaskStore } from "@/lib/task-store"
 import type { List, Task } from "@/lib/types"
 import { morningSleepLine } from "@/lib/sleep/run"
+import { snapshotFromPersistItems } from "@/lib/bim-flow/store-snapshot"
 import { unconfirmedListsNow } from "./read"
 
 const LISTS_BIMBY: ItemWriteAttribution = { surface: "agent", name: "Lists BIMBY" }
@@ -98,5 +99,27 @@ describe("the nightly integrity check", () => {
     expect(line).toContain("1 parent loop (was 0)")
     // It wrote nothing.
     expect(useTaskStore.getState().tasks.find((t) => t.id === "x")!.links).toHaveLength(1)
+  })
+})
+
+describe("G3b phone hub snapshot", () => {
+  it("labels a machine-made list, link and type from the persist dump", () => {
+    const made = {
+      id: "r1",
+      itemId: "dune",
+      at: "2026-12-16T10:00:00",
+      summary: "",
+      changes: [],
+      create: true,
+      attribution: { surface: "agent", name: "Lists BIMBY", actor: "machine" as const },
+      structure: { lists: ["reading"], links: ["ada"], type: "book" },
+    }
+    const dune = { id: "dune", description: "Dune", lists: ["reading"], type: "book", links: [{ id: "l", relation: "related", targetId: "ada" }] }
+    const dump = {
+      "brain2-task-storage": JSON.stringify({ state: { tasks: [dune], lists: [{ id: "reading", name: "Reading" }] } }),
+      "brain2-item-activity": JSON.stringify({ dune: [made] }),
+    }
+    const item = snapshotFromPersistItems(dump, new Date("2026-12-16T18:00:00")).snap.items.find((i) => i.id === "dune")
+    expect(item).toMatchObject({ unconfirmedListIds: ["reading"], unconfirmedLinkIds: ["ada"], unconfirmedType: true })
   })
 })

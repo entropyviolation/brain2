@@ -11,6 +11,7 @@ import {
   isEdgeAddress,
   linkHolds,
   mergeFormulations,
+  sameAsMerge,
   parseEdgeAddress,
   readFormulation,
   sentenceHolds,
@@ -54,6 +55,7 @@ describe("formulation", () => {
     expect(edgeAddress(link.id)).toBe(`link:${link.id}`)
     expect(parseEdgeAddress(`link:${link.id}`)).toBe(link.id)
     expect(isEdgeAddress("link:link_12_ab")).toBe(false)
+    expect(isEdgeAddress("link:ada:blocks:book")).toBe(false)
     const found = findEdge([{ id: "f", links: [link] }], edgeAddress(link.id))
     expect(found).toEqual({ itemId: "f", link })
   })
@@ -91,6 +93,12 @@ describe("formulation", () => {
     expect(merged.retired.attributes?.statement).toBe("The longer wording from March.")
     expect(merged.retired.attributes?.until).toBe(today)
     expect(mergeFormulations(survivor, survivor, today)).toEqual({ error: "A formulation cannot merge with itself." })
+    const belief = { id: "b", type: "belief", links: [makeLink("supported-by", "s9")] }
+    const viaDoor = sameAsMerge(survivor, "same-as", belief, today)
+    expect(viaDoor?.retired.attributes?.until).toBe(today)
+    expect(viaDoor?.survivor.links?.some((l) => l.relation === "supported-by" && l.targetId === "s9")).toBe(true)
+    expect(sameAsMerge(survivor, "related", belief, today)).toBeNull()
+    expect(sameAsMerge(survivor, "same-as", { id: "p", type: "person" }, today)).toBeNull()
   })
 
   it("gives a link, a PDF, a message, and a block one address, and lists who still reads it", () => {
@@ -108,7 +116,25 @@ describe("formulation", () => {
     expect(readers).toEqual([{ id: "f", title: "Holds", how: "supported-by", last: "2026-11-02" }])
   })
 
-  it("opens strength as addresses and keep/undo dates, with no trust score", () => {
+  it("keeps a URL's path case and resolves source: and url: addresses in strength", () => {
+    expect(sourceAddress({ url: "https://Example.com/Paper/A" })).toBe("url:https://example.com/Paper/A")
+    const pdf = { id: "pdf1", attributes: { trust: 0.8 } }
+    const page = { id: "page1", attributes: { trust: 0.6, url: "https://Example.com/Paper/A/" } }
+    const links = [makeLink("supported-by", "source:pdf1"), makeLink("supported-by", "url:https://example.com/Paper/A")]
+    const explained = explainBeliefStrength({ links }, [pdf, page], links, { asOf: today })
+    expect(explained.contributingLinks).toBe(2)
+    expect(explained.terms.map((t) => t.trust)).toEqual([0.8, 0.6])
+  })
+
+  it("stops counting a cited sentence once it has ended", () => {
+    const ended = { id: "f-old", attributes: { until: "2026-12-01" } }
+    const links = [makeLink("supported-by", "f-old")]
+    const explained = explainBeliefStrength({ links }, [ended], links, { asOf: today })
+    expect(explained.terms[0]?.skipReason).toBe("ended")
+    expect(explained.contributingLinks).toBe(0)
+  })
+
+  it("opens strength as weights with their origin, and keep/undo counts per address", () => {
     const link = setLinkStance({ ...makeLink("supported-by", "s1"), until: "2026-12-01" }, "strong-support")
     const live = setLinkStance(makeLink("supported-by", "block:day"), "weak-support")
     const explained = explainBeliefStrength({ links: [link, live] }, [], [link, live], { asOf: today })
@@ -121,13 +147,16 @@ describe("formulation", () => {
       ],
       "s1",
       today,
+      "self",
     )
     expect(record.kept).toHaveLength(1)
     expect(record.undone.map((row) => row.date)).toEqual(["2026-12-01"])
+    const self = sourceRecord([{ id: "self", title: "Me", links: [makeLink("supported-by", "s1")] }], "s1", today, "self")
+    expect(self.kept).toHaveLength(0)
     const lines = strengthSheetLines(explained, [record])
-    expect(lines.join("\n")).toContain("No trust score")
-    expect(lines.join("\n")).not.toMatch(/trust 0\./)
-    expect(lines.some((line) => line.startsWith("Kept 1"))).toBe(true)
+    expect(lines.some((line) => line.includes("block:day") && line.includes("weight 1.00 (observation)"))).toBe(true)
+    expect(lines.some((line) => line.startsWith("s1: ") && line.includes("kept 1") && line.includes("ended 1"))).toBe(true)
+    expect(lines.join("\n")).not.toMatch(/score/i)
   })
 })
 
@@ -135,7 +164,10 @@ describe("counted, your line, or guessed", () => {
   it("marks a reply and the friend", () => {
     expect(replyOrder({ who: "bim", evidence: ["row 1"] })).toBe("counted")
     expect(replyOrderLabel("counted")).toBe("counted")
-    expect(replyOrder({ who: "bim", general: true, evidence: ["x"] })).toBe("guessed")
+    expect(replyOrder({ who: "bim", general: true, evidence: ["x"] })).toBeNull()
+    expect(replyOrder({ who: "bim", text: "Which list should this go on?" })).toBeNull()
+    expect(replyOrder({ who: "bim", text: "Pick one", choices: [{}] })).toBeNull()
+    expect(replyOrder({ who: "bim", text: "The model did not finish", status: "error" })).toBeNull()
     expect(replyOrder({ who: "bim", facts: { lane: "capture" } })).toBe("said")
     expect(replyOrderLabel("said")).toBe("your line")
     expect(replyOrder({ who: "bim", route: "ASK · q3" })).toBe("guessed")
@@ -187,8 +219,8 @@ describe("offers", () => {
 
 describe("extract a line", () => {
   it("proposes a relation written in a line, and drops a line that is not an item", () => {
-    const ada = { id: "ada", title: "Ada Lovelace", links: [] } as ItemRecord
-    const book = { id: "book", title: "Emma", links: [] } as ItemRecord
+    const ada = { id: "ada", title: "Ada Lovelace", links: [] } as unknown as ItemRecord
+    const book = { id: "book", title: "Emma", links: [] } as unknown as ItemRecord
     const rows = extractFromLine("Ada Lovelace blocks Emma", [ada, book], RELATIONS, new Date("2026-12-16"))
     expect(rows.some((row) => row.relation === "blocks" && row.sourceId === "ada" && row.targetId === "book")).toBe(true)
     expect(rows.every((row) => row.sourceId !== "__line__")).toBe(true)

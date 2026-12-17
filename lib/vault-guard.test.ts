@@ -229,6 +229,35 @@ describe("vault-guard", () => {
     expect(picked.state?.tasks?.find((t) => t.id === "b")?.stage).toBe("inbox")
   })
 
+  it("a later edit keeps a removed link when an older copy of the item arrives", () => {
+    const edited = JSON.stringify({
+      state: {
+        tasks: [{ id: "a", stage: "list", createdAt: "2020-01-01T00:00:00.000Z", modifiedAt: "2026-12-16T20:00:00.000Z", links: [] }],
+      },
+    })
+    const stale = JSON.stringify({
+      state: {
+        tasks: [
+          {
+            id: "a",
+            stage: "list",
+            createdAt: "2020-01-01T00:00:00.000Z",
+            modifiedAt: "2026-12-01T00:00:00.000Z",
+            links: [{ id: "l1", relation: "supported-by", targetId: "gone" }],
+          },
+        ],
+      },
+    })
+    const fromStale = JSON.parse(mergePersistSnapshots(edited, stale, "brain2-task-storage") ?? "{}") as {
+      state?: { tasks?: { links?: unknown[] }[] }
+    }
+    const fromEdit = JSON.parse(mergePersistSnapshots(stale, edited, "brain2-task-storage") ?? "{}") as {
+      state?: { tasks?: { links?: unknown[] }[] }
+    }
+    expect(fromStale.state?.tasks?.[0]?.links).toEqual([])
+    expect(fromEdit.state?.tasks?.[0]?.links).toEqual([])
+  })
+
   it("hub merge keeps Inbox clarifications and plate picks from the stored vault", () => {
     const stored = JSON.stringify({
       state: {

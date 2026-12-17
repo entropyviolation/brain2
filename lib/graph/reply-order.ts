@@ -3,7 +3,9 @@
  *
  * One mark on a BIM reply and on the header friend. A count with rows is
  * counted. A sentence taken from your task or your words is your line.
- * Anything else is guessed. The friend keeps its voice. The mark stays visible.
+ * Anything else is guessed. A question back to you, an error, and a general
+ * line carry no mark (the general line has its own note). The friend keeps its
+ * voice. The mark stays visible.
  */
 export type SentenceOrder = "counted" | "said" | "guessed"
 
@@ -16,6 +18,12 @@ export function replyOrderLabel(order: SentenceOrder): string {
 const COUNTED_LANE = new Set(["stats", "clock", "count"])
 const SAID_LANE = new Set(["capture", "tell", "todo", "list-add"])
 
+/**
+ * The mark for one BIM reply, or null when the reply states nothing to mark:
+ * a question back to you (choices, or a line that ends in "?"), an error or a
+ * retry, and a general-knowledge line, which already carries its own
+ * "general, not from your data" note.
+ */
 export function replyOrder(line: {
   who?: string
   evidence?: readonly string[]
@@ -23,10 +31,16 @@ export function replyOrder(line: {
   route?: string
   facts?: { lane?: string }
   text?: string
+  choices?: readonly unknown[]
+  status?: string
+  retry?: string
 }): SentenceOrder | null {
   if (line.who && line.who !== "bim") return null
-  if (line.general) return "guessed"
-  if ((line.evidence?.length ?? 0) > 0) return "counted"
+  if (line.general) return null
+  if (line.status === "error" || line.retry) return null
+  const evidence = (line.evidence?.length ?? 0) > 0
+  if (evidence) return "counted"
+  if ((line.choices?.length ?? 0) > 0 || /\?\s*$/.test(line.text ?? "")) return null
   const lane = line.facts?.lane ?? ""
   const route = line.route ?? ""
   if (COUNTED_LANE.has(lane)) return "counted"

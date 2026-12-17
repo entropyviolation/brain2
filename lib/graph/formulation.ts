@@ -38,8 +38,11 @@ export const FORMULATION_ATTR = {
 
 const EVIDENCE = new Set(["supported-by", "refuted-by", "supports", "refutes"])
 
-/** `link:<uuid>` is one edge. `link:link_…` is a file resource, not an edge. */
-const EDGE_ADDRESS = /^link:(?!link_)(.+)$/
+/**
+ * `link:<id>` is one edge. `link:link_…` is a file resource, not an edge. An id with a colon is a
+ * key, not an edge (the Gardener's `link:<source>:<relation>:<target>`, a Hunch's pair).
+ */
+const EDGE_ADDRESS = /^link:(?!link_)([^:\s]+)$/
 
 export function edgeAddress(linkId: string): string {
   return `link:${linkId}`
@@ -123,7 +126,9 @@ export function sentenceHolds(item: Pick<FormulationItem, "attributes">, today: 
 
 /**
  * Close a sentence on `date`. The statement, the stated date, and the evidence
- * links stay. Closed sentences drop out of answers (`sentenceHolds`).
+ * links stay. Once closed, it stops counting as evidence for anything that cites
+ * it (`lib/belief-strength.ts`), and drops out of the unsupported-belief lists
+ * (`graph-quality.ts`, `pattern-questions.ts`). Self-claims use `claimHolds`.
  */
 export function endSentence<T extends FormulationItem>(item: T, date: string): T {
   return {
@@ -158,6 +163,24 @@ export function mergeFormulations(survivor: FormulationItem, retired: Formulatio
     survivor: { ...survivor, links: [...have, ...copied, ...same] },
     retired: endSentence(retired, until),
   }
+}
+
+/** Types that hold one dated sentence: a formulation, a belief, a self-claim. All end with `until`. */
+const SENTENCE_TYPE_IDS = new Set([FORMULATION_TYPE_ID, "belief", "claim"])
+
+export function isSentenceItem(item: Pick<FormulationItem, "type"> | null | undefined): boolean {
+  return !!item?.type && SENTENCE_TYPE_IDS.has(item.type)
+}
+
+/**
+ * The merge a new `same-as` link carries, from any door (Graph Inbox, an item's
+ * Links tab, the Gardener). Null when the link is not `same-as`, either side is
+ * not a sentence, or both are the same item: then it is a plain link.
+ */
+export function sameAsMerge(source: FormulationItem, relation: string, target: FormulationItem | null | undefined, today: string): FormulationMerge | null {
+  if (relation !== "same-as" || !target || !isSentenceItem(source) || !isSentenceItem(target)) return null
+  const merged = mergeFormulations(source, target, today)
+  return "error" in merged ? null : merged
 }
 
 const select = (id: string, name: string, options: readonly string[]): AttributeDefinition => ({
