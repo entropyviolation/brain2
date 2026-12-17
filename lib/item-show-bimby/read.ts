@@ -22,8 +22,8 @@ export interface ItemAsk {
 const LEAD = /^(?:(?:hey|hi|ok(?:ay)?|so|also|and|but|wait|quick question|question)\b[\s,:-]*)*(?:bim\b[\s,:-]*)?/i
 
 const OPEN =
-  /^(?:(?:can|could|would) you\s+)?(?:please\s+)?(?:pull up|bring up|open|show(?: me)?|get(?: me)?|see|find|summari[sz]e|sum up)\b/i
-/** "Summarize Ada Lovelace from the graph": a graph node is an item, so its card opens (2026-12-14 loop: asked where to file it). */
+  /^(?:(?:can|could|would) you\s+)?(?:please\s+)?(?:pull up|bring up|open|show(?: me)?|get(?: me)?|see|find)\b/i
+/** "Show Ada from the graph" still opens the card. "Summarize Ada from the graph" is a summary (`lib/record-summary/`). */
 const GRAPH = /\s*\b(?:from|on|in)\s+(?:the\s+|my\s+)?(?:memory\s+)?graph\b/i
 
 const CARD = /\b(?:item cards?|item popups?|item details?|detail cards?)\b/i

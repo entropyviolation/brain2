@@ -15,7 +15,7 @@ import type {
   ItemTypeRule,
   StoredBlockedReason,
 } from "@/lib/types"
-import { composeListDefaults, getItemType, gatherItemRules, applyRules, type ItemLike } from "@/lib/item-types"
+import { composeListDefaults, getItemType, gatherItemRules, applyRules, type ItemLike, type RuleSuggestion } from "@/lib/item-types"
 import {
   formatLocalDateKey,
   formatLocalMonthKey,
@@ -323,8 +323,9 @@ export interface ItemRuleMutation {
 
 /**
  * Same rules as `applyItemRules`, plus each rule whose action actually changed
- * the item. The store uses the steps to attribute those fields apart from the
- * caller's edit.
+ * the item, and any `setAttribute` kept as a suggestion because this save already
+ * wrote that field. The store uses the steps to attribute those fields apart from the
+ * caller's edit, and writes each suggestion on the item history.
  */
 export function applyItemRulesTrace(
   item: ItemRecord,
@@ -332,13 +333,13 @@ export function applyItemRulesTrace(
   types: ItemTypeDefinition[],
   trigger: ItemTypeRule["trigger"],
   previous?: ItemRecord,
-): { item: ItemRecord; mutations: ItemRuleMutation[] } {
+): { item: ItemRecord; mutations: ItemRuleMutation[]; suggestions: RuleSuggestion[] } {
   const memberLists = (item.lists ?? [])
     .map((id) => lists.find((c) => c.id === id))
     .filter((c): c is List => !!c)
   const type = getItemType(types, item.type)
   const rules = gatherItemRules(type, memberLists, types)
-  if (rules.length === 0) return { item, mutations: [] }
+  if (rules.length === 0) return { item, mutations: [], suggestions: [] }
   const result = applyRules(
     item as unknown as ItemLike,
     rules,
@@ -351,6 +352,7 @@ export function applyItemRulesTrace(
       name: step.name,
       item: step.item as unknown as ItemRecord,
     })),
+    suggestions: result.suggestions,
   }
 }
 

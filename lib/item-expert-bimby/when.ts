@@ -197,6 +197,24 @@ export function timeHint(said: string, now = new Date()): TimeHint | null {
   return null
 }
 
+/**
+ * A month the words name with a lead ("in may", "early dec"), when they do not
+ * name the day. The day is the 1st of that month, in the latest year that is
+ * not still ahead. "may" and "march" still need the lead word.
+ */
+export function monthMention(said: string, now = new Date()): { on: string; phrase: string } | null {
+  const t = ` ${said.toLowerCase().replace(/[’']/g, "'")} `
+  const re = new RegExp(`\\b(in|during|back in|early|late|mid|since|last|this|that)\\s+${MONTH_RE}\\b`, "g")
+  let m: RegExpExecArray | null
+  while ((m = re.exec(t))) {
+    const month = monthOf(m[2]!)
+    if (month < 0) continue
+    const y = lastMonth(month, now)
+    return { on: `${y}-${pad(month + 1)}-01`, phrase: m[0].trim() }
+  }
+  return null
+}
+
 // ---------------------------------------------------------------- the words
 
 const STOP = new Set(

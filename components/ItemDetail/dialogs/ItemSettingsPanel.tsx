@@ -149,6 +149,14 @@ export function ItemSettingsPanel({
         </label>
       </section>
       <section className="id-settings-plate">
+        <h2>Keep on this device</h2>
+        <p className="id-settings-note">Models on this Mac still read it. A cloud model, a rented GPU, or a shared export gets a mark in its place.</p>
+        <label>
+          <input type="checkbox" checked={task.keepLocal === true} onChange={(e) => onPatch({ keepLocal: e.target.checked ? true : undefined })} />
+          {" "}Keep on this device
+        </label>
+      </section>
+      <section className="id-settings-plate">
         <h2>Attributes</h2>
         <p className="id-settings-note">A checked attribute shows on Details. The name opens its own settings. The field is the name on this item.</p>
         {defs.length === 0 ? (

@@ -226,6 +226,28 @@ describe("gatherItemRules / applyRules (list-scoped rules follow the item)", () 
     expect(result.item.attributes?.owned).toBe(true)
   })
 
+  it("keeps a field this save just wrote, and keeps the rule's value as a suggestion", () => {
+    const previous: ItemLike = { attributes: { pages: 10 } }
+    const item: ItemLike = { attributes: { pages: 256 } }
+    const result = applyRules(
+      item,
+      [{ id: "pages", name: "Pages", trigger: "update", action: { kind: "setAttribute", field: "pages", value: 1 } }],
+      "update",
+      previous,
+    )
+    expect(result.item.attributes?.pages).toBe(256)
+    expect(result.mutations).toEqual([])
+    expect(result.suggestions).toEqual([{ name: "Pages", field: "pages", value: 1 }])
+  })
+
+  it("still sets a field this save did not write", () => {
+    const previous: ItemLike = { attributes: { note: "mine" } }
+    const item: ItemLike = { attributes: { note: "mine", purchased: true } }
+    const result = applyRules(item, [purchasedRule], "update", previous)
+    expect(result.item.attributes?.owned).toBe(true)
+    expect(result.suggestions).toEqual([])
+  })
+
   it("does not fire on a non-matching trigger or unmet condition", () => {
     const unmet: ItemLike = { attributes: { purchased: false } }
     expect(applyRules(unmet, [purchasedRule], "update").item.attributes?.owned).toBeUndefined()

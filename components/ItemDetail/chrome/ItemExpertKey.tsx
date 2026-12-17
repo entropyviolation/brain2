@@ -3,10 +3,13 @@
  *
  * A word key in the window-key row (popup) or the fascia (page). It opens a
  * chat with a BIMBY that knows this one item: every attribute, note, resource,
- * link and history line (`lib/item-expert-bimby/`). Each answer shows the facts
+ * link and history line (`lib/item-expert-bimby/`). On a person with a saved
+ * number, a question about texts also reads that person's texts. Each answer shows the facts
  * it used as source chips, and a Trace with the model's thought. The expert
  * writes only what the person ticks on a proposal card: a dated note, new or
- * finished steps, an attribute, a folder to watch (`lib/item-expert-bimby/apply.ts`).
+ * finished steps, an attribute, a folder to watch, or a link to another item,
+ * made new when you name someone or something that is not in the vault yet
+ * (`lib/item-expert-bimby/apply.ts`).
  * The thread syncs through the hub on open, after each turn, and every 20 s
  * while open, so the Mac app and the iPhone app show the same chat.
  *
@@ -18,6 +21,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { starterQuestions, type ExpertLine } from "@/lib/item-expert-bimby/ask"
+import { asksAboutTexts, personTextHandles } from "@/lib/item-expert-bimby/text-tools"
 import type { ItemFact } from "@/lib/item-expert-bimby/facts"
 import { applyProposals } from "@/lib/item-expert-bimby/apply"
 import { folderBridge } from "@/lib/item-expert-bimby/folder-watch"
@@ -73,6 +77,7 @@ function ItemExpertPanel({ task, onClose }: { task: Task; onClose: () => void })
   const [lines, setLines] = useState<ExpertLine[]>(() => loadThread(task.id))
   const [draft, setDraft] = useState("")
   const [busy, setBusy] = useState(false)
+  const [busyNote, setBusyNote] = useState("Reading…")
   const [traceOpen, setTraceOpen] = useState<number | null>(null)
   const screenRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
@@ -129,6 +134,7 @@ function ItemExpertPanel({ task, onClose }: { task: Task; onClose: () => void })
     const withMine = [...before, mine]
     setLines(withMine)
     setDraft("")
+    setBusyNote(asksAboutTexts(said) && personTextHandles(task).length ? "Reading their texts…" : `Reading ${facts.length} facts…`)
     setBusy(true)
     const reply = await askItemExpert({ item: task, thread: before, said, facts })
     const next = [...withMine, reply]
@@ -219,7 +225,7 @@ function ItemExpertPanel({ task, onClose }: { task: Task; onClose: () => void })
               {line.cites?.length ? (
                 <div className="id-expert-cites" aria-label="Sources">
                   {line.cites.map((id) => {
-                    const f = byId.get(id)
+                    const f = byId.get(id) ?? line.sources?.find((s) => s.id === id)
                     return (
                       <span key={id} className="id-expert-cite" title={f ? `${f.section} · ${f.label}: ${f.text}` : id}>
                         <b>{id}</b> {f ? f.label : "gone"}
@@ -243,7 +249,7 @@ function ItemExpertPanel({ task, onClose }: { task: Task; onClose: () => void })
                 <div className="id-expert-trace">
                   {line.thought ? <p>{line.thought}</p> : <p>No thought kept.</p>}
                   {line.cites?.map((id) => {
-                    const f = byId.get(id)
+                    const f = byId.get(id) ?? line.sources?.find((s) => s.id === id)
                     return f ? (
                       <p key={id} className="id-expert-trace-fact">
                         [{id}] {f.section} · {f.label}: {f.text}
@@ -255,7 +261,7 @@ function ItemExpertPanel({ task, onClose }: { task: Task; onClose: () => void })
             </div>
           ),
         )}
-        {busy ? <p className="id-expert-line is-wait">Reading {facts.length} facts…</p> : null}
+        {busy ? <p className="id-expert-line is-wait">{busyNote}</p> : null}
       </div>
 
       <form
@@ -363,15 +369,20 @@ function ProposalCard({
             />
             <span>{proposalLine(p)}</span>
           </label>
-          {p.kind === "note" ? (
+          {p.kind === "note" || p.kind === "seen" ? (
             <>
-              <textarea className="id-expert-proposal-text" rows={3} value={texts[p.id] ?? p.text} onChange={(event) => setTexts({ ...texts, [p.id]: event.target.value })} />
-              {p.on || p.onWhy?.length ? (
+              {p.kind === "note" ? (
+                <textarea className="id-expert-proposal-text" rows={3} value={texts[p.id] ?? p.text} onChange={(event) => setTexts({ ...texts, [p.id]: event.target.value })} />
+              ) : (
+                <input className="id-expert-proposal-text" value={texts[p.id] ?? p.text} onChange={(event) => setTexts({ ...texts, [p.id]: event.target.value })} aria-label="What happened" />
+              )}
+              {p.kind === "seen" || p.on || p.onWhy?.length ? (
                 <div className="id-expert-proposal-when">
                   <label className="id-expert-proposal-row">
-                    <span>Happened on</span>
+                    <span>{p.kind === "seen" ? "Saw them on" : "Happened on"}</span>
                     <input type="date" value={ons[p.id] ?? p.on ?? ""} onChange={(event) => setOns({ ...ons, [p.id]: event.target.value })} />
-                    {p.onBy ? <span className="id-expert-proposal-by">{p.onBy === "said" ? "from your words" : p.onBy === "data" ? "from your data" : "model's pick"}</span> : null}
+                    {p.loose ? <span className="id-expert-proposal-by">month only — the 1st until you set the day</span> : null}
+                    {p.onBy && !p.loose ? <span className="id-expert-proposal-by">{p.onBy === "said" ? "from your words" : p.onBy === "data" ? "from your data" : "model's pick"}</span> : null}
                   </label>
                   {p.onWhy?.map((w) => (
                     <p key={w} className="id-expert-proposal-note">
@@ -381,8 +392,8 @@ function ProposalCard({
                 </div>
               ) : null}
             </>
-          ) : p.kind === "add_step" ? (
-            <input className="id-expert-proposal-text" value={texts[p.id] ?? p.text} onChange={(event) => setTexts({ ...texts, [p.id]: event.target.value })} />
+          ) : p.kind === "add_step" || p.kind === "link" || p.kind === "fact" ? (
+            <input className="id-expert-proposal-text" value={texts[p.id] ?? p.text} onChange={(event) => setTexts({ ...texts, [p.id]: event.target.value })} aria-label={p.kind === "link" ? "Name of the other item" : p.kind === "fact" ? "Standing note" : "Step"} />
           ) : null}
         </div>
       ))}

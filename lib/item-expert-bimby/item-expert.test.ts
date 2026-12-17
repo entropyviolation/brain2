@@ -152,3 +152,75 @@ describe("item expert answers", () => {
     expect(starterQuestions(facts)).toContain("What have I noted about it?")
   })
 })
+
+const BIO =
+  "I've known her loosely since high school but New York in May was my first time really hanging out with her (at tao and then the nightclub and i think.2 nights in a row ? ) then she was there at 4th of July and I saw her again in nyc at the foxtide show. she lives in nyc and works as an ai recruiter. Her boyfriend is named will and lives in Greenwich"
+
+const friend = {
+  id: "ada",
+  title: "Ada Lovelace",
+  description: "Ada Lovelace",
+  type: "person",
+  stage: "list",
+  createdAt: new Date("2026-01-01"),
+  completed: false,
+  lists: [],
+  personProfile: {
+    interactions: [
+      { id: "pi-1", date: "2026-05-01", text: "Hung out in New York (at Tao, then the nightclub)", saw: true },
+      { id: "pi-2", date: "2026-07-04", text: "There on 4th of July", saw: true },
+    ],
+  },
+  noteLog: [
+    { id: "n1", date: "2026-12-16", time: "23:50", text: BIO },
+    { id: "n2", date: "2026-07-04", text: BIO },
+  ],
+} as unknown as Task
+
+describe("how many times have we hung out", () => {
+  const facts = itemFacts(friend, { lists: [], types: [], tasks: [friend], history: [] })
+  const now = new Date("2026-12-16T23:50:00")
+
+  it("keeps each saved sighting as its own line", () => {
+    expect(facts.filter((f) => f.section === "Seen").map((f) => `${f.label}: ${f.text}`)).toEqual([
+      "2026-05-01: Hung out in New York (at Tao, then the nightclub)",
+      "2026-07-04: There on 4th of July",
+    ])
+  })
+
+  it("counts the saved days and the undated show in the note, once", async () => {
+    let called = false
+    const reply = await askItemExpert({
+      item: friend,
+      thread: [],
+      said: "how many times have we ever hung out?",
+      facts,
+      now,
+      model: {
+        call: async () => {
+          called = true
+          return { thought: "paste", answer: BIO, cites: ["N1"] }
+        },
+        ladder: ["m"],
+      },
+    })
+    expect(called).toBe(false)
+    expect(reply.by).toBe("code")
+    expect(reply.text).toBe(
+      [
+        "3 times.",
+        "2026-05-01: Hung out in New York (at Tao, then the nightclub)",
+        "2026-07-04: There on 4th of July",
+        "No day saved: Saw them again at the Foxtide show in NYC",
+      ].join("\n"),
+    )
+    expect(reply.text).not.toContain("boyfriend")
+    expect(starterQuestions(facts)).toContain("How many times have we hung out?")
+  })
+
+  it("names the latest saved day", () => {
+    const reply = scriptAnswer("Ada Lovelace", facts, "when did we last hang out?", { person: true, now })
+    expect(reply.answer).toContain("The latest day saved is 2026-07-04: There on 4th of July.")
+    expect(reply.answer).toContain("No day saved: Saw them again at the Foxtide show in NYC")
+  })
+})

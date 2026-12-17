@@ -15,6 +15,8 @@
  *
  * `addTask` appends one created line (`recordItemCreate`). `updateTask` appends
  * one line per changed field (`recordItemWrite`). A no-op save writes nothing.
+ * A rule `setAttribute` on a field this save just wrote does not change the item;
+ * the rule's value is one suggestion line (`recordRuledHistory`).
  * Each new line carries an attribution object (`lib/item-write-source.ts`).
  * The History line ends with `source …`. A create reads `created {time} — source …`.
  * A later edit keeps `{time} — {event} — {detail}` and adds the same clause.
@@ -41,6 +43,25 @@ import type { ItemLink, ItemNoteEntry, ItemResource, List, Subtask, Task, TimeLo
 
 export const ITEM_ACTIVITY_STORAGE_KEY = persistKey("item-activity")
 export const MAX_ACTIVITY_PER_ITEM = 200
+
+/**
+ * G7: a person correction of a machine write (not an undo of the whole run, which traces forward itself) sends
+ * what was built on that write back to recheck. The import is deferred so the ledger module does not load the
+ * write door while it is still starting. `flushCorrectedRecheck` lets a test wait for it.
+ */
+let correctedTail: Promise<void> = Promise.resolve()
+
+export function flushCorrectedRecheck(): Promise<void> {
+  return correctedTail
+}
+
+export function noteCorrectedMachineWrites(rows: readonly ReversalRow[], by?: ItemWriteAttribution): void {
+  if (!rows.length || by?.surface === "undo-run") return
+  const batch = rows
+  correctedTail = correctedTail
+    .then(() => import("@/lib/graph-integrity/recheck-corrected").then((m) => void m.recheckCorrectedWrites(batch)))
+    .catch(() => undefined)
+}
 
 /**
  * The pen clock's block note starts with this. Duplicated here so this module
@@ -795,7 +816,10 @@ export function appendItemActivity(entry: Omit<ItemActivityEntry, "id"> & { id?:
   backfillLedgerOnce("item-activity", () => Object.values(all).flat())
   queueLedgerRows("item-activity", [next])
   writeAll(all)
-  if (reverted.length) recordReversals(reverted)
+  if (reverted.length) {
+    recordReversals(reverted)
+    noteCorrectedMachineWrites(reverted, entry.attribution)
+  }
   if (typeof window !== "undefined") {
     window.dispatchEvent(new Event(ITEM_ACTIVITY_STORAGE_KEY))
     window.dispatchEvent(new Event("cogs-item-activity"))
@@ -872,7 +896,10 @@ export function recordItemWritesBatch(
   writeAll(all)
   // G2: batch rows reach the vault too; the outbox dedupes by id.
   queueLedgerRows("item-activity", batchRows)
-  if (reverted.length) recordReversals(reverted)
+  if (reverted.length) {
+    recordReversals(reverted)
+    noteCorrectedMachineWrites(reverted, meta?.attribution)
+  }
   if (typeof window !== "undefined") {
     window.dispatchEvent(new Event(ITEM_ACTIVITY_STORAGE_KEY))
     window.dispatchEvent(new Event("cogs-item-activity"))
@@ -994,6 +1021,8 @@ export interface RuledHistoryInput {
   /** Caller snapshot, after the store's own date stamps and before rules. */
   userSnapshot: Task
   rules: { name: string; item: Task }[]
+  /** `setAttribute` values that did not replace a field this save just wrote. */
+  suggestions?: { name: string; field: string; value: unknown }[]
   afterRules: Task
   afterLinks: Task
   afterJoin: Task
@@ -1020,6 +1049,16 @@ export function recordRuledHistory(input: RuledHistoryInput): void {
     })
   }
   let cursor = input.userSnapshot
+  for (const hint of input.suggestions ?? []) {
+    const said = hint.value == null ? "" : typeof hint.value === "string" ? hint.value : typeof hint.value === "object" ? JSON.stringify(hint.value) : String(hint.value)
+    appendItemActivity({
+      itemId: input.item.id,
+      at: at.toISOString(),
+      summary: `${hint.field} — suggested ${said}; kept the value just written`,
+      changes: [{ field: hint.field, label: hint.field, from: "", to: said, detail: `suggested ${said}; the value just written stands` }],
+      attribution: resolveItemWriteAttribution({ surface: "rule", name: hint.name }),
+    })
+  }
   for (const step of input.rules) {
     recordItemWrite(cursor, step.item, lookup, at, {
       attribution: resolveItemWriteAttribution({ surface: "rule", name: step.name }),

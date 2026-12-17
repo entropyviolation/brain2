@@ -277,7 +277,7 @@ export interface AboutReply {
   show: ListShow
 }
 
-const short = (model: string) => model.replace(/-instruct$/, "").replace(/^qwen2\.5:/, "q2.5 ").replace(/^qwen3:/, "q3 ")
+const short = (model: string) => model.replace(/-instruct$/, "").replace(/^qwen3\.5:/, "q3.5 ").replace(/^qwen2\.5:/, "q2.5 ").replace(/^qwen3:/, "q3 ")
 
 /** Profile the shown list and say what it is about. Never throws: a failed model falls back to code. */
 export async function describeShow(question: string, show: ListShow, deps: AboutDeps): Promise<AboutReply> {

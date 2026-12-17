@@ -627,6 +627,23 @@ function isEmpty(value: unknown): boolean {
   return false
 }
 
+function valuesMatch(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true
+  if (typeof a !== "object" && typeof b !== "object") return false
+  try {
+    return JSON.stringify(a) === JSON.stringify(b)
+  } catch {
+    return false
+  }
+}
+
+/** This save set the field. On a create, a blank is not a write, so a rule may still fill it. */
+function wroteThisField(item: ItemLike, previous: ItemLike | undefined, field: string): boolean {
+  const now = getFieldValue(item, field)
+  if (!previous) return !isEmpty(now)
+  return !valuesMatch(getFieldValue(previous, field), now)
+}
+
 function asNumber(value: unknown): number | undefined {
   if (typeof value === "number" && Number.isFinite(value)) return value
   if (typeof value === "string" && value.trim() !== "") {
@@ -714,6 +731,13 @@ export interface RuleMutation<T extends ItemLike> {
   item: T
 }
 
+/** A `setAttribute` that did not replace a field this save just wrote. The person's value stands. */
+export interface RuleSuggestion {
+  name: string
+  field: string
+  value: AttributeValue
+}
+
 export interface RuleApplication<T extends ItemLike> {
   /** Item with automation actions (setDefault/setAttribute/addTag) applied. */
   item: T
@@ -725,13 +749,18 @@ export interface RuleApplication<T extends ItemLike> {
   effects: ImpliedRuleEffect[]
   /** Rules whose setDefault / setAttribute / addTag actually changed the item, in order. */
   mutations: RuleMutation<T>[]
+  /** `setAttribute` values kept aside because this save already wrote that field. */
+  suggestions: RuleSuggestion[]
 }
 
 /**
  * Apply an explicit list of rules matching `trigger`. Automation actions
  * (setDefault/setAttribute/addTag) mutate a copy of the item; `require`/`block`
  * actions surface as validation errors. Disabled rules are skipped.
- * Pass `previous` on update so `increased` / `decreased` / `changed` work.
+ * `setAttribute` does not replace a field this save just wrote. That value stays,
+ * and the rule's value is a suggestion. A field this save left alone can still be set.
+ * Pass `previous` on update so `increased` / `decreased` / `changed` work, and so
+ * a just-written field can be told from one the person did not touch.
  */
 export function applyRules<T extends ItemLike>(
   item: T,
@@ -744,6 +773,7 @@ export function applyRules<T extends ItemLike>(
   let addToNextActions = false
   const effects: ImpliedRuleEffect[] = []
   const mutations: RuleMutation<T>[] = []
+  const suggestions: RuleSuggestion[] = []
 
   const shot = (): T =>
     ({
@@ -793,6 +823,11 @@ export function applyRules<T extends ItemLike>(
         }
         break
       case "setAttribute":
+        if (wroteThisField(item, previous, action.field)) {
+          const had = getFieldValue(item, action.field)
+          if (!valuesMatch(had, action.value)) suggestions.push({ name: ruleName, field: action.field, value: action.value })
+          break
+        }
         setField(next, action.field, action.value)
         break
       case "addTag": {
@@ -833,7 +868,7 @@ export function applyRules<T extends ItemLike>(
     }
   }
 
-  return { item: next as unknown as T, errors, addToNextActions, effects, mutations }
+  return { item: next as unknown as T, errors, addToNextActions, effects, mutations, suggestions }
 }
 
 /**

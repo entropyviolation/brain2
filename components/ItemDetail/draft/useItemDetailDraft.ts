@@ -26,7 +26,9 @@
 "use client"
 
 import { useState, useEffect, useCallback, useRef, type Dispatch, type SetStateAction } from "react"
-import { commitItemDraft } from "@/lib/commit-item-edit"
+import { commitItemDraft, commitItemEdit } from "@/lib/commit-item-edit"
+import { sameAsMerge } from "@/lib/graph/formulation"
+import { formatLocalDateKey } from "@/lib/date-utils"
 import type { ItemWriteAttribution } from "@/lib/item-write-source"
 import { snapshotsEqual } from "@/lib/unsaved-changes"
 import { useTaskStore } from "@/lib/task-store"
@@ -295,8 +297,18 @@ export function useItemDetailDraft(taskId: string | null): ItemDetailDraft {
   }, [])
 
   const addLink = useCallback((relation: string, targetId: string) => {
+    // Same-as between two sentences is a merge: evidence moves here, the other wording ends and keeps its dates.
+    // Worked out once, outside the updater, so the other item's write happens once.
+    const current = taskRef.current
+    const target = useTaskStore.getState().tasks.find((t) => t.id === targetId)
+    const merged = current ? sameAsMerge(current, relation, target, formatLocalDateKey(new Date())) : null
+    if (merged && target) {
+      commitItemEdit(target.id, { attributes: merged.retired.attributes }, { surface: "item-detail", actor: "person", name: "Merge into" })
+      setTask((prev) => (prev ? { ...prev, links: merged.survivor.links } : prev))
+      return
+    }
     setTask((prev) => (prev ? { ...prev, links: addLinkToList(prev.links, relation, targetId, prev.id) } : prev))
-  }, [])
+  }, [setTask])
 
   const removeLink = useCallback((linkId: string) => {
     setTask((prev) => (prev ? { ...prev, links: removeLinkFromList(prev.links, linkId) } : prev))

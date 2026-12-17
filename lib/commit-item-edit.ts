@@ -52,6 +52,7 @@ const TASK_FIELDS: Record<keyof Task, true> = {
   hiddenAttributeIds: true,
   body: true,
   secret: true,
+  keepLocal: true,
   description: true,
   stage: true,
   monkeyBrain: true,

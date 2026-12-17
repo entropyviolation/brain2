@@ -5,10 +5,12 @@
  * where it came from. Each fact has a short id (`A2`, `S4`) the model quotes
  * back and the chat shows as a source chip. Sections follow the item detail
  * tabs: item, plan, steps, needs, time, lists, tags, attributes, body, notes,
- * resources, links, history. Every other field the record carries lands in
- * Other, so nothing on the item is out of the expert's reach.
+ * resources, links, history. Times you saw a person are their own lines
+ * (Seen), and every other field the record carries lands in Other, so nothing
+ * on the item is out of the expert's reach.
  */
 
+import { UNCONFIRMED_LABEL } from "@/lib/graph-integrity/probation"
 import { resolveItemSchema } from "@/lib/item-types"
 import { itemTitle } from "@/lib/item-utils"
 import { inverseRelationLabel, relationLabel } from "@/lib/links"
@@ -31,8 +33,10 @@ export type FactSection =
   | "Resources"
   | "Links"
   | "History"
+  | "Seen"
   | "Other"
   | "When"
+  | "Texts"
 
 /** The name a section goes by in the prompt. "Links" alone read as web links to a small model. */
 export const SECTION_WORD: Record<FactSection, string> = {
@@ -50,8 +54,10 @@ export const SECTION_WORD: Record<FactSection, string> = {
   Resources: "Resource",
   Links: "Connected item",
   History: "History",
+  Seen: "Seen",
   Other: "Other field",
   When: "When",
+  Texts: "Texts",
 }
 
 export interface ItemFact {
@@ -80,6 +86,10 @@ export interface FactSources {
   blockedReasons?: readonly { when: string; text: string }[]
   /** Newest file change in a watched folder. */
   folderChange?: { path: string; at: Date } | null
+  /** G3b: list ids, link targets and the type a machine placed and the person has not confirmed. */
+  unconfirmedListIds?: readonly string[]
+  unconfirmedLinkIds?: readonly string[]
+  unconfirmedType?: boolean
 }
 
 const LETTER: Record<FactSection, string> = {
@@ -97,8 +107,10 @@ const LETTER: Record<FactSection, string> = {
   Resources: "R",
   Links: "K",
   History: "H",
+  Seen: "V",
   Other: "O",
   When: "E",
+  Texts: "M",
 }
 
 /** Fields the record carries that say nothing to a reader: ids, mirrors, panel switches, icon data. */
@@ -210,7 +222,7 @@ export function itemFacts(item: Task, src: FactSources): ItemFact[] {
   // Item
   add("Item", "Title", itemTitle(item) || "(untitled)")
   const typeName = src.types.find((t) => t.id === item.type)?.name ?? item.type
-  if (typeName) add("Item", "Type", String(typeName))
+  if (typeName) add("Item", "Type", `${typeName}${src.unconfirmedType ? ` [${UNCONFIRMED_LABEL}]` : ""}`)
   used.add("type")
   add("Item", "Stage", item.completed ? `completed${item.completedDate ? ` ${when(item.completedDate)}` : ""}` : String(item.stage ?? ""))
   used.add("stage").add("completed")
@@ -383,7 +395,7 @@ export function itemFacts(item: Task, src: FactSources): ItemFact[] {
   for (const id of item.lists ?? []) {
     const n = src.lists.find((l) => l.id === id)?.name
     const at = item.listAddedAt?.[id]
-    if (n) add("Lists", "List", `${n}${at ? ` (added ${day(at)})` : ""}`)
+    if (n) add("Lists", "List", `${n}${at ? ` (added ${day(at)})` : ""}${src.unconfirmedListIds?.includes(id) ? ` [${UNCONFIRMED_LABEL}]` : ""}`)
   }
   for (const tag of item.tags ?? []) add("Tags", "Tag", tag)
 
@@ -424,7 +436,7 @@ export function itemFacts(item: Task, src: FactSources): ItemFact[] {
   for (const link of item.links ?? []) {
     const other = byId.get(link.targetId)
     if (!other) continue
-    add("Links", itemTitle(other), `this item ${relationLabel(link.relation)} "${itemTitle(other)}"${link.stance ? ` (${link.stance})` : ""}`)
+    add("Links", itemTitle(other), `this item ${relationLabel(link.relation)} "${itemTitle(other)}"${link.stance ? ` (${link.stance})` : ""}${src.unconfirmedLinkIds?.includes(link.targetId) ? ` [${UNCONFIRMED_LABEL}]` : ""}`)
   }
   for (const other of src.tasks) {
     if (other.id === item.id) continue
@@ -436,6 +448,21 @@ export function itemFacts(item: Task, src: FactSources): ItemFact[] {
 
   // History, newest first
   for (const line of src.history) add("History", "History", line, 300)
+
+  // Times you saw this person, one line each, oldest first. The rest of the profile stays one field.
+  used.add("personProfile")
+  const profile = item.personProfile
+  if (profile) {
+    const { interactions, ...rest } = profile
+    if (!empty(rest)) add("Other", "person profile", plain(rest), 600)
+    const seen = [...(interactions ?? [])].filter((row) => row.saw).sort((a, b) => (a.date || "").localeCompare(b.date || ""))
+    for (const row of seen) add("Seen", row.date || "no day", row.text?.trim() || "Saw them")
+    for (const row of interactions ?? []) {
+      if (row.saw) continue
+      const text = row.text?.trim()
+      if (text) add("Other", row.date ? `interaction ${row.date}` : "interaction", text)
+    }
+  }
 
   // Other: every field not read above, so nothing on the record is hidden.
   for (const [key, v] of Object.entries(rec)) {
@@ -463,11 +490,13 @@ const HINTS: [RegExp, FactSection[]][] = [
   [/\b(time|hour|minute|spent|worked|work on|session|sitting|log|took|long|estimate|duration)/i, ["Time"]],
   [/\b(when|schedul|due|deadline|date|day|week|month|remind|repeat|priorit|urgen|important|push|star|plan|why|matter)/i, ["Plan", "Item"]],
   [/\b(note|said|wrote|thought)/i, ["Notes"]],
+  [/\b(hung out|hang(?:ing)? out|hangouts?|seen each other|saw each other|met up)\b/i, ["Seen", "Notes"]],
   [/\b(change|history|edit|lately|recent)/i, ["History"]],
   [/\b(connect|link|related|graph)/i, ["Links"]],
   [/\b(file|resource|pdf|image|attach|url)/i, ["Resources"]],
   [/\b(attribute|field|property|value)/i, ["Attributes", "Other"]],
   [/\b(list|tag)/i, ["Lists", "Tags"]],
+  [/\b(texts?|texted|texting|messages?|messaged|imessages?|sms)\b/i, ["Texts"]],
 ]
 
 /** How much a section is worth when the question names none. */
@@ -480,6 +509,7 @@ const BASE: Record<FactSection, number> = {
   Holdup: 6,
   Attributes: 6,
   Notes: 6,
+  Seen: 7,
   Body: 5,
   Links: 5,
   Time: 4,
@@ -488,6 +518,7 @@ const BASE: Record<FactSection, number> = {
   Other: 2,
   History: 1,
   When: 900,
+  Texts: 8,
 }
 
 export function factLine(f: ItemFact): string {

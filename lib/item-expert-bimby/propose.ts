@@ -3,15 +3,20 @@
  *
  * Pure. When the person tells the expert news ("I sent the designs, now I only
  * need to redo the inserts…") the expert does not only say it back: it offers
- * changes as a card the person ticks and applies. Five kinds:
+ * changes as a card the person ticks and applies. Six kinds:
  *
  * - `note`: a dated note. Always the person's own words, offered by code for
  *   any message that reads as news, not a question.
+ * - `seen`: one time you saw this person, with its own day (`person-file.ts`).
+ * - `fact`: a standing line on the person's Notes (a job, how long known).
  * - `add_step`: a new step, under a parent step when the model names one.
  * - `step_done`: tick an open step the news says is finished.
  * - `attribute`: set one attribute the item already has.
  * - `watch_folder`: a folder path in the message. File changes there become
  *   sittings on the item (`folder-watch.ts`). Found by code, never the model.
+ * - `link`: a relationship stated about this item (`relate.ts`). The other
+ *   item is created when it does not exist yet. Found by code, never the model.
+ *   `holderKey` stores the link on that other person instead ("Will lives in Greenwich").
  *
  * The model points at steps and attributes by fact id (`S4`, `A2`); this file
  * turns those into step and attribute ids and drops anything it cannot place.
@@ -19,7 +24,7 @@
 
 import type { ItemFact } from "./facts"
 
-export type ProposalKind = "note" | "add_step" | "step_done" | "attribute" | "watch_folder"
+export type ProposalKind = "note" | "seen" | "fact" | "add_step" | "step_done" | "attribute" | "watch_folder" | "link"
 
 export interface ExpertProposal {
   id: string
@@ -32,12 +37,24 @@ export interface ExpertProposal {
   label?: string
   /** Open until applied or dismissed. */
   state?: "open" | "applied" | "dismissed"
-  /** A note: the local day it is about, found from the words or your data (`when.ts`). Editable on the card. */
+  /** A note or a sighting: the local day it is about. Editable on the card. */
   on?: string
-  /** A note: why that day, one short line per source ("calendar: …", "place/block: …"). */
+  /** Why that day, one short line per source ("your words: …", "calendar: …"). */
   onWhy?: string[]
-  /** A note: how the day was found. */
+  /** How the day was found. */
   onBy?: "said" | "data" | "model"
+  /** A sighting whose day is only a month: `on` is the 1st, and the card says so. */
+  loose?: boolean
+  /** A link: the other item, when it already exists. */
+  otherId?: string
+  /** A link: type to create when `otherId` is absent (`person`, `location`, …). */
+  makeType?: string
+  /** A link stored on the person another proposal makes or names, not on the open item. */
+  holder?: string
+  /** The proposal id of that person link. Apply reads their name from it, after edits. */
+  holderKey?: string
+  /** Set while applying, once that person is known. */
+  holderId?: string
 }
 
 /** What the model may send in `proposals`. */
@@ -131,6 +148,10 @@ export function proposalLine(p: ExpertProposal): string {
   switch (p.kind) {
     case "note":
       return p.on ? `Add a note with your words, about ${p.on}` : "Add a dated note with your words"
+    case "seen":
+      return p.on ? `Saw them on ${p.on}${p.loose ? " (month only, the 1st)" : ""}: ${p.text}` : `Saw them — set the day: ${p.text}`
+    case "fact":
+      return `Standing note: ${p.text}`
     case "add_step":
       return p.label ? `Add step under "${p.label}": ${p.text}` : `Add step: ${p.text}`
     case "step_done":
@@ -139,6 +160,11 @@ export function proposalLine(p: ExpertProposal): string {
       return `Set ${p.label ?? "attribute"} to ${p.text}`
     case "watch_folder":
       return `Count changes in this folder as work: ${p.text}`
+    case "link": {
+      const made = p.makeType ? ` · new ${p.makeType === "location" ? "place" : p.makeType.replace(/-/g, " ")}` : ""
+      const on = p.holder ? `on ${p.holder} · ` : ""
+      return `Link · ${on}${p.label ?? "related"}${made}: ${p.text}`
+    }
   }
 }
 
@@ -149,6 +175,8 @@ const COMMAND = /^(?:please\s+|can\s+you\s+|could\s+you\s+)?(?:make|add|set|chan
 /** A sentence that says a write already happened. The expert never writes; only an applied card does. */
 const CLAIM =
   /\b(?:is|are)\s+now\b|\bnow\s+(?:has|have|a|an|due|tagged|set|marked|on)\b|\bI(?:'ve|\s+have)?\s+(?:added|set|changed|updated|marked|made|tagged|moved|created|removed|scheduled|renamed|converted|turned|put|filed|attached|linked|deleted|cleared)\b|\b(?:has|have)\s+been\s+(?:added|set|changed|updated|marked|made|tagged|moved|created|removed|scheduled|renamed|converted|filed|attached|linked|deleted|cleared)\b|\bhas\s+the\s+tag\b|\b(?:done|all\s+set)[.!]?\s*$/i
+/** A sentence that says a person or an item was created or linked. The card does that, on Apply. */
+const LINK_CLAIM = /\b(?:created|linked)\b|\bI(?:'ve|\s+have)?\s+(?:made|added)\b|\bhas been (?:created|made|linked)\b/i
 
 /**
  * The answer, made honest. When the person asked for a change and the answer says the change was made, the
@@ -156,13 +184,16 @@ const CLAIM =
  * cannot). Answers to questions and to news pass as they are.
  */
 export function honestAnswer(said: string, answer: string, proposals: readonly ExpertProposal[]): { text: string; fixed: boolean } {
-  if (!COMMAND.test(said.trim())) return { text: answer, fixed: false }
+  const commanded = COMMAND.test(said.trim())
+  const linking = proposals.some((p) => p.kind === "link")
+  if (!commanded && !linking) return { text: answer, fixed: false }
+  const drop = (s: string) => (commanded && CLAIM.test(s)) || (linking && LINK_CLAIM.test(s))
   const sentences = answer.split(/(?<=[.!?])\s+/)
-  const kept = sentences.filter((s) => !CLAIM.test(s))
+  const kept = sentences.filter((s) => !drop(s))
   if (kept.length === sentences.length) return { text: answer, fixed: false }
   const writes = proposals.filter((p) => p.kind !== "note")
   const truth = writes.length
     ? `I have not changed the item yet. The card below can write: ${writes.map(proposalLine).join("; ")}. Nothing is saved until you press Apply.`
-    : "I have not changed the item. I can only file notes, steps, step ticks and attributes it already has, so that change is not on the card. Use the item's own fields for it."
+    : "I have not changed the item. I can file a note, a step, a step tick, an attribute it already has, or a link to another item. That change is not on the card."
   return { text: [truth, ...kept].join(" ").trim(), fixed: true }
 }

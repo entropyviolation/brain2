@@ -264,6 +264,12 @@ export interface Item {
    * (`lib/secrets.ts`, `lib/secrets-store.ts`).
    */
   secret?: boolean
+  /**
+   * Hidden stays on this device. Local models and search still read it; a
+   * call to any other machine gets a mark in its place, and a shared export
+   * leaves it out (`lib/keep-local.ts`).
+   */
+  keepLocal?: boolean
 }
 
 /**
