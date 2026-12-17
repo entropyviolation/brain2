@@ -26,7 +26,7 @@ import {
 } from "lucide-react"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
-import type { AttributeDefinition, AttributeValue, Task } from "@/lib/types"
+import type { AttributeDefinition, AttributeValue, ItemResource, Task } from "@/lib/types"
 import { itemTitle, listIsNextActions, withCategoryDefaults } from "@/lib/item-utils"
 import { ListPicker } from "@/components/Lists/list-picker"
 import { HabitListPopup } from "@/components/Home/Habits/habit-list-popup"
@@ -35,6 +35,7 @@ import { isInboxEditableTarget, renameInboxIdea } from "@/lib/inbox-batch"
 import { AssignedListPlates } from "./assigned-list-plates"
 import { CaptureChips } from "../capture-chips"
 import { WalkOrigin } from "./walk-origin"
+import { ClarifyFiles } from "./clarify-files"
 
 export function TaskClarificationDialog({
   task,
@@ -78,6 +79,7 @@ export function TaskClarificationDialog({
   const [attributeValues, setAttributeValues] = useState<Record<string, AttributeValue>>(task.attributes || {})
   const [boundTaskId, setBoundTaskId] = useState(task.id)
   const [previewListId, setPreviewListId] = useState<string | null>(null)
+  const [resources, setResources] = useState<ItemResource[]>(task.resources ?? [])
   const hostRef = useRef<HTMLDivElement>(null)
   const savingRef = useRef(false)
 
@@ -97,6 +99,7 @@ export function TaskClarificationDialog({
     setAdhocDefs([])
     setAttributeValues(task.attributes || {})
     setPreviewListId(null)
+    setResources(task.resources ?? [])
   }
 
   const listAttributeDefs = useMemo(
@@ -117,6 +120,7 @@ export function TaskClarificationDialog({
       lists: selectedCategories,
       stage: selectedCategories.length ? "clarified" : "list",
       attributes: { ...attributeValues },
+      resources: resources.length ? resources : undefined,
     }
     selectedCategories.forEach((cid) => {
       const cat = categories.find((c) => c.id === cid)
@@ -152,7 +156,7 @@ export function TaskClarificationDialog({
     return () => window.removeEventListener("keydown", onKey)
     // handleSave reads latest refs/state on each render this effect is set up.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, task.id, selectedCategories, urgency, importance, isNextActionTarget, attributeValues])
+  }, [open, task.id, selectedCategories, urgency, importance, isNextActionTarget, attributeValues, resources])
 
   const removeFromCategory = (categoryId: string) => {
     setSelectedCategories(selectedCategories.filter((id) => id !== categoryId))
@@ -209,6 +213,7 @@ export function TaskClarificationDialog({
 
         <div className="inbox-clarify-scroll">
           <div className="inbox-clarify-body">
+              <ClarifyFiles key={task.id} resources={resources} onChange={setResources} />
               <div className="inbox-clarify-field">
                 <Label htmlFor="inbox-idea-name">
                   Name

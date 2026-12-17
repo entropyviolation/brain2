@@ -49,6 +49,7 @@ import {
   migratePastAssignmentsToUndone,
   migrateUtcMidnightScheduleDates,
   migrateParkedNoteBodyToField,
+  migrateInboxLinkStarts,
 } from "@/lib/migrations"
 import { dispatchItemMutation } from "@/lib/workflow-hooks"
 import { recordListMembershipHistory, recordRuledHistory, type ItemActivityMeta, type RuledHistoryInput } from "@/lib/item-activity"
@@ -285,8 +286,8 @@ export function appendTombstoneIds(
   return next.slice(-cap)
 }
 
-/** Persist blob version. v19 folds person dated notes into `noteLog`. v18 parks note prose in `body` and mirrors `description` to `title`. v17 repairs UTC-midnight schedule dates. v16 records past assignments as Undone. */
-export const TASK_STORE_PERSIST_VERSION = 19
+/** Persist blob version. v20 backfills `savedLink` on inbox rows that start with a URL. v19 folds person dated notes into `noteLog`. v18 parks note prose in `body` and mirrors `description` to `title`. */
+export const TASK_STORE_PERSIST_VERSION = 20
 
 /** False until persist finishes reading disk so mount-time list sync cannot persist seed tasks over the vault. Tests persist immediately. */
 let taskPersistHydrated = typeof process !== "undefined" && !!process.env.VITEST
@@ -1037,6 +1038,10 @@ export const useTaskStore = create<TaskState>()(
           // Person dated notes (personProfile.noteLog) fold into task.noteLog,
           // the Notes tab. Deduped by id; nothing is deleted.
           persistedState = migratePersonNoteLogs(persistedState)
+        }
+        if (version < 20) {
+          // Inbox titles that start with a link move to Inbox → Links (`savedLink`).
+          persistedState = migrateInboxLinkStarts(persistedState)
         }
         if (!Array.isArray(persistedState.removedTaskIds)) {
           persistedState.removedTaskIds = []

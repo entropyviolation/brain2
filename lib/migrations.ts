@@ -34,6 +34,7 @@ import { localMidnightFromUtcDateOnly } from "@/lib/date-utils"
 import { repairStoredTaskStatus } from "@/lib/completion-status"
 import { FOLDER_ALL_PREFIX } from "@/lib/folder-all-items"
 import { listIsNextActions } from "@/lib/item-utils"
+import { backfillInboxSavedLinks } from "@/lib/saved-links"
 import { recordUnresolvedPastPlacements } from "@/lib/scheduling"
 
 function isSetType(type: unknown): type is string {
@@ -421,4 +422,22 @@ export function migrateParkedNoteBodyToField<
   })
   if (!changed) return state
   return { ...state, tasks }
+}
+
+/**
+ * v20 — inbox rows whose title starts with a link get `savedLink` (Inbox → Links).
+ *
+ * Quick Add and BIM have done this at capture since `savedLink` existed; older
+ * rows kept the URL in `title` only. Duplicates of an open saved URL fold notes
+ * into the keeper and drop the extra row (tombstoned in `removedTaskIds`).
+ */
+export function migrateInboxLinkStarts<
+  T extends { tasks?: unknown[]; removedTaskIds?: string[] } & Record<string, unknown>,
+>(state: T): T {
+  if (!state || typeof state !== "object" || !Array.isArray(state.tasks)) return state
+  const { tasks, dropIds } = backfillInboxSavedLinks(state.tasks as Task[])
+  const promoted = tasks.some((t, i) => t !== (state.tasks as Task[])[i])
+  if (!dropIds.length && !promoted) return state
+  const removedTaskIds = [...(Array.isArray(state.removedTaskIds) ? state.removedTaskIds : []), ...dropIds]
+  return { ...state, tasks, removedTaskIds }
 }

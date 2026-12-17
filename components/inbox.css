@@ -1687,3 +1687,141 @@ body .inbox-dialog:has(> .inbox-mast) {
 .inbox-dialog:has(> .inbox-mast) .inbox-undo {
   border-radius: 5px;
 }
+
+/* Files attached to the idea, on the Clarify / walk sheet (clarify-files.tsx). */
+.inbox-files-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.inbox-files-meta {
+  font-size: 11px;
+  opacity: 0.7;
+}
+.inbox-files-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+.inbox-files-card {
+  position: relative;
+  display: inline-flex;
+  width: 96px;
+  background: var(--chrome-ash);
+  box-shadow: var(--inbox-sunken);
+  border-radius: var(--r-2, 2px);
+}
+.inbox-files-card[data-open] {
+  outline: 2px solid var(--inbox-ink);
+  outline-offset: -2px;
+}
+.inbox-files-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  padding: 4px;
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  text-align: left;
+}
+.inbox-files-face {
+  display: grid;
+  place-items: center;
+  height: 64px;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.08);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+.inbox-files-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.inbox-files-name {
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inbox-files-x {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  background: var(--chrome-ash) !important;
+  border: 0 !important;
+  border-radius: 2px;
+  cursor: pointer;
+}
+.inbox-files-view {
+  margin-top: 6px;
+  background: var(--chrome-ash);
+  box-shadow: var(--inbox-sunken);
+  padding: 4px;
+}
+.inbox-files-view-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.inbox-files-view-name {
+  flex: 1 1 8rem;
+  min-width: 0;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inbox-files-keys {
+  display: inline-flex;
+  gap: 4px;
+}
+.inbox-files-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  font-size: 11px;
+  cursor: pointer;
+  background: var(--chrome-ash) !important;
+  border: 0 !important;
+  box-shadow: var(--inbox-sunken);
+  color: inherit;
+  text-decoration: none;
+}
+.inbox-files-glass {
+  display: grid;
+  place-items: center;
+  max-height: 320px;
+  overflow: auto;
+  background: rgba(0, 0, 0, 0.08);
+}
+.inbox-files-glass img,
+.inbox-files-glass video {
+  max-width: 100%;
+  max-height: 320px;
+  object-fit: contain;
+}
+.inbox-files-glass iframe {
+  width: 100%;
+  height: 320px;
+  border: 0;
+}
+.inbox-files-glass p {
+  margin: 12px;
+  font-size: 12px;
+}
