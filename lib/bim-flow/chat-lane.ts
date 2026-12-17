@@ -10,7 +10,8 @@
  *   2. pick    model, role `pick`. At most ONE tool from a closed list. Skipped when step 1 found
  *              nothing. Asked once more only when the first tool came back empty.
  *   3. fetch   code. The tool is one of the existing `runCompute` / `retrieve` reads.
- *   4. reply   model, the main model. Sees the last turns and the tool result.
+ *   4. reply   model, the main model. Sees the last turns and the tool result. Past eight turns, your
+ *              older lines are quoted and the long replies in the middle are left out (`lib/context-bimby/brief.ts`).
  *
  * The `web` tool (`web-lane.ts`) is offered only when the caller hands in a search, and only for a question.
  * It is the one tool that reads outside the vault: the pick model writes the query, the Mac hub searches, and
@@ -33,6 +34,7 @@ import { retrieve } from "./retrieve"
 import type { Evidence } from "./types"
 import { contentWords, type VaultSnapshot } from "./vault-search"
 import { appPartsBlock } from "./app-parts"
+import { briefNote, earlierBlock } from "@/lib/context-bimby/brief"
 import { contextScope, WIDE_TURNS } from "@/lib/context-bimby/run"
 import { freshCue, tidyQuery, webLines, type WebLines, type WebSearch } from "./web-lane"
 
@@ -410,6 +412,8 @@ export async function runChatLane(input: ChatLaneInput): Promise<ChatLaneReply> 
   }
 
   const turns = threadFor(input.turns ?? [], text, now).slice(contextScope(text) === "wide" ? -WIDE_TURNS : -THREAD_TURNS)
+  // Past the recent window, your older lines stay as quotes and the long replies in the middle are left out.
+  const earlier = earlierBlock(turns)
   const pages = personPages(snap, g)
   const searched = webTry as { query: string; got: WebLines | null } | null
   const webGot = searched?.got ?? null
@@ -419,7 +423,7 @@ export async function runChatLane(input: ChatLaneInput): Promise<ChatLaneReply> 
   const parts = lineParts(text)
   const user = [
     input.about ? `ABOUT THEM:\n${input.about.slice(0, 2400)}` : "",
-    turns.length ? `EARLIER IN THIS CHAT:\n${turns.map((t) => `${t.who === "you" ? "THEM" : "BIM"}: ${t.text.slice(0, 300)}`).join("\n")}` : "",
+    earlier.block,
     ...pages.map((p) => `PERSON PAGE for ${p.name}:\n${p.lines.join("\n")}`),
     found ? `FACTS (counted by code):\n${found.facts.join("\n") || "(none)"}` : "",
     found?.rows.length ? `ROWS:\n${found.rows.slice(0, 8).map((r) => `${r.when} · ${r.source} · ${r.text}`).join("\n")}` : "",
@@ -455,6 +459,7 @@ export async function runChatLane(input: ChatLaneInput): Promise<ChatLaneReply> 
     general: !grounded && !fromWeb,
     hops,
     evidence: [
+      ...(briefNote(earlier) ? [briefNote(earlier)] : []),
       ...(grounded ? pageLines.slice(0, 6) : []),
       ...(found && grounded ? [...found.facts, ...found.rows.slice(0, 8).map((r) => `${r.when} · ${r.source} · ${r.text}`)].slice(0, 12) : []),
       ...(fromWeb ? webGot!.sources : []),

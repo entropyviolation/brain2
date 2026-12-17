@@ -8,6 +8,7 @@
  * already in the chat, so nothing is invented. The reply shows `read as: …`.
  */
 import { escalate, type Crew } from "@/lib/bim-flow/crew"
+import { earlierBlock } from "./brief"
 import type { ModelCall } from "@/lib/bim-flow/ollama"
 import { contentWords } from "@/lib/bim-flow/vault-search"
 
@@ -89,6 +90,8 @@ export interface ContextRead {
   /** How many turns the read saw. */
   turns: number
   models: string[]
+  /** Earlier turns left out of the prompt. Absent when the chat was short enough to read whole. */
+  leftOut?: number
 }
 
 /**
@@ -106,13 +109,16 @@ export async function readInContext(
     if (!scope) return null
     const seen = turnsFor(scope, turns, now)
     if (!seen.length) return null
-    const user = `CHAT:\n${seen.map((t) => `${t.who === "you" ? "USER" : "BIM"}: ${t.text.slice(0, scope === "wide" ? 240 : 400)}`).join("\n")}\n\nLINE: ${text}`
+    const packed = seen.length > NEAR_TURNS ? earlierBlock(seen, { you: "USER", bim: "BIM", title: "CHAT", clip: scope === "wide" ? 240 : 400 }) : null
+    const user = packed
+      ? `${packed.block}\n\nLINE: ${text}`
+      : `CHAT:\n${seen.map((t) => `${t.who === "you" ? "USER" : "BIM"}: ${t.text.slice(0, scope === "wide" ? 240 : 400)}`).join("\n")}\n\nLINE: ${text}`
     const ladder = [...new Set([...model.crew.route, model.crew.main])]
     const { out, hops } = await escalate<{ same?: boolean; line?: string }>(model.call, ladder, { system: CONTEXT_SYSTEM, user, schema: SCHEMA, maxTokens: 120 }, (r) => (r?.same ? null : rewriteFault(String(r?.line ?? ""), text, seen)))
     if (!out || out.same) return null
     const line = String(out.line ?? "").trim()
     if (rewriteFault(line, text, seen)) return null
-    return { text: line, scope, turns: seen.length, models: hops.map((h) => h.model) }
+    return { text: line, scope, turns: seen.length, models: hops.map((h) => h.model), ...(packed && packed.dropped ? { leftOut: packed.dropped } : {}) }
   } catch {
     return null
   }
