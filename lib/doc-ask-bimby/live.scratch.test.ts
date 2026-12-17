@@ -6,6 +6,7 @@
  * `DOC_LIVE=1 npx vitest run lib/doc-ask-bimby/live.scratch.test.ts`
  */
 import { it } from "vitest"
+import { RESIDENT_MODEL } from "@/lib/bim-flow/ollama"
 import { DOC_ASK_SCHEMA, docAskPrompt, docFacts, checkReply } from "./ask"
 import { digestTree } from "./digest"
 import { runDigest } from "./digest-run"
@@ -30,7 +31,7 @@ const facts = docFacts(parts.join(""))
 async function chat(system: string, user: string, schema: Record<string, unknown>, maxTokens: number, temperature: number) {
   const r = await fetch("http://localhost:11434/api/chat", {
     method: "POST",
-    body: JSON.stringify({ model: "qwen2.5:14b-instruct", stream: false, format: schema, options: { temperature, num_ctx: 4096, num_predict: maxTokens }, messages: [{ role: "system", content: system }, { role: "user", content: user }] }),
+    body: JSON.stringify({ model: RESIDENT_MODEL, stream: false, format: schema, think: false, options: { temperature, num_ctx: 4096, num_predict: maxTokens }, messages: [{ role: "system", content: system }, { role: "user", content: user }] }),
   })
   return JSON.parse((await r.json()).message.content)
 }

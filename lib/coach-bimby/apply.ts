@@ -106,7 +106,7 @@ export async function tryCoach(text: string, now: Date, model?: CoachModel | nul
     if (model) {
       try {
         const said = await coachReply(coach, text, model.call, model.model, now, model.turns)
-        if (said) return { text: said, route: `COACH · ${coach} · ${model.model.replace(/^qwen2\.5:/, "q2.5 ").replace(/-instruct$/, "")}` }
+        if (said) return { text: said, route: `COACH · ${coach} · ${model.model.replace(/^qwen3\.5:/, "q3.5 ").replace(/^qwen2\.5:/, "q2.5 ").replace(/-instruct$/, "")}` }
       } catch {
         /* the code brief below */
       }

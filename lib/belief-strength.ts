@@ -38,6 +38,7 @@ import { defaultStanceForRelation, isEvidenceRelation, linkStanceWeight } from "
 import { SOURCE_ATTR, DEFAULT_SOURCE_TRUST } from "@/lib/second-brain-types"
 import { formatLocalDateKey } from "@/lib/date-utils"
 import { isObservationAddress, OBSERVATION_TRUST } from "@/lib/graph/vault-graph"
+import { sourceAddress } from "@/lib/graph/source-node"
 
 /** Minimal source shape: an id and attributes carrying `trust`. */
 export interface SourceLike {
@@ -58,7 +59,10 @@ export interface BeliefStrengthOptions {
   observationTrust?: number
   /** What-if only (the math sheet): trust by target id, in place of the source's or the observation trust. */
   trustOverrides?: Readonly<Record<string, number>>
-  /** Local `YYYY-MM-DD`. An evidence link with `until` on or before this day does not count. Default: today. */
+  /**
+   * Local `YYYY-MM-DD`. An evidence link with `until` on or before this day does not count, and neither does a
+   * link to a sentence whose `until` attribute is on or before it. Default: today.
+   */
   asOf?: string
 }
 
@@ -118,6 +122,22 @@ export function getSourceTrust(source: SourceLike | undefined): number {
   return trustOf(source).trust
 }
 
+function text(value: unknown): string {
+  return typeof value === "string" ? value.trim() : ""
+}
+
+/**
+ * The item a link cites: its bare id, `source:<id>`, or `url:<address>` matched against a source's URL
+ * (`lib/graph/source-node.ts`). All three name the same node.
+ */
+function resolveSource(targetId: string, byId: ReadonlyMap<string, SourceLike>, sources: readonly SourceLike[]): SourceLike | undefined {
+  const direct = byId.get(targetId)
+  if (direct) return direct
+  if (targetId.startsWith("source:")) return byId.get(targetId.slice("source:".length))
+  if (targetId.startsWith("url:")) return sources.find((s) => sourceAddress({ url: text(s.attributes?.[SOURCE_ATTR.url]) }) === targetId)
+  return undefined
+}
+
 /**
  * Every term of the strength formula, one per link, with the skipped links and why. `computeBeliefStrengthDetailed`
  * and `computeBeliefStrength` call this, so the shown math and the used math cannot drift. Only evidence relations
@@ -156,12 +176,19 @@ export function explainBeliefStrength(
       continue
     }
     const observed = isObservationAddress(link.targetId)
-    if (!observed && !byId.has(link.targetId)) {
+    const source = observed ? undefined : resolveSource(link.targetId, byId, linkedSources)
+    if (!observed && !source) {
       terms.push({ ...base, trust: 0, trustFrom: null, signed: 0, mass: 0, skipped: true, skipReason: "unknown-source" })
       continue
     }
+    // A cited sentence that has ended (a formulation or belief with `until`) no longer holds, so it no longer counts.
+    const ended = text(source?.attributes?.until)
+    if (ended && ended <= day()) {
+      terms.push({ ...base, trust: 0, trustFrom: null, signed: 0, mass: 0, skipped: true, skipReason: "ended" })
+      continue
+    }
     const override = options.trustOverrides?.[link.targetId]
-    const read = observed ? { trust: observationTrust, from: "observation" as const } : trustOf(byId.get(link.targetId))
+    const read = observed ? { trust: observationTrust, from: "observation" as const } : trustOf(source)
     const trust = override !== undefined && Number.isFinite(override) ? clamp01(override) : read.trust
     const trustFrom: TrustFrom = override !== undefined && Number.isFinite(override) ? "what-if" : read.from
     const signed = sign * trust

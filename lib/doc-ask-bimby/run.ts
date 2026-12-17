@@ -7,10 +7,11 @@
  * answer while chat secrets are off.
  *
  * Threads are kept per document on this device (localStorage
- * `brain2-doc-ask-threads`), 40 lines each.
+ * `brain2-doc-ask-threads`), 40 lines each, and a copy is posted to `/api/bimby-threads` for the nightly loop.
  */
 import { chatCrew } from "@/lib/bim-flow/chat-models"
 import { ollamaCall, type ModelCall } from "@/lib/bim-flow/ollama"
+import { pushSideThread } from "@/lib/bimby-side-sync"
 import { persistKey } from "@/lib/storage-keys"
 import type { DigestNotes } from "./digest"
 import { checkReply, DOC_ASK_SCHEMA, docAskPrompt, docFacts, scriptAnswer, type DocAskLine, type DocFact } from "./ask"
@@ -84,7 +85,9 @@ function readAll(): Record<string, DocAskLine[]> {
 
 export function loadDocThread(docId: string): DocAskLine[] {
   const lines = readAll()[docId]
-  return Array.isArray(lines) ? lines.filter((l) => l && typeof l.text === "string" && (l.who === "you" || l.who === "bimby")) : []
+  const kept = Array.isArray(lines) ? lines.filter((l) => l && typeof l.text === "string" && (l.who === "you" || l.who === "bimby")) : []
+  if (kept.length) pushSideThread("doc-ask", docId, kept)
+  return kept
 }
 
 export function saveDocThread(docId: string, lines: readonly DocAskLine[]): void {
@@ -96,6 +99,7 @@ export function saveDocThread(docId: string, lines: readonly DocAskLine[]): void
   } catch {
     // Storage full or off: the thread lives while the panel is open.
   }
+  pushSideThread("doc-ask", docId, lines)
 }
 
 export { lineId as docAskLineId }

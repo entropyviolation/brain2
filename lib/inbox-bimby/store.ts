@@ -88,10 +88,10 @@ function warmLists(tasks: readonly import("@/lib/types").Task[], lists: readonly
 export const HELPER_BATCH = 25
 
 /**
- * The model that reads each idea: the smallest installed (the `route` rung, a 3b), one rung only.
+ * The model that reads each idea: the resident (`route` rung, `qwen3.5:4b`), one rung only.
  * Measured 2026-12-02: a 14b took ~30 s an idea (plus ~26 s to load) and the `pick` ladder climbed to
- * the 30b whenever an idea had no match; the 3b answers in ~2 s. Choosing from a 32-row shortlist
- * does not need the big model, and the word matches are already on screen while it reads.
+ * the 30b whenever an idea had no match. Choosing from a 32-row shortlist does not need the big model,
+ * and the word matches are already on screen while it reads.
  */
 export function readerModel(crew: { route: string[]; pick: string[]; main: string } | null): string | null {
   if (!crew) return null

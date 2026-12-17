@@ -9,6 +9,15 @@ import type { Reading, ResistanceEntry, Tactic } from "./types"
 
 export const offeredCount = (log: ResistanceEntry[], id: string): number => log.filter((e) => e.offered.includes(id)).length
 
+/**
+ * The one rotation: the least-tried arm in the pool, ties broken by catalog order.
+ * `withExperiment` uses it for a push's last slot. The strategy picker uses it for the 20% explore.
+ */
+export function leastTried<T extends { id: string }>(pool: readonly T[], tries: (id: string) => number, order: (item: T) => number): T | undefined {
+  if (!pool.length) return undefined
+  return [...pool].sort((a, b) => tries(a.id) - tries(b.id) || order(a) - order(b))[0]
+}
+
 /** Keep the first two picks; the third is the least-tried tactic of a different kind that fits the barrier. */
 export function withExperiment(picked: Tactic[], reading: Reading, log: ResistanceEntry[]): { tactics: Tactic[]; experiment?: string } {
   if (picked.length < 3) return { tactics: picked }
@@ -16,8 +25,8 @@ export function withExperiment(picked: Tactic[], reading: Reading, log: Resistan
   const kinds = new Set(kept.map((t) => t.kind))
   const fits = (t: Tactic) => !t.helps.length || t.helps.includes(reading.barrier)
   const pool = TACTICS.filter((t) => t.kind !== "restart" && !picked.includes(t) && !kinds.has(t.kind) && fits(t))
-  if (!pool.length) return { tactics: picked }
-  const pickOne = [...pool].sort((a, b) => offeredCount(log, a.id) - offeredCount(log, b.id) || TACTICS.indexOf(a) - TACTICS.indexOf(b))[0]!
+  const pickOne = leastTried(pool, (id) => offeredCount(log, id), (t) => TACTICS.indexOf(t))
+  if (!pickOne) return { tactics: picked }
   return { tactics: [...kept, pickOne], experiment: pickOne.id }
 }
 

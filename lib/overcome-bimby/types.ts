@@ -45,6 +45,8 @@ export interface ResistanceEntry {
   experiment?: string
   /** Where it was said. Default `lab`. */
   source?: "lab" | "chat"
+  /** The strategy-library offer that rode with this push, so a tap can score it. */
+  strategyOfferId?: string
   /** The tactic the person says they tried, and how it went. */
   tried?: { tacticId: string; outcome: Outcome; at: string }
 }

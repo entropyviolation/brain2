@@ -8,10 +8,12 @@
  * nothing else is left, only the code answer runs.
  *
  * Threads are kept per focus on this device (localStorage
- * `brain2-topic-ask-threads`), 40 lines each, 60 threads in all.
+ * `brain2-topic-ask-threads`), 40 lines each, 60 threads in all, and a copy is posted to
+ * `/api/bimby-threads` for the nightly loop.
  */
 import { chatCrew } from "@/lib/bim-flow/chat-models"
 import { ollamaCall, type ModelCall } from "@/lib/bim-flow/ollama"
+import { pushSideThread } from "@/lib/bimby-side-sync"
 import { persistKey } from "@/lib/storage-keys"
 import { checkReply, scriptAnswer, TOPIC_ASK_SCHEMA, topicAskPrompt, type TopicAskLine, type TopicFact, type TopicFocus } from "./ask"
 
@@ -101,7 +103,9 @@ function readAll(): Store {
 
 export function loadTopicThread(key: string): TopicAskLine[] {
   const lines = readAll()[key]?.lines
-  return Array.isArray(lines) ? lines.filter((l) => l && typeof l.text === "string" && (l.who === "you" || l.who === "bimby")) : []
+  const kept = Array.isArray(lines) ? lines.filter((l) => l && typeof l.text === "string" && (l.who === "you" || l.who === "bimby")) : []
+  if (kept.length) pushSideThread("topic-ask", key, kept)
+  return kept
 }
 
 export function saveTopicThread(key: string, lines: readonly TopicAskLine[]): void {
@@ -111,9 +115,13 @@ export function saveTopicThread(key: string, lines: readonly TopicAskLine[]): vo
     else delete all[key]
     // Keep the most recent threads only.
     const keys = Object.keys(all).sort((a, b) => (all[b]!.at < all[a]!.at ? -1 : 1))
-    for (const k of keys.slice(MAX_THREADS)) delete all[k]
+    for (const k of keys.slice(MAX_THREADS)) {
+      delete all[k]
+      pushSideThread("topic-ask", k, [])
+    }
     localStorage.setItem(TOPIC_ASK_THREADS_KEY, JSON.stringify(all))
   } catch {
     // Storage full or off: the thread lives while the panel is open.
   }
+  pushSideThread("topic-ask", key, lines)
 }

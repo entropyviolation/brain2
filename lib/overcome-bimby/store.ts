@@ -16,7 +16,7 @@ const MAX_ENTRIES = 500
 
 interface OvercomeState {
   log: ResistanceEntry[]
-  add: (said: string, reading: Reading, offered: string[], now?: Date, extra?: Pick<ResistanceEntry, "experiment" | "source">) => string
+  add: (said: string, reading: Reading, offered: string[], now?: Date, extra?: Pick<ResistanceEntry, "experiment" | "source" | "strategyOfferId">) => string
   mark: (id: string, tacticId: string, outcome: Outcome, now?: Date) => void
 }
 

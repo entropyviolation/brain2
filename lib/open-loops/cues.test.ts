@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import { proposalSources } from "@/lib/modas/claim"
 import type { StreamRow } from "@/lib/stream/stream"
 import { cueLine, cuesFor, cuesOf } from "./cues"
+import type { OpenLoop } from "./loops"
 import { decisionsFrom, loopProposal } from "./keep"
 import { readLoops } from "./loops"
 
@@ -26,6 +27,26 @@ describe("cues", () => {
     expect(cuesFor(loops, { text: "had lunch with Ada today" }).map((c) => c.loop.what)).toEqual(["send the mix file tomorrow"])
     expect(cuesFor(loops, { text: "rode past the bike shop, brakes squeaking" }).map((c) => c.loop.what)).toEqual(["fix the bike brakes"])
     expect(cuesFor(loops, { text: "nice bike" })).toEqual([])
+  })
+
+  it("does not bring a habit loop back on the words daily and habit", () => {
+    const dishes: OpenLoop = {
+      id: "d",
+      key: "intend|dishes",
+      kind: "intend",
+      what: "finish out the dishes so that that can count as my daily habit as well",
+      hedge: "will",
+      soon: false,
+      closeBy: "do",
+      mentions: [{ address: "message:bim:d", at: at("2026-12-06"), day: "2026-12-06", said: "finish the dishes" }],
+      days: 1,
+      status: "open",
+      age: 10,
+      quiet: 10,
+    }
+    const unfollow = "finished and went even a little past goal on accident 2577 so unfollowed 54 people just now (update daily habit)"
+    expect(cuesFor([dishes], { text: unfollow })).toEqual([])
+    expect(cuesFor([dishes], { text: "I should finish the dishes tonight" }).map((c) => c.loop.what)).toEqual([dishes.what])
   })
 
   it("only once a day, and says who and how old", () => {

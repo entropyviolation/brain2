@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest"
 import { resetAllStores } from "@/tests/test-utils"
-import { ollamaCall } from "@/lib/bim-flow/ollama"
+import { DEFAULT_MODEL, ollamaCall } from "@/lib/bim-flow/ollama"
 import { searchFoodsOnline } from "@/lib/kitchen-search"
 import { useKitchenStore } from "@/lib/kitchen-store"
 import { tryFood } from "./run"
@@ -20,7 +20,7 @@ describe.skipIf(!process.env.FOOD_LIVE)("Food BIMBY, live", () => {
     const vitest = process.env.VITEST
     delete process.env.VITEST
     try {
-      const reply = await tryFood(LINE, new Date(), { call: ollamaCall("qwen2.5:14b-instruct"), search: searchFoodsOnline })
+      const reply = await tryFood(LINE, new Date(), { call: ollamaCall(DEFAULT_MODEL), search: searchFoodsOnline })
       console.log(reply?.route + "\n" + reply?.text)
       const plates = useKitchenStore.getState().plates
       console.log(`plates: ${plates.length}`)

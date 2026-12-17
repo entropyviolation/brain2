@@ -148,6 +148,12 @@ const GENERIC_USUAL_TYPES = new Set(["", "task", "item", "action", "note"])
 
 export type UsualDurationMatch = "title" | "type"
 
+export interface UsualSampleRow {
+  id: string
+  title: string
+  minutes: number
+}
+
 export interface UsualDuration {
   /** Median of the observed minutes, rounded to a whole minute. */
   minutes: number
@@ -155,6 +161,8 @@ export interface UsualDuration {
   match: UsualDurationMatch
   /** Tooltip / hint sentence — never written onto `Task.estimates`. */
   basis: string
+  /** The sessions the median came from. Open this to see the sample. */
+  sample: UsualSampleRow[]
 }
 
 export type LikeThisForUsual = Pick<Task, "id"> &
@@ -195,9 +203,9 @@ function observedMinutesOn(task: Task, opts: { skipActualDuration: boolean }): n
   return [actual]
 }
 
-function usualFrom(samples: number[], match: UsualDurationMatch, likeThis: LikeThisForUsual): UsualDuration | null {
+function usualFrom(samples: UsualSampleRow[], match: UsualDurationMatch, likeThis: LikeThisForUsual): UsualDuration | null {
   if (samples.length < USUAL_DURATION_MIN_SAMPLES) return null
-  const minutes = medianMinutes(samples)
+  const minutes = medianMinutes(samples.map((row) => row.minutes))
   if (minutes <= 0) return null
   const noun = match === "title" ? "the same title" : `other ${typeKey(likeThis) || "items"}`
   const sessions = samples.length === 1 ? "session" : "sessions"
@@ -206,6 +214,7 @@ function usualFrom(samples: number[], match: UsualDurationMatch, likeThis: LikeT
     sampleCount: samples.length,
     match,
     basis: `Median of ${samples.length} observed ${sessions} with ${noun}. Not written onto the estimate field.`,
+    sample: samples,
   }
 }
 
@@ -226,14 +235,15 @@ export function usualDurationMinutes(
   const title = titleKey(likeThis)
   const kind = typeKey(likeThis)
 
-  const titleSamples: number[] = []
-  const typeSamples: number[] = []
+  const titleSamples: UsualSampleRow[] = []
+  const typeSamples: UsualSampleRow[] = []
 
   for (const task of tasks) {
     const mins = observedMinutesOn(task, { skipActualDuration: task.id === likeThis.id })
     if (mins.length === 0) continue
-    if (title && titleKey(task) === title) titleSamples.push(...mins)
-    else if (kind && !GENERIC_USUAL_TYPES.has(kind) && typeKey(task) === kind) typeSamples.push(...mins)
+    const rows = mins.map((minutes) => ({ id: task.id, title: itemTitle(task) || task.id, minutes }))
+    if (title && titleKey(task) === title) titleSamples.push(...rows)
+    else if (kind && !GENERIC_USUAL_TYPES.has(kind) && typeKey(task) === kind) typeSamples.push(...rows)
   }
 
   return usualFrom(titleSamples, "title", likeThis) ?? usualFrom(typeSamples, "type", likeThis)

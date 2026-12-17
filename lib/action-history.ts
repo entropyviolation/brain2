@@ -184,6 +184,43 @@ function scheduleBookkeeping(book: () => void): void {
   }, 0)
 }
 
+/**
+ * A copy of the fields a later write mutates on the same objects.
+ * `rememberWorld` keeps the store's own references. That is right for a grid
+ * stroke. A BIMBY write then hands the same task to `updateTask`, and anything
+ * that writes back onto that object (a rule, a fold, a subscriber) changes the
+ * snapshot too, so Undo puts the notes and sittings back. This copy is the
+ * before-image those writes cannot reach.
+ */
+function cloneUndoWorld(world: WorldSnap): WorldSnap {
+  return {
+    ...world,
+    entries: world.entries.slice(),
+    scopes: world.scopes.map((scope) => ({ ...scope, pens: scope.pens.map((pen) => ({ ...pen })) })),
+    tags: world.tags.slice(),
+    removedEntryIds: world.removedEntryIds.slice(),
+    tasks: world.tasks.map((task) => ({
+      ...task,
+      ...(task.noteLog ? { noteLog: task.noteLog.slice() } : {}),
+      ...(task.timeLogs ? { timeLogs: task.timeLogs.slice() } : {}),
+      ...(task.lists ? { lists: task.lists.slice() } : {}),
+      ...(task.tags ? { tags: task.tags.slice() } : {}),
+      ...(task.links ? { links: task.links.map((link) => ({ ...link })) } : {}),
+      ...(task.attributes ? { attributes: { ...task.attributes } } : {}),
+      ...(task.estimates ? { estimates: task.estimates.slice() } : {}),
+    })),
+    pointsHistory: world.pointsHistory.slice(),
+    unfinished: world.unfinished.slice(),
+    handoffs: world.handoffs.slice(),
+    sittingReviews: world.sittingReviews.slice(),
+  }
+}
+
+function restoreWorldNow(world: WorldSnap): void {
+  applyTracking(world)
+  applyBookkeeping(world)
+}
+
 function captureWorld(): { restore: () => void; world: WorldSnap } {
   const tracking = useTimeTrackingStore.getState()
   const habits = useHabitsStore.getState()
@@ -284,6 +321,29 @@ export function patchWorldsAfter(
   }
   for (const action of redoStack) {
     if (action.world && action.seq > seq) patch(action.world, action)
+  }
+}
+
+/**
+ * Take a private before-image, then `commit` after the write.
+ * If this label pushed a step, that step restores the private image (tasks
+ * included, in the same turn). If the batch could not push one, `commit`
+ * pushes it. Call `commit` only when the write changed something.
+ */
+export function holdUndo(label: string): { commit: () => void } {
+  const frozen = cloneUndoWorld(captureWorld().world)
+  const beforeSeq = undoStack[undoStack.length - 1]?.seq
+  return {
+    commit() {
+      const restore = () => restoreWorldNow(frozen)
+      const newer = [...undoStack].reverse().find((action) => action.label === label && (beforeSeq == null || action.seq > beforeSeq))
+      if (newer) {
+        newer.world = frozen
+        newer.restore = restore
+        return
+      }
+      pushUndo({ label, restore, world: frozen })
+    },
   }
 }
 

@@ -170,7 +170,7 @@ function tellMembership(text: string, now: Date): ThreadReply | null {
 
 // ------------------------------------------------------------------ the lane
 
-/** "Tell me everything you know about <item>": read from the graph and the moda page, never logged. */
+/** "Tell me everything you know about <item>": the chat lane `record-summary` distills this before it arrives here. */
 function aboutItem(words: string, w: ThreadWorld): ThreadReply | null {
   const item = itemNamed(words, w.tasks)
   if (!item) return null

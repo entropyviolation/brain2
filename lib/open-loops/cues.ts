@@ -8,12 +8,17 @@
  * the file you promised her".
  *
  * Time cues are the expectation's day (`due`) and are shown in the view, not pushed.
+ * Words that only name the habit board ("daily", "habit", "update", "count") are not cues.
  */
 import { contentWords } from "@/lib/follow-through/read"
 import { DUTY_KINDS, type OpenLoop } from "./loops"
 
 /** Words too common to call a loop back on their own. */
-const WEAK = new Set("call text email send get buy make go see fix write ask tell new old good bad back some time".split(" "))
+/**
+ * Too common to call a loop back on their own. "daily" and "habit" are how a line asks to file a habit
+ * ("update daily habit"); two of them used to bring back an older loop that only shared those words.
+ */
+const WEAK = new Set("call text email send get buy make go see fix write ask tell new old good bad back some time daily habit habits update count counted counts".split(" "))
 
 export interface Cue {
   loop: OpenLoop

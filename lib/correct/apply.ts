@@ -78,7 +78,7 @@ function writeChanges(changes: readonly ClaimChange[], derivedFrom: readonly str
 export function countClaimOutcome(claim: SelfClaim | undefined, decision: Decision): void {
   if (!claim) return
   const addresses = claim.evidence.filter((l) => l.relation === "supported-by").map((l) => l.targetId)
-  recordOutcome({ addresses, decision, modaId: claim.modaId })
+  recordOutcome({ addresses, decision, modaId: claim.modaId, viaSensors: claim.viaSensors ?? [] })
 }
 
 /** Work out and apply one correction. Never throws. */
