@@ -8,11 +8,14 @@
  */
 "use client"
 
-import { useMemo, useState } from "react"
-import { allItemActivity } from "@/lib/item-activity"
+import { useEffect, useMemo, useState } from "react"
+import { type GardenerVerdictRow } from "@/lib/bim-scorecard/gardener"
+import { allItemActivity, type ItemActivityEntry } from "@/lib/item-activity"
+import { fetchLedgerRows } from "@/lib/ledger-sync"
 import { useGraphIntegrityStore } from "@/lib/graph-integrity/settings"
+import type { ReversalRow } from "@/lib/graph-integrity/reversal"
 import { keptRate } from "@/lib/graph-integrity/track-record"
-import { trackRecordNow } from "@/lib/graph-integrity/tripwire"
+import { trackRecordJoined, type TrackVault } from "@/lib/graph-integrity/tripwire"
 import { previewUndo, undoRun } from "@/lib/graph-integrity/undo-apply"
 import { runsOf } from "@/lib/graph-integrity/undo-run"
 
@@ -37,9 +40,22 @@ export function WritersSheetBody() {
   const [, redraw] = useState(0)
   const [open, setOpen] = useState<string | null>(null)
   const [note, setNote] = useState<string | null>(null)
+  // G2b: the vault keeps rows this device's cache dropped. Both, once each.
+  const [vault, setVault] = useState<TrackVault>({})
+  useEffect(() => {
+    let live = true
+    void Promise.all([
+      fetchLedgerRows<ItemActivityEntry>("item-activity"),
+      fetchLedgerRows<ReversalRow>("writer-verdicts"),
+      fetchLedgerRows<GardenerVerdictRow & { id: string }>("gardener-verdicts"),
+    ]).then(([activity, reversals, verdicts]) => live && setVault({ activity, reversals, verdicts }))
+    return () => {
+      live = false
+    }
+  }, [redraw])
 
-  // Read on each draw: `redraw` after an undo is enough.
-  const table = trackRecordNow().slice(-40)
+  // Read on each draw: `redraw` after an undo fetches again, and the cache is read inside the join.
+  const table = trackRecordJoined(vault).slice(-40)
   const runs = runsOf(allItemActivity(), new Date(Date.now() - RUN_DAYS * 86_400_000).toISOString()).slice(0, 20)
   const openWriter = runs.find((r) => r.runId === open)?.writer
   const preview = useMemo(() => (open ? previewUndo({ runId: open, writer: openWriter }) : null), [open, openWriter])
@@ -102,7 +118,7 @@ export function WritersSheetBody() {
             </tbody>
           </table>
         ) : (
-          <div className="lf-empty">No machine writes on this device yet.</div>
+          <div className="lf-empty">No machine writes yet.</div>
         )}
       </section>
 

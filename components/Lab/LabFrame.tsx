@@ -2,7 +2,8 @@
  * components/Lab/LabFrame.tsx — The shared frame for every Agent lab page
  *
  * One opaque cool-paper board over the app backdrop, in the family of `/lab/swarm-vote`. A header strip holds the
- * back key (with its `esc` cap), the pixel title, a one-line note and an optional tab set. Under it, pages either
+ * back key (with its `esc` cap), the pixel title, a one-line note, the shared room strip (`LabRooms`) and an
+ * optional tab set. Under it, pages either
  * put their own body or use `LabCols` (numbered setup rail left, results right). `Plate` is the dark verdict plate;
  * `Lamp` is the small indicator light. Esc leaves for `back` once no field holds focus (a focused field lets go
  * first, an open dialog keeps it). Pages with their own full design call `useLabEscape` and `LabBack` instead.
@@ -10,7 +11,8 @@
 "use client"
 
 import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime"
-import { useCallback, useContext, useEffect, type ReactNode } from "react"
+import { useCallback, useContext, useEffect, useState, type ReactNode } from "react"
+import { LAB_ROOM_GROUPS, LAB_ROOMS } from "./lab-rooms"
 import "./lab-frame.css"
 
 export const LAB_HOME = "/lab/agents"
@@ -46,6 +48,40 @@ export function useLabEscape(href: string = LAB_HOME) {
   }, [href, leave])
 }
 
+/** This page's path, after mount, so the room strip can mark where you are without a router context. */
+export function useLabHere(): string {
+  const [here, setHere] = useState("")
+  useEffect(() => setHere(window.location.pathname), [])
+  return here
+}
+
+/** The same room doors on the Agents desk and on every framed lab page. The current room is the dark key. */
+export function LabRooms({ here = "" }: { here?: string }) {
+  return (
+    <nav className="lf-rooms" aria-label="Lab rooms">
+      {LAB_ROOM_GROUPS.map((group) => (
+        <div key={group} className="lf-room-group">
+          <span className="lf-k">{group}</span>
+          {LAB_ROOMS.filter((r) => r.group === group).map((r) => {
+            const on = here === r.href || here.startsWith(`${r.href}/`)
+            return (
+              <a
+                key={r.href}
+                className={`lf-key is-small${on ? " is-go" : ""}`}
+                href={r.href}
+                aria-current={on ? "page" : undefined}
+                data-testid={r.testId}
+              >
+                {r.name}
+              </a>
+            )
+          })}
+        </div>
+      ))}
+    </nav>
+  )
+}
+
 export function LabBack({ href = LAB_HOME, label = "Agent lab", floating = false }: { href?: string; label?: string; floating?: boolean }) {
   const leave = useLabLeave()
   return (
@@ -69,6 +105,7 @@ export function LabFrame({
   backLabel = "Agent lab",
   right,
   width = "wide",
+  rooms = true,
   children,
   ...data
 }: {
@@ -78,11 +115,14 @@ export function LabFrame({
   backLabel?: string
   right?: ReactNode
   width?: "wide" | "narrow"
+  /** When false, this page keeps its own doors and does not repeat the room strip. */
+  rooms?: boolean
   children: ReactNode
   "data-ui-name"?: string
   "data-ui-docs"?: string
 }) {
   useLabEscape(back)
+  const here = useLabHere()
   return (
     <div className="lf-page">
       <div className={`lf-board${width === "narrow" ? " is-narrow" : ""}`} {...data}>
@@ -94,6 +134,7 @@ export function LabFrame({
           </div>
           {right ? <div className="lf-right">{right}</div> : <span />}
         </header>
+        {rooms ? <LabRooms here={here} /> : null}
         {children}
       </div>
     </div>

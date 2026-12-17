@@ -6,8 +6,9 @@ import { describe, expect, it } from "vitest"
 import type { StreamRow, StreamSource } from "@/lib/stream/stream"
 import { addDays, findEpisodes, robustZ } from "./detect"
 import { cleanName, codeName, proposeEpisodeName } from "./name"
-import { claimDays, episodeScopesFor, episodesOn, pastEpisodesOfKind } from "./scopes"
-import { applyWords, learnThreshold, overlaps } from "./word"
+import { claimDays, episodeScopesFor, episodesOn, pastEpisodesNamed, pastEpisodesOfKind } from "./scopes"
+import { applyWords, learnBridge, learnThreshold, overlaps } from "./word"
+import { DEFAULT_WINDOW } from "./types"
 import type { Episode, EpisodeWord } from "./types"
 
 const START = "2026-09-01"
@@ -28,12 +29,15 @@ function block(day: string, n: number, kind: string, text: string, startMin: num
   return row(day, n, "block", { kind, text, startMin, endMin })
 }
 
-/** One day of demo fiction. */
-function dayRows(i: number): StreamRow[] {
+/** One day of demo fiction. Windows default to the short trip, the sick week, and the dead phone. */
+function dayRows(i: number, windows?: { trip: [number, number]; sick: [number, number]; dead: [number, number] }): StreamRow[] {
+  const tripW = windows?.trip ?? TRIP
+  const sickW = windows?.sick ?? SICK
+  const deadW = windows?.dead ?? DEAD
   const day = addDays(START, i)
-  if (i >= DEAD[0]! && i <= DEAD[1]!) return []
-  const trip = i >= TRIP[0]! && i <= TRIP[1]!
-  const sick = i >= SICK[0]! && i <= SICK[1]!
+  if (i >= deadW[0]! && i <= deadW[1]!) return []
+  const trip = i >= tripW[0]! && i <= tripW[1]!
+  const sick = i >= sickW[0]! && i <= sickW[1]!
   const out: StreamRow[] = []
   let n = 0
   const wake = sick ? 660 + jitter(30) : trip ? 480 + jitter(20) : 420 + jitter(15)
@@ -56,7 +60,7 @@ function dayRows(i: number): StreamRow[] {
     out.push(block(day, n++, "activity", "Work", 540 + jitter(10), 1020 + jitter(10)))
     out.push(block(day, n++, "activity", "Rest", 1080, 1300))
   }
-  const people = trip ? ["Marilyn Monroe", "Ada Lovelace"] : sick ? ["Ada Lovelace"] : i % 2 ? ["Ada Lovelace", "Carl Jung"] : ["Ada Lovelace", "Carl Jung", "Frida Kahlo"]
+  const people = trip ? ["Marilyn Monroe", "Ada Lovelace"] : sick ? ["Ada Lovelace"] : i % 2 ? ["Ada Lovelace", "Carl Jung"] : ["Ada Lovelace", "Carl Jung", "Hedy Lamarr"]
   for (const p of people) out.push(row(day, n++, "text", { with: p, kind: "sent", text: "hello", order: "said" }))
   if (!sick) out.push(row(day, n++, "spend", { cents: trip ? 9000 + jitter(2000) : 1500 + jitter(400), with: "Shop", kind: "spend" }))
   return out
@@ -222,6 +226,52 @@ describe("scopes", () => {
   it("past Episodes of a kind, newest first", () => {
     expect(pastEpisodesOfKind("trip", episodes, dayAt(80)).map((e) => e.id)).toEqual([trip.id])
     expect(pastEpisodesOfKind("trip", episodes, dayAt(31))).toEqual([])
+  })
+
+  it("a run still open on the last looked-at day covers the next morning", () => {
+    const open = { ...trip, to: "2026-12-15", from: "2026-12-14" }
+    expect(episodesOn("2026-12-15", [open])).toHaveLength(1)
+    expect(episodesOn("2026-12-16", [open], { lastLooked: "2026-12-15" })).toHaveLength(1)
+    expect(episodesOn("2026-12-17", [open], { lastLooked: "2026-12-15" })).toHaveLength(0)
+    expect(episodesOn("2026-12-16", [open], { lastLooked: "2026-12-15", scores: [{ day: "2026-12-16", signals: [], score: 0.4, dark: false }] })).toHaveLength(0)
+    expect(episodesOn("2026-12-16", [open], { lastLooked: "2026-12-15", scores: [{ day: "2026-12-16", signals: [], score: 0, dark: true }] })).toHaveLength(1)
+  })
+
+  it("a merge across a short gap teaches a wider bridge", () => {
+    expect(learnBridge([])).toBe(1)
+    const at = "2026-12-01T09:00:00.000Z"
+    const merge = (fromA: string, toA: string, fromB: string, toB: string): EpisodeWord => ({
+      at,
+      word: "merge",
+      spans: [
+        { from: fromA, to: toA },
+        { from: fromB, to: toB },
+      ],
+      score: 2,
+    })
+    expect(learnBridge([merge("2026-10-01", "2026-10-03", "2026-10-05", "2026-10-08")])).toBe(1)
+    expect(learnBridge([merge("2026-10-01", "2026-10-03", "2026-10-06", "2026-10-08")])).toBe(2)
+    expect(learnBridge([merge("2026-10-01", "2026-10-03", "2026-12-01", "2026-12-04")])).toBe(1)
+  })
+
+  it("a season longer than the neighbourhood is kept, not only its first days", () => {
+    seed = 7
+    const none: [number, number] = [-1, -1]
+    const out = new Map<string, StreamRow[]>()
+    for (let i = 0; i < 90; i++) out.set(addDays(START, i), dayRows(i, { trip: [20, 60], sick: none, dead: none }))
+    const { episodes } = findEpisodes(out)
+    const mid = addDays(START, 40)
+    const hit = episodes.filter((e) => e.from <= mid && mid <= e.to)
+    expect(hit).toHaveLength(1)
+    expect(hit[0]!.days).toBeGreaterThan(DEFAULT_WINDOW)
+    expect(hit[0]!.suggestedKind).toBe("trip")
+  })
+
+  it("a repeated name is the past runs you named, not a proposed name", () => {
+    const named = { ...trip, name: "Finals week", status: "named" as const, to: "2026-11-01" }
+    const proposed = { ...trip, id: "ep:other", proposedName: "Finals week", from: "2026-11-10", to: "2026-11-12" }
+    expect(pastEpisodesNamed("finals week", [named, proposed], "2026-12-01").map((e) => e.id)).toEqual([named.id])
+    expect(pastEpisodesNamed("Finals week", [named], "2026-11-01")).toEqual([])
   })
 })
 

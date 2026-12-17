@@ -15,7 +15,9 @@ import { attachLatestUndoHooks, discardUndo, peekUndoSeq, rememberWorld } from "
 import { commitItemEdit, itemEditPatchBetween } from "@/lib/commit-item-edit"
 import { buildMergedItem, defaultItemMergePlan, retargetTasksForItemMerge } from "@/lib/item-merge"
 import { applyListMerge, defaultMergePlan } from "@/lib/list-merge"
-import { addLink, removeLink } from "@/lib/links"
+import { addLink } from "@/lib/links"
+import { sameAsMerge } from "@/lib/graph/formulation"
+import { formatLocalDateKey } from "@/lib/date-utils"
 import { OPERATION_ATTR } from "@/lib/operation-types"
 import { useTaskStore } from "@/lib/task-store"
 import { withItemWriteSource, type ItemWriteAttribution } from "@/lib/item-write-source"
@@ -87,6 +89,12 @@ function applyOne(t: TidyUp, now: Date): boolean {
     case "link": {
       const item = byId.get(t.sourceId)
       if (!item || !byId.has(t.targetId)) return false
+      const merged = sameAsMerge(item, t.relation, byId.get(t.targetId), formatLocalDateKey(new Date()))
+      if (merged) {
+        commitItemEdit(item.id, { links: merged.survivor.links }, GARDENER_WRITE, "recorded", why)
+        commitItemEdit(t.targetId, { attributes: merged.retired.attributes }, GARDENER_WRITE, "recorded", why)
+        return true
+      }
       const links = addLink(item.links, t.relation, t.targetId, item.id)
       if (links === (item.links ?? [])) return false
       commitItemEdit(item.id, { links }, GARDENER_WRITE, "recorded", why)
@@ -94,8 +102,14 @@ function applyOne(t: TidyUp, now: Date): boolean {
     }
     case "unlink": {
       const item = byId.get(t.sourceId)
-      if (!item || !(item.links ?? []).some((l) => l.id === t.linkId)) return false
-      commitItemEdit(item.id, { links: removeLink(item.links, t.linkId) }, GARDENER_WRITE, "recorded", why)
+      if (!item) return false
+      const links = item.links ?? []
+      const id = String(t.linkId)
+      // A gone target: take every edge that still points at it, not only the one id.
+      const targetGone = !byId.has(t.targetId)
+      const next = links.filter((l) => String(l.id) !== id && !(targetGone && l.targetId === t.targetId))
+      if (next.length === links.length) return !links.some((l) => String(l.id) === id || (targetGone && l.targetId === t.targetId))
+      commitItemEdit(item.id, { links: next }, GARDENER_WRITE, "recorded", why)
       return true
     }
     case "retire-list": {

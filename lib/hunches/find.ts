@@ -11,9 +11,10 @@
  *   Gardener's tombstone, so the same offer never comes back.
  * - **Retired.** Not seen for `retireDays`, the shelf shows it retired. Its claim stays in history.
  *
- * Today's finder: people who show up on the same items (an item linking to both). More finders join `HUNCH_FINDERS`.
+ * Finders: people who show up on the same items, and a person who keeps showing up at a place. More join `HUNCH_FINDERS`.
  */
 import { itemTitleOrUntitled } from "@/lib/item-utils"
+import { LOCATION_TYPE_ID } from "@/lib/location-types"
 import { PERSON_TYPE_ID } from "@/lib/person-types"
 import type { ClaimProposal } from "@/lib/modas/claim"
 import type { TidyUp } from "@/lib/gardener/types"
@@ -33,9 +34,9 @@ export interface HunchOptions {
 export const DEFAULT_HUNCH_OPTIONS: HunchOptions = { lookbackDays: 120, minCount: 2, promoteAt: 4, retireDays: 60 }
 
 export interface Hunch {
-  /** Stable: `together:<a>|<b>`, ids sorted. */
+  /** Stable: `together:<a>|<b>` or `place:<person>|<location>`. */
   key: string
-  kind: "together"
+  kind: "together" | "place"
   ids: [string, string]
   names: [string, string]
   count: number
@@ -92,8 +93,48 @@ export function togetherHunches(tasks: readonly Task[], now: Date, opts: HunchOp
   return [...pairs.values()].sort((a, b) => b.count - a.count || (a.key < b.key ? -1 : 1))
 }
 
+/**
+ * A person and a place linked from the same items ("Ada Lovelace keeps showing up at Vienna").
+ * A person already linked to that place is no hunch. The card offers that link.
+ */
+export function placePairHunches(tasks: readonly Task[], now: Date, opts: HunchOptions = DEFAULT_HUNCH_OPTIONS): Hunch[] {
+  const people = new Map(tasks.filter((t) => t.type === PERSON_TYPE_ID && !t.secret).map((t) => [t.id, t]))
+  const places = new Map(tasks.filter((t) => t.type === LOCATION_TYPE_ID && !t.secret).map((t) => [t.id, t]))
+  if (!people.size || !places.size) return []
+  const linked = new Set<string>()
+  for (const p of people.values()) for (const l of p.links ?? []) if (places.has(l.targetId)) linked.add(`${p.id}|${l.targetId}`)
+  for (const p of places.values()) for (const l of p.links ?? []) if (people.has(l.targetId)) linked.add(`${l.targetId}|${p.id}`)
+  const since = now.getTime() - opts.lookbackDays * DAY_MS
+  const pairs = new Map<string, Hunch>()
+  for (const item of tasks) {
+    if (item.secret || people.has(item.id) || places.has(item.id)) continue
+    const at = when(item)
+    if (!at || at.getTime() < since || at.getTime() > now.getTime()) continue
+    const who = [...new Set((item.links ?? []).map((l) => l.targetId).filter((id) => people.has(id)))]
+    const where = [...new Set((item.links ?? []).map((l) => l.targetId).filter((id) => places.has(id)))]
+    for (const personId of who)
+      for (const placeId of where) {
+        const pair = `${personId}|${placeId}`
+        if (linked.has(pair)) continue
+        const day = dayOf(at)
+        const h = pairs.get(pair)
+        if (!h) {
+          const person = people.get(personId)!
+          const place = places.get(placeId)!
+          pairs.set(pair, { key: `place:${pair}`, kind: "place", ids: [person.id, place.id], names: [itemTitleOrUntitled(person), itemTitleOrUntitled(place)], count: 1, firstSeen: day, lastSeen: day, evidence: [item.id] })
+        } else {
+          h.count += 1
+          h.evidence.push(item.id)
+          if (day < h.firstSeen) h.firstSeen = day
+          if (day > h.lastSeen) h.lastSeen = day
+        }
+      }
+  }
+  return [...pairs.values()].sort((a, b) => b.count - a.count || (a.key < b.key ? -1 : 1))
+}
+
 /** Every finder, in order. A new pattern joins here. */
-export const HUNCH_FINDERS: readonly ((tasks: readonly Task[], now: Date, opts: HunchOptions) => Hunch[])[] = [togetherHunches]
+export const HUNCH_FINDERS: readonly ((tasks: readonly Task[], now: Date, opts: HunchOptions) => Hunch[])[] = [togetherHunches, placePairHunches]
 
 export function findHunches(tasks: readonly Task[], now: Date, opts: HunchOptions = DEFAULT_HUNCH_OPTIONS): Hunch[] {
   return HUNCH_FINDERS.flatMap((f) => f(tasks, now, opts))
@@ -101,7 +142,7 @@ export function findHunches(tasks: readonly Task[], now: Date, opts: HunchOption
 
 /** The weak claim a hunch is kept as. Its sentence stays the same as the count grows, so a repeat feeds it. */
 export function hunchProposal(h: Hunch, opts: HunchOptions = DEFAULT_HUNCH_OPTIONS): ClaimProposal {
-  const text = `${h.names[0]} and ${h.names[1]} show up together, on ${opts.minCount}+ items`
+  const text = h.kind === "place" ? `${h.names[0]} keeps showing up at ${h.names[1]}` : `${h.names[0]} and ${h.names[1]} show up together, on ${opts.minCount}+ items`
   return { title: `${h.names[0]} and ${h.names[1]}`, text, me: "social", kind: "relation", order: "counted", by: "derived", index: "lately", supportedBy: [...h.evidence], seenFirst: h.firstSeen, seenLast: h.lastSeen }
 }
 

@@ -16,6 +16,7 @@ import { spanLabel } from "@/lib/episodes/name"
 import { episodeKindOf } from "@/lib/episodes/scopes"
 import { currentEpisodes, episodeThreshold, mergeEpisodeIds, nameEpisode, nothingEpisode, proposeNamesWithModel, runEpisodesNow, useEpisodesStore } from "@/lib/episodes/store"
 import { EPISODE_KINDS, type EpisodeKind } from "@/lib/episodes/types"
+import type { StreamRow } from "@/lib/stream/stream"
 import "./episodes.css"
 
 const DAY_W = 7
@@ -23,7 +24,7 @@ const H = 64
 const BAND = 14
 const KIND_LABEL: Record<EpisodeKind, string> = { trip: "Trip", sick: "Sick", crunch: "Crunch", holiday: "Holiday", change: "Change" }
 
-export function EpisodesSheet() {
+export function EpisodesSheet({ byDay }: { byDay?: ReadonlyMap<string, readonly StreamRow[]> } = {}) {
   const enabled = useEpisodesStore((s) => s.enabled)
   const setEnabled = useEpisodesStore((s) => s.setEnabled)
   const proposals = useEpisodesStore((s) => s.proposals)
@@ -43,7 +44,7 @@ export function EpisodesSheet() {
   const live = episodes.filter((e) => e.status !== "nothing").length
 
   const run = () => {
-    const out = runEpisodesNow()
+    const out = runEpisodesNow(new Date(), byDay)
     setPicked([])
     setNote(`${out.length} ${out.length === 1 ? "Episode" : "Episodes"} over ${scores.length || "the last"} days.`)
   }

@@ -55,8 +55,8 @@ export function placeToldFromLines(lines: readonly ToldChatLine[], now = new Dat
   ensureToldSensors(now)
   const patterns = toldPatternsFrom(useTaskStore.getState().tasks) ?? undefined
   const reads = toldReads(stripSecretsDeep([...lines]), patterns)
+  const sensors = new Map(currentSensors().map((s) => [s.id, s]))
   if (opts.count && reads.some((r) => r.read.sensorId)) {
-    const sensors = new Map(currentSensors().map((s) => [s.id, s]))
     for (const { line, read } of reads) {
       const s = read.sensorId ? sensors.get(read.sensorId) : undefined
       if (s) useSensorCountsStore.getState().countFired(s, line.at)
@@ -64,7 +64,9 @@ export function placeToldFromLines(lines: readonly ToldChatLine[], now = new Dat
   }
   for (const r of reads) {
     count.read += 1
-    const done = placeClaim(toldProposal(r), now)
+    const sensor = r.read.sensorId ? sensors.get(r.read.sensorId) : undefined
+    const proposal = toldProposal(r)
+    const done = placeClaim(sensor ? { ...proposal, viaSensors: [{ sensorId: sensor.id, version: sensor.version }] } : proposal, now)
     if (done.kind === "new") count.placed += 1
     else if (done.kind === "feed") count.fed += 1
     else if (done.kind === "same") count.same += 1

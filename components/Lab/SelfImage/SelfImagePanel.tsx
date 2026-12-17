@@ -1,31 +1,18 @@
 /**
- * components/Lab/SelfImage/SelfImagePanel.tsx — The Self-image by Me and face, over one day's Stream
+ * components/Lab/SelfImage/SelfImagePanel.tsx — The Self-image, one section at a time
  *
- * Slices S1 and S2 of `docs/BRAIN_MODEL_PLAN.md`. Top: every self-claim, rows by Me (material, each social
- * circle, spiritual), strongest first with their order, seen span, sources, and evidence count. Proposed claims are
- * marked. Face chips (told, shown, lived, unsaid, charged) are filters over each claim's sources (M1b,
- * `lib/modas/sources.ts`); a claim can pass several. Unsaid claims show only when that chip is picked (§17). Bottom: the Stream
- * for a day (`streamOf`), every source in one shape, with the address a claim cites. Faces say where a
- * belief came from; they never label you, and the unsaid face is never called anything else on screen.
- * `whole` is no longer a face (M1b).
- * Middle: open loops (S3) by kind, read from the last `LOOP_WINDOW_DAYS` of the Stream (`LoopsSheet.tsx`).
- * The Stream line marks a source `quiet` or `off` against its usual (the heartbeat, law 12).
- * Chats are pulled from the hub while this view is open (`useBimChatSync`), as BIM does.
- * Each claim has Right / Wrong keys, and the Corrections sheet lists what you corrected, closed claims, and topics
- * off limits (S4, `lib/correct/`).
- * The Calendar source (S14) has its own switch, off until turned on (`useStreamSourcesStore`). On, calendar events
- * join the Stream and the heartbeat, and "Read calendar" places the Calendar reader's proposed claims on the board.
- * Under the claims, the blind map (S11, `BlindMapSheet.tsx`): coverage by Me and face, and gaps in days per source,
- * from the same items and Stream range the loops read.
- * The Gardener sheet (S8, `lib/gardener/`) holds its switches and the card of tidy-ups.
- * The math sheet (M0, `MathSheet.tsx`) opens from a claim's Math key or "Show the math", and starts open when
- * Settings → Show the math is on. Strengths on the board use the person's half-life and K settings.
- * The Sensors sheet (M4, `SensorsSheet.tsx`) lists every sensor with its switch, weights, counts and math.
+ * Picture opens first: claims by Me (material, each person, spiritual), proposed rows first, face chips as filters.
+ * Record, Shape, and Night stay unmounted until opened, and the span read runs after paint. That is what keeps the
+ * page answering: the old stack built 120 days of Stream and every sheet on the first paint, then again on each
+ * chat pull.
+ * The Read strip (30 days, 120, 6 months, 1 year, all time, or two dates) is the window for Read chat, Read
+ * calendar, the day's place in the record, open loops, the blind map, episodes, charge, and the Mirror. Chat in
+ * that window is included. Faces say where a claim came from; they never label you.
  */
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
-import { Sheet } from "@/components/Lab/LabFrame"
+import { useEffect, useMemo, useState, type ReactNode } from "react"
+import { Plate, Sheet } from "@/components/Lab/LabFrame"
 import { useBimChatSync } from "@/lib/bim-chat-sync/sync"
 import { formatLocalDateKey } from "@/lib/date-utils"
 import { allItemActivity } from "@/lib/item-activity"
@@ -42,10 +29,9 @@ import { claimsOfModa, meCircle, meRoot, selfImageBoard, type BoardClaim, type B
 import { listModas, SELF, type Moda } from "@/lib/modas/moda-type"
 import { ensureSelfModa } from "@/lib/modas/moda-run"
 import { shiftDay } from "@/lib/graph/vault-graph"
-import { heartbeat, streamCounts, streamOf, streamRange, type StreamSource } from "@/lib/stream/stream"
+import { heartbeat, streamCounts, streamOf, streamRange, type StreamRow, type StreamSource, type StreamVault } from "@/lib/stream/stream"
 import { readLoops } from "@/lib/open-loops/loops"
 import { decisionsFrom } from "@/lib/open-loops/keep"
-import { LOOP_WINDOW_DAYS } from "@/lib/open-loops/run"
 import { LoopsSheetBody } from "./LoopsSheet"
 import { CorrectionsSheetBody } from "./CorrectionsSheet"
 import { BlindMapSheet } from "./BlindMapSheet"
@@ -64,6 +50,7 @@ import { RunningSelfSheet } from "./RunningSelfSheet"
 import { SensorsSheet } from "./SensorsSheet"
 import { markClaim } from "@/lib/correct/apply"
 import { placeToldFromLines, useSelfImageReadersStore, type ToldRunCount } from "@/lib/modas/self-image/told-run"
+import { earliestChatDay, inSpan, SPAN_PRESETS, spanBounds, type SpanId } from "./read-span"
 import "./self-image.css"
 
 const FACE_LABEL: Record<Face, string> = {
@@ -126,8 +113,8 @@ function calendarRunLine(c: CalendarRunCount | null): string {
   return `${c.read} calendar ${c.read === 1 ? "claim" : "claims"}: ${parts.join(", ")}. New ones are proposed.`
 }
 
-/** The readers that write claims, each with its switch (law 10). */
-function Readers() {
+/** The readers that write claims, each with its switch (law 10). Chat is limited to the span. */
+function Readers({ from, to }: { from: string; to: string }) {
   const told = useSelfImageReadersStore((s) => s.told)
   const setTold = useSelfImageReadersStore((s) => s.setTold)
   const [ran, setRan] = useState<string | null>(null)
@@ -140,8 +127,13 @@ function Readers() {
           <span className="lf-dim"> · {"\u201cI love …\u201d, \u201cI value …\u201d, \u201cI always …\u201d"} said in BIM chat become told claims, citing the line.</span>
         </span>
       </label>
-      <button type="button" className="lf-key is-small" disabled={!told} onClick={() => setRan(runLine(placeToldFromLines(allBimLines())))}>
-        Read past chat
+      <button
+        type="button"
+        className="lf-key is-small"
+        disabled={!told}
+        onClick={() => setRan(runLine(placeToldFromLines(allBimLines().filter((l) => inSpan(l.at, from, to)))))}
+      >
+        Read chat
       </button>
       {ran ? <span className="lf-dim lf-small">{ran}</span> : null}
     </div>
@@ -149,7 +141,7 @@ function Readers() {
 }
 
 /** The Calendar source (S14): one switch for its Stream rows and its reader, off until turned on. */
-function CalendarSource() {
+function CalendarSource({ from }: { from: string }) {
   const on = useStreamSourcesStore((s) => s.calendar)
   const setOn = useStreamSourcesStore((s) => s.setCalendar)
   const [ran, setRan] = useState<string | null>(null)
@@ -162,7 +154,7 @@ function CalendarSource() {
           <span className="lf-dim"> · Calendar events join the Stream; routines, people seen, and plans ahead become proposed claims, citing their days.</span>
         </span>
       </label>
-      <button type="button" className="lf-key is-small" disabled={!on} onClick={() => setRan(calendarRunLine(placeCalendarClaims()))}>
+      <button type="button" className="lf-key is-small" disabled={!on} onClick={() => setRan(calendarRunLine(placeCalendarClaims(new Date(), from)))}>
         Read calendar
       </button>
       {ran ? <span className="lf-dim lf-small">{ran}</span> : null}
@@ -172,9 +164,10 @@ function CalendarSource() {
 
 function ClaimCell({ claims, onMath }: { claims: BoardClaim[]; onMath: (id: string) => void }) {
   if (!claims.length) return <span className="si-none">·</span>
+  const ordered = [...claims].sort((a, b) => (a.status === "proposed" ? 0 : 1) - (b.status === "proposed" ? 0 : 1) || b.strength - a.strength)
   return (
     <ul className="si-claims">
-      {claims.map((c) => (
+      {ordered.map((c) => (
         <li key={c.id} className={c.status === "proposed" ? "is-proposed" : undefined} title={c.recheck ? `${c.text}\n${c.recheck}` : c.text}>
           <span className="si-bar" style={{ width: `${Math.round(Math.abs(c.strength - 0.5) * 200)}%` }} aria-hidden />
           <span className="si-text">{c.title}</span>
@@ -214,11 +207,11 @@ type FaceFilter = Face | "all"
 function FaceChips({ on, counts, onPick }: { on: FaceFilter; counts: Record<FaceFilter, number>; onPick: (f: FaceFilter) => void }) {
   return (
     <div className="lf-row si-faces" role="group" aria-label="Filter by face">
-      <button type="button" className="lf-key is-small" aria-pressed={on === "all"} onClick={() => onPick("all")}>
+      <button type="button" className={`lf-key is-small${on === "all" ? " is-go" : ""}`} aria-pressed={on === "all"} onClick={() => onPick("all")}>
         {`All ${counts.all}`}
       </button>
       {FACES.map((f) => (
-        <button key={f} type="button" className="lf-key is-small" aria-pressed={on === f} title={FACE_NOTE[f]} onClick={() => onPick(f)}>
+        <button key={f} type="button" className={`lf-key is-small${on === f ? " is-go" : ""}`} aria-pressed={on === f} title={FACE_NOTE[f]} onClick={() => onPick(f)}>
           {`${FACE_LABEL[f]} ${counts[f]}`}
         </button>
       ))}
@@ -258,167 +251,138 @@ export function SelfImagePanel() {
   return mounted ? <SelfImageBody /> : <div className="lf-body si-body" />
 }
 
-function SelfImageBody() {
-  // BIM chats live on the hub; pull them as BIM does, so the Stream has every chat line.
-  useBimChatSync()
-  const tasks = useTaskStore((s) => s.tasks)
-  const entries = useTimeTrackingStore((s) => s.entries)
-  const scopes = useTimeTrackingStore((s) => s.scopes)
-  const events = useIngestStore((s) => s.events)
-  const statements = useBudgetStore((s) => s.statements)
-  const calendarOn = useStreamSourcesStore((s) => s.calendar)
-  const calendarEvents = useEventStore((s) => s.events)
-  const calendar = calendarOn ? calendarEvents : undefined
-  const openLines = useBimChatStore((s) => s.lines)
-  const past = useBimChatStore((s) => s.past)
-  const [day, setDay] = useState(() => formatLocalDateKey(new Date()))
+const SECTIONS = [
+  { id: "picture", label: "Picture", note: "Claims by what they concern. A dashed row is still proposed." },
+  { id: "record", label: "Record", note: "One day of the record, and open loops across the span. Chat is included." },
+  { id: "shape", label: "Shape", note: "Coverage, episodes, charge, selves, and the running self, over the span." },
+  { id: "night", label: "Night", note: "Corrections, and what runs after you stop: gardener, sleep, writers, hunches, reviewer, sensors." },
+] as const
 
-  const claims = useMemo(() => tasks.filter((t) => t.type === CLAIM_TYPE_ID), [tasks])
-  // The `self` moda is seeded on first read, so an empty vault shows an empty page of you.
-  useEffect(() => void ensureSelfModa(), [])
-  const modas = useMemo(() => listModas(tasks), [tasks])
-  const [modaKey, setModaKey] = useState<string>(SELF)
-  const onModa = modaKey === SELF || modas.some((m) => m.id === modaKey) ? modaKey : SELF
-  const modaClaims = useMemo(() => claimsOfModa(claims, onModa, modas), [claims, onModa, modas])
-  const modaTitle = onModa === SELF ? null : (modas.find((m) => m.id === onModa)?.title ?? null)
-  const math = useClaimMathSettings()
-  const board = useMemo(() => selfImageBoard(modaClaims, new Date(), tasks, math), [modaClaims, tasks, math])
-  const [face, setFace] = useState<FaceFilter>("all")
-  const faceCounts = useMemo(() => {
-    const out = { all: 0, ...Object.fromEntries(FACES.map((f) => [f, 0])) } as Record<FaceFilter, number>
-    for (const row of board) {
-      out.all += row.all.length
-      for (const f of FACES) out[f] += row.faces[f].length
-    }
-    return out
-  }, [board])
-  const { showMath } = useTodoPrefs()
-  const [mathOpen, setMathOpen] = useState(showMath)
-  const [mathClaim, setMathClaim] = useState<string | null>(null)
-  const openMath = (id: string | null) => {
-    setMathClaim(id)
-    setMathOpen(true)
+type SectionId = (typeof SECTIONS)[number]["id"]
+
+const ME_BANDS = [
+  { root: "material", label: "Material" },
+  { root: "social", label: "People" },
+  { root: "spiritual", label: "Spiritual" },
+] as const
+
+interface SpanPack {
+  key: string
+  vault: StreamVault
+  range: Map<string, StreamRow[]>
+}
+
+function readVault(): StreamVault {
+  const time = useTimeTrackingStore.getState()
+  const calendarOn = useStreamSourcesStore.getState().calendar
+  return {
+    chat: allBimLines(),
+    ingest: useIngestStore.getState().events,
+    activity: allItemActivity(),
+    entries: time.entries,
+    scopes: time.scopes,
+    items: useTaskStore.getState().tasks,
+    statements: useBudgetStore.getState().statements,
+    calendar: calendarOn ? useEventStore.getState().events : undefined,
   }
+}
 
-  const rows = useMemo(
-    () => streamOf(day, { chat: allBimLines(), ingest: events, activity: allItemActivity(), entries, scopes, items: tasks, statements, calendar }),
-    // Chat lines come from the store state; the two slices are listed so a new line redraws.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [day, events, entries, scopes, tasks, statements, calendar, openLines, past],
-  )
-  const counts = streamCounts(rows)
+/**
+ * The long read. It stays off the Picture, and it runs after paint so the page can answer a click first.
+ * Chat length is the subscription, not the line arrays: a hub pull that changes nothing does not read again.
+ */
+function SpanRead({ from, to, children }: { from: string; to: string; children: (pack: SpanPack) => ReactNode }) {
+  const chatN = useBimChatStore((s) => s.lines.length)
+  const pastN = useBimChatStore((s) => s.past.length)
+  const tail = useBimChatStore((s) => s.lines[s.lines.length - 1]?.id ?? "")
+  const eventsN = useIngestStore((s) => s.events.length)
+  const entriesN = useTimeTrackingStore((s) => s.entries.length)
+  const tasksN = useTaskStore((s) => s.tasks.length)
+  const statementsN = useBudgetStore((s) => s.statements.length)
+  const calendarOn = useStreamSourcesStore((s) => s.calendar)
+  const calendarN = useEventStore((s) => s.events.length)
+  const key = `${from}|${to}|${chatN}|${pastN}|${tail}|${eventsN}|${entriesN}|${tasksN}|${statementsN}|${calendarOn}|${calendarN}`
+  const [pack, setPack] = useState<SpanPack | null>(null)
+  useEffect(() => {
+    let gone = false
+    const id = window.setTimeout(() => {
+      const vault = readVault()
+      if (!gone) setPack({ key, vault, range: streamRange(from, to, vault) })
+    }, 0)
+    return () => {
+      gone = true
+      window.clearTimeout(id)
+    }
+  }, [key, from, to])
+  const live = pack?.key === key ? pack : null
+  if (!live) return <p className="lf-dim lf-small">Reading {from} → {to}, including chat.</p>
+  return children(live)
+}
 
-  // One pass over the stores for the loop window; today's heartbeat comes from the same read.
-  const range = useMemo(() => {
-    const now = new Date()
-    const to = formatLocalDateKey(now)
-    const from = shiftDay(to, -LOOP_WINDOW_DAYS) ?? to
-    return streamRange(from, to, { chat: allBimLines(), ingest: events, activity: allItemActivity(), entries, scopes, items: tasks, statements, calendar })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [events, entries, scopes, tasks, statements, calendar, openLines, past])
-  // Your decisions live on self-claims, so a key press redraws through `tasks`.
-  const [, redraw] = useState(0)
-  const loops = useMemo(() => readLoops([...range.values()].flat(), new Date(), decisionsFrom(tasks)), [range, tasks])
-  // Stream address → row text, so the math sheet quotes the row a claim stands on.
-  const rowText = useMemo(() => {
-    const out = new Map<string, string>()
-    for (const list of range.values()) for (const r of list) out.set(r.address, r.text)
-    return out
-  }, [range])
-  const beats = useMemo(() => {
-    const out = new Map<StreamSource, string>()
-    for (const b of heartbeat(range)) if (b.day === day && b.state !== "on") out.set(b.source, b.state)
-    return out
-  }, [range, day])
-
+function Picture({
+  board,
+  face,
+  faceCounts,
+  setFace,
+  onMath,
+}: {
+  board: BoardRow[]
+  face: FaceFilter
+  faceCounts: Record<FaceFilter, number>
+  setFace: (f: FaceFilter) => void
+  onMath: (id: string) => void
+}) {
+  const bands = ME_BANDS.map((b) => ({ ...b, rows: board.filter((r) => (meRoot(r.me) ?? "spiritual") === b.root) })).filter((b) => b.rows.length)
   return (
-    <div className="lf-body si-body">
-      <Sheet
-        k="Self-image"
-        aside={
-          <span className="lf-row">
-            <span>{`${modaClaims.length} ${modaClaims.length === 1 ? "claim" : "claims"}${modaTitle ? ` about ${modaTitle}` : ""} · by Me, filtered by face`}</span>
-            {!mathOpen ? (
-              <button type="button" className="lf-key is-small" onClick={() => openMath(mathClaim)}>
-                Show the math
-              </button>
-            ) : null}
-          </span>
-        }
-      >
-        <ModaPicker modas={modas} on={onModa} onPick={setModaKey} />
-        <Readers />
-        <CalendarSource />
-        {board.length ? <FaceChips on={face} counts={faceCounts} onPick={setFace} /> : null}
-        {board.length ? (
-          <div className="si-scroll">
-            <table className="lf-table si-board">
-              <thead>
-                <tr>
-                  <th>Me</th>
-                  <th title={face === "all" ? undefined : FACE_NOTE[face]}>{face === "all" ? "Claims" : FACE_LABEL[face]}</th>
+    <>
+      <p className="lf-dim lf-small si-legend">{face === "all" ? "Material, people, and spiritual. A face is where a claim came from." : FACE_NOTE[face]}</p>
+      {board.length ? <FaceChips on={face} counts={faceCounts} onPick={setFace} /> : null}
+      {board.length ? (
+        <div className="si-scroll">
+          <table className="lf-table si-board">
+            <thead>
+              <tr>
+                <th>Me</th>
+                <th title={face === "all" ? undefined : FACE_NOTE[face]}>{face === "all" ? "Claims" : FACE_LABEL[face]}</th>
+              </tr>
+            </thead>
+            {bands.map((band) => (
+              <tbody key={band.root}>
+                <tr className="si-band">
+                  <th colSpan={2} scope="colgroup">
+                    {band.label}
+                  </th>
                 </tr>
-              </thead>
-              <tbody>
-                {board.map((row) => (
+                {band.rows.map((row) => (
                   <tr key={row.me}>
-                    <th scope="row">{meLabel(row.me)}</th>
+                    <th scope="row">{band.root === "social" ? meLabel(row.me) : ""}</th>
                     <td>
-                      <ClaimCell claims={rowClaims(row, face)} onMath={openMath} />
+                      <ClaimCell claims={rowClaims(row, face)} onMath={onMath} />
                     </td>
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
-        ) : (
-          <div className="lf-empty">
-            <b>{modaTitle ? `Nothing about ${modaTitle} yet.` : "No self-claims yet."}</b>
-            Claims come from readers of the Stream below and from what you tell BIM. Each one shows its reasons, when it
-            was seen, and how strong the evidence is.
-          </div>
-        )}
-      </Sheet>
-
-      {mathOpen ? (
-        <MathSheet items={claims} sources={tasks} settings={math} rows={rowText} pickedId={mathClaim} onPick={setMathClaim} onClose={() => setMathOpen(false)} />
+            ))}
+          </table>
+        </div>
       ) : null}
+    </>
+  )
+}
 
-      <BlindMapSheet items={tasks} byDay={range} />
-      <EpisodesSheet />
-      <ChargeSheet items={tasks} byDay={range} loops={loops} />
-      <SelvesSheet items={tasks} byDay={range} />
-      <RunningSelfSheet />
-      <SensorsSheet items={tasks} />
-
-      <Sheet k="Corrections"aside="what you said was wrong, changed, scoped, or off limits">
-        <CorrectionsSheetBody items={claims} />
-      </Sheet>
-
-      <Sheet k="Gardener" aside="one card of tidy-ups each morning · accept all or open any">
-        <GardenerSheetBody />
-      </Sheet>
-
-      <Sheet k="Sleep" aside="the night as stages · one report, model calls and cost per stage">
-        <SleepSheetBody />
-      </Sheet>
-
-      <Sheet k="Writers" aside="each BIMBY's track record · the tripwire · undo a run">
-        <WritersSheetBody />
-      </Sheet>
-
-      <Sheet k="Hunches" aside="thin patterns, counted · never filed until you say yes">
-        <HunchesSheetBody />
-      </Sheet>
-
-      <Sheet k="Reviewer" aside="Claude reads each day and week whole · hunches and questions to answer">
-        <ReviewerSheetBody />
-      </Sheet>
-
-      <Sheet k="Open loops" aside={`${loops.filter((l) => l.status === "open").length} open · last ${LOOP_WINDOW_DAYS} days`}>
-        <LoopsSheetBody loops={loops} onDecide={() => redraw((n) => n + 1)} />
-      </Sheet>
-
+function RecordView({ pack, tasks, label }: { pack: SpanPack; tasks: ReturnType<typeof useTaskStore.getState>["tasks"]; label: string }) {
+  const [day, setDay] = useState(() => formatLocalDateKey(new Date()))
+  const [, redraw] = useState(0)
+  const rows = useMemo(() => streamOf(day, pack.vault), [day, pack])
+  const counts = streamCounts(rows)
+  const beats = useMemo(() => {
+    const out = new Map<StreamSource, string>()
+    for (const b of heartbeat(pack.range)) if (b.day === day && b.state !== "on") out.set(b.source, b.state)
+    return out
+  }, [pack, day])
+  const loops = useMemo(() => readLoops([...pack.range.values()].flat(), new Date(), decisionsFrom(tasks)), [pack, tasks])
+  return (
+    <>
       <Sheet
         k="Stream"
         aside={
@@ -479,6 +443,188 @@ function SelfImageBody() {
           </div>
         )}
       </Sheet>
+      <Sheet k="Open loops" aside={`${loops.filter((l) => l.status === "open").length} open · ${label}`}>
+        <LoopsSheetBody loops={loops} onDecide={() => redraw((n) => n + 1)} />
+      </Sheet>
+    </>
+  )
+}
+
+function ShapeView({ pack, tasks, label }: { pack: SpanPack; tasks: ReturnType<typeof useTaskStore.getState>["tasks"]; label: string }) {
+  const days = useMemo(() => [...pack.range.keys()], [pack])
+  const loops = useMemo(() => readLoops([...pack.range.values()].flat(), new Date(), decisionsFrom(tasks)), [pack, tasks])
+  return (
+    <>
+      <BlindMapSheet items={tasks} byDay={pack.range} />
+      <EpisodesSheet byDay={pack.range} />
+      <ChargeSheet items={tasks} byDay={pack.range} loops={loops} />
+      <SelvesSheet items={tasks} byDay={pack.range} days={days} spanLabel={label} />
+      <RunningSelfSheet />
+    </>
+  )
+}
+
+function NightView({ claims, tasks }: { claims: ReturnType<typeof useTaskStore.getState>["tasks"]; tasks: ReturnType<typeof useTaskStore.getState>["tasks"] }) {
+  return (
+    <>
+      <Sheet k="Corrections" aside="what you said was wrong, changed, scoped, or off limits">
+        <CorrectionsSheetBody items={claims} />
+      </Sheet>
+      <Sheet k="Gardener" aside="one card of tidy-ups each morning · accept all or open any">
+        <GardenerSheetBody />
+      </Sheet>
+      <Sheet k="Sleep" aside="the night as stages · one report, model calls and cost per stage">
+        <SleepSheetBody />
+      </Sheet>
+      <Sheet k="Writers" aside="each BIMBY's track record · the tripwire · undo a run">
+        <WritersSheetBody />
+      </Sheet>
+      <Sheet k="Hunches" aside="thin patterns, counted · never filed until you say yes">
+        <HunchesSheetBody />
+      </Sheet>
+      <Sheet k="Reviewer" aside="Claude reads each day and week whole · hunches and questions to answer">
+        <ReviewerSheetBody />
+      </Sheet>
+      <SensorsSheet items={tasks} />
+    </>
+  )
+}
+
+function SelfImageBody() {
+  // BIM chats live on the hub; pull them as BIM does. This does not subscribe, so a pull does not rebuild the picture.
+  useBimChatSync()
+  const tasks = useTaskStore((s) => s.tasks)
+  const claims = useMemo(() => tasks.filter((t) => t.type === CLAIM_TYPE_ID), [tasks])
+  useEffect(() => void ensureSelfModa(), [])
+  const modas = useMemo(() => listModas(tasks), [tasks])
+  const [modaKey, setModaKey] = useState<string>(SELF)
+  const onModa = modaKey === SELF || modas.some((m) => m.id === modaKey) ? modaKey : SELF
+  const modaClaims = useMemo(() => claimsOfModa(claims, onModa, modas), [claims, onModa, modas])
+  const modaTitle = onModa === SELF ? null : (modas.find((m) => m.id === onModa)?.title ?? null)
+  const math = useClaimMathSettings()
+  const board = useMemo(() => selfImageBoard(modaClaims, new Date(), tasks, math), [modaClaims, tasks, math])
+  const [face, setFace] = useState<FaceFilter>("all")
+  const faceCounts = useMemo(() => {
+    const out = { all: 0, ...Object.fromEntries(FACES.map((f) => [f, 0])) } as Record<FaceFilter, number>
+    for (const row of board) {
+      out.all += row.all.length
+      for (const f of FACES) out[f] += row.faces[f].length
+    }
+    return out
+  }, [board])
+  const { showMath } = useTodoPrefs()
+  const [mathOpen, setMathOpen] = useState(showMath)
+  const [mathClaim, setMathClaim] = useState<string | null>(null)
+  const [rowText, setRowText] = useState<Map<string, string>>(() => new Map())
+  const openMath = (id: string | null) => {
+    setMathClaim(id)
+    setMathOpen(true)
+  }
+  const [section, setSection] = useState<SectionId>("picture")
+  const [spanId, setSpanId] = useState<SpanId>("120")
+  const [today] = useState(() => formatLocalDateKey(new Date()))
+  const [customFrom, setCustomFrom] = useState(() => shiftDay(today, -29) ?? today)
+  const [customTo, setCustomTo] = useState(today)
+  const bounds = useMemo(() => {
+    const earliest = spanId === "all" ? earliestChatDay(allBimLines()) : null
+    return spanBounds({ id: spanId, today, customFrom, customTo, earliest })
+  }, [spanId, today, customFrom, customTo])
+  const chatCount = useMemo(() => allBimLines().filter((l) => inSpan(l.at, bounds.from, bounds.to)).length, [bounds.from, bounds.to])
+  useEffect(() => {
+    if (!mathOpen) return
+    let gone = false
+    const id = window.setTimeout(() => {
+      const out = new Map<string, string>()
+      for (const list of streamRange(bounds.from, bounds.to, readVault()).values()) for (const row of list) out.set(row.address, row.text)
+      if (!gone) setRowText(out)
+    }, 0)
+    return () => {
+      gone = true
+      window.clearTimeout(id)
+    }
+  }, [mathOpen, bounds.from, bounds.to])
+  const held = board.reduce((n, row) => n + row.all.filter((c) => c.status !== "proposed").length, 0)
+  const proposed = board.reduce((n, row) => n + row.all.filter((c) => c.status === "proposed").length, 0)
+
+  return (
+    <div className="lf-body si-body">
+      <div className="si-span">
+        <div className="lf-row si-faces">
+          <span className="lf-k">Read</span>
+          {SPAN_PRESETS.map((p) => (
+            <button key={p.id} type="button" className={`lf-key is-small${spanId === p.id ? " is-go" : ""}`} aria-pressed={spanId === p.id} onClick={() => setSpanId(p.id)}>
+              {p.label}
+            </button>
+          ))}
+          {spanId === "dates" ? (
+            <>
+              <input className="si-day" type="date" value={customFrom} aria-label="From" onChange={(e) => e.target.value && setCustomFrom(e.target.value)} />
+              <input className="si-day" type="date" value={customTo} aria-label="To" onChange={(e) => e.target.value && setCustomTo(e.target.value)} />
+            </>
+          ) : null}
+        </div>
+        <p className="lf-dim lf-small si-legend">
+          {bounds.label} · {chatCount} chat {chatCount === 1 ? "line" : "lines"}
+        </p>
+        <Readers from={bounds.from} to={bounds.to} />
+        <CalendarSource from={bounds.from} />
+      </div>
+
+      <nav className="lf-tabs si-sections" aria-label="Self-image sections">
+        {SECTIONS.map((s) => (
+          <button key={s.id} type="button" className={section === s.id ? "is-on" : undefined} aria-pressed={section === s.id} onClick={() => setSection(s.id)}>
+            {s.label}
+          </button>
+        ))}
+      </nav>
+      <p className="lf-dim lf-small si-legend">{SECTIONS.find((s) => s.id === section)?.note}</p>
+
+      {section === "picture" ? (
+        <Sheet
+          k="Self-image"
+          aside={
+            <span className="lf-row">
+              <span>{`${modaClaims.length} ${modaClaims.length === 1 ? "claim" : "claims"}${modaTitle ? ` about ${modaTitle}` : ""} · by Me, filtered by face`}</span>
+              {!mathOpen ? (
+                <button type="button" className="lf-key is-small" onClick={() => openMath(mathClaim)}>
+                  Show the math
+                </button>
+              ) : null}
+            </span>
+          }
+        >
+          {board.length ? (
+            <Plate lamp={proposed ? "split" : "on"} word={proposed ? `${proposed} waiting` : `${held} held`} sub={`${held} held · ${proposed} proposed`} />
+          ) : null}
+          <ModaPicker modas={modas} on={onModa} onPick={setModaKey} />
+          {board.length ? (
+            <Picture board={board} face={face} faceCounts={faceCounts} setFace={setFace} onMath={openMath} />
+          ) : (
+            <div className="lf-empty">
+              <b>{modaTitle ? `Nothing about ${modaTitle} yet.` : "No self-claims yet."}</b>
+              Claims come from the readers above and from what you tell BIM. Each one shows its reasons, when it was seen, and how strong the evidence is.
+            </div>
+          )}
+        </Sheet>
+      ) : null}
+
+      {mathOpen && section === "picture" ? (
+        <MathSheet items={claims} sources={tasks} settings={math} rows={rowText} pickedId={mathClaim} onPick={setMathClaim} onClose={() => setMathOpen(false)} />
+      ) : null}
+
+      {section === "record" || section === "shape" ? (
+        <SpanRead from={bounds.from} to={bounds.to}>
+          {(pack) =>
+            section === "record" ? (
+              <RecordView pack={pack} tasks={tasks} label={bounds.label} />
+            ) : (
+              <ShapeView pack={pack} tasks={tasks} label={bounds.label} />
+            )
+          }
+        </SpanRead>
+      ) : null}
+
+      {section === "night" ? <NightView claims={claims} tasks={tasks} /> : null}
     </div>
   )
 }

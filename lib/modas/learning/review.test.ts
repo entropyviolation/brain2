@@ -69,7 +69,7 @@ describe("backtestSensor", () => {
 })
 
 const bt = (over: Partial<Backtest> = {}): Backtest => ({
-  sensorId: "p1", version: 1, rows: 100, inScope: 100, fired: 10, coverage: 0.1, changed: 4, hits: 9, misses: 1, trials: 10, precision: 0.9, days: 30, line: "line", ...over,
+  sensorId: "p1", version: 1, rows: 100, inScope: 100, fired: 10, coverage: 0.1, changed: 4, hits: 9, misses: 1, trials: 10, precision: 0.9, days: 30, line: "line", golden: [], ...over,
 })
 const NOW = new Date("2026-12-16T03:00:00.000Z")
 const base = { counts: {}, pinned: {}, backtests: new Map<string, Backtest>(), dismissed: new Set<string>(), now: NOW }
@@ -82,6 +82,7 @@ describe("reviewSensors", () => {
     expect(reviewSensors({ ...base, sensors: [p], backtests: new Map([["p1", bt({ trials: 3, hits: 3, misses: 0, precision: 1 })]]) })).toEqual([])
     expect(reviewSensors({ ...base, sensors: [p], backtests: new Map([["p1", bt({ version: 2 })]]) })).toEqual([])
     expect(reviewSensors({ ...base, sensors: [p] })).toEqual([])
+    expect(reviewSensors({ ...base, sensors: [p], backtests: new Map([["p1", bt({ golden: ["I love tea"] })]]) })).toEqual([])
   })
   it("retires a live sensor that went quiet, and not a young one", () => {
     const old = sensor({ id: "s1", createdOn: "2026-06-01" })

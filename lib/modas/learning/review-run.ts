@@ -5,7 +5,8 @@
  * last `BACKTEST_DAYS` of the Stream (`backtest.ts`), then asks `reviewSensors` (`review.ts`) what to put to the
  * person. The calls and tonight's backtests are kept in `brain2-sensor-review` (scoped to the vault by
  * `persistKey`), shown on the Sensors sheet. Accept goes through the sensor door (`setSensorOn`), one undo step.
- * No is kept by id, so it is not asked again until the sensor changes. No model call.
+ * No is kept by id, so it is not asked again until the sensor changes. Accepting or refusing a promotion
+ * counts toward the scorecard's accept rate. No model call.
  */
 "use client"
 
@@ -23,6 +24,7 @@ import { namesFor } from "@/lib/modas/activation/live"
 import { useSensorCountsStore } from "@/lib/modas/sensors/counters"
 import { currentSensors, setSensorOn } from "@/lib/modas/sensors/sensor-run"
 import { backtestSensor, labelsFromSeen, type Backtest } from "./backtest"
+import { useSensorLearnStore } from "./learn-run"
 import { reviewSensors, type SensorCall } from "./review"
 
 /** Days of Stream a backtest replays (the plan's 120). */
@@ -84,6 +86,7 @@ export function acceptSensorCall(id: string): boolean {
   const store = useSensorReviewStore.getState()
   const call = store.calls.find((c) => c.id === id)
   if (!call) return false
+  if (call.action === "promote") useSensorLearnStore.getState().notePromote(true)
   store.drop(id)
   const now = currentSensors().find((s) => s.id === call.sensorId)
   if (!now || now.version !== call.version) return false
@@ -91,5 +94,8 @@ export function acceptSensorCall(id: string): boolean {
 }
 
 export function dismissSensorCall(id: string): void {
-  useSensorReviewStore.getState().dismiss(id)
+  const store = useSensorReviewStore.getState()
+  const call = store.calls.find((c) => c.id === id)
+  if (call?.action === "promote") useSensorLearnStore.getState().notePromote(false)
+  store.dismiss(id)
 }

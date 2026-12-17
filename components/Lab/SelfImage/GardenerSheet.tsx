@@ -17,9 +17,10 @@ import { GARDENER_JOBS, type GardenerJob } from "@/lib/gardener/types"
 const JOB_LABEL: Record<GardenerJob, string> = { merge: "Merge", file: "File", link: "Link", retire: "Retire" }
 
 function doneLine(applied: number, skipped: number): string {
-  const parts = [`${applied} applied`]
-  if (skipped) parts.push(`${skipped} skipped (changed since the night pass)`)
-  return `${parts.join(", ")}. Undo puts them back.`
+  const parts: string[] = []
+  if (applied) parts.push(`${applied} applied. Undo puts them back.`)
+  if (skipped) parts.push(`${skipped} stayed on the card.`)
+  return parts.join(" ")
 }
 
 export function GardenerSheetBody() {

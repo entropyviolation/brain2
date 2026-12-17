@@ -9,7 +9,8 @@
  *   are kept. A target a person set by hand is never called weak.
  * The plan had Retire write `retired` by itself. It is a call here instead: nothing big is written without a card,
  * and a seed sensor going quiet may only mean a quiet month. Each call has a stable id keyed by version, so a No
- * sticks until the sensor changes. **Planned:** golden-turn regression in Promote; auto-apply per job, off by default.
+ * sticks until the sensor changes. A sensor that fails a Told golden turn is not promoted. Auto-apply per job
+ * stays off: nothing here writes by itself.
  */
 import { counterKey, EMPTY_COUNTS, targetMath, MIN_TRIALS, type SensorCounts } from "@/lib/modas/sensors/counters"
 import type { Sensor } from "@/lib/modas/sensors/sensor-type"
@@ -61,7 +62,7 @@ export function reviewSensors(input: ReviewInput): SensorCall[] {
   for (const s of input.sensors) {
     if (s.status === "proposed") {
       const bt = input.backtests.get(s.id)
-      if (!bt || bt.version !== s.version || bt.precision === null) continue
+      if (!bt || bt.version !== s.version || bt.precision === null || bt.golden.length) continue
       if (bt.trials < o.minTrials || bt.precision < o.promoteBar) continue
       push({
         id: `promote:${s.id}:v${s.version}`,

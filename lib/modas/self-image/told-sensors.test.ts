@@ -10,6 +10,7 @@ import { SELF } from "@/lib/modas/moda-type"
 import { readSensor, SENSOR_ATTR, SENSOR_TYPE_ID } from "@/lib/modas/sensors/sensor-type"
 import { countsOf, useSensorCountsStore } from "@/lib/modas/sensors/counters"
 import { currentSensors, setSensorOn } from "@/lib/modas/sensors/sensor-run"
+import { TOLD_GOLDEN } from "@/lib/modas/learning/golden"
 import { readToldLine, readToldSentence, TOLD_PATTERNS } from "./told"
 import { ensureToldSensors, toldPatternsFrom, toldSeedId, toldSeeds } from "./told-sensors"
 import { placeToldFromLines, readToldOnSend, useSelfImageReadersStore } from "./told-run"
@@ -18,16 +19,8 @@ const at = new Date(2026, 11, 14, 9).toISOString()
 const tasks = () => useTaskStore.getState().tasks
 const claims = () => tasks().filter((t) => t.type === CLAIM_TYPE_ID)
 
-/** One golden turn per seed, with an approved example name, and a second phrasing. */
-const GOLDEN: { key: string; kind: string; lines: [string, string] }[] = [
-  { key: "dislikes", kind: "dislikes", lines: ["I can't stand waiting in line with Carl Jung", "I really hate cold coffee"] },
-  { key: "likes", kind: "likes", lines: ["I love reading Ada Lovelace's notes", "I'm into long walks after dinner"] },
-  { key: "wants", kind: "wants", lines: ["I want a signed print of Marilyn Monroe", "I'm saving up for a film camera"] },
-  { key: "values", kind: "values", lines: ["I care deeply about what Ada Lovelace started", "I believe in second chances"] },
-  { key: "values-matters", kind: "values", lines: ["Writing letters like Carl Jung matters to me", "Keeping promises really matters a lot to me"] },
-  { key: "values-what-matters", kind: "values", lines: ["What matters most to me is a quiet morning with Marilyn Monroe films", "what matters to me is a calm home"] },
-  { key: "pattern", kind: "pattern", lines: ["I always quote Marilyn Monroe at parties", "I tend to walk to work"] },
-]
+/** One golden turn per seed, with an approved example name, and a second phrasing. Shared with the backtest. */
+const GOLDEN = TOLD_GOLDEN
 
 /** Lines the code patterns read or refuse, to check the sensors give the same answer. */
 const CORPUS = [

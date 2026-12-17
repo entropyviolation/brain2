@@ -8,7 +8,7 @@
  */
 import type { ItemLink } from "@/lib/types"
 import { addDays } from "./detect"
-import type { Episode, EpisodeKind } from "./types"
+import { DEFAULT_THRESHOLD, type DayScore, type Episode, type EpisodeKind } from "./types"
 
 /** An Episode that counts: proposed or named, not Nothing. */
 export const episodeCounts = (e: Episode): boolean => e.status !== "nothing"
@@ -19,15 +19,45 @@ export const episodeKindOf = (e: Episode): EpisodeKind => e.kind ?? e.suggestedK
 /** The name to show: yours, else a proposed one, else nothing. */
 export const episodeLabel = (e: Episode): string | undefined => e.name ?? e.proposedName
 
-/** Episodes covering `day`. */
-export function episodesOn(day: string, episodes: readonly Episode[]): Episode[] {
-  return episodes.filter((e) => episodeCounts(e) && e.from <= day && day <= e.to)
+/** How a reader grows a run that is still open on the last looked-at day. */
+export interface EpisodeRead {
+  /** Last day a pass scored. A run ending here covers the next morning. */
+  lastLooked?: string | null
+  scores?: readonly DayScore[]
+  /** A scored day under this is plain and ends the edge. Default is the detector's 1.5. */
+  threshold?: number
+}
+
+/**
+ * Episodes covering `day`. A run that still ends on `lastLooked` also covers the next morning,
+ * before tonight's pass. A plain scored day ends that edge. A dark day does not. The stored
+ * span is unchanged.
+ */
+export function episodesOn(day: string, episodes: readonly Episode[], read: EpisodeRead = {}): Episode[] {
+  const inSpan = episodes.filter((e) => episodeCounts(e) && e.from <= day && day <= e.to)
+  if (inSpan.length || !read.lastLooked || day !== addDays(read.lastLooked, 1)) return inSpan
+  const threshold = read.threshold ?? DEFAULT_THRESHOLD
+  const morning = read.scores?.find((s) => s.day === day)
+  if (morning && !morning.dark && morning.score < threshold) return []
+  return episodes.filter((e) => episodeCounts(e) && e.to === read.lastLooked)
 }
 
 /** Past Episodes of the same kind, ended before `before`, newest first. For rehearsal to read forward from. */
 export function pastEpisodesOfKind(kind: EpisodeKind, episodes: readonly Episode[], before?: string): Episode[] {
   return episodes
     .filter((e) => episodeCounts(e) && episodeKindOf(e) === kind && (!before || e.to < before))
+    .sort((a, b) => (a.to < b.to ? 1 : -1))
+}
+
+/**
+ * Past Episodes you gave this same name, ended before `before`, newest first.
+ * A proposed name does not count. The name stays in your data.
+ */
+export function pastEpisodesNamed(name: string, episodes: readonly Episode[], before?: string): Episode[] {
+  const key = name.trim().toLowerCase()
+  if (!key) return []
+  return episodes
+    .filter((e) => episodeCounts(e) && e.name?.trim().toLowerCase() === key && (!before || e.to < before))
     .sort((a, b) => (a.to < b.to ? 1 : -1))
 }
 

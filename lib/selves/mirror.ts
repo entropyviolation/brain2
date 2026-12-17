@@ -109,7 +109,10 @@ export interface MirrorInput {
   now: Date
   /** Line ids put off with Not now, to the day they come back (`YYYY-MM-DD`). */
   snoozed?: Readonly<Record<string, string>>
+  /** Days back from today. Default `MIRROR_WINDOW_DAYS`. Ignored when `days` is set. */
   windowDays?: number
+  /** The exact days to read. A chosen span on the Self-image page. */
+  days?: readonly string[]
   sources?: { id: string; attributes?: Record<string, AttributeValue> }[]
 }
 
@@ -117,7 +120,7 @@ export function mirrorLines(input: MirrorInput): MirrorLine[] {
   const { items, byDay, now } = input
   const today = dayOf(now)
   const span = input.windowDays ?? MIRROR_WINDOW_DAYS
-  const days = windowDays(today, span)
+  const days = input.days?.length ? [...input.days].sort() : windowDays(today, span)
   const beats = heartbeat(new Map(days.map((d) => [d, byDay.get(d) ?? []])))
   const liveDays = days.filter((d) => LIVED_SOURCES.some((s) => sourceLive(beats, s, d)))
   const chatDays = days.filter((d) => sourceLive(beats, "chat", d))

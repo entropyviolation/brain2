@@ -4,8 +4,8 @@
  * Off by default (law 10). When on, a pass runs once per night after `NIGHT_HOUR` (`hooks/use-episodes-night.ts`)
  * over the last `EPISODE_LOOKBACK_DAYS` of the Stream, in code only: no model call at night. Each Episode without a
  * name of yours gets a code name proposal. Your words (Name, Merge, Nothing) are kept in order and replayed over
- * every night's proposals (`applyWords`), and they teach the threshold (`learnThreshold`). A model name is asked
- * only from the lab's Propose names key, and lands as a proposal.
+ * every night's proposals (`applyWords`), and they teach the threshold (`learnThreshold`) and the bridge
+ * (`learnBridge`). A model name is asked only from the lab's Propose names key, and lands as a proposal.
  */
 "use client"
 
@@ -18,8 +18,8 @@ import type { ModelCall } from "@/lib/bim-flow/ollama"
 import type { StreamRow } from "@/lib/stream/stream"
 import { addDays, findEpisodes } from "./detect"
 import { codeName, proposeEpisodeName } from "./name"
-import { applyWords, learnThreshold } from "./word"
-import { DEFAULT_THRESHOLD, type DayScore, type Episode, type EpisodeKind, type EpisodeWord } from "./types"
+import { applyWords, learnBridge, learnThreshold } from "./word"
+import { DEFAULT_BRIDGE, DEFAULT_THRESHOLD, type DayScore, type Episode, type EpisodeKind, type EpisodeWord } from "./types"
 
 export const EPISODE_LOOKBACK_DAYS = 120
 export const NIGHT_HOUR = 3
@@ -68,11 +68,16 @@ export function episodeThreshold(): number {
   return learnThreshold(useEpisodesStore.getState().words, DEFAULT_THRESHOLD)
 }
 
+/** The bridge your merges have taught. 1 until a short gap is joined. */
+export function episodeBridge(): number {
+  return learnBridge(useEpisodesStore.getState().words, DEFAULT_BRIDGE)
+}
+
 /** Run the pass over a range of the Stream (or the live one), whatever the hour. Code only. */
 export function runEpisodesNow(now = new Date(), byDay?: ReadonlyMap<string, readonly StreamRow[]>): Episode[] {
   const to = dayKey(now)
   const range = byDay ?? liveStreamRange(addDays(to, -EPISODE_LOOKBACK_DAYS + 1), to)
-  const { episodes, scores } = findEpisodes(range, { threshold: episodeThreshold() })
+  const { episodes, scores } = findEpisodes(range, { threshold: episodeThreshold(), bridge: episodeBridge() })
   useEpisodesStore.setState({ proposals: episodes, scores, lastRunDay: to })
   return currentEpisodes()
 }

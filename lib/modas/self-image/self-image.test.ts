@@ -18,7 +18,8 @@ import {
   type ClaimItemLike,
   type ClaimProposal,
 } from "@/lib/modas/claim"
-import { placement } from "@/lib/modas/self-image/place"
+import { accommodate, placement } from "@/lib/modas/self-image/place"
+import type { Episode } from "@/lib/episodes/types"
 
 const linen: ClaimProposal = {
   text: "Chose linen over wool 7 of 9 times, Sep–Dec 2026",
@@ -186,5 +187,29 @@ describe("selfImageBoard", () => {
     expect(board.map((r) => r.me)).toEqual(["material", "social:Ada Lovelace", "spiritual"])
     expect(board[0]!.faces.lived.map((c) => c.id)).toEqual(["c1"])
     expect(board[2]!.faces.told[0]!.status).toBe("held")
+  })
+})
+
+describe("accommodate", () => {
+  const trip: Episode = {
+    id: "ep:2026-10-01",
+    from: "2026-10-01",
+    to: "2026-10-05",
+    days: 5,
+    darkDays: 0,
+    score: 2,
+    peak: 3,
+    marks: [],
+    suggestedKind: "trip",
+    status: "proposed",
+  }
+
+  it("tries an episode scope before a split", () => {
+    const days = ["2026-10-01", "2026-10-02", "2026-10-03"]
+    const scoped = accommodate({ days }, [trip])
+    expect(scoped.kind).toBe("scope")
+    if (scoped.kind === "scope") expect(scoped.scope.key).toBe("episode-kind:trip")
+    const scattered = accommodate({ days: ["2026-09-01", "2026-09-08", "2026-11-02", "2026-11-20"] }, [trip])
+    expect(scattered).toEqual({ kind: "split" })
   })
 })

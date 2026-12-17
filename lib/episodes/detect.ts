@@ -1,7 +1,7 @@
 /**
  * lib/episodes/detect.ts — Find Episodes: runs of days that differ from the days around them (pure)
  *
- * The change-point method, in three steps (README "How a run is found"):
+ * The change-point method, in four steps (README "How a run is found"):
  *
  * 1. **Score each day against its neighbours.** For each signal, the day's value is set against the same signal on
  *    the live days within `window` days on either side, the day itself left out. Numbers (wake, bed, sleep,
@@ -14,6 +14,9 @@
  *    (law 12): it is never marked and never part of the neighbours.
  * 3. **Runs.** Consecutive days at or over `threshold` form a run; a gap of up to `bridge` dark or plain days is
  *    bridged when a marked day follows. A run with at least `minDays` marked days is a proposed Episode.
+ * 4. **A season longer than the window.** The neighbourhood pass only marks the first days of a long run, because
+ *    the middle starts to look like the days beside it. A second pass scores each day against the lookback outside
+ *    the run and keeps a run that stays off that baseline while the days beside it are off too. Still code.
  *
  * Medians make the neighbours robust: an Episode shorter than the window cannot drag its own baseline along.
  */
@@ -145,23 +148,25 @@ function pensScore(day: DaySignals, near: readonly DaySignals[]): SignalScore | 
   return { signal: "pens", score: cap(z), delta: most, note: gain || undefined }
 }
 
+/** One day against `near`. Fewer than `MIN_LIVE_SIGNALS` live signals makes the day dark. */
+export function scoreDay(day: DaySignals, near: readonly DaySignals[]): DayScore {
+  const scored = [
+    numeric("wake", day, near),
+    numeric("bed", day, near),
+    numeric("sleep", day, near),
+    placesScore(day, near),
+    spendScore(day, near),
+    peopleScore(day, near),
+    pensScore(day, near),
+  ].filter((s): s is SignalScore => s != null)
+  const dark = scored.length < MIN_LIVE_SIGNALS
+  const score = dark ? 0 : scored.reduce((n, s) => n + s.score, 0) / scored.length
+  return { day: day.day, signals: scored, score, dark }
+}
+
 /** Score every day against the live days around it. `signals` must be in day order. */
 export function scoreDays(signals: readonly DaySignals[], window = DEFAULT_WINDOW): DayScore[] {
-  return signals.map((day, i) => {
-    const near = signals.filter((_, j) => j !== i && Math.abs(j - i) <= window)
-    const scored = [
-      numeric("wake", day, near),
-      numeric("bed", day, near),
-      numeric("sleep", day, near),
-      placesScore(day, near),
-      spendScore(day, near),
-      peopleScore(day, near),
-      pensScore(day, near),
-    ].filter((s): s is SignalScore => s != null)
-    const dark = scored.length < MIN_LIVE_SIGNALS
-    const score = dark ? 0 : scored.reduce((n, s) => n + s.score, 0) / scored.length
-    return { day: day.day, signals: scored, score, dark }
-  })
+  return signals.map((day, i) => scoreDay(day, signals.filter((_, j) => j !== i && Math.abs(j - i) <= window)))
 }
 
 // ── Runs and Episodes ───────────────────────────────────────────────────
@@ -287,11 +292,131 @@ export function runsOf(scores: readonly DayScore[], opts: EpisodeOptions = {}): 
   return out
 }
 
+interface IdxSpan {
+  lo: number
+  hi: number
+  off: number[]
+}
+
+/** Lookback days outside `[lo, hi]`. Dark days carry no signal values, so they are not neighbours. */
+function outside(signals: readonly DaySignals[], lo: number, hi: number): DaySignals[] {
+  const out: DaySignals[] = []
+  for (let i = 0; i < signals.length; i++) if (i < lo || i > hi) out.push(signals[i]!)
+  return out
+}
+
+/** Index spans of marked runs. Same bridge rule as `runsOf`. */
+function localSpans(scores: readonly DayScore[], opts: EpisodeOptions): IdxSpan[] {
+  const threshold = opts.threshold ?? DEFAULT_THRESHOLD
+  const minDays = opts.minDays ?? DEFAULT_MIN_DAYS
+  const bridge = opts.bridge ?? DEFAULT_BRIDGE
+  const marked = (i: number) => {
+    const d = scores[i]
+    return !!d && !d.dark && d.score >= threshold
+  }
+  const out: IdxSpan[] = []
+  let i = 0
+  while (i < scores.length) {
+    if (!marked(i)) {
+      i++
+      continue
+    }
+    let end = i
+    let j = i + 1
+    while (j < scores.length) {
+      if (marked(j)) {
+        end = j
+        j++
+        continue
+      }
+      let k = j
+      while (k < scores.length && k - j < bridge && !marked(k)) k++
+      if (k < scores.length && k - j <= bridge && marked(k)) {
+        j = k
+        continue
+      }
+      break
+    }
+    const off: number[] = []
+    for (let t = i; t <= end; t++) if (marked(t)) off.push(t)
+    if (off.length >= minDays) out.push({ lo: i, hi: end, off })
+    i = end + 1
+  }
+  return out
+}
+
+/** A day against the lookback beyond `window`, so a long run is not its own neighbourhood. */
+function farScores(signals: readonly DaySignals[], window: number): DayScore[] {
+  return signals.map((day, i) => scoreDay(day, signals.filter((_, j) => Math.abs(j - i) > window)))
+}
+
+function spanKeeps(signals: readonly DaySignals[], span: IdxSpan, threshold: number, minDays: number, window: number): boolean {
+  if (span.hi - span.lo < window) return false
+  const base = outside(signals, span.lo, span.hi)
+  let live = 0
+  let high = 0
+  for (let i = span.lo; i <= span.hi; i++) {
+    const sc = scoreDay(signals[i]!, base)
+    if (sc.dark) continue
+    live++
+    if (sc.score >= threshold) high++
+  }
+  return high >= minDays && high * 2 >= live
+}
+
+function mergeSpans(spans: readonly IdxSpan[]): IdxSpan[] {
+  const sorted = [...spans].sort((a, b) => a.lo - b.lo || a.hi - b.hi)
+  const out: IdxSpan[] = []
+  for (const s of sorted) {
+    const last = out.at(-1)
+    if (last && s.lo <= last.hi + 1) {
+      last.lo = Math.min(last.lo, s.lo)
+      last.hi = Math.max(last.hi, s.hi)
+      last.off = [...new Set([...last.off, ...s.off])].sort((a, b) => a - b)
+    } else out.push({ lo: s.lo, hi: s.hi, off: [...s.off] })
+  }
+  return out
+}
+
+/**
+ * Runs the neighbourhood misses once a season is longer than `window`. Each day is scored against
+ * the lookback outside that window, then a run is kept only when it still sits off the lookback
+ * outside the run itself and the days inside it are off too. A shorter run stays on the first pass.
+ */
+function seasonRuns(signals: readonly DaySignals[], opts: EpisodeOptions): Episode[] {
+  const threshold = opts.threshold ?? DEFAULT_THRESHOLD
+  const minDays = opts.minDays ?? DEFAULT_MIN_DAYS
+  const window = opts.window ?? DEFAULT_WINDOW
+  const spans = localSpans(farScores(signals, window), opts).filter((span) => spanKeeps(signals, span, threshold, minDays, window))
+  return mergeSpans(spans).map((span) => {
+    const base = outside(signals, span.lo, span.hi)
+    const days: DayScore[] = []
+    for (let i = span.lo; i <= span.hi; i++) days.push(scoreDay(signals[i]!, base))
+    return episodeFromDays(days)
+  })
+}
+
+/** Prefer a long-season run where it covers a neighbourhood run. The stored scores stay the neighbourhood scores. */
+function withSeasons(local: readonly Episode[], seasons: readonly Episode[]): Episode[] {
+  if (!seasons.length) return [...local]
+  const drop = new Set<Episode>()
+  const add: Episode[] = []
+  for (const season of seasons) {
+    const hit = local.filter((e) => e.from <= season.to && season.from <= e.to)
+    const same = hit.length === 1 && hit[0]!.from === season.from && hit[0]!.to === season.to
+    if (same) continue
+    for (const e of hit) drop.add(e)
+    add.push(season)
+  }
+  return [...local.filter((e) => !drop.has(e)), ...add].sort((a, b) => (a.from < b.from ? -1 : 1))
+}
+
 /** Every proposed Episode in a range of the Stream (`streamRange`), heartbeat included. */
 export function findEpisodes(byDay: ReadonlyMap<string, readonly StreamRow[]>, opts: EpisodeOptions = {}): { episodes: Episode[]; scores: DayScore[] } {
   const beats = heartbeat(byDay)
   const days = [...byDay.keys()].sort()
   const signals = days.map((day) => daySignals(day, byDay.get(day) ?? [], beats))
   const scores = scoreDays(signals, opts.window)
-  return { episodes: runsOf(scores, opts), scores }
+  const local = runsOf(scores, opts)
+  return { episodes: withSeasons(local, seasonRuns(signals, opts)), scores }
 }

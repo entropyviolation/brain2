@@ -11,7 +11,8 @@ import { useGardenerStore } from "@/lib/gardener/store"
 import type { ItemWriteAttribution } from "@/lib/item-write-source"
 import { placeClaim } from "@/lib/modas/self-image/place"
 import { useTaskStore } from "@/lib/task-store"
-import { DEFAULT_HUNCH_OPTIONS, findHunches, hunchProposal, hunchStanding, type Hunch, type HunchStanding } from "./find"
+import { hunchOptionsNow } from "@/lib/graph-integrity/settings"
+import { findHunches, hunchProposal, hunchStanding, type Hunch, type HunchStanding } from "./find"
 
 export const HUNCHES_WRITER: ItemWriteAttribution = { surface: "agent", name: "Hunches BIMBY" }
 
@@ -24,11 +25,12 @@ export interface HunchRunCount {
 }
 
 export function placeHunches(now = new Date()): HunchRunCount {
+  const opts = hunchOptionsNow()
   const count: HunchRunCount = { seen: 0, placed: 0, fed: 0, same: 0, refused: 0 }
-  for (const h of findHunches(useTaskStore.getState().tasks, now)) {
-    if (h.count < DEFAULT_HUNCH_OPTIONS.minCount) continue
+  for (const h of findHunches(useTaskStore.getState().tasks, now, opts)) {
+    if (h.count < opts.minCount) continue
     count.seen += 1
-    const done = placeClaim(hunchProposal(h), now, HUNCHES_WRITER)
+    const done = placeClaim(hunchProposal(h, opts), now, HUNCHES_WRITER)
     if (done.kind === "new") count.placed += 1
     else if (done.kind === "feed") count.fed += 1
     else if (done.kind === "same") count.same += 1
@@ -39,6 +41,7 @@ export function placeHunches(now = new Date()): HunchRunCount {
 
 /** The shelf: every hunch seen at least once, strongest first, with where it stands. */
 export function hunchShelf(now = new Date()): (Hunch & { standing: HunchStanding })[] {
+  const opts = hunchOptionsNow()
   const dismissed = new Set(useGardenerStore.getState().dismissed)
-  return findHunches(useTaskStore.getState().tasks, now).map((h) => ({ ...h, standing: hunchStanding(h, now, dismissed) }))
+  return findHunches(useTaskStore.getState().tasks, now, opts).map((h) => ({ ...h, standing: hunchStanding(h, now, dismissed, opts) }))
 }

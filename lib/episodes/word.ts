@@ -9,9 +9,12 @@
  * `learnThreshold` moves the detector's threshold from your words: a Nothing pushes it above that run's score; a
  * name or a merge keeps it at or under that run's score. It moves within `[0.8, 2.5] × base`. Rules suggest, never
  * block: a high threshold only proposes fewer runs.
+ *
+ * `learnBridge` widens the gap a run may cross. A merge of two runs with a short gap between them teaches that
+ * gap. It is replayed from the words, the same way the threshold is, and it starts at 1.
  */
 import { addDays, episodeFromDays, suggestKind } from "./detect"
-import type { DayScore, Episode, EpisodeMark, EpisodeWord } from "./types"
+import { DEFAULT_BRIDGE, DEFAULT_WINDOW, type DayScore, type Episode, type EpisodeMark, type EpisodeWord } from "./types"
 
 const spanDays = (from: string, to: string) => {
   let n = 1
@@ -124,4 +127,30 @@ export function learnThreshold(words: readonly EpisodeWord[], base: number): num
   if (hi < Infinity) t = Math.min(t, hi)
   if (lo > hi) t = (lo + hi) / 2
   return Math.min(base * THRESHOLD_RANGE[1], Math.max(base * THRESHOLD_RANGE[0], t))
+}
+
+/** Days strictly between two spans. Overlap or a touch is 0. */
+function gapBetween(to: string, from: string): number {
+  if (from <= to) return 0
+  let n = 0
+  for (let d = addDays(to, 1); d < from && n <= DEFAULT_WINDOW; d = addDays(d, 1)) n++
+  return n
+}
+
+/**
+ * The bridge your merges teach. A gap of one day is already bridged (`base`, usually 1). A merge across a
+ * wider gap, up to the neighbourhood window, widens it. A gap longer than that window is two seasons.
+ * With no such merge, `base`. Replay-safe: the words are the record.
+ */
+export function learnBridge(words: readonly EpisodeWord[], base = DEFAULT_BRIDGE): number {
+  let bridge = Math.max(0, Math.round(base))
+  for (const w of words) {
+    if (w.word !== "merge") continue
+    const spans = [...w.spans].sort((a, b) => (a.from < b.from ? -1 : 1))
+    for (let i = 1; i < spans.length; i++) {
+      const gap = gapBetween(spans[i - 1]!.to, spans[i]!.from)
+      if (gap > bridge && gap <= DEFAULT_WINDOW) bridge = gap
+    }
+  }
+  return bridge
 }

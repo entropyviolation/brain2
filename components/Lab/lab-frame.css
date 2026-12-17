@@ -125,6 +125,22 @@
 .lf-tabs button:first-child { border-left: 0; }
 .lf-tabs button.is-on { background: #2b3036; color: #eef3f5; }
 
+/* The same doors on every framed page and on the Agents desk. Groups stay in order: Picture, Bench, Tests. */
+.lf-rooms {
+  --ink: #1f2226;
+  --rule: #8b9096;
+  --corn: #5d83d0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  align-items: center;
+  padding: 8px 16px;
+  background: #e8ebed;
+  border-bottom: 1px solid #8b9096;
+}
+.lf-room-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.lf-room-group .lf-k { margin-right: 2px; }
+
 /* ── Columns ── */
 
 .lf-cols {

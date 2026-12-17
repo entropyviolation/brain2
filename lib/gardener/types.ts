@@ -4,6 +4,7 @@
  * A tidy-up is a proposal, never a write. Each carries a reason you can read and a stable id, so a dismissal
  * sticks and the same tidy-up is never asked twice. `lib/gardener/apply.ts` is the only place one is written.
  */
+import type { HunchOptions } from "@/lib/hunches/find"
 import type { Folder, List, Task } from "@/lib/types"
 import type { WhereVerdict } from "@/lib/ingest/bim-where"
 
@@ -52,6 +53,8 @@ export interface GardenerOptions {
   perJob?: number
   /** A list or project untouched this many days is asked about. */
   retireDays?: number
+  /** G9: the person's hunch thresholds. Missing: the defaults in `DEFAULT_HUNCH_OPTIONS`. */
+  hunches?: HunchOptions
 }
 
 export const DEFAULT_PER_JOB = 12

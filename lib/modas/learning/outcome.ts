@@ -4,8 +4,8 @@
  * `blameShares` is pure: it reads the votes the trace kept for the rows a claim stands on, runs leave-one-out
  * (`blame.ts`), and returns each sensor's share. One claim counts once in total, however many rows it cites.
  * `recordOutcome` is the store side: it finds the trace, the self moda and the sensors, and calls `countOutcome`
- * once per (address, moda, decision). Never throws into a caller. A claim with no trace line (made before shadow, or
- * with the switch off) counts nothing.
+ * once per (address, moda, decision). Never throws into a caller. A claim with no trace line counts from `viaSensors`
+ * when the claim still names them (the trace compacts; the claim keeps the sensors). With neither, it counts nothing.
  *
  * Mapping (setting-free, shown on the math sheet): right = accepted + hit; keep, done, accepted = accepted;
  * wrong, not-a-loop = rejected + miss; rejected = rejected. `changed` and `scoped` corrections count nothing: the
@@ -50,8 +50,16 @@ export function blameShares(entries: readonly TraceEntry[], addresses: readonly 
   return [...sum.values()]
 }
 
+/** Equal shares when the trace is gone and the claim still names the sensors that placed it. */
+export function sharesFromVia(via: readonly { sensorId: string; version: number }[]): BlameShare[] {
+  const list = via.filter((v) => v.sensorId)
+  if (!list.length) return []
+  const share = 1 / list.length
+  return list.map((v) => ({ sensorId: v.sensorId, version: v.version > 0 ? v.version : 1, share }))
+}
+
 /** Count a decision on the sensors it needed. Returns how many (sensor, outcome) counts were written. */
-export function recordOutcome(input: { addresses: readonly string[]; decision: Decision; modaId?: string; escalated?: boolean }): number {
+export function recordOutcome(input: { addresses: readonly string[]; decision: Decision; modaId?: string; escalated?: boolean; viaSensors?: readonly { sensorId: string; version: number }[] }): number {
   try {
     const addresses = [...new Set(input.addresses.filter(Boolean))]
     if (!addresses.length) return 0
@@ -63,7 +71,8 @@ export function recordOutcome(input: { addresses: readonly string[]; decision: D
     if (counts.seen[key]) return 0
     const settings = currentActivationSettings()
     const th = thresholdsOf(settings, moda)
-    const shares = blameShares(useActivationTraceStore.getState().entries, addresses, moda, input.escalated ? th.escalate : th.notice)
+    const fromTrace = blameShares(useActivationTraceStore.getState().entries, addresses, moda, input.escalated ? th.escalate : th.notice)
+    const shares = fromTrace.length ? fromTrace : sharesFromVia(input.viaSensors ?? [])
     if (!shares.length) return 0
     counts.markSeen(key)
     const sensors = new Map(currentSensors().map((s) => [s.id, s]))

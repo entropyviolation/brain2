@@ -112,7 +112,19 @@ function MirrorRow({ line, onDone }: { line: MirrorLine; onDone: (msg: string) =
   )
 }
 
-function Mirror({ items, byDay, now }: { items: readonly ClaimItemLike[]; byDay: ReadonlyMap<string, readonly StreamRow[]>; now: Date }) {
+function Mirror({
+  items,
+  byDay,
+  now,
+  days,
+  spanLabel,
+}: {
+  items: readonly ClaimItemLike[]
+  byDay: ReadonlyMap<string, readonly StreamRow[]>
+  now: Date
+  days?: readonly string[]
+  spanLabel?: string
+}) {
   const on = useSelvesStore((s) => s.mirror)
   const weekly = useSelvesStore((s) => s.weekly)
   const lastShown = useSelvesStore((s) => s.lastShown)
@@ -122,12 +134,16 @@ function Mirror({ items, byDay, now }: { items: readonly ClaimItemLike[]; byDay:
   const [note, setNote] = useState<string | null>(null)
   const due = mirrorDue({ mirror: on, weekly, ...(lastShown ? { lastShown } : {}) }, now)
   // Off, nothing is read.
-  const lines = useMemo(() => (on ? mirrorLines({ items, byDay, now, snoozed, sources: items as { id: string }[] }) : []), [on, items, byDay, now, snoozed])
+  const lines = useMemo(
+    () => (on ? mirrorLines({ items, byDay, now, snoozed, sources: items as { id: string }[], ...(days ? { days } : {}) }) : []),
+    [on, items, byDay, now, snoozed, days],
+  )
+  const windowNote = spanLabel ?? "last 30 days"
   useEffect(() => {
     if (on) useSelvesStore.getState().markShown(dayOf(now))
   }, [on, now])
   return (
-    <Sheet k="Mirror" aside={on ? `${lines.length} ${lines.length === 1 ? "line" : "lines"} · told and lived, last 30 days${due ? " · weekly look due" : ""}` : "off"}>
+    <Sheet k="Mirror" aside={on ? `${lines.length} ${lines.length === 1 ? "line" : "lines"} · told and lived, ${windowNote}${due ? " · weekly look due" : ""}` : "off"}>
       <div className="lf-row si-readers">
         <label className="lf-switch">
           <input type="checkbox" checked={on} onChange={(e) => setMirror(e.target.checked)} aria-label="Mirror" />
@@ -152,19 +168,32 @@ function Mirror({ items, byDay, now }: { items: readonly ClaimItemLike[]; byDay:
             ))}
           </ul>
         ) : (
-          <div className="lf-empty">Told and lived agree in the last 30 days, or too few live days to count.</div>
+          <div className="lf-empty">Told and lived agree in {windowNote}, or too few live days to count.</div>
         )
       ) : null}
     </Sheet>
   )
 }
 
-export function SelvesSheet({ items, byDay, now }: { items: readonly ClaimItemLike[]; byDay: ReadonlyMap<string, readonly StreamRow[]>; now?: Date }) {
+export function SelvesSheet({
+  items,
+  byDay,
+  now,
+  days,
+  spanLabel,
+}: {
+  items: readonly ClaimItemLike[]
+  byDay: ReadonlyMap<string, readonly StreamRow[]>
+  now?: Date
+  /** Days the Mirror reads. Omitted, it stays the last 30. */
+  days?: readonly string[]
+  spanLabel?: string
+}) {
   const [at] = useState(() => now ?? new Date())
   return (
     <>
       <Selves items={items} now={at} />
-      <Mirror items={items} byDay={byDay} now={at} />
+      <Mirror items={items} byDay={byDay} now={at} days={days} spanLabel={spanLabel} />
     </>
   )
 }

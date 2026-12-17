@@ -64,6 +64,14 @@ export interface SelfClaim {
   corrects: string[]
   /** The moda it belongs to (M2). Unset: the person's `self` moda. */
   modaId?: string
+  /** Sensors that were needed to place it, kept after the trace compacts (M6). Never evidence. Unset reads as none. */
+  viaSensors?: ViaSensor[]
+}
+
+/** One sensor behind a claim: the id and the version that fired. */
+export interface ViaSensor {
+  sensorId: string
+  version: number
 }
 
 /** What a model (or a person, or a reader) proposes. Code fills the rest. */
@@ -89,6 +97,8 @@ export interface ClaimProposal {
   standsOn?: string[]
   /** The moda it goes on. Unset: the `self` moda. */
   modaId?: string
+  /** Sensors that were needed. Written through; a sensor is never evidence. */
+  viaSensors?: readonly ViaSensor[]
 }
 
 /** Items carrying a claim: the fields this module reads. */
@@ -103,6 +113,39 @@ export interface ClaimItemLike {
 
 const str = (v: AttributeValue | undefined): string => (typeof v === "string" ? v : v == null ? "" : String(v))
 const oneOf = <T extends string>(list: readonly T[], v: string, fallback: T): T => ((list as readonly string[]).includes(v) ? (v as T) : fallback)
+
+/** `sensorId|version` entries. A missing version reads as 1. Duplicates keep the first. */
+export function readViaSensors(v: AttributeValue | undefined): ViaSensor[] {
+  const raw = Array.isArray(v) ? v : typeof v === "string" && v ? [v] : []
+  const seen = new Set<string>()
+  const out: ViaSensor[] = []
+  for (const item of raw) {
+    if (typeof item !== "string") continue
+    const [id = "", ver = ""] = item.split("|")
+    const sensorId = id.trim()
+    if (!sensorId || seen.has(sensorId)) continue
+    seen.add(sensorId)
+    const version = Number(ver)
+    out.push({ sensorId, version: Number.isInteger(version) && version > 0 ? version : 1 })
+  }
+  return out
+}
+
+export function formatViaSensor(v: ViaSensor): string {
+  return `${v.sensorId}|${v.version > 0 ? v.version : 1}`
+}
+
+/** The stored list plus any new sensors, first write wins per id. */
+export function mergeViaSensors(stored: AttributeValue | undefined, extra: readonly ViaSensor[] | undefined): string[] {
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const v of [...readViaSensors(stored), ...(extra ?? [])]) {
+    if (seen.has(v.sensorId)) continue
+    seen.add(v.sensorId)
+    out.push(formatViaSensor(v))
+  }
+  return out
+}
 
 export function isClaimItem(item: Pick<ClaimItemLike, "type">): boolean {
   return item.type === CLAIM_TYPE_ID
@@ -152,6 +195,7 @@ export function readClaim(item: ClaimItemLike): SelfClaim | null {
     offTopic: str(a[CLAIM_ATTR.offTopic]) || undefined,
     corrects: Array.isArray(a[CLAIM_ATTR.corrects]) ? (a[CLAIM_ATTR.corrects] as unknown[]).map(String) : [],
     modaId: str(a[CLAIM_ATTR.modaId]).trim() || undefined,
+    viaSensors: readViaSensors(a[CLAIM_ATTR.viaSensors]),
   }
 }
 
@@ -278,6 +322,7 @@ export function claimFields(p: ClaimProposal, status: ClaimStatus = p.by === "de
   if (p.etc) attributes[CLAIM_ATTR.etc] = p.etc
   if (p.standsOn?.length) attributes[CLAIM_ATTR.standsOn] = [...p.standsOn]
   if (p.modaId?.trim()) attributes[CLAIM_ATTR.modaId] = p.modaId.trim()
+  if (p.viaSensors?.length) attributes[CLAIM_ATTR.viaSensors] = mergeViaSensors(undefined, p.viaSensors)
   return { attributes, links: evidenceLinks(p.supportedBy, p.refutedBy ?? []) }
 }
 

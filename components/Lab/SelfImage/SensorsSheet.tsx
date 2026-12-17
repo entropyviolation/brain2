@@ -16,8 +16,10 @@
 "use client"
 
 import { useMemo, useState } from "react"
+import { useTaskStore } from "@/lib/task-store"
 import { Sheet } from "@/components/Lab/LabFrame"
 import { listModas, selfModa, SELF, type Moda, type ModaItemLike } from "@/lib/modas/moda-type"
+import { formatLocalDateKey } from "@/lib/date-utils"
 import { countsOf, MIN_TRIALS, targetMath, useSensorCountsStore } from "@/lib/modas/sensors/counters"
 import { listSensors, type Sensor, type SensorItemLike, type SensorTarget } from "@/lib/modas/sensors/sensor-type"
 import { setSensorOn, setTargetWeight } from "@/lib/modas/sensors/sensor-run"
@@ -26,6 +28,9 @@ import { useActivationTraceStore } from "@/lib/modas/activation/trace"
 import type { ActivationMode } from "@/lib/modas/activation/types"
 import { acceptSensorCall, dismissSensorCall, useSensorReviewStore } from "@/lib/modas/learning/review-run"
 import { reviewHeadline } from "@/lib/modas/learning/review"
+import { recallCard, useSensorLearnStore } from "@/lib/modas/learning/learn-run"
+import { scoreLine } from "@/lib/modas/learning/scorecard"
+import { STOP_LINE } from "@/lib/modas/learning/stop"
 
 const BY_LABEL: Record<Sensor["by"], string> = { seed: "seed", told: "made by you", proposed: "proposed by a model", learned: "learned" }
 
@@ -52,6 +57,59 @@ export function ActivationSwitch() {
         ))}
       </div>
       <span className="lf-dim lf-small">{`${says} Days traced: ${days} (the report wants 14).`}</span>
+    </div>
+  )
+}
+
+/** Tonight's score, and the pause when neither precision nor recall improved. */
+export function SensorScoreLine({ onEdit }: { onEdit: (fn: () => boolean) => void }) {
+  const score = useSensorLearnStore((s) => s.lastScore)
+  const paused = useSensorLearnStore((s) => s.paused)
+  const resume = useSensorLearnStore((s) => s.resume)
+  if (!score && !paused) return null
+  return (
+    <div className="lf-row">
+      {score ? <span className="lf-dim lf-small">{scoreLine(score)}</span> : null}
+      {paused ? (
+        <span className="lf-small">
+          {STOP_LINE}{" "}
+          <button type="button" className="rk-cap" onClick={() => onEdit(() => (resume(formatLocalDateKey(new Date())), true))}>
+            Restart
+          </button>
+        </span>
+      ) : null}
+    </div>
+  )
+}
+
+/** Three silent rows. Nothing, or one subject. A confirmed label is the recall set. */
+export function RecallAsk({ modas, onEdit }: { modas: readonly Moda[]; onEdit: (fn: () => boolean) => void }) {
+  const sample = useSensorLearnStore((s) => s.sample)
+  const confirmed = useSensorLearnStore((s) => s.confirmed)
+  const confirm = useSensorLearnStore((s) => s.confirm)
+  const rows = recallCard({ sample, confirmed })
+  if (!rows.length) return null
+  const subjects = [{ id: SELF, title: "You" }, ...modas.filter((m) => m.kind !== "self").slice(0, 4)]
+  return (
+    <div className="lf-row" role="group" aria-label="Recall">
+      <span>Should anything have been noticed in these?</span>
+      <ul className="si-claims">
+        {rows.map((r) => (
+          <li key={r.address}>
+            <div>{r.text}</div>
+            <div className="lf-row">
+              <button type="button" className="rk-cap" onClick={() => onEdit(() => (confirm(r.address, []), true))}>
+                Nothing
+              </button>
+              {subjects.map((m) => (
+                <button key={m.id} type="button" className="rk-cap" onClick={() => onEdit(() => (confirm(r.address, [m.id]), true))}>
+                  {m.title}
+                </button>
+              ))}
+            </div>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }
@@ -116,6 +174,8 @@ function WeightInput({ sensor, target, onSet }: { sensor: Sensor; target: Sensor
 
 function SensorRow({ sensor, modas, onEdit }: { sensor: Sensor; modas: readonly Moda[]; onEdit: (fn: () => boolean) => void }) {
   const counts = useSensorCountsStore((s) => s.counts)
+  const pinned = useSensorCountsStore((s) => s.pinned)
+  const unpin = useSensorCountsStore((s) => s.unpin)
   const backtest = useSensorReviewStore((s) => (sensor.status === "proposed" ? s.backtests[sensor.id] : undefined))
   const on = sensor.status === "live"
   return (
@@ -158,6 +218,11 @@ function SensorRow({ sensor, modas, onEdit }: { sensor: Sensor; modas: readonly 
                   <td>{modaName(t.modaId, modas)}</td>
                   <td>
                     <WeightInput key={`${sensor.version}-${t.weight}`} sensor={sensor} target={t} onSet={(w) => onEdit(() => setTargetWeight(sensor.id, t.modaId, w))} />
+                    {pinned[`${sensor.id}|${t.modaId}`] ? (
+                      <button type="button" className="rk-cap" onClick={() => onEdit(() => (unpin(sensor.id, t.modaId), true))}>
+                        Unpin
+                      </button>
+                    ) : null}
                   </td>
                   <td>{c.fired}</td>
                   <td>{c.hits}</td>
@@ -180,6 +245,23 @@ function SensorRow({ sensor, modas, onEdit }: { sensor: Sensor; modas: readonly 
   )
 }
 
+/** The score, last night's calls, and the recall rows. The morning Tidy-ups step shows the same three. */
+export function MorningSensors() {
+  const tasks = useTaskStore((s) => s.tasks)
+  const modas = useMemo(() => listModas(tasks), [tasks])
+  const [, redraw] = useState(0)
+  const onEdit = (fn: () => boolean) => {
+    if (fn()) redraw((n) => n + 1)
+  }
+  return (
+    <>
+      <SensorScoreLine onEdit={onEdit} />
+      <SensorCalls onEdit={onEdit} />
+      <RecallAsk modas={modas} onEdit={onEdit} />
+    </>
+  )
+}
+
 export function SensorsSheet({ items }: { items: readonly (SensorItemLike & ModaItemLike)[] }) {
   const [, redraw] = useState(0)
   const sensors = useMemo(() => listSensors(items), [items])
@@ -191,7 +273,9 @@ export function SensorsSheet({ items }: { items: readonly (SensorItemLike & Moda
   return (
     <Sheet k="Sensors" aside={`${live} live of ${sensors.length} · weight = (hits + a) / (hits + misses + a + b)`}>
       <ActivationSwitch />
+      <SensorScoreLine onEdit={onEdit} />
       <SensorCalls onEdit={onEdit} />
+      <RecallAsk modas={modas} onEdit={onEdit} />
       {sensors.length ? (
         <ul className="si-claims">
           {sensors.map((s) => (

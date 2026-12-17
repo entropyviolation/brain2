@@ -68,6 +68,16 @@ describe("claims carry a moda", () => {
     expect(checkClaim({ ...told, modaId: ada.id }, { modas: [self, ada] })).toEqual([])
   })
 
+  it("remembers the sensors that placed it, and a later line can add one", () => {
+    const fields = claimFields({ ...told, viaSensors: [{ sensorId: "sensor-told-values", version: 2 }] })
+    expect(fields.attributes[CLAIM_ATTR.viaSensors]).toEqual(["sensor-told-values|2"])
+    expect(readClaim({ id: "c", type: CLAIM_TYPE_ID, ...fields })!.viaSensors).toEqual([{ sensorId: "sensor-told-values", version: 2 }])
+    const old = { id: "c1", type: CLAIM_TYPE_ID, ...fields }
+    const fed = placement([old], { ...told, supportedBy: ["message:bim:l2"], viaSensors: [{ sensorId: "sensor-told-likes", version: 1 }] }, [self])
+    expect(fed.kind).toBe("feed")
+    if (fed.kind === "feed") expect(fed.patch.attributes[CLAIM_ATTR.viaSensors]).toEqual(["sensor-told-values|2", "sensor-told-likes|1"])
+  })
+
   it("placement drops a modaId that names self, so it feeds the old row", () => {
     const old = { id: "c1", type: CLAIM_TYPE_ID, ...claimFields(told) }
     const again = placement([old], { ...told, modaId: self.id, supportedBy: ["message:bim:l2"] }, [self])

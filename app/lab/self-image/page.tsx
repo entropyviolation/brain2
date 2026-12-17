@@ -11,7 +11,7 @@ import { SelfImagePanel } from "@/components/Lab/SelfImage/SelfImagePanel"
 
 export default function SelfImageLabPage() {
   return (
-    <LabFrame title="Self-image" note="What Brain2 holds about you, sorted by Me and face, over the rows it stands on.">
+    <LabFrame title="Self-image" note="What Brain2 holds about you, the record it stands on, and the reads that write it.">
       <SelfImagePanel />
     </LabFrame>
   )

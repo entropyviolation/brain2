@@ -2,6 +2,18 @@
    cool paper, seafoam and cornflower. No yellow, orange or gold. */
 
 .si-body { display: flex; flex-direction: column; gap: 14px; }
+.si-span { display: grid; gap: 6px; }
+.si-sections { width: fit-content; max-width: 100%; }
+.si-legend { margin: 0; }
+.si-band th {
+  padding-top: 12px;
+  font: 700 10px/1.2 Karla, system-ui, sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  background: transparent;
+  border: 0;
+}
 .si-scroll { overflow-x: auto; }
 .si-stream { max-height: 60vh; overflow-y: auto; }
 .si-board { table-layout: fixed; min-width: 640px; }

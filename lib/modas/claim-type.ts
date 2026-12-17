@@ -46,6 +46,11 @@ export const CLAIM_ATTR = {
   modaId: "modaId",
   /** The evidence families the claim stands on (M1b, `lib/modas/sources.ts`). Faces are filters over these. */
   sources: "sources",
+  /**
+   * Sensors that were needed to place the claim, `sensorId|version` (M6). The trace is the live blame;
+   * this is what remains after the trace is compacted. A sensor is never evidence.
+   */
+  viaSensors: "viaSensors",
 } as const
 
 export const ME_ROOTS = ["material", "social", "spiritual"] as const
@@ -115,6 +120,7 @@ const CLAIM_ATTRIBUTES: AttributeDefinition[] = [
   { id: CLAIM_ATTR.corrects, name: "Corrects", type: "multistring" },
   { id: CLAIM_ATTR.modaId, name: "About", type: "string" },
   { id: CLAIM_ATTR.sources, name: "Sources", type: "multistring" },
+  { id: CLAIM_ATTR.viaSensors, name: "Via sensors", type: "multistring" },
 ]
 
 export function getClaimTypeDefinition(): ItemTypeDefinition {

@@ -85,10 +85,14 @@ describe("LabFrame", () => {
     expect(push).not.toHaveBeenCalled()
   })
 
-  it("the Agents desk has a header with keys to the bench and the swarm vote", () => {
+  it("the Agents desk lists the same rooms on every lab, including Self-image", () => {
     withRouter(<AgentsDesk />)
     expect(screen.getByRole("heading", { level: 1, name: "Agent lab" })).toBeTruthy()
-    expect(screen.getByTestId("agents-open-bench").getAttribute("href")).toBe("/lab/agents")
+    const rooms = screen.getByRole("navigation", { name: "Lab rooms" })
+    expect(rooms.querySelector("[data-testid=agents-open-bench]")?.getAttribute("href")).toBe("/lab/agents")
     expect(screen.getByRole("link", { name: "Swarm vote" }).getAttribute("href")).toBe("/lab/swarm-vote")
+    expect(screen.getByRole("link", { name: "Self-image" }).getAttribute("href")).toBe("/lab/self-image")
+    expect(screen.getByRole("link", { name: "Thought see" }).getAttribute("href")).toBe("/lab/thought-see")
+    expect(screen.getByRole("link", { name: "Geniuses" }).getAttribute("href")).toBe("/lab/geniuses")
   })
 })

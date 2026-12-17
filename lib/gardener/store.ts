@@ -5,7 +5,8 @@
  * after `NIGHT_HOUR` when Night was skipped) and keeps one card, shown as a step of the next Morning ritual.
  * Each job can be set to apply by itself (`auto`, default off for every job): its tidy-ups are written that night
  * as their own Undo step and counted as `auto` on the scorecard. Everything else waits on the card for Accept all,
- * Accept one, or No. A No is a tombstone: the same tidy-up id is never proposed again.
+ * Accept one, or No. A No is a tombstone, and so is an Accept that was written: that tidy-up id is never proposed again.
+ * One that could not be written stays on the card.
  * G5: before it applies anything alone it runs the tripwire (`lib/graph-integrity/tripwire.ts`); while the Gardener
  * is on hold, its auto jobs wait on the card like the rest.
  */
@@ -18,13 +19,31 @@ import { persistKey } from "@/lib/storage-keys"
 import { loadWhere } from "@/lib/ingest/bim-where"
 import { useTaskStore } from "@/lib/task-store"
 import { recordGardenerVerdicts, type GardenerVerdict } from "@/lib/bim-scorecard/gardener"
-import { autoApplyAllowed, registerAutoApplier } from "@/lib/graph-integrity/settings"
+import { autoApplyAllowed, hunchOptionsNow, registerAutoApplier } from "@/lib/graph-integrity/settings"
 import { GARDENER_WRITER } from "@/lib/graph-integrity/track-record"
 import { checkTripwires } from "@/lib/graph-integrity/tripwire"
 import { applyTidyUps } from "./apply"
 import { runGardener, withoutTidyUps } from "./pass"
 import { dayKey } from "./shared"
+import { recordOutcome } from "@/lib/modas/learning/outcome"
 import { GARDENER_JOBS, type GardenerCard, type GardenerJob, type TidyUp } from "./types"
+
+/** Item ids a tidy-up touches. Sensor outcomes count only when a trace (or a claim) names them. */
+function tidyAddresses(t: TidyUp): string[] {
+  switch (t.kind) {
+    case "merge-items":
+    case "merge-lists":
+      return [t.survivorId, ...t.discardedIds]
+    case "file":
+    case "retire-project":
+      return [t.itemId]
+    case "link":
+    case "unlink":
+      return [t.sourceId, t.targetId]
+    case "retire-list":
+      return [t.listId]
+  }
+}
 
 /** The pass for a day runs on the first open at or after this local hour (the night before counts as that day). */
 export const NIGHT_HOUR = 3
@@ -39,6 +58,8 @@ interface GardenerState {
   card: GardenerCard | null
   /** Tidy-up ids said no to. */
   dismissed: string[]
+  /** Tidy-up ids already carried out. A later pass does not ask again, in the lab or the morning. */
+  accepted: string[]
   lastRunDay: string | null
   setEnabled: (on: boolean) => void
   setJob: (job: GardenerJob, on: boolean) => void
@@ -55,6 +76,7 @@ export const useGardenerStore = create<GardenerState>()(
       auto: all(false),
       card: null,
       dismissed: [],
+      accepted: [],
       lastRunDay: null,
       setEnabled: (on) => set({ enabled: on }),
       setJob: (job, on) => set((s) => ({ jobs: { ...s.jobs, [job]: on } })),
@@ -96,8 +118,8 @@ export function runGardenerNow(now = new Date(), night?: string): GardenerCard {
   const jobs = GARDENER_JOBS.filter((j) => g.jobs[j])
   const card = {
     ...runGardener(
-      { tasks: vault.tasks, lists: vault.lists, folders: vault.folders, whereVerdicts: loadWhere(), dismissed: g.dismissed, now },
-      { jobs },
+      { tasks: vault.tasks, lists: vault.lists, folders: vault.folders, whereVerdicts: loadWhere(), dismissed: decidedIds(g), now },
+      { jobs, hunches: hunchOptionsNow() },
     ),
     day: night ?? dayKey(now),
   }
@@ -106,12 +128,20 @@ export function runGardenerNow(now = new Date(), night?: string): GardenerCard {
   if (autoUps.length) checkTripwires(now, { [GARDENER_WRITER]: autoUps.length })
   if (!autoApplyAllowed(GARDENER_WRITER)) autoUps = []
   let kept = card
+  let carried: string[] = []
   if (autoUps.length) {
     const done = applyTidyUps(autoUps, "Gardener: applied by itself", now)
-    recordGardenerVerdicts(verdictRows(autoUps.filter((t) => done.applied.includes(t.id)), "auto", now))
-    kept = withoutTidyUps(card, new Set(autoUps.map((t) => t.id)))
+    carried = done.applied
+    const applied = autoUps.filter((t) => done.applied.includes(t.id))
+    recordGardenerVerdicts(verdictRows(applied, "auto", now))
+    for (const t of applied) recordOutcome({ addresses: tidyAddresses(t), decision: "accepted" })
+    kept = withoutTidyUps(card, new Set(done.applied))
   }
-  useGardenerStore.setState((s) => ({ card: kept, lastRunDay: night && (!s.lastRunDay || night > s.lastRunDay) ? night : s.lastRunDay }))
+  useGardenerStore.setState((s) => ({
+    card: kept,
+    lastRunDay: night && (!s.lastRunDay || night > s.lastRunDay) ? night : s.lastRunDay,
+    ...(carried.length ? { accepted: [...(s.accepted ?? []), ...carried.filter((id) => !(s.accepted ?? []).includes(id))].slice(-DISMISS_CAP) } : {}),
+  }))
   return kept
 }
 
@@ -121,16 +151,38 @@ export function morningTidyCard(): GardenerCard | null {
   return g.enabled && g.card?.tidyUps.length ? g.card : null
 }
 
-/** Accept these tidy-ups (all of the card, or one): one Undo step, scorecard rows, off the card. */
+/** No and Accept both keep a tidy-up from coming back on the next pass. */
+function decidedIds(g: { dismissed?: readonly string[]; accepted?: readonly string[] }): string[] {
+  return [...(g.dismissed ?? []), ...(g.accepted ?? [])]
+}
+
+/**
+ * Accepting one unlink also takes the other card rows for that same missing item,
+ * so one yes clears every copy of that dangling edge.
+ */
+function expandAccept(tidyUps: readonly TidyUp[], ids: readonly string[]): TidyUp[] {
+  const want = new Set(ids)
+  const targets = new Set(
+    tidyUps.flatMap((t) => (want.has(t.id) && t.kind === "unlink" ? [`${t.sourceId}\0${t.targetId}`] : [])),
+  )
+  return tidyUps.filter((t) => want.has(t.id) || (t.kind === "unlink" && targets.has(`${t.sourceId}\0${t.targetId}`)))
+}
+
+/** Accept these tidy-ups (all of the card, or one): one Undo step, scorecard rows, off the card. A skipped one stays. */
 export function acceptTidyUps(ids: readonly string[], now = new Date()) {
   const g = useGardenerStore.getState()
   if (!g.card) return { applied: [], skipped: [] }
-  const want = new Set(ids)
-  const ups = g.card.tidyUps.filter((t) => want.has(t.id))
+  const ups = expandAccept(g.card.tidyUps, ids)
   const label = ups.length === 1 ? `Gardener: ${ups[0]!.line}` : `Gardener: ${ups.length} tidy-ups`
   const done = applyTidyUps(ups, label, now)
-  recordGardenerVerdicts(verdictRows(ups.filter((t) => done.applied.includes(t.id)), "accept", now))
-  useGardenerStore.setState((s) => ({ card: s.card ? withoutTidyUps(s.card, want) : s.card }))
+  const applied = new Set(done.applied)
+  const accepted = ups.filter((t) => applied.has(t.id))
+  recordGardenerVerdicts(verdictRows(accepted, "accept", now))
+  for (const t of accepted) recordOutcome({ addresses: tidyAddresses(t), decision: "accepted" })
+  useGardenerStore.setState((s) => ({
+    card: s.card ? withoutTidyUps(s.card, applied) : s.card,
+    accepted: [...(s.accepted ?? []), ...done.applied.filter((id) => !(s.accepted ?? []).includes(id))].slice(-DISMISS_CAP),
+  }))
   return done
 }
 
@@ -140,6 +192,7 @@ export function dismissTidyUps(ids: readonly string[], now = new Date()): void {
   const want = new Set(ids)
   const ups = g.card?.tidyUps.filter((t) => want.has(t.id)) ?? []
   recordGardenerVerdicts(verdictRows(ups, "dismiss", now))
+  for (const t of ups) recordOutcome({ addresses: tidyAddresses(t), decision: "rejected" })
   useGardenerStore.setState((s) => ({
     card: s.card ? withoutTidyUps(s.card, want) : s.card,
     dismissed: [...s.dismissed, ...ids.filter((id) => !s.dismissed.includes(id))].slice(-DISMISS_CAP),

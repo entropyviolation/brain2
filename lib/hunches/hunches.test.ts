@@ -11,6 +11,7 @@ import { CLAIM_TYPE_ID } from "@/lib/modas/claim-type"
 import { readClaim } from "@/lib/modas/claim"
 import { useTaskStore } from "@/lib/task-store"
 import type { Task } from "@/lib/types"
+import { useGraphIntegrityStore } from "@/lib/graph-integrity/settings"
 import { DEFAULT_HUNCH_OPTIONS, findHunches, hunchLinkings, hunchStanding, hunchTidyUpId } from "./find"
 import { hunchShelf, placeHunches } from "./run"
 
@@ -43,6 +44,23 @@ describe("G9 hunches (pure)", () => {
     expect(card!.reason).toContain("4 items")
     const [old] = findHunches([...people, ...seen(4)], new Date("2027-03-01T12:00:00"), { ...DEFAULT_HUNCH_OPTIONS, lookbackDays: 400 })
     expect(hunchStanding(old!, new Date("2027-03-01T12:00:00"), new Set())).toBe("retired")
+  })
+
+  it("counts a person who keeps showing up at a place", () => {
+    const vienna = person("vienna", "Vienna")
+    vienna.type = "location"
+    const visit = (id: string, day: string) => event(id, day, ["ada", "vienna"])
+    const found = findHunches([person("ada", "Ada Lovelace"), vienna, visit("v1", "2026-12-01"), visit("v2", "2026-12-02")], NOW)
+    expect(found).toEqual([expect.objectContaining({ key: "place:ada|vienna", kind: "place", count: 2, names: ["Ada Lovelace", "Vienna"] })])
+    const linked = { ...person("ada", "Ada Lovelace"), links: [{ id: "k", relation: "lives-in", targetId: "vienna" }] }
+    expect(findHunches([linked, vienna, visit("v1", "2026-12-01"), visit("v2", "2026-12-02")], NOW)).toEqual([])
+  })
+
+  it("a lower offer threshold puts the card up sooner", () => {
+    useGraphIntegrityStore.getState().setHunches({ promoteAt: 2 })
+    const opts = useGraphIntegrityStore.getState().hunches!
+    expect(hunchLinkings([...people, ...seen(2)], new Set(), NOW)).toEqual([])
+    expect(hunchLinkings([...people, ...seen(2)], new Set(), NOW, opts)).toHaveLength(1)
   })
 })
 

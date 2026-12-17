@@ -40,7 +40,7 @@ describe("Gardener accept", () => {
   beforeEach(() => {
     resetLocalStorage()
     resetActionHistory()
-    useGardenerStore.setState({ enabled: true, card: null, dismissed: [], lastRunDay: null, jobs: { merge: true, file: true, link: true, retire: true }, auto: { merge: false, file: false, link: false, retire: false } })
+    useGardenerStore.setState({ enabled: true, card: null, dismissed: [], accepted: [], lastRunDay: null, jobs: { merge: true, file: true, link: true, retire: true }, auto: { merge: false, file: false, link: false, retire: false } })
     seed()
   })
 
@@ -87,6 +87,45 @@ describe("Gardener accept", () => {
     expect(task("c")?.lists).toContain("reading")
     expect(loadGardenerVerdicts()).toMatchObject([{ job: "file", verdict: "auto" }])
     expect(runGardenerNight(NOW)).toBeNull()
+  })
+
+  it("Accept takes a link to a missing item off the item, and a later pass does not ask again", () => {
+    useTaskStore.setState({
+      lists: [],
+      tasks: [
+        item("a", "Ada Lovelace notes", {
+          links: [
+            { id: "l1", relation: "supported-by", targetId: "gone" },
+            { id: "l2", relation: "supported-by", targetId: "gone" },
+          ],
+        }),
+      ],
+    })
+    const card = runGardenerNow(NOW)
+    const one = card.tidyUps.find((t) => t.kind === "unlink")!
+    const done = acceptTidyUps([one.id], NOW)
+    expect(done.applied.length).toBeGreaterThan(0)
+    expect(done.skipped).toEqual([])
+    expect(task("a")?.links ?? []).toEqual([])
+    expect(useGardenerStore.getState().card?.tidyUps.filter((t) => t.kind === "unlink")).toEqual([])
+    expect(useGardenerStore.getState().accepted).toEqual(expect.arrayContaining(["unlink:a:l1", "unlink:a:l2"]))
+
+    useTaskStore.setState({
+      tasks: [item("a", "Ada Lovelace notes", { links: [{ id: "l1", relation: "supported-by", targetId: "gone" }] })],
+    })
+    expect(runGardenerNow(NOW).tidyUps.map((t) => t.id)).not.toContain("unlink:a:l1")
+  })
+
+  it("a tidy-up that cannot be written stays on the card", () => {
+    useTaskStore.setState({
+      lists: [],
+      tasks: [item("a", "Ada Lovelace notes", { links: [{ id: "l1", relation: "supported-by", targetId: "gone" }] })],
+    })
+    const card = runGardenerNow(NOW)
+    useTaskStore.setState({ tasks: [] })
+    const done = acceptTidyUps(card.tidyUps.map((t) => t.id), NOW)
+    expect(done.applied).toEqual([])
+    expect(useGardenerStore.getState().card?.tidyUps.map((t) => t.id)).toEqual(card.tidyUps.map((t) => t.id))
   })
 
   it("does nothing while switched off", () => {

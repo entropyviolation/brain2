@@ -10,13 +10,14 @@
  *   are kept; Wrong, Not a loop are dropped). `precision = hits / (hits + misses)`.
  * Labels come from the counters' `seen` ledger (`lib/modas/sensors/counters.ts`): a decision a person made, never a
  * model's guess (law 11). Base rates are from the replay itself (`replayRates`), with the candidate in it.
- * **Planned:** the golden turns (demo fiction) as a regression check, and recall-set labels.
+ * `golden` lists the Told golden turns the candidate would also read (`golden.ts`). A promote refuses those.
  */
 import { selfModa, SELF, type Moda } from "@/lib/modas/moda-type"
 import type { Sensor } from "@/lib/modas/sensors/sensor-type"
 import { activate, fireAll } from "@/lib/modas/activation/activate"
 import { replayRates } from "@/lib/modas/activation/shadow-report"
 import type { ActivationRow, ActivationSettings } from "@/lib/modas/activation/types"
+import { goldenFailures } from "./golden"
 import { OUTCOMES_OF, type Decision } from "./outcome-map"
 
 /** One judged (row, moda): did a person keep what was read from it, or drop it? */
@@ -80,6 +81,8 @@ export interface Backtest {
   days: number
   /** The numbers as one line, for the card and the math sheet. */
   line: string
+  /** Told golden turns this sensor would also read. Empty means it passed. */
+  golden: string[]
 }
 
 const pct = (n: number): string => `${Math.round(n * 1000) / 10}%`
@@ -119,8 +122,10 @@ export function backtestSensor(input: BacktestInput): Backtest {
   const precision = trials ? hits / trials : null
   const coverage = inScope ? fired / inScope : 0
   const days = new Set(input.rows.map((r) => r.day)).size
+  const golden = goldenFailures(live)
   const line =
     `fired on ${fired} of ${inScope} rows (${pct(coverage)}) over ${days} days · changed what woke on ${changed} · ` +
-    (trials ? `${hits} kept, ${misses} dropped: precision ${pct(precision!)}` : "no judged rows yet")
-  return { sensorId: live.id, version: live.version, rows: input.rows.length, inScope, fired, coverage, changed, hits, misses, trials, precision, days, line }
+    (trials ? `${hits} kept, ${misses} dropped: precision ${pct(precision!)}` : "no judged rows yet") +
+    (golden.length ? ` · fails ${golden.length} golden ${golden.length === 1 ? "turn" : "turns"}` : "")
+  return { sensorId: live.id, version: live.version, rows: input.rows.length, inScope, fired, coverage, changed, hits, misses, trials, precision, days, line, golden }
 }
