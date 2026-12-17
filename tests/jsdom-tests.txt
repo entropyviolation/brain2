@@ -167,6 +167,7 @@ lib/module-package.test.ts
 lib/money-book.test.ts
 lib/notes-bimby/notes-bimby.test.ts
 lib/operation-bimby/operation-bimby.test.ts
+lib/operation-bimby/paste.test.ts
 lib/operation-model.test.ts
 lib/operation-setup/operation-setup.test.ts
 lib/operation-work-session.test.ts

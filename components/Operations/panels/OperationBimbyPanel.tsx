@@ -6,9 +6,10 @@
  * Ask it what phase you are on or what is left. Tell it what you finished
  * ("all drafts done, all mockups done (unknown times)") or worked on ("worked a
  * few hours yesterday, finished up the back") and it writes it: to-dos done
- * with how sure the time is, part stages, a work sitting on the log. Each turn
- * is one undo step, and its Undo key takes it back. When it is not sure, it asks
- * with tap answers.
+ * with how sure the time is, part stages, a work sitting on the log. A pasted
+ * work log is filed as time blocks; a pasted plan is a card until File. Each
+ * turn is one undo step, and its Undo key takes it back. When it is not sure,
+ * it asks with tap answers.
  */
 "use client"
 
@@ -142,7 +143,7 @@ export function OperationBimbyPanel({ operation }: { operation: Task }) {
         {!lines.length && world ? (
           <div className="opb-hello">
             <p>
-              I know {world.title}: every to-do, phase, part and sitting. Ask where things stand, or tell me what you finished or worked on and I will mark it.
+              I know {world.title}: every to-do, phase, part and sitting. Ask where things stand, or tell me what you finished or worked on and I will mark it. A pasted work log is filed as time blocks. A pasted plan stays a card until you file it.
             </p>
             <div className="opb-choices">
               {starterLines(world).map((q) => (
@@ -223,7 +224,11 @@ export function OperationBimbyPanel({ operation }: { operation: Task }) {
             </div>
           ),
         )}
-        {busy ? <p className="opb-line is-wait">Reading {world?.todos.length ?? 0} to-dos…</p> : null}
+        {busy ? (
+          <p className="opb-line is-wait">
+            {(lines.at(-1)?.who === "you" && lines.at(-1)!.text.length > 400) ? "Reading the paste…" : `Reading ${world?.todos.length ?? 0} to-dos…`}
+          </p>
+        ) : null}
       </div>
 
       <form

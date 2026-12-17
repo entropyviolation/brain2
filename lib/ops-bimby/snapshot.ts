@@ -393,19 +393,23 @@ function firstParagraph(text: string, max: number): string {
   return `${para.slice(0, max - 1).replace(/\s+\S*$/, "")}…`
 }
 
-/**
- * The command and the dump, or null. A line that does not ask for an
- * operation's notes, status, and log is null.
- */
-export function readSnapshot(text: string, now: Date = new Date()): SnapshotPlan | null {
-  const t = text.trim()
-  const hit = LEAD.exec(t) ?? ALT.exec(t)
-  if (!hit) return null
-  if (!wantsSnapshot(hit[1]!)) return null
-  const name = cleanName(hit[2]!)
-  const body = hit[3]!.trim()
-  if (!name || name.length > 80 || /^(?:operation|op|project|it|this|that)$/i.test(name) || body.length < 80) return null
+export interface DumpRead {
+  body: string
+  /** Living status. Empty when the dump has no takeaway and no state. */
+  status: string
+  /** Pinned info. Empty when the dump has no state and no preamble. */
+  info: string
+  sittings: SnapshotSitting[]
+  spans: SnapshotSpan[]
+}
 
+/**
+ * The dump itself: stamped rows become sittings, the takeaway is the status,
+ * the state section is the info. No command and no operation name. The
+ * Operation BIMBY uses this for a pasted work log; `readSnapshot` wraps it
+ * when BIM chat asks for the snapshot by name.
+ */
+export function readDump(body: string, now: Date = new Date()): DumpRead {
   let section: SectionId = "preamble"
   const prose: Record<SectionId, string[]> = { preamble: [], state: [], takeaway: [], committed: [], branch: [], wip: [], other: [] }
   const rows: RawRow[] = []
@@ -462,7 +466,22 @@ export function readSnapshot(text: string, now: Date = new Date()): SnapshotPlan
   const sittings = resolveRows(rows, window, now).filter((s) => s.text && absOf(s.endDate, s.endMin) > absOf(s.date, s.startMin))
   const status = (prose.takeaway.join("\n").trim() || firstParagraph(prose.state.join("\n"), 600) || firstParagraph(body, 400)).trim()
   const info = [prose.preamble.join("\n").trim(), prose.state.join("\n").trim()].filter(Boolean).join("\n\n")
-  return { name, body, status, info, sittings, spans: mergeSpans(sittings) }
+  return { body, status, info, sittings, spans: mergeSpans(sittings) }
+}
+
+/**
+ * The command and the dump, or null. A line that does not ask for an
+ * operation's notes, status, and log is null.
+ */
+export function readSnapshot(text: string, now: Date = new Date()): SnapshotPlan | null {
+  const t = text.trim()
+  const hit = LEAD.exec(t) ?? ALT.exec(t)
+  if (!hit) return null
+  if (!wantsSnapshot(hit[1]!)) return null
+  const name = cleanName(hit[2]!)
+  const body = hit[3]!.trim()
+  if (!name || name.length > 80 || /^(?:operation|op|project|it|this|that)$/i.test(name) || body.length < 80) return null
+  return { name, ...readDump(body, now) }
 }
 
 /** Minutes the spans cover, overlaps already folded. */

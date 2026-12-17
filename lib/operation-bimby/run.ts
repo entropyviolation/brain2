@@ -4,7 +4,9 @@
  * The BIMBY in an operation's BIMBY tab. It knows the whole operation
  * (`world.ts`) and writes what the person tells it, in one undo step a turn:
  * to-dos marked done (with how sure the time is), part stages moved up, and a
- * work sitting on the operation's log. Code reads what it can be sure of
+ * work sitting on the operation's log. A long paste is classified first
+ * (`paste.ts`): a work log is filed as time blocks, a plan is a card, and
+ * notes, a resource, or an update are kept. Code reads what it can be sure of
  * (`read.ts`) and answers phase, what's-left, time and status questions by
  * counting (`answer.ts`). The local model (`chatCrew`, as BIM chat finds it) is
  * asked only for other questions and for "done" words code could not place.
@@ -29,6 +31,8 @@ import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import type { FieldEstimate, Task } from "@/lib/types"
 import { logTime, setPartCurrentStage } from "@/components/Operations/operation-actions"
 import { planSummary, readPastedPlan } from "@/lib/plan-paste-bimby/run"
+import { applyKeptPaste, applyWorkLog } from "./file-paste"
+import { classifyPaste } from "./paste"
 import { codeAnswer } from "./answer"
 import { checkReply, OP_SCHEMA, opPrompt, type OpLine } from "./ask"
 import { askChoices, readQuestion, readTell, type Tell, type When, type WorkSitting } from "./read"
@@ -168,8 +172,40 @@ export async function askOperationBimby(input: {
   const world = liveWorld(input.operationId, now)
   if (!world) return { id: lineId("bimby"), who: "bimby", text: "This operation is gone.", at, by: "code" }
   const said = input.said.trim()
+  // A long paste is a log, a plan, an update, a resource, or notes. A log is filed.
+  // A plan is a card. The others are kept on the notes. A short line falls through.
+  const kind = classifyPaste(said)
+  if (kind === "log" || kind === "note" || kind === "resource" || kind === "update") {
+    const filed = kind === "log" ? applyWorkLog(world, said, now) : applyKeptPaste(world, kind, said, now)
+    return {
+      id: lineId("bimby"),
+      who: "bimby",
+      text: filed.text,
+      at,
+      by: "code",
+      ms: Date.now() - started,
+      thought: kind === "log"
+        ? "Read by code as a work log: clocked lines are sittings. Each range is a time block with its note, and a matching open to-do is marked done at that time."
+        : `Read by code as ${kind === "note" ? "notes" : `a ${kind}`}. Kept on the operation. Not broken into to-dos.`,
+      ...(filed.wrote.length ? { wrote: filed.wrote, undoLabel: filed.undoLabel } : {}),
+    }
+  }
   // A pasted plan document is broken into items on a card. Nothing is written until File.
-  const plan = readPastedPlan(said, now)
+  // A paste that only looked like a plan, and has nothing to file, is kept as notes.
+  const plan = kind === "plan" ? readPastedPlan(said, now) : null
+  if (kind === "plan" && !plan) {
+    const filed = applyKeptPaste(world, "note", said, now)
+    return {
+      id: lineId("bimby"),
+      who: "bimby",
+      text: filed.text,
+      at,
+      by: "code",
+      ms: Date.now() - started,
+      thought: "Read by code as notes. It had the shape of a plan and nothing to file as items.",
+      ...(filed.wrote.length ? { wrote: filed.wrote, undoLabel: filed.undoLabel } : {}),
+    }
+  }
   if (plan) {
     return {
       id: lineId("bimby"),
