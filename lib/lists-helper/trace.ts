@@ -78,6 +78,16 @@ export function describeCall(w: World, c: ToolCall): string[] {
       add("sections", c.sections.map((s) => `${s.name || "no header"} (${s.titles.length})`).join(", "))
       add("merge existing", c.mergeExisting ? "yes" : undefined)
       break
+    case "list-setup":
+      add("list", ln(c.listId))
+      add("ops", c.ops.map((o) => (o.op === "describe" ? `describe ${q(o.text.slice(0, 40))}` : o.op === "rename" ? `rename ${q(o.name)}` : o.op === "item-label" ? `item label ${q(o.label)}` : o.op === "flag" ? `${o.key} ${o.on ? "on" : "off"}` : o.op === "attribute" ? `attribute ${q(o.name)} (${o.type}${o.options ? ` ${o.options.join("/")}` : ""})${o.defaultValue ? ` default ${o.defaultValue}` : ""}` : o.op === "default" ? `default ${o.attribute || "it"} = ${o.value}` : o.op === "fill" ? `fill ${o.attribute || "it"} = ${o.value}` : o.op === "check-sets" ? `checking sets ${o.attribute || "it"} = ${o.value}` : `hide button ${o.attribute || "it"} = ${o.value}`)).join("; "))
+      break
+    case "add-books":
+    case "which-of":
+      add("list", ln(c.listId))
+      add("things", c.books.map((b) => `${b.title}${b.author ? ` (${b.author})` : ""}`).join("; "))
+      add("sections", [...new Set(c.books.map((b) => b.section).filter(Boolean))].join(", "))
+      break
     case "doc-update":
       add("list", ln(c.listId))
       add("document", `${c.doc.split("\n").length} lines`)

@@ -4,6 +4,7 @@ import { getBuiltinItemTypes, mergeTypeRegistry } from "@/lib/item-types"
 import type { AttributeDefinition, Folder, ItemTypeDefinition, List, Task } from "@/lib/types"
 import { newSession, step, type Reply, type Session } from "./session"
 import { parsePaste } from "./paste"
+import { looksLikeBookImport, parseBooks } from "./books"
 import type { Port, World } from "./types"
 
 const types = mergeTypeRegistry(getBuiltinItemTypes())
@@ -1239,5 +1240,130 @@ describe("doc update: a pasted audit updates the list's items", () => {
     h.say("focus on list ideas")
     const r = h.say("please add these items: ITEMS:\n- one\n- two\n- three\n- four\n- five\n- six")
     expect(planOf(r).tool).toBe("paste-items")
+  })
+})
+
+describe("add books: a pasted recommendation text into the reading list", () => {
+  const TEXT = [
+    'add any new books (and all their details) from the following text into my reading list:',
+    "",
+    "The obvious missing link",
+    "",
+    "Gregory Bateson, Steps to an Ecology of Mind. You own Wiener, Korzybski, Varela and Capra, and Bateson connects them.",
+    "Robert Anton Wilson, Cosmic Trigger. You have Principia Discordia and nothing by Wilson.",
+    "",
+    "Foundations you've skipped",
+    "",
+    "Plato, Republic, or Marcus Aurelius, Meditations. There's no ancient Western philosophy at all.",
+    "",
+    "Media, information and life",
+    "",
+    "Nick Lane, The Vital Question. You own What Is Life? twice but nothing on evolution.",
+    "David Graeber & David Wengrow, The Dawn of Everything. Almost no history on the shelf.",
+  ].join("\n")
+  const planOf = (replies: { kind: string }[]) => {
+    const r = replies.find((x) => x.kind === "plan") as unknown as Extract<Reply, { kind: "plan" }> | undefined
+    if (!r) throw new Error(`no plan: ${JSON.stringify(replies)}`)
+    return r.plan
+  }
+  const reading = () => list("rd", "Reading list", { itemTypeId: "book" })
+
+  it("reads books, an either/or line as two, and headers as tags", () => {
+    const { books } = parseBooks(TEXT)
+    expect(books.map((b) => [b.author, b.title, b.section])).toEqual([
+      ["Gregory Bateson", "Steps to an Ecology of Mind", "The obvious missing link"],
+      ["Robert Anton Wilson", "Cosmic Trigger", "The obvious missing link"],
+      ["Plato", "Republic", "Foundations you've skipped"],
+      ["Marcus Aurelius", "Meditations", "Foundations you've skipped"],
+      ["Nick Lane", "The Vital Question", "Media, information and life"],
+      ["David Graeber & David Wengrow", "The Dawn of Everything", "Media, information and life"],
+    ])
+    expect(books[0]!.note).toMatch(/^You own Wiener/)
+  })
+
+  it("plans new books with author, status, tag and a dated note; a book already there only gets a note", () => {
+    const h = harness([task("x", "Cosmic Trigger", { lists: ["rd"], type: "book" })], [reading()])
+    const plan = planOf(h.say(TEXT))
+    expect(plan.tool).toBe("add-books")
+    expect(plan.creates).toHaveLength(5)
+    const bateson = plan.creates!.find((c) => c.title === "Steps to an Ecology of Mind")!
+    expect(bateson.type).toBe("book")
+    expect(bateson.attributes).toMatchObject({ author: "Gregory Bateson", status: "to-read" })
+    expect(bateson.tags).toEqual(["The obvious missing link"])
+    expect(bateson.noteLog?.[0]?.text).toMatch(/You own Wiener/)
+    expect(plan.creates!.find((c) => c.title === "Republic")!.noteLog?.[0]?.text).toMatch(/either\/or with Meditations by Marcus Aurelius/)
+    expect(plan.changes.map((c) => c.title)).toEqual(["Cosmic Trigger"])
+    expect(plan.changes[0]!.patch).toMatchObject({ attributes: { author: "Robert Anton Wilson" } })
+    expect(h.state.tasks).toHaveLength(1)
+  })
+
+  it("writes on yes, adds nothing twice when said again, and undoes", () => {
+    const h = harness([task("x", "Cosmic Trigger", { lists: ["rd"], type: "book" })], [reading()])
+    h.say(TEXT)
+    h.say("yes")
+    expect(h.state.tasks).toHaveLength(6)
+    expect(h.state.tasks.find((t) => t.id === "x")!.noteLog?.[0]?.text).toMatch(/From the text, again/)
+    const again = h.say(TEXT)
+    expect(again.some((r) => r.kind === "plan")).toBe(false)
+    expect(h.state.tasks).toHaveLength(6)
+    h.say("undo")
+    expect(h.state.tasks.map((t) => t.id)).toEqual(["x"])
+    expect(h.state.tasks[0]!.noteLog ?? []).toHaveLength(0)
+  })
+
+  it("finds the list by the words 'my reading list' and asks when none fits", () => {
+    expect(looksLikeBookImport(TEXT)).toBe(true)
+    expect(looksLikeBookImport("add this book: Dune")).toBe(false)
+    const h = harness([], [list("l2", "Garden")])
+    expect(h.say(TEXT)[0]).toMatchObject({ kind: "say" })
+    expect(h.state.tasks).toHaveLength(0)
+  })
+
+  it("a watch list gets a director, and a film that lives elsewhere joins it", () => {
+    const film: ItemTypeDefinition = { id: "picture", name: "Picture", attributes: [{ id: "director", name: "Director", type: "string" }] }
+    const text = ["add any new films (and all their details) from the following text into my watch list:", "", "Andrei Tarkovsky, Stalker. You already love Solaris.", "Agnès Varda, Cléo from 5 to 7. A day in the city."].join("\n")
+    const h = harness([task("s", "Stalker", { lists: ["seen"], type: "picture" })], [list("w", "Watch list", { itemTypeId: "picture" }), list("seen", "Seen")], [], [...types, film])
+    const plan = planOf(h.say(text))
+    const cleo = plan.creates!.find((c) => c.title.startsWith("Cléo"))!
+    expect(cleo.type).toBe("picture")
+    expect(cleo.attributes).toMatchObject({ director: "Agnès Varda" })
+    expect(cleo.attributes?.author).toBeUndefined()
+    expect(cleo.attributes?.status).toBeUndefined()
+    expect(plan.changes[0]!.patch.lists).toEqual(["seen", "w"])
+    h.say("yes")
+    expect(h.state.tasks.find((t) => t.id === "s")!.lists).toEqual(["seen", "w"])
+    expect(h.state.tasks.find((t) => t.title.startsWith("Cléo"))!.type).toBe("picture")
+  })
+
+  it("a list with no maker field keeps the name in the note", () => {
+    const h = harness([], [list("p", "Places")])
+    const plan = planOf(h.say("add any new places (and all their details) from the following text into my places list:\n\nAda Lovelace, Analytical Engine. The first program."))
+    const made = plan.creates![0]!
+    expect(made.type).not.toBe("book")
+    expect(made.attributes?.author).toBeUndefined()
+    expect(made.noteLog?.[0]?.text).toMatch(/Ada Lovelace/)
+    expect(made.noteLog?.[0]?.text).toMatch(/The first program/)
+  })
+
+  it("ranks a follow-up against the list and leaves the add plan waiting", () => {
+    const h = harness([task("w", "Cybernetics", { lists: ["rd"], type: "book", attributes: { author: "Norbert Wiener" } })], [reading()])
+    h.say(TEXT)
+    const q = h.say("based on my reading list, which of these would I most enjoy reading right now?")
+    expect(q.some((r) => r.kind === "plan")).toBe(false)
+    const answer = q.find((r) => r.kind === "answer") as Extract<Reply, { kind: "answer" }>
+    expect(answer.text).toMatch(/Steps to an Ecology of Mind/)
+    expect(answer.text).toMatch(/Cybernetics/)
+    expect(answer.text).toMatch(/still waiting/)
+    h.say("yes")
+    expect(h.state.tasks.length).toBeGreaterThan(1)
+    expect(h.state.tasks.find((t) => t.id === "w")!.lists).toEqual(["rd"])
+  })
+
+  it("says the list shows no favorite when nothing on it is named", () => {
+    const h = harness([task("z", "Emma", { lists: ["rd"], type: "book", attributes: { author: "Jane Austen" } })], [reading()])
+    const body = TEXT.split("\n").slice(1).join("\n")
+    const q = h.say(`based on my reading list, which of these would I most enjoy reading right now?\n${body}`)
+    const answer = q.find((r) => r.kind === "answer") as Extract<Reply, { kind: "answer" }>
+    expect(answer.text).toMatch(/doesn't show a favorite/)
   })
 })

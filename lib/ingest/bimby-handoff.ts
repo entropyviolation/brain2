@@ -18,6 +18,7 @@ import { useTrackingHelper } from "@/lib/tracking-helper/store"
 import { useFinanceBimby } from "@/lib/finance-bimby/store"
 import { trySocial } from "@/lib/social-bimby/run"
 import { useListsBimbyWindow } from "@/lib/lists-helper/window"
+import { looksLikeBookImport } from "@/lib/lists-helper/books"
 
 export type Handoff = { target: string; payload: string }
 
@@ -117,6 +118,8 @@ function targetOf(name: string): Target | undefined {
 
 /** The BIMBY and the exact words to hand it, or null when the line is not a handoff. */
 export function parseHandoff(text: string): Handoff | null {
+  // "add any new things and their details from the following text into my list: …" is the Lists BIMBY's job, said or not.
+  if (looksLikeBookImport(text)) return { target: "lists", payload: text.trim() }
   for (const re of [SENDING, DIRECT, NAMED, BARE]) {
     const m = re.exec(text)
     if (m && targetOf(m[1]!)) return { target: targetOf(m[1]!)!.id, payload: m[2]!.trim() }

@@ -1,8 +1,8 @@
 /**
  * lib/lists-helper/session.ts — The Lists BIMBY's conversation (pure state machine over a Port)
  *
- * One line in, replies out. It holds three small things: the list you are working in, the one plan waiting for
- * your yes, and a duplicate review in progress. Nothing is written until a plan is approved ("yes", or "yes 137"
+ * One line in, replies out. It holds the list you are working in, the one plan waiting for your yes, the paste
+ * just read (so "which of these" can follow), and a duplicate review in progress. Nothing is written until a plan is approved ("yes", or "yes 137"
  * when it touches more than 25 items) or a duplicate is merged on purpose. A merge you click is its own approval.
  * Undo keeps the last five. Plan: `components/Lab/ListsHelper/README.md`.
  */
@@ -10,6 +10,7 @@
 import { LISTS_HELPER_HREF, listsHelperBlueprint } from "@/lib/agents/adapters/lists-helper"
 import { infoText, isInfoRequest } from "@/lib/agents/info"
 import { applyPlan, undoPlan } from "./apply"
+import { bookListWords, isWhichAsk } from "./books"
 import { parseIntent, swapName } from "./parse"
 import { closest, titleOf } from "./resolve"
 import { allItemsFolder, isAllItemsId, listLabel, membersOf, pickableLists } from "./membership"
@@ -47,6 +48,8 @@ export type Reply =
 export interface Session {
   listId?: string
   pending?: { call: ToolCall; plan: Plan }
+  /** The last pasted set of things, so "which of these" can follow without the text, even while a plan waits. */
+  slate?: { books: Extract<ToolCall, { tool: "add-books" }>["books"]; listId?: string; listWords?: string }
   review?: { groups: DupGroup[]; i: number; merged: number; dismissed: number; skipped: number }
   undo: Undo[]
   /**
@@ -149,6 +152,16 @@ export function step(prev: Session, text: string, port: Port): { session: Sessio
         replies.push({ kind: "result", text: out.done, undoable: true })
       }
       return done()
+    }
+    // "Which of these would I enjoy?" answers from the paste and leaves the plan waiting.
+    if (isWhichAsk(t)) {
+      const intent = parseIntent(port.world(), t, { listId: s.listId, now: port.now(), slate: s.slate })
+      if (intent.kind === "tool" && intent.call.tool === "which-of") {
+        const res = runTool(port.world(), intent.call, { now: port.now(), isDismissed: port.isDismissed })
+        const text = res.kind === "answer" || res.kind === "error" ? res.text : "I couldn't rank those."
+        replies.push({ kind: "answer", text: `${text}\n\nThe plan is still waiting.` })
+        return done()
+      }
     }
     // Anything else drops the plan and is read as a new request.
     s.pending = undefined
@@ -290,6 +303,9 @@ export function step(prev: Session, text: string, port: Port): { session: Sessio
     case "tool": {
       // A count or duplicates search about another scope ends the old focus, so the next count is not read in it.
       const call = intent.call
+      if (call.tool === "add-books" || call.tool === "which-of") {
+        s.slate = { books: call.books, listId: call.listId, ...(bookListWords(t) ? { listWords: bookListWords(t) } : s.slate?.listWords ? { listWords: s.slate.listWords } : {}) }
+      }
       if (s.listId && (call.tool === "find-items" || call.tool === "find-duplicates") && call.listId !== s.listId) {
         const was = listLabel(world, s.listId)
         s.listId = undefined
@@ -304,6 +320,7 @@ export function step(prev: Session, text: string, port: Port): { session: Sessio
         replies.push(reply)
       }
       else if (res.kind === "plan") {
+        if (intent.notes?.length) res.plan.warnings = [...res.plan.warnings, `Not read, so not done: ${intent.notes.map((n) => `"${n.slice(0, 120)}"`).join("; ")}`]
         s.pending = { call: intent.call, plan: res.plan }
         replies.push(planReply(res.plan))
       } else {

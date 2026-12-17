@@ -38,8 +38,8 @@ export const USE_CASES: readonly UseCase[] = [
     id: "change",
     label: "Change items",
     about: "Retype, copy fields, make a type primary, hook on a view feature.",
-    tools: ["retype-items", "exclusive-type", "copy-attributes", "view-feature", "doc-update"],
-    hint: "Edits to existing items. A new type for items is retype-items; stopping an item from being two types is exclusive-type (watch for a no or a stop); sharing one item's fields is copy-attributes; a search bar or a hide button on a list's view is view-feature; a pasted document or status table to bring a list up to date is doc-update.",
+    tools: ["retype-items", "exclusive-type", "copy-attributes", "view-feature", "list-setup", "doc-update"],
+    hint: "Edits to existing items. A new type for items is retype-items; stopping an item from being two types is exclusive-type (watch for a no or a stop); sharing one item's fields is copy-attributes; a search bar or a hide button on a list's view is view-feature; changing a list's own settings, attributes, defaults or checking rules is list-setup; a pasted document or status table to bring a list up to date is doc-update.",
   },
   {
     id: "merge",
@@ -52,8 +52,8 @@ export const USE_CASES: readonly UseCase[] = [
     id: "add",
     label: "Add and collect",
     about: "Put items on a list: typed, pasted, gathered or shopping.",
-    tools: ["add-items", "paste-items", "collect-items", "shopping-list"],
-    hint: "Putting items on a list. A few named things is add-items; a pasted block with headers is paste-items; items picked by a rule such as a type or a date is collect-items; things to buy from every list is shopping-list.",
+    tools: ["add-items", "paste-items", "add-books", "collect-items", "shopping-list"],
+    hint: "Putting items on a list. A few named things is add-items; a pasted block with headers is paste-items; a pasted text of Name, Title lines, with their details, into a named list is add-books; items picked by a rule such as a type or a date is collect-items; things to buy from every list is shopping-list.",
   },
 ]
 
@@ -72,6 +72,8 @@ const EXAMPLES: Record<string, string> = {
   "retype-items": "turn all the Tasks on Errands into Notes",
   "add-items": "add apples and rice to Pantry",
   "paste-items": "here is a block with headers and bullets, file it on Trips",
+  "list-setup": "give every item on Reading a Found toggle, default off",
+  "add-books": "add any new things and their details from the following text into my list: Name, Title. Why.",
   "merge-lists": "join Gym and Fitness into one list",
   "lookup-id": "which id does the Garden list have?",
   "shopping-list": "make me one list of everything I still need to buy",

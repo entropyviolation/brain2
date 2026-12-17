@@ -37,6 +37,9 @@ export type ToolName =
   | "shopping-list"
   | "view-feature"
   | "doc-update"
+  | "list-setup"
+  | "add-books"
+  | "which-of"
 
 /** One call to one tool, with every name already resolved to an id. */
 export type ToolCall =
@@ -106,7 +109,34 @@ export type ToolCall =
       /** "rename all": every matched item takes the doc's name, not only long captured titles. */
       renameAll?: boolean
     }
+  | { tool: "list-setup"; listId: string; ops: ListSetupOp[] }
+  | {
+      tool: "add-books"
+      listId: string
+      /** Books read from a pasted recommendation text: author, title, why, and the section over them. */
+      books: { author: string; title: string; note: string; section: string; orWith?: string }[]
+      /** Lines of the text that were neither a thing nor a header. */
+      skipped?: number
+    }
+  | { tool: "which-of"; listId: string; books: { author: string; title: string; note: string; section: string; orWith?: string }[] }
   | { tool: "lookup-id"; what: LookupKind; words: string; /** Narrow lists to those in this folder. */ folderId?: string; /** Narrow items to this primary type. */ typeId?: string }
+
+/** One edit to a list's own settings, attributes or items' values. Attribute names are resolved when planned. */
+export type ListSetupOp =
+  | { op: "describe"; text: string }
+  | { op: "rename"; name: string }
+  | { op: "item-label"; label: string }
+  | { op: "flag"; key: "scheduleable" | "sentThisWeek"; on: boolean }
+  /** A new attribute column on the list. `defaultValue` fills new items, and existing ones that hold none when `backfill`. */
+  | { op: "attribute"; name: string; type: "string" | "number" | "boolean" | "selection" | "datetime"; options?: string[]; display?: "checkbox" | "switch"; defaultValue?: string; backfill?: boolean }
+  /** New items on the list start with this value. */
+  | { op: "default"; attribute: string; value: string }
+  /** Give this value to items on the list: every one, or only those holding none. */
+  | { op: "fill"; attribute: string; value: string; onlyEmpty?: boolean }
+  /** Checking an item off sets this attribute to this value (a list rule on completion). */
+  | { op: "check-sets"; attribute: string; value: string }
+  /** A Default-view button that hides items whose attribute holds the value ("Hide found" / "Show found"). */
+  | { op: "hide-button"; attribute: string; value: string; label?: string; showLabel?: string }
 
 export type LookupKind = "list" | "item" | "folder" | "type"
 
@@ -202,6 +232,10 @@ export interface Plan {
   dropLists?: { list: List; folderId?: string }[]
   /** A list's Default view as it is and as it will be (`view-feature` only). Only `defaultView` may differ. */
   listView?: { before: List; after: List }
+  /** A list's own settings as they are and as they will be (`list-setup` only). `keys` names the fields that differ. */
+  listEdit?: { before: List; after: List; keys: string[] }
+  /** The attribute ids `list-setup` or `add-books` may write values to. */
+  setupAttrIds?: string[]
   /** Items touched in all (changes, discards, creates). Over `CONFIRM_COUNT_ABOVE` the person types the number. */
   total: number
   /** Stable text for the exact effect. Apply recomputes the plan and refuses if this differs. */
@@ -271,6 +305,8 @@ export interface Undo {
   removedLists?: { list: List; folderId?: string }[]
   /** A list whose Default view a plan changed, as it was before. */
   relisted?: List
+  /** A list's own fields a `list-setup` changed: each key with its old value (null when it was absent). */
+  listEdited?: { listId: string; before: Record<string, unknown> }
   /** A list whose attributes a plan changed: its attributes as they were before. */
   reattributed?: { listId: string; itemAttributes: List["itemAttributes"] }
 }

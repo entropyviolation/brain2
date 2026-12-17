@@ -8,15 +8,18 @@
  */
 
 import { parseDueClause } from "./dates"
+import { bookListWords, booksFromAsk, isWhichAsk, looksLikeBookImport, parseBooks, whichListWords } from "./books"
+import type { BookRow } from "./books"
 import { looksLikePaste, parsePaste } from "./paste"
 import { itemIdsIn, listsNamed, resolveFolder, resolveList, resolveType, type Resolved } from "./resolve"
 import { VIEW_FEATURES } from "@/lib/list-view-features/catalog"
 import { hideLegends, readHideButton } from "@/lib/list-view-features/hide-toggle"
+import { parseListSetup } from "./parse-setup"
 import { findViewFeature, listAttributeDefs, resolveAttribute } from "./view-feature"
 import type { CollectDest, CollectFilter, ToolCall, World } from "./types"
 
 export type Intent =
-  | { kind: "tool"; call: ToolCall }
+  | { kind: "tool"; call: ToolCall; /** Sentences of the line no shape read, said back in the plan. */ notes?: string[] }
   | { kind: "focus"; listId: string | null; name?: string }
   | { kind: "help" }
   | { kind: "undo" }
@@ -35,6 +38,8 @@ export interface Context {
   listId?: string
   /** The clock for "due today" and "until Friday". Defaults to the real time. */
   now?: Date
+  /** Things read from a paste earlier in this chat, so "which of these" can follow without the text again. */
+  slate?: { books: BookRow[]; listId?: string; listWords?: string }
 }
 
 const Q = `["“”'‘’]?`
@@ -175,6 +180,14 @@ export function parseIntent(w: World, text: string, ctx: Context = {}): Intent {
     return r.ok ? { kind: "focus", listId: r.id, name: r.name } : failed(t, focus[1]!, r)
   }
 
+  // "which of these would I most enjoy?" against a named list, from this paste or the one just read.
+  const which = parseWhich(w, t, ctx)
+  if (which) return which
+
+  // A pasted text of things: "add any new … from the following text into my list: …".
+  const books = parseBookImport(w, t, ctx)
+  if (books) return books
+
   // A pasted document that should update the list: "use the following information to update this list: …".
   const docUpdate = parseDocUpdate(w, t, ctx)
   if (docUpdate) return docUpdate
@@ -185,6 +198,9 @@ export function parseIntent(w: World, text: string, ctx: Context = {}): Intent {
 
   const feature = parseViewFeature(w, t, ctx)
   if (feature) return feature
+
+  const setup = parseListSetup(w, t, (x) => featureList(w, x, ctx))
+  if (setup) return setup
 
   const lookup = parseLookup(w, t)
   if (lookup) return lookup
@@ -348,6 +364,63 @@ function parseDocUpdate(w: World, t: string, ctx: Context): Intent | null {
   const first = lines.findIndex((l) => l.trim())
   const doc = lines.slice(first + 1).join("\n")
   return { kind: "tool", call: { tool: "doc-update", listId: listId!, doc, ...(/\brename (?:all|every|them all)\b/i.test(head) ? { renameAll: true } : {}) } }
+}
+
+// ---------------------------------------------------------------- books
+
+/** "reading list" tries that name, then "Reading", then "Reading list". */
+function listNamed(w: World, words: string, ctx: Context, line: string): { id: string } | Intent {
+  const bare = words.replace(/\s+list$/i, "").trim()
+  const tries = [...new Set([words, bare, `${bare} list`].filter(Boolean))]
+  let last: Resolved | undefined
+  for (const x of tries) {
+    const r = resolveList(w, x)
+    if (r.ok) return { id: r.id }
+    last = r
+  }
+  if (!ctx.listId && last && !last.ok) return failed(line, words, last)
+  if (ctx.listId) return { id: ctx.listId }
+  return err(`I can't find a list named "${words}".`)
+}
+
+/**
+ * "based on my reading list, which of these would I most enjoy?" The lines are in this message, or on the slate
+ * from the paste just read. Null when the line is not that question.
+ */
+function parseWhich(w: World, t: string, ctx: Context): Intent | null {
+  if (!isWhichAsk(t)) return null
+  const found = booksFromAsk(t, [])
+  const books = found?.books.length ? found.books : ctx.slate?.books ?? []
+  if (!books.length) return err("Paste the text with that question, or ask it right after the list of things.")
+  const words = found?.listWords ?? whichListWords(t) ?? ctx.slate?.listWords
+  let listId: string | undefined
+  if (words) {
+    const named = listNamed(w, words, { ...ctx, listId: undefined }, t)
+    if ("kind" in named) return named
+    listId = named.id
+  }
+  listId ??= ctx.slate?.listId ?? ctx.listId
+  if (!listId) return err('Which list should I judge these against? Name it, as in: based on my reading list, which of these would I most enjoy?')
+  return { kind: "tool", call: { tool: "which-of", listId, books } }
+}
+
+/**
+ * "add any new things (and all their details) from the following text into my list: …" — the list is the one the
+ * ask names ("my reading list", "my watch list", or quoted), else the open one. Null when the text is not that ask.
+ */
+function parseBookImport(w: World, t: string, ctx: Context): Intent | null {
+  if (!looksLikeBookImport(t)) return null
+  const words = bookListWords(t)
+  let listId: string | undefined
+  if (words) {
+    const named = listNamed(w, words, ctx, t)
+    if ("kind" in named) return named
+    listId = named.id
+  }
+  listId ??= ctx.listId
+  if (!listId) return err('Which list should these go on? Open the list and ask from its BIMBY key, or name it: into my "Reading list".')
+  const read = parseBooks(t)
+  return { kind: "tool", call: { tool: "add-books", listId, books: read.books, ...(read.skipped ? { skipped: read.skipped } : {}) } }
 }
 
 // ---------------------------------------------------------------- pasted blocks

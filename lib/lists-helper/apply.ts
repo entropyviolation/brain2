@@ -65,6 +65,23 @@ export function applyPlan(port: Port, call: ToolCall, approved: Plan): ApplyOutc
     }
   }
 
+  // A list setup changes only the list fields it names; undo puts each back (null = it was absent).
+  if (plan.listEdit) {
+    const was = port.world().lists.find((l) => l.id === plan.listEdit!.before.id)
+    if (was) {
+      const bag = was as unknown as Record<string, unknown>
+      const next = { ...bag }
+      undo.listEdited = { listId: was.id, before: {} }
+      for (const k of plan.listEdit.keys) {
+        undo.listEdited.before[k] = bag[k] ?? null
+        const v = (plan.listEdit.after as unknown as Record<string, unknown>)[k]
+        if (v === undefined) delete next[k]
+        else next[k] = v
+      }
+      port.updateList(next as unknown as typeof was)
+    }
+  }
+
   // A view feature only changes the list's Default view; undo puts the old one back.
   if (plan.listView) {
     const was = port.world().lists.find((l) => l.id === plan.listView!.before.id)
@@ -107,6 +124,7 @@ export function applyPlan(port: Port, call: ToolCall, approved: Plan): ApplyOutc
     verification(plan, after.tasks, countBefore) ??
     (plan.dropLists?.find((d) => after.lists.some((l) => l.id === d.list.id)) ? "a folded list is still there." : null) ??
     (plan.listAttrs && JSON.stringify(after.lists.find((l) => l.id === plan.listAttrs!.after.id)?.itemAttributes ?? null) !== JSON.stringify(plan.listAttrs.after.itemAttributes ?? null) ? "the list's attributes did not take the change." : null) ??
+    (plan.listEdit && plan.listEdit.keys.find((k) => JSON.stringify((after.lists.find((l) => l.id === plan.listEdit!.after.id) as unknown as Record<string, unknown> | undefined)?.[k] ?? null) !== JSON.stringify((plan.listEdit!.after as unknown as Record<string, unknown>)[k] ?? null)) ? "the list's settings did not take the change." : null) ??
     (plan.listView && JSON.stringify(after.lists.find((l) => l.id === plan.listView!.after.id)?.defaultView ?? null) !== JSON.stringify(plan.listView.after.defaultView ?? null) ? "the list's Default view did not take the change." : null) ??
     (plan.setup?.list && !after.lists.some((l) => l.id === plan.setup!.list!.id) ? `the new list "${plan.setup.list.name}" is missing.` : null)
   if (problem) {
@@ -128,6 +146,12 @@ function doneText(plan: Plan): string {
     const merged = plan.changes.length
     return `Added ${made} pasted ${made === 1 ? "item" : "items"} to "${plan.title.split('"')[1] ?? "the list"}"${merged ? `, and merged ${merged} that were already there` : ""}. Say "undo" to take it all back.`
   }
+  if (plan.tool === "add-books") {
+    const made = plan.creates?.length ?? 0
+    const noted = plan.changes.length
+    return `Added ${made} ${made === 1 ? "thing" : "things"} to "${plan.title.split('"')[1] ?? "the list"}"${noted ? `, and noted ${noted} already there` : ""}. Say "undo" to take it all back.`
+  }
+  if (plan.tool === "list-setup") return `${plan.title}: done. ${plan.changes.length ? `${plan.changes.length} ${plan.changes.length === 1 ? "item" : "items"} got a value. ` : ""}Say "undo" to take it all back.`
   if (plan.tool === "view-feature") return `${plan.title.replace(/^Add /, "Added ").replace(/^Remove /, "Removed ")}. Open the list in Default view to use it. Say "undo" to take it back.`
   if (plan.merge) return `Merged. ${plan.merge.discardedIds.length} folded into "${plan.title.split('"')[1] ?? "the survivor"}". Say "undo" to bring them back.`
   if (plan.tool === "merge-lists") return `Merged ${plan.dropLists?.length ?? 0} ${plan.dropLists?.length === 1 ? "list" : "lists"} into "${plan.title.split('"')[1] ?? "one list"}", ${plan.changes.length} ${plan.changes.length === 1 ? "item" : "items"} edited${plan.setup?.type ? `, item type "${plan.setup.type.name}" made` : ""}. Say "undo" to bring it all back.`
@@ -168,6 +192,18 @@ export function undoPlan(port: Port, undo: Undo): string {
     if (!port.world().tasks.some((t) => t.id === id)) continue
     port.removeItem(id)
     restored++
+  }
+  if (undo.listEdited) {
+    const now = port.world().lists.find((l) => l.id === undo.listEdited!.listId)
+    if (now) {
+      const next = { ...(now as unknown as Record<string, unknown>) }
+      for (const [k, v] of Object.entries(undo.listEdited.before)) {
+        if (v === null) delete next[k]
+        else next[k] = v
+      }
+      port.updateList(next as unknown as typeof now)
+      restored++
+    }
   }
   if (undo.relisted) {
     const now = port.world().lists.find((l) => l.id === undo.relisted!.id)

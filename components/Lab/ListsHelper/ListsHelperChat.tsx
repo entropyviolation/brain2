@@ -13,6 +13,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { ArrowUp, Minus, Plus } from "lucide-react"
 import { KeycapClose } from "@/components/keycap-close"
+import { booksFromAsk } from "@/lib/lists-helper/books"
 import { readJournal, writeJournal } from "@/lib/lists-helper/guard"
 import { chatTitle, latestChatFor, loadChat, loadChats, newChatId, removeChat, saveChat, type ChatMeta, type Turn } from "@/lib/lists-helper/history"
 import { listLabel, pickableLists } from "@/lib/lists-helper/membership"
@@ -261,11 +262,16 @@ function ChatThread({ id, home, move, queued, onQueuedTaken, onPhase, example, o
   const [meta] = useState<ChatMeta>(() => ({ id, home: saved?.home ?? home, from: saved?.from ?? (queued?.chatId === id ? queued.from : undefined), created: saved?.created ?? new Date().toISOString() }))
   // A write that never finished (the window died mid-way) left its old values in the journal. Offer to put them back.
   const [cut] = useState(() => readJournal())
-  const [session, setSession] = useState<Session>(() => ({
-    ...newSession(),
-    undo: [...(saved?.undo ?? []), ...(cut ? [{ label: cut.label, patches: cut.patches, rows: [], created: cut.created, tombstoned: [] }] : [])].slice(-5),
-    listId: saved ? saved.listId : meta.home,
-  }))
+  const [session, setSession] = useState<Session>(() => {
+    const earlier = (saved?.turns ?? []).flatMap((t) => (t.who === "you" && t.text ? [t.text] : []))
+    const found = booksFromAsk(" ", earlier)
+    return {
+      ...newSession(),
+      undo: [...(saved?.undo ?? []), ...(cut ? [{ label: cut.label, patches: cut.patches, rows: [], created: cut.created, tombstoned: [] }] : [])].slice(-5),
+      listId: saved ? saved.listId : meta.home,
+      ...(found ? { slate: { books: found.books, ...(found.listWords ? { listWords: found.listWords } : {}), ...(saved?.listId ? { listId: saved.listId } : {}) } } : {}),
+    }
+  })
   const [turns, setTurns] = useState<Turn[]>(() => {
     const base = saved?.turns ?? [GREETING]
     if (!cut) return base

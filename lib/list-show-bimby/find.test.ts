@@ -101,6 +101,7 @@ describe("tryListShow", () => {
     expect(tryListShow("what are my cooking ideas", now, cookDeps)).toBeNull()
     expect(tryListShow("cooking ideas", now, cookDeps)).toBeNull()
     expect(tryListShow("things i want to cook list", now, cookDeps)).toBeNull()
+    expect(tryListShow("what are some things ive been wanting to cook?", now, { lists: () => [...lists, { id: "want", name: "want to cook" }], tasks: () => tasks })).toBeNull()
   })
   it("groc shows the live grocery list as a card, not a numbered dump", () => {
     const grocDeps = {

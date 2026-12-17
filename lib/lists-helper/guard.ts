@@ -10,6 +10,7 @@
 
 import { AFFIRMATION_STAT_IDS } from "@/lib/affirmation-type"
 import type { Task } from "@/lib/types"
+import { SETUP_LIST_KEYS } from "./list-setup"
 import type { Plan, ToolName } from "./types"
 
 /** The only item fields each tool may write. A patch with any other key is refused. */
@@ -27,6 +28,9 @@ export const WRITABLE: Record<ToolName, readonly string[]> = {
   "shopping-list": ["lists", "listMembershipExclusions"],
   "merge-lists": ["lists", "listMembershipExclusions", "type"],
   "view-feature": [],
+  "list-setup": ["attributes"],
+  "add-books": ["tags", "noteLog", "attributes", "lists"],
+  "which-of": [],
   "doc-update": ["title", "description", "tags", "noteLog", "attributes"],
 }
 
@@ -61,6 +65,21 @@ export function refusal(plan: Plan): string | null {
     const rest = (l: typeof before) => JSON.stringify({ ...l, defaultView: undefined })
     if (before.id !== after.id || rest(before) !== rest(after)) return "This plan would change more of the list than its Default view. I wrote nothing."
   }
+  if (plan.listEdit && plan.tool !== "list-setup") return "Only setting up a list may change its own settings."
+  if (plan.listEdit) {
+    const { before, after } = plan.listEdit
+    const rest = (l: typeof before) => JSON.stringify(Object.fromEntries(Object.entries(l).filter(([k]) => !(SETUP_LIST_KEYS as readonly string[]).includes(k))))
+    if (before.id !== after.id || rest(before) !== rest(after)) return "This plan would change more of the list than its setup settings. I wrote nothing."
+    if (!String(after.name ?? "").trim()) return "This plan would blank the name of the list. I wrote nothing."
+    const next = new Map((after.itemAttributes ?? []).map((d) => [d.id, d]))
+    for (const d of before.itemAttributes ?? []) {
+      const n = next.get(d.id)
+      if (!n || n.name !== d.name || n.type !== d.type || !(d.options ?? []).every((o) => (n.options ?? []).includes(o))) return `This plan would change or remove the list attribute "${d.name}". I wrote nothing.`
+    }
+    const rules = new Set((after.rules ?? []).map((r) => r.id))
+    const lost = (before.rules ?? []).find((r) => !rules.has(r.id))
+    if (lost) return `This plan would remove the list rule "${lost.name}". I wrote nothing.`
+  }
   if (plan.listAttrs && plan.tool !== "doc-update") return "Only updating from a doc may add a list attribute."
   if (plan.listAttrs) {
     const { before, after } = plan.listAttrs
@@ -77,19 +96,19 @@ export function refusal(plan: Plan): string | null {
     // A type change may fill only the built-in counts it owns (the Affirmation type), never a value someone typed.
     if ("attributes" in c.patch) {
       const keys = Object.keys((c.patch.attributes ?? {}) as Record<string, unknown>)
-      const odd = plan.tool === "doc-update" ? keys.find((k) => k !== plan.docStatusId) : keys.find((k) => !AFFIRMATION_STAT_IDS.includes(k))
+      const odd = plan.tool === "doc-update" ? keys.find((k) => k !== plan.docStatusId) : plan.tool === "list-setup" || plan.tool === "add-books" ? keys.find((k) => !(plan.setupAttrIds ?? []).includes(k)) : keys.find((k) => !AFFIRMATION_STAT_IDS.includes(k))
       if (odd) return `This plan tried to change the value "${odd}" on "${c.title}", which is not a built-in count. I wrote nothing.`
     }
-    if (plan.tool === "collect-items" || plan.tool === "shopping-list") {
+    if (plan.tool === "collect-items" || plan.tool === "shopping-list" || plan.tool === "add-books") {
       const was = (c.before.lists as string[] | undefined) ?? []
       const now = (c.patch.lists as string[] | undefined) ?? []
-      if (!was.every((id) => now.includes(id))) return `This plan would take "${c.title}" off a list. Collecting only adds. I wrote nothing.`
+      if ("lists" in c.patch && !was.every((id) => now.includes(id))) return `This plan would take "${c.title}" off a list. I wrote nothing.`
     }
     const bad = Object.keys(c.patch).find((k) => !allowed.has(k))
     if (bad) return `This plan tried to change "${bad}", which "${plan.tool}" is not allowed to touch. I wrote nothing.`
     if ("lists" in c.patch && Array.isArray(c.patch.lists) && c.patch.lists.length === 0) return `This plan would take "${c.title}" off every list. I wrote nothing.`
     if ("title" in c.patch && !String(c.patch.title ?? "").trim()) return `This plan would blank the name of "${c.title}". I wrote nothing.`
-    if (plan.tool === "doc-update" && "noteLog" in c.patch) {
+    if ((plan.tool === "doc-update" || plan.tool === "add-books") && "noteLog" in c.patch) {
       const was = (c.before.noteLog as { id: string }[] | undefined) ?? []
       const now = (c.patch.noteLog as { id: string }[] | undefined) ?? []
       if (!was.every((e) => now.some((x) => x.id === e.id))) return `This plan would drop a note from "${c.title}". I wrote nothing.`
