@@ -70,6 +70,7 @@ import { LEDGER_KINDS, LEDGER_MAX_BODY, appendLedger, readLedger } from "../lib/
 import { phoneFeedFile, pushNotice, readSince as readPhoneFeedSince } from "../lib/phone-feed/store.mjs"
 import { applyVaultPatch } from "../lib/vault-guard.js"
 import { readBody } from "./local-api-json.mjs"
+import { readTextsDay, reviewerJson } from "./reviewer-claude.mjs"
 import { deviceOwnerId } from "./accounts.mjs"
 import { currentUser, refuseUnlessOwner, runAsUser, userDataDir, userScopedFile } from "./user-scope.mjs"
 import { handleTestRuns } from "./test-runs-api.mjs"
@@ -1699,6 +1700,48 @@ async function handleCloudLlm(req, res, pathname) {
  * (`lib/bim-flow/phone-cloud.ts`). Owner only. A remote caller needs the hub token; with no hub token set,
  * only this Mac may read them.
  */
+/**
+ * The Reviewer BIMBY (`lib/reviewer-bimby/`). `POST /api/reviewer/claude` runs one Claude API call that answers
+ * in JSON (`scripts/reviewer-claude.mjs`); `GET /api/reviewer/texts?date=` reads one day's texts from the texts
+ * report. Owner only: these carry whole conversations.
+ */
+async function handleReviewer(req, res, pathname) {
+  if (req.method === "OPTIONS") {
+    sendJson(res, 204, {})
+    return true
+  }
+  if (pathname === "/api/reviewer/texts") {
+    const date = persistQuery(req).get("date") ?? ""
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      sendJson(res, 400, { ok: false, error: "date=YYYY-MM-DD is required" })
+      return true
+    }
+    sendJson(res, 200, readTextsDay(date))
+    return true
+  }
+  if (req.method !== "POST") {
+    sendJson(res, 405, { ok: false, error: "Method not allowed" })
+    return true
+  }
+  const raw = await readBody(req)
+  if (raw.length > 6 * 1024 * 1024) {
+    sendJson(res, 413, { ok: false, error: "body too large" })
+    return true
+  }
+  modelActivity().inFlight += 1
+  modelActivity().lastAt = Date.now()
+  try {
+    sendJson(res, 200, { ok: true, ...(await reviewerJson(JSON.parse(raw || "{}"))) })
+  } catch (error) {
+    const status = typeof error?.status === "number" && error.status >= 400 ? error.status : 502
+    sendJson(res, status, { ok: false, error: error instanceof Error ? error.message : String(error) })
+  } finally {
+    modelActivity().inFlight = Math.max(0, modelActivity().inFlight - 1)
+    modelActivity().lastAt = Date.now()
+  }
+  return true
+}
+
 async function handleCloudKeys(req, res) {
   if (req.method === "OPTIONS") {
     sendJson(res, 204, {})
@@ -1828,6 +1871,7 @@ export const PERSIST_ROUTES = [
   persistRoute("ollama", [...OLLAMA_PATHS], ["GET", "POST"], "user", handleOllamaProxy),
   persistRoute("cloud-llm", ["/api/cloud-llm/models", "/api/cloud-llm/chat"], ["GET", "POST"], "user", handleCloudLlm),
   persistRoute("cloud-keys", ["/api/cloud-llm/keys"], ["GET"], "owner", handleCloudKeys),
+  persistRoute("reviewer", ["/api/reviewer/claude", "/api/reviewer/texts"], ["GET", "POST"], "owner", handleReviewer),
   persistRoute("phone-texts", ["/api/phone-texts"], ["GET"], "owner", handlePhoneTexts),
   persistRoute("ambient", ["/api/ambient"], ["GET", "POST"], "owner", handleAmbient),
   persistRoute("ledger", ["/api/ledger"], ["GET", "POST"], "user", handleLedger),

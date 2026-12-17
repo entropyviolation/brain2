@@ -14,6 +14,7 @@ import { mediaAnswer } from "./apply-media"
 import { clausesOf as factClauses, factRest, parseInstantStatement, pruneFacts } from "./bim-facts"
 import { tryResistance, tryResistanceOutcome, tryResistanceWhy } from "./bim-resistance"
 import { askSelf } from "@/lib/self-ask/run"
+import { tryReviewChat } from "@/lib/reviewer-bimby/chat"
 import { tryReframe } from "@/lib/reframe-bimby/run"
 import { routable } from "./bim-switchboard"
 import { tryHabitAuto, tryHabitPurge, tryHandoff } from "./bimby-handoff"
@@ -514,6 +515,10 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
     return follow ? bimLine(follow.text, { route: follow.route, ...(follow.reportId ? { reportId: follow.reportId } : {}) }) : null
   },
   "ask-back": ({ text, now }) => answerAskBack(text, now),
+  review: ({ text, now, opts }) => {
+    const said = tryReviewChat(text, now, opts.lastBim)
+    return said ? bimLine(said.text, { route: said.route, kind: "tell", ...(said.choices?.length ? { choices: said.choices } : {}) }) : null
+  },
   "self-ask": async ({ text, now, opts }) => {
     const model = opts.llm ? () => chatCrew().then((crew) => (crew ? ollamaCall(crew.main, AbortSignal.timeout(45_000)) : null)) : null
     const said = await askSelf(text, now, model)

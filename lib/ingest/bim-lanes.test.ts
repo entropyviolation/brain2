@@ -141,6 +141,7 @@ describe("CHAT_LANES", () => {
       "social-follow",
       "web-home",
       "ask-back",
+      "review",
       "thread-ask",
       "self-ask",
       "self-correct",

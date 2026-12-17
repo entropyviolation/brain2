@@ -93,6 +93,9 @@ export const CHAT_LANES = [
   // Before ask-back and the day plan's answers: the line under "Where do you live?" is home, not an answer to them.
   { id: "web-home", cost: "code", does: "The line under BIM's “where do you live?”, or “I live in …”, is kept as home, and the held web question is run." },
   { id: "ask-back", cost: "code", does: "The line answers a question BIM asked (a check-in, or a fact it could not find) and is filed as that." },
+  // Right after ask-back: the line under a review question is its answer ("yes", "not now", or your words), which
+  // thread-ask, self-ask and every shape lane would otherwise read as a question or a log line.
+  { id: "review", cost: "code", skipWhen: ["question-open"], does: "“Review questions” (or the nudge's key) asks the Reviewer BIMBY's waiting questions one at a time, each with its tap keys, Not now and Stop. The line after a question answers it: a key, or your words; a yes writes a told claim, a no retires the hunch. Once a day a plain reply says how many are waiting." },
   // Right after ask-back, ahead of self-ask, today, recap-reply, list-show and fact: on 2026-12-13 "what all do i need
   // to do for <a band>?" got the open recap's To Do for one day, "what is <the band>?" one list named for it, and
   // "who is <a boyfriend>?" a coffee note from chat. A named group or a person in People I Know is the Threads BIMBY's.

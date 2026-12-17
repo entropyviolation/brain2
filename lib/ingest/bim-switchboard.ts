@@ -284,6 +284,16 @@ async function chatLane(text: string, crew: Crew, now: Date, turns: ChatTurn[] |
  */
 export const NO_MODEL_REACHABLE = "no model reachable"
 
+/**
+ * Code's own look at a question, with no model, said as "what your data has on it". For a question with LLM off that
+ * no lane answered (`bim-chat-ladder.ts`): what code found comes before the ask, not a bare "I can't". Null when
+ * code found nothing.
+ */
+export async function codeAnswer(text: string, now: Date, why: string): Promise<SwitchboardAnswer | null> {
+  const secrets = secretsFor(text)
+  return foundAnswer(why, await codeLook(text, askSnapshot(secrets, now), now))
+}
+
 async function noModelReply(text: string, now: Date): Promise<SwitchboardResult | null> {
   const hint = routeByCode(text)
   if (!(hint?.intent === "ask" && hint.sure)) return null

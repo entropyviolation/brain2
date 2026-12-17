@@ -72,6 +72,7 @@
     "ig:counts": "node scripts/ig-counts.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0",
     "@capacitor/barcode-scanner": "^2.2.6",
     "@capacitor/core": "^7.6.11",
     "@capacitor/ios": "^7.6.11",

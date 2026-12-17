@@ -69,7 +69,9 @@ import { forgetConvo, mem, memoryOwnerId, switchMemoryTo } from "./bim-chat-memo
 import { checkInLine, rememberLearned } from "./bim-chat-asks"
 import { cutReplyText, noteTurn, tryCorrect, undoTop, writesSince } from "./bim-chat-correct-run"
 import { cueGate, learnModelRead, learnQuietly, modelEvent, resolveGate } from "./bim-chat-models"
-import { LANE_BODIES, guardHolds } from "./bim-chat-lane-bodies"
+import { LANE_BODIES, guardHolds, hasCard } from "./bim-chat-lane-bodies"
+import { reviewNudge } from "@/lib/reviewer-bimby/chat"
+import { openQuestions, useReviewerStore } from "@/lib/reviewer-bimby/store"
 import { observeQuietly } from "./bim-chat-observe"
 import { dropObservations } from "./bim-observations"
 import { inArea, LINE_FACTS_V, stampFacts } from "./bim-line-facts"
@@ -268,7 +270,9 @@ async function sendToBimTurn(text: string, now: Date, opts: SendToBimOpts): Prom
     const budget = openAskBudget(routed, text)
     turn.stage = "follow-through"
     let t0 = rec.clock()
-    const line = await followed(routed, text, now, opts, budget)
+    const followedLine = await followed(routed, text, now, opts, budget)
+    // Once a day, while the Reviewer BIMBY has questions waiting, a plain reply says so with one key (`lib/reviewer-bimby/chat.ts`).
+    const line = followedLine === routed ? withReviewNudge(routed, now, budget) : followedLine
     rec.add({ kind: "tool-call", actor: "follow-through", status: line === routed ? "pass" : "ok", t0, ...(budget.refused.length ? { note: `ask refused: ${budget.refused.map((r) => `${r.lane} (${r.why})`).join(", ")}` } : {}) })
     // BIM learns lasting things about you from what you say, after the reply, off the turn (`lib/coach-bimby/learn.ts`).
     // Started in `finally`, once this turn's Trace stops counting model calls.
@@ -372,6 +376,14 @@ async function followed(line: BimLine, text: string, now: Date, opts: { photos?:
   } catch {
     return line
   }
+}
+
+/** The Reviewer's once-a-day line, on a plain reply with no question or card of its own and the turn's ask unspent. */
+function withReviewNudge(line: BimLine, now: Date, budget: AskBudget): BimLine {
+  if (line.choices?.length || line.status === "needs_clarify" || line.status === "error" || hasCard(line) || inArea(line, "REVIEW")) return line
+  if (!openQuestions(useReviewerStore.getState().questions).length || !budget.request("review-nudge")) return line
+  const nudge = reviewNudge(now)
+  return nudge ? { ...line, text: `${line.text}\n\n${nudge.text}`, choices: nudge.choices } : line
 }
 
 /** Executor writes that already put this line on Tracking, so the Passing BIMBY leaves it alone. */

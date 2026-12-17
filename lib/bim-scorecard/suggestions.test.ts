@@ -18,6 +18,7 @@ const draft = (text: string, extra: Partial<LoopDraft> = {}): LoopDraft => ({
 })
 const slip: LaneSlip = {
   lane: "flight-ask",
+  lanes: ["flight-ask"],
   n: 2,
   right: 1,
   lost: ["when do I fly to see Ada Lovelace?"],

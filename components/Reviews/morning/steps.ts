@@ -1,7 +1,8 @@
 /**
- * components/Reviews/morning/steps.ts — The fourteen morning steps, in order.
+ * components/Reviews/morning/steps.ts — The fifteen morning steps, in order.
  *
- * Tidy-ups shows only when the Gardener has a card for this morning (`MorningReviewDialog` filters it out).
+ * Tidy-ups shows only when the Gardener has a card for this morning, and Review questions only when the Reviewer
+ * BIMBY left questions waiting (`MorningReviewDialog` filters them out).
  *
  * `RESUME_TO_STEP` maps a saved `resumeStep` gap name onto one of these ids.
  * The walk, Undone from yesterday, and the three look-ahead steps are not gap names.
@@ -20,6 +21,7 @@ export const MORNING_STEPS = [
   { id: "circumstances", label: "Circumstances" },
   { id: "best", label: "Best day ever" },
   { id: "tidy", label: "Tidy-ups" },
+  { id: "questions", label: "Review questions" },
   { id: "gratitude", label: "Gratitude" },
 ] as const
 

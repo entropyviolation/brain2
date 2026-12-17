@@ -7,7 +7,7 @@
 import { snapshotFromStores } from "@/lib/bim-flow/store-snapshot"
 import { groundLine } from "@/lib/bim-flow/chat-lane"
 import type { ResistanceReply } from "./bim-resistance"
-import { NO_MODEL_REACHABLE, runSwitchboard, type SwitchboardResult } from "./bim-switchboard"
+import { NO_MODEL_REACHABLE, codeAnswer, runSwitchboard, type SwitchboardResult } from "./bim-switchboard"
 import { ingestIncomingAsync } from "./executor"
 import { useIngestStore } from "./ingest-store"
 import { catchPlan } from "@/lib/stream-bimby/catches"
@@ -232,7 +232,7 @@ export async function ladderLane({ text, now, opts }: LaneCtx): Promise<BimLine>
   if (lean) return lean
   // LLM off, a question no lane took, and the executor would only capture it: it was "Logged: why is …?" or declined.
   // Asked back instead (R5: filed, asked or logged on purpose).
-  if (!opts.llm && !heldBefore && !readLinePrefix(text) && looksLikeQuestion(text) && parseMessage(text, now).kind === "capture") return declinedAsAsk(asWritten(text))
+  if (!opts.llm && !heldBefore && !readLinePrefix(text) && looksLikeQuestion(text) && parseMessage(text, now).kind === "capture") return questionInCode(asWritten(text), now)
   let result = await execute(asWritten(text))
   // The ladder gave up on a line (a start, mood, or place it could not finish). With LLM on, the
   // router gets it before it becomes a question for you: a sure ask is answered, a sure log is filed.
@@ -255,7 +255,7 @@ export async function ladderLane({ text, now, opts }: LaneCtx): Promise<BimLine>
   // A question no lane could answer was declined: "That reads as a question, so I did not log it" (2026-12-05
   // loop). Every line ends filed, asked or logged (rule ladder R5, `lib/rule-ladder/laws.ts`), so it is asked
   // back with a key for each reading instead of ending there.
-  if (!opts.llm && "summary" in result && result.summary === "Question, not filed") return declinedAsAsk(asWritten(text))
+  if (!opts.llm && "summary" in result && result.summary === "Question, not filed") return questionInCode(asWritten(text), now)
   const choices = bimChoices(result)
   // LLM on, but no model answered: the ladder's "needs LLM on" would be wrong.
   const filed = opts.llm && !board && "summary" in result && result.summary === "Question, not filed" ? NO_MODELS : bimReplyText(result)
@@ -270,8 +270,8 @@ export async function ladderLane({ text, now, opts }: LaneCtx): Promise<BimLine>
 
 /** "i wanna …", "i want to …", "gonna …", "thinking of …": a plan said as a want, with the thing after it. */
 const WANT_LEAD = /^(?:(?:ok(?:ay)?|so|also|and|maybe|honestly|lowkey|really)\s+)*(?:i\s+)?(?:really\s+)?(?:wanna|want\s+to|would\s+like\s+to|'?d\s+like\s+to|gonna|am\s+gonna|i'?m\s+gonna|im\s+gonna|going\s+to|i'?m\s+going\s+to|im\s+going\s+to)\s+(.{3,120})$/i
-/** Words that tie it to a moment: a clock or a "now" is a start or a plan with a time, which other lanes read. */
-const MOMENT = /\b(?:now|rn|right\s+now|today|tonight|tomorrow|in\s+an?\s+(?:hour|minute|bit)|in\s+\d+|at\s+\d|\d{1,2}(?::\d{2})?\s*(?:am|pm))\b/i
+/** Words that tie it to a moment: a clock, a "now", "quickly" or "before I …" is a start happening now or a plan with a time, which other lanes read ("gonna quickly start some confit garlic", 2026-12-16). */
+const MOMENT = /\b(?:now|rn|right\s+now|quickly|real\s+quick|first|before\s+(?:i|we|bed|work|the)|today|tonight|tomorrow|in\s+an?\s+(?:hour|minute|bit)|in\s+\d+|at\s+\d|\d{1,2}(?::\d{2})?\s*(?:am|pm))\b/i
 
 /**
  * A want or a plan with no clock, asked once instead of Logged: "To Do today", "To Do later" or "log it". Each key
@@ -301,6 +301,14 @@ export function wantAsk(text: string): BimLine | null {
  * A question with LLM off that no code lane answers. Not a dead end: it is asked back, with "log it" and
  * "never mind" keys, and the status says BIM is waiting on you (outcome `asked`).
  */
+/** LLM off: what code finds in your data on the question, with the same keys; else the plain ask. */
+async function questionInCode(text: string, now: Date): Promise<BimLine> {
+  const asked = declinedAsAsk(text)
+  const found = await codeAnswer(text, now, "LLM is off").catch(() => null)
+  if (!found) return asked
+  return { ...asked, text: `${found.text.replace(/^The model did not finish \(LLM is off\)\. /, "LLM is off, so this is code's own look. ")}\n\nNothing filed yet.`, route: "LADDER · question · code look", ...(found.evidence.length ? { evidence: found.evidence } : {}) }
+}
+
 export function declinedAsAsk(text: string): BimLine {
   const words = text.trim().replace(/[?.!]+$/, "")
   return bimLine(

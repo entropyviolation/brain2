@@ -49,7 +49,10 @@ import { usePaintedNight } from "./painted-night"
 import { PlanStep } from "./PlanStep"
 import { MORNING_STEPS, RESUME_TO_STEP } from "./steps"
 import { TidyStep } from "./TidyStep"
+import { QuestionsStep } from "./QuestionsStep"
+import { openQuestions, useReviewerStore } from "@/lib/reviewer-bimby/store"
 import { morningTidyCard } from "@/lib/gardener/store"
+import { pausedLines } from "@/lib/graph-integrity/settings"
 import { TodosStep } from "./TodosStep"
 import { useMorningForm } from "./use-morning-form"
 import { WalkStep } from "./WalkStep"
@@ -323,9 +326,18 @@ export function MorningReviewDialog({
   // opens, so accepting the last tidy-up does not shift the steps under you.
   const [showTidy, setShowTidy] = useState(false)
   useEffect(() => {
-    if (open) setShowTidy(dayKey === localDayKey(new Date()) && !!morningTidyCard())
+    // G5: a writer on hold shows here too, with its Turn back on key, even on a night with nothing to tidy.
+    if (open) setShowTidy(dayKey === localDayKey(new Date()) && (!!morningTidyCard() || pausedLines().length > 0))
   }, [open, dayKey])
-  const visibleSteps = useMemo(() => MORNING_STEPS.filter((s) => s.id !== "tidy" || showTidy), [showTidy])
+  // The Reviewer BIMBY's questions: today only, some waiting. Fixed when the dialog opens, like Tidy-ups.
+  const [showQuestions, setShowQuestions] = useState(false)
+  useEffect(() => {
+    if (open) setShowQuestions(dayKey === localDayKey(new Date()) && openQuestions(useReviewerStore.getState().questions).length > 0)
+  }, [open, dayKey])
+  const visibleSteps = useMemo(
+    () => MORNING_STEPS.filter((s) => (s.id !== "tidy" || showTidy) && (s.id !== "questions" || showQuestions)),
+    [showTidy, showQuestions],
+  )
   const [step, setStep] = useRitualStep(`brain2-morning-step:${dayKey}`, visibleSteps.length, () => {
     if (!existing || existing.completed) return 0
     const id = existing.resumeStep ? RESUME_TO_STEP[existing.resumeStep] : undefined
@@ -336,7 +348,7 @@ export function MorningReviewDialog({
   // Look-ahead steps are read-and-act; seeing them is the answer.
   const [visitedAhead, setVisitedAhead] = useState<string[]>([])
   useEffect(() => {
-    if (open && (stepId === "yesterday" || stepId === "ahead" || stepId === "due" || stepId === "overdue" || stepId === "tidy"))
+    if (open && (stepId === "yesterday" || stepId === "ahead" || stepId === "due" || stepId === "overdue" || stepId === "tidy" || stepId === "questions"))
       setVisitedAhead((v) => (v.includes(stepId) ? v : [...v, stepId]))
   }, [open, stepId])
   useEffect(() => {
@@ -361,6 +373,7 @@ export function MorningReviewDialog({
     circumstances: Object.values(circumstance).some(Boolean),
     best: !!bestDayWhy.trim(),
     tidy: visitedAhead.includes("tidy"),
+    questions: visitedAhead.includes("questions"),
     gratitude: gratitude.some((g) => g.trim()),
   }
   const steps: RitualStep[] = visibleSteps.map((s) => ({ id: s.id, label: s.label, answered: answered[s.id] }))
@@ -482,6 +495,8 @@ export function MorningReviewDialog({
         return <BestDayStep bestDayWhy={bestDayWhy} setBestDayWhy={setBestDayWhy} />
       case "tidy":
         return <TidyStep />
+      case "questions":
+        return <QuestionsStep />
       case "gratitude":
         return <GratitudeStep gratitude={gratitude} setGratitude={setGratitude} />
     }
