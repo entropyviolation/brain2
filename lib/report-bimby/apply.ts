@@ -67,7 +67,7 @@ function applyInventory(effect: Effect, now: Date): Applied {
     qty = Math.max(0, current + delta)
   } else return fail("Count must be 0 or more.")
   const wrote = !qtyRaw && deltaRaw ? `${name} ${current} + ${Number(deltaRaw)} = ${qty}` : `${name} → ${qty}`
-  return runAsAction(`Report: ${wrote}`, () => withItemWriteSource({ surface: "llm-suggestion" }, () => {
+  return runAsAction(`Report: ${wrote}`, () => withItemWriteSource({ surface: "llm-suggestion", name: "Report BIMBY" }, () => {
     if (hit.status === "match") {
       const item = items.find((i) => i.id === hit.candidate.id)!
       store.updateTask({ ...item, completed: false, attributes: { ...(item.attributes ?? {}), [INVENTORY_QTY_ATTR]: qty, inventoryUpdatedAt: now.toISOString() } })

@@ -14,6 +14,7 @@ import { rejectFollowEffect } from "@/lib/follow-through/run"
 import { rejectPattern } from "@/lib/dump-bimby/apply"
 import { recordSetupDismiss } from "@/lib/operation-setup/lesson"
 import { fieldValue } from "./types"
+import { TIDY_KEEP_OPEN_DAYS } from "@/lib/follow-through/tidy"
 
 /** Let the browser paint (the "saving" bar) before the heavy write starts. */
 const nextPaint = (): Promise<void> =>
@@ -69,7 +70,8 @@ export function rejectEffect(planId: string, effectId: string): void {
   const effect = useReportStore.getState().plans[planId]?.effects.find((e) => e.id === effectId)
   if (!effect || effect.status === "applied") return
   // A rejected link is undone in the ledger and never proposed again.
-  if (effect.kind === "verdict" || effect.kind === "feeling") rejectFollowEffect(effect)
+  // From Tidy up, Reject means "still open": the step stays off that board for a week (`TIDY_KEEP_OPEN_DAYS`).
+  if (effect.kind === "verdict" || effect.kind === "feeling") rejectFollowEffect(effect, useReportStore.getState().plans[planId]?.tidy ? { keepOpenDays: TIDY_KEEP_OPEN_DAYS } : {})
   if (effect.kind === "pattern") rejectPattern(effect)
   if (effect.kind === "operation-setup") recordSetupDismiss(fieldValue(effect, "said") || effect.title, fieldValue(effect, "name") || effect.title)
   useReportStore.getState().setStatus(planId, effectId, "rejected")

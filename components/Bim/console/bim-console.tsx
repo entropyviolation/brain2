@@ -24,6 +24,7 @@ import { BIM_CHAT_ID, useBimChatStore, type BimLine } from "@/lib/ingest/bim-cha
 import { OnboardCard } from "@/components/Bim/onboard-card"
 import { GoKeys, GoNow, OpenItemNow } from "@/components/Bim/go-keys"
 import { ConvoKeys, ConvoList } from "../convo-list"
+import { BoardKeys, ProposalBoard, type BoardKind } from "../proposal-board"
 import { ALL_COMMANDS } from "@/lib/ingest/command-glossary"
 import { useIngestStore } from "@/lib/ingest/ingest-store"
 import { useBimLlmMode } from "@/lib/ingest/bim-switchboard"
@@ -310,7 +311,7 @@ function EvidenceFold({ line, onThought }: { line: BimLine; onThought: (line: Bi
 }
 
 function ChatPane({ onThought }: { onThought: (line: BimLine) => void }) {
-  const { lines, busy, draft, setDraft, submit, onKeyDown, clear, checkIn, logRef, llm, setLlm, photos, addPhotos, dropProps, dragging, removePhoto, photoError, replyTarget, clearReplyTarget, lineTarget, replyToLine, lookup, clearLookup } = useBimChat()
+  const { lines, busy, draft, setDraft, submit, onKeyDown, checkIn, logRef, llm, setLlm, photos, addPhotos, dropProps, dragging, removePhoto, photoError, replyTarget, clearReplyTarget, lineTarget, replyToLine, lookup, clearLookup } = useBimChat()
   const box = useRef<HTMLTextAreaElement>(null)
   useFirstRunIntro()
   // Built-in keys plus the ones you asked BIM for, the same on the Mac and the iPhone (`lib/bim-quick-keys.ts`).
@@ -358,14 +359,25 @@ function ChatPane({ onThought }: { onThought: (line: BimLine) => void }) {
     setTimeout(back, 400)
   }
 
-  const [showPast, setShowPast] = useState(false)
+  const [showPast, setShowPastRaw] = useState(false)
+  // TIDY UP or APPROVE, drawn in the glass in place of the log (`../proposal-board.tsx`). One view at a time.
+  const [board, setBoardRaw] = useState<BoardKind | null>(null)
+  const setShowPast = useCallback((on: boolean) => {
+    setShowPastRaw(on)
+    if (on) setBoardRaw(null)
+  }, [])
+  const setBoard = useCallback((b: BoardKind | null) => {
+    setBoardRaw(b)
+    if (b) setShowPastRaw(false)
+  }, [])
   const startWith = useCallback(
     (text: string) => {
       setShowPast(false)
+      setBoard(null)
       setDraft(text)
       box.current?.focus()
     },
-    [setDraft],
+    [setDraft, setShowPast, setBoard],
   )
 
   return (
@@ -377,9 +389,9 @@ function ChatPane({ onThought }: { onThought: (line: BimLine) => void }) {
       </div>
       <div className="bim-bezel">
         <div className="bim-glass bim-scroll" ref={logRef} role="log" aria-live="polite" onClick={keepTyping}>
-          {showPast ? <ConvoList onDone={() => setShowPast(false)} /> : <TimerPins onSend={submit} />}
+          {showPast ? <ConvoList onDone={() => setShowPast(false)} /> : board ? <ProposalBoard kind={board} onDone={() => setBoard(null)} /> : <TimerPins onSend={submit} />}
           {/* The log stays mounted under the list: closing "chats" mid-turn no longer rebuilds every line and card at once. */}
-          <div className="bim-log-keep" style={{ display: showPast ? "none" : "contents" }}>
+          <div className="bim-log-keep" style={{ display: showPast || board ? "none" : "contents" }}>
             <ChatLog lines={lines} onTry={startWith} onThought={onThought} onRetry={submit} onReply={onReplyLine} onAnswer={(text) => submit(text)} />
           </div>
         </div>
@@ -495,9 +507,8 @@ function ChatPane({ onThought }: { onThought: (line: BimLine) => void }) {
         <button data-no95 type="button" className="bim-quick-gap" disabled={busy} title="BIM asks what you are doing or how you feel" onClick={() => checkIn()}>
           ask me
         </button>
-        <button data-no95 type="button" className="is-mod" title="Clear this chat only. Other chats stay." onClick={clear} disabled={!lines.length}>
-          clear
-        </button>
+        {/* TIDY UP took the CLEAR key's place on 2026-12-16 (it went unused); the store still has `clear`. */}
+        <BoardKeys open={board} setOpen={setBoard} />
       </div>
     </div>
   )

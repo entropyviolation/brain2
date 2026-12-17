@@ -90,6 +90,14 @@ export interface Effect {
   about?: string[]
   /** What happened on accept: the writer's reply, or why it failed. */
   result?: string
+  /** Your notes on this change, left from the Approve or Tidy up board. Kept with the change; nothing reads them yet. */
+  comments?: EffectComment[]
+}
+
+export interface EffectComment {
+  /** ISO. */
+  at: string
+  text: string
 }
 
 export interface ReportPlan {
@@ -104,6 +112,8 @@ export interface ReportPlan {
   /** Graph BIMBY: the item the words were about (the GRAPH tab draws the waiting changes on it). A group lists every id. */
   about?: string
   aboutIds?: string[]
+  /** A Tidy up batch, one per night (`lib/follow-through/tidy.ts`), not a reply to a message. Approve leaves it out. */
+  tidy?: boolean
 }
 
 export const fieldValue = (effect: Effect, key: string): string => effect.fields.find((f) => f.key === key)?.value ?? ""

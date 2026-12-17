@@ -293,3 +293,33 @@
 .bim-quote:hover { color: var(--bim-ink, #5cf2d6); }
 [data-line-id].is-flash { animation: bim-line-flash 1.2s ease-out; }
 @keyframes bim-line-flash { from { box-shadow: 0 0 0 2px var(--bim-ink, #5cf2d6); } to { box-shadow: 0 0 0 2px transparent; } }
+
+/* Comments on a change (the Approve and Tidy up boards). */
+.rc-comments { display: grid; gap: 4px; }
+.rc-comment { margin: 0; color: #e8fbff; overflow-wrap: anywhere; }
+.rc-comment > span { margin-right: 8px; font-size: 10px; letter-spacing: 0.04em; color: #9fb6bb; }
+.rc-comment-add { display: flex; gap: 6px; }
+.rc-comment-add input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 30px;
+  padding: 2px 6px;
+  font: 12px var(--bim-mono, ui-monospace, monospace);
+  background: #0e1b1a;
+  color: #e8fbff;
+  border: 1px solid #2c5650;
+  border-radius: 4px;
+}
+.rc-comment-add button {
+  min-height: 30px;
+  padding: 0 10px;
+  font: 11px var(--bim-mono, ui-monospace, monospace);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #e8fbff;
+  background: transparent;
+  border: 1px solid #2c5650;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.rc-comment-add button:disabled { opacity: 0.45; cursor: default; }

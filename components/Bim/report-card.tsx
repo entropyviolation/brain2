@@ -166,7 +166,48 @@ function useReplyTo(planId: string, effect: Effect) {
   return { on, toggle }
 }
 
-function EffectBlock({ planId, effect, sealed = false }: { planId: string; effect: Effect; sealed?: boolean }) {
+/** Your notes on a change. Shown wherever the change is; the box to add one only on the boards (`commentable`). */
+function Comments({ planId, effect, commentable }: { planId: string; effect: Effect; commentable: boolean }) {
+  const addComment = useReportStore((s) => s.addComment)
+  const [draft, setDraft] = useState("")
+  const list = effect.comments ?? []
+  if (!list.length && !commentable) return null
+  const save = () => {
+    if (!draft.trim()) return
+    addComment(planId, effect.id, draft)
+    setDraft("")
+  }
+  return (
+    <div className="rc-comments">
+      {list.map((c, i) => (
+        <p key={i} className="rc-comment">
+          <span>{new Date(c.at).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</span>
+          {c.text}
+        </p>
+      ))}
+      {commentable ? (
+        <div className="rc-comment-add">
+          <input
+            type="text"
+            aria-label={`Comment on ${effect.title}`}
+            placeholder="Leave a comment on this change…"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault()
+                save()
+              }
+            }}
+          />
+          <button type="button" data-no95 disabled={!draft.trim()} onClick={save}>Comment</button>
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+export function EffectBlock({ planId, effect, sealed = false, commentable = false }: { planId: string; effect: Effect; sealed?: boolean; commentable?: boolean }) {
   // `sealed`: a field holds a `\secret` span and secrets are hidden, so the field is drawn stripped and cannot be
   // edited (saving the stripped words would delete the secret).
   const locked = sealed || effect.status === "applied" || effect.status === "rejected" || effect.status === "working"
@@ -186,6 +227,7 @@ function EffectBlock({ planId, effect, sealed = false }: { planId: string; effec
       <div className="rc-fields">
         {effect.fields.map((f) => <FieldInput key={f.key} planId={planId} effectId={effect.id} field={f} locked={locked} />)}
       </div>
+      <Comments planId={planId} effect={effect} commentable={commentable} />
       {effect.status === "working" ? <div className="rc-bar" role="progressbar" aria-label="Saving" aria-busy="true"><i /></div> : null}
       {effect.result ? <p className={`rc-result${effect.status === "failed" ? " is-bad" : ""}`}>{effect.result}{effect.status === "applied" ? " Send undo to reverse it." : ""}</p> : null}
       <div className="rc-actions">
@@ -201,6 +243,8 @@ function EffectBlock({ planId, effect, sealed = false }: { planId: string; effec
     </article>
   )
 }
+
+export { KIND_LABEL }
 
 export function ReportCard({ reportId }: { reportId: string }) {
   const asWritten = useReportStore((s) => s.plans[reportId])

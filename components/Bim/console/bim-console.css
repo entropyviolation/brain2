@@ -802,7 +802,7 @@ body.win95-app .bim-well.is-editing textarea:focus,
 
 .bim-quick {
   display: grid;
-  grid-template-columns: repeat(9, minmax(0, 1fr));
+  grid-template-columns: repeat(10, minmax(0, 1fr));
   gap: 5px;
   padding: 0 2px;
 }
@@ -818,6 +818,75 @@ body.win95-app .bim-well.is-editing textarea:focus,
 
 .bim-quick .bim-quick-gap {
   margin-left: 0;
+}
+
+/* TIDY UP and APPROVE (`../proposal-board.tsx`): a count lamp on the cap, and lit while the board is open. */
+.bim-quick button.bim-board-key {
+  position: relative;
+}
+
+.bim-board-count {
+  position: absolute;
+  top: -6px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  font: 600 10px/18px var(--bim-mono, ui-monospace, monospace);
+  letter-spacing: 0;
+  color: #fff;
+  background: var(--bim-fault, #d9473a);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+
+.ui-dialog-content.bim-crt .bim-quick button.bim-board-key.is-on {
+  color: #0c3a2a;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.35);
+}
+
+/* The board in the chat glass: one group per message (Approve) or per night (Tidy up). */
+.bim-board {
+  display: grid;
+  gap: 12px;
+}
+
+.bim-board-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bim-board-top .bim-legend {
+  margin: 0;
+}
+
+.bim-board-group {
+  display: grid;
+  gap: 4px;
+}
+
+.bim-board-group-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font: 11px/1.4 var(--bim-mono, ui-monospace, monospace);
+  color: var(--bim-lcd, #e8fbff);
+}
+
+.bim-board-group-head b {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.bim-board-group-head span {
+  flex: none;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--bim-legend, #9fb6bb);
 }
 
 /* LLM mode: how a line was routed, and what the answer read. */
