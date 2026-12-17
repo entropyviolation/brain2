@@ -74,6 +74,7 @@ export function useMorningForm({
   const [priorityHabitIds, setPriorityHabitIds] = useState<string[]>(seed.priorityHabitIds)
   const [todoWalkById, setTodoWalkById] = useState<Record<string, TodoWalkFormFields>>(seed.todoWalkById)
   const [dayPlan, setDayPlan] = useState(seed.dayPlan)
+  const [likelyChoice, setLikelyChoice] = useState(seed.likelyChoice)
   const [circumstance, setCircumstance] = useState(seed.circumstance)
   const [mustDo, setMustDo] = useState(seed.mustDo)
   const [mustNotDo, setMustNotDo] = useState(seed.mustNotDo)
@@ -119,6 +120,7 @@ export function useMorningForm({
     setPriorityHabitIds(next.priorityHabitIds)
     setTodoWalkById(next.todoWalkById)
     setDayPlan(next.dayPlan)
+    setLikelyChoice(next.likelyChoice)
     setCircumstance(next.circumstance)
     setMustDo(next.mustDo)
     setMustNotDo(next.mustNotDo)
@@ -150,6 +152,7 @@ export function useMorningForm({
       priorityHabitIds,
       todoWalkById,
       dayPlan,
+      likelyChoice,
       circumstance,
       mustDo,
       mustNotDo,
@@ -172,6 +175,7 @@ export function useMorningForm({
     priorityHabitIds,
     todoWalkById,
     dayPlan,
+    likelyChoice,
     circumstance,
     mustDo,
     mustNotDo,
@@ -192,6 +196,7 @@ export function useMorningForm({
     priorityHabitIds,
     todoWalkById,
     dayPlan,
+    likelyChoice,
     circumstance,
     mustDo,
     mustNotDo,
@@ -228,6 +233,8 @@ export function useMorningForm({
     setTodoWalkById,
     dayPlan,
     setDayPlan,
+    likelyChoice,
+    setLikelyChoice,
     circumstance,
     setCircumstance,
     mustDo,

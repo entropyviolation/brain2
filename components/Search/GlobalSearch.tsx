@@ -13,6 +13,10 @@
  * Advanced options choose which kinds to search, whether completed / hidden
  * items are included, and whether to match titles only.
  *
+ * On the iPhone app the field arms before focus (`inputmode=none`), so iOS
+ * does not open its keyboard over the keycap deck. A key tap is not an
+ * outside tap: Radix would otherwise close the sheet the moment a cap is hit.
+ *
  * Chrome lives in `search-chrome.css` (`.b2-search`): milled fascia, sunken
  * query well, phosphor lamp on the active row. Ranking math stays in
  * `lib/search.ts`.
@@ -30,6 +34,15 @@ import { useItemTypeStore } from "@/lib/item-type-store"
 import { getBuiltinItemTypes, getItemType } from "@/lib/item-types"
 import { formatDateDisplay } from "@/lib/date-utils"
 import { searchItems, displayTitle, type SearchResult } from "@/lib/search"
+import {
+  armForDeck,
+  deckIsMounted,
+  outsideTapIsDeck,
+  outsideTapIsSystemKeyboard,
+  type TapBox,
+} from "@/components/Mobile/keyboard/keyboard-logic"
+import { alsoLinked } from "@/lib/search-also-linked"
+import { relationLabel } from "@/lib/links"
 import { formatLocalDateKey } from "@/lib/date-utils"
 import { answerHouseQuestion } from "@/lib/graph/pattern-questions"
 import { projectVault } from "@/lib/graph/vault-graph"
@@ -55,6 +68,8 @@ export interface SearchSelection {
 interface CombinedResult {
   kind: SearchEntryKind
   result: SearchResult<Item>
+  /** Set on a one-hop row: no word matched; it is linked to this hit. */
+  via?: { title: string; relation: string; hits: number }
 }
 
 export interface GlobalSearchProps {
@@ -153,6 +168,27 @@ function promptCopy(includeFolders: boolean, includeLists: boolean, includeItems
   return "Type to search folders, lists, and items."
 }
 
+function pointOf(event: Event | undefined): { x: number; y: number } | null {
+  if (!event || !("clientX" in event) || !("clientY" in event)) return null
+  const { clientX, clientY } = event as MouseEvent
+  if (!Number.isFinite(clientX) || !Number.isFinite(clientY)) return null
+  return { x: clientX, y: clientY }
+}
+
+/** A key tap, or the same tap delivered to the scrim under the keyboard, must not close the sheet. */
+function holdForKeyboard(event: { preventDefault(): void; target: EventTarget | null; detail?: { originalEvent?: Event } }): void {
+  const orig = event.detail?.originalEvent
+  const point = pointOf(orig)
+  const box = typeof document !== "undefined" ? document.querySelector(".m-keyboard")?.getBoundingClientRect() : null
+  const deck: TapBox | null = box ? { top: box.top, right: box.right, bottom: box.bottom, left: box.left } : null
+  if (outsideTapIsDeck(orig?.target ?? event.target, point, deck)) {
+    event.preventDefault()
+    return
+  }
+  const view = typeof window !== "undefined" ? window.visualViewport : null
+  if (point && view && outsideTapIsSystemKeyboard(point.y, view, window.innerHeight)) event.preventDefault()
+}
+
 function isPaletteControl(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false
   return Boolean(target.closest("button, [role='checkbox'], a, label"))
@@ -171,6 +207,12 @@ export function GlobalSearch({ open, onOpenChange, onSelect, limit = 20 }: Globa
   const includeSecrets = useSecretsStore((s) => s.unlocked && s.include.search)
 
   const listRef = React.useRef<HTMLUListElement>(null)
+  // Arm before FocusScope focuses the field. autoFocus runs in commit, before
+  // this ref, and that focus opens the iOS keyboard; the first key then hits
+  // the scrim and the sheet closes.
+  const takeField = React.useCallback((el: HTMLInputElement | null) => {
+    if (el && deckIsMounted(document.documentElement)) armForDeck(el)
+  }, [])
   const rules = useItemTypeStore((s) => s.relationRules)
   const entries = useTimeTrackingStore((s) => s.entries)
   const scopes = useTimeTrackingStore((s) => s.scopes)
@@ -243,7 +285,22 @@ export function GlobalSearch({ open, onOpenChange, onSelect, limit = 20 }: Globa
       }
     }
 
-    return { results: combined.slice(0, Math.max(0, limit)), hiddenOnly: hiddenMatches > 0 }
+    const shown = combined.slice(0, Math.max(0, limit))
+    // One hop: items linked to the top item hits that no word matched.
+    if (includeItems && !titleOnly) {
+      const hitIds = shown.filter((hit) => hit.kind === "item").map((hit) => hit.result.item.id)
+      const byId = new Map(items.map((item) => [item.id, item]))
+      for (const row of alsoLinked(hitIds, items as Task[], { includeSecrets, skip: includeHidden ? undefined : isHidden })) {
+        const via = byId.get(row.viaId)
+        shown.push({
+          kind: "item",
+          result: { item: row.item, score: 0, matchedOn: [] },
+          via: { title: via ? displayTitle(via) : row.viaId, relation: row.relation, hits: row.hits },
+        })
+      }
+    }
+
+    return { results: shown, hiddenOnly: hiddenMatches > 0 }
   }, [query, items, categories, folders, includeFolders, includeLists, includeItems, includeHidden, titleOnly, includeSecrets, limit])
 
   const spine = React.useMemo(
@@ -326,6 +383,8 @@ export function GlobalSearch({ open, onOpenChange, onSelect, limit = 20 }: Globa
         data-ui-name="Search"
         data-ui-docs="components/Search/README.md"
         onKeyDown={onPaletteKeyDown}
+        onPointerDownOutside={holdForKeyboard}
+        onInteractOutside={holdForKeyboard}
       >
         <div className="b2-search-caption">
           <span className="b2-search-power" aria-hidden />
@@ -337,7 +396,7 @@ export function GlobalSearch({ open, onOpenChange, onSelect, limit = 20 }: Globa
 
         <div className="b2-search-query">
           <Input
-            autoFocus
+            ref={takeField}
             value={query}
             placeholder="Search folders, lists, tasks, tags, notes…"
             onChange={(event) => setQuery(event.target.value)}
@@ -409,9 +468,11 @@ export function GlobalSearch({ open, onOpenChange, onSelect, limit = 20 }: Globa
               {results.map((hit, index) => {
                 const title = displayTitle(hit.result.item)
                 const kind = typeLabel(hit.kind, hit.result.item, types)
-                const meta = [placeCaption(hit.kind, hit.result.item, categories, folders), dateCaption(hit.result.item)]
-                  .filter(Boolean)
-                  .join(" · ")
+                const meta = hit.via
+                  ? `via ${hit.via.title}${hit.via.hits > 1 ? ` +${hit.via.hits - 1}` : ""} · ${relationLabel(hit.via.relation)}`
+                  : [placeCaption(hit.kind, hit.result.item, categories, folders), dateCaption(hit.result.item)]
+                      .filter(Boolean)
+                      .join(" · ")
                 const active = index === activeIndex
                 return (
                   <li
@@ -420,14 +481,14 @@ export function GlobalSearch({ open, onOpenChange, onSelect, limit = 20 }: Globa
                     data-index={index}
                     role="option"
                     aria-selected={active}
-                    title={`Matched ${hit.result.matchedOn.join(", ")}`}
+                    title={hit.via ? `Linked: ${hit.via.title} ${relationLabel(hit.via.relation)} this` : `Matched ${hit.result.matchedOn.join(", ")}`}
                     onMouseEnter={() => setActiveIndex(index)}
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => select(index)}
-                    className={cn("b2-search-row", active && "is-active")}
+                    className={cn("b2-search-row", active && "is-active", hit.via && "is-linked")}
                   >
                     <span className="b2-search-lamp" aria-hidden />
-                    <span className="b2-search-kind">{kind}</span>
+                    <span className="b2-search-kind">{hit.via ? "Linked" : kind}</span>
                     <span className="b2-search-title">{title}</span>
                     <span className="b2-search-meta">{meta}</span>
                   </li>

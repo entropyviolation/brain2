@@ -6,6 +6,7 @@
  * The dialog applies the React epilogue and the catch. Text `gm` stays separate.
  */
 import { createScheduledTodoTask } from "@/components/Home/ToDo/todo-utils"
+import type { LikelyChoice } from "@/lib/follow-through/likely"
 import type { SleepClockSource } from "@/lib/estimated-values"
 import { applyTodoWalkSlots, emptyTodoWalkForm, formToTodoWalkReply, parseTodoWalkReply, type TodoWalkFormFields } from "@/lib/morning-todo-walk"
 import { appendPlanEntry } from "@/lib/plan-text"
@@ -31,6 +32,7 @@ export function commitMorning(input: {
   updateTask: (task: Task) => void
   dayKey: string
   dayPlan: string
+  likelyChoice: "" | LikelyChoice
   existing: MorningSlice | undefined
   allNighter: boolean
   setAllNighter: SleepState["setAllNighter"]
@@ -65,6 +67,7 @@ export function commitMorning(input: {
     updateTask,
     dayKey,
     dayPlan,
+    likelyChoice,
     existing,
     allNighter,
     setAllNighter,
@@ -185,6 +188,7 @@ export function commitMorning(input: {
   if (priorityHabitIds.length || complete) morning.priorityHabitIds = priorityHabitIds
   if (dayPlanLogged) morning.dayPlanLogged = true
   if (dayPlanText) morning.dayPlanText = dayPlanText
+  if (likelyChoice) morning.likelyChoice = likelyChoice
   if (circumstance.mustDo && mustDo.trim()) morning.mustDo = mustDo.trim()
   if (circumstance.mustNotDo && mustNotDo.trim()) morning.mustNotDo = mustNotDo.trim()
   if (circumstance.newEvents && newEvents.trim()) morning.newEvents = newEvents.trim()

@@ -252,6 +252,11 @@
   flex-wrap: wrap;
   gap: 6px;
 }
+.mr-likely-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
 .mr-affirm-list {
   display: grid;
   gap: 6px;

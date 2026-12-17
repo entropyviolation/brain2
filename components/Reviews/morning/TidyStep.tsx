@@ -10,6 +10,7 @@
 
 import { useState } from "react"
 import { acceptTidyUps, dismissTidyUps, useGardenerStore } from "@/lib/gardener/store"
+import { MorningSensors } from "@/components/Lab/SelfImage/SensorsSheet"
 import { morningSleepLine } from "@/lib/sleep/run"
 import { useSleepStore } from "@/lib/sleep/store"
 import { useGraphIntegrityStore } from "@/lib/graph-integrity/settings"
@@ -42,6 +43,7 @@ export function TidyStep() {
     return (
       <>
         {holds}
+        <MorningSensors />
         <p className="mr-lede">All tidied.</p>
         {note ? <p className="text-xs text-muted-foreground">{note}</p> : null}
       </>
@@ -49,6 +51,7 @@ export function TidyStep() {
   return (
     <>
       {slept ? <p className="text-xs text-muted-foreground">{slept}</p> : null}
+      <MorningSensors />
       {holds}
       <p className="mr-lede">{card!.headline}. The Gardener found these last night. Accept any, or go on and leave them on the card.</p>
       <div>

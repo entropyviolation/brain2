@@ -3,13 +3,14 @@
  */
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
-import { render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { resetLocalStorage } from "@/tests/test-utils"
 import { useItemTypeStore } from "@/lib/item-type-store"
 import { useTaskStore } from "@/lib/task-store"
 import type { Task } from "@/lib/types"
+import { markDeckMounted } from "@/components/Mobile/keyboard/keyboard-logic"
 import { GlobalSearch } from "./GlobalSearch"
 
 function addItem(partial: Partial<Task> & { id: string; description: string }) {
@@ -33,6 +34,7 @@ describe("GlobalSearch", () => {
     useItemTypeStore.getState().resetTypes()
     useTaskStore.getState().clearAllData()
     Element.prototype.scrollIntoView = vi.fn()
+    markDeckMounted(document.documentElement, false)
   })
 
   function renderSearch() {
@@ -147,6 +149,22 @@ describe("GlobalSearch", () => {
     expect(onSelect).toHaveBeenCalledWith({ id: "seeds", kind: "list" })
   })
 
+  it("adds the items one link from a hit as Linked rows and opens them", async () => {
+    const user = userEvent.setup()
+    addItem({ id: "ada", description: "Ada Lovelace", type: "task" })
+    addItem({ id: "notes", description: "engine notes", type: "task", links: [{ id: "l1", relation: "related", targetId: "ada" }] } as Partial<Task> & { id: string; description: string })
+    renderSearch()
+
+    await user.type(screen.getByRole("combobox", { name: "Search items" }), "engine")
+
+    const linked = screen.getAllByRole("option").find((row) => row.textContent?.includes("Ada Lovelace"))
+    expect(linked).toHaveClass("is-linked")
+    expect(linked).toHaveTextContent("Linked")
+    expect(linked).toHaveTextContent("via engine notes")
+    await user.click(linked!)
+    expect(onSelect).toHaveBeenCalledWith({ id: "ada", kind: "item" })
+  })
+
   it("says when the only matches are hidden", async () => {
     const user = userEvent.setup()
     addItem({ id: "done", description: "secret ledger", completed: true, type: "task" })
@@ -217,6 +235,27 @@ describe("GlobalSearch", () => {
     expect(phone).toContain("overflow-wrap: anywhere")
     expect(phone).not.toContain("user-scalable")
     expect(phone).not.toContain("maximum-scale")
+  })
+
+  it("arms the field when the deck is mounted, and a key tap does not close the sheet", async () => {
+    markDeckMounted(document.documentElement, true)
+    render(
+      <>
+        <GlobalSearch open onOpenChange={onOpenChange} onSelect={onSelect} />
+        <div className="m-keyboard">
+          <button type="button">q</button>
+        </div>
+        <button type="button">Elsewhere</button>
+      </>,
+    )
+    expect(screen.getByRole("combobox", { name: "Search items" })).toHaveAttribute("inputmode", "none")
+    await act(async () => {
+      await new Promise((done) => setTimeout(done, 0))
+    })
+    fireEvent.pointerDown(screen.getByRole("button", { name: "q", hidden: true }))
+    expect(onOpenChange).not.toHaveBeenCalled()
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Elsewhere", hidden: true }))
+    expect(onOpenChange).toHaveBeenCalledWith(false)
   })
 
   it("closes on Escape", async () => {

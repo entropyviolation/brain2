@@ -4,9 +4,14 @@
  * Key `brain2-morning-draft:{day}`. A finished store slice wins over the
  * draft. The text `gm` walk does not use this file.
  */
+import type { LikelyChoice } from "@/lib/follow-through/likely"
 import { emptyTodoWalkForm, type TodoWalkFormFields } from "@/lib/morning-todo-walk"
 import { offsetToClock } from "@/lib/sleep-log"
 import type { MorningDraft, MorningSlice } from "./types"
+
+function asLikelyChoice(value: unknown): "" | LikelyChoice {
+  return value === "keep" || value === "use" || value === "change" ? value : ""
+}
 
 export function draftStorageKey(dayKey: string) {
   return `brain2-morning-draft:${dayKey}`
@@ -68,6 +73,7 @@ export function readMorningDraft(dayKey: string): MorningDraft | null {
       priorityHabitIds: asStringList(parsed.priorityHabitIds),
       todoWalkById: asWalkForms(parsed.todoWalkById),
       dayPlan: asString(parsed.dayPlan),
+      likelyChoice: asLikelyChoice(parsed.likelyChoice),
       circumstance: {
         mustDo: !!parsed.circumstance?.mustDo,
         mustNotDo: !!parsed.circumstance?.mustNotDo,
@@ -105,7 +111,7 @@ export function clearMorningDraft(dayKey: string) {
 }
 
 /** Finished store slice wins; otherwise same-day session draft; else clean defaults. */
-export function seedFromMorning(existing: MorningSlice | undefined, draft: MorningDraft | null) {
+export function seedFromMorning(existing: MorningSlice | undefined, draft: MorningDraft | null): MorningDraft {
   if (existing) {
     return {
       allNighter: !!existing.allNighter,
@@ -118,6 +124,7 @@ export function seedFromMorning(existing: MorningSlice | undefined, draft: Morni
       priorityHabitIds: asStringList(existing.priorityHabitIds),
       todoWalkById: {} as Record<string, TodoWalkFormFields>,
       dayPlan: asString(existing.dayPlanText),
+      likelyChoice: asLikelyChoice(existing.likelyChoice),
       circumstance: {
         mustDo: !!existing.mustDo,
         mustNotDo: !!existing.mustNotDo,
@@ -146,6 +153,7 @@ export function seedFromMorning(existing: MorningSlice | undefined, draft: Morni
     priorityHabitIds: [] as string[],
     todoWalkById: {} as Record<string, TodoWalkFormFields>,
     dayPlan: "",
+    likelyChoice: "",
     circumstance: { mustDo: false, mustNotDo: false, newEvents: false, excited: false },
     mustDo: "",
     mustNotDo: "",

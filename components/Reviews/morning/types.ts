@@ -5,6 +5,7 @@
  * the form in the dialog and in session storage. Key order on `MorningDraft`
  * is part of the dirty check, because that check is `JSON.stringify`.
  */
+import type { LikelyChoice } from "@/lib/follow-through/likely"
 import type { TodoWalkFormFields } from "@/lib/morning-todo-walk"
 import type { PeriodReview } from "@/lib/types"
 
@@ -21,6 +22,8 @@ export type MorningDraft = {
   priorityHabitIds: string[]
   todoWalkById: Record<string, TodoWalkFormFields>
   dayPlan: string
+  /** Empty until a Likely day key is pressed. */
+  likelyChoice: "" | LikelyChoice
   circumstance: { mustDo: boolean; mustNotDo: boolean; newEvents: boolean; excited: boolean }
   mustDo: string
   mustNotDo: string

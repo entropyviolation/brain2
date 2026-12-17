@@ -545,3 +545,30 @@
     margin-left: auto;
   }
 }
+
+/*
+ * While the keycap deck is up, stand above it. A key tap that slips through
+ * to the scrim used to close the sheet (the same path as BIM chat).
+ */
+html.m-keyboard-open .b2-search {
+  top: max(12px, env(safe-area-inset-top, 0px)) !important;
+  bottom: var(--m-keyboard-h, 280px) !important;
+  height: auto !important;
+  max-height: calc(
+    100dvh - var(--m-keyboard-h, 280px) - max(12px, env(safe-area-inset-top, 0px)) - 8px
+  ) !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+/* One-hop rows: no word matched; linked to a keyword hit. Hollow lamp, rule above the first. */
+.b2-search-row:not(.is-linked) + .b2-search-row.is-linked {
+  margin-top: 4px;
+  border-top: 1px dashed #9aa09c;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+.b2-search-row.is-linked .b2-search-lamp {
+  background: transparent;
+}

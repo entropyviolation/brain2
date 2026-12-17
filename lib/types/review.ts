@@ -143,6 +143,8 @@ export interface PeriodReview {
     priorityHabitIds?: string[]
     /** True when this ritual appended a day-plan log entry. */
     dayPlanLogged?: boolean
+    /** The Likely day key, when that step was shown: keep the plan, use the forecast, or change it. */
+    likelyChoice?: "keep" | "use" | "change"
     mustDo?: string
     mustNotDo?: string
     newEvents?: string

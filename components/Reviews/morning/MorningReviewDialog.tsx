@@ -52,6 +52,8 @@ import { TidyStep } from "./TidyStep"
 import { QuestionsStep } from "./QuestionsStep"
 import { openQuestions, useReviewerStore } from "@/lib/reviewer-bimby/store"
 import { morningTidyCard } from "@/lib/gardener/store"
+import { sensorMorningWaiting } from "@/lib/modas/learning/learn-run"
+import { useSensorReviewStore } from "@/lib/modas/learning/review-run"
 import { pausedLines } from "@/lib/graph-integrity/settings"
 import { TodosStep } from "./TodosStep"
 import { useMorningForm } from "./use-morning-form"
@@ -152,6 +154,8 @@ export function MorningReviewDialog({
     setTodoWalkById,
     dayPlan,
     setDayPlan,
+    likelyChoice,
+    setLikelyChoice,
     circumstance,
     setCircumstance,
     mustDo,
@@ -270,6 +274,7 @@ export function MorningReviewDialog({
         updateTask,
         dayKey,
         dayPlan,
+        likelyChoice,
         existing,
         allNighter,
         setAllNighter,
@@ -327,7 +332,7 @@ export function MorningReviewDialog({
   const [showTidy, setShowTidy] = useState(false)
   useEffect(() => {
     // G5: a writer on hold shows here too, with its Turn back on key, even on a night with nothing to tidy.
-    if (open) setShowTidy(dayKey === localDayKey(new Date()) && (!!morningTidyCard() || pausedLines().length > 0))
+    if (open) setShowTidy(dayKey === localDayKey(new Date()) && (!!morningTidyCard() || pausedLines().length > 0 || sensorMorningWaiting(useSensorReviewStore.getState().calls.length)))
   }, [open, dayKey])
   // The Reviewer BIMBY's questions: today only, some waiting. Fixed when the dialog opens, like Tidy-ups.
   const [showQuestions, setShowQuestions] = useState(false)
@@ -477,7 +482,7 @@ export function MorningReviewDialog({
           />
         )
       case "plan":
-        return <PlanStep dayKey={dayKey} dayPlan={dayPlan} setDayPlan={setDayPlan} />
+        return <PlanStep dayKey={dayKey} dayPlan={dayPlan} setDayPlan={setDayPlan} likelyChoice={likelyChoice} setLikelyChoice={setLikelyChoice} />
       case "circumstances":
         return (
           <CircumstancesStep

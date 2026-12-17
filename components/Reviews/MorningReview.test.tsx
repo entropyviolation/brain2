@@ -164,6 +164,21 @@ describe("MorningReviewDialog", () => {
     expect(screen.getByRole("heading", { name: "Affirmations" })).toBeTruthy()
   })
 
+  it("shows the likely day on the plan step and keeps Use", () => {
+    render(<MorningReviewDialog open onClose={() => {}} date={TODAY} />)
+    fireEvent.click(screen.getByRole("button", { name: /Go to Day plan/ }))
+    fireEvent.change(screen.getByPlaceholderText("Write the day plan…"), {
+      target: { value: "must: paint shelf for 90 min, sand the frame. maybe: water plants, plan outfits" },
+    })
+    expect(screen.getByText(/Likely day: about/)).toBeTruthy()
+    expect(screen.queryByText(/0\.\d/)).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "Use the likely day" }))
+    expect(screen.getByRole("button", { name: "Use the likely day" }).className).toContain("is-mod")
+    expect((screen.getByPlaceholderText("Write the day plan…") as HTMLTextAreaElement).value).toMatch(/Drop "/)
+    fireEvent.click(screen.getByRole("button", { name: "Save progress" }))
+    expect(useReviewsStore.getState().getMorningReview(MORNING)?.likelyChoice).toBe("use")
+  })
+
   it("Enter in gratitude moves to the next line and keeps its text", () => {
     render(<MorningReviewDialog open onClose={() => {}} date={TODAY} />)
     fireEvent.click(screen.getByRole("button", { name: /Go to Gratitude/ }))
