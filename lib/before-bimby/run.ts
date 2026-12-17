@@ -10,8 +10,8 @@
  *   have to do in the minutes"). The answer is the time left when a clock was said today, then every thing you said
  *   today you had to do before it: from tasks that carry the event's note, and from every line you sent today that
  *   names the event (a brain dump, an Inbox capture, a log line), so a thing filed somewhere else is still found.
- *   Done things are shown as done. With no clock and only a time question, it passes to the router and
- *   `beforeAppendix` adds the list to the model's answer.
+ *   Done things are shown as done. With no clock and nothing said today, it still answers, so the lane keeps
+ *   the line. `beforeAppendix` adds the list under a later lane only when this one did not take the line.
  */
 "use client"
 
@@ -128,10 +128,9 @@ function sameThing(a: string, b: string): boolean {
 
 /** The reply to an ask. */
 export function answerBefore(anchor: Anchor, wants: { list: boolean; time: boolean }, data: BeforeData, now: Date): string | null {
+  if (!wants.time && !wants.list) return null
   const clock = anchorClock(anchor, data, now)
   const items = itemsBefore(anchor, data, now)
-  if (!clock && !items.length) return null
-  if (wants.time && !wants.list && !clock) return null
   const lines: string[] = []
   if (clock) {
     const left = clock.at - now.getTime()

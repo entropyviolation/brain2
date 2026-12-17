@@ -11,7 +11,9 @@
 "use client"
 
 import { runAsAction } from "@/lib/action-history"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
 import { taskScheduledOnDay, toLocalCalendarDate } from "@/lib/date-utils"
+import { todoPeriodKey, withTodoCommitment } from "@/lib/todo-commitment"
 import { itemTitle } from "@/lib/item-utils"
 import { useTaskStore } from "@/lib/task-store"
 import type { ItemNoteEntry, Task } from "@/lib/types"
@@ -25,6 +27,34 @@ export interface DumpApplied {
 }
 
 const pad = (n: number) => String(n).padStart(2, "0")
+
+/**
+ * After a deadline card's line is filed, the due time, the required mark and the done-when
+ * live on the new to-do. A line with none of those fields is left as the executor wrote it.
+ * A bad clock does not block the save.
+ */
+export function stampAcceptedLine(effect: Effect, itemIds: string[] | undefined, now: Date): void {
+  if (!itemIds?.length) return
+  const byRaw = fieldValue(effect, "by").trim()
+  const noteText = fieldValue(effect, "note").trim()
+  const required = fieldValue(effect, "required") === "yes"
+  if (!byRaw && !noteText && !required) return
+  const by = byRaw ? parseDateTime(byRaw) : NaN
+  for (const id of itemIds) {
+    const task = useTaskStore.getState().tasks.find((t) => t.id === id)
+    if (!task) continue
+    const note: ItemNoteEntry | null = noteText
+      ? { id: `dn_${now.getTime().toString(36)}_${id.slice(-4)}`, date: now.toISOString().slice(0, 10), time: `${pad(now.getHours())}:${pad(now.getMinutes())}`, text: noteText }
+      : null
+    let next: Task = {
+      ...task,
+      ...(Number.isFinite(by) ? { deadline: new Date(by) } : {}),
+      ...(note ? { noteLog: [...(task.noteLog ?? []), note] } : {}),
+    }
+    if (required) next = withTodoCommitment(next, "day", todoPeriodKey("day", now), { required: true, prioritized: false })
+    withDefaultItemWriteSource({ surface: "bim", name: "deadline card", actor: "machine" }, () => useTaskStore.getState().updateTask(next))
+  }
+}
 
 export function applyAmend(effect: Effect, now = new Date()): DumpApplied {
   const task = useTaskStore.getState().tasks.find((t) => t.id === effect.ref)

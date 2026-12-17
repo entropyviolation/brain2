@@ -9,7 +9,7 @@
  * the notes and is not turned into to-dos. One undo step.
  */
 
-import { discardUndo, runAsAction } from "@/lib/action-history"
+import { discardUndo, holdUndo, runAsAction } from "@/lib/action-history"
 import { runWithoutCompletionPopup } from "@/lib/completion-events"
 import { withCompleted } from "@/lib/completion-status"
 import { formatLocalDateKey } from "@/lib/date-utils"
@@ -21,7 +21,8 @@ import { sittingNote, type SnapshotSitting } from "@/lib/ops-bimby/snapshot"
 import { useTaskStore } from "@/lib/task-store"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import { formatDuration, minutesToTimeString } from "@/lib/time-entries"
-import type { FieldEstimate, Task, TimeEntry, TimeLogEntry } from "@/lib/types"
+import type { TimeEntry } from "@/lib/time-entries"
+import type { FieldEstimate, Task, TimeLogEntry } from "@/lib/types"
 import type { OpWorld } from "./world"
 import { readTell } from "./read"
 import { objectivesIn, readWorkLog, type PasteKind } from "./paste"
@@ -155,6 +156,7 @@ export function applyWorkLog(world: OpWorld, text: string, now = new Date()): Fi
   const marked: string[] = []
   let blocked = 0
   let changed = false
+  const undoHold = holdUndo(label)
 
   withItemWriteSource({ surface: "bim", name: "Operation BIMBY" }, () =>
     runWithoutCompletionPopup(() => runAsAction(label, () => {
@@ -245,6 +247,7 @@ export function applyWorkLog(world: OpWorld, text: string, now = new Date()): Fi
   )
 
   if (!changed) discardUndo(label)
+  else undoHold.commit()
   const minutes = sittings.reduce((n, sitting) => n + sittingLength(sitting), 0)
   const lines = [
     "I read this as a work log.",
@@ -300,6 +303,7 @@ export function applyKeptPaste(world: OpWorld, kind: Extract<PasteKind, "note" |
   const label = `Operation BIMBY: ${kind} on ${world.title}`
   const wrote: string[] = []
   let changed = false
+  const undoHold = holdUndo(label)
   withItemWriteSource({ surface: "bim", name: "Operation BIMBY" }, () =>
     runWithoutCompletionPopup(() => runAsAction(label, () => {
       const fresh = useTaskStore.getState().tasks.find((task) => task.id === world.id)
@@ -334,6 +338,7 @@ export function applyKeptPaste(world: OpWorld, kind: Extract<PasteKind, "note" |
     })),
   )
   if (!changed) discardUndo(label)
+  else undoHold.commit()
   const textOut = [
     spec.lead,
     "Nothing was added to To do.",

@@ -108,7 +108,7 @@ export function OperationBimbyPanel({ operation }: { operation: Task }) {
 
   const undo = (line: OpLine) => {
     if (!line.undoLabel || peekUndoLabel() !== line.undoLabel) return
-    undoLastAction()
+    if (!undoLastAction()) return
     keep(lines.map((l) => (l.id === line.id ? { ...l, undone: true } : l)))
   }
 

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { peekUndoLabel, undoLastAction } from "@/lib/action-history"
 import { useTaskStore } from "@/lib/task-store"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
@@ -51,6 +51,10 @@ And one more line under those.`
 function todo(id: string, description: string): Task {
   return { id, description, stage: "list", createdAt: now, completed: false, lists: ["op-list-op1"] }
 }
+
+afterEach(() => {
+  vi.unstubAllEnvs()
+})
 
 beforeEach(() => {
   resetAllStores()
@@ -132,6 +136,33 @@ describe("filing a work log", () => {
     undoLastAction()
     expect(task("t-speech").completed).toBe(false)
     expect(task("op1").timeLogs?.some((row) => row.id.startsWith("op-worklog-")) ?? false).toBe(false)
+    expect(useTimeTrackingStore.getState().entries.filter((entry) => entry.taskId === "op1")).toHaveLength(0)
+  })
+
+  it("undo still removes the sittings when the pre-image task was mutated after the write", async () => {
+    const before = task("op1")
+    const reply = await askOperationBimby({ operationId: "op1", thread: [], said: LOG, now, model: { call: null, ladder: [] } })
+    expect(reply.undoLabel).toBeTruthy()
+    const filed = task("op1")
+    before.noteLog = filed.noteLog
+    before.timeLogs = filed.timeLogs
+    before.attributes = filed.attributes
+    undoLastAction()
+    expect(task("op1").timeLogs?.some((row) => row.id.startsWith("op-worklog-")) ?? false).toBe(false)
+    expect(task("op1").noteLog?.some((row) => row.text.includes("speech fix")) ?? false).toBe(false)
+    expect(useTimeTrackingStore.getState().entries.filter((entry) => entry.taskId === "op1")).toHaveLength(0)
+  })
+
+  it("undo removes the sittings and notes on the next turn, the way the browser restores tasks", async () => {
+    vi.stubEnv("NODE_ENV", "development")
+    const reply = await askOperationBimby({ operationId: "op1", thread: [], said: LOG, now, model: { call: null, ladder: [] } })
+    expect(task("op1").timeLogs?.some((row) => row.id.startsWith("op-worklog-"))).toBe(true)
+    expect(reply.undoLabel).toBeTruthy()
+    undoLastAction()
+    await new Promise((resolve) => setTimeout(resolve, 30))
+    expect(task("op1").timeLogs?.some((row) => row.id.startsWith("op-worklog-")) ?? false).toBe(false)
+    expect(task("op1").noteLog?.some((row) => row.text.includes("speech fix")) ?? false).toBe(false)
+    expect(task("t-speech").completed).toBe(false)
     expect(useTimeTrackingStore.getState().entries.filter((entry) => entry.taskId === "op1")).toHaveLength(0)
   })
 

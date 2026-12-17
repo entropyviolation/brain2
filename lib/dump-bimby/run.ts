@@ -20,14 +20,17 @@ import { fmtDateTime } from "@/lib/report-bimby/time"
 import type { Effect, ReportPlan } from "@/lib/report-bimby/types"
 import { PATTERNS, readPatterns, type PatternHit } from "@/lib/thought-patterns/patterns"
 import { useThoughtPatternStore, type PatternObservation } from "@/lib/thought-patterns/store"
+import { readLinePrefix } from "@/lib/ingest/bim-chat-prefix"
 import { matchTask, priorMentions, type Said } from "./match"
-import { briefTitle, looksLikeDump, readDump, type Intention } from "./parse"
+import { briefTitle, looksLikeDump, readDeadlineGoal, readDump, type DeadlineGoal, type Intention } from "./parse"
 import { looksLikeDayPlan } from "@/lib/plan-bimby/day/read"
 
 export interface DumpReply {
   text: string
   reportId: string
   route: string
+  /** Word keys under the reply. A deadline card offers "break it down". */
+  choices?: { label: string; text: string }[]
 }
 
 const day = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" })
@@ -51,9 +54,41 @@ function stored(): Stored {
 }
 
 /** The whole card, from the read and what is stored. Pure apart from ids from `now`. */
-export function buildDumpPlan(text: string, now: Date, data: Stored): { plan: ReportPlan; hits: PatternHit[]; counts: { amend: number; fresh: number; briefs: number }; quoted: boolean } {
+export function buildDumpPlan(text: string, now: Date, data: Stored): { plan: ReportPlan; hits: PatternHit[]; counts: { amend: number; fresh: number; briefs: number }; quoted: boolean; deadline: DeadlineGoal | null } {
   const id = `dump_${now.getTime().toString(36)}`
   const read = readDump(text, now)
+  // One goal with a clock is the whole card: a required to-do, not a brief and not the rest of the evening.
+  if (read.deadline) {
+    const g = read.deadline
+    const trace = [
+      `Read one goal with a deadline: ${g.title}, due by ${g.clockWord}${g.doneWhen ? `, done when ${g.doneWhen}` : ""}${read.quoted ? ". A quoted block was left out" : ""}.`,
+    ]
+    const done = g.doneWhen ? `Done when ${g.doneWhen}.` : ""
+    const plan: ReportPlan = {
+      id,
+      text,
+      at: now.toISOString(),
+      trace,
+      effects: [
+        {
+          id: `${id}-0`,
+          status: "pending",
+          kind: "line",
+          title: `To Do today: ${g.title}`,
+          reasoning: [`One goal, required, due by ${g.clockWord}${g.clockWord === "midnight" ? " (11:59 PM)." : "."}`, done, "Break it down is the key under this reply."].filter(Boolean),
+          evidence: [`“${g.source}”`],
+          fields: [
+            { key: "line", label: "Line BIM files", type: "text", value: `to do today: ${g.title}` },
+            { key: "required", label: "Required", type: "select", value: "yes", options: ["yes", "no"] },
+            { key: "by", label: "Due by", type: "datetime", value: fmtDateTime(g.by, true) },
+            { key: "note", label: "Done when", type: "text", value: done },
+            { key: "break", label: "Break it down", type: "select", value: "break it down", options: ["break it down"] },
+          ],
+        },
+      ],
+    }
+    return { plan, hits: [], counts: { amend: 0, fresh: 1, briefs: 0 }, quoted: read.quoted, deadline: g }
+  }
   const hits = readPatterns(text)
   const trace = [
     `Read a brain dump: ${read.intentions.length} plan${read.intentions.length === 1 ? "" : "s"}, ${read.briefs.length} brief${read.briefs.length === 1 ? "" : "s"}${read.quoted ? ", 1 quoted block left out" : ""}, ${hits.length} thought pattern${hits.length === 1 ? "" : "s"}.`,
@@ -147,7 +182,7 @@ export function buildDumpPlan(text: string, now: Date, data: Stored): { plan: Re
       fields: [{ key: "note", label: "Your note (optional)", type: "text", value: "" }],
     })
   })
-  return { plan: { id, text, at: now.toISOString(), trace, effects }, hits, counts, quoted: read.quoted }
+  return { plan: { id, text, at: now.toISOString(), trace, effects }, hits, counts, quoted: read.quoted, deadline: null }
 }
 
 function amendFields(it: Intention, now: Date): Effect["fields"] {
@@ -159,11 +194,81 @@ function amendFields(it: Intention, now: Date): Effect["fields"] {
   ]
 }
 
+/** The reply for one goal with a clock. The quoted block is named once, on the same line. */
+export function deadlineReply(goal: DeadlineGoal, quoted: boolean): string {
+  const done = goal.doneWhen ? ` — done when ${goal.doneWhen}` : ""
+  const quote = quoted ? " The quoted block isn't yours, so I left it out." : ""
+  return `One goal with a deadline: ${goal.said} by ${goal.clockWord}${done}.${quote}\n\nNothing is filed until you accept.`
+}
+
+/** A rollout requirement, in the words the card keeps. Null when the line is some other repeat. */
+function rolloutKept(body: string): string | null {
+  if (!/\b(?:multi-?user|rollout)\b/i.test(body) || !/\bbim chat\b/i.test(body) || !/\bwork/i.test(body)) return null
+  const head = "BIM chat actually works, for real, before the first multiuser rollout"
+  return /\badvice\b/i.test(body) ? `${head} — and it's where the advice comes from` : head
+}
+
+/**
+ * A prefixed requirement said again. The open task is amended; a second copy is not proposed.
+ * Null when the line is a dump (that card already amends its plans) or nothing open is about it.
+ */
+export function tryAmendSaid(text: string, now = new Date()): DumpReply | null {
+  if (looksLikeDump(text)) return null
+  const prefix = readLinePrefix(text)
+  if (!prefix || prefix.empty || prefix.body.trim().length < 80) return null
+  const body = prefix.body.trim()
+  const data = stored()
+  const task = matchTask(body, data.tasks) ?? matchTask(briefTitle(body), data.tasks)
+  if (!task) return null
+  const id = `dump_${now.getTime().toString(36)}`
+  const kept = rolloutKept(body)
+  const note = `Said again ${now.toLocaleDateString("en-US", { month: "short", day: "numeric" })}: ${body.length > 140 ? `${body.slice(0, 137)}…` : body}`
+  const plan: ReportPlan = {
+    id,
+    text,
+    at: now.toISOString(),
+    trace: [`“${task.name}” is already open. This line amends it instead of adding a twin.`],
+    effects: [
+      {
+        id: `${id}-0`,
+        status: "pending",
+        kind: "amend",
+        ref: task.id,
+        title: `${task.name}: said again`,
+        reasoning: [`You already have this open: “${task.name}”. Amending it instead of making a twin.`],
+        evidence: [`“${body.length > 140 ? `${body.slice(0, 137)}…` : body}”`],
+        fields: [
+          { key: "urgency", label: "Priority (1–5)", type: "select", value: "keep", options: ["keep", "3", "4", "5"] },
+          { key: "today", label: "On today's to do", type: "select", value: "no", options: ["yes", "no"] },
+          { key: "by", label: "Due by", type: "datetime", value: "" },
+          { key: "note", label: "Note on the task", type: "text", value: note },
+        ],
+      },
+    ],
+  }
+  useReportStore.getState().put(plan)
+  const reply = kept
+    ? `Not a fix — a rollout requirement. Kept once: “${kept}.”\n\nYou've said this before, so it amends that goal instead of adding a twin. Nothing is filed until you accept.`
+    : `You've said this before, so it amends “${task.name}” instead of adding a twin. Nothing is filed until you accept.`
+  return { text: reply, reportId: id, route: "DUMP · amend · code" }
+}
+
 export function tryDump(text: string, now = new Date()): DumpReply | null {
   // A list of the rest of the day is the day lane's: it becomes the editable day card, not a dump card.
-  if (!looksLikeDump(text) || looksLikeDayPlan(text)) return null
+  // A single goal with a clock stays here even when the day reader also sees a list.
+  if (!looksLikeDump(text) || (looksLikeDayPlan(text) && !readDeadlineGoal(text, now))) return null
   const started = Date.now()
-  const { plan, hits, counts, quoted } = buildDumpPlan(text, now, stored())
+  const { plan, hits, counts, quoted, deadline } = buildDumpPlan(text, now, stored())
+  if (deadline) {
+    if (!plan.effects.length) return null
+    useReportStore.getState().put(plan)
+    return {
+      text: deadlineReply(deadline, quoted),
+      reportId: plan.id,
+      route: "DUMP · deadline · code",
+      choices: [{ label: "break it down", text: "break it down" }],
+    }
+  }
   if (!plan.effects.length) return null
   const obs: PatternObservation[] = hits.map((h, i) => ({ ...h, id: `${plan.id}-p${i}`, at: now.toISOString(), source: "bim-dump", planId: plan.id, status: "proposed" }))
   if (obs.length) useThoughtPatternStore.getState().add(obs)

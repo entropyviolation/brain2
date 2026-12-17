@@ -49,6 +49,24 @@ export interface DumpRead {
   rest: string[]
   /** A long quoted block was left out: it is not the person's words. */
   quoted: boolean
+  /**
+   * One goal said with a clock ("my goals are to ship the CDs … until midnight"). Tonight's objective,
+   * not a life-goal and not a brief: the clock is the deadline and "done when" is the note.
+   */
+  deadline?: DeadlineGoal
+}
+
+/** One goal, one clock. `said` is the reply's wording; `title` is the to-do. */
+export interface DeadlineGoal {
+  title: string
+  said: string
+  /** "midnight", "2pm", as the reply names the clock. */
+  clockWord: string
+  /** Due then, today (ms). Midnight is 11:59 PM. */
+  by: number
+  /** The definition of done, without the words "done when". */
+  doneWhen?: string
+  source: string
 }
 
 const PLAN_LEAD = String.raw`(?:i\s+)?(?:really\s+|definitely\s+|still\s+)?(?:going to have to|gonna have to|need to|needa|have to|gotta|got to|must|should|want to|wanna|gonna|going to|to do:?)`
@@ -78,11 +96,61 @@ const clip = (s: string) => (s.length > 140 ? `${s.slice(0, 137)}…` : s)
 
 const sentenceCase = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s)
 
-/** Whether a message is a brain dump: long, no clocks of its own, and at least two plans in it. */
+/** "my goals are to ship the CDs". The clock is read separately, so a life-goal with no clock stays a life-goal. */
+const GOAL_BODY = /\bmy goals?\s+(?:are|is)\s+to\s+([^.\n]{8,300})/i
+/** "until at least midnight", "by 2pm", "before noon". "by double-clicking" is not a clock. */
+const DEADLINE_CLOCK = /\b(?:until|till|by|before)\s+(?:at least\s+)?(?:midnight|noon|\d{1,2}(?::\d{2})?\s*(?:am|pm)?)\b/i
+const OPEN_BY_CLICK = /\bincluding\s+(the\s+.+?)\s+(?:that|which)\s+(?:anybody|anyone|everybody|everyone)\s+can\s+open\s+(?:just\s+)?by\s+double[\s-]?clicking(?:\s+it)?/i
+
+/**
+ * A single goal with a clock is tonight's objective. A life-goal phrase with no clock is not.
+ * The quoted block is not the person's words, so it cannot supply the goal or the clock.
+ */
+export function hasDeadlineGoal(text: string): boolean {
+  const t = stripQuoted(text).text
+  return GOAL_BODY.test(t) && DEADLINE_CLOCK.test(t)
+}
+
+/** The goal, the clock as 11:59 PM when it is midnight, and the done-when when one was said. */
+export function readDeadlineGoal(text: string, now: Date): DeadlineGoal | null {
+  if (!hasDeadlineGoal(text)) return null
+  const bare = stripQuoted(text).text
+  const goal = GOAL_BODY.exec(bare)
+  const clock = DEADLINE_CLOCK.exec(bare)
+  if (!goal || !clock) return null
+  let body = clean(goal[1]!)
+  let doneWhen: string | undefined
+  const open = OPEN_BY_CLICK.exec(body)
+  if (open) {
+    doneWhen = `${clean(open[1]!)} opens on a double-click`
+    body = clean(body.slice(0, open.index).replace(/,\s*$/, ""))
+  }
+  const explicit = /\bdone when\s+([^.\n]{4,160})/i.exec(bare)
+  if (explicit) doneWhen = clean(explicit[1]!)
+  body = clean(body.replace(/^fully\s+/i, "").replace(/^finish and\s+/i, ""))
+  const title = sentenceCase(body)
+  if (!title) return null
+  const word = clock[0]!.replace(/^(?:until|till|by|before)\s+(?:at least\s+)?/i, "").toLowerCase().replace(/\s+/g, "")
+  const midnight = word === "midnight"
+  const at = midnight ? new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59) : parseClock(`at ${clock[0]!.replace(/^.*\b(?:until|till|by|before)\s+(?:at least\s+)?/i, "")} today`, now)
+  if (!at) return null
+  return {
+    title,
+    said: title.charAt(0).toLowerCase() + title.slice(1),
+    clockWord: midnight ? "midnight" : word,
+    by: at.getTime(),
+    ...(doneWhen ? { doneWhen } : {}),
+    source: clip(goal[0]!),
+  }
+}
+
+/** Whether a message is a brain dump: long, fewer than two clocks, and at least two plans — or one goal with a clock. */
 export function looksLikeDump(text: string): boolean {
   const t = text.trim()
-  if (t.length < 160 || /\badd to\b/i.test(t)) return false
-  if (looksLikeRecipe(t)) return false
+  if (/\badd to\b/i.test(t) || looksLikeRecipe(t)) return false
+  // A single goal with a clock is a dump. Several plans are no longer required, and the 160-character floor does not apply.
+  if (hasDeadlineGoal(t)) return true
+  if (t.length < 160) return false
   if ((t.match(/\b\d{1,2}:\d{2}\b/g) ?? []).length >= 2) return false
   const leads = (t.match(new RegExp(String.raw`\b${PLAN_LEAD}\b`, "gi")) ?? []).length
   const starts = sentences(t).filter((s) => VERB_START.test(s.replace(FILLER_START, ""))).length
@@ -212,7 +280,8 @@ export function looksLikeBrief(sentence: string): boolean {
 export function readDump(text: string, now: Date): DumpRead {
   const { text: unquoted, dropped } = stripQuoted(text)
   const said = unquoted.replace(LIST_PREFIX, "")
-  const out: DumpRead = { intentions: [], waiting: [], feedback: [], briefs: [], rest: [], quoted: dropped }
+  const deadline = readDeadlineGoal(unquoted, now) ?? undefined
+  const out: DumpRead = { intentions: [], waiting: [], feedback: [], briefs: [], rest: [], quoted: dropped, ...(deadline ? { deadline } : {}) }
   let prevVerb: string | null = null
   for (const s of sentences(said)) {
     // "ASAP!!!!" on its own marks the plan before it.
@@ -239,6 +308,8 @@ export function readDump(text: string, now: Date): DumpRead {
     }
     if (!took) prevVerb = null
     if (took || drug || way) continue
+    // The deadline goal is its own row (a required to-do), not a brief and not a log line.
+    if (deadline && GOAL_BODY.test(s)) continue
     // A sentence the reader could not make a step of, that is still a piece of work, is a brief: kept whole.
     if (looksLikeBrief(s)) out.briefs.push(clean(s))
     else out.rest.push(clean(s))

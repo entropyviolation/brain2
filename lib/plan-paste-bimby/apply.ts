@@ -16,7 +16,7 @@
  * - note → a dated entry on the operation's Notes, one a section
  */
 
-import { discardUndo, runAsAction } from "@/lib/action-history"
+import { discardUndo, holdUndo, runAsAction } from "@/lib/action-history"
 import { useEventStore } from "@/lib/event-store"
 import { makeNoteEntry } from "@/lib/item-notes"
 import { itemTitle } from "@/lib/item-utils"
@@ -72,6 +72,7 @@ export function applyPlanPaste(operationId: string, plan: PlanBreakdown, picked:
   const label = `Plan Paste BIMBY: ${plan.title || itemTitle(op)}`
   const chosen = plan.items.filter((i) => picked.has(i.id))
   if (!chosen.length) return { wrote: [] }
+  const undoHold = holdUndo(label)
   const counts = new Map<string, number>()
   const bump = (what: string) => counts.set(what, (counts.get(what) ?? 0) + 1)
   const kept: string[] = []
@@ -197,6 +198,7 @@ export function applyPlanPaste(operationId: string, plan: PlanBreakdown, picked:
 
   // A paste that added nothing must not leave an empty undo step over the last real write.
   if (!counts.size) discardUndo(label)
+  else undoHold.commit()
   const plural = (what: string, n: number) => (n === 1 ? what : what === "brief" ? "brief" : `${what}s`)
   const order = ["brief", "phase", "step", "to-do", "repeating check", "deadline", "part", "rule", "note"]
   const wrote = order.filter((k) => counts.get(k)).map((k) => `${counts.get(k)} ${plural(k, counts.get(k)!)}`)

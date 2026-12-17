@@ -58,6 +58,8 @@ describe("readBeforeAsk", () => {
   it("reads the time question, and both together", () => {
     expect(readBeforeAsk("how many minutes until carl gets back?")).toMatchObject({ time: true })
     expect(readBeforeAsk("how many minutes until carl gets back? and what do i have to do in the minutes")).toMatchObject({ time: true, list: true })
+    expect(readBeforeAsk("how much longer until ada gets here?")).toMatchObject({ anchor: { key: "ada:home" }, time: true, list: false })
+    expect(readBeforeAsk("how long do I have until ada gets home?")).toMatchObject({ time: true })
   })
   it("leaves the filing alone", () => {
     expect(readBeforeAsk(FILING)).toBeNull()

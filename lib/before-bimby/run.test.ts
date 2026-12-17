@@ -40,8 +40,12 @@ describe("the ask, from the real morning", () => {
   it("adds the list under a model answer", () => {
     expect(beforeAppendix("how many minutes until carl gets back?", NOW, data)).toMatch(/^Before Carl gets home, you said you have to:\n1\. Clean the house/)
   })
-  it("passes a time question it cannot answer when nothing was said", () => {
-    expect(answerBefore({ key: "marilyn:home", label: "Marilyn gets home" }, { list: false, time: true }, data, NOW)).toBeNull()
+  it("answers a time question when nothing was said, so the lane keeps the line", () => {
+    const reply = answerBefore({ key: "ada:home", label: "Ada gets home" }, { list: false, time: true }, data, NOW)!
+    expect(reply).toContain("No time said today for when Ada gets home")
+    expect(reply).toContain("Nothing said today that you have to do before Ada gets home")
+    expect(tryBefore("how much longer until ada gets here?", NOW, { tasks: [], logs: [] })?.text).toContain("No time said today")
+    expect(tryBefore("how long do I have until ada gets home?", NOW, { tasks: [], logs: [] })?.route).toContain("BEFORE")
   })
 })
 

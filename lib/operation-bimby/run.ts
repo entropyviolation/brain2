@@ -12,10 +12,11 @@
  * asked only for other questions and for "done" words code could not place.
  * What was written is listed by code, never by the model.
  *
- * Threads are kept per operation in localStorage (`brain2-operation-bimby-threads`), 60 lines each.
+ * Threads are kept per operation in localStorage (`brain2-operation-bimby-threads`), 60 lines each,
+ * and a copy is posted to `/api/bimby-threads` for the nightly loop.
  */
 
-import { runAsAction } from "@/lib/action-history"
+import { discardUndo, holdUndo, runAsAction } from "@/lib/action-history"
 import { chatCrew } from "@/lib/bim-flow/chat-models"
 import { ollamaCall, type ModelCall } from "@/lib/bim-flow/ollama"
 import { runWithoutCompletionPopup } from "@/lib/completion-events"
@@ -24,6 +25,7 @@ import { parseLocalDate } from "@/lib/date-utils"
 import { withItemWriteSource } from "@/lib/item-write-source"
 import { isSecret } from "@/lib/secrets"
 import { secretsShown } from "@/lib/secrets-store"
+import { pushSideThread } from "@/lib/bimby-side-sync"
 import { persistKey } from "@/lib/storage-keys"
 import { useTaskStore } from "@/lib/task-store"
 import { operationTime } from "@/lib/operation-links"
@@ -36,6 +38,8 @@ import { classifyPaste } from "./paste"
 import { codeAnswer } from "./answer"
 import { checkReply, OP_SCHEMA, opPrompt, type OpLine } from "./ask"
 import { askChoices, readQuestion, readTell, type Tell, type When, type WorkSitting } from "./read"
+import { applyOptimalPanels } from "./panels-apply"
+import { readOptimalPanelsAsk } from "./panels"
 import { hours, operationWorld, type OpWorld } from "./world"
 
 export const THREADS_KEY = persistKey("operation-bimby-threads")
@@ -97,6 +101,7 @@ export function applyWrites(world: OpWorld, w: OpWrites, now = new Date()): { wr
   const store = () => useTaskStore.getState()
   const anything = w.done.length || w.stageUps.length || w.work
   if (!anything) return { wrote }
+  const undoHold = holdUndo(label)
   // Told after the fact, often many at once: points and archive run as usual, but no review popup per to-do.
   withItemWriteSource({ surface: "bim", name: "Operation BIMBY" }, () =>
     runWithoutCompletionPopup(() => runAsAction(label, () => {
@@ -121,6 +126,8 @@ export function applyWrites(world: OpWorld, w: OpWrites, now = new Date()): { wr
       }
     })),
   )
+  if (!wrote.length) discardUndo(label)
+  else undoHold.commit()
   return wrote.length ? { wrote, undoLabel: label } : { wrote }
 }
 
@@ -172,6 +179,22 @@ export async function askOperationBimby(input: {
   const world = liveWorld(input.operationId, now)
   if (!world) return { id: lineId("bimby"), who: "bimby", text: "This operation is gone.", at, by: "code" }
   const said = input.said.trim()
+  // "Create and populate the optimal panels" reads what this operation already
+  // holds and turns those panels on. A question only answers.
+  const panels = readOptimalPanelsAsk(said)
+  if (panels) {
+    const filed = applyOptimalPanels(world.id, now, panels === "do")
+    return {
+      id: lineId("bimby"),
+      who: "bimby",
+      text: filed.text,
+      at,
+      by: "code",
+      ms: Date.now() - started,
+      thought: "Read by code from the rows this operation already holds. A panel turns on where those rows live. The brief fills a deadline or a phase only while that instrument is empty.",
+      ...(filed.wrote.length ? { wrote: filed.wrote, undoLabel: filed.undoLabel } : {}),
+    }
+  }
   // A long paste is a log, a plan, an update, a resource, or notes. A log is filed.
   // A plan is a card. The others are kept on the notes. A short line falls through.
   const kind = classifyPaste(said)
@@ -318,7 +341,9 @@ function readAll(): Record<string, OpLine[]> {
 
 export function loadThread(operationId: string): OpLine[] {
   const lines = readAll()[operationId]
-  return Array.isArray(lines) ? lines.filter((l) => l && typeof l.text === "string") : []
+  const kept = Array.isArray(lines) ? lines.filter((l) => l && typeof l.text === "string") : []
+  if (kept.length) pushSideThread("operation", operationId, kept)
+  return kept
 }
 
 export function saveThread(operationId: string, lines: readonly OpLine[]): void {
@@ -330,4 +355,5 @@ export function saveThread(operationId: string, lines: readonly OpLine[]): void 
   } catch {
     // Storage full or off: the thread lives while the tab is open.
   }
+  pushSideThread("operation", operationId, lines)
 }

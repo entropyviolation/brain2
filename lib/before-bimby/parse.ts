@@ -207,7 +207,7 @@ export function readBeforeAsk(text: string): BeforeAsk | null {
   const hit = readAnchor(t)
   if (!hit) return null
   const head = t.slice(0, hit.index)
-  const time = /\bhow (?:many|much)\s+(?:minutes|mins|hours|hrs|time)\b|\bhow long\b|\bwhen (?:does|is|will)\b|\bwhat time\b/i.test(t)
+  const time = /\bhow (?:many|much)\s+(?:minutes|mins|hours|hrs|time|longer)\b|\bhow long\b|\bwhen (?:does|is|will)\b|\bwhat time\b/i.test(t)
   const list =
     /\bwhat(?:'s|s| is)?\s+(?:do|does|else|left|still|remaining|on my (?:list|plate))\b|\bwhat\s+(?:do|should|must)\s+(?:i|we)\b|\bwhat\s+(?:i|we)\s+(?:still\s+)?(?:have|need|gotta)\s+to\s+do\s*\??$|\b(?:to ?do|todo|need to do|have to do|left to do|get done)\b.*\?$|\bwhat do i have to do in\b|\bwhat (?:do i )?(?:have|need) to do\b/i.test(t) &&
     (ASKING.test(t) || /\?\s*$/.test(t) || /\band what\b/i.test(t))
