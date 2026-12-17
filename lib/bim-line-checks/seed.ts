@@ -12,6 +12,10 @@ import { useHabitsStore } from "@/lib/habits-store"
 import { useTaskStore } from "@/lib/task-store"
 import { TaskType, type WeeklyTask } from "@/lib/types"
 import type { Seed } from "./sets"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "import", name: "seed" } as const
 
 const dayOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
 
@@ -30,7 +34,7 @@ export function applySeed(seed: Seed | undefined, now: Date): void {
     useTaskStore.getState().addList({ id, name: list.name, color: "#888888", createdAt: now })
     for (const item of list.items) {
       const task = createScheduledTodoTask({ description: item, period: "day", date: now })
-      useTaskStore.getState().addTask({ ...task, lists: [id] })
+      withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().addTask({ ...task, lists: [id] }))
     }
   }
   if (seed.displaced) {

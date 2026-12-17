@@ -118,6 +118,10 @@ import type { World } from "@/lib/lists-helper/types"
 import type { FileGuess, MatchGuess } from "@/lib/inbox-bimby/types"
 import { useInboxChords } from "./hooks/use-inbox-chords"
 import { useInboxRowsScroll } from "./hooks/use-inbox-rows-scroll"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "inbox" } as const
 
 interface InboxProps {
   onTaskSelect: (taskId: string) => void
@@ -329,7 +333,7 @@ export function Inbox({
   const handleClarificationSave = (updatedTask: Task) => {
     const openBefore = openRevisitInboxIds(useTaskStore.getState().tasks).size
     rememberInboxListIds(updatedTask.lists ?? [])
-    updateTask(updatedTask)
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask(updatedTask))
     creditHandled(updatedTask, openBefore)
     setSelectedIds((ids) => ids.filter((id) => id !== updatedTask.id))
     if (walking) advanceWalk(updatedTask.id)

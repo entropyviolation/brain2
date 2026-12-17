@@ -26,6 +26,10 @@ import { createListItem } from "@/lib/item-utils"
 import { useTaskStore } from "@/lib/task-store"
 import type { AttributeDefinition, Folder, ItemRecord, List, Task } from "@/lib/types"
 import type { VocabLang } from "@/lib/vocab/types"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "list", name: "vocab lists" } as const
 
 /** Languages with a bundled 1000-word list. German keeps its daily word but has no list yet. */
 export type ThousandLang = Exclude<VocabLang, "en" | "de">
@@ -273,7 +277,7 @@ export function setVocabKnown(id: string, known: boolean): void {
   const store = useTaskStore.getState()
   const item = store.tasks.find((t) => t.id === id)
   if (!item || isVocabKnown(item) === known) return
-  store.updateTask({ ...item, attributes: { ...(item.attributes ?? {}), [VOCAB_ATTR.known]: known } })
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.updateTask({ ...item, attributes: { ...(item.attributes ?? {}), [VOCAB_ATTR.known]: known } }))
 }
 
 /** A word studied from the 1000 list or My words, read back from its item. */
@@ -329,6 +333,6 @@ export function addMyWord(
   if (entry.gloss) attributes[VOCAB_ATTR.gloss] = entry.gloss
   if (entry.ipa) attributes[VOCAB_ATTR.ipa] = entry.ipa
   if (entry.reading) attributes[VOCAB_ATTR.reading] = entry.reading
-  store.addTask({ ...item, rewardValue: 0, attributes })
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.addTask({ ...item, rewardValue: 0, attributes }))
   return item.id
 }

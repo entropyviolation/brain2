@@ -13,6 +13,10 @@ import { OPERATION_ATTR } from "@/lib/operation-types"
 import { useTaskStore } from "@/lib/task-store"
 import { emptyTripItinerary } from "@/lib/trip-itinerary"
 import { addModuleCreatedLists, taskStoreModuleListsMutators } from "@/lib/module-lists"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "operations" } as const
 
 function isoDate(d: Date): string {
   return d.toISOString().slice(0, 10)
@@ -58,13 +62,13 @@ export function ensureOperationItineraryModule(operationId: string): ModuleInsta
 
   const byOp = modStore.modules.find((m) => m.config?.operationId === operationId)
   if (byOp) {
-    taskStore.updateTask({
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => taskStore.updateTask({
       ...op,
       attributes: {
         ...(op.attributes ?? {}),
         [OPERATION_ATTR.itineraryModuleId]: byOp.id,
       },
-    })
+    }))
     return byOp
   }
 
@@ -108,7 +112,7 @@ export function ensureOperationItineraryModule(operationId: string): ModuleInsta
   }
 
   if (planDoc) {
-    taskStore.addTask({
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => taskStore.addTask({
       ...planDoc,
       description: `${op.description.trim() || "Operation"} plan`,
       body: `<h1>${op.description.trim() || "Operation"}</h1>
@@ -123,17 +127,17 @@ export function ensureOperationItineraryModule(operationId: string): ModuleInsta
         status: "draft",
       },
       tags: ["docs", "operation"],
-    })
+    }))
   }
 
   modStore.addModuleInstance(moduleInstance)
-  taskStore.updateTask({
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => taskStore.updateTask({
     ...op,
     attributes: {
       ...(op.attributes ?? {}),
       [OPERATION_ATTR.itineraryModuleId]: moduleInstance.id,
     },
-  })
+  }))
 
   return moduleInstance
 }

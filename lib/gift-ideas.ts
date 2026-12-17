@@ -21,6 +21,10 @@
 import { createListItem, itemTitle, itemTitleOrUntitled } from "@/lib/item-utils"
 import { useTaskStore } from "@/lib/task-store"
 import type { Folder, List, Task } from "@/lib/types"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "list", name: "gift ideas" } as const
 
 export const GIFT_IDEAS_FOLDER_ID = "gift-ideas"
 export const GIFT_IDEAS_FOLDER_NAME = "Gift ideas"
@@ -188,6 +192,6 @@ export function addGiftIdeaOnList(personId: string, text: string): Task | null {
   const list = findGiftIdeasList(useTaskStore.getState().lists, personId)
   if (!list) return null
   const item = createListItem(trimmed, [list.id])
-  useTaskStore.getState().addTask(item)
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().addTask(item))
   return item
 }

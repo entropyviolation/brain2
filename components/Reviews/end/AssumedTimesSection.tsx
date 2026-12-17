@@ -31,6 +31,10 @@ import { itemTitle } from "@/lib/item-utils"
 import { fromClock, linkTimes, toClock, type TimeField, type TimeTriple } from "@/lib/assumed-time-math"
 
 import { pendingAssumedTasks } from "@/lib/assumed-tasks"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "review" } as const
 
 export { pendingAssumedTasks }
 
@@ -61,7 +65,7 @@ function AssumedTimeRow({ task, period }: { task: Task; period: ReviewPeriod }) 
 
   const negligible = () => {
     const confirmed = confirmTaskTimes(task.id, { durationMinutes: 0 })
-    if (confirmed) updateTask({ ...confirmed, timeNegligible: true })
+    if (confirmed) withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({ ...confirmed, timeNegligible: true }))
   }
 
   const pending = unconfirmedEstimates(task.estimates)
@@ -140,7 +144,7 @@ function AssumedTimeRow({ task, period }: { task: Task; period: ReviewPeriod }) 
             type="checkbox"
             checked={!!task.timeRough}
             aria-label={`Est. ${itemTitle(task)}`}
-            onChange={(e) => updateTask({ ...task, timeRough: e.target.checked ? true : undefined })}
+            onChange={(e) => withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({ ...task, timeRough: e.target.checked ? true : undefined }))}
           />
           Est.
         </label>

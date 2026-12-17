@@ -73,6 +73,7 @@ import { LANE_BODIES, guardHolds } from "./bim-chat-lane-bodies"
 import { observeQuietly } from "./bim-chat-observe"
 import { dropObservations } from "./bim-observations"
 import { inArea, LINE_FACTS_V, stampFacts } from "./bim-line-facts"
+import { newItemWriteRunId, peekItemWriteAttribution, withItemWriteSource } from "@/lib/item-write-source"
 
 // Everything screens and tests import from here. The parts live in the `bim-chat-*.ts` files beside this one.
 export { BIM_CHAT_ID, BIM_CHAT_SOURCE, TURN_LIMIT_MS, TRANSCRIPT_CAP, CONVO_CAP, replyFailed, bimChoices, bimReplyText } from "./bim-chat-line"
@@ -126,11 +127,23 @@ async function inContext(text: string, now: Date, opts: SendOpts & { line?: unkn
  * One line from you. Never throws. A follow-up is made whole from the thread first; the reply carries
  * `readAs` so you can see what BIM took it to mean. Any question becomes the thread's new focus.
  */
-export async function sendToBim(
-  text: string,
-  now = new Date(),
-  opts: { llm?: boolean; lastBim?: string; photos?: IncomingAttachment[]; origin?: TraceOrigin; about?: CardRef; line?: LineRef & { pair?: string }; search?: WebSearch; chatId?: string; learned?: { query: string }; lineId?: string; signal?: AbortSignal; onLive?: (live: TurnLive) => void } = {},
-): Promise<BimLine> {
+type SendToBimOpts = { llm?: boolean; lastBim?: string; photos?: IncomingAttachment[]; origin?: TraceOrigin; about?: CardRef; line?: LineRef & { pair?: string }; search?: WebSearch; chatId?: string; learned?: { query: string }; lineId?: string; signal?: AbortSignal; onLive?: (live: TurnLive) => void }
+
+/**
+ * One turn is one write run (graph integrity G1): every item write any lane makes in it shares one `runId`, names
+ * the lane that made it (`runLanes`' `wrap`), and says the line it came from. The reply carries the run id, so
+ * the turn can be undone or judged as one run. A nested turn (`big:`) shares the outer run.
+ */
+export function sendToBim(text: string, now = new Date(), opts: SendToBimOpts = {}): Promise<BimLine> {
+  const outer = peekItemWriteAttribution()
+  const runId = outer?.surface === "bim" && outer.runId ? outer.runId : newItemWriteRunId(now.getTime())
+  return withItemWriteSource({ surface: "bim", name: "BIM chat", actor: "machine", runId, ...(opts.lineId ? { from: [opts.lineId] } : {}) }, async () => {
+    const line = await sendToBimTurn(text, now, opts)
+    return line.runId ? line : { ...line, runId }
+  })
+}
+
+async function sendToBimTurn(text: string, now: Date, opts: SendToBimOpts): Promise<BimLine> {
   // Secret spans (`docs/SECRETS.md`): unless this line EXPLICITLY includes secrets (passphrase typed), every reader
   // of the turn — router, lanes, patterns, cues, follow-through, learning, the Trace — gets the line with its
   // `\secret` spans cut out. Only the executor's write keeps your exact words (`raw`), so the span stays in the
@@ -455,6 +468,7 @@ async function sendLine(text: string, now = new Date(), opts: SendOpts = {}): Pr
       onLane: (lane) => {
         if (opts.turn) opts.turn.stage = lane
       },
+      wrap: (lane, run) => withItemWriteSource({ surface: "bim", name: `BIM chat · ${lane}`, actor: "machine" }, run),
     })
     // The ladder is last and always answers, so this is only reached if the lane list is ever cut short.
     // The lane that took the turn is a typed fact on the reply (`bim-line-facts.ts`), not read back from its label.

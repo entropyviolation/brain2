@@ -28,6 +28,10 @@ import {
   shopViewDraft,
 } from "./shop-lists"
 import "./shopping.css"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "list" } as const
 
 export function ShoppingBoard({ testId, className }: { testId: string; className?: string }) {
   const hydrated = usePersistHydrated(useTaskStore.persist)
@@ -84,7 +88,7 @@ export function ShoppingBoard({ testId, className }: { testId: string; className
     }
     const item = shopAddItem(readyName, home)
     if (!item) return
-    useTaskStore.getState().addTask(item)
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().addTask(item))
     setViews(base.map((row) => (row.id === active.id ? { ...row, listIds } : row)))
     setName("")
   }
@@ -92,7 +96,7 @@ export function ShoppingBoard({ testId, className }: { testId: string; className
   const toggle = (id: string) => {
     const task = useTaskStore.getState().tasks.find((row) => row.id === id)
     if (!task) return
-    useTaskStore.getState().updateTask({ ...task, completed: !task.completed })
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().updateTask({ ...task, completed: !task.completed }))
   }
 
   return (

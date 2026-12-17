@@ -20,6 +20,10 @@ import { buildCarEvent, carLine, readCarRental, splitCarRental, type CarRental }
 import { extractFlights } from "./extract"
 import { fillBlanks } from "./lookup"
 import type { FiledFlight, FlightDraft } from "./types"
+import { withItemWriteSource } from "@/lib/item-write-source"
+
+/** G1: every write this BIMBY makes names it. */
+const SOURCE = { surface: "bim", name: "Flight BIMBY" } as const
 
 export const FLIGHT_EVENT_COLOR = "#0ea5e9"
 
@@ -291,13 +295,13 @@ export function fileFlightDraft(draft: FlightDraft, now = new Date()): FiledFlig
     let status: FiledFlight["status"]
     if (found) {
       const { next, changed } = mergeBlanks(found, draft)
-      if (changed) taskRepository.update(next)
+      if (changed) withItemWriteSource(SOURCE, () => taskRepository.update(next))
       taskId = found.id
       status = changed ? "updated" : "existing"
     } else {
       const list = flightList(state.lists, (l) => state.addList(l), now)
       const task = buildFlightItem(draft, list.id, now)
-      taskRepository.add(task)
+      withItemWriteSource(SOURCE, () => taskRepository.add(task))
       taskId = task.id
       status = "created"
     }

@@ -62,6 +62,10 @@ import { fmtClock, fmtMinutes } from "./format"
 import { FutureNoteInput } from "./future-note"
 import { SESSION_CLOCK_DEFAULT, useSessionView } from "./session-view-prefs"
 import { useNow } from "./use-now"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "to-do" } as const
 
 type Suggestion = { kind: "random" | "shortest"; lineId: string; seen: string[] }
 
@@ -113,7 +117,7 @@ function RunView({ plan, tasks, onChange }: { plan: SessionPlan; tasks: Task[]; 
     if (!task) return
     const row = penSession?.taskId === task.id ? activeNowObjectives(penSession.nowObjectives).find((o) => o.stepId === stepId) : undefined
     if (row) togglePenColorNowObjectiveComplete(row.id)
-    else updateTask({ ...task, subtasks: settle(task, finishStep(task.subtasks, stepId, undefined)) })
+    else withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({ ...task, subtasks: settle(task, finishStep(task.subtasks, stepId, undefined)) }))
     const latest = useTaskStore.getState().tasks
     if (lineIsDone(line, latest)) return onChange(finishLine(plan, line.id, latest, new Date()))
     if (line.id !== plan.activeLineId || focusStep?.id !== stepId) return onChange(plan)
@@ -129,15 +133,15 @@ function RunView({ plan, tasks, onChange }: { plan: SessionPlan; tasks: Task[]; 
   const saveLineEst = (line: SessionLine, minutes: number) => {
     const { task, step } = lineTarget(line, tasks)
     if (task && !(step ? step.subtasks : task.subtasks)?.length) {
-      if (step) updateTask({ ...task, subtasks: updateNestedStep(task.subtasks, step.id, { estimatedDuration: minutes || undefined }) })
-      else updateTask({ ...task, estimatedDuration: minutes || undefined })
+      if (step) withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({ ...task, subtasks: updateNestedStep(task.subtasks, step.id, { estimatedDuration: minutes || undefined }) }))
+      else withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({ ...task, estimatedDuration: minutes || undefined }))
     }
     onChange(setLineEstimate(plan, line.id, minutes))
   }
 
   const saveStepEst = (line: SessionLine, stepId: string, minutes: number) => {
     const task = tasks.find((t) => t.id === line.taskId)
-    if (task) updateTask({ ...task, subtasks: updateNestedStep(task.subtasks, stepId, { estimatedDuration: minutes || undefined }) })
+    if (task) withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({ ...task, subtasks: updateNestedStep(task.subtasks, stepId, { estimatedDuration: minutes || undefined }) }))
   }
 
   const [openSteps, setOpenSteps] = useState<Record<string, boolean>>({})
@@ -147,7 +151,7 @@ function RunView({ plan, tasks, onChange }: { plan: SessionPlan; tasks: Task[]; 
   /** Tick a whole line: the current one moves you on, any other leaves you where you are. */
   const lineDone = (line: SessionLine) => {
     const { task, step } = lineTarget(line, tasks)
-    if (task && step && !step.completed) updateTask({ ...task, subtasks: settle(task, finishStep(task.subtasks, step.id, undefined)) })
+    if (task && step && !step.completed) withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({ ...task, subtasks: settle(task, finishStep(task.subtasks, step.id, undefined)) }))
     if (task && !step && !task.completed) completeTask(task.id)
     if (suggest?.lineId === line.id) setSuggest(null)
     onChange(finishLine(plan, line.id, useTaskStore.getState().tasks, new Date()))

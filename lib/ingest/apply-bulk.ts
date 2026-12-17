@@ -15,6 +15,10 @@ import { findGroceryList, groceryCardText, isGroceryListName } from "./apply-gro
 import { parseBulkBuckets, type BulkBucket } from "./parse-bulk"
 import { taskStoreMutators } from "./apply-capture"
 import type { ApplyResult, DuplicateAddEntry, PendingClarify } from "./types"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "bim", name: "bulk filing" } as const
 
 const SEE_RE = /^(see|peek|look|show)$/
 const DISMISS_RE = /^(dismiss|leave|skip|no|nah|nope)$/
@@ -74,7 +78,7 @@ export function applyBulk(text: string, opts?: { sendToInbox?: boolean; now?: Da
         })
         continue
       }
-      useTaskStore.getState().addTask(placed.task)
+      withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().addTask(placed.task))
       ids.push(placed.task.id)
       group.added.push(placed.title)
     }
@@ -265,7 +269,7 @@ function addDuplicatesAgain(entries: DuplicateAddEntry[], now: Date): ApplyResul
       sendToInbox: false,
     })
     if (!placed) continue
-    useTaskStore.getState().addTask(placed.task)
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().addTask(placed.task))
     ids.push(placed.task.id)
     titles.push(placed.title)
     if (placed.grocery) grocery = true

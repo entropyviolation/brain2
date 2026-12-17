@@ -22,6 +22,10 @@ import { toggleCompletion } from "@/lib/services/completion-service"
 import { useTaskStore } from "@/lib/task-store"
 import type { HabitFrequency, HabitListSentLink, Task } from "@/lib/types"
 import "./habit-form-dialog.css"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "habits" } as const
 
 export interface HabitListPopupProps {
   listId: string | null
@@ -75,7 +79,7 @@ export function HabitListPopup({ listId, link, frequency, container, onClose, br
   const toggle = (item: Task) => {
     if (!listId) return
     if (measure === "sent") {
-      updateTask(withSentMark(item, [listId], !isSentOnList(item, listId), new Date()))
+      withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask(withSentMark(item, [listId], !isSentOnList(item, listId), new Date())))
       return
     }
     if (measure === "completed") runWithoutCompletionPopup(() => toggleCompletion(item.id))

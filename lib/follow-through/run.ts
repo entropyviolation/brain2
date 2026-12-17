@@ -113,7 +113,7 @@ const afterOptions = ["not said", ...AFTER_WORDS.map((w, i) => `${i} ${w}`)]
 const levelValue = (n: number | undefined, words: readonly string[]) => (n === undefined ? "not said" : `${n} ${words[n]}`)
 const field = (key: string, label: string, value: string, options?: string[]): EffectField => ({ key, label, type: options ? "select" : "text", value, ...(options ? { options } : {}) })
 
-function verdictEffect(id: string, step: Step, change: LinkChange, action?: Action): Effect {
+export function verdictEffect(id: string, step: Step, change: LinkChange, action?: Action): Effect {
   const tail = change.verdict === "displaced" && step.displacedBy ? ` by ${step.displacedBy}` : action ? ` at ${clock(action.at)}` : ""
   return {
     id,
@@ -285,14 +285,16 @@ export function applyFollowEffect(effect: Effect): { ok: boolean; message: strin
 }
 
 /** Reject: a wrong link is undone and never proposed again; a wrong feeling is kept out of every count. */
-export function rejectFollowEffect(effect: Effect): void {
+/** Reject on a `verdict` or `feeling` card. From Tidy up, `keepOpenDays` keeps the step open and off that board for that long. */
+export function rejectFollowEffect(effect: Effect, opts: { keepOpenDays?: number; now?: Date } = {}): void {
   const store = useFollowStore.getState()
   if (!effect.ref) return
   if (effect.kind === "verdict") {
     const step = allSteps(followLedger()).find((s) => s.id === effect.ref)
     if (!step) return
     if (step.actionId) store.setAction(step.actionId, { stepId: undefined })
-    store.setStep(step.id, { verdict: "open", actionId: undefined, delayMin: undefined, displacedBy: undefined, refused: [...(step.refused ?? []), ...(step.actionId ? [step.actionId] : [])] })
+    const keep = opts.keepOpenDays ? { tidyAfter: new Date((opts.now ?? new Date()).getTime() + opts.keepOpenDays * 86_400_000).toISOString() } : {}
+    store.setStep(step.id, { verdict: "open", actionId: undefined, delayMin: undefined, displacedBy: undefined, refused: [...(step.refused ?? []), ...(step.actionId ? [step.actionId] : [])], ...keep })
   } else if (effect.kind === "feeling") store.setFeeling(effect.ref, { standing: "rejected" })
 }
 

@@ -34,6 +34,10 @@ import type { PersonPipeline, Task } from "@/lib/types"
 import "./person-pipelines.css"
 import { NativeSelect } from "@/components/ui/native-select"
 import { ItemPicker } from "@/components/Lists/item-picker"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "list", name: "people" } as const
 
 type PersonMode = {
   mode: "person"
@@ -150,7 +154,7 @@ function PersonPipelinesEditorView(props: PersonPipelinesEditorProps) {
       props.onChange(readPersonPipelines(next.personPipelines))
       return
     }
-    updateTask(next)
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask(next))
   }
 
   if (props.mode === "person") {
@@ -188,7 +192,7 @@ function PersonPipelinesEditorView(props: PersonPipelinesEditorProps) {
           onAttach={(task) => savePerson(withCompanyPen(task, props.penId))}
           onCreate={(name) => {
             const listId = ensurePeopleIKnowList()
-            addTask(createPerson(name, listId, [{ id: `pp-${Date.now().toString(36)}`, kind: "company-pen", penId: props.penId }]))
+            withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => addTask(createPerson(name, listId, [{ id: `pp-${Date.now().toString(36)}`, kind: "company-pen", penId: props.penId }])))
           }}
         />
       </section>

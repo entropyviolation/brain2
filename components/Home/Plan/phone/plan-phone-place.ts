@@ -24,6 +24,10 @@ import { useEventStore } from "@/lib/event-store"
 import { useTaskStore } from "@/lib/task-store"
 import { countingMinutes, DEFAULT_ESTIMATE_MIN } from "@/lib/todo-steps"
 import type { CalendarEvent } from "@/lib/types"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "plan" } as const
 
 export type PlaceMode = "day" | "week" | "month"
 
@@ -69,21 +73,21 @@ export function placeRailItem(input: {
   if (!task) return null
 
   if (input.hour == null) {
-    useTaskStore.getState().updateTask({ ...task, scheduledDate: toLocalCalendarDate(input.date) })
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().updateTask({ ...task, scheduledDate: toLocalCalendarDate(input.date) }))
     return null
   }
 
   const hour = input.hour
   const minute = 0
   const scheduledDate = new Date(input.date.getFullYear(), input.date.getMonth(), input.date.getDate(), hour, minute)
-  useTaskStore.getState().updateTask({
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().updateTask({
     ...task,
     scheduledDate,
     scheduledTime: `${pad(hour)}:${pad(minute)}`,
     scheduledWeek: undefined,
     scheduledMonth: undefined,
     scheduledYear: undefined,
-  })
+  }))
 
   const durationMinutes =
     input.mode === "week"
@@ -136,14 +140,14 @@ export function movePlanTime(actionId: string, date: Date, hour: number, minute 
   if (action.source === "todo" && action.sourceId) {
     const task = useTaskStore.getState().tasks.find((row) => row.id === action.sourceId)
     if (task) {
-      useTaskStore.getState().updateTask({
+      withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().updateTask({
         ...task,
         scheduledDate: new Date(date.getFullYear(), date.getMonth(), date.getDate(), hour, minute),
         scheduledTime: next.startTime,
         scheduledWeek: undefined,
         scheduledMonth: undefined,
         scheduledYear: undefined,
-      })
+      }))
     }
   }
   return next
@@ -178,33 +182,33 @@ export function moveItemToDay(
     moveTaskTime(id, date, h || 0, m || 0)
     return
   }
-  useTaskStore.getState().updateTask({ ...task, scheduledDate: toLocalCalendarDate(date) })
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().updateTask({ ...task, scheduledDate: toLocalCalendarDate(date) }))
 }
 
 export function unscheduleTask(taskId: string, date: Date, mode: PlaceMode): void {
   const task = useTaskStore.getState().tasks.find((row) => row.id === taskId)
   if (!task) return
   if (mode === "day") {
-    useTaskStore.getState().updateTask({ ...task, scheduledTime: undefined })
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().updateTask({ ...task, scheduledTime: undefined }))
     usePlannedActionStore.getState().deleteForSource(formatLocalDateKey(date), "todo", taskId)
     return
   }
   if (mode === "week") {
-    useTaskStore.getState().updateTask({
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().updateTask({
       ...task,
       scheduledDate: undefined,
       scheduledTime: undefined,
       scheduledWeek: getWeekString(date),
-    })
+    }))
     return
   }
-  useTaskStore.getState().updateTask({
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().updateTask({
     ...task,
     scheduledDate: undefined,
     scheduledTime: undefined,
     scheduledWeek: undefined,
     scheduledMonth: formatLocalMonthKey(date),
-  })
+  }))
 }
 
 export function unscheduleEvent(eventId: string): void {

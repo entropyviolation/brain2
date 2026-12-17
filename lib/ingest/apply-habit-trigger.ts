@@ -17,6 +17,10 @@ import {
   type HabitTriggerMatch,
 } from "./text-triggers"
 import type { ApplyResult } from "./types"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "bim", name: "habit trigger filing" } as const
 
 export function tryApplyHabitTrigger(raw: string, now = new Date()): ApplyResult | null {
   const habits = useHabitsStore.getState().tasks.filter((t) => !t.frequency || t.frequency === "daily")
@@ -104,7 +108,7 @@ function attachDoneNotes(habit: WeeklyTask, date: Date, note: string): void {
   if (existing) {
     const prev = (existing.notes ?? "").trim()
     const next = prev && !prev.includes(note) ? `${prev}\n${note}` : prev || note
-    taskRepository.update({ ...existing, notes: next })
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => taskRepository.update({ ...existing, notes: next }))
     return
   }
   // Completion may still be writing — patch via a microtask-free re-read after

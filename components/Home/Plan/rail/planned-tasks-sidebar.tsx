@@ -52,6 +52,10 @@ import {
   wakingWindowMinutes,
 } from "../plan-capacity"
 import { NativeSelect } from "@/components/ui/native-select"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "plan" } as const
 
 export type PlannedSidebarMode = "month" | "week" | "day"
 type RailSort = "name" | "duration" | "created"
@@ -290,7 +294,7 @@ export function PlannedTasksSidebar({
     e.preventDefault()
     const description = newTodoText.trim()
     if (!description) return
-    addTask(createScheduledTodoTask({ description, period: mode, date: currentDate }))
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => addTask(createScheduledTodoTask({ description, period: mode, date: currentDate })))
     setNewTodoText("")
     setShowTodos(true)
   }

@@ -47,6 +47,10 @@ import { createListItem, itemBody, itemTitleOrUntitled, withCategoryDefaults } f
 import { parseSmartCapture } from "@/lib/smart-parse"
 import { useTaskStore } from "@/lib/task-store"
 import type { Task } from "@/lib/types"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "inbox" } as const
 
 function asAppleNote(task: Task): { title: string; body: string } {
   return {
@@ -126,7 +130,7 @@ export function IphoneNotesStore({ hideTrigger = false }: { hideTrigger?: boolea
         const { suggestion } = parseSmartCapture(line)
         const description = suggestion.description || line
         const base = withCategoryDefaults(createListItem(description, [list.id]), list)
-        addTask({
+        withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => addTask({
           ...base,
           ...(suggestion.attachedDate ? { attachedDate: suggestion.attachedDate } : {}),
           ...(suggestion.deadline ? { deadline: suggestion.deadline } : {}),
@@ -141,7 +145,7 @@ export function IphoneNotesStore({ hideTrigger = false }: { hideTrigger?: boolea
             ...(typeof noteId === "string" && noteId ? { appleNoteId: noteId } : {}),
           },
           captureOrigin: noteOrigin,
-        })
+        }))
         created += 1
       }
     }

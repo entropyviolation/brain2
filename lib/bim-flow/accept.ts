@@ -121,7 +121,10 @@ function acceptTimeblock(s: Suggestion, note: string): Accepted {
 }
 
 function acceptItem(s: Suggestion): Accepted {
-  const result = runAsAction(`Accept suggested item: ${s.title}`, () => applyCapture(s.list ? `${s.list}: ${s.title}` : s.title, { sendToInbox: !s.list }))
+  // The same door as an accepted block: a model suggested it, the person said yes.
+  const result = runAsAction(`Accept suggested item: ${s.title}`, () =>
+    withItemWriteSource({ surface: "llm-suggestion" }, () => applyCapture(s.list ? `${s.list}: ${s.title}` : s.title, { sendToInbox: !s.list })),
+  )
   return { ok: result.status === "ok", message: (result.reply ?? "").toUpperCase() }
 }
 

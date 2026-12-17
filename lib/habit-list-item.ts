@@ -18,6 +18,10 @@ import { COGS_NAV_RESTORE_EVENT } from "@/lib/screen-location"
 import { itemTitle } from "@/lib/item-utils"
 import { useTaskStore } from "@/lib/task-store"
 import type { AttributeValue, List, Task, WeeklyTask } from "@/lib/types"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "habits" } as const
 
 export const HABIT_STANDING_LIST_ID = "list-habits-standing"
 const RETURN_KEY = "cogs-habit-settings-return"
@@ -61,18 +65,18 @@ export function ensureHabitStandingItem(habit: WeeklyTask): string {
     if (itemTitle(existing) !== name || !(existing.lists ?? []).includes(list.id)) {
       const lists = new Set(existing.lists ?? [])
       lists.add(list.id)
-      store.updateTask({
+      withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.updateTask({
         ...existing,
         title: name,
         description: name,
         lists: [...lists],
         attributes: { ...existing.attributes, sourceHabitId: habit.id },
-      })
+      }))
     }
     return existing.id
   }
   const id = habitStandingItemId(habit.id)
-  store.addTask({
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.addTask({
     id,
     title: name,
     description: name,
@@ -84,7 +88,7 @@ export function ensureHabitStandingItem(habit: WeeklyTask): string {
     tags: ["habit"],
     links: [],
     attributes: { sourceHabitId: habit.id },
-  })
+  }))
   return id
 }
 

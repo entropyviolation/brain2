@@ -66,6 +66,7 @@ import { brain2Env, brain2EnvLine } from "../lib/brain2-env.mjs"
 import { webSearch } from "../lib/bim-flow/web-search.mjs"
 import { cloudChat, cloudKeys, cloudProviders, listCloudModels } from "../lib/bim-flow/cloud-llm.mjs"
 import { AMBIENT_MAX_BODY, ambientFile, appendHeard, readHeard } from "../lib/ambient/store.mjs"
+import { LEDGER_KINDS, LEDGER_MAX_BODY, appendLedger, readLedger } from "../lib/ledger/store.mjs"
 import { phoneFeedFile, pushNotice, readSince as readPhoneFeedSince } from "../lib/phone-feed/store.mjs"
 import { applyVaultPatch } from "../lib/vault-guard.js"
 import { readBody } from "./local-api-json.mjs"
@@ -1391,6 +1392,36 @@ async function handleAmbient(req, res) {
 }
 
 /**
+ * Never-trimmed ledgers (`lib/ledger/store.mjs`, graph integrity G2), per user.
+ * `GET ?kind=&since=` → `{ ok, rows }`. `POST { kind, rows }` → `{ ok, written, skipped, refused }`.
+ */
+async function handleLedger(req, res) {
+  const dataDir = userDataDir(ROOT)
+  if (req.method === "GET") {
+    const q = persistQuery(req)
+    const kind = q.get("kind") ?? ""
+    if (!LEDGER_KINDS.has(kind)) return sendJson(res, 400, { ok: false, error: "Unknown ledger" }), true
+    sendJson(res, 200, { ok: true, rows: readLedger(dataDir, kind, q.get("since") ?? "") })
+    return true
+  }
+  if (req.method === "POST") {
+    const raw = await readBody(req).catch(() => "")
+    if (raw.length > LEDGER_MAX_BODY) return sendJson(res, 413, { ok: false, error: "Too big; send fewer rows at once." }), true
+    let body
+    try {
+      body = JSON.parse(raw || "{}")
+    } catch {
+      return sendJson(res, 400, { ok: false, error: "Bad JSON" }), true
+    }
+    if (!LEDGER_KINDS.has(body.kind)) return sendJson(res, 400, { ok: false, error: "Unknown ledger" }), true
+    sendJson(res, 200, { ok: true, ...appendLedger(dataDir, body.kind, body.rows) })
+    return true
+  }
+  sendJson(res, 405, { ok: false, error: "Method not allowed" })
+  return true
+}
+
+/**
  * What BIM wants on the phone's lock screen (`lib/phone-feed/store.mjs`).
  * `GET ?after=<id>` → `{ ok, last, notices }`; the iPhone app's native poller shows each as a notification.
  * `POST { title, body, kind?, key? }` → `{ ok, notice }`; any BIMBY or script can text the phone this way.
@@ -1799,6 +1830,7 @@ export const PERSIST_ROUTES = [
   persistRoute("cloud-keys", ["/api/cloud-llm/keys"], ["GET"], "owner", handleCloudKeys),
   persistRoute("phone-texts", ["/api/phone-texts"], ["GET"], "owner", handlePhoneTexts),
   persistRoute("ambient", ["/api/ambient"], ["GET", "POST"], "owner", handleAmbient),
+  persistRoute("ledger", ["/api/ledger"], ["GET", "POST"], "user", handleLedger),
   persistRoute("phone-feed", ["/api/phone-feed"], ["GET", "POST"], "owner", handlePhoneFeed),
   persistRoute("phone-text-people", ["/api/phone-text-people"], ["GET"], "owner", handlePhoneTextPeople),
   persistRoute("phone-contacts", ["/api/phone-contacts"], ["GET"], "owner", handlePhoneContacts),

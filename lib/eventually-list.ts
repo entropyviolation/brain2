@@ -8,6 +8,10 @@ import { clearedScheduleFields } from "@/lib/scheduling"
 import { findNextActionsFolder } from "@/lib/scheduled-lists-sync"
 import { useTaskStore } from "@/lib/task-store"
 import type { Folder, List, Task } from "@/lib/types"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "list", name: "eventually list" } as const
 
 export const NA_EVENTUALLY_LIST_ID = "na-eventually"
 export const EVENTUALLY_LIST_NAME = "eventually"
@@ -85,11 +89,11 @@ export function placeTasksOnEventually(taskIds: string[]): void {
     const task = useTaskStore.getState().tasks.find((row) => row.id === id)
     if (!task) continue
     const lists = task.lists?.includes(listId) ? task.lists : [...(task.lists ?? []), listId]
-    useTaskStore.getState().updateTask({
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().updateTask({
       ...task,
       ...clearedScheduleFields(),
       lists,
-    })
+    }))
   }
 }
 
@@ -100,10 +104,10 @@ export function leaveEventuallyList(taskId: string): void {
   if (!list) return
   const task = state.tasks.find((row) => row.id === taskId)
   if (!task?.lists?.includes(list.id)) return
-  useTaskStore.getState().updateTask({
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().updateTask({
     ...task,
     lists: task.lists.filter((id) => id !== list.id),
-  })
+  }))
 }
 
 /**
@@ -116,8 +120,8 @@ export function removeUnscheduledFromEventually(taskId: string): void {
   if (!list) return
   const task = state.tasks.find((row) => row.id === taskId)
   if (!task?.lists?.includes(list.id) || taskHasPeriod(task)) return
-  useTaskStore.getState().updateTask({
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().updateTask({
     ...task,
     lists: (task.lists ?? []).filter((id) => id !== list.id),
-  })
+  }))
 }

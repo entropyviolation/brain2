@@ -27,6 +27,10 @@ import {
   type ClockWrite,
 } from "@/lib/completion-review"
 import type { StepTier } from "@/lib/types"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "completion" } as const
 
 export interface CompleteOptions {
   /** Minutes actually spent; stored on the task when provided. */
@@ -67,7 +71,7 @@ export function completeTask(
     updated = { ...withCompleted(updated, true), stage: "completed" }
   }
 
-  return repo.update(updated)
+  return withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => repo.update(updated))
 }
 
 /**
@@ -89,7 +93,7 @@ export function markMissedOpportunity(
   if (missReason) stamped.missReason = missReason
   const regret = clampMissRegret(missRegret)
   if (regret !== undefined) stamped.missRegretLog = [...(task.missRegretLog ?? []), { at: at.toISOString(), value: regret }]
-  return repo.update(stamped)
+  return withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => repo.update(stamped))
 }
 
 /** Highest regret a missed opportunity can carry. 0 is no regret. */
@@ -128,7 +132,7 @@ export function logMissRegret(
   if (!task || regret === undefined || !canLogMissRegret(task)) return task
   rememberWorld("log regret")
   const entry: MissRegretEntry = { at: at.toISOString(), value: regret }
-  return repo.update({ ...task, missRegretLog: [...(task.missRegretLog ?? []), entry] })
+  return withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => repo.update({ ...task, missRegretLog: [...(task.missRegretLog ?? []), entry] }))
 }
 
 /** Remove one regret reading, matched by its `at` stamp (a typo, a double tap). */
@@ -145,7 +149,7 @@ export function removeMissRegretEntry(
   rememberWorld("remove regret")
   const next = { ...task, missRegretLog: log.filter((_, i) => i !== idx) }
   if (next.missRegretLog.length === 0) delete (next as Partial<Task>).missRegretLog
-  return repo.update(next)
+  return withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => repo.update(next))
 }
 
 /** Reopen a missed-opportunity task back to active work. */
@@ -153,7 +157,7 @@ export function unmarkMissedOpportunity(id: string, repo: TaskRepository = taskR
   const task = repo.getById(id)
   if (!task || !isMissed(task)) return task
   rememberWorld("unmiss opportunity")
-  return repo.update(withStatus({ ...task }, "active"))
+  return withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => repo.update(withStatus({ ...task }, "active")))
 }
 
 /** Reopen a completed task (clears the completed flag). */
@@ -161,7 +165,7 @@ export function uncompleteTask(id: string, repo: TaskRepository = taskRepository
   const task = repo.getById(id)
   if (!task || !task.completed) return task
   rememberWorld("uncomplete task")
-  return repo.update(withCompleted({ ...task, completed: false }, false))
+  return withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => repo.update(withCompleted({ ...task, completed: false }, false)))
 }
 
 /** Toggle a task's completion state. */
@@ -349,5 +353,5 @@ export function saveCompletionReview(
   if (clock) updated = { ...updated, ...applyClockWrite(task, clock), completionReview: review }
   else if (legacyMinutes && input.actualDuration !== undefined) updated.actualDuration = legacyMinutes
 
-  return repo.update(updated)
+  return withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => repo.update(updated))
 }

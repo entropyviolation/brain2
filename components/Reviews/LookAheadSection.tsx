@@ -16,6 +16,7 @@
 import { useMemo, useState } from "react"
 import { CalendarPlus, XCircle } from "lucide-react"
 import { useTaskStore } from "@/lib/task-store"
+import { withItemWriteSource } from "@/lib/item-write-source"
 import { openItemDetailPopup } from "@/lib/points-ledger-nav"
 import { itemTitle } from "@/lib/item-utils"
 import { scheduleFieldsForPeriod } from "@/lib/scheduling"
@@ -107,11 +108,11 @@ export function LookAheadSection({
   const [missed, setMissed] = useState<string[]>([])
 
   const pull = (task: Task) => {
-    updateTask({ ...task, ...scheduleFieldsForPeriod(target.period, target.key) })
+    withItemWriteSource({ surface: "review" }, () => updateTask({ ...task, ...scheduleFieldsForPeriod(target.period, target.key) }))
     setPulled((p) => [...p, task.id])
   }
   const miss = (task: Task) => {
-    markMissedOpportunity(task.id)
+    withItemWriteSource({ surface: "review" }, () => markMissedOpportunity(task.id))
     setMissed((m) => [...m, task.id])
   }
 

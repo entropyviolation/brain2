@@ -20,6 +20,10 @@ import {
 import { useTaskStore } from "@/lib/task-store"
 import { taskStoreMutators } from "./apply-capture"
 import type { ApplyResult } from "./types"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "bim", name: "iphone notes filing" } as const
 
 const PART_RE = /^\s*(\d+)\s*\/\s*(\d+)\s*:?\s*/
 
@@ -242,7 +246,7 @@ function parkDump(dump: IphoneNoteDump, attrId: string, now: Date): ApplyResult 
     modifiedAt: dump.modifiedAt || now.toISOString(),
   }
   const item = noteToParkedItem(note, list, IPHONE_NOTES_STORE_SOURCE)
-  useTaskStore.getState().addTask(item)
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().addTask(item))
   persistIphoneNoteIds([attrId])
   const title = noteDisplayTitle(note)
   return {

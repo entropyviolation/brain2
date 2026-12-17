@@ -33,7 +33,14 @@ export function contentWords(text: string): string[] {
 
 /** A plain copy of what search reads, so it can run without the stores. */
 export interface VaultSnapshot {
-  items: { id: string; title: string; type?: string; listIds: string[] }[]
+  items: {
+    id: string
+    title: string
+    type?: string
+    listIds: string[]
+    /** G3: list ids a machine placed this item on and the person has not confirmed. Shown, labeled, never hidden. */
+    unconfirmedListIds?: string[]
+  }[]
   lists: { id: string; name: string }[]
   habits: { id: string; title: string }[]
   scopes: { id: string; name: string; pens: { id: string; name: string }[] }[]
@@ -189,7 +196,9 @@ export function searchVault(
       if (opts.source === "people" ? item.type !== "person" : item.type === "person") continue
       const listIds = item.listIds.filter((id) => !snap.skipListIds.has(id))
       if (item.listIds.length > 0 && listIds.length === 0) continue
-      push(item.id, item.title, { lists: listIds.map((id) => listName.get(id) ?? id) })
+      const open = new Set(item.unconfirmedListIds ?? [])
+      const unconfirmed = listIds.filter((id) => open.has(id)).map((id) => listName.get(id) ?? id)
+      push(item.id, item.title, { lists: listIds.map((id) => listName.get(id) ?? id), ...(unconfirmed.length ? { unconfirmedLists: unconfirmed } : {}) })
     }
   } else if (opts.source === "lists") {
     for (const l of snap.lists) if (!snap.skipListIds.has(l.id)) push(l.id, l.name)

@@ -55,6 +55,10 @@ import { applyListLinksToTask } from "@/lib/list-links"
 import { useListsUiStore } from "@/lib/lists-ui-store"
 import { appendTombstoneIds, useTaskStore } from "@/lib/task-store"
 import type { AttributeDefinition, AttributeValue, List, Task } from "@/lib/types"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "import", name: "instagram lists" } as const
 
 export const INSTAGRAM_FOLLOWING_LIST_ID = "people-i-follow-on-instagram"
 export const INSTAGRAM_FOLLOWING_LIST_NAME = "People I follow on Instagram"
@@ -282,14 +286,14 @@ export function applyInstagramImport(parsed: ParsedInstagramExport): { added: nu
   for (const change of changes) {
     if (change.create) {
       const item = createListItem(change.name, change.lists)
-      useTaskStore.getState().addTask({
+      withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().addTask({
         ...item,
         // createListItem ids are a millisecond plus four random characters, so
         // thousands of rows in one loop collide and addTask drops the repeat.
         id: igAccountId(change.username),
         type: INSTAGRAM_ACCOUNT_TYPE_ID,
         attributes: attributesFromChange(change, undefined),
-      })
+      }))
       added += 1
       continue
     }
@@ -301,7 +305,7 @@ export function applyInstagramImport(parsed: ParsedInstagramExport): { added: nu
       attributes: attributesFromChange(change, current.attributes),
     }
     if (change.name && change.name !== itemTitle(current)) next = withDisplayName(next, change.name)
-    useTaskStore.getState().updateTask(next)
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().updateTask(next))
     updated += 1
   }
   return { added, updated }

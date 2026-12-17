@@ -29,6 +29,10 @@ import { compactDuration, parseDurationInput } from "@/lib/time-entries"
 import { formatStatMinutes, useTaskCardTimeUnit } from "./task-card-unit"
 import { findPen, taskActualSegments, type ActualSegment } from "@/lib/tracked-time"
 import type { Subtask, Task, TimeLogEntry } from "@/lib/types"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "to-do" } as const
 
 export interface SpentBlocksScope {
   taskId: string
@@ -320,7 +324,7 @@ export function SpentBlocks({ scope }: { scope: SpentBlocksScope }) {
   const write = (patch: Partial<Task>) => {
     if (!task) return
     if (onPatch) onPatch(patch)
-    else updateTask({ ...task, ...patch })
+    else withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({ ...task, ...patch }))
   }
 
   const aim = (row: ActualSegment, stepId: string) => {

@@ -17,6 +17,10 @@ import { useEventStore } from "@/lib/event-store"
 import { isDemoProfile } from "@/lib/storage-keys"
 import { useTaskStore } from "@/lib/task-store"
 import type { List, Task } from "@/lib/types"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "import", name: "demo day fill" } as const
 
 const FILLED_KEY = "brain2-demo-filled-days"
 const RESTAURANTS = ["Juniper Table", "Corner Noodle Bar", "Salt & Fig", "The Copper Kettle", "Harbor Taqueria", "Lantern Dumplings", "Birch Street Bakery"]
@@ -72,9 +76,9 @@ export function fillDemoAround(anchor: Date, radius = 10): DemoFillResult {
   const mkItem = (id: string, title: string, list: string, extra: Partial<Task> = {}) => {
     if (have.has(id)) return
     have.add(id)
-    useTaskStore.getState().addTask({
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().addTask({
       id, title, description: title, stage: "list", createdAt: now, completed: false, lists: [list], type: "item", ...extra,
-    } as Task)
+    } as Task))
     out.tasks++
   }
   RESTAURANTS.forEach((n, i) => mkItem(`demofill-rest-${i}`, n, restaurantsList, { links: i ? [{ id: `demofill-lnk-r${i}`, relation: "supported-by", targetId: `demofill-rest-${i - 1}` }] : undefined }))
@@ -121,12 +125,12 @@ export function fillDemoAround(anchor: Date, radius = 10): DemoFillResult {
       if (have.has(id)) continue
       have.add(id)
       const at = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 9 + t * 4)
-      useTaskStore.getState().addTask({
+      withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().addTask({
         id, title, description: title, stage: past ? "completed" : "scheduled", createdAt: addDays(date, -3), completed: past,
         completedAt: past ? at : undefined, lists: [], type: "task", scheduledDate: at, estimatedDuration: pick([20, 30, 45, 60]),
         deadline: t ? addDays(date, 2) : undefined,
         links: [{ id: `demofill-lnk-${id}`, relation: "needed-for", targetId: `demofill-place-${Math.floor(r() * PLACES.length)}` }],
-      } as Task)
+      } as Task))
       out.tasks++
     }
     // Calendar event with a place.

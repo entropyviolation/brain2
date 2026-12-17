@@ -26,6 +26,7 @@ import {
 } from "@/lib/services/completion-service"
 import type { MissRegretEntry, Task } from "@/lib/types"
 import { cn } from "@/lib/utils"
+import { withItemWriteSource } from "@/lib/item-write-source"
 
 function missedDateOf(task: Task): Date | null {
   if (!task.missedAt) return null
@@ -70,7 +71,7 @@ function RegretRow({ task, onTaskClick }: { task: Task; onTaskClick?: (taskId: s
 
   const log = () => {
     if (draft === undefined) return
-    logMissRegret(task.id, draft)
+    withItemWriteSource({ surface: "review" }, () => logMissRegret(task.id, draft))
     setDraft(undefined)
   }
 

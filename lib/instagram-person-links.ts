@@ -11,6 +11,10 @@ import { createPerson, ensurePeopleIKnowList, personNamed, personRecords } from 
 import { normalizeInstagram, presentPersonProfile } from "@/lib/person-profile"
 import { useTaskStore } from "@/lib/task-store"
 import type { Task } from "@/lib/types"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "import", name: "instagram person links" } as const
 
 const INSTAGRAM_LINK: { surface: "unknown" } = { surface: "unknown" }
 
@@ -84,7 +88,7 @@ export function createPersonFromInstagram(handle: string, name?: string): string
     return known.id
   }
   const person = createPerson(label, ensurePeopleIKnowList())
-  useTaskStore.getState().addTask(person)
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().addTask(person))
   linkInstagramToPerson(person.id, clean)
   return person.id
 }

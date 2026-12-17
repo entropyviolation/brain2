@@ -20,6 +20,10 @@ import type { List, Task } from "@/lib/types"
 import type { TellReply } from "./apply-tell"
 import { isDecline, isoOf, parseDayAnswer } from "./bim-tell"
 import { hasUnmatchedContent, normalizeName, scoreName } from "./name-resolve"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "bim", name: "trip prep filing" } as const
 
 export type TripPrep = { place: string; items: string[] }
 
@@ -294,17 +298,17 @@ function write(prep: TripPrep, departIso: string, dated: Dated[], merge: Match[]
         (hit ? store.tasks.find((t) => t.id === hit.taskId) : undefined) ??
         store.tasks.find((t) => t.lists?.includes(made_.list.id) && !t.completed && normalizeName(t.description) === normalizeName(d.item))
       if (old) {
-        store.updateTask({
+        withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.updateTask({
           ...old,
           lists: old.lists?.includes(made_.list.id) ? old.lists : [...(old.lists ?? []), made_.list.id],
           scheduledDate: day,
           deadline,
-        })
+        }))
         merged += 1
         continue
       }
       const task = createScheduledTodoTask({ description: d.item, period: "day", date: day })
-      store.addTask({ ...task, lists: [made_.list.id], deadline, stage: "clarified" })
+      withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.addTask({ ...task, lists: [made_.list.id], deadline, stage: "clarified" }))
       made += 1
     }
     return made_

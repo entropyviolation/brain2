@@ -29,6 +29,9 @@ import { useTaskStore } from "@/lib/task-store"
 import type { ItemNoteEntry, Task } from "@/lib/types"
 import { coverage, matchArea, readRoomAsk, readRoomList, readRoomTick, roomKey, stemWords, titleCase, type RoomAsk, type RoomChore, type RoomList, type RoomTick } from "./parse"
 
+/** G1: every write this BIMBY makes names it. */
+const SOURCE = { surface: "bim", name: "Room BIMBY" } as const
+
 export interface RoomReply {
   text: string
   route: string
@@ -126,12 +129,12 @@ function ensureRoomTodo(area: HouseArea, count: number, now: Date): { task: Task
       noteLog: [...(old.noteLog ?? []), noteEntry(`${count} chore${count === 1 ? "" : "s"} said for the ${area.name.toLowerCase()} in BIM chat.`, now)],
       ...(taskScheduledOnDay(old, now) && !old.hiddenFromTodo ? {} : { scheduledDate: toLocalCalendarDate(now), hiddenFromTodo: false }),
     }
-    store.updateTask(next)
+    store.updateTask(next, undefined, { attribution: SOURCE })
     return { task: next, made: false, renamed }
   }
   const made = createScheduledTodoTask({ description: roomTodoTitle(area), period: "day", date: now })
   const task: Task = { ...made, title: roomTodoTitle(area), notes, attributes: { [ROOM_AREA_ATTR]: area.id }, tags: ["room", area.id] }
-  store.addTask(task)
+  store.addTask(task, SOURCE)
   return { task, made: true, renamed: false }
 }
 
@@ -203,7 +206,7 @@ export function fileRoomList(list: RoomList, now: Date, mod: ModuleInstance): Ro
       if (!item) continue
       const tags = said.later && !item.tags?.includes(LATER_TAG) ? [...(item.tags ?? []), LATER_TAG] : item.tags
       const notes = said.note && !item.notes?.includes(said.note) ? [item.notes?.trim(), said.note].filter(Boolean).join("\n") : item.notes
-      if (tags !== item.tags || notes !== item.notes) store.updateTask({ ...item, tags, notes, attributes: { ...(item.attributes ?? {}), roomSaid: dayIso(now) } })
+      if (tags !== item.tags || notes !== item.notes) store.updateTask({ ...item, tags, notes, attributes: { ...(item.attributes ?? {}), roomSaid: dayIso(now) } }, undefined, { attribution: SOURCE })
     }
     return ensureRoomTodo(area, list.chores.length, now)
   })

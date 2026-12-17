@@ -11,10 +11,14 @@
  * through `useTaskStore`.
  */
 import { useTaskStore } from "@/lib/task-store"
+import { withItemWriteSource } from "@/lib/item-write-source"
 import { TOPIC_ATTR, TOPIC_TYPE_ID, topicKeyOf } from "@/lib/topic-types"
 import type { Task } from "@/lib/types"
 import type { TopicAskLine } from "./ask"
 
+
+/** G1: every write this BIMBY makes names it. */
+const SOURCE = { surface: "bim", name: "Topic Ask BIMBY" } as const
 export interface TopicToSave {
   words: string[]
   /** Model name for the topic; empty falls back to the words. */
@@ -77,8 +81,7 @@ export function saveTopic(t: TopicToSave): Task {
   const store = useTaskStore.getState()
   const existing = findTopicItem(store.tasks, t.words)
   const item = topicItemFor(t, existing)
-  if (existing) store.updateTask(item)
-  else store.addTask(item)
+  withItemWriteSource(SOURCE, () => (existing ? store.updateTask(item) : store.addTask(item)))
   return item
 }
 
@@ -103,6 +106,6 @@ export function saveTopicNote(t: TopicToSave, question: string, line: TopicAskLi
   const latest = store.tasks.find((x) => x.id === item.id) ?? item
   const note = topicNoteMarkdown(question, line)
   const body = latest.body?.trim() ? `${latest.body.trim()}\n\n${note}` : note
-  store.updateTask({ ...latest, body })
+  withItemWriteSource(SOURCE, () => store.updateTask({ ...latest, body }))
   return { ...latest, body }
 }

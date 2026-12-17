@@ -14,6 +14,10 @@ import type { Task } from "@/lib/types"
 import { useTaskStore } from "@/lib/task-store"
 import { rankStartSteps, setStepContext } from "@/lib/next-step"
 import "./focus-bar.css"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "focus" } as const
 
 /** `52m`, `1h05`. */
 export function formatSat(minutes: number): string {
@@ -42,7 +46,7 @@ export default function SittingEnd({
     const words = text.trim()
     if (task && next && words && words !== (next.step.context ?? next.step.description)) {
       const live = useTaskStore.getState().tasks.find((t) => t.id === task.id) ?? task
-      useTaskStore.getState().updateTask({ ...live, subtasks: setStepContext(live.subtasks, next.step.id, words) })
+      withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().updateTask({ ...live, subtasks: setStepContext(live.subtasks, next.step.id, words) }))
     }
     onDone()
   }

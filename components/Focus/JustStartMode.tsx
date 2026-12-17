@@ -62,6 +62,10 @@ import { clockPenFor, startTaskClock } from "@/lib/task-clock"
 import { useTaskClockStarter } from "./TaskClockStarter"
 import SittingEnd from "./SittingEnd"
 import "./just-start.css"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "focus" } as const
 
 const OPENER_SECONDS = 120
 const QUICK_MINUTES = [2, 5, 10, 15, 30]
@@ -237,7 +241,7 @@ export default function JustStartMode({
 
   const writeSteps = (subtasks: Subtask[], extra: Partial<Task> = {}) => {
     if (!task) return
-    updateTask({ ...task, ...extra, subtasks })
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({ ...task, ...extra, subtasks }))
   }
 
   const timeLog = (from: Date, to: Date, minutes: number, where: Subtask[], what: Subtask): TimeLogEntry => ({

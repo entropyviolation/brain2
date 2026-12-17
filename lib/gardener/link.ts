@@ -13,10 +13,12 @@ import { triadSource } from "@/lib/graph/densify/triad"
 import { linkIndexOf } from "@/lib/graph/link-index"
 import { relationLabel } from "@/lib/links"
 import type { Task } from "@/lib/types"
+import { integrityCheck } from "@/lib/graph-integrity/check"
 import { titleOf } from "./shared"
 import type { TidyUp } from "./types"
 
 type LinkUp = Extract<TidyUp, { kind: "link" }>
+type UnlinkUp = Extract<TidyUp, { kind: "unlink" }>
 
 export const MIN_SCORE = 0.5
 
@@ -61,4 +63,28 @@ export function linkings(tasks: readonly Task[], dismissed: ReadonlySet<string>,
   }
   pool.sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : 1))
   return pool.slice(0, limit).map(({ score: _score, ...rest }) => rest)
+}
+
+export function unlinkId(sourceId: string, linkId: string): string {
+  return `unlink:${sourceId}:${linkId}`
+}
+
+/**
+ * G8: links the nightly integrity check found broken (target gone) or pointing at their own item, as tidy-ups that
+ * take them off. They go before new links on the card: a fix beats a suggestion.
+ */
+export function unlinkings(tasks: readonly Task[], dismissed: ReadonlySet<string>): UnlinkUp[] {
+  const { brokenLinks, selfLinks } = integrityCheck({ tasks, lists: [] })
+  return [...brokenLinks, ...selfLinks]
+    .map((row): UnlinkUp => ({
+      id: unlinkId(row.itemId, row.linkId),
+      kind: "unlink",
+      job: "link",
+      sourceId: row.itemId,
+      linkId: row.linkId,
+      targetId: row.targetId,
+      line: row.targetId === row.itemId ? `Remove the self-link on "${titleOf(tasks.find((t) => t.id === row.itemId)!)}"` : row.line.replace(/\.$/, "") + ": remove the link",
+      reason: row.targetId === row.itemId ? "An item cannot be related to itself." : `No item has id ${row.targetId} any more (deleted or merged away).`,
+    }))
+    .filter((t) => !dismissed.has(t.id))
 }

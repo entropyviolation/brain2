@@ -12,6 +12,10 @@ import type { Task } from "@/lib/types"
 import { appendEntry } from "@/lib/text-mirror/text-mirror"
 import type { RuleSink } from "./rule-types"
 import { DEFAULT_DOC_FONT } from "@/lib/google-fonts"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "rule", name: "sink doc append" } as const
 
 const BLANK = "<p><br></p>"
 let chain: Promise<unknown> = Promise.resolve()
@@ -52,7 +56,7 @@ export function ensureDoc(title: string): { task: Task; created: boolean } {
     links: [],
     tags: ["docs"],
   }
-  useTaskStore.getState().addTask(task)
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().addTask(task))
   void putPersistedDoc(taskToPersistedDoc(task, BLANK))
   return { task, created: true }
 }
@@ -72,7 +76,7 @@ export function appendToDoc(sink: Extract<RuleSink, { kind: "doc-append" }>, htm
       body: previewDocBody(body),
       attributes: { ...(task.attributes ?? {}), [NOTE_ATTR.updatedAt]: new Date().toISOString() },
     }
-    useTaskStore.getState().updateTask(updated)
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().updateTask(updated))
     await putPersistedDoc({ ...taskToPersistedDoc(updated, body), updatedAt: new Date().toISOString() })
     return { ...sink, docId: task.id }
   }

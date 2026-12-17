@@ -29,6 +29,10 @@ import type { Task, TimeLogEntry } from "@/lib/types"
 import { EntryDialog } from "@/components/Home/Tracking/entry-dialog"
 import { logTime } from "../operation-actions"
 import { itemTitle } from "@/lib/item-utils"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "operations" } as const
 
 type PenLink = { scopeId: string; penId: string }
 
@@ -206,7 +210,7 @@ export function operationLogLines(operation: Task, allTasks: Task[]): OperationL
 function writePenLinks(operationId: string, next: PenLink[]) {
   const task = useTaskStore.getState().tasks.find((item) => item.id === operationId)
   if (!task) return
-  useTaskStore.getState().updateTask({ ...task, penLinks: next.length ? next : undefined })
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().updateTask({ ...task, penLinks: next.length ? next : undefined }))
 }
 
 type PenCatalogRow = { scopeId: string; scopeName: string; penId: string; name: string; color: string }

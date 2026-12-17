@@ -60,6 +60,10 @@ import { FitGlass } from "./fit-glass"
 import { TierKeys } from "./tier-keys"
 import { TIER_LABEL, TIER_SHORT } from "./tiers"
 import { TimeTube } from "./time-tube"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "to-do" } as const
 
 function DraftView({
   plan,
@@ -131,8 +135,8 @@ function DraftView({
   const setEstimate = (line: SessionLine, minutes: number) => {
     const { task, step } = lineTarget(line, tasks)
     if (!task) return
-    if (step) updateTask({ ...task, subtasks: updateNestedStep(task.subtasks, step.id, { estimatedDuration: minutes }) })
-    else updateTask({ ...task, estimatedDuration: minutes })
+    if (step) withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({ ...task, subtasks: updateNestedStep(task.subtasks, step.id, { estimatedDuration: minutes }) }))
+    else withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({ ...task, estimatedDuration: minutes }))
   }
   const breakdownTask = breakdownId ? tasks.find((t) => t.id === breakdownId) : undefined
 
@@ -529,8 +533,8 @@ function DraftView({
           <TodoBreakdown
             estimate={breakdownTask.estimatedDuration}
             steps={breakdownTask.subtasks}
-            onEstimateChange={(minutes) => updateTask({ ...breakdownTask, estimatedDuration: minutes })}
-            onStepsChange={(subtasks) => updateTask({ ...breakdownTask, subtasks: todoTime.settle(breakdownTask, subtasks) })}
+            onEstimateChange={(minutes) => withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({ ...breakdownTask, estimatedDuration: minutes }))}
+            onStepsChange={(subtasks) => withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({ ...breakdownTask, subtasks: todoTime.settle(breakdownTask, subtasks) }))}
             time={todoTime.timeOf(breakdownTask.id)}
           />
         </section>

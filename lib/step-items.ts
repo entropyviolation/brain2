@@ -23,6 +23,10 @@ import { useTaskStore } from "@/lib/task-store"
 import { orbFor } from "@/components/Icons/Icon"
 import { withoutUndo } from "@/lib/action-history"
 import type { StepRef } from "@/lib/step-item-guard"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "to-do" } as const
 
 export { isOwnStepOrParent, isStepItem, withoutStepItems, type StepRef } from "@/lib/step-item-guard"
 
@@ -173,13 +177,13 @@ export function ensureStepItem(taskId: string, stepId: string): string | null {
   return withoutUndo(() => {
     if (found) {
       const patch = mirrorPatch(found, step)
-      if (Object.keys(patch).length) store.updateTask({ ...found, ...patch })
-      if (step.itemId !== found.id) store.updateTask({ ...parent, subtasks: setStepItemId(parent.subtasks, stepId, found.id) })
+      if (Object.keys(patch).length) withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.updateTask({ ...found, ...patch }))
+      if (step.itemId !== found.id) withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.updateTask({ ...parent, subtasks: setStepItemId(parent.subtasks, stepId, found.id) }))
       return found.id
     }
     const item = buildStepItem(parent, step, newItemId())
-    store.addTask(item)
-    store.updateTask({ ...parent, subtasks: setStepItemId(parent.subtasks, stepId, item.id) })
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.addTask(item))
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.updateTask({ ...parent, subtasks: setStepItemId(parent.subtasks, stepId, item.id) }))
     return item.id
   })
 }
@@ -192,13 +196,13 @@ export function updateStepField(
   const store = useTaskStore.getState()
   const parent = store.tasks.find((t) => t.id === ref.taskId)
   if (!parent || !findStep(parent, ref.stepId)) return
-  store.updateTask({ ...parent, subtasks: updateNestedStep(parent.subtasks, ref.stepId, patch) })
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.updateTask({ ...parent, subtasks: updateNestedStep(parent.subtasks, ref.stepId, patch) }))
   const after = useTaskStore.getState()
   const step = findStep(after.tasks.find((t) => t.id === ref.taskId), ref.stepId)
   const item = findStepItem(after.tasks, ref.taskId, ref.stepId)
   if (step && item) {
     const mirror = mirrorPatch(item, step)
-    if (Object.keys(mirror).length) withoutUndo(() => after.updateTask({ ...item, ...mirror }))
+    if (Object.keys(mirror).length) withoutUndo(() => withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => after.updateTask({ ...item, ...mirror })))
   }
 }
 
@@ -207,7 +211,7 @@ export function updateStepChildren(ref: StepRef, children: Subtask[]): void {
   const store = useTaskStore.getState()
   const parent = store.tasks.find((t) => t.id === ref.taskId)
   if (!parent || !findStep(parent, ref.stepId)) return
-  store.updateTask({ ...parent, subtasks: setStepChildren(parent.subtasks, ref.stepId, children) })
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.updateTask({ ...parent, subtasks: setStepChildren(parent.subtasks, ref.stepId, children) }))
 }
 
 /**
@@ -226,7 +230,7 @@ export function applyStepItemFixes(): void {
   withoutUndo(() => {
     for (const { id, taskId } of fix.relink) {
       const item = useTaskStore.getState().tasks.find((t) => t.id === id)
-      if (item?.stepOf) state.updateTask({ ...item, parentTaskId: taskId, stepOf: { taskId, stepId: item.stepOf.stepId } })
+      if (item?.stepOf) withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => state.updateTask({ ...item, parentTaskId: taskId, stepOf: { taskId, stepId: item.stepOf.stepId } }))
     }
     for (const id of fix.remove) state.deleteTask(id)
     if (revived) {

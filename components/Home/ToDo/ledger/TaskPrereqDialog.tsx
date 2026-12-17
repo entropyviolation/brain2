@@ -19,6 +19,10 @@ import { addTaskPrereq, removeTaskPrereq } from "@/lib/prereqs"
 import { isClearedFromWork } from "@/lib/completion-status"
 import { createScheduledTodoTask } from "../todo-utils"
 import "@/components/Home/Plan/plan-chrome.css"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "to-do" } as const
 
 export function TaskPrereqDialog({ taskId, onClose }: { taskId: string | null; onClose: () => void }) {
   const tasks = useTaskStore((s) => s.tasks)
@@ -46,15 +50,15 @@ export function TaskPrereqDialog({ taskId, onClose }: { taskId: string | null; o
       return
     }
     setLoop(null)
-    updateTask({ ...task, dependencies: result.dependencies })
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({ ...task, dependencies: result.dependencies }))
   }
 
   const create = (title: string) => {
     if (!task) return
     const draft = createScheduledTodoTask({ description: title, period: "day", date: new Date() })
     delete draft.scheduledDate
-    addTask(draft)
-    updateTask({ ...task, dependencies: [...(task.dependencies ?? []), draft.id] })
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => addTask(draft))
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({ ...task, dependencies: [...(task.dependencies ?? []), draft.id] }))
   }
 
   return (
@@ -84,7 +88,7 @@ export function TaskPrereqDialog({ taskId, onClose }: { taskId: string | null; o
             linked={linked}
             candidates={candidates}
             onAttach={attach}
-            onDetach={(id) => task && updateTask({ ...task, dependencies: removeTaskPrereq(task, id) })}
+            onDetach={(id) => task && withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({ ...task, dependencies: removeTaskPrereq(task, id) }))}
             onCreate={create}
           />
           {loop ? (

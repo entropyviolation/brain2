@@ -37,6 +37,7 @@ import type {
   SearchOutput,
   TraceStep,
 } from "./types"
+import { UNCONFIRMED_LABEL } from "@/lib/graph-integrity/probation"
 
 const GATE_SYSTEM =
   "Answer one yes/no question about one short message a person sent to their notes app. " +
@@ -445,12 +446,14 @@ async function runNode(node: FlowNode, ctx: Ctx, call: ModelCall, snap: VaultSna
   }
 
   if (node.kind === "choose") {
+    // G3: a membership a machine made and the person has not confirmed is still shown, labeled, so it is not copied as fact.
+    const onLists = (h: SearchHit) => h.lists!.map((name) => (h.unconfirmedLists?.includes(name) ? `${name} [${UNCONFIRMED_LABEL}]` : name)).join(", ")
     const from = ctx.outputs.get(c.fromNodeId ?? "") as SearchOutput | undefined
     const options = from?.options ?? []
     if (options.length === 0) return { port: "out", output: { picks: [], note: "no options" } }
     const evidence = (from?.hits ?? [])
       .slice(0, 12)
-      .map((h) => `- ${h.title}${h.lists?.length ? ` (on: ${h.lists.join(", ")})` : ""}`)
+      .map((h) => `- ${h.title}${h.lists?.length ? ` (on: ${onLists(h)})` : ""}`)
       .join("\n")
     const prompt =
       `${c.question ?? "Which fit?"}\nOptions: ${options.join(" | ")}` +

@@ -26,6 +26,10 @@ import { pdfArrayBufferToHtml } from "@/lib/pdf-to-html"
 import { formatPageSetup, parsePageSetup, type PageSetup } from "@/lib/doc-page-setup"
 import { hydrateDocumentsFromIdb } from "@/lib/doc-hydrate"
 import { useDocOpened } from "@/lib/doc-opened"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "docs" } as const
 
 function genId(prefix = "doc"): string {
   try {
@@ -79,7 +83,7 @@ export function createDocument(title = "Untitled document", folder = "", body = 
     links: [],
     tags: ["docs"],
   }
-  store.addTask(doc)
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.addTask(doc))
   void writePersisted(doc, body)
   return doc
 }
@@ -125,7 +129,7 @@ export function createImportedDocument(input: {
     links: [],
     tags: ["docs"],
   }
-  useTaskStore.getState().addTask(doc)
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().addTask(doc))
   void writePersisted(doc, body, true)
   return doc
 }
@@ -153,7 +157,7 @@ export function renameDocument(docId: string, title: string): void {
   const doc = store.tasks.find((t) => t.id === docId)
   if (!doc) return
   const updated = stampUpdated({ ...doc, description: next })
-  store.updateTask(updated)
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.updateTask(updated))
   void (async () => {
     const rec = await getPersistedDoc(docId)
     await writePersisted(updated, rec?.body ?? doc.body)
@@ -165,7 +169,7 @@ export function setDocumentFolder(docId: string, folder: string): void {
   const doc = store.tasks.find((t) => t.id === docId)
   if (!doc) return
   const updated = stampUpdated(doc, { [NOTE_ATTR.folder]: folder.trim() })
-  store.updateTask(updated)
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.updateTask(updated))
   void (async () => {
     const rec = await getPersistedDoc(docId)
     await writePersisted(updated, rec?.body ?? doc.body)
@@ -178,7 +182,7 @@ export function setDocumentFont(docId: string, font: string): void {
   const doc = store.tasks.find((t) => t.id === docId)
   if (!doc) return
   const updated = stampUpdated(doc, { [NOTE_ATTR.fontFamily]: font })
-  store.updateTask(updated)
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.updateTask(updated))
   void (async () => {
     const rec = await getPersistedDoc(docId)
     await writePersisted(updated, rec?.body ?? doc.body)
@@ -193,12 +197,12 @@ export async function setDocumentBody(docId: string, body: string): Promise<bool
     const rec = await getPersistedDoc(docId)
     if (!rec) return false
     const restored = persistedDocToTask({ ...rec, body, updatedAt: new Date().toISOString() })
-    store.addTask(restored)
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.addTask(restored))
     await writePersisted(restored, body)
     return true
   }
   const updated = stampUpdated({ ...doc, body: previewDocBody(body) })
-  store.updateTask(updated)
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.updateTask(updated))
   await writePersisted(updated, body)
   try {
     noteDocWords({ id: updated.id, title: itemTitle(updated as never) }, body)
@@ -213,7 +217,7 @@ export function setDocumentStatus(docId: string, status: "draft" | "evergreen" |
   const doc = store.tasks.find((t) => t.id === docId)
   if (!doc) return
   const updated = stampUpdated(doc, { [NOTE_ATTR.status]: status })
-  store.updateTask(updated)
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.updateTask(updated))
   void (async () => {
     const rec = await getPersistedDoc(docId)
     await writePersisted(updated, rec?.body ?? doc.body)
@@ -256,7 +260,7 @@ export function setDocumentPageSetup(docId: string, setup: PageSetup): void {
   const doc = store.tasks.find((t) => t.id === docId)
   if (!doc) return
   const updated = stampUpdated(doc, { [NOTE_ATTR.pageSetup]: formatPageSetup(setup) })
-  store.updateTask(updated)
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.updateTask(updated))
   void (async () => {
     const rec = await getPersistedDoc(docId)
     await writePersisted(updated, rec?.body ?? doc.body)

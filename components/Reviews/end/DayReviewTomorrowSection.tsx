@@ -27,6 +27,10 @@ import {
   tierToUrgencyImportance,
 } from "@/components/Home/ToDo/todo-utils"
 import { itemTitle } from "@/lib/item-utils"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "review" } as const
 
 export function DayReviewTomorrowSection({ reviewedDayKey }: { reviewedDayKey: string }) {
   const tasks = useTaskStore((s) => s.tasks)
@@ -61,14 +65,14 @@ export function DayReviewTomorrowSection({ reviewedDayKey }: { reviewedDayKey: s
   }, [searchQuery, tasks, tomorrowTaskIds])
 
   const scheduleForTomorrow = (task: Task) => {
-    updateTask({
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({
       ...task,
       scheduledDate: toLocalCalendarDate(tomorrowDate),
       scheduledWeek: undefined,
       scheduledMonth: undefined,
       scheduledYear: undefined,
       scheduledTime: undefined,
-    })
+    }))
     setSearchQuery("")
     setSearchFocused(false)
   }
@@ -76,10 +80,10 @@ export function DayReviewTomorrowSection({ reviewedDayKey }: { reviewedDayKey: s
   const unscheduleFromTomorrow = (taskId: string) => {
     const task = tasks.find((t) => t.id === taskId)
     if (!task) return
-    updateTask({
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({
       ...task,
       scheduledDate: undefined,
-    })
+    }))
   }
 
   const handleCreateTask = () => {
@@ -109,7 +113,7 @@ export function DayReviewTomorrowSection({ reviewedDayKey }: { reviewedDayKey: s
       scheduledDate: refDate,
     }
 
-    addTask(task)
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => addTask(task))
     setNewDescription("")
     setNewTier("A")
     setShowNewForm(false)

@@ -25,6 +25,10 @@ import type { Task } from "@/lib/types"
 import { taskStoreMutators } from "./apply-capture"
 import { parseExpectedWhen } from "./times"
 import type { ApplyResult } from "./types"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "bim", name: "todos filing" } as const
 
 function splitLines(payload: string): string[] {
   return payload
@@ -53,7 +57,7 @@ export function applyDoNext(payload: string, _now = new Date()): ApplyResult {
   for (const line of lines) {
     let item = createNextActionItem(line, target.listIds)
     item = withCategoryDefaults(item, target.list)
-    useTaskStore.getState().addTask(item)
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().addTask(item))
     itemIds.push(item.id)
     replies.push(`Next actions · General: ${line}`)
   }
@@ -86,7 +90,7 @@ export function applyTodoToday(payload: string, now = new Date()): ApplyResult {
       period: "day",
       date: now,
     })
-    useTaskStore.getState().addTask(task)
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().addTask(task))
     itemIds.push(task.id)
     replies.push(`To do today: ${line}`)
   }
@@ -128,7 +132,7 @@ export function applyTodoLater(payload: string, now = new Date()): ApplyResult {
       title: line,
       hiddenFromTodo: false,
     }
-    useTaskStore.getState().addTask(task)
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().addTask(task))
     itemIds.push(task.id)
     replies.push(`To do: ${line}`)
   }
@@ -250,7 +254,7 @@ export function applyTodoPinReply(text: string, now = new Date()): ApplyResult {
   if (added.length) {
     for (const line of added) {
       const task = createScheduledTodoTask({ description: line, period: "day", date: now })
-      useTaskStore.getState().addTask(task)
+      withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().addTask(task))
       notes.push(`To do today: ${line}`)
     }
   }
@@ -362,11 +366,11 @@ export function finishTodo(taskId: string, when: Date, estimated: boolean, now: 
         makeEstimate("completedDate", "logged", "marked estimated on the to-do pin", now),
       ])
     : task.estimates
-  useTaskStore.getState().updateTask({
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().updateTask({
     ...task,
     completed: true,
     completedDate: when,
     estimates,
-  })
+  }))
   saveCompletionReview(taskId, { completedAt: when })
 }

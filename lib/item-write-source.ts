@@ -9,6 +9,13 @@
  * `withItemWriteSource` frame, else `{ surface: "unknown" }`. A missing
  * client is filled from this shell. Node (the phone hub) leaves client off.
  * Client labels: `electron`, `iOS`, `web`. The stored token for iOS is `ios`.
+ *
+ * Graph integrity G1 (`docs/GRAPH_INTEGRITY_PLAN.md`): every attribution also says
+ * `actor` (person or machine) and, for a machine, a `runId`. Both fill in by
+ * themselves: a machine surface or a BIMBY name makes it a machine write, and the
+ * outermost machine frame mints one run id that nested frames and explicit
+ * attributions inside it share. `from` is the signal, line or claim ids the write
+ * stands on; the ledger keeps it as the row's `derivedFrom`.
  */
 
 export type ItemWriteClient = "electron" | "ios" | "web"
@@ -20,7 +27,16 @@ export interface ItemWriteAttribution {
   client?: ItemWriteClient
   /** List, rule, workflow, or agent name. Not a message body, prompt, or note. */
   name?: string
+  /** Who decided the write. Filled from the surface and name when left off. */
+  actor?: ItemWriteActor
+  /** One id per machine run, so a whole run can be found, judged, and undone. Minted when left off. */
+  runId?: string
+  /** Signal, line, or claim ids the write stands on. Stored as the ledger row's `derivedFrom`. */
+  from?: readonly string[]
 }
+
+/** `person`: a hand edit, or code the person set up (a rule, a workflow). `machine`: a model or a BIMBY chose it. */
+export type ItemWriteActor = "person" | "machine"
 
 /** Printed after the word "source". `ios` prints as `iOS`. */
 export const ITEM_WRITE_CLIENT_LABEL: Record<ItemWriteClient, string> = {
@@ -50,16 +66,70 @@ const CORE_SURFACES: Record<string, string> = {
   "schedule-rollover": "schedule rollover",
   "log-item-detail": "log item detail",
   "header-tracking": "header tracking",
+  // G1c (2026-12-16): screens that wrote with no source before.
+  scheduler: "scheduler",
+  completion: "completion",
+  inbox: "inbox",
+  sheet: "sheet",
+  tracking: "tracking",
+  focus: "focus",
+  operations: "operations",
+  review: "review",
+  docs: "docs",
+  habits: "habits",
+  plan: "plan",
+  "to-do": "to do",
+  goals: "goals",
+  analytics: "analytics",
 }
 
 const surfaceLabels = new Map<string, string>(Object.entries(CORE_SURFACES))
 
+/** Doors where a model or a BIMBY picks what is written. Rules and workflows are the person's own setup. */
+const machineSurfaces = new Set<string>(["bim", "llm-suggestion", "agent", "item-expert"])
+
 /** A later agent registers its own door. An unregistered id still stores and prints as itself. */
-export function registerItemWriteSurface(entry: { id: string; label: string }): void {
+export function registerItemWriteSurface(entry: { id: string; label: string; machine?: boolean }): void {
   const id = entry.id.trim()
   const label = entry.label.trim()
   if (!id || !label) return
   surfaceLabels.set(id, label)
+  if (entry.machine) machineSurfaces.add(id)
+}
+
+/** The stated actor, else machine for a machine surface or a BIMBY name, else person. */
+export function itemWriteActor(attribution: Pick<ItemWriteAttribution, "surface" | "name" | "actor">): ItemWriteActor {
+  if (attribution.actor) return attribution.actor
+  if (machineSurfaces.has(attribution.surface)) return "machine"
+  return /\bBIMB(Y|IES)\b/i.test(attribution.name ?? "") ? "machine" : "person"
+}
+
+let runSeq = 0
+
+/** A fresh run id: time, a counter, and a short random tail. */
+export function newItemWriteRunId(now = Date.now()): string {
+  runSeq = (runSeq + 1) % 1296
+  return `run-${now.toString(36)}-${runSeq.toString(36).padStart(2, "0")}${Math.random().toString(36).slice(2, 6)}`
+}
+
+/** Fills actor and run id. A nested frame of the same writer, or an explicit write inside a frame, shares its run. */
+function stamp(attribution: ItemWriteAttribution, parent: ItemWriteAttribution | undefined): ItemWriteAttribution {
+  if (attribution.surface === "unknown") return attribution
+  const actor = itemWriteActor(attribution)
+  const from = attribution.from?.length ? attribution.from : parent?.from
+  let runId = attribution.runId?.trim() || undefined
+  if (!runId && parent?.runId && (actor === parent.actor || actor === "person")) runId = parent.runId
+  if (!runId && actor === "machine") runId = newItemWriteRunId()
+  // A nameless frame inside a named one of the same door keeps the name: the executor's bare `bim` frame inside a
+  // BIM chat lane still says which lane wrote.
+  const name = attribution.name ?? (parent?.surface === attribution.surface ? parent.name : undefined)
+  return {
+    ...attribution,
+    ...(name ? { name } : {}),
+    actor,
+    ...(runId ? { runId } : {}),
+    ...(from?.length ? { from: [...from] } : {}),
+  }
 }
 
 export function itemWriteSurfaceLabel(id: string): string {
@@ -105,7 +175,7 @@ function peekFrame(): ItemWriteAttribution | undefined {
  * the promise settles, so a write after `await` still sees it.
  */
 export function withItemWriteSource<T>(attribution: ItemWriteAttribution, fn: () => T): T {
-  frames.push(attribution)
+  frames.push(stamp(attribution, peekFrame()))
   let settled = false
   const pop = () => {
     if (settled) return
@@ -134,6 +204,14 @@ export function withItemWriteSource<T>(attribution: ItemWriteAttribution, fn: ()
   }
 }
 
+/**
+ * Like `withItemWriteSource`, but only when no frame is open. A shared service (completion, scheduling) names a
+ * fallback this way, and the screen that called it keeps its own name.
+ */
+export function withDefaultItemWriteSource<T>(attribution: ItemWriteAttribution, fn: () => T): T {
+  return peekFrame() ? fn() : withItemWriteSource(attribution, fn)
+}
+
 function isPromise(value: unknown): value is Promise<unknown> {
   return !!value && typeof (value as { then?: unknown }).then === "function"
 }
@@ -148,14 +226,24 @@ export function peekItemWriteAttribution(): ItemWriteAttribution | undefined {
 
 const unknownWarned = new Set<string>()
 
+/**
+ * Under Vitest a write with no named source throws when app code made it, so a test finds the door that forgot its
+ * name (G1, G1c). A fixture written straight from a test file still only warns.
+ */
+const strictUnknown = () => typeof process !== "undefined" && !!process.env.VITEST && process.env.ITEM_WRITE_UNKNOWN_OK !== "1"
+
 /** Tests that assert the once-only warning start from an empty set. */
 export function resetItemWriteUnknownWarnings(): void {
   unknownWarned.clear()
 }
 
 function warnUnknown(): void {
-  if (typeof process !== "undefined" && process.env.NODE_ENV === "production") return
   const stack = new Error().stack ?? ""
+  const caller = strictUnknown() ? appCodeCaller(stack) : null
+  if (caller) {
+    throw new Error(`[item-write-source] source unknown: wrap the write in withItemWriteSource or pass an attribution (${caller})`)
+  }
+  if (typeof process !== "undefined" && process.env.NODE_ENV === "production") return
   const sig =
     stack
       .split("\n")
@@ -167,9 +255,23 @@ function warnUnknown(): void {
   console.error(`[item-write-source] source unknown\n${sig}`)
 }
 
+const WRITE_PLUMBING = /item-write-source|task-store|task-repository|commit-item-edit|item-activity|local-data-source|action-history|node_modules|node:/
+
+/** The first frame past the write plumbing, when it is app code and not a test file or test setup. */
+export function appCodeCaller(stack: string): string | null {
+  const isTest = (line: string) => /\.test\.[jt]sx?|vitest\.setup|[\\/]tests[\\/]/.test(line)
+  const caller = stack
+    .split("\n")
+    .slice(1)
+    .map((line) => line.trim())
+    .find((line) => line.startsWith("at ") && (isTest(line) || !WRITE_PLUMBING.test(line)))
+  return caller && !isTest(caller) ? caller.replace(/^at /, "") : null
+}
+
 /** Explicit argument, else the current frame, else unknown. Stamps the shell when client was left off. */
 export function resolveItemWriteAttribution(explicit?: ItemWriteAttribution | null): ItemWriteAttribution {
-  const raw = explicit ?? peekFrame() ?? { surface: "unknown" }
+  const frame = peekFrame()
+  const raw = explicit ?? frame ?? { surface: "unknown" }
   const surface = raw.surface?.trim() || "unknown"
   const name = raw.name?.trim() || undefined
   let client = raw.client
@@ -178,10 +280,14 @@ export function resolveItemWriteAttribution(explicit?: ItemWriteAttribution | nu
     if (shell) client = shell
   }
   if (surface === "unknown") warnUnknown()
+  const stamped = raw === frame ? raw : stamp({ ...raw, surface, ...(name ? { name } : {}) }, frame)
   return {
     surface,
     ...(client ? { client } : {}),
     ...(name ? { name } : {}),
+    ...(stamped.actor ? { actor: stamped.actor } : {}),
+    ...(stamped.runId ? { runId: stamped.runId } : {}),
+    ...(stamped.from?.length ? { from: [...stamped.from] } : {}),
   }
 }
 

@@ -11,6 +11,11 @@
  *
  * A claim that stands on a corrected one (`standsOn`, any depth) goes back to `proposed` with a `recheck` note, so it
  * feeds no answer until it is derived again. That is the build graph's "dirty" mark; the nightly rebuild is Planned.
+ *
+ * Other records a reader made from a corrected claim name it in a write's `derivedFrom` on the item ledger (law 2):
+ * a Mirror To Do backed from the claim, a note made from that To Do. `derivedRecords` finds them at any depth and
+ * gives each open one a `recheck` note. Nothing is closed or deleted: the person decides. R4 of
+ * `docs/RULE_LADDER_PLAN.md` (`lib/rule-ladder/reach.ts`) checks the same law on its own.
  */
 import { CLAIM_ATTR, type CorrectionKind } from "@/lib/modas/claim-type"
 import { claimHolds, type SelfClaim } from "@/lib/modas/claim"
@@ -19,8 +24,8 @@ import { touches } from "./words"
 export interface ClaimChange {
   id: string
   title: string
-  /** `matched`: the words touch it. `stands-on`: it leans on a matched claim. */
-  why: "matched" | "stands-on"
+  /** `matched`: the words touch it. `stands-on`: it leans on a matched claim. `derived`: a record a reader made from one. */
+  why: "matched" | "stands-on" | "derived"
   before: string
   after: string
   /** Attributes to set on the claim. */
@@ -97,4 +102,54 @@ export function correctionChanges(
 /** Off-limits topics in force: your held off-limits corrections, as their content words. */
 export function offLimitTopics(claims: readonly SelfClaim[]): { id: string; topic: string }[] {
   return claims.filter((c) => c.correction === "off-limits" && c.status === "held" && c.offTopic).map((c) => ({ id: c.id, topic: c.offTopic! }))
+}
+
+/** A record on the item ledger: the fields `derivedRecords` reads. */
+export interface RecordLike {
+  id: string
+  title?: string
+  description?: string
+  type?: string
+  completed?: boolean
+  attributes?: Record<string, unknown>
+}
+
+/** Ledger rows by item id: only what a write stands on. */
+export type ReasonLedger = Readonly<Record<string, readonly { derivedFrom?: readonly string[] }[]>>
+
+/** Whether a `derivedFrom` entry names `id`: bare, prefixed (`person:<id>`), or with a day (`mirror:<id>@<day>`). */
+export function namesId(entry: string, id: string): boolean {
+  const tail = entry.split("@")[0]!
+  return entry === id || tail === id || tail.slice(tail.lastIndexOf(":") + 1) === id
+}
+
+/**
+ * Records made from the changed claims, at any depth along `derivedFrom`, that do not already change: open items
+ * get a `recheck` note, and a claim that still holds goes back to `proposed`. Done items are left alone.
+ */
+export function derivedRecords(changed: readonly ClaimChange[], items: readonly RecordLike[], ledger: ReasonLedger, claims: readonly SelfClaim[], kind: CorrectionKind, today: string): ClaimChange[] {
+  const byId = new Map(items.map((i) => [i.id, i]))
+  const claimById = new Map(claims.map((c) => [c.id, c]))
+  const seen = new Set(changed.map((c) => c.id))
+  const out: ClaimChange[] = []
+  const note = `made from a claim corrected ${today} (${kind})`
+  let frontier = [...seen]
+  while (frontier.length) {
+    const next: string[] = []
+    for (const [itemId, rows] of Object.entries(ledger)) {
+      if (seen.has(itemId) || !rows.some((r) => (r.derivedFrom ?? []).some((e) => frontier.some((f) => namesId(e, f))))) continue
+      seen.add(itemId)
+      next.push(itemId)
+      const item = byId.get(itemId)
+      if (!item || item.completed) continue
+      const title = (item.title ?? item.description ?? "").trim() || itemId
+      const claim = claimById.get(itemId)
+      if (claim) {
+        if (!claimHolds(claim, today) || claim.correction) continue
+        out.push({ id: itemId, title, why: "derived", before: `${quote(claim)} · ${claim.status}`, after: `${quote(claim)} · proposed, to recheck`, set: { [CLAIM_ATTR.status]: "proposed", [CLAIM_ATTR.recheck]: note } })
+      } else out.push({ id: itemId, title, why: "derived", before: `"${title}" · open`, after: `"${title}" · to recheck (${note})`, set: { [CLAIM_ATTR.recheck]: note } })
+    }
+    frontier = next
+  }
+  return out
 }

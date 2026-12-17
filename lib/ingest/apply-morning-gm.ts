@@ -58,6 +58,10 @@ import { parseBedClock, parseWakeClock } from "./times"
 import type { ApplyResult, PendingClarify } from "./types"
 import { isRitualSkip } from "./ritual-skip"
 import { applyTidyReply, tidyPrompt } from "@/lib/gardener/ritual"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "bim", name: "morning gm filing" } as const
 
 const LOGGED_FROM_TEXT = "logged from text"
 const ALL_NIGHTER_RE = /^all[\s-]*nighters?$/i
@@ -204,7 +208,7 @@ function ensureAffirmationPool(): string[] {
     list = useTaskStore.getState().lists.find((l) => l.id === id)
     if (list) {
       for (const line of DEFAULT_AFFIRMATIONS) {
-        store.addTask({
+        withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.addTask({
           id: `affirm-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
           description: line,
           type: "task",
@@ -222,7 +226,7 @@ function ensureAffirmationPool(): string[] {
           rewardValue: 1,
           allowPartialCompletion: false,
           minimumChunkSize: 5,
-        })
+        }))
       }
     }
   }
@@ -324,7 +328,7 @@ function addTodosFromText(lines: string[], now: Date): string[] {
     })
     task.id = `todo-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
     task.notes = mergeNotes(task.notes, LOGGED_FROM_TEXT)
-    useTaskStore.getState().addTask(task)
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().addTask(task))
     ids.push(task.id)
   }
   return ids
@@ -368,7 +372,7 @@ function applyTodoListReply(text: string, now: Date): string[] {
   for (const n of [...new Set(removeNums)]) {
     const id = listed.ids[n - 1]
     const task = id ? store.tasks.find((t) => t.id === id) : undefined
-    if (task) store.updateTask(takeOffToday(task, now))
+    if (task) withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.updateTask(takeOffToday(task, now)))
   }
   return addTodosFromText(addLines, now)
 }
@@ -394,12 +398,12 @@ function applyRequiredReply(text: string, now: Date): string[] {
   const store = useTaskStore.getState()
   for (const id of [...new Set(picked)]) {
     const task = store.tasks.find((t) => t.id === id)
-    if (task) store.updateTask(markRequiredToday(task, now))
+    if (task) withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.updateTask(markRequiredToday(task, now)))
   }
   const created = addTodosFromText(fresh, now)
   for (const id of created) {
     const task = useTaskStore.getState().tasks.find((t) => t.id === id)
-    if (task) useTaskStore.getState().updateTask(markRequiredToday(task, now))
+    if (task) withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().updateTask(markRequiredToday(task, now)))
   }
   return [...new Set([...picked, ...created])]
 }
@@ -546,7 +550,7 @@ function persistMorning(ritual: MorningGmDraft, now: Date, finish = false) {
     "day",
     ritualDay,
   )) {
-    useHabitsStore.getState().updateTask(task)
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useHabitsStore.getState().updateTask(task))
   }
 
   useReviewsStore.getState().replaceMorningReview(dayKey, morning)
@@ -1095,7 +1099,7 @@ export function advanceMorningGm(ritual: MorningGmDraft, text: string, now: Date
         const store = useTaskStore.getState()
         const existing = store.tasks.find((t) => t.id === id)
         if (existing) {
-          store.updateTask(applyTodoWalkSlots(existing, parsed.slots, ritual.periodKey, now, "morning-telegram"))
+          withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.updateTask(applyTodoWalkSlots(existing, parsed.slots, ritual.periodKey, now, "morning-telegram")))
         }
       }
     }

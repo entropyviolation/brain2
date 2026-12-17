@@ -14,6 +14,10 @@ import { notePantryBuy, resolveKitchenFood, useKitchenStore } from "@/lib/kitche
 import { dumpReadCandidate } from "./apply-read"
 import { resolveName } from "./name-resolve"
 import type { ApplyResult } from "./types"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "bim", name: "inventory filing" } as const
 
 const INVENTORY_FALLBACK_NAME = "Inventory"
 /** Id of the Inventory list this module creates when none exists. */
@@ -110,7 +114,7 @@ export function bumpInventory(
     }
   }
   const task = buildInventoryItem(list.id, name, amount, now)
-  useTaskStore.getState().addTask(task)
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().addTask(task))
   notePantryBuy(name, amount, now)
   return { id: task.id, name: itemTitleOrUntitled(task), count: amount, created: true }
 }
@@ -139,7 +143,7 @@ export function inventoryOffers(): { name: string; qty: number }[] {
 function incrementQty(item: Task, amount: number, now: Date) {
   const current = Number(item.attributes?.[INVENTORY_QTY_ATTR])
   const count = (Number.isFinite(current) && current > 0 ? current : 1) + amount
-  useTaskStore.getState().updateTask({
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().updateTask({
     ...item,
     completed: false,
     attributes: {
@@ -147,7 +151,7 @@ function incrementQty(item: Task, amount: number, now: Date) {
       [INVENTORY_QTY_ATTR]: count,
       inventoryUpdatedAt: now.toISOString(),
     },
-  })
+  }))
   return { id: item.id, name: itemTitleOrUntitled(item), count, created: false }
 }
 

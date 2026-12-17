@@ -52,8 +52,10 @@ import {
   migrateInboxLinkStarts,
 } from "@/lib/migrations"
 import { dispatchItemMutation } from "@/lib/workflow-hooks"
-import { recordListMembershipHistory, recordRuledHistory, type ItemActivityMeta, type RuledHistoryInput } from "@/lib/item-activity"
-import { resolveItemWriteAttribution, type ItemWriteAttribution } from "@/lib/item-write-source"
+import { listItemActivity, recordListMembershipHistory, recordRuledHistory, type ItemActivityMeta, type RuledHistoryInput } from "@/lib/item-activity"
+import { itemWriteActor, peekItemWriteAttribution, resolveItemWriteAttribution, type ItemWriteAttribution } from "@/lib/item-write-source"
+import { deleteReversal } from "@/lib/graph-integrity/reversal"
+import { recordReversals } from "@/lib/bim-scorecard/reversals"
 import { formatLocalDateKey } from "@/lib/date-utils"
 import { reviewPointsTaskId } from "@/lib/completion-review"
 import { usePointsStore } from "@/lib/points-store"
@@ -601,11 +603,21 @@ export const useTaskStore = create<TaskState>()(
         }
       },
 
-      deleteTask: (id) =>
+      deleteTask: (id) => {
+        const existed = get().tasks.some((task) => task.id === id)
         set((state) => ({
           tasks: state.tasks.filter((task) => task.id !== id),
           removedTaskIds: appendTombstoneIds(state.removedTaskIds, [id]),
-        })),
+        }))
+        // G4: deleting an item a machine made in the last 14 days is that writer's No, unless a machine frame is open.
+        if (existed) {
+          try {
+            const frame = peekItemWriteAttribution()
+            const row = deleteReversal(listItemActivity(id), id, new Date().toISOString(), frame ? itemWriteActor(frame) : undefined)
+            if (row) recordReversals([row])
+          } catch {}
+        }
+      },
 
       addItem: (item) => get().addTask(item),
       updateItem: (item) => get().updateTask(item),

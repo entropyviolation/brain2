@@ -13,6 +13,10 @@ import { patchTodoCommitment } from "@/lib/todo-commitment"
 import type { StepTier, Task, TodoItem } from "@/lib/types"
 import type { TodoPeriod } from "../todo-utils"
 import type { TodoDesk } from "./use-todo-desk"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "to-do" } as const
 
 export function periodTableProps(input: {
   desk: TodoDesk
@@ -31,7 +35,7 @@ export function periodTableProps(input: {
     onBgeTierChange: bgeTiers
       ? (todoId: string, tier: StepTier) => {
           const task = taskFor(todoId)
-          if (task) desk.updateTask(patchTodoCommitment(task, period, periodKey, { tier }))
+          if (task) withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => desk.updateTask(patchTodoCommitment(task, period, periodKey, { tier })))
         }
       : undefined,
     onComplete: desk.handleComplete,
@@ -92,7 +96,7 @@ export function periodTableProps(input: {
     },
     onNotice: (todoId: string, text: string) => {
       const task = taskFor(todoId)
-      if (task) desk.updateTask(withNoticeAnswer(task, text))
+      if (task) withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => desk.updateTask(withNoticeAnswer(task, text)))
     },
   }
 }

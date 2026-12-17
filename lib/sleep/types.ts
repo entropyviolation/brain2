@@ -26,7 +26,7 @@ export const STAGE_DOES: Record<SleepStage, string> = {
   consolidate: "The day's rows into longer runs (Episodes).",
   prune: "Count claims nobody fed, fading toward 0.5.",
   replay: "Score predictions and backtest new sensors.",
-  clean: "The Gardener: merge, file, link, retire.",
+  clean: "Integrity check, then the Gardener: merge, file, link, retire.",
   dream: "The Running self: self-sheets and the day's story.",
   wake: "One line for the morning card.",
 }

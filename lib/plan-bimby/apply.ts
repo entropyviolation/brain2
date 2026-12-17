@@ -20,6 +20,10 @@ import { minutesToTimeString } from "@/lib/time-entries"
 import type { Task, TimeLogEntry } from "@/lib/types"
 import type { Span } from "./run"
 import type { PlanLink, RunItem } from "./types"
+import { withItemWriteSource } from "@/lib/item-write-source"
+
+/** G1: every write this BIMBY makes names it. */
+const SOURCE = { surface: "bim", name: "Plan BIMBY" } as const
 
 export const PLAN_BIMBY_ACTIVITY = "plan bimby"
 /** A play shorter than this is a mis-tap, not work. */
@@ -64,7 +68,7 @@ export function logSpanOnTask(taskId: string, span: Span): string | null {
     }
     const latest = taskRepository.getById(taskId)
     if (!latest) return null
-    taskRepository.update({ ...latest, timeLogs: logs, actualDuration: logs.reduce((sum, l) => sum + l.durationMinutes, 0) })
+    withItemWriteSource(SOURCE, () => taskRepository.update({ ...latest, timeLogs: logs, actualDuration: logs.reduce((sum, l) => sum + l.durationMinutes, 0) }))
     return `Logged ${minutes} min on ${task.title || task.description}`
   })
 }
@@ -131,7 +135,7 @@ export function fileFlight(raw: string, now: Date): string | null {
     const state = useTaskStore.getState()
     const list = flightList(state.lists, (l) => state.addList(l), now)
     const task = buildFlightTask(raw, list.id, now)
-    taskRepository.add(task)
+    withItemWriteSource(SOURCE, () => taskRepository.add(task))
     return `Filed flight “${task.title}” in ${list.name}`
   })
 }

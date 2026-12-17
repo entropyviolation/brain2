@@ -330,7 +330,7 @@ describe("item write source", () => {
     commitItemEdit("a", { notes: "from the phone" }, { surface: "item-detail", client: "ios" })
     const edited = formatHistoryLine(listItemActivity("a")[0])
     expect(edited).toContain("source item detail, iOS")
-    expect(listItemActivity("a")[0].attribution).toEqual({ surface: "item-detail", client: "ios" })
+    expect(listItemActivity("a")[0].attribution).toEqual({ surface: "item-detail", client: "ios", actor: "person" })
   })
 
   it("addTask and updateTask with no attribution persist source unknown", () => {

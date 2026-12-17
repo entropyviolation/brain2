@@ -112,6 +112,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "sheet" } as const
 
 /** Types that get a true inline editor in a cell. Others open the item. */
 const INLINE_TYPES = new Set(["string", "number", "boolean", "selection", "datetime", "color", "link"])
@@ -483,11 +487,11 @@ export function SheetGrid({
   const setCell = (task: Task, def: AttributeDefinition, value: AttributeValue) => {
     if (isFormulaDef(def)) return
     const column = allColumns.find((c) => c.id === def.id)
-    if (column) updateTask(applyWrite(task, column, value))
-    else updateTask({ ...task, attributes: { ...(task.attributes || {}), [def.id]: value } })
+    if (column) withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask(applyWrite(task, column, value)))
+    else withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({ ...task, attributes: { ...(task.attributes || {}), [def.id]: value } }))
   }
   const setName = (task: Task, name: string) => {
-    updateTask(applyWrite(task, nameColumn(nameLabel), name))
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask(applyWrite(task, nameColumn(nameLabel), name)))
   }
   const hideColumn = (columnId: string) => {
     if (columnId === NAME_COLUMN_ID) return
@@ -542,7 +546,7 @@ export function SheetGrid({
     if (!desc || !categoryId) return
     const base = withListMembership(createListItem(desc, [categoryId]), category, types)
     const listName = category?.name?.trim()
-    addTask(base, listName ? { surface: "list", name: listName } : { surface: "list" })
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => addTask(base, listName ? { surface: "list", name: listName } : { surface: "list" }))
     setNewDesc("")
   }
 
@@ -576,7 +580,7 @@ export function SheetGrid({
         working.set(target.id, applyWrite(w, column, value as AttributeValue))
       }
     }
-    working.forEach((t) => updateTask(t))
+    working.forEach((t) => withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask(t)))
     setSel({ anchor: { col: box.left, row: box.top }, focus: { col: box.right, row: box.bottom } })
   }
   const startFill = (e: React.MouseEvent) => {
@@ -648,7 +652,7 @@ export function SheetGrid({
           const base = withListMembership(createListItem("", [categoryId]), category, types)
           created.push(base)
           const listName = category?.name?.trim()
-          addTask(base, listName ? { surface: "list", name: listName } : { surface: "list" })
+          withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => addTask(base, listName ? { surface: "list", name: listName } : { surface: "list" }))
         }
       }
       const rowTask = (row: number): Task | undefined => {
@@ -674,7 +678,7 @@ export function SheetGrid({
           working.set(task.id, applyWrite(w, column, coerced))
         }
       }
-      working.forEach((t) => updateTask(t))
+      working.forEach((t) => withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask(t)))
       setSel({
         anchor: start,
         focus: { col: maxWriteCol, row: maxWriteRow },
@@ -738,7 +742,7 @@ export function SheetGrid({
             working.set(t.id, w)
           }
         }
-        working.forEach((t) => updateTask(t))
+        working.forEach((t) => withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask(t)))
         return
       }
       if (isTypeToReplaceKey(e)) {
@@ -822,7 +826,7 @@ export function SheetGrid({
             setName(selectedTask, value)
           } else if (canWriteCell(selectedColumn)) {
             const coerced = selectedColumn.def ? coerceCellInput(selectedColumn.def, value) : value
-            updateTask(applyWrite(selectedTask, selectedColumn, coerced))
+            withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask(applyWrite(selectedTask, selectedColumn, coerced)))
           }
         }}
       />
@@ -916,7 +920,7 @@ export function SheetGrid({
                       type="checkbox"
                       checked={!!task.completed}
                       aria-label={`Complete ${task.description}`}
-                      onChange={() => updateTask(withCompleted(task, !task.completed))}
+                      onChange={() => withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask(withCompleted(task, !task.completed)))}
                     />
                   </div>
                   <RowResizeHandle height={rowHeightOf(task.id)} onResize={(h) => onResizeRow(task.id, h)} />
@@ -977,7 +981,7 @@ export function SheetGrid({
                           defsById={defsById}
                           editing={!!editingCell && editingCell.col === gridCol && editingCell.row === rowIdx}
                           seed={editingCell?.col === gridCol && editingCell.row === rowIdx ? editingCell.seed : undefined}
-                          onCommit={(v) => updateTask(applyWrite(task, col, v))}
+                          onCommit={(v) => withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask(applyWrite(task, col, v)))}
                           onEndEdit={() => setEditingCell(null)}
                           onNavigate={navigateFromEdit}
                           onOpen={() => onOpenItem?.(task.id)}

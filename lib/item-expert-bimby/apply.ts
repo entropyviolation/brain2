@@ -81,7 +81,7 @@ export function applyProposals(itemId: string, picks: readonly ExpertProposal[],
   const patch = proposalPatch(item, picks, opts)
   if (!Object.keys(patch).length) return { ok: false, message: "Nothing to write." }
   try {
-    runAsAction("Item Expert", () => commitItemEdit(itemId, patch, { surface: "item-expert" }))
+    runAsAction("Item Expert", () => commitItemEdit(itemId, patch, { surface: "item-expert", name: "Item Expert BIMBY" }))
   } catch (error) {
     return { ok: false, message: error instanceof Error ? error.message : String(error) }
   }

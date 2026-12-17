@@ -18,6 +18,10 @@ import {
 } from "@/lib/date-utils"
 import { pushTaskOnePeriod } from "@/lib/item-utils"
 import { clearedScheduleFields } from "@/lib/scheduling"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "review" } as const
 
 export interface ReviewRepository {
   getAll(): PeriodReview[]
@@ -162,7 +166,7 @@ export function carryOverIncomplete(
   const carried: string[] = []
   for (const task of tasksIncompleteInPeriod(taskRepo.getAll(), period, key)) {
     if (alreadyPushed.has(task.id)) continue
-    taskRepo.update({ ...task, ...pushFieldsForReviewPeriod(task, period, key) })
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => taskRepo.update({ ...task, ...pushFieldsForReviewPeriod(task, period, key) }))
     carried.push(task.id)
   }
 

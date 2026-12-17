@@ -35,6 +35,10 @@ import {
 } from "./plan-chip"
 import { EventLocationField, type EventPlace } from "./event-location-field"
 import { EventPrereqPicker } from "./event-prereq-picker"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "plan" } as const
 
 interface EventDialogProps {
   open: boolean
@@ -174,7 +178,7 @@ export function EventDialog({
     const task = tasks.find((t) => t.id === taskId)
     if (!task) return
     const liveEvent = { ...editingEvent, ...newEvent } as CalendarEvent
-    updateTask(attachToEvent(task, liveEvent))
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask(attachToEvent(task, liveEvent)))
   }
 
   /** New item from the checklist search: an open, unscheduled to-do linked to this event. */
@@ -183,14 +187,14 @@ export function EventDialog({
     const draft = createScheduledTodoTask({ description: title, period: "day", date: new Date() })
     delete draft.scheduledDate
     const liveEvent = { ...editingEvent, ...newEvent } as CalendarEvent
-    addTask(attachToEvent(draft, liveEvent))
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => addTask(attachToEvent(draft, liveEvent)))
   }
 
   const detachTask = (taskId: string) => {
     if (!editingEvent) return
     const task = tasks.find((t) => t.id === taskId)
     if (!task) return
-    updateTask(detachFromEvent(task, editingEvent.id))
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask(detachFromEvent(task, editingEvent.id)))
   }
 
   const eventColor = resolvePlanColor(newEvent.color)

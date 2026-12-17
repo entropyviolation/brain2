@@ -11,6 +11,7 @@
 import { formatLocalDateKey } from "@/lib/date-utils"
 import { useReviewsStore } from "@/lib/reviews-store"
 import { nightsSubmitted } from "@/lib/gardener/ritual"
+import { worseCounts, worseLine } from "@/lib/graph-integrity/check"
 import { STAGE_JOBS } from "./stages"
 import { lastNightSlept, useSleepStore } from "./store"
 import { SLEEP_STAGES, STAGE_LABEL, type SleepBy, type SleepRun, type SleepStage, type StageContext, type StageJob, type StageReport } from "./types"
@@ -141,8 +142,28 @@ export function watchSleepRitual(): () => void {
   })
 }
 
-/** The morning line for the newest night slept, or null. */
-export function morningSleepLine(): string | null {
-  const run = lastNightSlept()
-  return run ? sleepLine(run) : null
+/** The clean stage's counts on a run, when the stage ran. */
+function cleanCounts(run: SleepRun): Record<string, number> | undefined {
+  const s = run.stages.find((x) => x.stage === "clean")
+  return s?.status === "ran" ? s.counts : undefined
+}
+
+/**
+ * G8: the integrity counts that got worse than the night slept before `run` (a first night compares against zero).
+ * Null when nothing got worse or the check did not run.
+ */
+export function integrityWorseLine(run: SleepRun, runs: readonly SleepRun[]): string | null {
+  const now = cleanCounts(run)
+  if (!now) return null
+  const i = runs.indexOf(run)
+  const earlier = (i >= 0 ? runs.slice(0, i) : runs.filter((r) => r.night < run.night)).filter((r) => r.by !== "run-now" && cleanCounts(r))
+  const before = earlier.length ? cleanCounts(earlier[earlier.length - 1]!) : undefined
+  return worseLine(worseCounts(now, before))
+}
+
+/** The morning line for the newest night slept, or null. A count the integrity check saw get worse follows it. */
+export function morningSleepLine(runs: readonly SleepRun[] = useSleepStore.getState().runs): string | null {
+  const run = lastNightSlept(runs)
+  if (!run) return null
+  return [sleepLine(run), integrityWorseLine(run, runs)].filter(Boolean).join(". ")
 }

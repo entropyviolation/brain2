@@ -58,6 +58,10 @@ import "@/components/Lists/dialogs/list-properties/list-properties.css"
 import { isAutoCreatedList } from "@/lib/lists-duplicate"
 import { snapshotsEqual } from "@/lib/unsaved-changes"
 import { UnsavedChangesDialog, unsavedDismissProps, useUnsavedGuard } from "@/components/ui/unsaved-changes-guard"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "list" } as const
 
 export interface EditListDialogProps {
   editingCategory: List | null
@@ -912,7 +916,7 @@ export function EditListDialog({
           const { tasks, updateTask } = useTaskStore.getState()
           for (const task of tasks) {
             const next = removeTaskFromList(task, listId)
-            if (next !== task) updateTask(next)
+            if (next !== task) withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask(next))
           }
           setClearConfirmOpen(false)
         }}

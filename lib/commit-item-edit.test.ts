@@ -69,7 +69,7 @@ describe("commitItemEdit", () => {
       expect(events[0].changedAttrs).toContain("palmarosa")
 
       const [line] = listItemActivity("a")
-      expect(line.attribution).toEqual({ surface: "item-detail" })
+      expect(line.attribution).toEqual({ surface: "item-detail", actor: "person" })
       expect(line.source).toBeUndefined()
       expect(line.at).toEqual(expect.any(String))
       expect(line.changes).toEqual([
@@ -87,7 +87,7 @@ describe("commitItemEdit", () => {
     const [line] = listItemActivity("a")
     expect(line.order).toBeUndefined()
     expect(Object.prototype.hasOwnProperty.call(line, "order")).toBe(false)
-    expect(line.attribution).toEqual({ surface: "item-detail" })
+    expect(line.attribution).toEqual({ surface: "item-detail", actor: "person" })
 
     const legacy = {
       old: [

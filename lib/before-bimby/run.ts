@@ -26,6 +26,9 @@ import { todoPeriodKey, withTodoCommitment } from "@/lib/todo-commitment"
 import type { ItemNoteEntry, Task } from "@/lib/types"
 import { anchorFromNote, ASK_VERB, readAnchor, readAnchorClock, readAnchorTime, readBeforeAsk, readFiling, readMentions, spanWords, type Anchor, type BeforeItem } from "./parse"
 
+/** G1: every write this BIMBY makes names it. */
+const SOURCE = { surface: "bim", name: "Before BIMBY" } as const
+
 export interface BeforeReply {
   text: string
   route: string
@@ -198,10 +201,10 @@ export function fileBefore(anchor: Anchor, items: BeforeItem[], by: number | und
       }
       next = withTodoCommitment(next, "day", todoPeriodKey("day", now), { required: it.required, prioritized: !it.required })
       if (old) {
-        store.updateTask(next)
+        store.updateTask(next, undefined, { attribution: SOURCE })
         amended.push(itemTitle(old))
       } else {
-        store.addTask(next)
+        store.addTask(next, SOURCE)
         added.push(it.title)
       }
     }
@@ -235,7 +238,7 @@ function setClock(text: string, now: Date, d: BeforeData): BeforeReply | null {
           ...t,
           deadline: new Date(at),
           ...(said.anyTime ? { urgency: Math.max(t.urgency ?? 0, 4), importance: Math.max(t.importance ?? 0, 4) } : {}),
-        })
+        }, undefined, { attribution: SOURCE })
       }
     })
     const [who, kind] = [anchor.label.split(" ")[0], anchor.key.split(":")[1]!]

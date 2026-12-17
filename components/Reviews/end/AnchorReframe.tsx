@@ -22,6 +22,10 @@ import { useTaskStore } from "@/lib/task-store"
 import { itemTitle } from "@/lib/item-utils"
 import type { Task } from "@/lib/types"
 import "./life-design.css"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "review" } as const
 
 export function AnchorReframe({ task }: { task: Task }) {
   const pushes = totalPushes(task)
@@ -53,7 +57,7 @@ export function AnchorReframe({ task }: { task: Task }) {
       source: "ritual",
     }
     save(r)
-    updateTask(withNoticeAnswer(task, summarizeReframe(r), now))
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask(withNoticeAnswer(task, summarizeReframe(r), now)))
     setOpen(false)
     setGoal("")
     setKind(undefined)

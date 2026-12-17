@@ -15,10 +15,10 @@ import { attachLatestUndoHooks, discardUndo, peekUndoSeq, rememberWorld } from "
 import { commitItemEdit, itemEditPatchBetween } from "@/lib/commit-item-edit"
 import { buildMergedItem, defaultItemMergePlan, retargetTasksForItemMerge } from "@/lib/item-merge"
 import { applyListMerge, defaultMergePlan } from "@/lib/list-merge"
-import { addLink } from "@/lib/links"
+import { addLink, removeLink } from "@/lib/links"
 import { OPERATION_ATTR } from "@/lib/operation-types"
 import { useTaskStore } from "@/lib/task-store"
-import type { ItemWriteAttribution } from "@/lib/item-write-source"
+import { withItemWriteSource, type ItemWriteAttribution } from "@/lib/item-write-source"
 import type { List, Task } from "@/lib/types"
 import type { TidyUp } from "./types"
 
@@ -59,7 +59,10 @@ function applyOne(t: TidyUp, now: Date): boolean {
         const after = retargeted[i]!
         if (after !== before && before.id !== t.survivorId && !plan.discardedIds.includes(before.id)) commitDiff(before, after, why)
       })
-      for (const id of plan.discardedIds) useTaskStore.getState().deleteTask(id)
+      // Inside the Gardener's frame, so the merge's own deletes are not read as the person reverting (G4).
+      withItemWriteSource(GARDENER_WRITE, () => {
+        for (const id of plan.discardedIds) useTaskStore.getState().deleteTask(id)
+      })
       return true
     }
     case "merge-lists": {
@@ -87,6 +90,12 @@ function applyOne(t: TidyUp, now: Date): boolean {
       const links = addLink(item.links, t.relation, t.targetId, item.id)
       if (links === (item.links ?? [])) return false
       commitItemEdit(item.id, { links }, GARDENER_WRITE, "recorded", why)
+      return true
+    }
+    case "unlink": {
+      const item = byId.get(t.sourceId)
+      if (!item || !(item.links ?? []).some((l) => l.id === t.linkId)) return false
+      commitItemEdit(item.id, { links: removeLink(item.links, t.linkId) }, GARDENER_WRITE, "recorded", why)
       return true
     }
     case "retire-list": {

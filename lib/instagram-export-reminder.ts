@@ -20,6 +20,10 @@ import {
 import { ensureRemindersList, reminderInstant, reminderScheduleFields } from "@/lib/reminders"
 import { useTaskStore } from "@/lib/task-store"
 import type { Task } from "@/lib/types"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "import", name: "instagram export reminder" } as const
 
 export const INSTAGRAM_EXPORT_REMINDER_HOUR = 10
 export const INSTAGRAM_EXPORT_REMINDER_SEEDED_KEY = "brain2-instagram-export-reminder-seeded"
@@ -80,7 +84,7 @@ export function setInstagramExportReminder(on: boolean, now: Date = new Date(), 
     taskDescription: instagramExportStepsText(),
     ...reminderScheduleFields(firstInstagramExportReminder(now, lastExport), "monthly"),
   }
-  store.addTask(item)
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.addTask(item))
   return true
 }
 

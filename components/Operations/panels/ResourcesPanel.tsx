@@ -23,12 +23,16 @@ import {
 } from "@/lib/item-resources"
 import { displayPath, getFileLinkBridge, isLinkedResource, linkedResource } from "@/lib/resource-links"
 import { IsolatedInput } from "@/components/ui/isolated-text-field"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "operations" } as const
 
 function writeResources(operationId: string, resources: ItemResource[]) {
   const store = useTaskStore.getState()
   const op = store.tasks.find((t) => t.id === operationId)
   if (!op) return
-  store.updateTask({ ...op, resources: resources.length ? resources : undefined })
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.updateTask({ ...op, resources: resources.length ? resources : undefined }))
 }
 
 const EMPTY_RESOURCES: ItemResource[] = []

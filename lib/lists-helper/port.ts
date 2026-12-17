@@ -6,6 +6,7 @@
  * History save), a merge through `setTasks` with tombstones, new rows through `addTask`, and a list, folder, or item type made by `collect-items` through the store's own add functions. "Not duplicates" answers are kept on this device only (`listshelper-dismissed`).
  */
 
+import { withItemWriteSource } from "@/lib/item-write-source"
 import { create } from "zustand"
 import { createJSONStorage, persist } from "zustand/middleware"
 import { applyItemEditPatch, commitItemEdit } from "@/lib/commit-item-edit"
@@ -66,7 +67,8 @@ export function browserPort(): Port {
     },
     replaceTasks: (next, tombstoneIds) => useTaskStore.getState().setTasks(next, tombstoneIds.length ? { tombstoneIds } : undefined),
     addItem: (task) => useTaskStore.getState().addTask(task, LISTS_HELPER_ATTRIBUTION),
-    removeItem: (id) => useTaskStore.getState().deleteTask(id),
+    // A machine frame, so the Lists BIMBY's own tidying is not counted as the person reverting it (G4).
+    removeItem: (id) => withItemWriteSource(LISTS_HELPER_ATTRIBUTION, () => useTaskStore.getState().deleteTask(id)),
     addList: (list) => useTaskStore.getState().addList(list),
     updateList: (list) => useTaskStore.getState().updateList(list),
     removeList: (id) => {

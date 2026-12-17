@@ -18,6 +18,10 @@ import { completeTask, uncompleteTask } from "@/lib/services/completion-service"
 import { AttributeValuesEditor } from "@/components/Lists/attribute-editor"
 import { NativeSelect } from "@/components/ui/native-select"
 import { SingleListPicker } from "@/components/Lists/list-picker"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "list" } as const
 
 type Action =
   | "attribute"
@@ -130,34 +134,34 @@ export function BulkEditPanel({
             uncompleteTask(id)
             break
           case "attribute":
-            updateTask({ ...t, attributes: { ...(t.attributes ?? {}), [attrId]: attrValues[attrId] } })
+            withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({ ...t, attributes: { ...(t.attributes ?? {}), [attrId]: attrValues[attrId] } }))
             break
           case "addTags": {
             const have = t.tags ?? []
             const add = splitTags(tagText).filter((tag) => !have.some((h) => h.toLowerCase() === tag.toLowerCase()))
-            if (add.length) updateTask({ ...t, tags: [...have, ...add] })
+            if (add.length) withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({ ...t, tags: [...have, ...add] }))
             break
           }
           case "removeTags": {
             const drop = new Set(splitTags(tagText).map((x) => x.toLowerCase()))
             const kept = (t.tags ?? []).filter((h) => !drop.has(h.toLowerCase()))
-            if (kept.length !== (t.tags ?? []).length) updateTask({ ...t, tags: kept })
+            if (kept.length !== (t.tags ?? []).length) withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({ ...t, tags: kept }))
             break
           }
           case "type":
-            updateTask({ ...t, type: typeId as Task["type"] })
+            withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({ ...t, type: typeId as Task["type"] }))
             break
           case "deadline":
-            updateTask({ ...t, deadline: new Date(`${due}T00:00:00`) })
+            withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({ ...t, deadline: new Date(`${due}T00:00:00`) }))
             break
           case "clearDeadline":
-            if (t.deadline) updateTask({ ...t, deadline: undefined })
+            if (t.deadline) withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({ ...t, deadline: undefined }))
             break
           case "addToList":
-            if (!t.lists?.includes(targetListId)) updateTask({ ...t, lists: [...(t.lists ?? []), targetListId] })
+            if (!t.lists?.includes(targetListId)) withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({ ...t, lists: [...(t.lists ?? []), targetListId] }))
             break
           case "removeFromList":
-            updateTask({ ...t, lists: (t.lists ?? []).filter((x) => x !== list.id) })
+            withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({ ...t, lists: (t.lists ?? []).filter((x) => x !== list.id) }))
             break
         }
       }

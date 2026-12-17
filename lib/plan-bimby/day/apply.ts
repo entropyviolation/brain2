@@ -22,6 +22,10 @@ import { usePlanRunStore } from "../store"
 import type { PlanItem } from "../types"
 import { useDayPlanStore } from "./store"
 import type { DayItem, DayPlan, DayTier } from "./types"
+import { withItemWriteSource } from "@/lib/item-write-source"
+
+/** G1: every write this BIMBY makes names it. */
+const SOURCE = { surface: "bim", name: "Day Plan BIMBY" } as const
 
 const pad = (n: number) => String(n).padStart(2, "0")
 const dayKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
@@ -76,12 +80,12 @@ export function fileDay(planId: string, now = new Date()): Filed {
         const targetId = item.filedTaskId ?? (item.useTask ? item.taskId : undefined)
         const existing = targetId ? tasks.tasks.find((t) => t.id === targetId) : undefined
         if (existing) {
-          useTaskStore.getState().updateTask(taskFields(existing, item, now, false))
+          withItemWriteSource(SOURCE, () => useTaskStore.getState().updateTask(taskFields(existing, item, now, false)))
           if (!item.filedTaskId) updated++
           patches.set(item.id, { filedTaskId: existing.id })
         } else {
           const task = taskFields(createScheduledTodoTask({ description: item.title.trim(), period: "day", date: now, tier: TODO_TIER[item.tier] }), item, now, true)
-          useTaskStore.getState().addTask(task)
+          withItemWriteSource(SOURCE, () => useTaskStore.getState().addTask(task))
           made++
           patches.set(item.id, { filedTaskId: task.id })
         }

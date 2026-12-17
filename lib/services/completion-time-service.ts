@@ -14,6 +14,10 @@
 import type { EstimatedField, Task } from "@/lib/types"
 import { taskRepository } from "@/lib/data/task-repository"
 import { clearEstimates, confirmEstimates } from "@/lib/estimated-values"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "completion" } as const
 
 export interface ConfirmedTimes {
   /** Corrected finish time. Omit to keep what was derived. */
@@ -66,7 +70,7 @@ export function applyConfirmedTimes(task: Task, values: ConfirmedTimes = {}): Ta
 export function confirmTaskTimes(taskId: string, values: ConfirmedTimes = {}): Task | undefined {
   const task = taskRepository.getById(taskId)
   if (!task) return undefined
-  return taskRepository.update(applyConfirmedTimes(task, values))
+  return withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => taskRepository.update(applyConfirmedTimes(task, values)))
 }
 
 /** Accept every assumed time on these rows as-is (the review's "looks right" path). */

@@ -22,6 +22,12 @@ import type { SourceLike } from "@/lib/belief-strength"
 import { liveStreamRange } from "@/lib/stream/read"
 import { heartbeat, type SourceBeat } from "@/lib/stream/stream"
 import { useTaskStore } from "@/lib/task-store"
+import { integrityCheck, integrityCounts } from "@/lib/graph-integrity/check"
+import { graphQuality } from "@/lib/graph/graph-quality"
+import { useGraphInboxStore } from "@/lib/graph/graph-inbox-store"
+import { useLinksViewStore } from "@/lib/graph/links-view-store"
+import { allItemActivity } from "@/lib/item-activity"
+import { itemTitleOrUntitled } from "@/lib/item-utils"
 import type { SleepStage, StageContext, StageJob, StageOutcome } from "./types"
 
 /** Days of Stream the Settle stage reads to know a source's usual count. */
@@ -95,12 +101,31 @@ function replay(): StageOutcome {
   return { jobs: ["sensor weight step"], counts: { sensorsMoved: w.sensorsMoved, targetsMoved: w.targetsMoved, targetsHeld: w.fewTrials + w.pinned } }
 }
 
+/**
+ * Clean: the integrity check always runs (G8, read only); its counts on this report are the night's snapshot.
+ * The Gardener pass runs while the Gardener is on, and carries the fixes as tidy-ups.
+ */
 function clean({ night, now, by }: StageContext): StageOutcome {
-  if (!useGardenerStore.getState().enabled) return { jobs: [], skippedWhy: "The Gardener is off." }
-  // Run now does not cover a night, the same as the Gardener's own Run now key.
-  const card = by === "run-now" ? runGardenerNow(now) : runGardenerForNight(night, by, now)
-  if (!card) throw new Error("The Gardener pass did not finish.")
-  return { jobs: ["gardener pass"], counts: { tidyUps: card.tidyUps.length } }
+  const { tasks, lists } = useTaskStore.getState()
+  const history = allItemActivity()
+  const titleById = new Map(tasks.map((t) => [t.id, itemTitleOrUntitled(t)]))
+  const report = integrityCheck({ tasks, lists, history })
+  const quality = graphQuality({
+    tasks,
+    title: (id) => titleById.get(id) ?? id,
+    proposals: useGraphInboxStore.getState().proposals,
+    muted: useLinksViewStore.getState().mutedSources,
+  })
+  const counts = integrityCounts(report, quality)
+  const jobs = ["graph integrity check"]
+  if (useGardenerStore.getState().enabled) {
+    // Run now does not cover a night, the same as the Gardener's own Run now key.
+    const card = by === "run-now" ? runGardenerNow(now) : runGardenerForNight(night, by, now)
+    if (!card) throw new Error("The Gardener pass did not finish.")
+    jobs.unshift("gardener pass")
+    counts.tidyUps = card.tidyUps.length
+  }
+  return { jobs, rowsRead: tasks.length, counts }
 }
 
 async function dream({ night, now, by }: StageContext): Promise<StageOutcome> {

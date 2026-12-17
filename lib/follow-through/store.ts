@@ -21,6 +21,8 @@ interface FollowState extends Ledger {
   /** Add a reading and propose links. Returns what the linker changed. */
   take: (reading: Pick<Reading, "intentions" | "actions" | "feelings"> & { displacements?: Displacement[] }, now?: Date) => LinkChange[]
   setStep: (stepId: string, patch: Partial<Step>) => void
+  /** Replace an intention's steps (a better split of the same words). No steps left removes the intention. */
+  setSteps: (intentionId: string, steps: Step[]) => void
   setAction: (actionId: string, patch: Partial<Action>) => void
   setFeeling: (feelingId: string, patch: Partial<Feeling>) => void
   /** A one-tap answer: one scale on the feeling for a step or an action, created when there is none. */
@@ -41,6 +43,8 @@ export const useFollowStore = create<FollowState>()(
         return changes
       },
       setStep: (stepId, patch) => set((s) => ({ intentions: s.intentions.map((i) => (i.steps.some((x) => x.id === stepId) ? { ...i, steps: i.steps.map((x) => (x.id === stepId ? { ...x, ...patch } : x)) } : i)) })),
+      setSteps: (intentionId, steps) =>
+        set((s) => ({ intentions: steps.length ? s.intentions.map((i) => (i.id === intentionId ? { ...i, steps } : i)) : s.intentions.filter((i) => i.id !== intentionId) })),
       setAction: (actionId, patch) => set((s) => ({ actions: s.actions.map((a) => (a.id === actionId ? { ...a, ...patch } : a)) })),
       setFeeling: (feelingId, patch) => set((s) => ({ feelings: s.feelings.map((f) => (f.id === feelingId ? { ...f, ...patch } : f)) })),
       answer: (target, phase, key, value, now = new Date()) =>

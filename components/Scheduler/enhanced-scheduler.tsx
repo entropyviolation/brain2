@@ -94,6 +94,10 @@ import {
 import { GanttView } from "./GanttView"
 import { DependencyGraph } from "./DependencyGraph"
 import "./scheduler-chrome.css"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "scheduler" } as const
 
 const SCHEDULER_TABS = ["always", "year", "quarter", "month", "week", "day"] as const
 const PERIOD_LABEL: Record<(typeof SCHEDULER_TABS)[number], string> = {
@@ -326,7 +330,7 @@ export function EnhancedScheduler() {
               : kind === "miss"
                 ? missCardWorkingQueue(task, detail.period, detail.value, wallClock)
                 : dismissCardWorkingQueue(task, detail.period, detail.value, wallClock)
-      useTaskStore.getState().updateTask({ ...task, ...patch })
+      withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().updateTask({ ...task, ...patch }))
     },
     [detail, wallClock],
   )
@@ -334,7 +338,7 @@ export function EnhancedScheduler() {
   const setCardEstimate = useCallback((taskId: string, minutes: number) => {
     const task = useTaskStore.getState().tasks.find((row) => row.id === taskId)
     if (!task || (task.estimatedDuration ?? 0) === minutes) return
-    useTaskStore.getState().updateTask({ ...task, estimatedDuration: minutes })
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().updateTask({ ...task, estimatedDuration: minutes }))
   }, [])
 
   const cellClick = useCallback(

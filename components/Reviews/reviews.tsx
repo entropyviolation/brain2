@@ -31,6 +31,7 @@ import {
 import { ClipboardCheck, CheckCircle2, ArrowRight, Plus, X, Sparkles, XCircle } from "lucide-react"
 import { RitualMoonIcon, RitualSunIcon } from "@/components/Icons"
 import { useTaskStore } from "@/lib/task-store"
+import { withItemWriteSource } from "@/lib/item-write-source"
 import { useRegretStore } from "@/lib/regret-store"
 import { usePointsStore } from "@/lib/points-store"
 import { useGoalsStore } from "@/lib/goals-store"
@@ -159,7 +160,7 @@ function ReviewDialog({
 
   /** Done means done inside the reviewed period; the time goes to Assumed times. */
   const markDone = (task: Task) => {
-    updateTask(ritualDonePatch(task, period, periodKey))
+    withItemWriteSource({ surface: "review" }, () => updateTask(ritualDonePatch(task, period, periodKey)))
     setResolved((r) => [...new Set([...r, task.id])])
     openReflectAfterCompletion({ ...task, completed: true })
   }
@@ -188,7 +189,7 @@ function ReviewDialog({
   }, [])
 
   const markMissed = (task: Task) => {
-    markMissedOpportunity(task.id, undefined, rowReason(task.id))
+    withItemWriteSource({ surface: "review" }, () => markMissedOpportunity(task.id, undefined, rowReason(task.id)))
     if (!blockedReasons[task.id] && sharedBlockedReason) setReason(task.id, sharedBlockedReason)
     setMissed((m) => [...new Set([...m, task.id])])
   }
@@ -203,7 +204,7 @@ function ReviewDialog({
   const pushToNext = (task: Task) => {
     try {
       const patch = ritualPushPatch(task, period, periodKey)
-      updateTask({ ...task, ...patch })
+      withItemWriteSource({ surface: "review" }, () => updateTask({ ...task, ...patch }))
       setPushed((p) => [...new Set([...p, task.id])])
       setPushError(null)
     } catch {

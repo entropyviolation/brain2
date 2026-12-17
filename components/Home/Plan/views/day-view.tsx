@@ -46,6 +46,10 @@ import { PlanPeriodNav } from "./plan-period-nav"
 import { PlanTextLog, planPeriodStampProps } from "../plan-text-log"
 import { PlannedActionDialog } from "../planned-action-dialog"
 import { planDayTrackedGhosts } from "../plan-tracked-ghosts"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "plan" } as const
 
 interface DayViewProps {
   currentDate: Date
@@ -119,14 +123,14 @@ export function DayView({
     const task = useTaskStore.getState().tasks.find((t) => t.id === taskId)
     if (!task) return
     const scheduledDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate(), hour, minute)
-    updateTask({
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({
       ...task,
       scheduledDate,
       scheduledTime: `${hour.toString().padStart(2, "0")}:${minute.toString().padStart(2, "0")}`,
       scheduledWeek: undefined,
       scheduledMonth: undefined,
       scheduledYear: undefined,
-    })
+    }))
     const placed = upsertSourcePlacement(
       placementFromDrop({
         date: dayKey,
@@ -178,11 +182,11 @@ export function DayView({
     if (action.source === "todo" && action.sourceId) {
       const task = useTaskStore.getState().tasks.find((t) => t.id === action.sourceId)
       if (task) {
-        updateTask({
+        withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({
           ...task,
           scheduledDate: new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate(), hour, minute),
           scheduledTime: next.startTime,
-        })
+        }))
       }
     }
   }
@@ -190,7 +194,7 @@ export function DayView({
   const handleUnscheduleTask = (taskId: string) => {
     const task = useTaskStore.getState().tasks.find((t) => t.id === taskId)
     if (!task) return
-    updateTask({ ...task, scheduledTime: undefined })
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({ ...task, scheduledTime: undefined }))
     deleteForSource(dayKey, "todo", taskId)
   }
 

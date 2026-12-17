@@ -45,6 +45,10 @@ import { pushItemLayer } from "@/lib/step-item-stack"
 import { iconFor } from "@/components/Icons/Icon"
 import { formatHandle, normalizeHandle } from "@/lib/phone-sync/handles"
 import "./attribute-fields.css"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "list" } as const
 
 /** At most this many options draw as a row of keys; more fall back to a menu. */
 const MAX_KEY_OPTIONS = 6
@@ -322,7 +326,7 @@ function MultiStringEditor({
     const { list, items } = textListToBrainList(label || "List", arr)
     const store = useTaskStore.getState()
     store.addList(list)
-    for (const item of items) store.addTask(item)
+    for (const item of items) withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.addTask(item))
     textListBinding?.onBind(list.id)
   }
 
@@ -773,7 +777,7 @@ function ItemRefField({
     const title = name.trim()
     if (!title) return
     const task = createListItem(title, [])
-    useTaskStore.getState().addTask(task)
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().addTask(task))
     onChange(task.id)
     setQuery("")
     setNewName("")
@@ -941,13 +945,13 @@ function ListRefField({
     const next = editHold.current.trim()
     const task = useTaskStore.getState().tasks.find((row) => row.id === taskId)
     if (!task || !next || itemTitle(task) === next) return
-    useTaskStore.getState().updateTask({ ...task, title: next, description: next })
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().updateTask({ ...task, title: next, description: next }))
   }
 
   const addItem = () => {
     const name = addDraft.trim()
     if (!name || !id) return
-    useTaskStore.getState().addTask(createListItem(name, [id]))
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().addTask(createListItem(name, [id])))
     setAddDraft("")
   }
 

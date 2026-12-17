@@ -50,6 +50,10 @@ import { ItemNotesLog } from "@/components/ItemDetail/tabs/notes/ItemNotesLog"
 import { KeeperChip } from "@/components/keeper-chip"
 import { TaskDetailPopup } from "@/components/ItemDetail/ItemDetailPopup"
 import "@/components/ItemDetail/chrome/item-detail-chrome.css"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "operations" } as const
 
 /** Cold days read hotter (neglect signal); worked days stay phosphor green. */
 const HEAT_COLORS: Record<number, string> = {
@@ -80,13 +84,13 @@ function writeOperationNotes(operationId: string, patch: Partial<Task>): void {
   const latest = store.tasks.find((task) => task.id === operationId)
   if (!latest) return
   const folded = foldOperationHomeNotes(latest)
-  store.updateTask({
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.updateTask({
     ...folded,
     ...patch,
     attributes: folded.attributes,
     noteLog: patch.noteLog !== undefined ? patch.noteLog : folded.noteLog,
     notes: patch.notes !== undefined ? patch.notes : folded.notes,
-  })
+  }))
 }
 
 export function OperationHome({ operation }: { operation: Task }) {
@@ -117,7 +121,7 @@ export function OperationHome({ operation }: { operation: Task }) {
     const latest = useTaskStore.getState().tasks.find((task) => task.id === operation.id)
     if (!latest) return
     const folded = foldOperationHomeNotes(latest)
-    if (folded !== latest) useTaskStore.getState().updateTask(folded)
+    if (folded !== latest) withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().updateTask(folded))
   }, [operation.id, live.attributes])
 
   const stage = (operation.attributes?.[OPERATION_ATTR.stage] as OperationStage) ?? "planning"

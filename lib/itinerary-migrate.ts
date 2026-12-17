@@ -11,6 +11,10 @@ import type { AttributeDefinition, List } from "@/lib/types"
 import { emptyTripItinerary } from "@/lib/trip-itinerary"
 import { addModuleCreatedLists, taskStoreModuleListsMutators } from "@/lib/module-lists"
 import { DEFAULT_DOC_FONT } from "@/lib/google-fonts"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "docs" } as const
 
 const ITINERARY_UI_VERSION = 3
 
@@ -121,7 +125,7 @@ function ensurePlanDoc(module: ModuleInstance): string {
   }
   const store = useTaskStore.getState()
   const docId = genId("doc")
-  store.addTask({
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.addTask({
     id: docId,
     description: `${module.title || "Trip"} plan`,
     type: NOTE_TYPE_ID,
@@ -137,7 +141,7 @@ function ensurePlanDoc(module: ModuleInstance): string {
     },
     links: [],
     tags: ["docs", "trip"],
-  })
+  }))
   return docId
 }
 

@@ -18,7 +18,7 @@ import { PERSON_ATTR } from "@/lib/person-types"
 import { useTaskStore } from "@/lib/task-store"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 
-const PHONE_LINK: { surface: "unknown" } = { surface: "unknown" }
+const PHONE_LINK = { surface: "import", name: "phone contacts" } as const
 
 /**
  * Rename and link the phone pens to match the people. `draft` stands in for a

@@ -3,7 +3,7 @@
  *
  * Pure. `merge` adds a reading to the ledger (same text read twice lands on the same records).
  * `proposeLinks` matches later actions to earlier steps and gives each step a verdict:
- * done as planned, done late, displaced, dropped, or still open. An action no step predicted is
+ * done as planned, done late, displaced, or still open. An old open step is found by `staleSteps` for Tidy up. An action no step predicted is
  * unplanned. A feeling said about an action ("because I woke up early") is tied to that action.
  * Every link here is `proposed`: the person confirms it on the card. A confirmed or rejected link
  * is never changed by a later proposal.
@@ -13,7 +13,7 @@ import type { Action, Feeling, Ledger, Step, Verdict } from "./types"
 
 /** A step is "late" when it starts more than this many minutes after the plan, per place in the order. */
 export const LATE_AFTER_MIN = 60
-/** A step still open this many days after its plan is proposed as dropped. */
+/** A step still open this many days after its plan goes to Tidy up as maybe dropped (`staleSteps`, `tidy.ts`). */
 export const DROP_AFTER_DAYS = 2
 /** A stream is typed a little out of order: an action up to this long before the plan line still answers it. */
 export const GRACE_MIN = 15
@@ -90,11 +90,7 @@ export function proposeLinks(ledger: Ledger, now: Date, displacements: Displacem
         if (step.verdict !== "displaced") changes.push({ stepId: step.id, verdict: "displaced", displacedBy: moved.by, why: `You said "${moved.said}".` })
         return { ...step, verdict: "displaced" as Verdict, displacedBy: moved.by }
       }
-      const ageDays = Math.floor((now.getTime() - new Date(intention.at).getTime()) / 86_400_000)
-      if (step.verdict === "open" && ageDays >= DROP_AFTER_DAYS) {
-        changes.push({ stepId: step.id, verdict: "dropped", why: `Planned ${ageDays} days ago and nothing since matches it.` })
-        return { ...step, verdict: "dropped" as Verdict }
-      }
+      // An old open step is not dropped here: that would ride on whatever message comes next. `staleSteps` feeds Tidy up.
       return step
     })
     return { ...intention, steps }
@@ -113,6 +109,35 @@ export function proposeLinks(ledger: Ledger, now: Date, displacements: Displacem
   const actions = ledger.actions.map((a) => (actionStep.has(a.id) ? { ...a, stepId: actionStep.get(a.id) } : a))
   const linked: Ledger = { intentions: withRepeats(linkedIntentions), actions, feelings: tieFeelings(ledger.feelings, actions, linkedIntentions.flatMap((i) => i.steps)) }
   return { ledger: linked, changes }
+}
+
+export interface StaleStep {
+  step: Step
+  plannedAt: string
+  ageDays: number
+  /** YYYY-MM-DD: the night the step went stale (its plan's day plus `DROP_AFTER_DAYS`). */
+  night: string
+}
+
+const dayOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+
+/**
+ * Steps still open `DROP_AFTER_DAYS` or more after their plan, not yet decided, and not kept open for now
+ * (`Step.tidyAfter`). Pure. A step an older build already marked dropped but never confirmed counts too.
+ */
+export function staleSteps(ledger: Ledger, now: Date): StaleStep[] {
+  const out: StaleStep[] = []
+  for (const i of ledger.intentions) {
+    const ageDays = Math.floor((now.getTime() - new Date(i.at).getTime()) / 86_400_000)
+    if (ageDays < DROP_AFTER_DAYS) continue
+    for (const step of i.steps) {
+      if (step.standing !== "proposed" || (step.verdict !== "open" && step.verdict !== "dropped")) continue
+      if (step.tidyAfter && step.tidyAfter > now.toISOString()) continue
+      const at = new Date(i.at)
+      out.push({ step, plannedAt: i.at, ageDays, night: dayOf(new Date(at.getFullYear(), at.getMonth(), at.getDate() + DROP_AFTER_DAYS)) })
+    }
+  }
+  return out
 }
 
 /** A step said again after going undone points back at its earlier selves. */

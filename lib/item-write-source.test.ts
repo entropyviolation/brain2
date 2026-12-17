@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { appendItemActivity } from "@/lib/item-activity"
 import {
+  appCodeCaller,
+  withDefaultItemWriteSource,
   formatItemWriteClause,
+  itemWriteActor,
   registerItemWriteSurface,
   resetItemWriteUnknownWarnings,
   resolveItemWriteAttribution,
@@ -11,6 +15,7 @@ import {
 describe("item write source", () => {
   afterEach(() => {
     setItemWriteClientForTests(null)
+    vi.unstubAllEnvs()
   })
 
   it("prints the house clauses, including iOS", () => {
@@ -50,14 +55,15 @@ describe("item write source", () => {
     withItemWriteSource({ surface: "item-detail" }, () => {
       expect(resolveItemWriteAttribution().surface).toBe("item-detail")
       withItemWriteSource({ surface: "rule", name: "Owned" }, () => {
-        expect(resolveItemWriteAttribution()).toEqual({ surface: "rule", name: "Owned" })
+        expect(resolveItemWriteAttribution()).toEqual({ surface: "rule", name: "Owned", actor: "person" })
       })
-      expect(resolveItemWriteAttribution({ surface: "quick-add" })).toEqual({ surface: "quick-add" })
+      expect(resolveItemWriteAttribution({ surface: "quick-add" })).toEqual({ surface: "quick-add", actor: "person" })
       expect(resolveItemWriteAttribution().surface).toBe("item-detail")
     })
   })
 
   it("keeps an async frame until the promise settles", async () => {
+    vi.stubEnv("ITEM_WRITE_UNKNOWN_OK", "1")
     setItemWriteClientForTests(() => undefined)
     let seen = ""
     await withItemWriteSource({ surface: "bim" }, async () => {
@@ -74,13 +80,15 @@ describe("item write source", () => {
       surface: "list",
       name: "Groceries",
       client: "electron",
+      actor: "person",
     })
     expect(resolveItemWriteAttribution({ surface: "item-detail", client: "ios" }).client).toBe("ios")
     setItemWriteClientForTests(() => undefined)
-    expect(resolveItemWriteAttribution({ surface: "bim" })).toEqual({ surface: "bim" })
+    expect(resolveItemWriteAttribution({ surface: "bim" })).toMatchObject({ surface: "bim", actor: "machine", runId: expect.stringMatching(/^run-/) })
   })
 
   it("warns once per stack for an unknown write outside production", () => {
+    vi.stubEnv("ITEM_WRITE_UNKNOWN_OK", "1")
     setItemWriteClientForTests(() => undefined)
     resetItemWriteUnknownWarnings()
     const err = vi.spyOn(console, "error").mockImplementation(() => {})
@@ -89,5 +97,72 @@ describe("item write source", () => {
     expect(err).toHaveBeenCalledTimes(1)
     expect(String(err.mock.calls[0][0])).toContain("source unknown")
     err.mockRestore()
+  })
+})
+
+describe("G1 write stamp", () => {
+  afterEach(() => {
+    setItemWriteClientForTests(null)
+    vi.unstubAllEnvs()
+  })
+
+  it("a write with no named source fails under test when app code made it", () => {
+    const at = (file: string) => `Error\n    at resolveItemWriteAttribution (/r/lib/item-write-source.ts:1:1)\n    at addTask (/r/lib/task-store.ts:2:2)\n    at ${file}`
+    expect(appCodeCaller(at("fileNow (/r/lib/day-log-bimby/file.ts:9:9)"))).toBeTruthy()
+    expect(appCodeCaller(at("/r/lib/foo.test.ts:3:3"))).toBeNull()
+    expect(appCodeCaller(at("/r/tests/integration/x.ts:3:3"))).toBeNull()
+    expect(appCodeCaller(at("handleSave (/r/components/Completion/CompletionDialog.tsx:3:3)"))).toBe("handleSave (/r/components/Completion/CompletionDialog.tsx:3:3)")
+    expect(appCodeCaller(at("applyTidyUp (/r/lib/gardener/apply.ts:3:3)"))).toBeTruthy()
+    expect(appCodeCaller(at("run (/r/lib/texts-people-bimby.ts:3:3)"))).toBeTruthy()
+    expect(appCodeCaller(at("/r/lib/commit-item-edit.test.ts:3:3"))).toBeNull()
+  })
+
+  it("calls model doors and BIMBY names machine, rules and hand edits person", () => {
+    expect(itemWriteActor({ surface: "llm-suggestion" })).toBe("machine")
+    expect(itemWriteActor({ surface: "module", name: "Lists BIMBY" })).toBe("machine")
+    expect(itemWriteActor({ surface: "rule", name: "Weekly" })).toBe("person")
+    expect(itemWriteActor({ surface: "item-detail" })).toBe("person")
+    expect(itemWriteActor({ surface: "bim", actor: "person" })).toBe("person")
+    registerItemWriteSurface({ id: "test-bot", label: "test bot", machine: true })
+    expect(itemWriteActor({ surface: "test-bot" })).toBe("machine")
+  })
+
+  it("one machine frame is one run, shared by nested frames and explicit writes inside it", () => {
+    setItemWriteClientForTests(() => undefined)
+    const seen = withItemWriteSource({ surface: "llm-suggestion", name: "Filing BIMBY", from: ["line-1"] }, () => [
+      resolveItemWriteAttribution(),
+      resolveItemWriteAttribution({ surface: "rule", name: "Weekly" }),
+      withItemWriteSource({ surface: "agent", name: "Filing BIMBY" }, () => resolveItemWriteAttribution()),
+    ])
+    const runId = seen[0].runId
+    expect(runId).toMatch(/^run-/)
+    expect(seen.map((a) => a.runId)).toEqual([runId, runId, runId])
+    expect(seen[1]).toMatchObject({ actor: "person", from: ["line-1"] })
+    const next = withItemWriteSource({ surface: "llm-suggestion", name: "Filing BIMBY" }, () => resolveItemWriteAttribution())
+    expect(next.runId).not.toBe(runId)
+  })
+
+  it("a service's default source yields to the screen that called it", () => {
+    setItemWriteClientForTests(() => undefined)
+    const inner = () => withDefaultItemWriteSource({ surface: "completion" }, () => resolveItemWriteAttribution().surface)
+    expect(inner()).toBe("completion")
+    expect(withItemWriteSource({ surface: "item-detail" }, inner)).toBe("item-detail")
+  })
+
+  it("a person frame mints no run", () => {
+    setItemWriteClientForTests(() => undefined)
+    expect(withItemWriteSource({ surface: "item-detail" }, () => resolveItemWriteAttribution()).runId).toBeUndefined()
+  })
+
+  it("the ledger keeps from as derivedFrom, not on the attribution", () => {
+    const row = appendItemActivity({
+      itemId: "item-g1",
+      at: new Date(0).toISOString(),
+      summary: "filed",
+      changes: [],
+      attribution: { surface: "llm-suggestion", name: "Filing BIMBY", actor: "machine", runId: "run-x", from: ["line-9"] },
+    })
+    expect(row.derivedFrom).toEqual(["line-9"])
+    expect(row.attribution).toEqual({ surface: "llm-suggestion", name: "Filing BIMBY", actor: "machine", runId: "run-x" })
   })
 })

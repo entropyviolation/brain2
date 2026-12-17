@@ -53,6 +53,8 @@ export interface Step {
   blocker?: string
   /** Actions the person said did not fulfil this step; the linker never proposes them again. */
   refused?: string[]
+  /** ISO. Kept open from Tidy up: not offered there again before this time. */
+  tidyAfter?: string
   /** Earlier undone steps this one repeats (ids), oldest first. */
   repeats: string[]
   /** Question kinds already answered or skipped, so nothing is asked twice. */

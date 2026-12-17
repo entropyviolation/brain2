@@ -22,6 +22,10 @@ import {
   removeSchedulePlacement,
 } from "@/lib/scheduling"
 import { pushTaskOnePeriod } from "@/lib/item-utils"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "scheduler" } as const
 
 export type ScheduleTaskOptions = {
   /** Drop one historical placement (the past cell the row was dragged from). */
@@ -43,13 +47,13 @@ export function scheduleTask(
     ? removeSchedulePlacement(task.schedulePlacements, leave.period, leave.value)
     : task.schedulePlacements
   if (period === "always") {
-    return repo.update({ ...task, ...clearedScheduleFields(), schedulePlacements: placements })
+    return withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => repo.update({ ...task, ...clearedScheduleFields(), schedulePlacements: placements }))
   }
-  return repo.update({
+  return withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => repo.update({
     ...task,
     ...scheduleFieldsForPeriod(period, value),
     schedulePlacements: placements,
-  })
+  }))
 }
 
 /** Pin a task to a specific date + time of day (used by the daily agenda). */
@@ -61,21 +65,21 @@ export function scheduleTaskToTime(
 ): Task | undefined {
   const task = repo.getById(id)
   if (!task) return undefined
-  return repo.update({
+  return withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => repo.update({
     ...task,
     scheduledDate: date,
     scheduledTime: time,
     scheduledWeek: undefined,
     scheduledMonth: undefined,
     scheduledYear: undefined,
-  })
+  }))
 }
 
 /** Remove all scheduling from a task. */
 export function unscheduleTask(id: string, repo: TaskRepository = taskRepository): Task | undefined {
   const task = repo.getById(id)
   if (!task) return undefined
-  return repo.update({ ...task, ...clearedScheduleFields() })
+  return withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => repo.update({ ...task, ...clearedScheduleFields() }))
 }
 
 /**
@@ -93,7 +97,7 @@ export function dismissTaskFromPeriod(
 ): Task | undefined {
   const task = repo.getById(id)
   if (!task) return undefined
-  return repo.update({ ...task, ...dismissFromPeriodFields(task, period, value, now) })
+  return withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => repo.update({ ...task, ...dismissFromPeriodFields(task, period, value, now) }))
 }
 
 /** Toggle Send to Scheduler (`scheduleable`). Dates alone do not do this. */
@@ -104,14 +108,14 @@ export function setTaskScheduleable(
 ): Task | undefined {
   const task = repo.getById(id)
   if (!task) return undefined
-  return repo.update({ ...task, scheduleable })
+  return withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => repo.update({ ...task, scheduleable }))
 }
 
 /** Clear only the time-of-day slot (keeps the scheduled date). */
 export function clearScheduledTime(id: string, repo: TaskRepository = taskRepository): Task | undefined {
   const task = repo.getById(id)
   if (!task) return undefined
-  return repo.update({ ...task, scheduledTime: undefined })
+  return withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => repo.update({ ...task, scheduledTime: undefined }))
 }
 
 /**
@@ -159,5 +163,5 @@ export function pushTask(
 ): Task | undefined {
   const task = repo.getById(id)
   if (!task) return undefined
-  return repo.update({ ...task, ...pushTaskOnePeriod(task, period, refDate, missReason, ritualPrioritized) })
+  return withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => repo.update({ ...task, ...pushTaskOnePeriod(task, period, refDate, missReason, ritualPrioritized) }))
 }

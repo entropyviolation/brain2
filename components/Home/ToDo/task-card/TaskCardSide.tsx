@@ -44,6 +44,10 @@ import { EstimateCell } from "./EstimateCell"
 import { SpentDiary, type SpentBlocksScope } from "./SpentBlocks"
 import { formatStatMinutes, useTaskCardTimeUnit } from "../TaskCardStats"
 import { SegDigits } from "../../dash/dash-primitives"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "to-do" } as const
 
 type Write = (label: string, next: Subtask[]) => void
 interface Option {
@@ -1218,7 +1222,7 @@ export function LogNotes({ task, nodeId, nodeName }: { task: Task; nodeId?: stri
     () => () => {
       const text = left.current.trim()
       const fresh = useTaskStore.getState().tasks.find((t) => t.id === task.id)
-      if (text && fresh && !nodeId) useTaskStore.getState().updateTask(withNoticeAnswer(fresh, text))
+      if (text && fresh && !nodeId) withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().updateTask(withNoticeAnswer(fresh, text)))
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [task.id],

@@ -27,6 +27,10 @@ import {
   TRACKING_ITEM_ATTR,
 } from "@/lib/tracking-item-types"
 import type { Folder, List, Task } from "@/lib/types"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "tracking" } as const
 
 /** Same `eventKind` `applyThoughtProcess` writes. Kept here so this file does not import that writer. */
 const THOUGHT_PROCESS_KIND = "thought-process"
@@ -355,7 +359,7 @@ export function mirrorTrackingEntry(entryId: string, role: "thought-process" | "
   if ((store.removedTaskIds ?? []).includes(id)) return
   if (store.tasks.some((task) => task.id === id)) return
   const listId = role === "thought-process" ? thoughtListId : logListId
-  store.addTask(itemFromEntry(entry, role, listId))
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.addTask(itemFromEntry(entry, role, listId)))
 }
 
 /** Drop the list item for a tracking row that was replaced (a START closed by END). */

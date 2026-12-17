@@ -46,6 +46,10 @@ import {
 import { registerItemWriteSurface, withItemWriteSource } from "@/lib/item-write-source"
 import { useTaskStore } from "@/lib/task-store"
 import type { List, Task } from "@/lib/types"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "reminder" } as const
 
 export const REMINDERS_LIST_ID = "reminders"
 export const REMINDERS_LIST_NAME = "Reminders"
@@ -654,7 +658,7 @@ export function dismissReminder(taskId: string, now: Date = new Date()): boolean
       ? nextScheduledTime(task, task.reminder.repeat)
       : task.scheduledTime
 
-  store.updateTask({
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.updateTask({
     ...task,
     scheduledDate,
     scheduledTime,
@@ -664,7 +668,7 @@ export function dismissReminder(taskId: string, now: Date = new Date()): boolean
       deliveredKey: occurrence.key,
       dismissedKey: occurrence.key,
     },
-  })
+  }))
   return true
 }
 
@@ -806,7 +810,7 @@ function seedOneMoonReminder(
       textMe: reminderTexts(existing.reminder),
       persistent: reminderPersists(existing.reminder),
     })
-    store.updateTask({
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.updateTask({
       ...existing,
       ...schedule,
       reminder: {
@@ -815,7 +819,7 @@ function seedOneMoonReminder(
         dismissedKey: existing.reminder?.dismissedKey,
         telegramNote: existing.reminder?.telegramNote,
       },
-    })
+    }))
     return existing.id
   }
   const item: Task = {
@@ -823,7 +827,7 @@ function seedOneMoonReminder(
     id,
     ...reminderScheduleFields(when, repeat),
   }
-  store.addTask(item)
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.addTask(item))
   return id
 }
 

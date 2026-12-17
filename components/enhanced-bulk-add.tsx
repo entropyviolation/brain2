@@ -37,6 +37,10 @@ import { stampMustBeDoneBefore } from "@/lib/ingest/apply-bulk"
 import { parseBulkBuckets } from "@/lib/ingest/parse-bulk"
 import { runAsAction } from "@/lib/action-history"
 import type { CaptureOriginKind, Task } from "@/lib/types"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "bulk-add" } as const
 
 export interface EnhancedBulkAddProps {
   /** Prefill when opening (Inbox bulk edit). Seeded once per open. */
@@ -124,7 +128,7 @@ export function writeBulkCapture(
           origin: options?.originKind ? lineCaptureOrigin(options.originKind, line) : undefined,
         })
         created.push(task)
-        addTask(task, captureAttribution(options?.originKind, target.list?.name))
+        withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => addTask(task, captureAttribution(options?.originKind, target.list?.name)))
       }
       options?.afterAdd?.({ sendToInbox, tasks: created })
       return
@@ -153,7 +157,7 @@ export function writeBulkCapture(
           bucket.dueBefore,
         )
         created.push(task)
-        addTask(task, captureAttribution(options?.originKind, target.list?.name))
+        withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => addTask(task, captureAttribution(options?.originKind, target.list?.name)))
       }
     }
     options?.afterAdd?.({ sendToInbox, tasks: created })

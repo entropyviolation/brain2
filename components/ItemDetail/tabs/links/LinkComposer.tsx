@@ -23,6 +23,10 @@ import { edgeKey, type EgoEdge } from "@/lib/link-graph"
 import { relationsFor, getRelationDef } from "@/lib/relation-registry"
 import type { Task } from "@/lib/types"
 import "./rich-links.css"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "item-detail" } as const
 
 export function LinkComposer({
   centerId,
@@ -67,7 +71,7 @@ export function LinkComposer({
   const createTarget = (title: string) => {
     const base = createListItem(title)
     const task = { ...base, type: (toTypes?.[0] ?? base.type) as Task["type"] } as Task
-    useTaskStore.getState().addTask(task)
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().addTask(task))
     setTarget(facts(task))
   }
 

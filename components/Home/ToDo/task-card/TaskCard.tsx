@@ -94,6 +94,10 @@ import { PhoneDock, PhoneNav, hasUnsavedDraft, type PhoneTab } from "./TaskCardP
 import "./task-card.css"
 import "./task-card-phone.css"
 import { NativeSelect } from "@/components/ui/native-select"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "to-do" } as const
 
 /** What the panel lends the card (its handlers, so the lid and the card agree). */
 export interface TaskCardHost {
@@ -283,7 +287,7 @@ function TaskCardBody({
       delete rest.subtasks
       if (Object.keys(rest).length === 0) return
       const after = useTaskStore.getState().tasks.find((row) => row.id === task.id) ?? latest
-      updateTask({ ...after, ...rest })
+      withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({ ...after, ...rest }))
     })
   }
   const sel = selected
@@ -817,7 +821,7 @@ function TaskCardBody({
                     const next = { ...latest }
                     if (minutes > 0) next.estimatedDuration = minutes
                     else delete next.estimatedDuration
-                    updateTask(next)
+                    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask(next))
                   })
                 }}
               />

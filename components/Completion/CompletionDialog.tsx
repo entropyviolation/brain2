@@ -61,6 +61,10 @@ import { itemTitleOrUntitled } from "@/lib/item-utils"
 import { usualDurationMinutes } from "@/lib/estimated-values"
 import { snapshotsEqual } from "@/lib/unsaved-changes"
 import { UnsavedChangesDialog, unsavedDismissProps, useUnsavedGuard } from "@/components/ui/unsaved-changes-guard"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "completion" } as const
 
 const PRIORITY_PERIODS = ["day", "week", "month", "quarter", "year"] as const
 
@@ -348,13 +352,13 @@ export function CompletionDialog({
         })
       : undefined
 
-    updateTask({
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({
       ...base,
       completed: true,
       contributesToObjectiveIds: objectiveIds.length ? objectiveIds : undefined,
       contributesToGoalIds: goalIds.length ? goalIds : undefined,
       ...(review ? { completionReview: review } : {}),
-    })
+    }))
 
     if (!edit) {
       for (const id of goalIds) {

@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { ArrowRight, Check } from "lucide-react"
 import { RitualSunIcon } from "@/components/Icons"
 import { useTaskStore } from "@/lib/task-store"
+import { withItemWriteSource } from "@/lib/item-write-source"
 import type { PeriodStartRitual, ReviewPeriod, Task } from "@/lib/types"
 import {
   dateFromPeriodKey,
@@ -105,11 +106,13 @@ export function StartRitualDialog({
       requiredIds,
       prioritizedIds,
     )
-    for (const next of changed) updateTask(next)
+    withItemWriteSource({ surface: "review" }, () => {
+      for (const next of changed) updateTask(next)
+    })
   }
 
   const pullIntoPeriod = (task: Task) => {
-    updateTask({ ...task, ...pushFieldsForReviewPeriod(task, period, lastPeriodKey) })
+    withItemWriteSource({ surface: "review" }, () => updateTask({ ...task, ...pushFieldsForReviewPeriod(task, period, lastPeriodKey) }))
     setPulled((p) => [...new Set([...p, task.id])])
   }
 

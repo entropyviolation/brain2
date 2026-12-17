@@ -28,9 +28,13 @@
 import { itemTitle } from "@/lib/item-utils"
 import {
   formatItemWriteClause,
+  itemWriteActor,
   resolveItemWriteAttribution,
   type ItemWriteAttribution,
 } from "@/lib/item-write-source"
+import { backfillLedgerOnce, queueLedgerRows } from "@/lib/ledger-sync"
+import { recordReversals } from "@/lib/bim-scorecard/reversals"
+import { reversalsFor, type ReversalRow } from "@/lib/graph-integrity/reversal"
 import { serializeSnapshot } from "@/lib/unsaved-changes"
 import { persistKey, readAliasedLocal, registerQuotaRelief, removeAliasedLocal, writeAliasedLocal } from "@/lib/storage-keys"
 import type { ItemLink, ItemNoteEntry, ItemResource, List, Subtask, Task, TimeLogEntry, TodoPeriodMark } from "@/lib/types"
@@ -54,6 +58,20 @@ export interface ItemActivityChange {
   to: string
   /** Console detail. The History tab shows `from → to` when this is absent. */
   detail?: string
+  /**
+   * G3 (`docs/GRAPH_INTEGRITY_PLAN.md`): the ids a structural change put on (list ids, link target ids, the type id).
+   * `from` and `to` are names for the History tab; these keep the ids. Older rows leave them off.
+   */
+  added?: string[]
+  /** The ids a structural change took off. */
+  removed?: string[]
+}
+
+/** G3: an item's structure when it was made (lists, link targets, type), so probation knows who placed them. */
+export interface ItemActivityStructure {
+  lists?: string[]
+  links?: string[]
+  type?: string
 }
 
 /** Abstraction order on a ledger line. Leaving it off is valid. */
@@ -83,6 +101,8 @@ export interface ItemActivityEntry {
   derivedFrom?: string[]
   /** The created line. One row for the create, not a field-by-field dump. */
   create?: boolean
+  /** On a created line: the caller's lists, link targets and type (G3). Rule lines that follow record their own. */
+  structure?: ItemActivityStructure
   /** Set on a sitting line so the same stop cannot be recorded twice. */
   dedupeKey?: string
 }
@@ -203,7 +223,10 @@ function readAll(): Record<string, ItemActivityEntry[]> {
  */
 export const MAX_ACTIVITY_LEDGER_CHARS = 1_000_000
 
-/** Drop the oldest lines (any item) until the JSON fits `budget`. Mutates and returns `all`. */
+/**
+ * Drop the oldest lines (any item) until the JSON fits `budget`. The person's own edits go before machine writes
+ * (G2): the vault keeps every row anyway, and later checks read machine rows from this cache. Mutates and returns `all`.
+ */
 export function trimActivityLedger(
   all: Record<string, ItemActivityEntry[]>,
   budget = MAX_ACTIVITY_LEDGER_CHARS,
@@ -215,7 +238,8 @@ export function trimActivityLedger(
     if (!Array.isArray(list)) continue
     for (const entry of list) rows.push({ itemId, entry, at: Date.parse(entry?.at ?? "") || 0 })
   }
-  rows.sort((a, b) => a.at - b.at)
+  const machine = (e: ItemActivityEntry) => (e?.attribution ? itemWriteActor(e.attribution) === "machine" : false)
+  rows.sort((a, b) => Number(machine(a.entry)) - Number(machine(b.entry)) || a.at - b.at)
   const drop = new Set<ItemActivityEntry>()
   for (const row of rows) {
     if (size <= budget) break
@@ -366,6 +390,15 @@ function line(field: string, label: string, from: string, to: string, detail?: s
     dedupeKey,
     changes: [{ field, label, from, to, detail: shown }],
   }
+}
+
+/** G3: stamp the ids a structural line added and removed onto its one change. */
+function ids(draft: DraftLine | null, added: readonly string[], removed: readonly string[]): DraftLine | null {
+  const change = draft?.changes[0]
+  if (!change) return draft
+  if (added.length) change.added = [...added]
+  if (removed.length) change.removed = [...removed]
+  return draft
 }
 
 function push(lines: DraftLine[], draft: DraftLine | null): void {
@@ -522,15 +555,15 @@ function diffLinks(before: Task, after: Task, lookup: ItemActivityLookup | undef
   for (const [id, link] of next) {
     const old = prev.get(id)
     if (!old) {
-      push(lines, line("links", "Link added", "(none)", text(link), text(link)))
+      push(lines, ids(line("links", "Link added", "(none)", text(link), text(link)), [link.targetId], []))
       continue
     }
     if (sameValue(old, link)) continue
-    push(lines, line("links", "Link", text(old), text(link)))
+    push(lines, ids(line("links", "Link", text(old), text(link)), [link.targetId], old.targetId !== link.targetId ? [old.targetId] : []))
   }
   for (const [id, link] of prev) {
     if (next.has(id)) continue
-    push(lines, line("links", "Link removed", text(link), "(none)", text(link)))
+    push(lines, ids(line("links", "Link removed", text(link), "(none)", text(link)), [], [link.targetId]))
   }
 }
 
@@ -626,7 +659,16 @@ function collectHistoryLines(before: Task, after: Task, lookup?: ItemActivityLoo
     push(lines, line("tags", "Tags", joinIds(before.tags, (id) => id), joinIds(after.tags, (id) => id)))
   }
   if (!sameValue(before.lists, after.lists)) {
-    push(lines, line("lists", "Lists", joinIds(before.lists, (id) => listName(id, lookup)), joinIds(after.lists, (id) => listName(id, lookup))))
+    const was = new Set(before.lists ?? [])
+    const now = new Set(after.lists ?? [])
+    push(
+      lines,
+      ids(
+        line("lists", "Lists", joinIds(before.lists, (id) => listName(id, lookup)), joinIds(after.lists, (id) => listName(id, lookup))),
+        [...now].filter((id) => !was.has(id)),
+        [...was].filter((id) => !now.has(id)),
+      ),
+    )
   }
   if (!sameValue(before.dependencies, after.dependencies)) {
     push(
@@ -687,7 +729,13 @@ function collectHistoryLines(before: Task, after: Task, lookup?: ItemActivityLoo
       push(lines, line(key, activityFieldLabel(key), formatDateish(beforeRec[key]), formatDateish(afterRec[key])))
       continue
     }
-    push(lines, line(key, activityFieldLabel(key), formatValue(beforeRec[key]), formatValue(afterRec[key])))
+    const drafted = line(key, activityFieldLabel(key), formatValue(beforeRec[key]), formatValue(afterRec[key]))
+    if (key === "type") {
+      const typeId = (v: unknown) => (typeof v === "string" && v.trim() ? [v] : [])
+      push(lines, ids(drafted, typeId(afterRec[key]), typeId(beforeRec[key])))
+      continue
+    }
+    push(lines, drafted)
   }
   return lines
 }
@@ -729,15 +777,25 @@ export function appendItemActivity(entry: Omit<ItemActivityEntry, "id"> & { id?:
     summary: entry.summary,
     changes: entry.changes,
   }
-  if (entry.attribution !== undefined) next.attribution = entry.attribution
+  // G1: the attribution's `from` lands as the row's `derivedFrom`, so one field holds what a write stands on.
+  const { from, ...attribution } = entry.attribution ?? ({} as ItemWriteAttribution)
+  if (entry.attribution !== undefined) next.attribution = attribution as ItemWriteAttribution
   if (entry.source !== undefined) next.source = entry.source
   if (entry.order !== undefined) next.order = entry.order
-  if (entry.derivedFrom?.length) next.derivedFrom = [...entry.derivedFrom]
+  const derivedFrom = entry.derivedFrom?.length ? entry.derivedFrom : from
+  if (derivedFrom?.length) next.derivedFrom = [...derivedFrom]
   if (entry.create) next.create = true
+  if (entry.structure) next.structure = entry.structure
   if (entry.dedupeKey !== undefined) next.dedupeKey = entry.dedupeKey
+  // G4: a person row that takes off a list, link or type a machine placed inside the window is that writer's No.
+  const reverted = reversalsFor(existing, next)
   const rows = [...existing, next]
   all[entry.itemId] = rows.length > MAX_ACTIVITY_PER_ITEM ? rows.slice(rows.length - MAX_ACTIVITY_PER_ITEM) : rows
+  // G2: this cache is capped; the vault keeps every row (`lib/ledger-sync.ts`). Rows from before G2 go once.
+  backfillLedgerOnce("item-activity", () => Object.values(all).flat())
+  queueLedgerRows("item-activity", [next])
   writeAll(all)
+  if (reverted.length) recordReversals(reverted)
   if (typeof window !== "undefined") {
     window.dispatchEvent(new Event(ITEM_ACTIVITY_STORAGE_KEY))
     window.dispatchEvent(new Event("cogs-item-activity"))
@@ -786,12 +844,14 @@ export function recordItemWritesBatch(
 ): number {
   const all = readAll()
   let wrote = 0
+  const reverted: ReversalRow[] = []
+  const batchRows: ItemActivityEntry[] = []
   for (const { before, after } of pairs) {
     if (!after?.id || before?.id !== after.id) continue
     const lines = collectHistoryLines(before, after, lookup)
     if (!lines.length) continue
     const rows = all[after.id] ?? []
-    const added = [...lines].reverse().map(
+    const added: ItemActivityEntry[] = [...lines].reverse().map(
       (draft): ItemActivityEntry => ({
         id: newEntryId(),
         itemId: after.id,
@@ -802,12 +862,17 @@ export function recordItemWritesBatch(
         ...activityFields(meta, !!draft.sitting),
       }),
     )
+    for (let i = 0; i < added.length; i++) reverted.push(...reversalsFor([...rows, ...added.slice(0, i)], added[i]!))
+    batchRows.push(...added)
     const next = [...rows, ...added]
     all[after.id] = next.length > MAX_ACTIVITY_PER_ITEM ? next.slice(next.length - MAX_ACTIVITY_PER_ITEM) : next
     wrote += added.length
   }
   if (!wrote) return 0
   writeAll(all)
+  // G2: batch rows reach the vault too; the outbox dedupes by id.
+  queueLedgerRows("item-activity", batchRows)
+  if (reverted.length) recordReversals(reverted)
   if (typeof window !== "undefined") {
     window.dispatchEvent(new Event(ITEM_ACTIVITY_STORAGE_KEY))
     window.dispatchEvent(new Event("cogs-item-activity"))
@@ -890,8 +955,11 @@ export function recordItemCreate(
   attribution: ItemWriteAttribution,
   at: Date = new Date(),
   order?: ItemActivityOrder,
+  /** Whose structure the caller set (G3). Defaults to `item`. Rule lines after the create record the rest. */
+  placed: Task = item,
 ): ItemActivityEntry | null {
   if (!item?.id) return null
+  const structure = structureOf(placed)
   return appendItemActivity({
     itemId: item.id,
     at: at.toISOString(),
@@ -899,8 +967,18 @@ export function recordItemCreate(
     changes: [],
     create: true,
     attribution,
+    ...(structure ? { structure } : {}),
     ...(order ? { order } : {}),
   })
+}
+
+function structureOf(item: Task): ItemActivityStructure | undefined {
+  const out: ItemActivityStructure = {}
+  if (item.lists?.length) out.lists = [...item.lists]
+  const targets = (item.links ?? []).map((l) => l.targetId).filter(Boolean)
+  if (targets.length) out.links = [...new Set(targets)]
+  if (typeof item.type === "string" && item.type.trim()) out.type = item.type
+  return Object.keys(out).length ? out : undefined
 }
 
 export interface RuledHistoryInput {
@@ -933,7 +1011,7 @@ export function recordRuledHistory(input: RuledHistoryInput): void {
   const at = input.at ?? new Date()
   const lookup = input.lookup
   if (input.create) {
-    recordItemCreate(input.item, input.caller, at, input.order)
+    recordItemCreate(input.item, input.caller, at, input.order, input.userSnapshot)
   } else if (input.previous) {
     recordItemWrite(input.previous, input.userSnapshot, lookup, at, {
       attribution: input.caller,

@@ -39,6 +39,10 @@ import { usePersistHydrated } from "@/lib/use-persist-hydrated"
 import { itemTitleOrUntitled } from "@/lib/item-utils"
 import { cn } from "@/lib/utils"
 import { IssueGem } from "@/components/Home/Habits/habit-gems"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "to-do" } as const
 
 function needsAttentionHasStoredPreference(): boolean {
   if (typeof window === "undefined") return false
@@ -197,7 +201,7 @@ export function NeedsAttention({
     if (text == null) return
     for (const item of live) {
       const next = splitNeedsAttentionItem(item, text)
-      if (next) taskRepository.update(next)
+      if (next) withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => taskRepository.update(next))
     }
   }
 
@@ -356,7 +360,7 @@ function NeedsAttentionRow({
     const text = window.prompt("Split into steps (one per line):")
     if (text == null) return
     const next = splitNeedsAttentionItem(live, text)
-    if (next) taskRepository.update(next)
+    if (next) withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => taskRepository.update(next))
   }
 
   const openRow = (event: MouseEvent) => {

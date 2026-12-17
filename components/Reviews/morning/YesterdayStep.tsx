@@ -18,6 +18,7 @@ import { ritualPushPatch } from "@/lib/ritual-push"
 import { unfinishedTasksForRitual } from "@/lib/ritual-unfinished"
 import { isPlacementPushed } from "@/lib/scheduling"
 import { markMissedOpportunity } from "@/lib/services/completion-service"
+import { withItemWriteSource } from "@/lib/item-write-source"
 import type { Task } from "@/lib/types"
 
 export type YesterdayRowState = "open" | "today" | "missed" | "done"
@@ -59,7 +60,7 @@ export function YesterdayStep({
   yesterdayKey: string
   updateTask: (task: Task) => void
 }) {
-  const bringToday = (task: Task) => updateTask({ ...task, ...ritualPushPatch(task, "day", yesterdayKey) })
+  const bringToday = (task: Task) => withItemWriteSource({ surface: "review" }, () => updateTask({ ...task, ...ritualPushPatch(task, "day", yesterdayKey) }))
   const openCount = rows.filter((t) => yesterdayRowState(t, yesterdayKey) === "open").length
 
   return (
@@ -111,7 +112,7 @@ export function YesterdayStep({
                       aria-label={`Mark ${itemTitle(task)} missed`}
                       onClick={(e) => {
                         e.stopPropagation()
-                        markMissedOpportunity(task.id)
+                        withItemWriteSource({ surface: "review" }, () => markMissedOpportunity(task.id))
                       }}
                     >
                       Missed

@@ -17,6 +17,10 @@
 import { OPERATION_ATTR } from "@/lib/operation-types"
 import { useTaskStore } from "@/lib/task-store"
 import type { Folder, List, Task } from "@/lib/types"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "operations" } as const
 
 /** Folder that holds every per-operation list. */
 export const OPERATIONS_FOLDER_ID = "folder-operations"
@@ -99,10 +103,10 @@ export function ensureOperationTaskList(operationId: string): List | null {
   if (linked !== listId) {
     const latest = useTaskStore.getState()
     const current = latest.tasks.find((t) => t.id === operationId) ?? operation
-    latest.updateTask({
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => latest.updateTask({
       ...current,
       attributes: { ...(current.attributes ?? {}), [OPERATION_ATTR.taskListId]: listId },
-    })
+    }))
   }
 
   return useTaskStore.getState().lists.find((l) => l.id === listId) ?? null

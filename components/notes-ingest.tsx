@@ -60,6 +60,10 @@ import { createListItem, withCategoryDefaults } from "@/lib/item-utils"
 import { parseSmartCapture } from "@/lib/smart-parse"
 import { formatLocalDateKey } from "@/lib/date-utils"
 import { NativeSelect } from "@/components/ui/native-select"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "inbox" } as const
 
 type Step = "period" | "loading" | "swipe" | "process" | "empty" | "error"
 
@@ -297,7 +301,7 @@ export function NotesIngest({ hideTrigger = false }: { hideTrigger?: boolean } =
     if (!processNote) return
     const list = destinationList()
     const latest = notes.find((n) => n.id === processNote.id) ?? processNote
-    addTask(noteToParkedItem(latest, list))
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => addTask(noteToParkedItem(latest, list)))
     markIngested(latest.id)
     setParkedCount((n) => n + 1)
     advanceProcess()
@@ -321,7 +325,7 @@ export function NotesIngest({ hideTrigger = false }: { hideTrigger?: boolean } =
         const { suggestion } = parseSmartCapture(line)
         const description = suggestion.description || line
         const base = withCategoryDefaults(createListItem(description, [list.id]), list)
-        addTask({
+        withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => addTask({
           ...base,
           ...(suggestion.attachedDate ? { attachedDate: suggestion.attachedDate } : {}),
           ...(suggestion.deadline ? { deadline: suggestion.deadline } : {}),
@@ -341,7 +345,7 @@ export function NotesIngest({ hideTrigger = false }: { hideTrigger?: boolean } =
             folder:
               processNote.folder && !isGenericNotesFolder(processNote.folder) ? processNote.folder : undefined,
           }),
-        })
+        }))
         created += 1
       }
     }

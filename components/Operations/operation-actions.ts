@@ -70,6 +70,10 @@ import { panelsAttributeWithExtras, readExtraPanelIds, type ExtraOperationPanelI
 import { operationPackPanelIds } from "@/lib/operation-panel-spec"
 import { ensureOperationPen } from "@/lib/operation-work-session"
 import type { StoredBlockedReason, Task, TimeLogEntry } from "@/lib/types"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "operations" } as const
 
 function genId(prefix = "op"): string {
   try {
@@ -100,7 +104,7 @@ export function upgradeTaskToOperation(taskId: string): Task | null {
       ...(task.attributes ?? {}),
     },
   }
-  store.updateTask(updated)
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.updateTask(updated))
   return linkOperationRelated(updated.id) ?? updated
 }
 
@@ -117,7 +121,7 @@ export function linkOperationRelated(operationId: string): Task | null {
   for (const item of operationRelatedItems(op, store.tasks)) links = addLink(links, "related", item.id, op.id)
   if (links === (op.links ?? [])) return op
   const next: Task = { ...op, links }
-  store.updateTask(next)
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.updateTask(next))
   return next
 }
 
@@ -163,7 +167,7 @@ export function createOperation(title: string, options: CreateOperationOptions =
     },
     links: [],
   }
-  store.addTask(op)
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.addTask(op))
   return linkOperationRelated(op.id) ?? op
 }
 
@@ -171,7 +175,7 @@ function patchOperation(operationId: string, patch: Partial<Task>): void {
   const store = useTaskStore.getState()
   const op = store.tasks.find((t) => t.id === operationId)
   if (!op) return
-  store.updateTask({ ...op, ...patch })
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.updateTask({ ...op, ...patch }))
 }
 
 /** Merge attributes onto the operation (does not clobber other attributes). */
@@ -179,7 +183,7 @@ function patchOperationAttributes(operationId: string, attrs: Record<string, unk
   const store = useTaskStore.getState()
   const op = store.tasks.find((t) => t.id === operationId)
   if (!op) return
-  store.updateTask({ ...op, attributes: { ...(op.attributes ?? {}), ...attrs } } as Task)
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.updateTask({ ...op, attributes: { ...(op.attributes ?? {}), ...attrs } } as Task))
 }
 
 /**
@@ -194,10 +198,10 @@ export function setHomeNotes(operationId: string, notes: string): void {
   const folded = foldOperationHomeNotes(op)
   const entry = makeNoteEntry(notes)
   if (!entry) {
-    if (folded !== op) store.updateTask(folded)
+    if (folded !== op) withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.updateTask(folded))
     return
   }
-  store.updateTask({ ...folded, noteLog: [...(folded.noteLog ?? []), entry] })
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.updateTask({ ...folded, noteLog: [...(folded.noteLog ?? []), entry] }))
 }
 
 export function setStage(operationId: string, stage: OperationStage): void {
@@ -347,7 +351,7 @@ export function linkChild(operationId: string, forwardRel: string, childId: stri
   const op = store.tasks.find((t) => t.id === operationId)
   if (!op) return
   const links = addLink(op.links, forwardRel, childId, op.id)
-  if (links !== op.links) store.updateTask({ ...op, links })
+  if (links !== op.links) withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.updateTask({ ...op, links }))
 }
 
 /** Detach a child relation (removes the forward link on the operation). */
@@ -356,7 +360,7 @@ export function unlinkChild(operationId: string, forwardRel: string, childId: st
   const op = store.tasks.find((t) => t.id === operationId)
   if (!op) return
   const links = removeLinkByTarget(op.links, forwardRel, childId)
-  if (links !== op.links) store.updateTask({ ...op, links })
+  if (links !== op.links) withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.updateTask({ ...op, links }))
 }
 
 /**
@@ -381,7 +385,7 @@ export function addChild(
     lists: op.lists ?? [],
     ...extra,
   }
-  store.addTask(child)
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.addTask(child))
   linkChild(operationId, forwardRel, child.id)
   return child
 }
@@ -428,7 +432,7 @@ export function addOperationListTask(
     attributes: { ...(list.defaultAttributeValues ?? {}), ...(extraAttributes ?? {}) },
     ...rest,
   }
-  store.addTask(item)
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.addTask(item))
   linkChild(operationId, OP_REL.hasPart, item.id)
   return item
 }
@@ -453,7 +457,7 @@ export function setTaskCompleted(taskId: string, completed: boolean): void {
   const store = useTaskStore.getState()
   const task = store.tasks.find((t) => t.id === taskId)
   if (!task) return
-  store.updateTask({ ...task, completed })
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.updateTask({ ...task, completed }))
 }
 
 /** Append a time-log entry to a task (defaults the date to today, local). */
@@ -472,7 +476,7 @@ export function logTime(
     activityLabel: entry.activityLabel,
     taskId,
   }
-  store.updateTask({ ...task, timeLogs: [...(task.timeLogs ?? []), log] })
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.updateTask({ ...task, timeLogs: [...(task.timeLogs ?? []), log] }))
 }
 
 /**
@@ -544,7 +548,7 @@ export function fileLooseOperationTodos(operationId: string): void {
     if ((task.lists ?? []).includes(list.id)) continue
     const current = useTaskStore.getState().tasks.find((t) => t.id === task.id)
     if (!current || (current.lists ?? []).includes(list.id)) continue
-    useTaskStore.getState().updateTask({ ...current, lists: [...(current.lists ?? []), list.id] })
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().updateTask({ ...current, lists: [...(current.lists ?? []), list.id] }))
   }
 }
 
@@ -578,7 +582,7 @@ function retitlePartMirrorTasks(instance: PartInstance): void {
     if (role !== "stage" && role !== "finish") continue
     const label = String(task.attributes?.[PART_TASK_ATTR.label] ?? "")
     const description = `${instance.title} — ${label}`
-    if (task.description !== description) store.updateTask({ ...task, description })
+    if (task.description !== description) withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.updateTask({ ...task, description }))
   }
 }
 
@@ -682,7 +686,7 @@ export function ensurePartInstanceItems(operationId: string): void {
     }
     const formula = formulas.find((entry) => entry.id === instance.formulaId) ?? null
     const item = partInstanceItem(instance, operationId, formula)
-    store.addTask(item)
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => store.addTask(item))
     linkChild(operationId, "related", item.id)
     changed = true
     return { ...instance, itemId: item.id }
@@ -704,7 +708,7 @@ export function renamePartInstance(operationId: string, instanceId: string, titl
   retitlePartMirrorTasks(renamed)
   const item = findPartInstanceItem(useTaskStore.getState().tasks, renamed)
   if (item && (item.title !== name || item.description !== name)) {
-    useTaskStore.getState().updateTask({ ...item, title: name, description: name })
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().updateTask({ ...item, title: name, description: name }))
   }
 }
 

@@ -32,6 +32,10 @@ import type { LinkGuess } from "@/lib/link-bimby/types"
 import { linkHost, linkKindLabel } from "@/lib/saved-links"
 import { useTaskStore } from "@/lib/task-store"
 import type { Task } from "@/lib/types"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "inbox" } as const
 
 function asDate(value: Date | string | undefined): Date | null {
   if (!value) return null
@@ -127,7 +131,7 @@ export function InboxLinks({ links }: { links: Task[] }) {
     if (next === (task.notes ?? "").trim()) return
     rememberWorld("links edit note")
     const { notes: _old, ...rest } = task
-    updateTask(next ? { ...task, notes: next } : (rest as Task))
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask(next ? { ...task, notes: next } : (rest as Task)))
     setUndoLabel("links edit note")
   }
 

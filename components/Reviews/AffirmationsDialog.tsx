@@ -115,7 +115,7 @@ export function AffirmationsDialog({
     const store = useTaskStore.getState() as unknown as {
       lists: List[]
       addList: (l: List) => void
-      addTask: (t: ReturnType<typeof createListItem>) => void
+      addTask: (t: ReturnType<typeof createListItem>, attribution?: { surface: string }) => void
     }
     const addListFn = store.addList
     let category = findAffirmationsCategory(store.lists)
@@ -133,7 +133,7 @@ export function AffirmationsDialog({
       DEFAULT_AFFIRMATIONS.forEach((text, i) => {
         const item = createListItem(text, [category!.id])
         item.id = `${category!.id}-seed-${i}`
-        store.addTask(item)
+        store.addTask(item, { surface: "review" })
       })
     }
     const freshTasks = useTaskStore.getState().tasks

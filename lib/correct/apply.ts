@@ -6,7 +6,9 @@
  * one Undo reverts the card. The line you said is kept as a told Self-claim (`by: corrected`, `held`) that names the
  * claims it changed; an off-limits one carries the topic, which `placeClaim` then refuses to readers.
  *
- * Holds: a tombstone is never written back (`placement`), and a closed claim feeds no present answer.
+ * Holds: a tombstone is never written back (`placement`), and a closed claim feeds no present answer. Records a
+ * reader made from a changed claim (`derivedRecords`) get their `recheck` note last, in the same undo step, with the
+ * told correction among their reasons, so the ledger says which correction reached them.
  */
 "use client"
 
@@ -17,7 +19,8 @@ import { useTaskStore } from "@/lib/task-store"
 import { CLAIM_ATTR, CLAIM_TYPE_ID, CORRECTION_KINDS, type CorrectionKind } from "@/lib/modas/claim-type"
 import { dayOf, readClaim, type SelfClaim } from "@/lib/modas/claim"
 import { placeClaim } from "@/lib/modas/self-image/place"
-import { correctionChanges, type ClaimChange } from "./plan"
+import { allItemActivity } from "@/lib/item-activity"
+import { correctionChanges, derivedRecords, type ClaimChange, type ReasonLedger, type RecordLike } from "./plan"
 import { contentWords } from "./words"
 import { recordOutcome, type Decision } from "@/lib/modas/learning/outcome"
 
@@ -29,6 +32,14 @@ export function liveClaims(): SelfClaim[] {
     .tasks.filter((t) => t.type === CLAIM_TYPE_ID)
     .map(readClaim)
     .filter((c): c is SelfClaim => !!c)
+}
+
+/** Claim changes and the records made from them, worked out on today's vault. */
+export function planCorrection(read: Parameters<typeof correctionChanges>[0], today: string, ids?: readonly string[]): { claims: SelfClaim[]; changes: ClaimChange[]; derived: ClaimChange[] } {
+  const claims = liveClaims()
+  const changes = correctionChanges(read, claims, today, ids)
+  const derived = derivedRecords(changes, useTaskStore.getState().tasks as RecordLike[], allItemActivity() as ReasonLedger, claims, read.kind, today)
+  return { claims, changes, derived }
 }
 
 export interface CorrectionInput {
@@ -45,6 +56,7 @@ export interface CorrectionInput {
 
 export interface CorrectionDone {
   ok: boolean
+  /** Claims, then the records made from them (`why: "derived"`). */
   changes: ClaimChange[]
   /** The told claim that keeps what you said. */
   saidId?: string
@@ -77,14 +89,18 @@ export function applyCorrection(input: CorrectionInput, now = new Date()): Corre
     const topic = input.topic.trim()
     const read = { kind: input.kind, topic, words: contentWords(topic), ...(input.scope?.trim() ? { scope: input.scope.trim() } : {}) }
     if (input.kind === "scoped" && !read.scope) return { ok: false, changes: [], message: "A scoped correction needs the context it holds in." }
-    const claims = liveClaims()
     const ids = input.kind === "off-limits" || !input.ids?.length ? undefined : input.ids
-    const changes = correctionChanges(read, claims, today, ids)
+    const { claims, changes, derived } = planCorrection(read, today, ids)
     if (!changes.length && input.kind !== "off-limits") return { ok: true, changes, message: "Nothing to change: no claim that holds today matches." }
     const reasons = input.address ? [input.address] : changes.filter((c) => c.why === "matched").map((c) => c.id)
     let saidId: string | undefined
     runAsAction(`Correct: ${input.kind} ${topic}`, () => {
       writeChanges(changes, reasons)
+      placeSaid()
+      // Last, so each mark comes after the correction it follows from, and names it.
+      writeChanges(derived, saidId ? [...reasons, saidId] : reasons)
+    })
+    function placeSaid() {
       if (!input.said?.trim()) return
       const matched = changes.filter((c) => c.why === "matched")
       const me = claims.find((c) => c.id === matched[0]?.id)?.me ?? "spiritual"
@@ -110,12 +126,13 @@ export function applyCorrection(input: CorrectionInput, now = new Date()): Corre
       if (input.kind === "off-limits") set[CLAIM_ATTR.offTopic] = topic
       if (read.scope) set[CLAIM_ATTR.etc] = `holds ${read.scope}`
       commitItemEdit(saidId, { attributes: { ...(item?.attributes ?? {}), ...set } }, CORRECT_WRITER, "recorded", reasons)
-    })
+    }
     // A `wrong` correction is a miss on the sensors the matched claims needed; changed and scoped are not (M6).
     if (input.kind === "wrong") for (const c of changes.filter((c) => c.why === "matched")) countClaimOutcome(claims.find((x) => x.id === c.id), "wrong")
     const n = changes.length
     const off = input.kind === "off-limits" ? ` Readers stop reading "${topic}".` : ""
-    return { ok: true, changes, ...(saidId ? { saidId } : {}), message: `${n} claim${n === 1 ? "" : "s"} changed.${off}` }
+    const made = derived.length ? ` ${derived.length} record${derived.length === 1 ? "" : "s"} made from ${n === 1 ? "it" : "them"} marked to recheck.` : ""
+    return { ok: true, changes: [...changes, ...derived], ...(saidId ? { saidId } : {}), message: `${n} claim${n === 1 ? "" : "s"} changed.${made}${off}` }
   } catch (e) {
     return { ok: false, changes: [], message: e instanceof Error ? e.message : String(e) }
   }

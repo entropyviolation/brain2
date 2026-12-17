@@ -122,8 +122,9 @@ export function GardenerSheetBody() {
                     </label>
                   </td>
                   <td className="lf-dim lf-small">
-                    {r.rate === null ? "none decided" : `${Math.round(r.rate * 100)}% of ${r.accepted + r.dismissed}`}
+                    {r.rate === null ? "none decided" : `${Math.round(r.rate * 100)}% of ${r.accepted + r.dismissed + r.reverted}`}
                     {r.auto ? ` · ${r.auto} auto` : ""}
+                    {r.reverted ? ` · ${r.reverted} reverted` : ""}
                   </td>
                 </tr>
               )

@@ -34,6 +34,10 @@ import {
   trackingItemId,
 } from "@/lib/tracking-lists"
 import { LOG_TYPE_ID, THOUGHT_PROCESS_TYPE_ID, TRACKING_ITEM_ATTR } from "@/lib/tracking-item-types"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "tracking" } as const
 
 type ShelfPatch = Partial<Omit<TimeEntry, "id" | "date" | "startMin" | "endMin" | "clockCertainty">>
 
@@ -188,7 +192,7 @@ function filePointer(entryId: string): void {
   const { thoughtListId, logListId } = ensureTrackingLists()
   const lists = typeId === THOUGHT_PROCESS_TYPE_ID ? [thoughtListId] : typeId === LOG_TYPE_ID ? [logListId] : []
   const title = (entry.title ?? "").trim() || itemTitleOrUntitled(existing)
-  useTaskStore.getState().updateTask({
+  withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().updateTask({
     ...existing,
     type: typeId,
     lists,
@@ -200,7 +204,7 @@ function filePointer(entryId: string): void {
       [TRACKING_ITEM_ATTR.eventKind]: entry.eventKind ?? "",
       [TRACKING_ITEM_ATTR.entryId]: entry.id,
     },
-  })
+  }))
 }
 
 function reassignInPlace(entryId: string, targetList: LogBookList): boolean {

@@ -188,7 +188,7 @@ function paint(item: Task, watch: WatchedFolder, changed: TimeLogEntry[]): TimeL
           notes: log.notes,
           taskId: item.id,
           generatedBy: { kind: "llm", id: gen },
-          createdBy: { surface: "item-expert" },
+          createdBy: { surface: "item-expert", name: "folder watch" },
         } as Omit<TimeEntry, "id">,
       ],
       old,

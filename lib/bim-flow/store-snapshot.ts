@@ -23,6 +23,7 @@ import { buildDatasets } from "./datasets"
 import type { TelegramFeedRow } from "@/lib/ingest/telegram-feed"
 import { itemTitle } from "@/lib/item-utils"
 import { useTaskStore } from "@/lib/task-store"
+import { unconfirmedListsNow } from "@/lib/graph-integrity/read"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import type { OperationReview } from "@/lib/reviews-store"
 import type { PeriodReview, Task, WeeklyData, WeeklyTask } from "@/lib/types"
@@ -211,9 +212,13 @@ function buildSnapshotFromStores(includeSecrets: boolean): VaultSnapshot {
     health: useHealthImportStore.getState().days,
     events: withHolidays(useEventStore.getState().events),
   })
+  const unconfirmed = unconfirmedListsNow(tasks)
   return {
     items: tasks
-      .map((t) => ({ id: t.id, title: itemTitle(t), type: t.type, listIds: t.lists ?? [] }))
+      .map((t) => {
+        const open = unconfirmed.get(t.id)
+        return { id: t.id, title: itemTitle(t), type: t.type, listIds: t.lists ?? [], ...(open ? { unconfirmedListIds: open } : {}) }
+      })
       .filter((t) => t.title),
     lists: plainLists,
     habits: habits.map((h) => ({ id: h.id, title: h.name })),

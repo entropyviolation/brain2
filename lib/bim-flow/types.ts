@@ -221,6 +221,8 @@ export interface SearchHit {
   title: string
   source: SearchSource
   lists?: string[]
+  /** G3: the names in `lists` a machine placed and the person has not confirmed. */
+  unconfirmedLists?: string[]
   /** How many of the message's words it matched. */
   matched: number
   words: string[]

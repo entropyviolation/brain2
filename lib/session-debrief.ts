@@ -38,6 +38,10 @@ import {
 import { stopPenColorSession } from "@/lib/pen-color-session"
 import { useSessionDebriefStore } from "@/lib/session-debrief-store"
 import type { DebriefObjective, DebriefStep, SessionDebriefDraft, SittingEnergy, SittingReview } from "@/lib/session-debrief-store"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "to-do" } as const
 
 export type { DebriefObjective, DebriefStep, SessionDebriefDraft, SessionHandoff, SittingEnergy, SittingReview } from "@/lib/session-debrief-store"
 
@@ -421,7 +425,7 @@ export function saveSessionDebrief(draft: SessionDebriefDraft, answers: DebriefA
         if (answers.taskEstimate && answers.taskEstimate > 0) next.estimatedDuration = answers.taskEstimate
         else delete next.estimatedDuration
       }
-      useTaskStore.getState().updateTask(next)
+      withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().updateTask(next))
     }
 
     const note = answers.note.trim()

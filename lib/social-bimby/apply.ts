@@ -32,7 +32,7 @@ export interface SocialApplied {
 }
 
 const fail = (message: string): SocialApplied => ({ ok: false, message })
-const SOURCE = { surface: "llm-suggestion" } as const
+const SOURCE = { surface: "llm-suggestion", name: "Social BIMBY" } as const
 const pad = (n: number) => String(n).padStart(2, "0")
 
 function rowId(prefix: string): string {

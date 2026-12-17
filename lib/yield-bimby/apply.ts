@@ -117,7 +117,7 @@ function intakePayload(y: YieldRead, now: Date): string {
 
 /** File the yield. `keep` stores a countdown on BIM's fact list. */
 export function applyYield(y: YieldRead, now: Date, keep: (draft: Omit<Fact, "id" | "toldAt">) => void): YieldApplied {
-  return withItemWriteSource({ surface: "bim" }, () => applyYieldBody(y, now, keep))
+  return withItemWriteSource({ surface: "bim", name: "Yield BIMBY" }, () => applyYieldBody(y, now, keep))
 }
 
 function applyYieldBody(y: YieldRead, now: Date, keep: (draft: Omit<Fact, "id" | "toldAt">) => void): YieldApplied {

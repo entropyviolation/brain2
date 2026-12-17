@@ -14,7 +14,10 @@ import { CLAIM_ATTR, CLAIM_TYPE_ID } from "@/lib/modas/claim-type"
 import { readClaim, selfImageBoard, type ClaimProposal, type SelfClaim } from "@/lib/modas/claim"
 import { placeClaim } from "@/lib/modas/self-image/place"
 import { applyCorrection, liftOffLimits, liveClaims, markClaim } from "./apply"
-import { correctionChanges, dependents, matchClaims } from "./plan"
+import { correctionChanges, dependents, derivedRecords, matchClaims } from "./plan"
+import { backAim } from "@/lib/selves/act"
+import type { MirrorLine } from "@/lib/selves/mirror"
+import { listItemActivity } from "@/lib/item-activity"
 import { readCorrection } from "./read"
 import { contentWords, touches } from "./words"
 
@@ -154,5 +157,51 @@ describe("BIM chat lane", () => {
   it("a correction-shaped line that touches no claim goes on to the other lanes", async () => {
     const r = await sendToBim("I don't drink coffee anymore", NOW, { llm: false })
     expect(r.route ?? "").not.toContain("CORRECT")
+  })
+})
+
+describe("records made from a corrected claim", () => {
+  const c = (id: string, text: string, more: Partial<SelfClaim> = {}): SelfClaim => ({ id, title: text, text, me: "material", sources: ["told"], face: "told", kind: "pattern", order: "said", index: "always", by: "told", status: "held", standsOn: [], evidence: [], corrects: [], ...more })
+
+  it("follows derivedFrom at any depth, leaves done items and corrections alone", () => {
+    const changed = [{ id: "a", title: "a", why: "matched" as const, before: "", after: "", set: {} }]
+    const claims = [c("a", "I love hoodies"), c("k", "Likes soft fabric"), c("said", "stop assuming", { correction: "wrong" })]
+    const items = [{ id: "a" }, { id: "k", title: "Likes soft fabric" }, { id: "said" }, { id: "todo", title: "Buy a hoodie" }, { id: "note", title: "Packing" }, { id: "done", title: "Old gift", completed: true }, { id: "else", title: "Unrelated" }]
+    const ledger = {
+      todo: [{ derivedFrom: ["mirror:m1@2026-12-01", "a"] }],
+      note: [{ derivedFrom: ["todo"] }],
+      k: [{ derivedFrom: ["person:a"] }],
+      done: [{ derivedFrom: ["a"] }],
+      said: [{ derivedFrom: ["a"] }],
+      else: [{ derivedFrom: ["a1"] }],
+    }
+    const got = derivedRecords(changed, items, ledger, claims, "wrong", TODAY)
+    expect(got.map((g) => [g.id, g.set])).toEqual([
+      ["todo", { recheck: `made from a claim corrected ${TODAY} (wrong)` }],
+      ["k", { [CLAIM_ATTR.status]: "proposed", [CLAIM_ATTR.recheck]: `made from a claim corrected ${TODAY} (wrong)` }],
+      ["note", { recheck: `made from a claim corrected ${TODAY} (wrong)` }],
+    ])
+  })
+
+  it("lists them on the card, marks them on accept with the correction as a reason, and one Undo reverts all", async () => {
+    const a = told("I love hoodies")
+    const line: MirrorLine = { id: "m1", kind: "lean", text: "You lean toward hoodies", quotes: [], counts: {}, aim: "Find a better hoodie", me: "material", claimKind: "values", claimId: a }
+    const todo = backAim(line, NOW).id
+    const r = await sendToBim("stop assuming I like hoodies", NOW, { llm: false })
+    expect(r.text).toContain("1 record made from it would be marked to recheck")
+    const effect = useReportStore.getState().plans[r.reportId!]!.effects[0]!
+    expect(effect.reasoning.join(" ")).toContain('Made from it: "Find a better hoodie" · open')
+    expect(useTaskStore.getState().tasks.find((t) => t.id === todo)!.attributes?.recheck).toBeUndefined()
+
+    expect(applyEffect(effect, NOW)).toMatchObject({ ok: true, message: expect.stringContaining("1 record made from it marked to recheck") })
+    expect(useTaskStore.getState().tasks.find((t) => t.id === todo)!.attributes?.recheck).toBe(`made from a claim corrected ${TODAY} (wrong)`)
+    const saidId = liveClaims().find((x) => x.correction === "wrong")!.id
+    const mark = listItemActivity(todo).find((row) => row.attribution?.name === "Correct BIMBY")!
+    expect(mark.attribution?.name).toBe("Correct BIMBY")
+    expect(mark.derivedFrom).toContain(saidId)
+
+    expect(undoLastAction()).toBe(true)
+    expect(useTaskStore.getState().tasks.find((t) => t.id === todo)!.attributes?.recheck).toBeUndefined()
+    expect(claim(a).status).toBe("held")
   })
 })

@@ -22,6 +22,10 @@ import { ollamaCall } from "@/lib/bim-flow/ollama"
 import { ingestIncomingAsync } from "./executor"
 import type { IngestIntentKind } from "./types"
 import { BIM_CHAT_SOURCE, type BimLine, bimLine, bimReplyText, executorSend } from "./bim-chat-line"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "bim", name: "bim chat filing filing" } as const
 
 /** Your To Do words with the spelling mended by the main model, each fix checked (`takeTidy`). No model: your words. */
 export async function tidyTodos(said: string[], llm: boolean): Promise<string[]> {
@@ -141,7 +145,7 @@ async function dueTodo(piece: Extract<GrammarPiece, { kind: "todo" }>, iso: stri
   last.setDate(last.getDate() - 1)
   for (const id of (result.status === "ok" ? result.itemIds : undefined) ?? []) {
     const task = useTaskStore.getState().tasks.find((t) => t.id === id)
-    if (task) useTaskStore.getState().updateTask({ ...stampMustBeDoneBefore(task, toLocalCalendarDate(before)), deadline: toLocalCalendarDate(last) })
+    if (task) withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().updateTask({ ...stampMustBeDoneBefore(task, toLocalCalendarDate(before)), deadline: toLocalCalendarDate(last) }))
   }
   const when = `${piece.by ? "by" : "before"} ${weekdayLabel(iso, now)}`
   return { result, text: result.status === "ok" ? `${near ? "To do today" : "To do"}: ${piece.what} (${when})` : bimReplyText(result) }
