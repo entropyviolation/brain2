@@ -38,6 +38,7 @@ import {
   Brush,
   Zap,
   Award,
+  Languages,
 } from "lucide-react"
 import type { ModuleType, ModuleViewKind, AttrRule, RuleOperator } from "@/lib/modules-store"
 import type { Task, AttributeValue } from "@/lib/types"
@@ -113,6 +114,7 @@ export const MODULE_VIEW_KINDS: ModuleViewKindMeta[] = [
   { kind: "sweep", label: "Sweep", needsList: false, icon: Brush },
   { kind: "speed-read", label: "Speed Read (PDF, one word at a time)", needsList: false, icon: Zap },
   { kind: "rewards", label: "Rewards desk (points, credits, perks)", needsList: true, icon: Award },
+  { kind: "language-tutor", label: "Language tutor (immersion practice)", needsList: true, icon: Languages },
   { kind: "grad-search", label: "GradSearch (program explorer)", needsList: false, icon: GraduationCap },
   { kind: "html", label: "Uploaded HTML page", needsList: false, icon: FileCode },
   { kind: "package-app", label: "Package app (downloaded folder)", needsList: false, icon: AppWindow },

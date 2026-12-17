@@ -21,6 +21,7 @@ import filmrecs from "@/lib/packages/manifests/filmrecs.json"
 import gradsearch from "@/lib/packages/manifests/gradsearch.json"
 import sweep from "@/lib/packages/manifests/sweep.json"
 import speedread from "@/lib/packages/manifests/speedread.json"
+import languageTutor from "@/lib/packages/manifests/language-tutor.json"
 import rewards from "@/lib/packages/golden/rewards.json"
 import blank from "@/lib/packages/manifests/blank.json"
 
@@ -33,6 +34,7 @@ const TEMPLATE_MANIFEST_JSON: Record<ModuleTemplateId, unknown> = {
   gradsearch,
   sweep,
   speedread,
+  "language-tutor": languageTutor,
   rewards,
   blank,
 }

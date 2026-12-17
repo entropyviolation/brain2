@@ -34,6 +34,7 @@ describe("template manifests", () => {
       gradsearch: ["localStorage:gs-*"],
       sweep: [],
       speedread: ["localStorage:brain2-speed-read,brain2-speed-read-open"],
+      "language-tutor": [],
       rewards: [],
       blank: [],
     })

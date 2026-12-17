@@ -26,6 +26,8 @@ import { isThousandLang, isVocabKnown, thousandListId } from "@/lib/vocab-lists"
 import { useTaskStore } from "@/lib/task-store"
 import { useDashboardStore } from "@/lib/widgets/dashboard-store"
 import { CEFR_LABEL, examLevelName, isCefrLevel } from "@/lib/widgets/language-levels"
+import { isTutorLang } from "@/lib/language-tutor/languages"
+import { openLanguageTutor } from "@/lib/language-tutor/open"
 import { CopyCaption, useCopySetting, useWidgetFrame } from "@/components/Home/widgets/copy-context"
 import { LanguageStudySettings } from "@/components/Home/widgets/language-study-settings"
 import "@/components/Home/home-vocab-study.css"
@@ -320,6 +322,13 @@ function VocabDetail({
         <p className="home-widget-note home-vocab-level-line">
           Level {cefr} · {CEFR_LABEL[cefr]} · {examLevelName(active, cefr)}. The gear changes it or runs the placement quiz.
         </p>
+      ) : null}
+      {isTutorLang(active) ? (
+        <div className="home-vocab-modes">
+          <button type="button" className="home-review-key" onClick={() => void openLanguageTutor(active)}>
+            Tutor
+          </button>
+        </div>
       ) : null}
 
       {mode === "thousand" && isThousandLang(active) && role !== "native" ? (

@@ -602,7 +602,7 @@ const BUILT_IN_KINDS: WidgetKind[] = [
     hasSetup: true,
     settings: [],
     gallery: {
-      what: "One copy per language. A studied language has a CEFR level (A1 to C2), an optional placement quiz in the format of that language's real exam, and Vocab mode: word of the day, 1000 words, flashcards, and look-up. A native language builds vocabulary: word of the day from Everyday to Extremely advanced, favorites, and flashcards.",
+      what: "One copy per language. A studied language has a CEFR level (A1 to C2), an optional placement quiz in the format of that language's real exam, and Vocab mode: word of the day, 1000 words, flashcards, and look-up. Tutor opens the language module for French, Spanish, Italian, Mandarin, and Japanese. A native language builds vocabulary: word of the day from Everyday to Extremely advanced, favorites, and flashcards.",
       how: [
         "The level picks the word pool: A1 and A2 are common words, B1 everyday words, and B2 and up the harder banks where that language has them.",
         "The placement quiz follows the real exam's format (DELF for French, DELE for Spanish, CELI for Italian, Goethe for German, JLPT for Japanese, HSK for Mandarin, Cambridge for English). The questions are written for Brain2, not copied from the exam.",
@@ -616,6 +616,7 @@ const BUILT_IN_KINDS: WidgetKind[] = [
       { title: "Levels", body: "A studied language sits on the CEFR ladder, A1 to C2. The level picks which words you see." },
       { title: "Placement quiz", body: "Not sure of your level? The gear has a short quiz in the format of that language's real exam. You can always set the level yourself." },
       { title: "Vocab mode", body: "Word of the day, 1000 words, flashcards of your favorites, and look-up. More modes will join here." },
+      { title: "Tutor", body: "French, Spanish, Italian, Mandarin, and Japanese open the language tutor: alphabet, sounds, conversation, twenty sentences, and a level exam. The level is this copy's." },
     ],
   },
   {

@@ -78,6 +78,8 @@ export type ModuleViewKind =
   | "speed-read"
   /** Rewards desk: programs, points value, credits to verify, perks to use. */
   | "rewards"
+  /** Language tutor: immersion practice for one studied language. */
+  | "language-tutor"
   /** An uploaded .html file run in a sandboxed frame with the `window.brain2` bridge. */
   | "html"
   /**
@@ -193,6 +195,15 @@ export interface ModuleViewConfig {
   creditsCategoryId?: string
   /** rewards: Perks to use list id. */
   perksCategoryId?: string
+  // ---- language tutor ----
+  /** language-tutor: Lessons list id (sentences are `categoryId`). */
+  lessonsCategoryId?: string
+  /** language-tutor: Exam sittings list id. */
+  examsCategoryId?: string
+  /** language-tutor: Conversation turns list id. */
+  talkCategoryId?: string
+  /** language-tutor: Score marks list id. */
+  marksCategoryId?: string
   // ---- html ----
   /** html: key into `lib/module-html-store.ts` holding the uploaded file. */
   htmlDocId?: string
@@ -244,6 +255,8 @@ export interface ModuleConfig {
   placesCategoryId?: string
   /** filmrecs: Films list id for Film DNA Lab. */
   filmsCategoryId?: string
+  /** language-tutor: the language this room is open on. A preference, not a record. */
+  tutorLang?: string
   /**
    * Trip itinerary day shell + schedule. Wave 10: schedule rows write to Items;
    * this blob is dual-written for one release (day meta + read shim).

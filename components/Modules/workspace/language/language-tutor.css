@@ -1,0 +1,235 @@
+/* Language tutor — graph paper, silver keys, the script large enough to copy. */
+.lt {
+  --lt-ink: #1f2226;
+  --lt-muted: #5c636b;
+  --lt-line: #b7bcc2;
+  --lt-paper: #f3f5f7;
+  --lt-rule: rgba(80, 110, 140, 0.08);
+  --lt-red: #a3262a;
+  --lt-green: #2f6b4f;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 480px;
+  padding: 14px;
+  color: var(--lt-ink);
+  font-size: 14px;
+  line-height: 1.45;
+  background-color: var(--lt-paper);
+  background-image:
+    linear-gradient(var(--lt-rule) 1px, transparent 1px),
+    linear-gradient(90deg, var(--lt-rule) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.lt-rail,
+.lt-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.lt-sub {
+  display: block;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0;
+  opacity: 0.72;
+}
+
+.lt-meters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+}
+
+.lt-meter,
+.lt-panel {
+  padding: 10px 12px;
+  border: 1px solid var(--lt-line);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.82);
+}
+
+.lt-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: linear-gradient(180deg, #fbfcfd, #e9ecef);
+}
+
+.lt-kicker {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--lt-muted);
+}
+
+.lt-num {
+  font-size: 26px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.lt-quiet {
+  margin: 0;
+  color: var(--lt-muted);
+  max-width: 46em;
+}
+
+.lt-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.lt-glyph {
+  margin: 0;
+  font-size: 72px;
+  line-height: 1.1;
+  font-weight: 500;
+}
+
+.lt-reading {
+  margin: 0;
+  font-size: 18px;
+}
+
+.lt-chart {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lt-chart button {
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 18px;
+}
+
+.lt-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lt-line {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 8px;
+  align-items: start;
+}
+
+.lt-n {
+  padding-top: 8px;
+  font-variant-numeric: tabular-nums;
+  color: var(--lt-muted);
+}
+
+.lt-field,
+.lt-area {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--lt-line);
+  border-radius: 4px;
+  background: #fff;
+  font: inherit;
+  color: inherit;
+}
+
+.lt-area {
+  min-height: 64px;
+  resize: vertical;
+}
+
+.lt-correction {
+  margin: 4px 0 0;
+}
+
+.lt-good {
+  color: var(--lt-green);
+}
+
+.lt-bad {
+  color: var(--lt-red);
+}
+
+.lt-talk {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 420px;
+  overflow: auto;
+}
+
+.lt-bubble {
+  max-width: 40em;
+  padding: 8px 10px;
+  border: 1px solid var(--lt-line);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.9);
+}
+
+.lt-bubble.is-me {
+  align-self: flex-end;
+  background: #e7ebf6;
+}
+
+.lt-who {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--lt-muted);
+}
+
+.lt-sound {
+  display: grid;
+  grid-template-columns: 88px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 0;
+  border-top: 1px solid var(--lt-line);
+}
+
+.lt-sound:first-of-type {
+  border-top: 0;
+}
+
+.lt-choice {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.lt-choice p {
+  margin: 0;
+}
+
+body.win95-app .mod95-ws .lt button.todo-cap[data-no95] {
+  white-space: normal;
+  text-align: center;
+}
+
+@media (max-width: 767px) {
+  .lt {
+    padding: 10px;
+  }
+  .lt-field,
+  .lt-area {
+    font-size: 16px;
+  }
+  .lt .todo-cap {
+    min-height: 44px;
+  }
+  .lt-line,
+  .lt-sound {
+    grid-template-columns: 1fr;
+  }
+  .lt-glyph {
+    font-size: 56px;
+  }
+}

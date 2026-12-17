@@ -47,6 +47,7 @@ export type ModuleTemplateId =
   | "sweep"
   | "speedread"
   | "rewards"
+  | "language-tutor"
   | "blank"
 
 export interface ModuleTemplateMeta {
@@ -109,6 +110,12 @@ export const MODULE_TEMPLATES: ModuleTemplateMeta[] = [
     name: "Rewards",
     description:
       "Every points and miles account in one place: what each balance is worth, credits to check posted, card perks to use before they reset, expiring points, and where each login lives. Paste a statement to update a balance.",
+  },
+  {
+    id: "language-tutor",
+    name: "Language tutor",
+    description:
+      "A tutor for French, Spanish, Italian, Mandarin, and Japanese. Full immersion at the Language study level: the alphabet when the script is new, every sound, a conversation, twenty sentences a day, and an exam in the shape of DELF, DELE, CELI, HSK, or JLPT.",
   },
   {
     id: "blank",
@@ -870,6 +877,112 @@ function buildGradSearch(uid: Uid): BuiltModuleTemplate {
   return { lists: [], seedTasks: [], module: moduleInstance }
 }
 
+function buildLanguageTutor(uid: Uid): BuiltModuleTemplate {
+  const sentences = makeCategory(uid, "Sentences", {
+    color: "#22306c",
+    itemLabel: "sentence",
+    description: "The daily twenty. A correction stays on the item; the tutor hides it while a sentence is being rewritten.",
+    attributes: [
+      attr("language", "Language", "string"),
+      attr("day", "Day", "string"),
+      attr("n", "Number", "number"),
+      attr("draft", "Draft", "string"),
+      attr("correction", "Correction", "string"),
+      attr("note", "Note", "string"),
+      attr("draftGrade", "Draft grade", "number"),
+      attr("retry", "Retry", "string"),
+      attr("hiding", "Hiding correction", "boolean"),
+      attr("retryGrade", "Retry grade", "number"),
+      attr("review", "Review", "string"),
+    ],
+    displayedAttributes: ["day", "n", "draft", "draftGrade", "retryGrade"],
+  })
+  const lessons = makeCategory(uid, "Lessons", {
+    color: "#2f6b4f",
+    itemLabel: "lesson",
+    description: "A lesson and worksheet written from a finished twenty.",
+    attributes: [
+      attr("language", "Language", "string"),
+      attr("day", "Day", "string"),
+      attr("level", "Level", "string"),
+      attr("title", "Title", "string"),
+      attr("body", "Lesson", "string"),
+      attr("vocab", "Vocabulary", "string"),
+      attr("grammar", "Grammar", "string"),
+      attr("worksheet", "Worksheet", "string"),
+    ],
+    displayedAttributes: ["day", "level", "title"],
+  })
+  const exams = makeCategory(uid, "Exams", {
+    color: "#3d5a80",
+    itemLabel: "exam",
+    description: "A level paper in the shape of the real exam. The questions are written for Brain2.",
+    attributes: [
+      attr("language", "Language", "string"),
+      attr("day", "Day", "string"),
+      attr("level", "Level", "string"),
+      attr("exam", "Exam", "string"),
+      attr("score", "Score", "number"),
+      attr("total", "Total", "number"),
+      attr("passed", "Passed", "boolean"),
+      attr("placed", "Placed", "string"),
+    ],
+    displayedAttributes: ["day", "exam", "level", "score", "passed"],
+  })
+  const talk = makeCategory(uid, "Talk", {
+    color: "#4a6670",
+    itemLabel: "turn",
+    description: "Conversation with the tutor.",
+    attributes: [
+      attr("language", "Language", "string"),
+      attr("day", "Day", "string"),
+      attr("role", "Role", "string"),
+      attr("text", "Text", "string"),
+      attr("gloss", "Gloss", "string"),
+      attr("mode", "Mode", "string"),
+    ],
+    displayedAttributes: ["day", "role", "text"],
+  })
+  const marks = makeCategory(uid, "Marks", {
+    color: "#5c636b",
+    itemLabel: "mark",
+    description: "Points for the tutor: glyphs, sounds, talk, sentences, exams.",
+    attributes: [
+      attr("language", "Language", "string"),
+      attr("day", "Day", "string"),
+      attr("kind", "Kind", "string"),
+      attr("points", "Points", "number"),
+      attr("ref", "Ref", "string"),
+    ],
+    displayedAttributes: ["day", "kind", "points"],
+  })
+  const moduleInstance: ModuleInstance = {
+    id: uid("module"),
+    type: "workspace",
+    kind: "workspace",
+    title: "Language tutor",
+    description: "Immersion practice at the Language study level.",
+    templateId: "language-tutor",
+    icon: "languages",
+    config: { tutorLang: "fr" },
+    views: [
+      view(
+        "language-tutor",
+        "Tutor",
+        {
+          categoryId: sentences.id,
+          lessonsCategoryId: lessons.id,
+          examsCategoryId: exams.id,
+          talkCategoryId: talk.id,
+          marksCategoryId: marks.id,
+        },
+        uid,
+      ),
+    ],
+  }
+  return { lists: [sentences, lessons, exams, talk, marks], seedTasks: [], module: moduleInstance }
+}
+
 function buildBlank(uid: Uid): BuiltModuleTemplate {
   const list = makeCategory(uid, "New List", {
     color: "#64748b",
@@ -912,6 +1025,8 @@ export function buildModuleTemplate(id: ModuleTemplateId, seedNum = Date.now()):
       return buildSpeedRead(uid)
     case "rewards":
       return buildRewards(uid, seedNum)
+    case "language-tutor":
+      return buildLanguageTutor(uid)
     case "blank":
     default:
       return buildBlank(uid)

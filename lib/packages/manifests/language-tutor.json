@@ -1,0 +1,128 @@
+{
+  "manifest": 1,
+  "id": "language-tutor",
+  "name": "Language tutor",
+  "version": "1.0.0",
+  "description": "Immersion practice at the Language study level.",
+  "nativeTemplate": "language-tutor",
+  "slots": [
+    {
+      "role": "sentences",
+      "name": "Sentences",
+      "policy": "create",
+      "description": "The daily twenty. A correction stays on the item; the tutor hides it while a sentence is being rewritten.",
+      "color": "#22306c",
+      "itemLabel": "sentence",
+      "attributes": [
+        { "id": "language", "name": "Language", "type": "string" },
+        { "id": "day", "name": "Day", "type": "string" },
+        { "id": "n", "name": "Number", "type": "number" },
+        { "id": "draft", "name": "Draft", "type": "string" },
+        { "id": "correction", "name": "Correction", "type": "string" },
+        { "id": "note", "name": "Note", "type": "string" },
+        { "id": "draftGrade", "name": "Draft grade", "type": "number" },
+        { "id": "retry", "name": "Retry", "type": "string" },
+        { "id": "hiding", "name": "Hiding correction", "type": "boolean" },
+        { "id": "retryGrade", "name": "Retry grade", "type": "number" },
+        { "id": "review", "name": "Review", "type": "string" }
+      ],
+      "displayedAttributes": ["day", "n", "draft", "draftGrade", "retryGrade"]
+    },
+    {
+      "role": "lessons",
+      "name": "Lessons",
+      "policy": "create",
+      "description": "A lesson and worksheet written from a finished twenty.",
+      "color": "#2f6b4f",
+      "itemLabel": "lesson",
+      "attributes": [
+        { "id": "language", "name": "Language", "type": "string" },
+        { "id": "day", "name": "Day", "type": "string" },
+        { "id": "level", "name": "Level", "type": "string" },
+        { "id": "title", "name": "Title", "type": "string" },
+        { "id": "body", "name": "Lesson", "type": "string" },
+        { "id": "vocab", "name": "Vocabulary", "type": "string" },
+        { "id": "grammar", "name": "Grammar", "type": "string" },
+        { "id": "worksheet", "name": "Worksheet", "type": "string" }
+      ],
+      "displayedAttributes": ["day", "level", "title"]
+    },
+    {
+      "role": "exams",
+      "name": "Exams",
+      "policy": "create",
+      "description": "A level paper in the shape of the real exam. The questions are written for Brain2.",
+      "color": "#3d5a80",
+      "itemLabel": "exam",
+      "attributes": [
+        { "id": "language", "name": "Language", "type": "string" },
+        { "id": "day", "name": "Day", "type": "string" },
+        { "id": "level", "name": "Level", "type": "string" },
+        { "id": "exam", "name": "Exam", "type": "string" },
+        { "id": "score", "name": "Score", "type": "number" },
+        { "id": "total", "name": "Total", "type": "number" },
+        { "id": "passed", "name": "Passed", "type": "boolean" },
+        { "id": "placed", "name": "Placed", "type": "string" }
+      ],
+      "displayedAttributes": ["day", "exam", "level", "score", "passed"]
+    },
+    {
+      "role": "talk",
+      "name": "Talk",
+      "policy": "create",
+      "description": "Conversation with the tutor.",
+      "color": "#4a6670",
+      "itemLabel": "turn",
+      "attributes": [
+        { "id": "language", "name": "Language", "type": "string" },
+        { "id": "day", "name": "Day", "type": "string" },
+        { "id": "role", "name": "Role", "type": "string" },
+        { "id": "text", "name": "Text", "type": "string" },
+        { "id": "gloss", "name": "Gloss", "type": "string" },
+        { "id": "mode", "name": "Mode", "type": "string" }
+      ],
+      "displayedAttributes": ["day", "role", "text"]
+    },
+    {
+      "role": "marks",
+      "name": "Marks",
+      "policy": "create",
+      "description": "Points for the tutor: glyphs, sounds, talk, sentences, exams.",
+      "color": "#5c636b",
+      "itemLabel": "mark",
+      "attributes": [
+        { "id": "language", "name": "Language", "type": "string" },
+        { "id": "day", "name": "Day", "type": "string" },
+        { "id": "kind", "name": "Kind", "type": "string" },
+        { "id": "points", "name": "Points", "type": "number" },
+        { "id": "ref", "name": "Ref", "type": "string" }
+      ],
+      "displayedAttributes": ["day", "kind", "points"]
+    }
+  ],
+  "views": [
+    {
+      "title": "Tutor",
+      "kind": "language-tutor",
+      "slot": "sentences",
+      "config": {
+        "lessonsCategoryId": "lessons",
+        "examsCategoryId": "exams",
+        "talkCategoryId": "talk",
+        "marksCategoryId": "marks"
+      }
+    }
+  ],
+  "capabilities": {
+    "lists": {
+      "sentences": "write",
+      "lessons": "write",
+      "exams": "write",
+      "talk": "write",
+      "marks": "write"
+    },
+    "bridges": [
+      { "bridge": "network", "hosts": ["translate.google.com"] }
+    ]
+  }
+}

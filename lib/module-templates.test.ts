@@ -13,6 +13,7 @@ describe("buildModuleTemplate", () => {
       "sweep",
       "speedread",
       "rewards",
+      "language-tutor",
       "blank",
     ])
   })
@@ -197,7 +198,15 @@ describe("buildModuleTemplate", () => {
       const built = buildModuleTemplate(meta.id, 11)
       const catIds = new Set(built.lists.map((c) => c.id))
       for (const v of built.module.views ?? []) {
-        for (const id of [v.config.categoryId, v.config.matchTargetCategoryId, v.config.quizSourceCategoryId]) {
+        for (const id of [
+          v.config.categoryId,
+          v.config.matchTargetCategoryId,
+          v.config.quizSourceCategoryId,
+          v.config.lessonsCategoryId,
+          v.config.examsCategoryId,
+          v.config.talkCategoryId,
+          v.config.marksCategoryId,
+        ]) {
           if (id) expect(catIds.has(id)).toBe(true)
         }
         for (const card of v.config.cards ?? []) {
