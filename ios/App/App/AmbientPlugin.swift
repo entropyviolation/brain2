@@ -527,6 +527,14 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
         guard format.sampleRate > 0, format.channelCount > 0 else {
             return keepError("No microphone input right now.")
         }
+        // installTap raises an Objective-C exception, which Swift cannot catch, when the tap's format disagrees
+        // with the hardware's. After an interruption the cached format can be stale or the mic not there yet, and a
+        // retry then killed the app. Refuse here instead: the retry tries again in a few seconds.
+        let hardware = input.inputFormat(forBus: 0)
+        guard hardware.sampleRate > 0, hardware.channelCount > 0, hardware.sampleRate == format.sampleRate else {
+            engine.reset()
+            return keepError("The microphone is not ready yet.")
+        }
         printer = VoicePrinter(sampleRate: format.sampleRate)
         let stream = SNAudioStreamAnalyzer(format: format)
         if let sounds = try? SNClassifySoundRequest(classifierIdentifier: .version1) {
@@ -539,6 +547,8 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
             self.shazam = sh
         }
 
+        // A second tap on one bus also raises. Removing none is harmless.
+        input.removeTap(onBus: 0)
         input.installTap(onBus: 0, bufferSize: 4096, format: format) { [weak self] buffer, when in
             self?.heard(buffer, when)
         }
@@ -934,6 +944,7 @@ final class AmbientRecorder: NSObject, CXCallObserverDelegate, SNResultsObservin
                 self.defaults.set("Speech: \(message)", forKey: Key.speechError)
                 DispatchQueue.main.async {
                     self.useAnalyzer = false
+                    self.defaults.set(false, forKey: Key.analyzerArmed)
                     guard self.running, self.request == nil else { return }
                     self.newTask()
                 }
