@@ -24,15 +24,17 @@ export type Rung = 0 | 1 | 2 | 3 | 4
 
 export const RUNG_NAMES: Record<Rung, string> = { 0: "Guess", 1: "Survived", 2: "Trusted", 3: "Code", 4: "Proven" }
 
-/** The kinds a card can stand for. Gate thresholds, list rules and claim rules join when they have an adapter. */
-export type RuleKind = "lane" | "skill" | "standing-rule"
+/** The kinds a card can stand for. */
+export type RuleKind = "lane" | "skill" | "standing-rule" | "gate-threshold" | "list-rule" | "relation-rule" | "claim-rule"
+
+export const RULE_KINDS: readonly RuleKind[] = ["lane", "skill", "standing-rule", "gate-threshold", "list-rule", "relation-rule", "claim-rule"]
 
 /** Who put the rule forward: the person, BIM, a named BIMBY, or a hand edit to the code. */
 export type Proposer = "person" | "bim" | "code" | `bimby:${string}`
 
 /** A case that speaks for or against a rule. `source` says which replay made it; `id` is that replay's case id. */
 export interface Case {
-  source: "shadow" | "skill-experience"
+  source: "shadow" | "skill-experience" | "scorecard" | "verdict-replay"
   id: string
   /** Short and free of line text: cards are safe to show and to keep beside code. */
   note?: string
@@ -66,8 +68,35 @@ export interface RuleCard {
  * - evidence for the labelled lane when it took the line first (`right`);
  * - a counterexample to the first lane in the chain when it took a line labelled for another lane;
  * - a counterexample to the labelled lane when it never takes its own line (`unclaimed`).
+ *
+ * Scorecard rows and verdict-replay routes (`LaneReplay`) count the same way, under their own source.
  */
-export function laneCards(rows: readonly ShadowRow[] = [], lanes: readonly LaneDef[] = CHAT_LANES): RuleCard[] {
+export interface LaneReplay {
+  id: string
+  source: "scorecard" | "verdict-replay"
+  /** The lane the line was labelled for. */
+  expected: string
+  /** The lane that answered, when the replay names one. */
+  took?: string
+}
+
+/** One saved scorecard row, cut to the chat-lane fields. No line text. */
+export function replayFromScorecard(row: { id: string; expectedChatLane?: string; chatLane?: string; chatLaneRight?: boolean }): LaneReplay | null {
+  if (!row.expectedChatLane || !row.id) return null
+  if (row.chatLaneRight) return { id: row.id, source: "scorecard", expected: row.expectedChatLane, took: row.expectedChatLane }
+  return { id: row.id, source: "scorecard", expected: row.expectedChatLane, ...(row.chatLane ? { took: row.chatLane } : {}) }
+}
+
+/**
+ * A route correction counts only when both the lane it took and the lane it should have been are chat lanes.
+ * A coarse lane name (`todo`, `ask`) is not a case for a chat lane.
+ */
+export function replayFromVerdict(row: { id: string; was?: string; shouldBe?: string }, laneIds: ReadonlySet<string>): LaneReplay | null {
+  if (!row.id || !row.shouldBe || !row.was || !laneIds.has(row.shouldBe) || !laneIds.has(row.was) || row.was === row.shouldBe) return null
+  return { id: row.id, source: "verdict-replay", expected: row.shouldBe, took: row.was }
+}
+
+export function laneCards(rows: readonly ShadowRow[] = [], lanes: readonly LaneDef[] = CHAT_LANES, replays: readonly LaneReplay[] = []): RuleCard[] {
   const forLane = new Map<string, Case[]>()
   const against = new Map<string, Case[]>()
   const push = (m: Map<string, Case[]>, lane: string, c: Case) => {
@@ -80,6 +109,13 @@ export function laneCards(rows: readonly ShadowRow[] = [], lanes: readonly LaneD
     if (r.verdict === "right") push(forLane, r.expected, { source: "shadow", id: r.id })
     if (first && first !== r.expected && first !== CATCH_ALL) push(against, first, { source: "shadow", id: r.id, note: `took a line labelled ${r.expected}` })
     if (r.verdict === "unclaimed" && r.expected !== CATCH_ALL) push(against, r.expected, { source: "shadow", id: r.id, note: "never takes its own line" })
+  }
+  for (const r of replays) {
+    const took = r.took
+    const c: Case = { source: r.source, id: r.id }
+    if (took && took === r.expected) push(forLane, r.expected, c)
+    else if (took && took !== r.expected && took !== CATCH_ALL) push(against, took, { ...c, note: `took a line labelled ${r.expected}` })
+    else if (r.expected !== CATCH_ALL) push(against, r.expected, { ...c, note: "never takes its own line" })
   }
   return lanes.map((l, i) => {
     const model = l.cost === "local-model"
@@ -146,6 +182,70 @@ export function standingRuleCards(rules: readonly Rule[]): RuleCard[] {
   }))
 }
 
+// ── The other kinds ──────────────────────────────────────────────────────────
+
+/** The learned gate's mixed-rule floor. Rung 2: it gates a model, and it has no replay until a gate score is passed in. */
+export function gateCards(floor: { take: number; gap: number } = { take: 0.6, gap: 0.15 }): RuleCard[] {
+  return [
+    {
+      id: "gate:mixed-floor",
+      kind: "gate-threshold",
+      name: "Mixed-rule floor",
+      rung: 2,
+      state: "on",
+      evidence: [],
+      counterexamples: [],
+      proposedBy: "code",
+      why: `The learned gate acts when its top lane is at least ${floor.take} sure and leads the next by ${floor.gap}. Otherwise today's order answers.`,
+    },
+  ]
+}
+
+/** A list membership rule the person kept. Live ones sit in the browser; the Mac runner passes what it can see. */
+export function listRuleCards(rules: readonly { id: string; listId: string; listName: string; enabled?: boolean; match: "all" | "any"; conditions: number }[]): RuleCard[] {
+  return rules.map((r) => ({
+    id: `list-rule:${r.listId}:${r.id}`,
+    kind: "list-rule",
+    name: r.listName,
+    rung: 2,
+    state: r.enabled === false ? "off" : "on",
+    evidence: [],
+    counterexamples: [],
+    proposedBy: "person",
+    why: `Items matching ${r.match} of ${r.conditions} condition${r.conditions === 1 ? "" : "s"} join “${r.listName}”. Kept by the person.`,
+  }))
+}
+
+/** A relation chain rule (`lib/graph/relation-rules.ts`). It derives on read and never writes a link. */
+export function relationRuleCards(rules: readonly { id: string; label: string; chain: readonly string[]; head: string; enabled: boolean; origin?: string }[]): RuleCard[] {
+  return rules.map((r) => ({
+    id: `relation-rule:${r.id}`,
+    kind: "relation-rule",
+    name: r.label,
+    rung: 2,
+    state: r.enabled ? "on" : "off",
+    evidence: [],
+    counterexamples: [],
+    proposedBy: r.origin?.startsWith("model:") ? "bim" : "person",
+    why: `If ${r.chain.join(" then ")} then ${r.head}. A chain rule: it derives on read and writes no link.`,
+  }))
+}
+
+/** The told-reader patterns, the claim rules the Mac runner can see. Live sensors in the browser are not read here. */
+export function claimRuleCards(patterns: readonly { key: string; kind: string }[]): RuleCard[] {
+  return patterns.map((p) => ({
+    id: `claim-rule:${p.key}`,
+    kind: "claim-rule",
+    name: p.key,
+    rung: 3,
+    state: "on",
+    evidence: [],
+    counterexamples: [],
+    proposedBy: "code",
+    why: `A sentence matching “${p.key}” becomes a ${p.kind} claim. Plain code, the seed the told reader falls back to.`,
+  }))
+}
+
 // ── The ladder ───────────────────────────────────────────────────────────────
 
 export interface LadderSummary {
@@ -159,7 +259,7 @@ export interface LadderSummary {
 
 export function ladderSummary(cards: readonly RuleCard[]): LadderSummary {
   const byRung: Record<Rung, number> = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0 }
-  const byKind: Record<RuleKind, number> = { lane: 0, skill: 0, "standing-rule": 0 }
+  const byKind = Object.fromEntries(RULE_KINDS.map((k) => [k, 0])) as Record<RuleKind, number>
   for (const c of cards) {
     if (c.state === "retired") continue
     byRung[c.rung]++

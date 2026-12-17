@@ -102,6 +102,7 @@ describe("composition", () => {
   it("writes the arrows as markdown", () => {
     const md = formatArrows(arrows, [])
     expect(md).toContain("| a-bimby | task-store | event-store, kitchen-store | – | b-bimby |")
+    expect(md).toContain("recorded as folder imports")
     expect(md).toContain("- b-bimby → c-bimby → b-bimby")
   })
 })

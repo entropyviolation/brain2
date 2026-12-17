@@ -238,6 +238,15 @@ export function formatArrows(arrows: readonly BimbyArrow[], findings: readonly C
     ...rows,
     "",
     ...(findings.length ? ["### Findings", "", ...findings.map((f) => `- ${f.bimby}: ${f.kind}, ${f.what}`), ""] : []),
-    ...(cycles.length ? ["### Handoff cycles", "", ...cycles.map((c) => `- ${[...c, c[0]].join(" → ")}`), ""] : []),
+    ...(cycles.length
+      ? [
+          "### Handoff cycles",
+          "",
+          `${cycles.length} recorded as folder imports. The scan sees an import between BIMBY folders, not a call, so none of these is judged a broken loop.`,
+          "",
+          ...cycles.map((c) => `- ${[...c, c[0]].join(" → ")}`),
+          "",
+        ]
+      : []),
   ].join("\n")
 }

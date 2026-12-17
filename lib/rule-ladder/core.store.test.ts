@@ -6,6 +6,7 @@
  */
 import { beforeEach, describe, expect, it } from "vitest"
 import { resetAllStores } from "@/tests/test-utils"
+import { formatHistoryLine, listItemActivity } from "@/lib/item-activity"
 import { useItemTypeStore } from "@/lib/item-type-store"
 import { useTaskStore } from "@/lib/task-store"
 import type { ItemRuleAction, ItemRuleTrigger, ItemTypeRule, Task } from "@/lib/types"
@@ -59,8 +60,11 @@ describe("law 3: a rule suggests and never blocks a save", () => {
     expect(cases.length).toBe(TRIGGERS.length * ACTIONS.length + 1)
   })
 
-  it("a rule that sets the very field the person just wrote wins over it (a finding: the edit lands, then is rewritten)", () => {
+  it("a setAttribute on the field just written stays a suggestion, and the person's value stands", () => {
     const { edited } = saveUnder([{ id: "pages", name: "Pages", trigger: "update", action: { kind: "setAttribute", field: "pages", value: 1 } }], 99)
-    expect(edited?.attributes?.pages).toBe(1)
+    expect(edited?.attributes?.pages).toBe(256)
+    const hinted = listItemActivity(edited!.id).map(formatHistoryLine).find((line) => line.includes("suggested"))
+    expect(hinted).toMatch(/pages — suggested 1/)
+    expect(hinted).toMatch(/source autoapplied rule Pages/)
   })
 })

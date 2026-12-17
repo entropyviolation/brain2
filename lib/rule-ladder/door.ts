@@ -5,8 +5,9 @@
  * what it held last night (`LadderState`) and compares:
  * - a new counterexample drops a rule one rung;
  * - a guess (rung 0) with a clean replay climbs to Survived (1), and waits there for a judge;
+ * - Survived stays until `judgeSurvived` (a person, or a stronger model whose move is marked `model`);
  * - the store raising a rule (a person made a skill active) is the judge: it climbs to the store's rung;
- * - a rule that dropped and is clean again climbs back one rung a night, never past its store's rung;
+ * - a rule that dropped and is clean again climbs back one rung a night, from Trusted up, never past its store's rung, and never from Survived;
  * - Trusted (2), clean and with evidence for `stableDays`, is offered as code once: a proposal, never a rewrite;
  * - a card that left its store is kept as a tombstone.
  *
@@ -16,6 +17,7 @@
  */
 
 import type { Case, RuleCard, Rung } from "./card"
+import { judgeSurvived as judgeRaw } from "./judge.mjs"
 
 /** Days a Trusted rule must stay clean before it is offered as code. The plan's open question; a count, for now. */
 export const STABLE_DAYS = 28
@@ -58,6 +60,8 @@ export interface Move {
   from: Rung
   to: Rung
   why: string
+  /** Set when a person or a stronger model promoted Survived. A model is never stored as a person. */
+  by?: "person" | "model"
   cases: Case[]
 }
 
@@ -68,6 +72,8 @@ export interface DoorResult {
   added: number
   /** Survived cards that wait for a person or a stronger model. */
   waiting: string[]
+  /** Running Trusted or Code cards with no case for or against them. The door does not move them. */
+  unproven: string[]
 }
 
 const key = (c: Case) => `${c.source}:${c.id}`
@@ -122,9 +128,11 @@ export function door(prev: LadderState, cards: readonly RuleCard[], now: Date, s
     if (c.counterexamples.length) continue
 
     h.cleanSince ??= at
-    const replayed = c.evidence.filter((x) => x.source === "shadow")
-    if (h.rung === 0 && replayed.length) move(h, "climb", 1, `Replayed on ${replayed.length} line${replayed.length === 1 ? "" : "s"} with no counterexample. Waits for a judge.`, replayed)
-    else if (h.rung < ceiling(c) && h.rung >= 1 && old) move(h, "climb", up(h.rung), "Clean again: no counterexample tonight.")
+    const replayed = c.evidence.filter((x) => x.source === "shadow" || x.source === "scorecard" || x.source === "verdict-replay")
+    // Survived (1) does not climb. A person or a marked model promotes it (`judgeSurvived`).
+    if (h.rung === 0 && (replayed.length || (old && c.rung >= 1)))
+      move(h, "climb", 1, replayed.length ? `Replayed on ${replayed.length} line${replayed.length === 1 ? "" : "s"} with no counterexample. Waits for a judge.` : "Clean again: no counterexample tonight. Waits for a judge.", replayed)
+    else if (h.rung < ceiling(c) && h.rung >= 2 && old) move(h, "climb", up(h.rung), "Clean again: no counterexample tonight.")
     else if (
       h.rung === 2 &&
       c.rung === 2 &&
@@ -154,7 +162,16 @@ export function door(prev: LadderState, cards: readonly RuleCard[], now: Date, s
     .filter((h) => !h.goneAt && h.state !== "retired" && h.rung === 1)
     .map((h) => h.id)
     .sort()
-  return { state: { at, cards: out }, moves, added, waiting }
+  const unproven = cards
+    .filter((c) => c.state === "on" && c.rung >= 2 && c.rung < 4 && !c.evidence.length && !c.counterexamples.length)
+    .map((c) => c.id)
+    .sort()
+  return { state: { at, cards: out }, moves, added, waiting, unproven }
+}
+
+/** A person, or a stronger model, promotes Survived to Trusted. The model move carries `by: "model"`. */
+export function judgeSurvived(state: LadderState, picks: { id: string; by?: "person" | "model" }[], now: Date): { state: LadderState; moves: Move[] } {
+  return judgeRaw(state, picks, now.toISOString())
 }
 
 const cell = (s: string) => s.replace(/\|/g, "\\|").replace(/\n/g, " ")
@@ -167,11 +184,14 @@ export function formatMoves(res: DoorResult, rungName: (r: Rung) => string): str
   return [
     "## Tonight's moves",
     "",
-    `${res.moves.length} moves, ${res.added} new cards, ${res.waiting.length} waiting for a judge.`,
+    `${res.moves.length} moves, ${res.added} new cards, ${res.waiting.length} waiting for a judge, ${res.unproven.length} unproven.`,
     "",
     rows.length ? "| Card | Move | Rung | Why | Cases |\n|---|---|---|---|---|" : "No moves.",
     ...rows,
     "",
     ...(res.waiting.length ? ["## Waiting for a judge", "", ...res.waiting.map((id) => `- ${id}`), ""] : []),
+    ...(res.unproven.length
+      ? ["## Unproven", "", `${res.unproven.length} running Trusted or Code cards have no replay case. The door leaves them on the rung their room gave them.`, "", ...res.unproven.map((id) => `- ${id}`), ""]
+      : []),
   ].join("\n")
 }

@@ -4,7 +4,7 @@ import { CHAT_LANES } from "@/lib/ingest/bim-lanes"
 import { judgeLine } from "@/lib/bim-scorecard/shadow"
 import type { Rule } from "@/lib/rules/rule-types"
 import type { Skill } from "@/lib/skills/types"
-import { formatLadder, ladderSummary, laneCards, skillCards, standingRuleCards } from "./card"
+import { claimRuleCards, formatLadder, gateCards, ladderSummary, laneCards, listRuleCards, relationRuleCards, replayFromScorecard, replayFromVerdict, RULE_KINDS, skillCards, standingRuleCards } from "./card"
 
 const LANES: LaneDef[] = [
   { id: "notes", cost: "code", does: "Notes." },
@@ -56,6 +56,22 @@ describe("laneCards", () => {
     ])
     expect(by("ladder").counterexamples).toEqual([])
   })
+
+  it("counts a scorecard row and a chat-lane route the same way, and skips a coarse route", () => {
+    const lanes = new Set(LANES.map((l) => l.id))
+    const replays = [
+      replayFromScorecard({ id: "s1", expectedChatLane: "notes", chatLane: "notes", chatLaneRight: true }),
+      replayFromScorecard({ id: "s2", expectedChatLane: "kitchen", chatLane: "ladder", chatLaneRight: false }),
+      replayFromVerdict({ id: "v1", was: "notes", shouldBe: "kitchen" }, lanes),
+      replayFromVerdict({ id: "v2", was: "todo", shouldBe: "ask" }, lanes),
+    ].filter((r) => r != null)
+    const cards = laneCards([], LANES, replays)
+    const by = (id: string) => cards.find((c) => c.id === `lane:${id}`)!
+    expect(by("notes").evidence.map((c) => [c.source, c.id])).toEqual([["scorecard", "s1"]])
+    expect(by("notes").counterexamples.map((c) => [c.source, c.id, c.note])).toEqual([["verdict-replay", "v1", "took a line labelled kitchen"]])
+    expect(by("kitchen").counterexamples.map((c) => c.note)).toEqual(["never takes its own line"])
+    expect(by("ladder").counterexamples).toEqual([])
+  })
 })
 
 describe("skillCards", () => {
@@ -91,6 +107,19 @@ describe("standingRuleCards", () => {
   })
 })
 
+describe("the other kinds", () => {
+  it("gives the gate floor, a list rule, a relation rule and a claim seed a card", () => {
+    expect(gateCards()[0]).toMatchObject({ id: "gate:mixed-floor", kind: "gate-threshold", rung: 2, state: "on" })
+    expect(listRuleCards([{ id: "m1", listId: "books", listName: "Books", match: "all", conditions: 1 }])[0]).toMatchObject({ id: "list-rule:books:m1", kind: "list-rule", rung: 2, state: "on" })
+    expect(relationRuleCards([{ id: "r1", label: "Grandparent", chain: ["parent-of", "parent-of"], head: "grandparent-of", enabled: false, origin: "model:x" }])[0]).toMatchObject({
+      id: "relation-rule:r1",
+      state: "off",
+      proposedBy: "bim",
+    })
+    expect(claimRuleCards([{ key: "likes", kind: "likes" }])[0]).toMatchObject({ id: "claim-rule:likes", kind: "claim-rule", rung: 3, proposedBy: "code" })
+  })
+})
+
 describe("ladderSummary", () => {
   it("counts rungs and kinds without tombstones and lists running cards with counterexamples", () => {
     const cards = [
@@ -101,7 +130,7 @@ describe("ladderSummary", () => {
     expect(sum.cards).toBe(5)
     expect(sum.retired).toBe(1)
     expect(sum.byRung).toEqual({ 0: 1, 1: 0, 2: 2, 3: 1, 4: 0 })
-    expect(sum.byKind).toEqual({ lane: 3, skill: 1, "standing-rule": 0 })
+    expect(sum.byKind).toEqual({ ...Object.fromEntries(RULE_KINDS.map((k) => [k, 0])), lane: 3, skill: 1 })
     expect(sum.contradicted.map((c) => c.id)).toEqual(["lane:notes"])
     const md = formatLadder(sum, ["Shadow: test"])
     expect(md).toContain("| 3 Code | 1 |")

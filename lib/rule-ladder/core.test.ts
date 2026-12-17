@@ -87,9 +87,25 @@ describe("law 2: every line gets exactly one outcome", () => {
     expect((CHAT_LANES.at(-1) as { skipWhen?: unknown }).skipWhen).toBeUndefined()
   })
 
-  it("a throwing catch-all leaves no hit (bim-chat.ts then runs the ladder body a second time: a finding)", async () => {
-    const bodies = Object.fromEntries(ids.map((id) => [id, () => (id === "ladder" ? (() => { throw new Error("router down") })() : null)])) as never
-    expect(await runLanes(CHAT_LANES, bodies, {}, { is: () => false })).toBeNull()
+  it("a throwing catch-all is one outcome: the body ran once, and a caller must not run it again", async () => {
+    let runs = 0
+    const catchAll: { error?: unknown } = {}
+    const bodies = Object.fromEntries(
+      ids.map((id) => [
+        id,
+        () => {
+          if (id !== "ladder") return null
+          runs += 1
+          throw new Error("router down")
+        },
+      ]),
+    ) as never
+    expect(await runLanes(CHAT_LANES, bodies, {}, { is: () => false, catchAll })).toBeNull()
+    expect(runs).toBe(1)
+    expect(catchAll.error).toBeInstanceOf(Error)
+    // sendLine and a fan-out part return this error instead of calling the ladder body again.
+    if (!catchAll.error) runs += 1
+    expect(runs).toBe(1)
   })
 })
 

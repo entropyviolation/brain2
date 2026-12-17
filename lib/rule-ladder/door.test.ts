@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { RUNG_NAMES, type Case, type RuleCard } from "./card"
-import { door, formatMoves, STABLE_DAYS, type LadderState } from "./door"
+import { door, formatMoves, judgeSurvived, STABLE_DAYS, type LadderState } from "./door"
 
 const shadow = (id: string): Case => ({ source: "shadow", id })
 
@@ -45,9 +45,40 @@ describe("door", () => {
     expect(c.moves.map((m) => [m.kind, m.from, m.to, m.cases.map((x) => x.id)])).toEqual([["drop", 2, 1, ["y"]]])
   })
 
-  it("climbs back one rung a night once clean, never past the store's rung", () => {
-    const r = nights([card({ counterexamples: [shadow("x"), shadow("y")] })], [card({ counterexamples: [shadow("x"), shadow("y"), shadow("z")] })], [card()], [card()], [card()])
-    expect(r.map((n) => n.moves.map((m) => `${m.kind}:${m.to}`))).toEqual([["drop:2"], ["drop:1"], ["climb:2"], ["climb:3"], []])
+  it("climbs back from Trusted, and leaves Survived until a person or a marked model promotes it", () => {
+    const r = nights([card({ counterexamples: [shadow("x"), shadow("y")] })], [card({ counterexamples: [shadow("x"), shadow("y"), shadow("z")] })], [card()], [card()])
+    expect(r.map((n) => n.moves.map((m) => `${m.kind}:${m.to}`))).toEqual([["drop:2"], ["drop:1"], [], []])
+    expect(r[2].waiting).toEqual(["lane:notes"])
+    const judged = judgeSurvived(r[3].state, [{ id: "lane:notes", by: "person" }], night(4))
+    expect(judged.moves.map((m) => [m.kind, m.to, m.by])).toEqual([["judged", 2, "person"]])
+    const model = judgeSurvived(r[3].state, [{ id: "lane:notes", by: "model" }], night(4))
+    expect(model.moves[0]?.why).toContain("Marked as a model")
+    expect(model.moves[0]?.by).toBe("model")
+    const back = door(judged.state, [card()], night(5))
+    expect(back.moves.map((m) => `${m.kind}:${m.to}`)).toEqual(["climb:3"])
+  })
+
+  it("brings a rule that fell to Guess back to Survived once it is clean, and stops there", () => {
+    const r = nights(
+      [card({ counterexamples: [shadow("a")] })],
+      [card({ counterexamples: [shadow("a"), shadow("b")] })],
+      [card({ counterexamples: [shadow("a"), shadow("b"), shadow("c")] })],
+      [card()],
+    )
+    expect(r.map((n) => n.moves.map((m) => m.to))).toEqual([[2], [1], [0], [1]])
+    expect(r[3].waiting).toEqual(["lane:notes"])
+  })
+
+  it("does not let a model judge a card whose room is still a guess", () => {
+    const held = door(EMPTY, [card({ id: "skill:a:s1", kind: "skill", rung: 0, state: "off", evidence: [shadow("e")] })], night(0))
+    expect(judgeSurvived(held.state, [{ id: "skill:a:s1", by: "model" }], night(1)).moves).toEqual([])
+  })
+
+  it("lists a Trusted or Code card with no case as unproven, and does not move it", () => {
+    const r = door(EMPTY, [card()], night(0))
+    expect(r.moves).toEqual([])
+    expect(r.unproven).toEqual(["lane:notes"])
+    expect(formatMoves(r, (n) => RUNG_NAMES[n])).toContain("The door leaves them on the rung their room gave them.")
   })
 
   it("lifts a guess with a clean replay to Survived, where it waits for a judge", () => {
