@@ -10,7 +10,7 @@
 import { useState } from "react"
 import { formatLocalDateKey } from "@/lib/date-utils"
 import { answerQuestion, dismissQuestion } from "@/lib/reviewer-bimby/answer"
-import { mondayOf, runDayReview, runWeekReview } from "@/lib/reviewer-bimby/run"
+import { collectPackets, mondayOf, runDayReview, runWeekReview } from "@/lib/reviewer-bimby/run"
 import { openQuestions, useReviewerStore } from "@/lib/reviewer-bimby/store"
 import type { ReviewQuestion, ReviewRun } from "@/lib/reviewer-bimby/types"
 
@@ -48,10 +48,17 @@ function QuestionCard({ q }: { q: ReviewQuestion }) {
 const runLine = (r: ReviewRun) =>
   r.skipped
     ? `${r.scope} ${r.period} · skipped: ${r.skipped}`
-    : `${r.scope} ${r.period} · ${r.calls} calls · ${r.convos} conversations · ${r.usage.input + r.usage.cacheRead} in (${r.usage.cacheRead} cached) · ${r.usage.output} out${r.error ? ` · error: ${r.error}` : ""}`
+    : r.waiting
+      ? `${r.scope} ${r.period} · ${r.convos} conversations · ${r.waiting}`
+      : r.model === "claude-code"
+        ? `${r.scope} ${r.period} · Claude Code · ${r.convos} conversations${r.error ? ` · error: ${r.error}` : ""}`
+        : `${r.scope} ${r.period} · ${r.calls} calls · ${r.convos} conversations · ${r.usage.input + r.usage.cacheRead} in (${r.usage.cacheRead} cached) · ${r.usage.output} out${r.error ? ` · error: ${r.error}` : ""}`
 
 export function ReviewerSheetBody() {
   const auto = useReviewerStore((s) => s.auto)
+  const engine = useReviewerStore((s) => s.engine)
+  const setEngine = useReviewerStore((s) => s.setEngine)
+  const packets = useReviewerStore((s) => s.packets)
   const setAuto = useReviewerStore((s) => s.setAuto)
   const minUseRows = useReviewerStore((s) => s.minUseRows)
   const setMinUseRows = useReviewerStore((s) => s.setMinUseRows)
@@ -79,6 +86,16 @@ export function ReviewerSheetBody() {
     }
   }
 
+  const collect = async () => {
+    setRunning(true)
+    try {
+      const n = await collectPackets()
+      setBusy(n ? `Read ${n} answer${n === 1 ? "" : "s"} from Claude Code` : "No answers yet")
+    } finally {
+      setRunning(false)
+    }
+  }
+
   return (
     <div className="si-garden">
       <div className="lf-row si-readers">
@@ -86,8 +103,15 @@ export function ReviewerSheetBody() {
           <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
           <span>
             <b>Nightly reviews</b>
-            <span className="lf-dim"> · after 4, Claude reads yesterday&apos;s conversations, texts, tracking and what the phone heard; Mondays, the week. Uses Claude API tokens.</span>
+            <span className="lf-dim"> · after 4, Claude reads yesterday&apos;s conversations, texts, tracking and what the phone heard; Mondays, the week.</span>
           </span>
+        </label>
+        <label className="lf-switch">
+          <span>Run on </span>
+          <select aria-label="Who runs the review" value={engine} onChange={(e) => setEngine(e.target.value === "api" ? "api" : "claude-code")}>
+            <option value="claude-code">Claude Code (your plan)</option>
+            <option value="api">Claude API (billed per token)</option>
+          </select>
         </label>
         <label className="lf-switch">
           <span>A day counts as used at </span>
@@ -103,8 +127,18 @@ export function ReviewerSheetBody() {
         <button type="button" className="lf-key is-small" disabled={running} onClick={() => void go("week")}>
           Review its week
         </button>
+        {packets.length ? (
+          <button type="button" className="lf-key is-small" disabled={running} onClick={() => void collect()}>
+            Read answers ({packets.length} waiting)
+          </button>
+        ) : null}
         {busy ? <span className="lf-dim lf-small">{busy}</span> : null}
       </div>
+      {packets.length ? (
+        <p className="lf-dim lf-small">
+          {packets.map((p) => `${p.id} · about ${Math.round(p.chars / 4 / 1000)}k tokens`).join(" · ")}. The scheduled Claude Code task answers these; the app reads them back every hour.
+        </p>
+      ) : null}
 
       <section>
         <h4 className="lf-small">Questions · {waiting.length} waiting</h4>

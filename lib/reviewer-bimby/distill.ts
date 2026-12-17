@@ -7,7 +7,7 @@
  * - Filler lines ("ok", "lol", an emoji, a tapback) are dropped.
  * - Lines one speaker sent in a row, within `MERGE_MIN` minutes, become one line (the first line's ref).
  * - BIM's own replies are cut to `BIM_CHARS`; the person's words and other people's stay up to `LINE_CHARS`.
- * - A BIM conversation keeps only `BIM_CONTEXT` lines from before the day.
+ * - A BIM conversation keeps only `BIM_CONTEXT` lines from before the day, and none after it.
  */
 import type { ReviewConvo, ReviewLine } from "./types"
 
@@ -54,7 +54,8 @@ export function distillConvos(convos: readonly ReviewConvo[], date?: string): Di
     if (c.kind === "bim" && date) {
       // Lines from another day carry a date in `at`; keep the day's and the few just before them.
       const first = lines.findIndex((l) => !/^\d{4}-/.test(l.at))
-      lines = first < 0 ? [] : lines.slice(Math.max(0, first - BIM_CONTEXT))
+      const last = lines.findLastIndex((l) => !/^\d{4}-/.test(l.at))
+      lines = first < 0 ? [] : lines.slice(Math.max(0, first - BIM_CONTEXT), last + 1)
     }
     const kept: ReviewLine[] = []
     for (const l of lines) {

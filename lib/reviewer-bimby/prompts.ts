@@ -136,3 +136,40 @@ ${HUNCH_RULES}
 ${QUESTION_RULES(WEEK_QUESTIONS.min, WEEK_QUESTIONS.max)}
 
 ${RULES}`
+
+// ---------------------------------------------------------------- one pass (Claude Code engine, `packet.ts`)
+
+/** The answer's shape, compact: cheaper to read than the JSON Schema and enough for a careful model. */
+const SHAPE = `{
+  "convos": [{ "convoId": "<id from the ## header>", "readings": [READING] }],   // day only; [] for a week
+  "summary": "…",
+  "readings": [READING],
+  "hunches": [{ "key": "h1", "continues": "<an open hunch id, or empty>", "lens": LENS, "text": "…", "refs": ["E4", "T2"] }],
+  "questions": [{ "text": "…", "why": "…", "hunches": ["h1"], "keys": [{ "label": "…", "effect": "confirms|denies|neither" }],
+                  "claimText": "…", "claimKind": "${CLAIM_KINDS.join("|")}", "claimRoot": "${ME_ROOTS.join("|")}", "refs": ["T2"] }]
+}
+READING = { "lens": LENS, "text": "…", "refs": ["E4"] }
+LENS = ${LENSES.join("|")}`
+
+export const DAY_ONE_PASS = `You are the Reviewer for one person's private journal system (Brain2). It is the end of their day. Read everything below once, then answer.
+Lenses:
+${lensList}
+
+Write:
+- "convos": for each conversation worth it, its best readings by lens. Skip conversations with nothing.
+- "summary": 3 to 6 sentences on the day as lived: what they did, where, with whom, how it seemed to go, and what they said they would do against what happened.
+- "readings": the day's best readings by lens.
+${HUNCH_RULES}
+${QUESTION_RULES(DAY_QUESTIONS.min, DAY_QUESTIONS.max)}
+
+${RULES}
+Refs are short: E12 is a ledger row, B3 a BIM chat line, T7 a text, H2 something the phone heard.
+
+Answer with one JSON object of this shape and nothing else:
+${SHAPE}`
+
+export const WEEK_ONE_PASS = `${WEEK_SYSTEM}
+Refs look like 2026-12-08/E12 or 2026-12-08/T7; copy them exactly. Leave "convos" as [].
+
+Answer with one JSON object of this shape and nothing else:
+${SHAPE}`

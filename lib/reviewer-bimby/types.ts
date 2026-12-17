@@ -130,6 +130,8 @@ export interface ReviewRun {
   at: string
   /** Set when the review did not call the model, with the reason ("Brain2 not used: 0 of 3 rows"). */
   skipped?: string
+  /** Handed to Claude Code (`packet.ts`): the packet is in the inbox and the answer has not come back yet. */
+  waiting?: string
   error?: string
   model?: string
   calls: number

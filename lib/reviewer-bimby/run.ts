@@ -5,6 +5,10 @@
  * questions. `startReviewerBimby()` (desktop only): every hour, when `auto` is on and it is past 04:00, it reviews
  * any of the last three days with no run, then any finished week (Monday to Sunday) with no week run. A day you
  * did not use Brain2 is kept as a skipped run with no call; its passive material still reaches the week.
+ *
+ * Engine `claude-code` (the default): a review becomes a packet in the hub's inbox and a run marked `waiting`; a
+ * scheduled Claude Code task answers it on your plan, and `collectPackets` (every tick, and from the lab sheet)
+ * reads the answer back through the same checks. Engine `api` calls the Claude API through the hub.
  */
 "use client"
 
@@ -12,8 +16,9 @@ import { formatLocalDateKey } from "@/lib/date-utils"
 import { isPhoneWebStorage } from "@/lib/phone-device"
 import { useTaskStore } from "@/lib/task-store"
 import { afterPersistHydrated } from "@/lib/use-persist-hydrated"
-import { callClaude } from "./client"
-import { reviewDay, reviewWeek, type ReviewOut } from "./review"
+import { callClaude, filePacket, packetAnswer, sendPacket } from "./client"
+import { applyPacket, dayPacket, readAnswerFile, weekPacket, type Packet, type PacketMeta } from "./packet"
+import { blankRun, reviewDay, reviewWeek, type ReviewOut, type WeekMaterial } from "./review"
 import { readDayMaterial, readPassiveDay } from "./sources"
 import { reviewRun, useReviewerStore } from "./store"
 import type { ReviewerCall } from "./types"
@@ -42,9 +47,36 @@ function keep(out: ReviewOut): void {
   if (out.questions.length) s.addQuestions(out.questions)
 }
 
+const WAITING = "Waiting for Claude Code to answer the packet"
+
+/** Send a packet, or keep the skipped run. The run waits until `collectPackets` reads the answer. */
+async function sendOrSkip(p: Packet | { skipped: string }, scope: "day" | "week", period: string): Promise<ReviewOut> {
+  const s = useReviewerStore.getState()
+  const run = blankRun(scope, period, new Date().toISOString(), `review-${scope}-${period}`)
+  if ("skipped" in p) {
+    const out = { run: { ...run, skipped: p.skipped }, hunches: [...s.hunches], questions: [] }
+    keep(out)
+    return out
+  }
+  try {
+    await sendPacket(p.meta.id, p.markdown)
+  } catch (e) {
+    const out = { run: { ...run, error: `packet: ${e instanceof Error ? e.message : String(e)}` }, hunches: [...s.hunches], questions: [] }
+    keep(out)
+    return out
+  }
+  s.putPacket(p.meta)
+  const out = { run: { ...run, waiting: WAITING, convos: p.meta.convos.length }, hunches: [...s.hunches], questions: [] }
+  keep(out)
+  return out
+}
+
+const viaApi = (o: { call?: ReviewerCall }) => !!o.call || useReviewerStore.getState().engine === "api"
+
 export async function runDayReview(date: string, o: { call?: ReviewerCall; onProgress?: (n: string) => void } = {}): Promise<ReviewOut> {
   const s = useReviewerStore.getState()
   const m = await readDayMaterial(date, s.minUseRows)
+  if (!viaApi(o)) return sendOrSkip(dayPacket(m, s), "day", date)
   const out = await reviewDay(m, s, o.call ?? callClaude, { onProgress: o.onProgress })
   keep(out)
   return out
@@ -53,11 +85,52 @@ export async function runDayReview(date: string, o: { call?: ReviewerCall; onPro
 export async function runWeekReview(monday: string, o: { call?: ReviewerCall; onProgress?: (n: string) => void } = {}): Promise<ReviewOut> {
   const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i))
   const dayRuns = days.map((d) => reviewRun(`review-day-${d}`)).filter((r) => !!r)
-  const reviewed = new Set(dayRuns.filter((r) => !r.skipped && !r.error && r.summary).map((r) => r.period))
+  const reviewed = new Set(dayRuns.filter((r) => !r.skipped && !r.error && !r.waiting && r.summary).map((r) => r.period))
   const passive = await Promise.all(days.filter((d) => !reviewed.has(d)).map((d) => readPassiveDay(d)))
-  const out = await reviewWeek({ monday, days, dayRuns, passive }, useReviewerStore.getState(), o.call ?? callClaude, { onProgress: o.onProgress })
+  const w: WeekMaterial = { monday, days, dayRuns, passive }
+  if (!viaApi(o)) return sendOrSkip(weekPacket(w, useReviewerStore.getState()), "week", monday)
+  const out = await reviewWeek(w, useReviewerStore.getState(), o.call ?? callClaude, { onProgress: o.onProgress })
   keep(out)
   return out
+}
+
+/**
+ * Read back every answered packet. A bad answer, or a packet the hub lost, leaves an error run with no calls, so
+ * the next tick writes a fresh packet. Returns how many answers were applied.
+ */
+export async function collectPackets(): Promise<number> {
+  let applied = 0
+  for (const meta of [...useReviewerStore.getState().packets]) {
+    const s = useReviewerStore.getState()
+    let got
+    try {
+      got = await packetAnswer(meta.id)
+    } catch {
+      continue // hub down: try again next tick
+    }
+    if (got.status !== "answered") {
+      if (got.status === "missing") {
+        s.dropPacket(meta.id)
+        s.putRun({ ...blankRun(meta.scope, meta.period, new Date().toISOString(), meta.id), error: "The packet is gone from the inbox" })
+      }
+      continue
+    }
+    try {
+      keep(applyPacket(meta, readAnswerFile(got.answer), s))
+      applied += 1
+    } catch (e) {
+      s.putRun({ ...blankRun(meta.scope, meta.period, new Date().toISOString(), meta.id), error: `answer: ${e instanceof Error ? e.message : String(e)}` })
+    }
+    s.dropPacket(meta.id)
+    await filePacket(meta.id).catch(() => {})
+  }
+  return applied
+}
+
+/** Week days still waiting on a day packet: the week waits for them. */
+const weekWaits = (monday: string, packets: readonly PacketMeta[]) => {
+  const days = new Set(Array.from({ length: 7 }, (_, i) => addDays(monday, i)))
+  return packets.some((p) => p.scope === "day" && days.has(p.period))
 }
 
 /** What a tick would run now. Pure over its inputs. */
@@ -70,9 +143,12 @@ export function duePeriods(now: Date, has: (id: string) => boolean): { days: str
 }
 
 export async function reviewerTick(now = new Date()): Promise<void> {
-  if (busy || !useReviewerStore.getState().auto) return
+  if (busy) return
   busy = true
   try {
+    // Answers are read back whether or not nightly runs are on: a packet sent by hand comes back too.
+    if (useReviewerStore.getState().packets.length) await collectPackets()
+    if (!useReviewerStore.getState().auto) return
     // A run that failed before any call (hub down, no key) is tried again; one that spent tokens is not.
     const has = (id: string) => {
       const r = reviewRun(id)
@@ -80,7 +156,7 @@ export async function reviewerTick(now = new Date()): Promise<void> {
     }
     const due = duePeriods(now, has)
     for (const d of due.days.reverse()) await runDayReview(d)
-    if (due.week) await runWeekReview(due.week)
+    if (due.week && !weekWaits(due.week, useReviewerStore.getState().packets)) await runWeekReview(due.week)
   } catch (e) {
     console.warn("[reviewer-bimby]", e)
   } finally {

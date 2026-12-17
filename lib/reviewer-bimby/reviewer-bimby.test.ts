@@ -6,11 +6,14 @@ import { describe, expect, it, vi } from "vitest"
 import { parseThreadFile, textsOnDay } from "@/scripts/reviewer-claude.mjs"
 import type { StreamRow } from "@/lib/stream/stream"
 import { answerClaim } from "./answer"
-import { batchConvos, bimConvos, refsOf, textConvos } from "./gather"
+import { distillConvos, isFiller } from "./distill"
+import { applyPacket, dayPacket, readAnswerFile, weekPacket } from "./packet"
+import { batchConvos, bimConvos, compactLedger, refsOf, textConvos } from "./gather"
 import { hunchStrength, keepRefs, placeHunches, readQuestions } from "./parse"
 import { reviewDay, reviewWeek, weekRef } from "./review"
 import { duePeriods, mondayOf } from "./run"
-import type { DayMaterial, Hunch, ReviewerCall, ReviewQuestion, ReviewRun } from "./types"
+import type { Evidence } from "@/lib/day-log-bimby/types"
+import type { DayMaterial, Hunch, ReviewConvo, ReviewerCall, ReviewQuestion, ReviewRun } from "./types"
 import { checkUse } from "./used"
 
 const row = (p: Partial<StreamRow>): StreamRow => ({ id: Math.random().toString(36), address: "x", source: "chat", order: "said", day: "2026-12-10", at: "2026-12-10T10:00:00", text: "t", ...p })
@@ -33,7 +36,7 @@ describe("used-day gate", () => {
 
   it("an unused day makes no call", async () => {
     const call = vi.fn<ReviewerCall>()
-    const m: DayMaterial = { date: "2026-12-10", use: { used: false, rows: 1, min: 3, bySource: { chat: 1 } }, ledger: [], convos: [], loops: [], missing: [] }
+    const m: DayMaterial = { date: "2026-12-10", use: { used: false, rows: 1, min: 3, bySource: { chat: 1 } }, ledger: [], convos: [], loops: [], missing: [], aliases: {} }
     const out = await reviewDay(m, { hunches: [], questions: [] }, call)
     expect(call).not.toHaveBeenCalled()
     expect(out.run.skipped).toMatch(/not used: 1 of 3/)
@@ -144,6 +147,7 @@ describe("day review", () => {
       ],
       loops: [],
       missing: [],
+      aliases: {},
     }
     let n = 0
     const out = await reviewDay(m, { hunches: [], questions: [] }, call, { newId: (p) => `${p}-${n++}` })
@@ -180,7 +184,7 @@ describe("week review", () => {
         monday: "2026-12-07",
         days,
         dayRuns: [dayRun, skipped],
-        passive: [{ date: "2026-12-10", ledger: ["E2 08:00 place: Studio [machine]"], convos: [{ id: "heard:r1", kind: "heard", title: "Heard in person", with: [], from: 0, to: 0, lines: [{ ref: "heard:r1", at: "19:00", who: "you", text: "quiet tonight" }] }] }],
+        passive: [{ date: "2026-12-10", aliases: {}, ledger: ["E2 08:00 place: Studio [machine]"], convos: [{ id: "heard:r1", kind: "heard", title: "Heard in person", with: [], from: 0, to: 0, lines: [{ ref: "heard:r1", at: "19:00", who: "you", text: "quiet tonight" }] }] }],
       },
       { hunches: [], questions: [] },
       call,
@@ -254,5 +258,92 @@ describe("BIM chat", async () => {
     const now = new Date(2026, 11, 11, 10)
     expect(reviewNudge(now)?.text).toBe("The last review left 1 question for you.")
     expect(reviewNudge(now)).toBeNull()
+  })
+})
+
+describe("distilling before a model reads", () => {
+  const convo: ReviewConvo = {
+    id: "text:p1", kind: "text", title: "Texts with Ada Lovelace", with: ["Ada Lovelace"], from: 0, to: 0,
+    lines: [
+      { ref: "text:p1:1", at: "09:00", who: "Ada Lovelace", text: "engine tonight?" },
+      { ref: "text:p1:2", at: "09:01", who: "Ada Lovelace", text: "bring the cards" },
+      { ref: "text:p1:3", at: "09:05", who: "you", text: "ok" },
+      { ref: "text:p1:4", at: "09:06", who: "you", text: 'Loved "bring the cards"' },
+      { ref: "text:p1:5", at: "09:30", who: "you", text: "yes, at eight, after the walk" },
+    ],
+  }
+
+  it("drops filler, merges a run, and gives short aliases", () => {
+    expect(isFiller("lol")).toBe(true)
+    expect(isFiller("ok!!")).toBe(true)
+    expect(isFiller("ok, see you at the studio")).toBe(false)
+    const d = distillConvos([convo])
+    expect(d.convos[0]!.lines.map((l) => [l.ref, l.text])).toEqual([
+      ["T1", "engine tonight? / bring the cards"],
+      ["T2", "yes, at eight, after the walk"],
+    ])
+    expect(d.aliases).toEqual({ T1: "text:p1:1", T2: "text:p1:5" })
+    expect(d.linesIn).toBe(5)
+    expect(d.linesOut).toBe(2)
+  })
+
+  it("leaves out a conversation with nothing from a person", () => {
+    const bimOnly: ReviewConvo = { ...convo, id: "bim:x", kind: "bim", lines: [{ ref: "message:bim:z", at: "10:00", who: "BIM", text: "Logged." }] }
+    expect(distillConvos([bimOnly]).convos).toEqual([])
+  })
+
+  it("drops short screen time and widens repeated rows", () => {
+    const ev = (p: Partial<Evidence>): Evidence => ({ n: 1, source: "place", what: "Studio", startMin: 540, endMin: 600, ...p }) as Evidence
+    const rows = [ev({ n: 1 }), ev({ n: 2, startMin: 605, endMin: 660 }), ev({ n: 3, source: "screen-mac", what: "Mail", startMin: 700, endMin: 704 })]
+    const out = compactLedger(rows)
+    expect(out).toHaveLength(1)
+    expect(out[0]).toMatchObject({ n: 1, startMin: 540, endMin: 660 })
+  })
+})
+
+describe("Claude Code engine: packets", () => {
+  const m: DayMaterial = {
+    date: "2026-12-10",
+    use: { used: true, rows: 4, min: 3, bySource: { chat: 4 } },
+    ledger: ["E1 09:00 bim: did not write"],
+    convos: [{ id: "bim:c1", kind: "bim", title: "Plans", with: ["BIM"], from: 0, to: 1, lines: [{ ref: "B1", at: "22:00", who: "you", text: "tomorrow I write to Carl Jung" }] }],
+    loops: [],
+    missing: [],
+    aliases: { B1: "message:bim:a" },
+  }
+
+  it("skips an unused day without a packet", () => {
+    expect(dayPacket({ ...m, use: { ...m.use, used: false, rows: 0 } }, { hunches: [], questions: [] })).toEqual({ skipped: "Brain2 not used: 0 of 3 rows written by you" })
+  })
+
+  it("writes one file to read, and applies the answer with full refs restored", () => {
+    const p = dayPacket(m, { hunches: [], questions: [] })
+    if ("skipped" in p) throw new Error("expected a packet")
+    expect(p.meta.id).toBe("review-day-2026-12-10")
+    expect(p.markdown).toContain("[B1] 22:00 you: tomorrow I write to Carl Jung")
+    expect(p.markdown).toContain("E1 09:00 bim: did not write")
+    expect(p.markdown).not.toContain("message:bim:a")
+    const answer = "```json\n" + JSON.stringify({ convos: [{ convoId: "bim:c1", readings: [{ lens: "intention", text: "means to write", refs: ["B1"] }] }], ...synth, hunches: [{ ...synth.hunches[0], refs: ["B1", "E1", "T99"] }], questions: [{ ...synth.questions[0], refs: ["B1"] }] }) + "\n```"
+    let n = 0
+    const out = applyPacket(p.meta, readAnswerFile(answer), { hunches: [], questions: [] }, { newId: (x) => `${x}-${n++}` })
+    expect(out.run.model).toBe("claude-code")
+    expect(out.run.notes[0]!.readings[0]!.refs).toEqual(["B1"])
+    expect(out.run.refMap).toMatchObject({ B1: "message:bim:a" })
+    expect(out.hunches[0]!.refs).toEqual(["message:bim:a", "2026-12-10/E1"])
+    expect(out.questions[0]!.refs).toEqual(["message:bim:a"])
+  })
+
+  it("a week packet carries day refs back to their full form and day", () => {
+    const dayRun: ReviewRun = {
+      id: "review-day-2026-12-08", scope: "day", period: "2026-12-08", at: "x", calls: 1, usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, convos: 1,
+      summary: "A studio day.", readings: [{ lens: "people", text: "texts Ada", refs: ["T3"] }], notes: [], hunchIds: [], questionIds: [], refMap: { T3: "text:p1:9" },
+    }
+    const days = Array.from({ length: 7 }, (_, i) => `2026-12-${String(7 + i).padStart(2, "0")}`)
+    const p = weekPacket({ monday: "2026-12-07", days, dayRuns: [dayRun], passive: [] }, { hunches: [], questions: [] })
+    if ("skipped" in p) throw new Error("expected a packet")
+    expect(p.markdown).toContain("texts Ada (2026-12-08/T3)")
+    const out = applyPacket(p.meta, { summary: "s", readings: [], hunches: [{ key: "h1", continues: "", lens: "people", text: "Ada most weeks", refs: ["2026-12-08/T3"] }], questions: [] }, { hunches: [], questions: [] }, { newId: () => "h" })
+    expect(out.hunches[0]!.refs).toEqual(["text:p1:9"])
+    expect(out.hunches[0]!.days).toEqual(["2026-12-08"])
   })
 })

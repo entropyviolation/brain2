@@ -18,6 +18,7 @@ import { liveLoops } from "@/lib/open-loops/run"
 import { stripSecretsDeep } from "@/lib/secrets"
 import { liveStreamOf } from "@/lib/stream/read"
 import { loadTextsDay } from "./client"
+import { distillConvos } from "./distill"
 import { bimConvos, heardConvos, ledgerLines, textConvos } from "./gather"
 import type { PassiveDay } from "./review"
 import type { DayMaterial, ReviewConvo } from "./types"
@@ -44,22 +45,24 @@ async function passiveConvos(date: string, missing: string[], src: ReturnType<ty
 export async function readDayMaterial(date: string, minUseRows: number): Promise<DayMaterial> {
   const use = checkUse(liveStreamOf(date), minUseRows)
   const missing: string[] = []
-  if (!use.used) return { date, use, ledger: [], convos: [], loops: [], missing }
+  if (!use.used) return { date, use, ledger: [], convos: [], loops: [], missing, aliases: {} }
 
   const src = readDaySources(date, false)
   const ledger = ledgerLines(gatherDay(src))
   const chats = stripSecretsDeep(convoEntries(chatStore().getState())).map((c) => ({ id: c.id, title: convoLabel(c), lines: c.lines }))
-  const convos = [...bimConvos(chats, date), ...(await passiveConvos(date, missing, src))]
+  // Distilled before any model reads it: short aliases, no filler, runs merged, BIM's replies cut (`distill.ts`).
+  const { convos, aliases } = distillConvos([...bimConvos(chats, date), ...(await passiveConvos(date, missing, src))], date)
   const loops = liveLoops()
     .filter((l) => l.status === "open")
     .slice(0, 60)
     .map((l) => `- ${l.kind}: ${l.what}${l.with ? ` (with ${l.with})` : ""}, said ${l.days} day(s), ${l.age} days old`)
-  return { date, use, ledger, convos, loops, missing }
+  return { date, use, ledger, convos, loops, missing, aliases }
 }
 
 /** A day with no day review, for the week: the ledger and the talks the phone and hub gathered. */
 export async function readPassiveDay(date: string): Promise<PassiveDay> {
   const src = readDaySources(date, false)
   const missing: string[] = []
-  return { date, ledger: ledgerLines(gatherDay(src)), convos: await passiveConvos(date, missing, src) }
+  const { convos, aliases } = distillConvos(await passiveConvos(date, missing, src), date)
+  return { date, ledger: ledgerLines(gatherDay(src)), convos, aliases }
 }
