@@ -29,6 +29,8 @@
     "bim:gate-data": "node scripts/bim-gate.mjs data",
     "bim:gate-score": "node scripts/bim-gate.mjs score",
     "bim:gate-replay": "node scripts/bim-gate.mjs replay",
+    "bim:shadow": "node scripts/bim-shadow.mjs",
+    "rules:ladder": "node scripts/rule-ladder.mjs",
     "bim:ci": "vitest run lib/bim-scorecard/gate.test.ts lib/bim-scorecard/convos.test.ts lib/bim-scorecard/regressions.test.ts lib/bim-line-checks lib/ingest/bim-chat-golden.test.ts lib/ingest/bim-lanes.test.ts lib/agents/bimby-contract.test.ts",
     "test:e2e": "playwright test",
     "ui-lab": "node scripts/ui-lab-server.mjs",

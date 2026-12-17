@@ -20,6 +20,7 @@ lib/bim-scorecard/convos.test.ts
 lib/bim-scorecard/gate.test.ts
 lib/bim-scorecard/real-lines.live.test.ts
 lib/bim-scorecard/real-lines.test.ts
+lib/bim-scorecard/shadow.live.test.ts
 lib/bim-scorecard/s1-regression.test.ts
 lib/book-lookup.test.ts
 lib/capture-origin.test.ts
@@ -262,3 +263,4 @@ lib/ingest/bim-fact-handoff.test.ts
 lib/threads/threads.test.ts
 lib/ingest/bim-chat-observed-1214.test.ts
 lib/ingest/bim-loop-1214.test.ts
+lib/plan-paste-bimby/plan-paste-bimby.test.ts

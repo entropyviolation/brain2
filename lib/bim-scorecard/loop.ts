@@ -7,6 +7,7 @@
  * that still miss, one proposed fix branch each. Nothing here reads or writes a file; `loop.live.test.ts` does.
  */
 
+import { outcomeLaw } from "@/lib/rule-ladder/laws"
 import { labelProblems, type RegressionLabel } from "./regressions"
 import type { LabelledLine } from "./score"
 import type { ConvoDraft, DraftLine } from "./new-lines"
@@ -131,12 +132,56 @@ export interface CardRow {
   observed: string
   chatLane?: string
   reply: string
+  id?: string
+  /** Parked on a plan slice (`LabelledLine.waitsOn`): replayed and shown, never filed as a fix. */
+  waitsOn?: string
+  route?: string
+  status?: string
 }
 
-export const rowRight = (r: CardRow) => r.laneRight && r.actionRight && r.chatLaneRight !== false && r.writeRight !== false
+/** Kinds of line that ask for an answer: what matters is the answer and that nothing was written, not which lane gave it. */
+const ANSWER_KINDS = new Set(["ask", "tell"])
+
+/**
+ * A question answered right by a lane other than the labelled one: lane kind and action right, no wrong write, only the
+ * chat lane differs ("when am I going home for Christmas?" taken by `command` with the right answer). Counted right,
+ * and shown as such, so the loop stops filing harmless misroutes as fixes.
+ */
+export const answeredElsewhere = (r: CardRow) => ANSWER_KINDS.has(r.expected) && r.laneRight && r.actionRight && r.writeRight !== false && r.chatLaneRight === false
+
+export const rowRight = (r: CardRow) => r.laneRight && r.actionRight && r.writeRight !== false && (r.chatLaneRight !== false || answeredElsewhere(r))
+
+export const isParked = (r: CardRow) => !!r.waitsOn
+
+/**
+ * Why a line misses, as one cause many lanes share. One fix per cause, not one per lane: on 2026-12-16, 9 of 19
+ * misses across 7 lanes were the same cause (the last lane logged the line).
+ */
+export type MissCause = "fell-to-log" | "declined" | "asked" | "wrong-write" | "other-lane" | "wrong-kind"
+
+export const MISS_CAUSE_SAYS: Record<MissCause, string> = {
+  "fell-to-log": "the last lane logged the line: no lane read it",
+  declined: "a question ended declined, never filed, asked or logged",
+  asked: "BIM asked back where a lane should have known",
+  "wrong-write": "the right lane, but the store change is wrong",
+  "other-lane": "another lane took the line first",
+  "wrong-kind": "read as the wrong kind of line",
+}
+
+export function missCause(r: CardRow): MissCause {
+  if (r.observed === "declined") return "declined"
+  if (r.chatLane === "ladder" && (r.observed === "log" || r.observed === "list" || r.observed === "inbox")) return "fell-to-log"
+  if (r.observed === "asked") return "asked"
+  if (r.laneRight && r.actionRight && r.writeRight === false) return "wrong-write"
+  if (r.chatLane && r.expectedChatLane && r.chatLane !== r.expectedChatLane) return "other-lane"
+  return "wrong-kind"
+}
 
 export interface LaneSlip {
+  /** The cause (`MissCause`): one fix for every lane it touches. Named `lane` for the suggestions page. */
   lane: string
+  /** The labelled lanes the failing lines belong to. */
+  lanes: string[]
   n: number
   right: number
   /** Right on the card before, wrong now. */
@@ -146,27 +191,29 @@ export interface LaneSlip {
 }
 
 /**
- * The lanes that still miss on this card, grouped by the chat lane that should own the line (else the coarse lane).
- * Lost lines (right last card, wrong now) sort a lane first, then the most failing lines. One branch name per lane.
+ * The misses on this card, grouped by cause (`missCause`), so one fix covers every lane a cause touches. Parked lines
+ * (`waitsOn`) are left out. Lost lines (right last card, wrong now) sort a cause first, then the most failing lines.
+ * The branch name has no date: the same cause keeps one branch from night to night.
  */
-export function laneSlips(rows: readonly CardRow[], prev: readonly CardRow[] | null, day: string): LaneSlip[] {
+export function laneSlips(rows: readonly CardRow[], prev: readonly CardRow[] | null, _day?: string): LaneSlip[] {
   const wasRight = new Set((prev ?? []).filter(rowRight).map((r) => r.text))
-  const by = new Map<string, CardRow[]>()
+  const by = new Map<MissCause, CardRow[]>()
   for (const r of rows) {
-    const lane = r.expectedChatLane || r.expected
-    by.set(lane, [...(by.get(lane) ?? []), r])
+    if (isParked(r) || rowRight(r)) continue
+    const cause = missCause(r)
+    by.set(cause, [...(by.get(cause) ?? []), r])
   }
+  const scored = rows.filter((r) => !isParked(r)).length
   const out: LaneSlip[] = []
-  for (const [lane, list] of by) {
-    const failing = list.filter((r) => !rowRight(r))
-    if (!failing.length) continue
+  for (const [cause, failing] of by) {
     out.push({
-      lane,
-      n: list.length,
-      right: list.length - failing.length,
+      lane: cause,
+      lanes: [...new Set(failing.map((r) => r.expectedChatLane || r.expected))].sort(),
+      n: scored,
+      right: scored - failing.length,
       lost: failing.filter((r) => wasRight.has(r.text)).map((r) => r.text),
       failing,
-      branch: `fix/bim-${lane.replace(/[^a-z0-9-]+/gi, "-").toLowerCase()}-${day}`,
+      branch: `fix/bim-${cause}`,
     })
   }
   return out.sort((a, b) => b.lost.length - a.lost.length || b.failing.length - a.failing.length || a.lane.localeCompare(b.lane))
@@ -262,12 +309,21 @@ export function loopReport(x: ReportInput): string {
   out.push("## 3. Lanes that slip", "")
   if (!x.card) out.push(x.setSize ? "The loop set did not run tonight." : `No confirmed lines yet. Confirmed lines go to \`${LOOP_SET}\`; the next night scores them.`, "")
   else {
-    const right = x.card.rows.filter(rowRight).length
-    out.push(`Card \`${x.card.path}\`: ${right} of ${x.card.rows.length} lines right (lane, action, chat lane and store change).`, "")
+    const scored = x.card.rows.filter((r) => !isParked(r))
+    const parked = x.card.rows.filter(isParked)
+    const right = scored.filter(rowRight).length
+    const elsewhere = scored.filter(answeredElsewhere).length
+    out.push(`Card \`${x.card.path}\`: ${right} of ${scored.length} lines right (lane, action, chat lane and store change).`, "")
+    if (elsewhere) out.push(`${elsewhere} of those are questions answered right by another lane; they count as right.`, "")
+    // Rule ladder R5: every line ends filed, asked or logged (`lib/rule-ladder/laws.ts`).
+    const breaks = outcomeLaw(scored.map((r) => ({ id: r.id ?? r.text, observed: r.observed, ...(r.status ? { status: r.status } : {}), reply: r.reply })))
+    if (breaks.length) out.push(`Outcome law (R5): ${breaks.length} line${breaks.length === 1 ? "" : "s"} ended declined, in an error or with no reply.`, "")
+    if (parked.length) out.push(`Parked, not counted: ${parked.map((r) => `“${cut(r.text, 60)}” (waits on ${r.waitsOn})`).join("; ")}.`, "")
     if (!x.slips.length) out.push("Every confirmed line passes. Nothing to fix.", "")
     for (const s of x.slips) {
-      out.push(`### ${s.lane} · ${s.right}/${s.n} right${s.lost.length ? ` · ${s.lost.length} LOST since last card` : ""}`, "")
-      out.push("Proposed fix branch:", "", "```bash", `git switch -c ${s.branch}`, "```", "")
+      const says = MISS_CAUSE_SAYS[s.lane as MissCause] ?? s.lane
+      out.push(`### ${s.lane} · ${s.failing.length} line${s.failing.length === 1 ? "" : "s"} across ${s.lanes.join(", ")}${s.lost.length ? ` · ${s.lost.length} LOST since last card` : ""}`, "", `Cause: ${says}.`, "")
+      out.push("Fix branch (the same every night for this cause):", "", "```bash", `git switch -c ${s.branch}`, "```", "")
       for (const r of s.failing.slice(0, 8)) {
         const got = [r.observed, r.chatLane && `chat ${r.chatLane}`].filter(Boolean).join(" · ")
         out.push(`- ${s.lost.includes(r.text) ? "LOST " : ""}“${cut(r.text, 100)}” → went to ${got}: ${cut(r.reply, 80)}`)

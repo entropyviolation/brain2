@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { carryProposals, confirmRows, healthCounts, laneSlips, loopReport, mergeLoopSet, type CardRow, type LoopDraft } from "./loop"
+import { answeredElsewhere, carryProposals, confirmRows, healthCounts, isParked, laneSlips, loopReport, mergeLoopSet, missCause, rowRight, type CardRow, type LoopDraft } from "./loop"
 
 const draft = (text: string, extra: Partial<LoopDraft> = {}): LoopDraft => ({
   text,
@@ -74,22 +74,37 @@ describe("confirmRows", () => {
 })
 
 describe("laneSlips", () => {
-  it("groups misses by the chat lane that should own them, lost lines first, one branch each", () => {
+  it("groups misses by cause across lanes, lost lines first, one branch per cause with no date", () => {
     const prev = [row("remind me at 5 to call Marilyn Monroe", true, { expectedChatLane: "remind" })]
     const now = [
-      row("remind me at 5 to call Marilyn Monroe", false, { expectedChatLane: "remind" }),
-      row("groc: eggs", false, { expected: "shopping", expectedChatLane: "kitchen" }),
-      row("groc: miso", false, { expected: "shopping", expectedChatLane: "kitchen" }),
+      row("remind me at 5 to call Marilyn Monroe", false, { expectedChatLane: "remind", chatLane: "ladder" }),
+      row("groc: eggs", false, { expected: "shopping", expectedChatLane: "kitchen", chatLane: "ladder" }),
+      row("groc: miso", false, { expected: "shopping", expectedChatLane: "kitchen", chatLane: "list-add", observed: "list" }),
       row("buy tickets", true),
       row("call the bank", false, { writeRight: false, laneRight: true, actionRight: true }),
     ]
     const slips = laneSlips(now, prev, "2026-12-05")
-    expect(slips.map((s) => [s.lane, s.right, s.n, s.lost.length])).toEqual([
-      ["remind", 0, 1, 1],
-      ["kitchen", 0, 2, 0],
-      ["todo", 1, 2, 0],
+    expect(slips.map((s) => [s.lane, s.lanes, s.failing.length, s.lost.length])).toEqual([
+      ["fell-to-log", ["kitchen", "remind"], 2, 1],
+      ["other-lane", ["kitchen"], 1, 0],
+      ["wrong-write", ["todo"], 1, 0],
     ])
-    expect(slips[0].branch).toBe("fix/bim-remind-2026-12-05")
+    expect(slips[0].branch).toBe("fix/bim-fell-to-log")
+  })
+
+  it("parks a line waiting on a plan slice, and counts a question answered by another lane as right", () => {
+    const rows = [
+      row("about a thing and another, both at once", false, { waitsOn: "M10", chatLane: "filing", expectedChatLane: "fanout" }),
+      row("when am i going home for christmas", true, { expected: "ask", observed: "command", expectedChatLane: "self-ask", chatLane: "today", chatLaneRight: false }),
+    ]
+    expect(answeredElsewhere(rows[1])).toBe(true)
+    expect(rowRight(rows[1])).toBe(true)
+    expect(isParked(rows[0])).toBe(true)
+    expect(laneSlips(rows, null)).toEqual([])
+  })
+
+  it("a declined question is its own cause", () => {
+    expect(missCause(row("what was i about to do?", false, { expected: "ask", observed: "declined", chatLane: "ladder" }))).toBe("declined")
   })
 })
 

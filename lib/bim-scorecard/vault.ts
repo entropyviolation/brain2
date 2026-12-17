@@ -27,23 +27,48 @@ async function vaultStores() {
   return mods as unknown as { getState: () => object; setState: (s: object, replace?: boolean) => void; persist?: { rehydrate: () => Promise<void> | void } }[]
 }
 
-/** Loads the hub's vault copy into the stores once, and returns a reset that puts every store back to it. */
-export async function vaultReset(useVault: boolean, file = VAULT): Promise<{ reset: () => void; loaded: boolean }> {
+/**
+ * The vault a line from `user` replays on: that person's own copy (`data/users/<user>/shared-persist.json`) when
+ * the hub keeps one, else the hub's. Before 2026-12-16 every line replayed on the hub's vault, so a test account's
+ * line about its own operation ("for the fall hours poster …", user 3) could never pass.
+ */
+export function vaultFileFor(user: string | undefined, fallback = VAULT): string {
+  if (!user || user === "1") return fallback
+  const own = `data/users/${user}/shared-persist.json`
+  return fs.existsSync(own) ? own : fallback
+}
+
+/**
+ * Loads the hub's vault copy into the stores once, and returns a reset that puts every store back to it. A reset
+ * given a line with a `user` puts that person's vault in instead (loaded once, then kept), so each line is read
+ * against the data of the person who sent it.
+ */
+export async function vaultReset(useVault: boolean, file = VAULT): Promise<{ reset: (line?: { user?: string }) => void | Promise<void>; loaded: boolean }> {
   const plain = () => {
     resetAllStores()
     useBimChatStore.getState().clear()
   }
   if (!useVault || !fs.existsSync(file)) return { reset: plain, loaded: false }
-  plain()
-  const items = (JSON.parse(fs.readFileSync(file, "utf8")) as { items?: Record<string, unknown> }).items ?? {}
-  for (const [k, v] of Object.entries(items)) if (typeof v === "string") localStorage.setItem(k, v)
   const stores = await vaultStores()
-  for (const s of stores) await s.persist?.rehydrate()
-  const saved = stores.map((s) => s.getState())
+  const saved = new Map<string, object[]>()
+  let current = ""
+  const load = async (vault: string) => {
+    plain()
+    localStorage.clear()
+    const items = (JSON.parse(fs.readFileSync(vault, "utf8")) as { items?: Record<string, unknown> }).items ?? {}
+    for (const [k, v] of Object.entries(items)) if (typeof v === "string") localStorage.setItem(k, v)
+    for (const s of stores) await s.persist?.rehydrate()
+    saved.set(vault, stores.map((s) => s.getState()))
+    current = vault
+  }
+  await load(file)
   return {
     loaded: true,
-    reset: () => {
-      stores.forEach((s, i) => s.setState(saved[i]!, true))
+    reset: async (line) => {
+      const vault = line ? vaultFileFor(line.user, file) : file
+      // Another person's vault: their own browser storage too, since some stores read it lazily.
+      if (vault !== current) await load(vault)
+      stores.forEach((s, i) => s.setState(saved.get(vault)![i]!, true))
       useBimChatStore.getState().clear()
     },
   }

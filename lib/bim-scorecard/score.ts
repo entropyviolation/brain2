@@ -50,6 +50,13 @@ export interface LabelledLine {
    * mood or intake line expects its own field without this.
    */
   expectFields?: Field[]
+  /** Who sent it (the hub's user id). The replay reads that person's own vault when the hub keeps one (`vault.ts`). */
+  user?: string
+  /**
+   * A slice of a plan the line waits on (`"M10"`: gates as sensor votes, `docs/MODELS_AND_SENSORS_PLAN.md`). Still
+   * replayed and shown, but parked: it is not a lane failure the loop files a fix for until that slice lands.
+   */
+  waitsOn?: string
 }
 
 /**
@@ -242,7 +249,8 @@ export function observedLane(o: Observed): string {
   if (chip === "KITCHEN") {
     const sub = (o.route ?? "").split("·")[1]?.trim() ?? ""
     if (/^(grocery|store|online)/.test(sub)) return "shopping"
-    if (/^cooking/.test(sub)) return "list"
+    // "Wanted for painting. …" puts each thing on a wanted list: a list, not a store run.
+    if (/^(cooking|wanted)/.test(sub)) return "list"
     return FAILED_ANSWER.test(o.text) ? "ask-failed" : "ask"
   }
   // The Operations BIMBY writes the task store, not the ingest log: a made operation or a plan is a build, a To do on

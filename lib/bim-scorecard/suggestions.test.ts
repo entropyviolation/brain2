@@ -105,3 +105,14 @@ describe("freshSuggestions", () => {
     expect(md).not.toContain("Carl Jung")
   })
 })
+
+describe("a code fix stuck for days", () => {
+  it("goes to needs-you with a note after five nights at the same count, and is never dropped", () => {
+    const fix = (count: number, firstSeen: string, status: Suggestion["status"] = "open"): Suggestion => ({ id: "code-fix|fell-to-log", kind: "code-fix", users: ["1"], title: "Fix fell-to-log", detail: "", count, lines: [], firstSeen, lastSeen: firstSeen, status })
+    const [stuck] = mergeSuggestions([fix(9, "2026-12-10")], [fix(9, "2026-12-16")], "2026-12-16")
+    expect(stuck.status).toBe("needs-you")
+    expect(stuck.result).toMatch(/6 nights with no progress/)
+    const [moving] = mergeSuggestions([fix(9, "2026-12-14")], [fix(9, "2026-12-16")], "2026-12-16")
+    expect(moving.status).toBe("open")
+  })
+})

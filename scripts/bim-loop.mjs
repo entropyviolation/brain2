@@ -193,7 +193,18 @@ if (!args.includes("--no-score")) {
   run("node", ["scripts/bim-scorecard.mjs", "--convos", ...(args.includes("--judge") ? ["--judge"] : [])])
 }
 
+// The lane shadow check (R1) on the loop set itself, so the rule ladder below has a claim chain for every scored line
+// (shadowed: fix the order; unclaimed: fix the lane's reading). A failure here does not fail the night.
+if (setSize && !args.includes("--no-score")) {
+  console.log(`[bim-loop] lane shadow check on ${SET}`)
+  run("node", ["scripts/bim-shadow.mjs"], { BIM_SHADOW_FILE: SET })
+}
+
 const r = fileStep("report", drafts, { BIM_LOOP_CHECK: checkProposals(drafts) })
+// The rule ladder's door (R2, docs/RULE_LADDER_PLAN.md): rules climb or fall on tonight's evidence. A failure here
+// does not fail the night.
+console.log("[bim-loop] rule ladder")
+run("node", ["scripts/rule-ladder.mjs"])
 fs.writeFileSync(STATE, JSON.stringify({ lastRunDay: day, lastRunAt: new Date().toISOString(), since, open: r.status !== 0, drafts, health }, null, 1))
 console.log(`[bim-loop] done · drafts ${drafts} · report ${path.join(LOOP, "latest.md")}`)
 process.exit(r.status ?? 1)

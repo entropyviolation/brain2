@@ -139,7 +139,7 @@ export async function replayLine(line: LabelledLine, opts: { llm: boolean; now?:
  */
 export async function replayLines(
   lines: LabelledLine[],
-  opts: { variant: string; label?: string; llm: boolean; reset: () => void | Promise<void>; onRow?: (row: ReplayRow, done: number) => void },
+  opts: { variant: string; label?: string; llm: boolean; reset: (line?: LabelledLine) => void | Promise<void>; onRow?: (row: ReplayRow, done: number) => void },
 ): Promise<ReplayRun> {
   const kept = lines.map((line) => ({ line, id: caseId(line) })).filter((x) => !SKIPPED_LANES.has(x.line.expectedLane))
   const byId = new Map(kept.map((x) => [x.id, x]))
@@ -151,7 +151,7 @@ export async function replayLines(
     label: `${opts.label ?? opts.variant} · lane`,
     run: async (id) => {
       const { line } = byId.get(id)!
-      await opts.reset()
+      await opts.reset(line)
       resetLaneMemory()
       const observed = await replayLine(line, { llm: opts.llm })
       const score = scoreLine(line, observed)

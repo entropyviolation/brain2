@@ -26,6 +26,8 @@ import { whereLine } from "./bim-where"
 import { busyNote, withBusy } from "./main-thread-busy"
 import { CORRECT_TTL_MS } from "./bim-correct"
 import { isUndoCommand } from "./phone-undo"
+import { parseMessage } from "./parse-message"
+import { looksLikeQuestion } from "@/lib/bim-flow/chat-router"
 
 /** Clarify kinds that are the ladder failing to read a line, not a name to pick or a ritual in progress. */
 export const RESCUABLE = new Set<string>(["start", "mood", "location"])
@@ -224,6 +226,13 @@ export async function ladderLane({ text, now, opts }: LaneCtx): Promise<BimLine>
   // review). Code corrections ran before the lanes, so what is left is asked once, with a key for each reading.
   const asked = board ? askWhichReading(board, text) : null
   if (asked) return asked
+  // "i wanna make confit + bread and put everything into brain2" was Logged (2026-12-08 loop): a want or a plan with
+  // no clock is a To Do, an idea or a log, and no rule can tell which. Asked once, with a key for each (`bim-ask-when-unsure`).
+  const lean = heldBefore || board?.sure ? null : wantAsk(asWritten(text))
+  if (lean) return lean
+  // LLM off, a question no lane took, and the executor would only capture it: it was "Logged: why is …?" or declined.
+  // Asked back instead (R5: filed, asked or logged on purpose).
+  if (!opts.llm && !heldBefore && !readLinePrefix(text) && looksLikeQuestion(text) && parseMessage(text, now).kind === "capture") return declinedAsAsk(asWritten(text))
   let result = await execute(asWritten(text))
   // The ladder gave up on a line (a start, mood, or place it could not finish). With LLM on, the
   // router gets it before it becomes a question for you: a sure ask is answered, a sure log is filed.
@@ -243,6 +252,10 @@ export async function ladderLane({ text, now, opts }: LaneCtx): Promise<BimLine>
     }
     board = second
   }
+  // A question no lane could answer was declined: "That reads as a question, so I did not log it" (2026-12-05
+  // loop). Every line ends filed, asked or logged (rule ladder R5, `lib/rule-ladder/laws.ts`), so it is asked
+  // back with a key for each reading instead of ending there.
+  if (!opts.llm && "summary" in result && result.summary === "Question, not filed") return declinedAsAsk(asWritten(text))
   const choices = bimChoices(result)
   // LLM on, but no model answered: the ladder's "needs LLM on" would be wrong.
   const filed = opts.llm && !board && "summary" in result && result.summary === "Question, not filed" ? NO_MODELS : bimReplyText(result)
@@ -253,6 +266,47 @@ export async function ladderLane({ text, now, opts }: LaneCtx): Promise<BimLine>
     ...(board ? { route: board.route } : {}),
     ...(board?.answer?.evidence.length ? { evidence: board.answer.evidence } : {}),
   })
+}
+
+/** "i wanna …", "i want to …", "gonna …", "thinking of …": a plan said as a want, with the thing after it. */
+const WANT_LEAD = /^(?:(?:ok(?:ay)?|so|also|and|maybe|honestly|lowkey|really)\s+)*(?:i\s+)?(?:really\s+)?(?:wanna|want\s+to|would\s+like\s+to|'?d\s+like\s+to|gonna|am\s+gonna|i'?m\s+gonna|im\s+gonna|going\s+to|i'?m\s+going\s+to|im\s+going\s+to)\s+(.{3,120})$/i
+/** Words that tie it to a moment: a clock or a "now" is a start or a plan with a time, which other lanes read. */
+const MOMENT = /\b(?:now|rn|right\s+now|today|tonight|tomorrow|in\s+an?\s+(?:hour|minute|bit)|in\s+\d+|at\s+\d|\d{1,2}(?::\d{2})?\s*(?:am|pm))\b/i
+
+/**
+ * A want or a plan with no clock, asked once instead of Logged: "To Do today", "To Do later" or "log it". Each key
+ * sends a line BIM already files (`todo today:`, `inbox:`, `log:`). Null for a question, a clock, a long line or a
+ * line that names no thing to do.
+ */
+export function wantAsk(text: string): BimLine | null {
+  const t = text.trim().replace(/\s+/g, " ")
+  if (!t || t.includes("\n") || /\?/.test(t) || t.length > 160 || MOMENT.test(t)) return null
+  const m = WANT_LEAD.exec(t)
+  if (!m) return null
+  const what = m[1]!.replace(/[.!]+$/, "").trim()
+  if (what.split(/\s+/).length < 2 || /^(?:be|feel|die|cry|sleep|scream)\b/i.test(what)) return null
+  const thing = what[0]!.toUpperCase() + what.slice(1)
+  return bimLine(`That reads as something you want to do: “${thing}”. Should it go on To Do, or is it just a note? Nothing filed yet.`, {
+    status: "needs_clarify",
+    route: "LADDER · want · asked · code",
+    choices: [
+      { label: "to do today", text: `todo today: ${thing}` },
+      { label: "to do later", text: `inbox: ${thing}` },
+      { label: "just log it", text: `log: ${t}` },
+    ],
+  })
+}
+
+/**
+ * A question with LLM off that no code lane answers. Not a dead end: it is asked back, with "log it" and
+ * "never mind" keys, and the status says BIM is waiting on you (outcome `asked`).
+ */
+export function declinedAsAsk(text: string): BimLine {
+  const words = text.trim().replace(/[?.!]+$/, "")
+  return bimLine(
+    "I can't answer that one in code, and LLM is off, so no model can look. Nothing filed yet. Log it as a line, or turn LLM on and ask again.",
+    { status: "needs_clarify", route: "LADDER · question · asked · code", choices: [{ label: "log it", text: `log: ${words}` }, { label: "never mind", text: "nothing" }] },
+  )
 }
 
 /** Words a fix to the last reply carries: a no, a swap, a ref to a row, a verb that changes what was filed. */

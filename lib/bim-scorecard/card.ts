@@ -65,7 +65,7 @@ export interface SavedCard {
   /** The bench scorecards, whole. */
   cards: { lane: Scorecard; action: Scorecard; clean: Scorecard; chatLane?: Scorecard; write?: Scorecard }
   /** One line per case: what was said, meant and done. */
-  rows: { id: string; text: string; expected: string; expectedAction?: string; observed: string; laneRight: boolean; actionRight: boolean; invented: string[]; route?: string; reply: string; ms: number; stages: Stages; priority?: boolean; social?: SocialScore; status?: string; kind?: string; writes?: Observed["writes"]; cards?: string[]; plan?: PlannedEffect[]; neurons?: Neuron[]; expectedChatLane?: string; chatLane?: string; chatLaneRight?: boolean; writeRight?: boolean; writeChecks?: WriteCheck[]; diff?: string[]; missedAs?: string; fieldsExpected?: Field[]; fieldsCaught?: Field[]; silentDrop?: boolean; convo?: ConvoRef; checks?: { name: string; ok: boolean; want: string; got: string }[]; judge?: JudgeVerdict }[]
+  rows: { id: string; text: string; expected: string; expectedAction?: string; observed: string; laneRight: boolean; actionRight: boolean; invented: string[]; route?: string; reply: string; ms: number; stages: Stages; priority?: boolean; social?: SocialScore; status?: string; kind?: string; writes?: Observed["writes"]; cards?: string[]; plan?: PlannedEffect[]; neurons?: Neuron[]; expectedChatLane?: string; chatLane?: string; chatLaneRight?: boolean; writeRight?: boolean; writeChecks?: WriteCheck[]; diff?: string[]; missedAs?: string; waitsOn?: string; user?: string; fieldsExpected?: Field[]; fieldsCaught?: Field[]; silentDrop?: boolean; convo?: ConvoRef; checks?: { name: string; ok: boolean; want: string; got: string }[]; judge?: JudgeVerdict }[]
   /** `convo` for a conversation run (`convo.ts`): one row per scored turn. Absent for a line run. */
   kind?: "convo"
   /** Conversations whose every scored turn was right. Conversation runs only. */
@@ -237,6 +237,8 @@ export function summarize(run: ReplayRun, source: string, llm: boolean): SavedCa
       ...(r.score.write ? { writeRight: r.score.write.ok, writeChecks: r.score.write.checks } : {}),
       ...(r.observed.diff && Object.keys(r.observed.diff).length ? { diff: summarizeDiff(r.observed.diff) } : {}),
       ...(r.line.missedAs ? { missedAs: r.line.missedAs } : {}),
+      ...(r.line.waitsOn ? { waitsOn: r.line.waitsOn } : {}),
+      ...(r.line.user ? { user: r.line.user } : {}),
       ...(r.score.fields.expected.length ? { fieldsExpected: r.score.fields.expected } : {}),
       ...(r.score.fields.caught.length ? { fieldsCaught: r.score.fields.caught } : {}),
       ...(r.score.silentDrop ? { silentDrop: true } : {}),

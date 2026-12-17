@@ -23,7 +23,7 @@
 
 import { CHAT_LANES } from "@/lib/ingest/bim-lanes"
 import type { CardRow, LaneSlip, HealthTurn, LoopDraft } from "./loop"
-import { rowRight } from "./loop"
+import { MISS_CAUSE_SAYS, rowRight, type MissCause } from "./loop"
 
 export type SuggestionKind = "label" | "code-fix" | "reliability" | "code-rule" | "model-tune" | "review"
 export type SuggestionStatus = "open" | "queued" | "working" | "branch-ready" | "needs-you" | "resolved" | "dismissed"
@@ -116,8 +116,8 @@ export function freshSuggestions(x: {
       kind: "code-fix",
       users: [...new Set(s.failing.map((r) => x.userOf?.(r.text)).filter((u): u is string => !!u))].sort(),
       lane: s.lane,
-      title: `Fix the ${s.lane} lane: ${s.right} of ${s.n} confirmed lines right${s.lost.length ? `, ${s.lost.length} lost` : ""}`,
-      detail: `The loop set's newest card. Branch when queued: ${s.branch}.`,
+      title: `Fix ${s.lane}: ${s.failing.length} line${s.failing.length === 1 ? "" : "s"} across ${(s.lanes ?? [s.lane]).join(", ")}${s.lost.length ? `, ${s.lost.length} lost` : ""}`,
+      detail: `Cause: ${MISS_CAUSE_SAYS[s.lane as MissCause] ?? s.lane}. One fix for every lane it touches. Branch when queued: ${s.branch}.`,
       count: s.failing.length,
       lines: s.failing.map((r) => ({ text: cutLine(r.text, 300), reply: cutLine(`${r.observed}${r.chatLane ? ` · chat ${r.chatLane}` : ""} · ${r.reply}`, 200), lost: s.lost.includes(r.text) })),
     })
@@ -159,6 +159,11 @@ const RELIABILITY_HELP: Record<string, string> = {
 
 const KEEP = new Set<SuggestionStatus>(["queued", "working", "branch-ready", "needs-you", "dismissed"])
 
+/** An open code fix seen this many nights with the same count is stuck: it goes to `needs-you` with a note. */
+export const STALE_DAYS = 5
+
+const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000)
+
 /**
  * Merges tonight's suggestions into the kept ones. A kept suggestion keeps its status, branch and result; one seen
  * again is refreshed (lines, count, last seen) and reopens if it had resolved; an open one not seen tonight resolves.
@@ -173,7 +178,17 @@ export function mergeSuggestions(kept: readonly Suggestion[], fresh: readonly Su
     }
     const f = now.get(k.id)
     now.delete(k.id)
-    if (f) out.push({ ...f, firstSeen: k.firstSeen, status: KEEP.has(k.status) ? k.status : "open", ...(k.branch ? { branch: k.branch } : {}), ...(k.result ? { result: k.result } : {}), ...(k.updatedAt ? { updatedAt: k.updatedAt } : {}) })
+    if (f) {
+      // Seen night after night with no progress (same count, still open): not dropped, but put to the person once.
+      const stuck = k.status === "open" && f.kind === "code-fix" && f.count >= k.count && daysBetween(k.firstSeen, day) >= STALE_DAYS
+      out.push({
+        ...f,
+        firstSeen: k.firstSeen,
+        status: stuck ? "needs-you" : KEEP.has(k.status) ? k.status : "open",
+        ...(k.branch ? { branch: k.branch } : {}),
+        ...(stuck ? { result: `Open ${daysBetween(k.firstSeen, day)} nights with no progress. Queue it, or dismiss it.`, updatedAt: day } : { ...(k.result ? { result: k.result } : {}), ...(k.updatedAt ? { updatedAt: k.updatedAt } : {}) }),
+      })
+    }
     else out.push(k.status === "open" ? { ...k, status: "resolved", updatedAt: `${day}` } : k)
   }
   return [...out, ...now.values()]
