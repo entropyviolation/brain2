@@ -12,7 +12,7 @@ import { persist } from "zustand/middleware"
 import { createCogsJSONStorage } from "@/lib/persist-storage"
 import { registerPhoneWindowStore } from "@/lib/phone-window"
 import { persistKey } from "@/lib/storage-keys"
-import type { Cue } from "./cue"
+import { cueEnded, type Cue } from "./cue"
 
 export const CUES_STORAGE_KEY = persistKey("cues")
 
@@ -37,12 +37,13 @@ function cleanCue(raw: unknown): Cue | null {
     ...(typeof r.firedAt === "number" ? { firedAt: r.firedAt } : {}),
     ...(typeof r.doneAt === "string" ? { doneAt: r.doneAt } : {}),
     ...(typeof r.perkId === "string" ? { perkId: r.perkId } : {}),
+    ...(typeof r.until === "string" && Number.isFinite(Date.parse(r.until)) ? { until: r.until } : {}),
   }
 }
 
 interface CueState {
   cues: Cue[]
-  add: (draft: Pick<Cue, "fact" | "when" | "clauses"> & { perkId?: string }, now?: Date) => Cue
+  add: (draft: Pick<Cue, "fact" | "when" | "clauses"> & { perkId?: string; until?: string }, now?: Date) => Cue
   fired: (ids: string[], nowMs: number) => void
   done: (id: string, now?: Date) => void
   reopen: (id: string) => void
@@ -54,7 +55,7 @@ export const useCueStore = create<CueState>()(
     (set, get) => ({
       cues: [],
       add: (draft, now = new Date()) => {
-        const cue: Cue = { id: newId(), at: now.toISOString(), fact: draft.fact, when: draft.when, clauses: draft.clauses, fires: 0, ...(draft.perkId ? { perkId: draft.perkId } : {}) }
+        const cue: Cue = { id: newId(), at: now.toISOString(), fact: draft.fact, when: draft.when, clauses: draft.clauses, fires: 0, ...(draft.perkId ? { perkId: draft.perkId } : {}), ...(draft.until ? { until: draft.until } : {}) }
         set({ cues: [...get().cues, cue] })
         return cue
       },
@@ -87,7 +88,8 @@ export const useCueStore = create<CueState>()(
 
 registerPhoneWindowStore(useCueStore)
 
-/** Cues still wanted, newest first. */
-export function openCues(): Cue[] {
-  return useCueStore.getState().cues.filter((c) => !c.doneAt).reverse()
+/** Cues still wanted, newest first. One whose last day has passed is quiet, the same as one you ended. */
+export function openCues(now: Date = new Date()): Cue[] {
+  const ms = now.getTime()
+  return useCueStore.getState().cues.filter((c) => !c.doneAt && !cueEnded(c, ms)).reverse()
 }

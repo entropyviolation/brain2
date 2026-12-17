@@ -27,6 +27,11 @@ export interface Cue {
   doneAt?: string
   /** The Financial BIMBY perk this cue belongs to, when the fact is a discount. */
   perkId?: string
+  /**
+   * When the cue goes quiet on its own, ISO, the end of that local day. Absent means it lasts until you
+   * say it is used or no longer wanted. A clock does not fire it; the situation still has to match.
+   */
+  until?: string
 }
 
 /** Words that carry the wish or the need, not the thing: "thinking about ordering food" is about ordering food. */
@@ -112,8 +117,82 @@ export function cueClauses(when: string): string[][] {
   return out
 }
 
+const WEEKDAY: Record<string, number> = { sun: 0, sunday: 0, mon: 1, monday: 1, tue: 2, tues: 2, tuesday: 2, wed: 3, wednesday: 3, thu: 4, thur: 4, thurs: 4, thursday: 4, fri: 5, friday: 5, sat: 6, saturday: 6 }
+const MONTH: Record<string, number> = { jan: 0, january: 0, feb: 1, february: 1, mar: 2, march: 2, apr: 3, april: 3, may: 4, jun: 5, june: 5, jul: 6, july: 6, aug: 7, august: 7, sep: 8, sept: 8, september: 8, oct: 9, october: 9, nov: 10, november: 10, dec: 11, december: 11 }
+
+function endOfDay(d: Date): string {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999).toISOString()
+}
+
+/** A weekday, "today", "tomorrow", or "dec 20". Null when the words are not a day. The day includes today when it is that day. */
+function parseBound(phrase: string, now: Date): string | null {
+  let p = phrase.toLowerCase().replace(/[.?!]+$/g, "").replace(/\s+/g, " ").trim()
+  const next = /^next\s+/.test(p)
+  p = p.replace(/^(?:the|this|next)\s+/, "")
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  if (p === "today" || p === "tonight") return endOfDay(today)
+  if (p === "tomorrow") return endOfDay(new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1))
+  const wd = WEEKDAY[p]
+  if (wd !== undefined) {
+    let add = (wd - today.getDay() + 7) % 7
+    if (next && add === 0) add = 7
+    return endOfDay(new Date(today.getFullYear(), today.getMonth(), today.getDate() + add))
+  }
+  const md = /^(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+(\d{1,2})(?:st|nd|rd|th)?$/.exec(p)
+  if (!md) return null
+  const month = MONTH[md[1]!]
+  const day = Number(md[2])
+  if (month === undefined || day < 1 || day > 31) return null
+  let year = today.getFullYear()
+  if (new Date(year, month, day) < today) year += 1
+  const at = new Date(year, month, day)
+  if (at.getMonth() !== month) return null
+  return endOfDay(at)
+}
+
+const UNTIL = /\s*(?:,|\b(?:and|but))?\s*\b(?:until|till|through|thru)\s+([a-z0-9][a-z0-9 ']{0,40}?)\s*$/i
+const FOR_SPAN = /\s*(?:,|\b(?:and|but))?\s*\bfor\s+(?:(a|an|\d+)\s+)?(day|days|week|weeks)\s*$/i
+
+/**
+ * A limit said at the end of the situation: "until Friday", "through Dec 20", "for a week", "for 3 days".
+ * The situation words stay; the limit comes off them so it is not something a later line has to match.
+ * A phrase that is not a day ("until I get paid") is left where it was.
+ */
+export function peelUntil(when: string, now: Date): { when: string; until?: string } {
+  const span = FOR_SPAN.exec(when)
+  if (span) {
+    const n = span[1] && /\d+/.test(span[1]) ? Number(span[1]) : 1
+    const days = /week/.test(span[2]!) ? n * 7 : n
+    if (days >= 1 && days <= 366) {
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+      return { when: tidy(when.slice(0, span.index)), until: endOfDay(new Date(today.getFullYear(), today.getMonth(), today.getDate() + days)) }
+    }
+  }
+  const until = UNTIL.exec(when)
+  if (until) {
+    const bound = parseBound(until[1]!, now)
+    if (bound) return { when: tidy(when.slice(0, until.index)), until: bound }
+  }
+  return { when }
+}
+
+/** True once the cue's own last day has passed. A cue with no `until` does not end this way. */
+export function cueEnded(cue: Pick<Cue, "until">, nowMs: number): boolean {
+  if (!cue.until) return false
+  const t = Date.parse(cue.until)
+  return Number.isFinite(t) && nowMs > t
+}
+
+/** The day a cue lasts through, for a reply. Empty when it has no end. */
+export function untilNice(until: string | undefined): string {
+  if (!until) return ""
+  const d = new Date(until)
+  if (!Number.isFinite(d.getTime())) return ""
+  return ` until ${d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}`
+}
+
 /** A line that tells a fact and asks for it back in a named situation. Null when the line is not that. */
-export function parseCue(raw: string): Pick<Cue, "fact" | "when" | "clauses"> | null {
+export function parseCue(raw: string, now: Date = new Date()): Pick<Cue, "fact" | "when" | "clauses" | "until"> | null {
   const text = raw.replace(/\s+/g, " ").trim()
   if (!text || /\n/.test(raw.trim())) return null
   let fact = ""
@@ -127,9 +206,11 @@ export function parseCue(raw: string): Pick<Cue, "fact" | "when" | "clauses"> | 
   else return null
   fact = tidy(fact.replace(/^(?:fyi|note|btw|also)[,:]?\s+/i, ""))
   when = tidy(when.replace(/\s*\((?:remind\s+me\s+)?(?:in\s+)?(?:that|this)\s+exact\s+(?:scenario|situation|case)\)\s*$/i, ""))
+  const peeled = peelUntil(when, now)
+  when = peeled.when
   const clauses = cueClauses(when)
   if (!fact || !clauses.length) return null
-  return { fact, when, clauses }
+  return { fact, when, clauses, ...(peeled.until ? { until: peeled.until } : {}) }
 }
 
 /** The line says the thing is being weighed or is needed, not that it already happened. */
@@ -163,7 +244,7 @@ export function cuesFor(cues: readonly Cue[], line: string, nowMs: number): { fi
   const fire: Cue[] = []
   const unsure: Cue[] = []
   for (const cue of cues) {
-    if (cue.doneAt || (cue.firedAt && nowMs - cue.firedAt < CUE_QUIET_MS)) continue
+    if (cue.doneAt || cueEnded(cue, nowMs) || (cue.firedAt && nowMs - cue.firedAt < CUE_QUIET_MS)) continue
     const m = matchCue(cue, line)
     if (m === "yes") fire.push(cue)
     else if (m === "maybe") unsure.push(cue)
