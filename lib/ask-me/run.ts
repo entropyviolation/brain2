@@ -11,6 +11,7 @@ import { chatCrew } from "@/lib/bim-flow/chat-models"
 import { ollamaCall, watchModelCalls, type ModelCall } from "@/lib/bim-flow/ollama"
 import { modelEvent } from "@/lib/ingest/bim-chat-models"
 import { stripSecretSpans, stripSecretsDeep } from "@/lib/secrets"
+import { feedbackForPrompt } from "./answer"
 
 /** Room for the conversation inside the chat models' 4096-token window. */
 export const ASK_CHAR_BUDGET = 9000
@@ -23,7 +24,7 @@ export const ASK_SCHEMA: Record<string, unknown> = {
   required: ["questions"],
 }
 
-export const ASK_SYSTEM = `You ask clarifying questions about one chat. The conversation below is the whole chat that fits. Ask what is still unclear, unfinished, or easy to take two ways. Use the person's own words. One to three short questions. No advice. No facts they did not say. Do not ask something they already answered. If the chat is already clear, ask the one question that would make the next reply specific.`
+export const ASK_SYSTEM = `You ask clarifying questions about one chat. The conversation below is the whole chat that fits. Ask what is still unclear, unfinished, or easy to take two ways. Use the person's own words. One to three short questions. No advice. No facts they did not say. Do not ask something they already answered. If the chat is already clear, ask the one question that would make the next reply specific. Never ask for what the person's own records already hold (browser history, calendar, places, spend, listening): ask only what only they know.`
 
 export type AskLine = { who: "you" | "bim"; text: string; waiting?: boolean }
 
@@ -85,7 +86,7 @@ export async function clarifyFromChat(lines: AskLine[], call?: ModelCall, model 
   try {
     raw = await call({
       model,
-      system: ASK_SYSTEM,
+      system: ASK_SYSTEM + feedbackForPrompt(),
       user: `CONVERSATION:\n${convo.text}`,
       schema: ASK_SCHEMA,
       maxTokens: 280,

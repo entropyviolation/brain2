@@ -44,6 +44,49 @@ describe("Merge job", () => {
     expect(itemMerges([a, b, c, d, e, f], none)).toEqual([])
   })
 
+  it("does not merge separate instances of the same action title or tracking log rows", () => {
+    const day1 = new Date("2026-10-11T10:00:00")
+    const day2 = new Date("2026-10-12T10:00:00")
+    const smokeA = item("Smoked weed", { createdAt: day1 })
+    const smokeB = item("Smoked weed", { createdAt: day2 })
+    const dishesA = item("Do dishes", { createdAt: day1, actualDuration: 20 })
+    const dishesB = item("Do dishes", { createdAt: day2, actualDuration: 35 })
+    const logA = item("Smoked weed", { id: "tracking-entry-a", type: "log", createdAt: day1, attributes: { trackingEntryId: "a", trackingWhen: "2026-10-11 · 10:00" } })
+    const logB = item("Smoked weed", { id: "tracking-entry-b", type: "log", createdAt: day2, attributes: { trackingEntryId: "b", trackingWhen: "2026-10-12 · 10:00" } })
+    expect(itemMerges([smokeA, smokeB, dishesA, dishesB, logA, logB], none)).toEqual([])
+  })
+
+  it("still merges bare duplicate captures created close together", () => {
+    const t0 = new Date("2026-12-01T18:00:00")
+    const t1 = new Date("2026-12-01T18:05:00")
+    const a = item("Party on Saturday", { createdAt: t0, lists: ["l1"] })
+    const b = item("party on saturday", { createdAt: t1, lists: ["l1"] })
+    const [m] = itemMerges([a, b], none)
+    expect(m).toMatchObject({ survivorId: expect.any(String), discardedIds: [expect.any(String)] })
+    expect([m!.survivorId, ...m!.discardedIds].sort()).toEqual([a.id, b.id].sort())
+  })
+
+  it("links separate logs of one activity name instead of merging them", async () => {
+    const { sameNameLinkings } = await import("./link")
+    const day1 = new Date("2026-10-11T10:00:00")
+    const day2 = new Date("2026-10-12T22:00:00")
+    const day3 = new Date("2026-10-13T08:00:00")
+    const a = item("Smoked weed", { createdAt: day1, loggedAction: true, completed: true })
+    const b = item("Smoked weed", { createdAt: day2, loggedAction: true, completed: true, actualDuration: 20 })
+    const c = item("Smoked weed", { createdAt: day3, loggedAction: true, completed: true, actualDuration: 40 })
+    const nearA = item("Party on Saturday", { createdAt: new Date("2026-12-01T18:00:00") })
+    const nearB = item("Party on Saturday", { createdAt: new Date("2026-12-01T18:04:00") })
+    const [link] = sameNameLinkings([a, b, c, nearA, nearB], none)
+    expect(link).toMatchObject({
+      kind: "link-group",
+      hubId: a.id,
+      relation: "related",
+      memberIds: [b.id, c.id],
+    })
+    expect(link!.line).toBe('Link 3 "Smoked weed" as the same activity')
+    expect(sameNameLinkings([a, b, c], new Set([link!.id]))).toEqual([])
+  })
+
   it("does not ask again once dismissed", () => {
     const a = item("Marilyn Monroe biography")
     const b = item("Marilyn Monroe Biography")

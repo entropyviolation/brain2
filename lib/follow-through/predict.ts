@@ -150,6 +150,11 @@ export interface PredictCues {
     scores?: readonly DayScore[]
     threshold?: number
   }
+  /**
+   * Highest thought-cluster index in the night's book. The column is the index
+   * divided by this. Absent uses `THOUGHT_CLUSTER_SPAN` (eight clusters, 0 to 1).
+   */
+  thoughtSpan?: number
 }
 
 export interface LogitModel {
@@ -328,6 +333,12 @@ function lastCheckIn(feelings: readonly Feeling[], beforeIso: string): Feeling |
   return best
 }
 
+/** Divisor for the thought-cluster column. A book with no span still treats eight clusters as 0 to 1. */
+function thoughtSpanOf(cues: PredictCues): number {
+  const span = cues.thoughtSpan
+  return span != null && Number.isInteger(span) && span >= 1 ? span : THOUGHT_CLUSTER_SPAN
+}
+
 /** Latest cluster index at or before the plan. Absent when none qualifies. */
 function recentCluster(marks: readonly ThoughtMark[], beforeIso: string): number | undefined {
   const t = new Date(beforeIso).getTime()
@@ -472,7 +483,8 @@ export function featureRow(l: Ledger, intention: Intention, step: Step, thoughts
   }
   const nSteps = intention.steps.length
   const check = lastCheckIn(l.feelings, intention.at)
-  const cluster = recentCluster(thoughts, intention.at)
+    const cluster = recentCluster(thoughts, intention.at)
+    const thoughtSpan = thoughtSpanOf(cues)
   const early = earlyFeature(l, intention)
   const where = placeFeature(cues.places, intention.day, at)
   const season = episodeFeatures(l, intention, cues.episode)
@@ -501,7 +513,7 @@ export function featureRow(l: Ledger, intention: Intention, step: Step, thoughts
     checkPull: check ? check.excitement! / 4 : 0,
     checkPush: check ? check.resistance! / 4 : 0,
     checkKnown: check ? 1 : 0,
-    thoughtCluster: cluster === undefined ? 0 : Math.min(cluster, THOUGHT_CLUSTER_SPAN) / THOUGHT_CLUSTER_SPAN,
+    thoughtCluster: cluster === undefined ? 0 : Math.min(cluster, thoughtSpan) / thoughtSpan,
     thoughtKnown: cluster === undefined ? 0 : 1,
     calendarLoad: cues.calendar ? cap01(cues.calendar.minutes[intention.day] ?? 0) : 0,
     calendarKnown: cues.calendar ? 1 : 0,

@@ -40,6 +40,8 @@ function tidyAddresses(t: TidyUp): string[] {
     case "link":
     case "unlink":
       return [t.sourceId, t.targetId]
+    case "link-group":
+      return [t.hubId, ...t.memberIds]
     case "retire-list":
       return [t.listId]
   }

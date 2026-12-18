@@ -156,7 +156,8 @@ const REPLY_SYSTEM =
   "A line often says several things at once (something that happened, an idea, a question to you); PARTS lists them: answer every part, in the order said, " +
   "a thing that happened in a few words, naming no one and nothing their line does not name, " +
   "in two to six short plain sentences; a one-part line gets one to three. Keep the thread of EARLIER IN THIS CHAT. " +
-  "ABOUT THEM, when given, is what they told you about themselves, their goals and today's list: use it only where it bears, never inventing beyond it. " +
+  "ABOUT THEM, when given, is what they told you about themselves, their goals and today's list, and a Reviewer block when one is there. " +
+  "Lines marked told or not so are their answers. A reading, and a line marked suspected, are not something they told you. Use it only where it bears, never inventing beyond it. " +
   "FACTS and ROWS, when given, are counted by code from their own data: use them for anything you say about their life, and say nothing about their life that is not there. " +
   "With no FACTS or ROWS you know nothing about their tracked data: answer from general knowledge, or just respond to what they said, and do not pretend to know their data. " +
   "When they share a feeling, acknowledge it plainly first; do not lecture, and give at most one small suggestion. " +
@@ -342,7 +343,7 @@ export interface ChatLaneInput {
   pick: string[]
   /** The model that writes the reply. */
   main: string
-  /** What BIM knows about the person: the self-sheet (`lib/running-self/`, `selfSheetContext`) when there is one, else their notes (`lib/coach-bimby/context.ts` `aboutBlock`); then goals and today's list. */
+  /** What BIM knows about the person: the self-sheet (`lib/running-self/`, `selfSheetContext`) when there is one, else their notes (`lib/coach-bimby/context.ts` `aboutBlock`); then goals and today's list; then the Reviewer block (`reviewerAbout`). */
   about?: string
   /** A web search the pick model may choose for a question. Absent: the lane reads the vault only. `home` is where the person lives. */
   web?: { search: WebSearch; home?: string }
@@ -422,7 +423,7 @@ export async function runChatLane(input: ChatLaneInput): Promise<ChatLaneReply> 
   const app = appPartsBlock(text)
   const parts = lineParts(text)
   const user = [
-    input.about ? `ABOUT THEM:\n${input.about.slice(0, 2400)}` : "",
+    input.about ? `ABOUT THEM:\n${input.about.slice(0, 3200)}` : "",
     earlier.block,
     ...pages.map((p) => `PERSON PAGE for ${p.name}:\n${p.lines.join("\n")}`),
     found ? `FACTS (counted by code):\n${found.facts.join("\n") || "(none)"}` : "",

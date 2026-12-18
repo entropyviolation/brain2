@@ -8,6 +8,9 @@
  */
 
 import { SIDE_BIMBIES } from "@/lib/bim-health/side-threads.mjs"
+
+/** Side BIMBYs by id; a line can name one this list does not hold. */
+const SIDE: Record<string, { title: string; lib: string; holds: string } | undefined> = SIDE_BIMBIES
 import { outcomeLaw } from "@/lib/rule-ladder/laws"
 import { labelProblems, type RegressionLabel } from "./regressions"
 import type { LabelledLine } from "./score"
@@ -85,7 +88,7 @@ export function confirmRows(drafts: readonly LoopDraft[], pick: "all" | readonly
   const skipped: number[] = []
   for (const d of chosen) {
     if (d.bimby) {
-      refused.push({ n: d.n ?? 0, problems: [`This line is the ${SIDE_BIMBIES[d.bimby]?.title ?? d.bimby}. It is not a BIM chat lane.`] })
+      refused.push({ n: d.n ?? 0, problems: [`This line is the ${SIDE[d.bimby]?.title ?? d.bimby}. It is not a BIM chat lane.`] })
       continue
     }
     const problems = d.confirmedAt ? ["Already confirmed."] : proposalProblems(d)
@@ -295,14 +298,15 @@ export function loopReport(x: ReportInput): string {
   }
   if (counts.length) out.push("")
 
-  const side = x.health.filter((t) => t.bimby && SIDE_BIMBIES[t.bimby])
+  const side = x.health.filter((t) => t.bimby && SIDE[t.bimby])
   if (side.length) {
     out.push("## Side BIMBYs", "")
     out.push("The whole chat about one person, item, list, operation, document, or topic. A flag on a line is a hint. An unmarked line is still here, because a miss is often not marked and the lines around it are the context. The fix belongs to that BIMBY. These lines do not join the BIM chat loop set.", "")
     const by = new Map<string, HealthTurn[]>()
     for (const t of side) by.set(t.bimby!, [...(by.get(t.bimby!) ?? []), t])
     for (const [bimby, turns] of [...by.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
-      const meta = SIDE_BIMBIES[bimby]
+      const meta = SIDE[bimby]
+      if (!meta) continue
       const subjects = new Map<string, HealthTurn[]>()
       for (const t of [...turns].sort((a, b) => a.at.localeCompare(b.at))) subjects.set(t.subject ?? "", [...(subjects.get(t.subject ?? "") ?? []), t])
       out.push(`### ${meta.title} · ${subjects.size} chat${subjects.size === 1 ? "" : "s"} · \`${meta.lib}\``, "")

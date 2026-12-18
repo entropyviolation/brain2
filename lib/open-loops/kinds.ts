@@ -123,9 +123,20 @@ const HEDGE_LEAD = /^(?:i\s+(?:think|guess|suppose|reckon)|probably|prob)\s+(?=(
 
 const clean = (c: string) => c.replace(FILLER_LEAD, "").replace(INTENSIFIER, "").trim()
 
+/**
+ * The last word still needs a noun: "write out like a long". A loop of that shape is a cut, not a plan.
+ * "call the label" and "redo the merch site" end on the thing, so they stay.
+ */
+const HANGS = new Set("a an the some my your our this that these those like long short big new good more other whole real another its their few such".split(" "))
+
+export function phraseHangs(what: string): boolean {
+  const last = what.trim().split(/\s+/).at(-1)?.toLowerCase().replace(/[^a-z]/g, "") ?? ""
+  return HANGS.has(last)
+}
+
 /** A thing worth a loop: a doing, not cut off, not a pointer, 2 to 8 content words. */
 function goodThing(what: string): boolean {
-  if (NOT_A_DOING.test(what) || what.endsWith("…") || POINTS.test(what) || DID.test(what.split(/\s+/)[0]!)) return false
+  if (NOT_A_DOING.test(what) || what.endsWith("…") || POINTS.test(what) || phraseHangs(what) || DID.test(what.split(/\s+/)[0]!)) return false
   const words = contentWords(what).filter((w) => !EMPTY.has(w))
   return (words.length >= 2 || CONTACT.test(what)) && words.length <= MAX_WORDS
 }

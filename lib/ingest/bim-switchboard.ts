@@ -27,6 +27,8 @@ import { FLOW_REV, flowDef, FLOWS, type FlowId } from "@/lib/bim-flow/flows"
 import { ollamaCall } from "@/lib/bim-flow/ollama"
 import { phoneSearch, useHomeStore } from "@/lib/bim-flow/web-ask"
 import { aboutBlock, coachSnapshot } from "@/lib/coach-bimby/context"
+import { reviewerAbout } from "@/lib/reviewer-bimby/share"
+import { useReviewerStore } from "@/lib/reviewer-bimby/store"
 import { selfSheetContext } from "@/lib/running-self/run"
 import { runFlow } from "@/lib/bim-flow/run-flow"
 import { traceOfFlowRun } from "@/lib/agents/trace-adapters"
@@ -270,7 +272,15 @@ async function chatLane(text: string, crew: Crew, now: Date, turns: ChatTurn[] |
   let about = ""
   try {
     const sheet = selfSheetContext(undefined, { now, maxChars: 1600 })
-    about = sheet ? [sheet, aboutBlock(now, { ...coachSnapshot(now), notes: [] })].filter(Boolean).join("\n\n") : aboutBlock(now)
+    const rev = useReviewerStore.getState()
+    const latest = [...rev.runs].filter((r) => r.readings.length && !r.skipped && !r.waiting).sort((a, b) => b.at.localeCompare(a.at))[0]
+    const review = reviewerAbout({
+      hunches: rev.hunches,
+      questions: rev.questions,
+      ...(latest ? { readings: latest.readings, period: `${latest.scope} ${latest.period}` } : {}),
+    })
+    const rest = sheet ? [sheet, aboutBlock(now, { ...coachSnapshot(now), notes: [] })].filter(Boolean).join("\n\n") : aboutBlock(now)
+    about = [rest, review].filter(Boolean).join("\n\n")
   } catch {
     /* a store not loaded here: talk without it */
   }

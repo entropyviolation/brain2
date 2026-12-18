@@ -192,7 +192,12 @@ function applySleep(effect: Effect, now: Date): Applied {
  */
 export async function applyEffectPaced(effect: Effect, pause: () => Promise<void>, now = new Date()): Promise<Applied> {
   if (effect.kind === "line") return applyStreamLine(effect, now)
-  if (effect.kind !== "sleep") return applyEffect(effect, now)
+  if (effect.kind !== "sleep") {
+    await pause()
+    const out = applyEffect(effect, now)
+    await pause()
+    return out
+  }
   try {
     const plan = sleepSteps(effect, now)
     if ("error" in plan) return fail(plan.error)

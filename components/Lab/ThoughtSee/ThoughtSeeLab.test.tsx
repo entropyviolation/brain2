@@ -24,7 +24,7 @@ const bag = vi.hoisted(() => {
   const meta: ThoughtMeta = {
     snapshot: {
       night: "2026-12-16",
-      from: "2026-09-18",
+      from: "2026-11-17",
       to: "2026-12-16",
       k: 2,
       silhouette: 0.42,
@@ -48,6 +48,15 @@ const bag = vi.hoisted(() => {
 })
 
 vi.mock("@/lib/thought-see/store", () => ({
+  browserVecCache: () => {
+    const rows = new Map<string, number[]>([
+      ["a", [0, 0]],
+      ["b", [9, 9]],
+      ["c", [9, 8]],
+    ])
+    return { get: async (id: string) => rows.get(id), put: async () => {} }
+  },
+  loadThoughtVecs: async () => new Map(),
   loadThoughtMeta: async () => bag.meta,
   saveThoughtMeta: async (next: ThoughtMeta) => {
     bag.meta = next
@@ -57,6 +66,12 @@ vi.mock("@/lib/thought-see/store", () => ({
 vi.mock("@/lib/ingest/bim-chat", () => ({
   allBimLines: () => bag.lines,
   useBimChatStore: (sel: (s: { lines: typeof bag.lines; past: never[] }) => unknown) => sel({ lines: bag.lines, past: [] }),
+}))
+
+vi.mock("@/lib/idea-swarm/embed", () => ({
+  ollamaEmbedder: () => async () => {
+    throw new Error("no daemon in tests")
+  },
 }))
 
 vi.mock("@/lib/bim-chat-sync/sync", () => ({
@@ -117,5 +132,19 @@ describe("Thought see lab", () => {
     expect(await screen.findByText("Reading the chats.")).toBeTruthy()
     hubWait.finish([{ id: "a", at: "2026-12-01T15:00:00", who: "you", text: "the coat from the hub" }])
     expect(await screen.findByText("the coat from the hub")).toBeTruthy()
+  })
+
+  it("clusters all time on this device and keeps the window on the book", async () => {
+    const before = bag.meta
+    render(<ThoughtSeeLab />)
+    await screen.findByRole("button", { name: "Open trip packing" })
+    expect(screen.getByRole("button", { name: "3 months" }).getAttribute("aria-pressed")).toBe("true")
+    fireEvent.click(screen.getByRole("button", { name: "All time" }))
+    await waitFor(() => expect(bag.meta.lookback).toBe("all"))
+    expect(bag.meta.snapshot?.points).toHaveLength(3)
+    expect(bag.meta.snapshot?.from).toBe("2026-12-01")
+    expect(screen.getByRole("button", { name: "All time" }).getAttribute("aria-pressed")).toBe("true")
+    expect(await screen.findByRole("button", { name: "Open trip packing" })).toBeTruthy()
+    bag.meta = before
   })
 })

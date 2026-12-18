@@ -27,6 +27,8 @@ export type TidyUp =
   | (Base & { kind: "merge-lists"; job: "merge"; survivorId: string; discardedIds: string[] })
   | (Base & { kind: "file"; job: "file"; itemId: string; listId: string })
   | (Base & { kind: "link"; job: "link"; sourceId: string; relation: string; targetId: string })
+  /** Same name, separate logs (a walk, a glass of water). Linked, not folded into one item. */
+  | (Base & { kind: "link-group"; job: "link"; hubId: string; memberIds: string[]; relation: "related" })
   /** G8: take off a link whose target is gone, or a link from an item to itself. */
   | (Base & { kind: "unlink"; job: "link"; sourceId: string; linkId: string; targetId: string })
   | (Base & { kind: "retire-list"; job: "retire"; listId: string; lastTouched: string })

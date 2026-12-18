@@ -31,20 +31,22 @@ describe("splitting a plan (2026-12-16)", () => {
 
 const DEC14 = new Date(2026, 11, 14, 9, 0)
 const DEC16 = new Date(2026, 11, 16, 18, 13)
+const DEC19 = new Date(2026, 11, 19, 9, 0)
+const DEC21 = new Date(2026, 11, 21, 9, 0)
 
 describe("old open steps go to Tidy up, not onto the next message (2026-12-16)", () => {
   it("the linker no longer drops an old step", () => {
     const r = readPieces([{ text: "gonna call carl", route: "plan", hhmm: "09:00" }], DEC14, "chat")
-    const { changes, ledger } = proposeLinks(merge(emptyLedger(), r), DEC16)
+    const { changes, ledger } = proposeLinks(merge(emptyLedger(), r), DEC19)
     expect(changes).toEqual([])
     expect(allSteps(ledger)[0]!.verdict).toBe("open")
-    expect(staleSteps(ledger, DEC16).map((s) => s.night)).toEqual(["2026-12-16"])
+    expect(staleSteps(ledger, DEC19).map((s) => s.night)).toEqual(["2026-12-18"])
   })
   it("a step kept open is not stale until its time passes", () => {
     const r = readPieces([{ text: "gonna call carl", route: "plan", hhmm: "09:00" }], DEC14, "chat")
     const ledger = merge(emptyLedger(), r)
     ledger.intentions[0]!.steps[0] = { ...ledger.intentions[0]!.steps[0]!, tidyAfter: new Date(2026, 11, 20).toISOString() } as Step
-    expect(staleSteps(ledger, DEC16)).toEqual([])
+    expect(staleSteps(ledger, DEC19)).toEqual([])
   })
 })
 
@@ -69,28 +71,47 @@ describe("sweepTidy", () => {
     expect(resplitPlans(useFollowStore.getState()).length).toBe(1)
     const colon = { id: "in_c", at: DEC14.toISOString(), day: "2026-12-14", said: "plan for today: work on the bridge", source: "chat" as const, steps: [{ ...old[0]!, id: "in_c_0", intentionId: "in_c", what: ": work on the bridge" }] }
     expect(resplitPlans({ intentions: [colon], actions: [], feelings: [] })[0]!.steps.map((s) => s.what)).toEqual(["work on the bridge"])
-    expect(sweepTidy(DEC16)).toBe(2)
+    expect(sweepTidy(DEC21)).toBe(2)
     expect(allSteps(useFollowStore.getState()).map((s) => s.what)).toEqual(["create an operation", "get gifts for ada, carl, marilyn"])
     const plans = useReportStore.getState().plans
     expect(plans.r1!.effects.map((e) => e.id)).toEqual(["r1-a"])
-    expect(plans[tidyPlanId("2026-12-16")]!.effects.length).toBe(2)
+    expect(plans[tidyPlanId("2026-12-18")]!.effects.length).toBe(1)
+    expect(plans[tidyPlanId("2026-12-21")]!.effects.length).toBe(1)
     expect(waitingCounts(plans)).toEqual({ tidy: 2, approve: 1 })
     // Again: nothing new.
-    expect(sweepTidy(DEC16)).toBe(0)
+    expect(sweepTidy(DEC21)).toBe(0)
   })
 
   it("nights stack up, and Reject keeps a step open and off the board", () => {
     const plan = (id: string, at: Date, what: string) => ({ id, at: at.toISOString(), day: "x", said: what, source: "chat" as const, steps: [{ id: `${id}_0`, intentionId: id, order: 0, what, hedge: "will" as const, verdict: "open" as const, standing: "proposed" as const, repeats: [], asked: [] }] })
     useFollowStore.setState({ intentions: [plan("a", new Date(2026, 11, 12, 9), "call carl"), plan("b", DEC14, "email ada")] })
-    sweepTidy(DEC16)
+    sweepTidy(DEC19)
     const nights = Object.keys(useReportStore.getState().plans).sort()
-    expect(nights).toEqual([tidyPlanId("2026-12-14"), tidyPlanId("2026-12-16")])
-    const p = useReportStore.getState().plans[tidyPlanId("2026-12-16")]!
+    expect(nights).toEqual([tidyPlanId("2026-12-16"), tidyPlanId("2026-12-18")])
+    const p = useReportStore.getState().plans[tidyPlanId("2026-12-18")]!
     rejectEffect(p.id, p.effects[0]!.id)
     const step = allSteps(useFollowStore.getState()).find((s) => s.id === "b_0")!
     expect(step.verdict).toBe("open")
     expect(step.tidyAfter).toBeTruthy()
-    sweepTidy(DEC16)
+    sweepTidy(DEC19)
     expect(waitingCounts(useReportStore.getState().plans).tidy).toBe(1)
+  })
+
+  it("retires noise steps on sweep without putting them on the board", () => {
+    useFollowStore.setState({
+      intentions: [
+        {
+          id: "frag",
+          at: DEC14.toISOString(),
+          day: "2026-12-14",
+          said: "So basically I'm tweaking",
+          source: "chat",
+          steps: [{ id: "frag_0", intentionId: "frag", order: 0, what: "So basically", hedge: "will", verdict: "open", standing: "proposed", repeats: [], asked: [] }],
+        },
+      ],
+    })
+    expect(sweepTidy(DEC19)).toBe(0)
+    expect(allSteps(useFollowStore.getState())[0]).toMatchObject({ verdict: "dropped", standing: "confirmed" })
+    expect(waitingCounts(useReportStore.getState().plans).tidy).toBe(0)
   })
 })

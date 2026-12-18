@@ -510,7 +510,7 @@ function ChatPane({ onThought }: { onThought: (line: BimLine) => void }) {
           ask me
         </button>
         {/* TIDY UP took the CLEAR key's place on 2026-12-16 (it went unused); the store still has `clear`. */}
-        <BoardKeys open={board} setOpen={setBoard} />
+        <BoardKeys open={board} setOpen={setBoard} busy={busy} onReview={() => submit("review questions")} />
       </div>
     </div>
   )

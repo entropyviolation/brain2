@@ -10,7 +10,7 @@
 import { useState } from "react"
 import { formatLocalDateKey } from "@/lib/date-utils"
 import { answerQuestion, dismissQuestion } from "@/lib/reviewer-bimby/answer"
-import { collectPackets, mondayOf, runDayReview, runWeekReview } from "@/lib/reviewer-bimby/run"
+import { BACKFILL_DAYS, BACKFILL_WEEKS, collectPackets, mondayOf, runDayReview, runReviewBackfill, runWeekReview } from "@/lib/reviewer-bimby/run"
 import { openQuestions, useReviewerStore } from "@/lib/reviewer-bimby/store"
 import type { ReviewQuestion, ReviewRun } from "@/lib/reviewer-bimby/types"
 
@@ -86,6 +86,21 @@ export function ReviewerSheetBody() {
     }
   }
 
+  const catchUp = async () => {
+    setRunning(true)
+    setBusy("Catching up")
+    try {
+      const out = await runReviewBackfill({ onProgress: setBusy })
+      const dayWord = out.days.length === 1 ? "day" : "days"
+      const weekWord = out.weeks.length === 1 ? "week" : "weeks"
+      setBusy(`Catch-up sent ${out.days.length} ${dayWord} and ${out.weeks.length} ${weekWord}. A week waits while its days are still in the inbox.`)
+    } catch (e) {
+      setBusy(e instanceof Error ? e.message : String(e))
+    } finally {
+      setRunning(false)
+    }
+  }
+
   const collect = async () => {
     setRunning(true)
     try {
@@ -126,6 +141,9 @@ export function ReviewerSheetBody() {
         </button>
         <button type="button" className="lf-key is-small" disabled={running} onClick={() => void go("week")}>
           Review its week
+        </button>
+        <button type="button" className="lf-key is-small" disabled={running} title={`The last ${BACKFILL_DAYS} days and ${BACKFILL_WEEKS} finished weeks that have no review yet`} onClick={() => void catchUp()}>
+          Catch up
         </button>
         {packets.length ? (
           <button type="button" className="lf-key is-small" disabled={running} onClick={() => void collect()}>

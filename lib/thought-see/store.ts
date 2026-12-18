@@ -13,7 +13,20 @@ import type { ThoughtMeta } from "./types"
 const DB = "brain2-thought-see"
 const EMPTY: ThoughtMeta = { snapshot: null, tags: {}, labels: {}, renames: {} }
 
+let opened: Promise<IDBDatabase> | null = null
+
+/** One connection for the page. A long window reads thousands of vectors. */
 function openDb(): Promise<IDBDatabase> {
+  if (!opened) {
+    opened = openFresh().catch((e) => {
+      opened = null
+      throw e
+    })
+  }
+  return opened
+}
+
+function openFresh(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(DB, 1)
     req.onupgradeneeded = () => {
@@ -55,10 +68,32 @@ export async function loadThoughtMeta(): Promise<ThoughtMeta> {
     const db = await openDb()
     const book = await req<ThoughtMeta | undefined>(db.transaction("meta").objectStore("meta").get("book"))
     if (!book) return EMPTY
-    return { snapshot: book.snapshot ?? null, tags: book.tags ?? {}, labels: book.labels ?? {}, renames: book.renames ?? {} }
+    const chosenK = book.chosenK
+    const lookback = book.lookback
+    return {
+      snapshot: book.snapshot ?? null,
+      tags: book.tags ?? {},
+      labels: book.labels ?? {},
+      renames: book.renames ?? {},
+      ...(typeof chosenK === "number" && Number.isInteger(chosenK) && chosenK >= 1 ? { chosenK } : {}),
+      ...(lookback === "all" || (typeof lookback === "number" && Number.isInteger(lookback) && lookback >= 1) ? { lookback } : {}),
+    }
   } catch {
     return EMPTY
   }
+}
+
+/** Vectors already stored for these line ids. An id with none is left out. */
+export async function loadThoughtVecs(ids: readonly string[]): Promise<Map<string, Vec>> {
+  const out = new Map<string, Vec>()
+  if (typeof indexedDB === "undefined" || !ids.length) return out
+  const db = await openDb()
+  const store = db.transaction("vec").objectStore("vec")
+  for (const id of ids) {
+    const v = await req<Vec | undefined>(store.get(id))
+    if (v?.length) out.set(id, v)
+  }
+  return out
 }
 
 export async function saveThoughtMeta(meta: ThoughtMeta): Promise<void> {

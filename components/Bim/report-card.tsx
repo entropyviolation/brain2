@@ -210,7 +210,8 @@ function Comments({ planId, effect, commentable }: { planId: string; effect: Eff
 export function EffectBlock({ planId, effect, sealed = false, commentable = false }: { planId: string; effect: Effect; sealed?: boolean; commentable?: boolean }) {
   // `sealed`: a field holds a `\secret` span and secrets are hidden, so the field is drawn stripped and cannot be
   // edited (saving the stripped words would delete the secret).
-  const locked = sealed || effect.status === "applied" || effect.status === "rejected" || effect.status === "working"
+  // SAVING keeps Accept/Reject off, not the fields: edits while queued or writing are read at save time (`decide.ts`).
+  const locked = sealed || effect.status === "applied" || effect.status === "rejected"
   const reply = useReplyTo(planId, effect)
   return (
     <article className={`rc-effect is-${effect.status}${reply.on ? " is-reply" : ""}`} data-kind={effect.kind}>
@@ -238,7 +239,7 @@ export function EffectBlock({ planId, effect, sealed = false, commentable = fals
           </>
         ) : null}
         {effect.status === "rejected" ? <button type="button" data-no95 onClick={() => reconsiderEffect(planId, effect.id)}>Reconsider</button> : null}
-        {effect.status !== "working" ? <button type="button" data-no95 className="rc-reply" aria-pressed={reply.on} onClick={reply.toggle}>{reply.on ? "Replying…" : "Reply"}</button> : null}
+        <button type="button" data-no95 className="rc-reply" aria-pressed={reply.on} onClick={reply.toggle}>{reply.on ? "Replying…" : "Reply"}</button>
       </div>
     </article>
   )
@@ -253,7 +254,6 @@ export function ReportCard({ reportId }: { reportId: string }) {
   const plan = useMemo(() => (asWritten ? maskSecrets(asWritten, shown) : undefined), [asWritten, shown])
   if (!plan || !asWritten) return <p className="rc-gone">This plan is no longer kept on this device.</p>
   const pending = plan.effects.filter((e) => e.status === "pending").length
-  const saving = plan.effects.some((e) => e.status === "working")
   return (
     <section className="rc" aria-label="BIM's plan for your report">
       <details className="rc-trace" open>
@@ -261,7 +261,7 @@ export function ReportCard({ reportId }: { reportId: string }) {
         <ol>{plan.trace.map((t, i) => <li key={i}>{t}</li>)}</ol>
       </details>
       {plan.effects.map((e, i) => <EffectBlock key={e.id} planId={plan.id} effect={e} sealed={!shown && asWritten.effects[i]!.fields.some((f) => typeof f.value === "string" && hasSecretSpans(f.value))} />)}
-      {pending > 1 && !saving ? (
+      {pending > 1 ? (
         <div className="rc-actions rc-all">
           <button type="button" data-no95 className="rc-accept" onClick={() => acceptAll(plan.id)}>Accept all {pending}</button>
           <button type="button" data-no95 onClick={() => rejectAll(plan.id)}>Reject all</button>

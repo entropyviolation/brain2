@@ -6,7 +6,7 @@
  * numbers are counted, not guessed. Each answer names the refs it used.
  */
 
-import { hours, type OpPart, type OpWorld } from "./world"
+import { hours, type OpCost, type OpPart, type OpTodo, type OpWorld } from "./world"
 import type { QuestionKind } from "./read"
 
 export interface CodeAnswer {
@@ -123,7 +123,130 @@ export function statusAnswer(w: OpWorld): CodeAnswer {
   return { text: lines.join("\n"), cites: [...phase.cites.slice(0, 3), ...(last ? [last.ref] : [])] }
 }
 
-export function codeAnswer(kind: QuestionKind, w: OpWorld): CodeAnswer | null {
+const money = (n: number): string => `$${Number.isInteger(n) ? n : n.toFixed(2)}`
+
+function range(rows: OpCost[]): { low: number; high: number; known: number } {
+  let low = 0
+  let high = 0
+  let known = 0
+  for (const c of rows) {
+    if (typeof c.low !== "number") continue
+    low += c.low
+    high += c.high ?? c.low
+    known++
+  }
+  return { low, high, known }
+}
+
+const span = (r: { low: number; high: number }) => (r.low === r.high ? money(r.low) : `${money(r.low)}–${money(r.high)}`)
+
+const costLine = (c: OpCost) => `- ${c.name}: ${c.amount || "no amount"}${c.status === "check" ? " (no real number yet)" : ""}`
+
+/**
+ * What it has cost and will cost, counted from the Budget list. Paid rows are summed; "check" rows have no
+ * real number yet and are named, never guessed into the total.
+ */
+export function moneyAnswer(w: OpWorld, said = ""): CodeAnswer | null {
+  if (!w.budget.length) {
+    if (!/\$|\b(costs?|budget|money|paid|dollars?|expenses?|fees?|price)\b/i.test(said)) return null
+    return { text: `No costs are filed on ${w.title} yet. Paste a status update with a cost section ("Spent so far", "Fixed monthly costs") and I will put each cost on its budget list.`, cites: [] }
+  }
+  const spent = w.budget.filter((c) => c.kind === "spent")
+  const monthly = w.budget.filter((c) => c.kind === "monthly")
+  const perUse = w.budget.filter((c) => c.kind === "per use")
+  const other = w.budget.filter((c) => !["spent", "monthly", "per use"].includes(c.kind))
+  const lines: string[] = []
+  if (spent.length) {
+    const paid = spent.filter((c) => c.status === "paid")
+    const check = spent.filter((c) => c.status === "check")
+    const free = spent.filter((c) => c.status === "free")
+    const paidSum = range(paid)
+    const checkGuess = range(check.filter((c) => (c.high ?? 0) > 0))
+    const head = paid.length ? `Spent so far: ${span(paidSum)} paid` : "Spent so far: nothing with a real amount yet"
+    lines.push(`${head}${check.length ? `, plus ${check.length} to check (${check.map((c) => c.name).join(", ")})` : ""}.`)
+    for (const c of [...paid, ...check]) lines.push(costLine(c))
+    if (free.length) lines.push(`Free so far: ${free.map((c) => c.name).join(", ")}.`)
+    if (check.length && checkGuess.known) lines.push(`If the ones to check are what was guessed, that adds about ${span(checkGuess)}. Check the receipts for the real numbers.`)
+  }
+  if (monthly.length) {
+    const r = range(monthly.filter((c) => !c.cadence || c.cadence === "month"))
+    lines.push(`Monthly going forward: about ${money(r.low)} a month now${r.high > r.low ? `, up to ${money(r.high)} if the free plans run out` : ""}.`)
+    for (const c of monthly) lines.push(costLine(c))
+  }
+  if (perUse.length) {
+    lines.push("Per use (estimates):")
+    for (const c of perUse) lines.push(costLine(c))
+  }
+  for (const c of other) lines.push(costLine(c))
+  return { text: lines.join("\n"), cites: w.budget.slice(0, 12).map((c) => c.ref) }
+}
+
+function shortDay(date: string): string {
+  const [y, m, d] = date.split("-").map(Number)
+  return new Date(y!, (m ?? 1) - 1, d ?? 1).toLocaleDateString("en-US", { month: "short", day: "numeric" })
+}
+
+/**
+ * Next steps. The newest status update's phases first, in the order it said them, open steps only;
+ * then its loose to-dos (a gap, something noticed). With no update, the current phase's open steps.
+ */
+export function nextAnswer(w: OpWorld): CodeAnswer {
+  const byId = new Map(w.todos.map((t) => [t.id, t]))
+  const latest = w.todos.map((t) => t.fromUpdate ?? "").filter(Boolean).sort().at(-1)
+  const cites: string[] = []
+  const lines: string[] = []
+  const blocked = w.todos.filter((t) => !t.done && /^blocked$/i.test(t.status ?? ""))
+  if (latest) {
+    const phases = w.phases.filter((p) => p.steps.some((s) => byId.get(s.id)?.fromUpdate === latest))
+    const listed = new Set<string>()
+    let first = true
+    for (const p of phases) {
+      const open = p.steps.filter((s) => !s.done)
+      if (!open.length) continue
+      lines.push(first ? `Next, from the ${shortDay(latest)} update: ${p.title}` : `Then ${p.title}`)
+      first = false
+      open.forEach((s, i) => {
+        listed.add(s.id)
+        const todo = byId.get(s.id)
+        if (todo) cites.push(todo.ref)
+        lines.push(`${i + 1}. ${s.title}`)
+      })
+    }
+    const loose = w.todos.filter((t) => !t.done && t.fromUpdate === latest && !listed.has(t.id))
+    if (loose.length) {
+      lines.push(first ? `Open from the ${shortDay(latest)} update:` : "Also open from that update:")
+      for (const t of loose) {
+        lines.push(`- ${t.title}`)
+        cites.push(t.ref)
+      }
+    }
+    if (!lines.length) lines.push(`Everything from the ${shortDay(latest)} update is done.`)
+  } else {
+    const cur = w.phases.find((p) => p.state === "current")
+    if (cur) {
+      const open = cur.steps.filter((s) => !s.done)
+      lines.push(`Next, in ${cur.title}:`)
+      open.slice(0, 10).forEach((s, i) => lines.push(`${i + 1}. ${s.title}`))
+      const after = w.phases[w.phases.indexOf(cur) + 1]
+      if (after) lines.push(`Then ${after.title}.`)
+      cites.push(cur.ref)
+    } else {
+      const open = w.todos.filter((t) => !t.done)
+      if (!open.length) return { text: "Nothing is open.", cites: [] }
+      lines.push(`${open.length} open. The first ones:`)
+      open.slice(0, 8).forEach((t: OpTodo, i) => {
+        lines.push(`${i + 1}. ${t.title}`)
+        cites.push(t.ref)
+      })
+    }
+  }
+  if (blocked.length) lines.push(`Blocked: ${blocked.map((t) => t.title).join(", ")}.`)
+  return { text: lines.join("\n"), cites: cites.slice(0, 12) }
+}
+
+export function codeAnswer(kind: QuestionKind, w: OpWorld, said = ""): CodeAnswer | null {
+  if (kind === "money") return moneyAnswer(w, said) ?? timeAnswer(w)
+  if (kind === "next") return nextAnswer(w)
   if (kind === "phase") return phaseAnswer(w)
   if (kind === "left") return leftAnswer(w)
   if (kind === "time") return timeAnswer(w)
@@ -134,6 +257,8 @@ export function codeAnswer(kind: QuestionKind, w: OpWorld): CodeAnswer | null {
 /** Questions to start with, from what this operation has. */
 export function starterLines(w: OpWorld): string[] {
   const out = ["What phase am I on and what's coming up?"]
+  if (w.todos.some((t) => t.fromUpdate && !t.done)) out.unshift("What are the next steps?")
+  if (w.budget.length) out.splice(1, 0, "How much have we spent so far?")
   if (w.todos.some((t) => !t.done)) out.push("What's left?")
   if (w.work.length) out.push("How much time have I put in?")
   const stage = w.parts.find((p) => p.stages.length)?.stages[0]

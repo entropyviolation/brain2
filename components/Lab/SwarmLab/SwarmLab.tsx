@@ -116,7 +116,8 @@ export function SwarmLab() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || document.querySelector(".sl-drill")) return
+      // A popup over the lab (BIM Chat, Quick Add) closes on its own Esc; the lab stays.
+      if (e.key !== "Escape" || e.defaultPrevented || document.querySelector(".sl-drill, [role=dialog], [aria-modal=true]")) return
       const a = document.activeElement as HTMLElement | null
       if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return a.blur()
       router.push("/lab/swarm-vote")

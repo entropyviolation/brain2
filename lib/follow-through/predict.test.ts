@@ -229,12 +229,12 @@ describe("check-in and thought features", () => {
     return { id: "c", at: at.toISOString(), day: "2026-12-16", phase: "after", energy, mood, excitement: pull, resistance: pushN, words: "", by: "asked", standing: "confirmed" }
   }
 
-  function row(feelings: Feeling[] = [], thoughts: { at: string; cluster: number }[] = []) {
+  function row(feelings: Feeling[] = [], thoughts: { at: string; cluster: number }[] = [], cues: Parameters<typeof featureRow>[4] = {}) {
     const l = emptyLedger()
     const plan = intention("now", planAt, [step("a", "must", "open", "proposed")])
     l.intentions.push(plan)
     l.feelings.push(...feelings)
-    return featureRow(l, plan, plan.steps[0]!, thoughts)
+    return featureRow(l, plan, plan.steps[0]!, thoughts, cues)
   }
 
   it("a check-in changes the feature row", () => {

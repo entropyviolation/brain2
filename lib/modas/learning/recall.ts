@@ -72,7 +72,8 @@ export function parseRecall(raw: unknown, addresses: ReadonlySet<string>, modaId
     const address = "address" in row && typeof row.address === "string" ? row.address : ""
     if (!address || !addresses.has(address) || seen.has(address)) continue
     seen.add(address)
-    const ids = "modaIds" in row && Array.isArray(row.modaIds) ? row.modaIds.filter((id): id is string => typeof id === "string" && modaIds.has(id)) : []
+    const raw: unknown[] = "modaIds" in row && Array.isArray(row.modaIds) ? row.modaIds : []
+    const ids = raw.filter((id): id is string => typeof id === "string" && modaIds.has(id))
     out.push({ address, modaIds: [...new Set(ids)] })
   }
   return out

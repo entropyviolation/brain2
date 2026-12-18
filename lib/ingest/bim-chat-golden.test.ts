@@ -18,7 +18,7 @@ import { fieldValue } from "@/lib/report-bimby/types"
 import { sendToBim, useBimChatStore } from "./bim-chat"
 import { askWhichReading, fixOnlyWhenFixShaped } from "./bim-chat-ladder"
 import { canonicalPrefix, carriedPrefix, emptyPrefixReply, readLinePrefix } from "./bim-chat-prefix"
-import { habitsAnswer, readHabitsAsk } from "./bim-chat-habits"
+import { habitsAnswer, readHabitsAsk, readHabitsQuery } from "./bim-chat-habits"
 import { readKeyAsk } from "@/lib/key-help"
 import { readPatterns } from "@/lib/thought-patterns/patterns"
 import type { SwitchboardResult } from "./bim-switchboard"
@@ -173,6 +173,23 @@ describe("turn 2: habits come from the board", () => {
     expect(text).toContain("• Water — 5 of 8 glasses")
     expect(text).toContain("2 of 4 met today (50%)")
     expect(text).toContain("Longest streak:")
+  })
+
+  it("reads the day a question names, and lists only the misses when asked", async () => {
+    seedBoard()
+    // NOW is Friday 2026-12-04, so "thursday" is yesterday, 2026-12-03: Skincare and Make bed were done then.
+    expect(readHabitsQuery("which daily habits did i not complete on thursday ?", NOW)).toEqual({ scope: "daily", day: "2026-12-03", filter: "missed" })
+    expect(readHabitsQuery("what are my daily habits", NOW)).toEqual({ scope: "daily", filter: "all" })
+    const line = await sendToBim("which daily habits did i not complete on thursday ?", NOW, { llm: false })
+    expect(line.route).toBe("HABITS · daily · 2026-12-03 · missed · board · code")
+    expect(line.text).toContain("2 of 4 daily habits not met yesterday (Thursday, Dec 3)")
+    expect(line.text).toContain("• Water — 0 of 8 glasses")
+    expect(line.text).toContain("• Read — 0 of 5 pages")
+    expect(line.text).not.toContain("Skincare")
+    expect(line.text).toContain("2 of 4 met yesterday (Thursday, Dec 3) (50%)")
+    const met = habitsAnswer(NOW, { scope: "daily", day: "2026-12-03", filter: "met" })
+    expect(met).toContain("• Skincare — done")
+    expect(met).not.toContain("Water")
   })
 
   it("says so when the board is empty", () => {

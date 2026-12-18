@@ -6,7 +6,7 @@
  * merge is not also filed or linked the same night, so the card never asks two things of one item.
  */
 import { filings } from "./file"
-import { linkings, unlinkings } from "./link"
+import { linkings, sameNameLinkings, unlinkings } from "./link"
 import { itemMerges, listMerges } from "./merge"
 import { retirements } from "./retire"
 import { hunchLinkings } from "@/lib/hunches/find"
@@ -36,6 +36,8 @@ export function itemsOf(t: TidyUp): string[] {
       return [t.itemId]
     case "link":
       return [t.sourceId, t.targetId]
+    case "link-group":
+      return [t.hubId, ...t.memberIds]
     case "unlink":
       return [t.sourceId]
     case "retire-project":
@@ -59,7 +61,9 @@ export function runGardener(world: GardenerWorld, opts: GardenerOptions = {}): G
   const files = jobs.has("file") ? filings({ tasks, lists, whereVerdicts: world.whereVerdicts, now: world.now, dismissed }).filter(free).slice(0, perJob) : []
   for (const t of files) for (const id of itemsOf(t)) busy.add(id)
   // G9: a strong hunch (`lib/hunches/`) is offered as a link, after the fixes and before the densify links.
-  const linkPool = jobs.has("link") ? [...unlinkings(tasks, dismissed), ...hunchLinkings(tasks, dismissed, world.now, opts.hunches), ...linkings(tasks, dismissed, perJob * 2)] : []
+  const linkPool = jobs.has("link")
+    ? [...unlinkings(tasks, dismissed), ...hunchLinkings(tasks, dismissed, world.now, opts.hunches), ...sameNameLinkings(tasks, dismissed), ...linkings(tasks, dismissed, perJob * 2)]
+    : []
   const links = linkPool.filter((t, i) => linkPool.findIndex((o) => o.id === t.id) === i).filter(free).slice(0, perJob)
   const retires = jobs.has("retire") ? retirements({ tasks, lists, now: world.now, dismissed, retireDays: opts.retireDays ?? DEFAULT_RETIRE_DAYS }).filter(free).slice(0, perJob) : []
 

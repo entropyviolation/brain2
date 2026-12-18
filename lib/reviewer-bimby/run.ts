@@ -9,6 +9,7 @@
  * Engine `claude-code` (the default): a review becomes a packet in the hub's inbox and a run marked `waiting`; a
  * scheduled Claude Code task answers it on your plan, and `collectPackets` (every tick, and from the lab sheet)
  * reads the answer back through the same checks. Engine `api` calls the Claude API through the hub.
+ * `runReviewBackfill` walks further back than the nightly three days: fourteen days and six finished weeks.
  */
 "use client"
 
@@ -16,6 +17,7 @@ import { formatLocalDateKey } from "@/lib/date-utils"
 import { isPhoneWebStorage } from "@/lib/phone-device"
 import { useTaskStore } from "@/lib/task-store"
 import { afterPersistHydrated } from "@/lib/use-persist-hydrated"
+import { landHunchClaims } from "./answer"
 import { callClaude, filePacket, packetAnswer, sendPacket } from "./client"
 import { applyPacket, dayPacket, readAnswerFile, weekPacket, type Packet, type PacketMeta } from "./packet"
 import { blankRun, reviewDay, reviewWeek, type ReviewOut, type WeekMaterial } from "./review"
@@ -43,7 +45,10 @@ export function mondayOf(date: string): string {
 function keep(out: ReviewOut): void {
   const s = useReviewerStore.getState()
   s.putRun(out.run)
-  if (out.run.calls) s.setHunches(out.hunches)
+  if (out.run.calls) {
+    s.setHunches(out.hunches)
+    landHunchClaims(out.hunches)
+  }
   if (out.questions.length) s.addQuestions(out.questions)
 }
 
@@ -133,6 +138,31 @@ const weekWaits = (monday: string, packets: readonly PacketMeta[]) => {
   return packets.some((p) => p.scope === "day" && days.has(p.period))
 }
 
+/** How far Catch up walks: two weeks of days, and six finished weeks for patterns. */
+export const BACKFILL_DAYS = 14
+export const BACKFILL_WEEKS = 6
+
+/**
+ * Days and finished weeks with no run, oldest first. `today` is `YYYY-MM-DD`. A week is the Monday of a week
+ * that has already ended. Pure over its inputs.
+ */
+export function backfillPeriods(today: string, has: (id: string) => boolean, o: { days?: number; weeks?: number } = {}): { days: string[]; weeks: string[] } {
+  const daysN = Math.max(0, o.days ?? BACKFILL_DAYS)
+  const weeksN = Math.max(0, o.weeks ?? BACKFILL_WEEKS)
+  const days: string[] = []
+  for (let n = daysN; n >= 1; n--) {
+    const d = addDays(today, -n)
+    if (!has(`review-day-${d}`)) days.push(d)
+  }
+  const weeks: string[] = []
+  let monday = addDays(mondayOf(today), -7 * weeksN)
+  for (let i = 0; i < weeksN; i++) {
+    if (!has(`review-week-${monday}`)) weeks.push(monday)
+    monday = addDays(monday, 7)
+  }
+  return { days, weeks }
+}
+
 /** What a tick would run now. Pure over its inputs. */
 export function duePeriods(now: Date, has: (id: string) => boolean): { days: string[]; week: string | null } {
   if (now.getHours() < NIGHT_DONE_HOUR) return { days: [], week: null }
@@ -140,6 +170,33 @@ export function duePeriods(now: Date, has: (id: string) => boolean): { days: str
   const days = [1, 2, 3].map((n) => addDays(today, -n)).filter((d) => !has(`review-day-${d}`))
   const lastMonday = addDays(mondayOf(today), -7)
   return { days, week: has(`review-week-${lastMonday}`) ? null : lastMonday }
+}
+
+/**
+ * Review days and finished weeks further back than the nightly tick. Days go oldest first. A week whose days are
+ * still waiting on a packet waits with them, so a week is not read before the days it stands on.
+ */
+export async function runReviewBackfill(o: { days?: number; weeks?: number; onProgress?: (n: string) => void } = {}): Promise<{ days: string[]; weeks: string[] }> {
+  await collectPackets()
+  const today = formatLocalDateKey(new Date())
+  const has = (id: string) => {
+    const r = reviewRun(id)
+    return !!r && !(r.error && r.calls === 0)
+  }
+  const due = backfillPeriods(today, has, o)
+  const ran = { days: [] as string[], weeks: [] as string[] }
+  for (const d of due.days) {
+    o.onProgress?.(`Day ${d}`)
+    await runDayReview(d, { onProgress: o.onProgress })
+    ran.days.push(d)
+  }
+  for (const w of due.weeks) {
+    if (weekWaits(w, useReviewerStore.getState().packets)) continue
+    o.onProgress?.(`Week of ${w}`)
+    await runWeekReview(w, { onProgress: o.onProgress })
+    ran.weeks.push(w)
+  }
+  return ran
 }
 
 export async function reviewerTick(now = new Date()): Promise<void> {

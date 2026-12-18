@@ -12,7 +12,7 @@ import { create } from "zustand"
 import { persist } from "zustand/middleware"
 import { createCogsJSONStorage, registerPersistRehydrator } from "@/lib/persist-storage"
 import { persistKey } from "@/lib/storage-keys"
-import { thoughtCues } from "@/lib/thought-see/cues"
+import { thoughtBook, thoughtCues } from "@/lib/thought-see/cues"
 import { PREDICT_MODEL, fitRegression, holdPredictions, regressionMath, scorecard, scorePredictions, type LogitModel, type PredictCues, type Prediction, type Scorecard } from "./predict"
 import type { Ledger } from "./types"
 
@@ -30,7 +30,9 @@ export function setPredictCueReader(fn: () => PredictCues): void {
 
 function cues(): PredictCues {
   try {
-    return readCues()
+    const base = readCues()
+    const span = thoughtBook().span
+    return span ? { ...base, thoughtSpan: span } : base
   } catch {
     return {}
   }

@@ -63,6 +63,8 @@ export type ThoughtSnapshot = {
   /** Set when the local embedder was absent or returned nothing. No vector is invented. */
   skipped?: string
   modelCalls: number
+  /** The window this book read: days, or "all". Absent on a book from before this, which read 90 days. */
+  lookback?: number | "all"
 }
 
 export type ThoughtMeta = {
@@ -73,4 +75,11 @@ export type ThoughtMeta = {
   labels: Record<string, ThoughtTag[]>
   /** Cluster key (medoid line id) → the person's name. Wins over `proposed`. */
   renames: Record<string, string>
+  /**
+   * How many clusters the person asked for. Absent means the night still picks k
+   * by silhouette, from 2 to 8. The map's `snapshot.k` is how many landed.
+   */
+  chosenK?: number
+  /** The window the person picked. Absent means 90 days. The night reads it too. */
+  lookback?: number | "all"
 }

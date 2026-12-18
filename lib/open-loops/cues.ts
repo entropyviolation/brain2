@@ -11,6 +11,7 @@
  * Words that only name the habit board ("daily", "habit", "update", "count") are not cues.
  */
 import { contentWords } from "@/lib/follow-through/read"
+import { phraseHangs } from "./kinds"
 import { DUTY_KINDS, type OpenLoop } from "./loops"
 
 /** Words too common to call a loop back on their own. */
@@ -18,7 +19,7 @@ import { DUTY_KINDS, type OpenLoop } from "./loops"
  * Too common to call a loop back on their own. "daily" and "habit" are how a line asks to file a habit
  * ("update daily habit"); two of them used to bring back an older loop that only shared those words.
  */
-const WEAK = new Set("call text email send get buy make go see fix write ask tell new old good bad back some time daily habit habits update count counted counts".split(" "))
+const WEAK = new Set("call text email send get buy make go see fix write ask tell new old good bad back some time daily habit habits update count counted counts like long".split(" "))
 
 export interface Cue {
   loop: OpenLoop
@@ -42,7 +43,7 @@ export function cuesFor(loops: readonly OpenLoop[], line: { text: string; addres
   const words = new Set(contentWords(line.text))
   const out: Cue[] = []
   for (const loop of loops) {
-    if (loop.status !== "open" || loop.soon || seen.has(loop.key) || loop.kind === "expect") continue
+    if (loop.status !== "open" || loop.soon || seen.has(loop.key) || loop.kind === "expect" || phraseHangs(loop.what)) continue
     if (line.address && loop.mentions.some((m) => m.address === line.address)) continue
     const person = loop.with ? contentWords(loop.with).filter((w) => words.has(w)) : []
     const own = cuesOf({ what: loop.what }).filter((w) => words.has(w))

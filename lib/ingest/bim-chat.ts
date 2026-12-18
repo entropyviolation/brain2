@@ -20,7 +20,7 @@ import { linkText } from "@/lib/bim-flow/entity-link"
 import { snapshotFromStores } from "@/lib/bim-flow/store-snapshot"
 import { awardCapturePoints } from "@/lib/capture-points"
 import { setSaidInChat } from "./apply-tell"
-import { looksLikeFactQuestion } from "./bim-facts"
+import { askedNote, looksLikeFactQuestion } from "./bim-facts"
 import { useBimLlmMode } from "./bim-switchboard"
 import { editSummarized } from "@/lib/record-summary/run"
 import { readsAsRecordEdit } from "@/lib/record-summary/read"
@@ -47,6 +47,7 @@ import { createChatQueue } from "./chat-queue"
 import { carriedPrefix, emptyPrefixReply, readLinePrefix, canonicalPrefix } from "./bim-chat-prefix"
 import { PAGE_ID, beat, claim, quiet, release } from "./bim-chat-resume"
 import { isFastBimCommand } from "./bim-fast-command"
+import { isTapAnswerTurn, tapAnswerLine } from "./bim-tap-answer"
 import { askConvoTitle, cleanTitle, RETITLE_AT, yourLineCount } from "./bim-chat-title"
 import { notePassing } from "@/lib/passing-bimby/run"
 import type { WebSearch } from "@/lib/bim-flow/web-lane"
@@ -70,13 +71,12 @@ import { BIM_CHAT_ID, BIM_CHAT_SOURCE, type BimLine, CONVO_CAP, type LaneCtx, ty
 import { attachmentTag } from "./chat-drop"
 import { type BimChatState, type BimConvo, type ConvoMeta, NEW_META, allBimLines, earlierTurns, byLastAt, convoEntries, convoId, convoLinesWhere, convoRecord, convoTitle, inConvo, metaOf, openEntry, pairOf, shelve, unwaited, withMeta } from "./bim-chat-convos"
 import { forgetConvo, mem, memoryOwnerId, switchMemoryTo } from "./bim-chat-memory"
-import { checkInLine, rememberLearned } from "./bim-chat-asks"
+import { checkInLine, keepFact, rememberLearned } from "./bim-chat-asks"
+import { ASK_ME_ROUTE, askAnswerText, readAskAnswer, useAskFeedbackStore } from "@/lib/ask-me/answer"
 import { settleAskMe } from "@/lib/ask-me/run"
 import { cutReplyText, noteTurn, tryCorrect, undoTop, writesSince } from "./bim-chat-correct-run"
 import { cueGate, learnModelRead, learnQuietly, modelEvent, resolveGate } from "./bim-chat-models"
-import { LANE_BODIES, guardHolds, hasCard } from "./bim-chat-lane-bodies"
-import { reviewNudge } from "@/lib/reviewer-bimby/chat"
-import { openQuestions, useReviewerStore } from "@/lib/reviewer-bimby/store"
+import { LANE_BODIES, guardHolds } from "./bim-chat-lane-bodies"
 import { observeQuietly } from "./bim-chat-observe"
 import { dropObservations } from "./bim-observations"
 import { inArea, LINE_FACTS_V, stampFacts } from "./bim-line-facts"
@@ -134,7 +134,7 @@ async function inContext(text: string, now: Date, opts: SendOpts & { line?: unkn
  * One line from you. Never throws. A follow-up is made whole from the thread first; the reply carries
  * `readAs` so you can see what BIM took it to mean. Any question becomes the thread's new focus.
  */
-type SendToBimOpts = { llm?: boolean; lastBim?: string; photos?: IncomingAttachment[]; origin?: TraceOrigin; about?: CardRef; line?: LineRef & { pair?: string }; search?: WebSearch; chatId?: string; learned?: { query: string }; lineId?: string; signal?: AbortSignal; onLive?: (live: TurnLive) => void; summaryFor?: string }
+type SendToBimOpts = { llm?: boolean; lastBim?: string; photos?: IncomingAttachment[]; origin?: TraceOrigin; about?: CardRef; line?: LineRef & { pair?: string }; search?: WebSearch; chatId?: string; learned?: { query: string }; lineId?: string; signal?: AbortSignal; onLive?: (live: TurnLive) => void; summaryFor?: string; askMe?: string }
 
 /**
  * One turn is one write run (graph integrity G1): every item write any lane makes in it shares one `runId`, names
@@ -186,7 +186,7 @@ async function sendToBimTurn(text: string, now: Date, opts: SendToBimOpts): Prom
   // A cancelled turn stops counting model calls at once: a call it still makes is not the next turn's (2026-12-05).
   opts.signal?.addEventListener("abort", unwatch, { once: true })
   const newestBefore = useIngestStore.getState().events[0]?.id
-  const fastTurn = !opts.photos?.length && isFastBimCommand(text, now)
+  const fastTurn = !opts.photos?.length && (isFastBimCommand(text, now) || isTapAnswerTurn(text, now, opts.lastBim))
   if (bimTurnDelayMs && !fastTurn) await new Promise<void>((done) => setTimeout(done, bimTurnDelayMs))
   let learn = false
   let route: string | undefined
@@ -221,6 +221,22 @@ async function sendToBimTurn(text: string, now: Date, opts: SendToBimOpts): Prom
       rec.add({ kind: "tool-call", actor: "card-reply", status: prepStatus(step), t0, ...prepNote(step) })
       if (replied) return close(bimLine(replied.text, { route: replied.route, ...(replied.reportId ? { reportId: replied.reportId } : {}), ...(replied.evidence?.length ? { evidence: replied.evidence } : {}) }))
       turn.stage = "correct"
+    }
+    // The line after an Ask me line (or a reply to one) answers its questions: each answer is kept on its question,
+    // critique of the questions is kept for the next Ask me, and nothing becomes a Tracking log (`lib/ask-me/answer.ts`).
+    if (opts.askMe && !opts.photos?.length) {
+      const plan = readAskAnswer(opts.askMe, text)
+      if (plan) {
+        turn.stage = "ask-me"
+        for (const p of plan.pairs) {
+          const note = askedNote(p.question, p.answer)
+          if (note) keepFact(note, now)
+        }
+        if (plan.feedback.length) useAskFeedbackStore.getState().add(plan.feedback, now)
+        const route = `ASK ME · answers ${plan.pairs.length}${plan.feedback.length ? " · feedback" : ""} · code`
+        rec.add({ kind: "decision", actor: "ask-me", status: "ok", note: route })
+        return close(bimLine(askAnswerText(plan), { route, kind: "tell" as BimLine["kind"] }))
+      }
     }
     // A line sent as a reply to an earlier chat line (right-click → Reply to): a to-do that line made may be done or
     // dropped (`line-reply.ts`). Anything else goes on through the chat with the quoted line as what it answers.
@@ -276,6 +292,15 @@ async function sendToBimTurn(text: string, now: Date, opts: SendToBimOpts): Prom
       }
       turn.stage = "correct"
     }
+    // Review and follow-through taps: code only, before correction, lanes, router, cues, passing.
+    if (!opts.photos?.length) {
+      const tap = tapAnswerLine(text, now, opts.lastBim)
+      if (tap) {
+        turn.stage = "review"
+        rec.add({ kind: "decision", actor: tap.route?.startsWith("FOLLOW ·") ? "follow-through" : "review", status: "ok", note: tap.route })
+        return close(tap)
+      }
+    }
     opts.signal?.throwIfAborted()
     const routed = await routeToBim(text, now, { ...opts, ...kept, rec, turn }, newestBefore)
     // Past the time limit nothing more is written: no follow-through, no passing notes, no cues.
@@ -286,8 +311,9 @@ async function sendToBimTurn(text: string, now: Date, opts: SendToBimOpts): Prom
     turn.stage = "follow-through"
     let t0 = rec.clock()
     const followedLine = await followed(routed, text, now, opts, budget)
-    // Once a day, while the Reviewer BIMBY has questions waiting, a plain reply says so with one key (`lib/reviewer-bimby/chat.ts`).
-    const line = followedLine === routed ? withReviewNudge(routed, now, budget) : followedLine
+    // Waiting review questions are the REVIEW key's count under the message box (`components/Bim/proposal-board.tsx`),
+    // not a line in the reply. The once-a-day nudge line left chat on 2026-12-18.
+    const line = followedLine
     rec.add({ kind: "tool-call", actor: "follow-through", status: line === routed ? "pass" : "ok", t0, ...(budget.refused.length ? { note: `ask refused: ${budget.refused.map((r) => `${r.lane} (${r.why})`).join(", ")}` } : {}) })
     // BIM learns lasting things about you from what you say, after the reply, off the turn (`lib/coach-bimby/learn.ts`).
     // Started in `finally`, once this turn's Trace stops counting model calls.
@@ -391,14 +417,6 @@ async function followed(line: BimLine, text: string, now: Date, opts: { photos?:
   } catch {
     return line
   }
-}
-
-/** The Reviewer's once-a-day line, on a plain reply with no question or card of its own and the turn's ask unspent. */
-function withReviewNudge(line: BimLine, now: Date, budget: AskBudget): BimLine {
-  if (line.choices?.length || line.status === "needs_clarify" || line.status === "error" || hasCard(line) || inArea(line, "REVIEW")) return line
-  if (!openQuestions(useReviewerStore.getState().questions).length || !budget.request("review-nudge")) return line
-  const nudge = reviewNudge(now)
-  return nudge ? { ...line, text: `${line.text}\n\n${nudge.text}`, choices: nudge.choices } : line
 }
 
 /** Executor writes that already put this line on Tracking, so the Passing BIMBY leaves it alone. */
@@ -666,6 +684,8 @@ function bimChatActions(set: StoreApi<BimChatState>["setState"], get: StoreApi<B
         const lastBim = prevBim?.text
         const replied = line ? own.find((l) => l.id === line.id) : undefined
         const summaryFor = replied?.summaryFor ?? (line ? undefined : prevBim?.summaryFor)
+        const askedLine = line ? replied : prevBim
+        const askMe = askedLine?.who === "bim" && ASK_ME_ROUTE.test(askedLine.route ?? "") ? askedLine.text : undefined
         const newestBefore = useIngestStore.getState().events[0]?.id
         // A turn that never ends must not hold every line sent after it: past TURN_LIMIT_MS this line is marked
         // failed (with "try again") and the next one runs.
@@ -678,7 +698,7 @@ function bimChatActions(set: StoreApi<BimChatState>["setState"], get: StoreApi<B
           set((s) => inConvo(s, hasSlot, (ls) => ls.map((l) => (l.id === slot.id && l.waiting && l.text !== said ? { ...l, text: said } : l))))
         }
         reply = await Promise.race([
-          sendToBim(text, sentAt, { llm: useBimLlmMode.getState().on, lastBim, photos, chatId: convo, lineId: mine.id, signal: stop.signal, onLive, ...(summaryFor ? { summaryFor } : {}), ...(lookup ? { learned: lookup } : {}), ...(about ? { about } : line ? { line: { ...line, pair: pairOf(line, own) } } : {}) }),
+          sendToBim(text, sentAt, { llm: useBimLlmMode.getState().on, lastBim, photos, chatId: convo, lineId: mine.id, signal: stop.signal, onLive, ...(summaryFor ? { summaryFor } : {}), ...(askMe ? { askMe } : {}), ...(lookup ? { learned: lookup } : {}), ...(about ? { about } : line ? { line: { ...line, pair: pairOf(line, own) } } : {}) }),
           new Promise<BimLine>((done) => {
             timer = setTimeout(() => {
               stop.abort(new TurnCancelled())
@@ -745,6 +765,7 @@ function bimChatActions(set: StoreApi<BimChatState>["setState"], get: StoreApi<B
         const ahead = get().queued
         // The conversation this line belongs to, even after you switch away: its turn runs with that chat's memory.
         const convo = get().openId
+        const lastBim = [...get().lines].reverse().find((l) => l.who === "bim" && !l.waiting)?.text
         // A plain text line can run again if BIM closes before its turn starts (`unwaited`, `resumeQueued`).
         const plain = !!text && !photos.length && !about && !line && !lookup
         const slot: BimLine = { id: lineId(), at: sentAt.toISOString(), who: "bim", text: ahead ? `queued · ${ahead} ahead` : "…", waiting: true, replyTo: mine.id, ...(plain ? { resume: { convo, page: PAGE_ID } } : {}) }
@@ -752,7 +773,7 @@ function bimChatActions(set: StoreApi<BimChatState>["setState"], get: StoreApi<B
         // Told reader (`lib/modas/self-image/told.ts`): "I love …", "I value …" said here becomes a told self-claim citing this line.
         if (plain) void import("@/lib/modas/self-image/told-run").then((m) => m.readToldOnSend(mine)).catch(() => {})
         if (plain) void import("@/lib/graph/extract/line-run").then((m) => m.extractOnSend(text)).catch(() => {})
-        await queueTurn({ text, photos, about, line, lookup, convo, sentAt, mine, slot, fast: isFastBimCommand(text, sentAt) && !photos.length })
+        await queueTurn({ text, photos, about, line, lookup, convo, sentAt, mine, slot, fast: !photos.length && (isFastBimCommand(text, sentAt) || isTapAnswerTurn(text, sentAt, lastBim)) })
         // Cues (`lib/open-loops/cues.ts`): a person or thing an open loop names comes up, so the loop comes back once today.
         if (plain)
           void import("@/lib/open-loops/run")

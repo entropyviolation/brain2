@@ -100,10 +100,13 @@ export function QuickAddKey({
   open = false,
   onOpenChange,
   seed,
+  hideTrigger = false,
 }: {
   open?: boolean
   onOpenChange?: (open: boolean) => void
   seed?: string
+  /** No keycap: the dialog only (the Agent lab opens it from ⌘⇧A, `components/Lab/LabHotkeys.tsx`). */
+  hideTrigger?: boolean
 }) {
   const load = useMemo(
     () => () => import("@/components/quick-add").then((mod) => mod.QuickAdd as ComponentType<QuickAddDoorProps>),
@@ -113,10 +116,12 @@ export function QuickAddKey({
 
   return (
     <>
-      <Button size="sm" className="b2-shell-go gap-1" onClick={() => onOpenChange?.(true)}>
-        <Plus className="h-4 w-4" />
-        <span>Quick Add</span>
-      </Button>
+      {hideTrigger ? null : (
+        <Button size="sm" className="b2-shell-go gap-1" onClick={() => onOpenChange?.(true)}>
+          <Plus className="h-4 w-4" />
+          <span>Quick Add</span>
+        </Button>
+      )}
       <QuickAddWroteHost />
       {QuickAdd ? (
         <QuickAdd hideTrigger open={open} onOpenChange={onOpenChange} seed={seed} />

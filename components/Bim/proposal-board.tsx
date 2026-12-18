@@ -16,9 +16,11 @@
 
 import { useMemo, useRef } from "react"
 import { acceptEffect, rejectEffect } from "@/lib/report-bimby/decide"
+import { triageApproveBoard } from "@/lib/report-bimby/backlog-triage"
 import { useReportStore } from "@/lib/report-bimby/store"
 import type { Effect, ReportPlan } from "@/lib/report-bimby/types"
 import { useTidySweep, waitingCounts } from "@/lib/follow-through/tidy"
+import { openQuestions, useReviewerStore } from "@/lib/reviewer-bimby/store"
 import { hasSecretSpans } from "@/lib/secrets"
 import { maskSecrets, useSecretsShown } from "@/lib/secrets-store"
 import { EffectBlock } from "./report-card"
@@ -27,7 +29,7 @@ import "./report-card.css"
 export type BoardKind = "tidy" | "approve"
 
 const WORDS: Record<BoardKind, { title: string; empty: string; reject: string }> = {
-  tidy: { title: "Tidy up", empty: "Nothing to tidy. Plans still open two days after you said them gather here, one batch a night.", reject: "Keep all open" },
+  tidy: { title: "Tidy up", empty: "Nothing to tidy. Open plans past their window (2–7 days by how you said them) gather here, one batch a night.", reject: "Keep all open" },
   approve: { title: "Approve", empty: "Nothing waiting. Every change BIM proposes in any chat waits here until you accept or reject it.", reject: "Reject all" },
 }
 
@@ -45,10 +47,17 @@ export function useWaitingCounts(): { tidy: number; approve: number } {
   return useMemo(() => waitingCounts(plans), [plans])
 }
 
-/** TIDY UP and APPROVE keys for the quick row. Each lights while its board is open and carries its waiting count. */
-export function BoardKeys({ open, setOpen }: { open: BoardKind | null; setOpen: (b: BoardKind | null) => void }) {
+/**
+ * REVIEW, TIDY UP and APPROVE keys for the quick row. Each carries its waiting count. TIDY UP and APPROVE light
+ * while their board is open. REVIEW starts the Reviewer BIMBY's questions in chat, one at a time with tap answers
+ * (`lib/reviewer-bimby/chat.ts`). Why (2026-12-18): the "last review left N questions" line rode on ordinary
+ * replies and read as part of them; the count belongs on a key, like the other two.
+ */
+export function BoardKeys({ open, setOpen, onReview, busy }: { open: BoardKind | null; setOpen: (b: BoardKind | null) => void; onReview?: () => void; busy?: boolean }) {
   useTidySweep()
   const counts = useWaitingCounts()
+  const questions = useReviewerStore((s) => s.questions)
+  const reviewCount = useMemo(() => openQuestions(questions).length, [questions])
   const key = (kind: BoardKind, label: string, tip: string) => (
     <button
       data-no95
@@ -65,6 +74,23 @@ export function BoardKeys({ open, setOpen }: { open: BoardKind | null; setOpen: 
   )
   return (
     <>
+      {onReview ? (
+        <button
+          data-no95
+          type="button"
+          className="bim-board-key"
+          disabled={busy || !reviewCount}
+          aria-label={`review${reviewCount ? `, ${reviewCount} questions waiting` : ", nothing waiting"}`}
+          title={reviewCount ? "Questions the last review left for you, one at a time. Tap an answer, say your own, or “not now”." : "No review questions waiting."}
+          onClick={() => {
+            setOpen(null)
+            onReview()
+          }}
+        >
+          review
+          {reviewCount ? <span className="bim-board-count" aria-hidden="true">{reviewCount > 99 ? "99+" : reviewCount}</span> : null}
+        </button>
+      ) : null}
       {key("tidy", "tidy up", "Old plans nobody followed up on, one batch a night. Say what happened, or keep them open.")}
       {key("approve", "approve", "Every change BIM proposed in any chat that you have not accepted or rejected yet. Edit, comment, accept or reject.")}
     </>
@@ -115,12 +141,31 @@ export function ProposalBoard({ kind, onDone }: { kind: BoardKind; onDone: () =>
   }, [plans, kind, shown])
   const waiting = groups.reduce((n, g) => n + g.plan.effects.filter((e) => e.status === "pending").length, 0)
   const words = WORDS[kind]
+  const suggested = useMemo(() => (kind === "approve" && waiting > 0 ? triageApproveBoard(plans) : null), [kind, waiting, plans])
+  const applySuggested = () => {
+    if (!suggested) return
+    for (const { planId, effectId } of suggested.reject) rejectEffect(planId, effectId)
+    void (async () => {
+      for (const { planId, effectId } of suggested.accept) await acceptEffect(planId, effectId)
+    })()
+  }
   return (
     <div className="bim-board" role="region" aria-label={words.title}>
       <div className="bim-board-top">
         <p className="bim-legend">
           {words.title.toUpperCase()} · {waiting} WAITING{kind === "tidy" && groups.length > 1 ? ` · ${groups.length} NIGHTS` : ""}
         </p>
+        {suggested && (suggested.accept.length > 0 || suggested.reject.length > 0) ? (
+          <button
+            data-no95
+            type="button"
+            className="rc-accept"
+            title="Accept and reject pending changes that match safe heuristics; skipped rows stay for you."
+            onClick={applySuggested}
+          >
+            Apply suggested ({suggested.accept.length} accept · {suggested.reject.length} reject · {suggested.skip} skip)
+          </button>
+        ) : null}
         <button data-no95 type="button" className="bim-board-back" title="Back to the chat" onClick={onDone}>
           back to chat
         </button>

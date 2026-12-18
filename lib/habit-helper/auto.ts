@@ -90,9 +90,10 @@ function stripAsk(text: string): string {
  * "…2577 so unfollowed 54 people just now (update daily habit)" → "unfollowed 54 people".
  * A number earlier in the sentence is a different count (the follower total), so the whole line
  * is not sent: the first amount tag on it would be that number. Null when the line does not ask,
- * or no short span names one habit.
+ * or no short span names one habit. A day word anywhere on the line ("(mark habit for wednesday)") rides
+ * along with the deed, so the instruction's day is not lost when the instruction is cut off.
  */
-export function habitUpdateDeed(text: string, habits: HabitBrief[]): string | null {
+export function habitUpdateDeed(text: string, habits: HabitBrief[], now: Date = new Date()): string | null {
   if (!asksHabitUpdate(text) || !habits.length) return null
   const tokens = stripAsk(text).split(/\s+/).filter(Boolean)
   let best: { phrase: string; score: number; hasNum: boolean } | null = null
@@ -113,5 +114,8 @@ export function habitUpdateDeed(text: string, habits: HabitBrief[]): string | nu
       if (better) best = { phrase, score: top.score, hasNum }
     }
   }
-  return best?.phrase.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "") || null
+  const deed = best?.phrase.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "")
+  if (!deed) return null
+  const day = tagText(text, now).tags.find((t) => t.kind === "day")
+  return day && !deed.toLowerCase().includes(day.raw.toLowerCase()) ? `${deed} ${day.raw}` : deed
 }

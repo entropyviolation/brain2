@@ -23,6 +23,12 @@ describe("readResolution", () => {
     expect(readResolution("never mind, don't need it")).toBe("dropped")
     expect(readResolution("couldn't find one yet")).toBeNull()
     expect(readResolution("headphones charging now")).toBeNull()
+    expect(readResolution("I did")).toBe("done")
+    expect(readResolution("I did. omfg")).toBe("done")
+    // 2026-12-17: telling someone about it, or a hedge, is not done.
+    expect(readResolution("lol that's funny because I think i did mention that to a coding agent today")).toBeNull()
+    expect(readResolution("i did mention it to Ada")).toBeNull()
+    expect(readResolution("I did it yesterday")).toBe("done")
   })
 })
 

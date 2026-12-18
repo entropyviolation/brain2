@@ -9,12 +9,19 @@
  * is never changed by a later proposal.
  */
 import { contentWords, overlap, type Displacement, type Reading } from "./read"
-import type { Action, Feeling, Ledger, Step, Verdict } from "./types"
+import type { Action, Feeling, Hedge, Ledger, Step, Verdict } from "./types"
 
 /** A step is "late" when it starts more than this many minutes after the plan, per place in the order. */
 export const LATE_AFTER_MIN = 60
-/** A step still open this many days after its plan goes to Tidy up as maybe dropped (`staleSteps`, `tidy.ts`). */
+/** A `maybe` step still open this many days after its plan goes to Tidy up (`staleSteps`, `tidy.ts`). */
 export const DROP_AFTER_DAYS = 2
+
+/** How long before an open step is offered on Tidy up, by how hard you said it. */
+export function dropAfterDays(hedge: Hedge): number {
+  if (hedge === "must") return 7
+  if (hedge === "will") return 4
+  return DROP_AFTER_DAYS
+}
 /** A stream is typed a little out of order: an action up to this long before the plan line still answers it. */
 export const GRACE_MIN = 15
 
@@ -129,12 +136,13 @@ export function staleSteps(ledger: Ledger, now: Date): StaleStep[] {
   const out: StaleStep[] = []
   for (const i of ledger.intentions) {
     const ageDays = Math.floor((now.getTime() - new Date(i.at).getTime()) / 86_400_000)
-    if (ageDays < DROP_AFTER_DAYS) continue
     for (const step of i.steps) {
+      if (ageDays < dropAfterDays(step.hedge)) continue
       if (step.standing !== "proposed" || (step.verdict !== "open" && step.verdict !== "dropped")) continue
       if (step.tidyAfter && step.tidyAfter > now.toISOString()) continue
       const at = new Date(i.at)
-      out.push({ step, plannedAt: i.at, ageDays, night: dayOf(new Date(at.getFullYear(), at.getMonth(), at.getDate() + DROP_AFTER_DAYS)) })
+      const dropDays = dropAfterDays(step.hedge)
+      out.push({ step, plannedAt: i.at, ageDays, night: dayOf(new Date(at.getFullYear(), at.getMonth(), at.getDate() + dropDays)) })
     }
   }
   return out

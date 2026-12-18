@@ -5,6 +5,7 @@
  * me?” or the nudge's key brings the first waiting question, with its tap keys, Not now and Stop. The line right
  * after it is the answer: a key's label, or your own words (a yes or no leads them to confirm or deny; other
  * words are kept as a told claim and keep the hunch open). BIM then asks the next one until none are left.
+ * Tap answers bypass the LLM router (`lib/ingest/bim-tap-answer.ts`), including when the executor holds another question.
  *
  * The nudge: once a day, on a plain reply with no question of its own, BIM adds “Last night's review left 4
  * questions.” with one key. The pending question is the one BIM asked last (`asking`), and only while BIM's last
@@ -90,16 +91,4 @@ export function tryReviewChat(text: string, now: Date, lastBim?: string): ChatSa
   const waiting = openQuestions(useReviewerStore.getState().questions)
   if (!waiting.length) return { text: "No review questions waiting.", route: "REVIEW · none · code" }
   return asked(askLine(waiting[0]!, waiting.length), waiting[0]!.id)
-}
-
-/** Once a day, the one line BIM adds to a plain reply while questions wait. Marks the day as nudged. */
-export function reviewNudge(now: Date): ChatSaid | null {
-  const s = useReviewerStore.getState()
-  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`
-  if (s.nudgedOn === today) return null
-  const waiting = openQuestions(s.questions)
-  if (!waiting.length) return null
-  s.setNudgedOn(today)
-  const from = waiting[0]!.scope === "week" ? "Last week's review" : "The last review"
-  return { text: `${from} left ${waiting.length} question${waiting.length === 1 ? "" : "s"} for you.`, route: "REVIEW · nudge · code", choices: [{ label: "Go through them", text: "review questions" }] }
 }

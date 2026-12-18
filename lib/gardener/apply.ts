@@ -86,6 +86,16 @@ function applyOne(t: TidyUp, now: Date): boolean {
       commitItemEdit(item.id, { lists: [...(item.lists ?? []), t.listId] }, GARDENER_WRITE, "recorded", why)
       return true
     }
+    case "link-group": {
+      const hub = byId.get(t.hubId)
+      const members = t.memberIds.filter((id) => id !== t.hubId && byId.has(id))
+      if (!hub || !members.length) return false
+      let links = hub.links
+      for (const id of members) links = addLink(links, t.relation, id, hub.id)
+      if (links === (hub.links ?? [])) return false
+      commitItemEdit(hub.id, { links }, GARDENER_WRITE, "recorded", why)
+      return true
+    }
     case "link": {
       const item = byId.get(t.sourceId)
       if (!item || !byId.has(t.targetId)) return false

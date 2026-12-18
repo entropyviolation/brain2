@@ -146,3 +146,86 @@ export function readOpsUpdate(text: string, nameAt: number, nameEnd: number): Op
   const todo = splitTodos(body)
   return todo.length ? { todo, restDone: !!rest } : null
 }
+
+// ---------------------------------------------------------------- the next steps, and what happened to them
+
+export interface OpsNext {
+  /** Each step, in the order said, capitalised. The order is the plan. */
+  todo: string[]
+  /** "(doing rn)", "doing it now": you are working on the operation as you say this. */
+  doing: boolean
+}
+
+/** What leads the name: "to do next for", "next steps for", "next up on my", "plan for the". */
+const NEXT_HEAD =
+  /^[\s,:;.-]*(?:(?:ok(?:ay)?|so|also|and)\s+)*(?:(?:my|the)\s+)?(?:(?:next\s+)?(?:to\s*-?\s*dos?|todos?|steps?|tasks?|plan)(?:\s+next)?|next(?:\s+up)?|up\s+next)\s+(?:for|on|in)\s+(?:the\s+|my\s+|our\s+)?$/i
+/** What follows the name, up to the list: "operation (doing rn):", " - ", " is:". */
+const NEXT_TAIL = /^\s*(?:operation|op|project)?\s*(\([^)]*\))?\s*(?:(?:is|are)\s*)?(?:\(([^)]*)\)\s*)?(?:[:–—]|\s-\s)\s*([\s\S]+)$/i
+const DOING_NOW = /\b(?:doing|working(?:\s+on)?|on\s+it|in\s+progress|started|starting)\b|\b(?:rn|right\s+now|now)\b/i
+
+/**
+ * "to do next for christmas cards operation (doing rn): domain, supabase, resend, stripe, vercel, worker": the
+ * operation's next steps, in order, and whether you are on it now. The name sits between the lead and the list.
+ * Null for any other line.
+ */
+export function readOpsNext(text: string, nameAt: number, nameEnd: number): OpsNext | null {
+  if (!text.trim() || text.length > 500 || readOpsQuestion(text)) return null
+  if (!NEXT_HEAD.test(text.slice(0, nameAt))) return null
+  const tail = NEXT_TAIL.exec(text.slice(nameEnd))
+  if (!tail) return null
+  const todo = splitTodos(tail[3]!)
+  if (!todo.length) return null
+  const said = `${tail[1] ?? ""} ${tail[2] ?? ""}`
+  return { todo, doing: DOING_NOW.test(said) }
+}
+
+export interface OpsProgress {
+  /** Indexes into the titles given: said done. */
+  done: number[]
+  /** Said being done now. */
+  doing: number[]
+  /** For each done one, the clause that said it ("finished buying domain ($11)"), when it says more than the title. */
+  said: Record<number, string>
+}
+
+const CREATE_OR_STATUS = /\b(?:create|make|start|set\s+up|add|new)\s+(?:a\s+|an\s+|the\s+)?(?:new\s+)?(?:operation|project|op)s?\b|\b(?:current\s+)?status\s+(?:is|:)|\bput\s+on\b[^.]*\bto\s*-?\s*do/i
+const DONE_WORD =
+  /\b(?:done|finished|finish(?:ed)?\s+up|complete(?:d)?|wrapped\s+up|did|bought|got|set\s+up|shipped|sorted|handled|fixed|sent|submitted|ordered|paid|signed\s+up|ready|live|deployed|launched)\b/i
+const NOT_DONE = /\b(?:not|n't|never|still\s+need|need\s+to|have\s+to|gotta|will|gonna|going\s+to|about\s+to|next|later|tomorrow|almost|nearly)\b/i
+const DOING_WORD = /\b(?:doing|working\s+on|on\s+to|onto|starting|started|now\s+on|moving\s+on\s+to|tackling|in\s+the\s+middle\s+of)\b|\b(?:rn|right\s+now)\b/i
+
+/**
+ * "finished buying domain ($11) and supabase seems done too, doing resend stripe vercel rn" read against an
+ * operation's open steps: which are done and which are being done now. A step counts when every word of its
+ * name is in one clause, and that clause says done or doing. A clause with neither says nothing.
+ */
+export function readOpsProgress(text: string, titles: readonly string[]): OpsProgress {
+  const out: OpsProgress = { done: [], doing: [], said: {} }
+  const t = text.trim()
+  // A create or status line ("create operation X … current status is making …") and a long paste are other lanes'.
+  if (!t || t.length > 300 || readOpsQuestion(t) || CREATE_OR_STATUS.test(t)) return out
+  const clauses = t.split(/\s*(?:[,;.!]|\bthen\b|\balso\b|\bbut\b)\s*|\s+and\s+(?=\S)/i).map((c) => c.trim()).filter(Boolean)
+  const keys = titles.map((title) => nameWords(title))
+  const taken = new Set<number>()
+  // A bare clause ("finished the domain and supabase") carries the kind of the clause before it.
+  let carry: "done" | "doing" | null = null
+  for (const clause of clauses) {
+    const saysDoing = DOING_WORD.test(clause)
+    const saysDone = !saysDoing && DONE_WORD.test(clause)
+    const kind: "done" | "doing" | null = saysDoing ? "doing" : saysDone ? (NOT_DONE.test(clause) ? null : "done") : NOT_DONE.test(clause) ? null : carry
+    carry = kind
+    if (!kind) continue
+    const doing = kind === "doing"
+    const words = new Set(nameWords(clause))
+    keys.forEach((key, i) => {
+      if (taken.has(i) || !key.length || !key.every((w) => words.has(w))) return
+      taken.add(i)
+      if (doing) out.doing.push(i)
+      else {
+        out.done.push(i)
+        if (nameWords(clause).length > key.length + 1) out.said[i] = clause
+      }
+    })
+  }
+  return out
+}

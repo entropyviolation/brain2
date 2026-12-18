@@ -71,7 +71,7 @@ import { tryRoom } from "@/lib/room-bimby/run"
 import { readKitchen } from "@/lib/kitchen-bimby/parse"
 import { loadKeptVisits } from "@/lib/browser-history-store"
 import { cookShow, moreThanShown, tryKitchen } from "@/lib/kitchen-bimby/run"
-import { brain2IdeaDuplicate, chatIsAboutBrain2, isBrain2IdeaLine, isSelfNamedBrain2Idea } from "./brain2-chat-idea"
+import { brain2IdeaDuplicate, chatIsAboutBrain2, isBrain2IdeaLine, isBrain2ProgressNote, isSelfNamedBrain2Idea, noteBrain2Progress } from "./brain2-chat-idea"
 import { answerQuickAsk, readQuickAsk, shownQuickKeys, useQuickKeysStore } from "@/lib/bim-quick-keys"
 import { tryReport } from "@/lib/report-bimby/run"
 import { tryCycle } from "@/lib/cycle-bimby/run"
@@ -109,7 +109,7 @@ import { answerWeb, looksLikeWebQuestion, takeHome } from "@/lib/bim-flow/web-as
 import { splitAside } from "@/lib/bim-flow/web-lane"
 import { answerSelf, asksAttributeDemo, ATTRIBUTE_DEMO_REPLY } from "./bim-self"
 import { answerKeyQuestion } from "@/lib/key-help"
-import { habitsAnswer, readHabitsAsk } from "./bim-chat-habits"
+import { habitsAnswer, readHabitsQuery } from "./bim-chat-habits"
 import { readLinePrefix } from "./bim-chat-prefix"
 import { answerClock, answerDuration, clockRows } from "@/lib/clock-math"
 import { useEventStore } from "@/lib/event-store"
@@ -601,8 +601,10 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
     return a ? bimLine(a.text, { route: `NUTRIENTS · code · ${a.plates} entr${a.plates === 1 ? "y" : "ies"}`, kind: "tell", evidence: a.evidence }) : null
   },
   habits: ({ text, now }) => {
-    const scope = readHabitsAsk(text)
-    return scope ? bimLine(habitsAnswer(now, scope), { route: `HABITS · ${scope} · board · code`, kind: "tell", go: [{ page: "habits" }] }) : null
+    const q = readHabitsQuery(text, now)
+    if (!q) return null
+    const tags = [q.scope, ...(q.day ? [q.day] : []), ...(q.filter !== "all" ? [q.filter] : [])].join(" · ")
+    return bimLine(habitsAnswer(now, q), { route: `HABITS · ${tags} · board · code`, kind: "tell", go: [{ page: "habits" }] })
   },
   "follow-through": ({ text, now, opts }) => {
     const followed = tryFollowAnswer(text, now, opts.lastBim) ?? tryFollowCommand(text, now, mineSources)
@@ -758,6 +760,12 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
     return answer ? bimLine(answer.text, { route: answer.route, kind: "tell" }) : null
   },
   "brain2-idea": async ({ text, now }) => {
+    // A sitting or a vision is a note on the Brain2 item and operation, not a new Inbox item (2026-12-17).
+    const noted = noteBrain2Progress(text, now)
+    if (noted) {
+      if (noted.undoLabel) notePhoneWrite(BIM_CHAT_SOURCE.channel, BIM_CHAT_SOURCE.chatId, noted.undoLabel)
+      return bimLine(noted.text, { route: "BRAIN2 NOTE · code", kind: "tell", ...(noted.openId ? { openItemId: noted.openId } : {}) })
+    }
     const st = chatStore().getState()
     const about = chatIsAboutBrain2(st.lines) || /\bbrain2\b/i.test(st.openMeta.title)
     if (!(about && isBrain2IdeaLine(text)) && !isSelfNamedBrain2Idea(text)) return null
@@ -898,7 +906,7 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
     if (asksBeforeOrOwed(text)) return null
     // "MUST FIX ON IOS: dictation erases everything" was made the day's must (2026-12-14 loop). A bug or idea that
     // names the app is the brain2-idea lane's, a few lanes on.
-    if (isSelfNamedBrain2Idea(text)) return null
+    if (isSelfNamedBrain2Idea(text) || isBrain2ProgressNote(text)) return null
     const filed = await tryFiling(text, now, { llm: !!opts.llm, photos: opts.photos?.length ?? 0 })
     return filed ? bimLine(filed.text, { route: filed.route, kind: "tell", ...(filed.reportId ? { reportId: filed.reportId } : {}), ...(filed.choices?.length ? { choices: filed.choices } : {}), ...(filed.evidence?.length ? { evidence: filed.evidence } : {}) }) : null
   },

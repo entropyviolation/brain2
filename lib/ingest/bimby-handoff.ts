@@ -169,7 +169,7 @@ export async function tryHabitAuto(text: string, now: Date, verb = false, opts: 
   if (useHabitsBimby.getState().busy) return null
   const ctx = buildContext(now)
   // "(update daily habit)": the deed only, so an earlier count in the same sentence is not the amount.
-  const deed = habitUpdateDeed(text, ctx.habits)
+  const deed = habitUpdateDeed(text, ctx.habits, now)
   const read = deed ? null : readHabitLog(text, ctx, { multiOnly: verb })
   if (!deed && !read) return null
   const target = TARGETS.find((t) => t.id === "habits")!

@@ -24,6 +24,8 @@ import {
 import { OPERATION_ATTR, getOperationCategories } from "@/lib/operation-types"
 import { evaluatePhase, getOperationTaskTree, getParts, getPhases } from "@/lib/operations"
 import type { List, Task, TimeLogEntry } from "@/lib/types"
+import { TASK_STATUS_ATTR } from "@/lib/ops-bimby/task-status"
+import { BUDGET_ATTR, budgetListId, FROM_UPDATE } from "./status-update"
 
 export interface OpTodo {
   ref: string
@@ -40,6 +42,22 @@ export interface OpTodo {
   /** "unknown", "estimated" or "exact" when done. */
   certainty?: string
   doneOn?: string
+  /** The date of the status update that made it. */
+  fromUpdate?: string
+  /** Its Status attribute ("Blocked"), when set. */
+  status?: string
+}
+
+/** One row on the operation's Budget list. */
+export interface OpCost {
+  ref: string
+  name: string
+  amount: string
+  low?: number
+  high?: number
+  cadence: string
+  kind: string
+  status: string
 }
 
 export interface OpPhase {
@@ -86,6 +104,10 @@ export interface OpWorld {
   parts: OpPart[]
   work: OpWork[]
   notes: { ref: string; date: string; text: string }[]
+  /** Rows on its Budget list (`op-budget-<id>`), filed from a status update. */
+  budget: OpCost[]
+  /** The living status paragraph (Brief). */
+  brief: string
   today: string
   /**
    * All its time, counted as the Operations board counts it (`operationTime` in `lib/operation-links.ts`): Tracking
@@ -185,6 +207,8 @@ export function operationWorld(operation: Task, tasks: readonly Task[], lists: r
       ...(phase ? { phase } : {}),
       ...(t.completed && t.completedCertainty ? { certainty: t.completedCertainty } : {}),
       ...(t.completed && dayOf(t.completedDate) ? { doneOn: dayOf(t.completedDate) } : {}),
+      ...(attr(t, FROM_UPDATE) ? { fromUpdate: attr(t, FROM_UPDATE) } : {}),
+      ...(attr(t, TASK_STATUS_ATTR) ? { status: attr(t, TASK_STATUS_ATTR) } : {}),
     }
   })
 
@@ -233,6 +257,24 @@ export function operationWorld(operation: Task, tasks: readonly Task[], lists: r
     .slice(0, 20)
     .map((n, i) => ({ ref: `N${i + 1}`, date: n.date, text: n.text }))
 
+  const num = (t: Task, key: string): number | undefined => {
+    const v = t.attributes?.[key]
+    return typeof v === "number" && Number.isFinite(v) ? v : undefined
+  }
+  const budgetId = budgetListId(operation.id)
+  const budget: OpCost[] = all
+    .filter((t) => (t.lists ?? []).includes(budgetId) && !t.completed)
+    .map((t, i) => ({
+      ref: `B${i + 1}`,
+      name: itemTitle(t) || "Untitled",
+      amount: attr(t, BUDGET_ATTR.amount),
+      ...(num(t, BUDGET_ATTR.low) !== undefined ? { low: num(t, BUDGET_ATTR.low) } : {}),
+      ...(num(t, BUDGET_ATTR.high) !== undefined ? { high: num(t, BUDGET_ATTR.high) } : {}),
+      cadence: attr(t, BUDGET_ATTR.cadence),
+      kind: attr(t, BUDGET_ATTR.kind),
+      status: attr(t, BUDGET_ATTR.status),
+    }))
+
   return {
     id: operation.id,
     title: itemTitle(operation) || "this operation",
@@ -245,6 +287,8 @@ export function operationWorld(operation: Task, tasks: readonly Task[], lists: r
     parts,
     work,
     notes,
+    budget,
+    brief: attr(operation, OPERATION_ATTR.operationBrief),
     today: formatLocalDateKey(now),
     ...(tracked ? { tracked } : {}),
   }
@@ -261,6 +305,7 @@ export const hours = (minutes: number): string => {
 export function worldSheet(w: OpWorld, budget = 7000): string {
   const out: string[] = []
   const push = (line: string) => out.push(line)
+  if (w.brief) out.push(`Brief: ${w.brief.slice(0, 300)}`)
   push(`Operation: ${w.title}. Stage ${w.stage}.${w.mission ? ` Mission: ${w.mission}.` : ""}${w.target ? ` Target date ${w.target}.` : ""}${w.categories.length ? ` Categories: ${w.categories.join(", ")}.` : ""} Today is ${w.today}.`)
   if (w.phases.length) {
     push("Phases, in order:")
@@ -280,6 +325,10 @@ export function worldSheet(w: OpWorld, budget = 7000): string {
   const total = w.work.reduce((s, x) => s + x.minutes, 0)
   push(w.work.length ? `Work log (${hours(total)} in the last ${w.work.length} sittings, newest first):` : "Work log: nothing logged.")
   for (const x of w.work) push(`${x.ref} ${x.date} ${hours(x.minutes)}${x.on ? ` on ${x.on}` : ""}${x.notes ? `: ${x.notes.slice(0, 160)}` : ""}`)
+  if (w.budget.length) {
+    push("Budget (costs filed from status updates; kind spent / monthly / per use; status paid, check = no real number yet, free, expected, estimate):")
+    for (const c of w.budget) push(`${c.ref} ${c.name}: ${c.amount || "no amount"}${c.cadence ? ` (${c.cadence})` : ""}, ${c.kind}, ${c.status}`)
+  }
   for (const n of w.notes) push(`${n.ref} note ${n.date}: ${n.text.slice(0, 200)}`)
   let text = ""
   let cut = 0

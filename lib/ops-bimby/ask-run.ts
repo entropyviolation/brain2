@@ -10,6 +10,11 @@
  *   status note, and its time.
  * - "for the lighthouse film i need to redo the titles, add a dedication and submit, everything else is done" puts each
  *   on its To do, checks off every other open to-do and phase, and keeps the line on its Notes. One undo step.
+ * - "to do next for the lighthouse film (doing rn): titles, score, export" puts each step on its To do in that order,
+ *   keeps the plan on its Notes, and, said "doing rn", starts a work sitting on it (Activity from now).
+ * - Then "finished the titles and score is done too, doing export rn" ticks those steps and puts what you are on
+ *   now on the sitting's Now list, tied to its to-do. The operation is the one you are working on, or the one
+ *   whose steps were said in the last 6 hours, or the only one whose open steps the line names twice.
  */
 "use client"
 
@@ -33,10 +38,13 @@ import { formatDuration } from "@/lib/time-entries"
 import { useTaskStore } from "@/lib/task-store"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import type { Task } from "@/lib/types"
-import { addOperationListTask } from "@/components/Operations/operation-actions"
-import { namedIn, readOpsQuestion, readOpsRanking, readOpsUpdate, type OpsUpdate } from "./ask"
+import { addOperationListTask, renameOperation } from "@/components/Operations/operation-actions"
+import { readRename } from "@/lib/operation-bimby/rename"
+import { namedIn, readOpsNext, readOpsProgress, readOpsQuestion, readOpsRanking, readOpsUpdate, type OpsNext, type OpsProgress, type OpsUpdate } from "./ask"
+import { addWorkCompletedObjective, addWorkNowObjective, attachWorkNowObjective, startWorkingOnOperation } from "@/lib/operation-work-session"
+import { useWorkSessionStore } from "@/lib/work-session-store"
 import { nameKey } from "./read"
-import { rememberOperation, type OpsReply } from "./run"
+import { recentOperationId, rememberOperation, type OpsReply } from "./run"
 
 const tasks = (): Task[] => useTaskStore.getState().tasks
 const byId = (id: string) => tasks().find((t) => t.id === id) ?? null
@@ -241,6 +249,7 @@ export const FOLLOW_MS = 15 * 60_000
 
 export function resetOpsAskForTests(): void {
   talk = null
+  inPlay = null
 }
 
 const dayOf = (d: Date | string | undefined) => (d ? localDayKey(new Date(d)) : "")
@@ -357,7 +366,151 @@ function lastByName(name: string, now: Date): OpsReply {
   return say(`${name}: last worked ${dayWords(hit.date, now)}, ${sittingText(s)} (${length(sittingMinutes(s))}). It is a pen, not an operation.`, "last · pen")
 }
 
+// ---------------------------------------------------------------- next steps, and what happened to them
+
+/** How long an operation whose steps you just said stays the one a bare "finished X, doing Y" is about. */
+export const PROGRESS_MS = 6 * 60 * 60_000
+/** The operation whose next steps were said last. Also the live work sitting's operation, read fresh each time. */
+let inPlay: { opId: string; at: number } | null = null
+
+const clockOf = (d: Date) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
+
+function noteOn(id: string, text: string, now: Date): void {
+  const fresh = byId(id)
+  const entry = makeNoteEntry(text, { now })
+  if (fresh && entry) useTaskStore.getState().updateTask({ ...fresh, noteLog: [...(fresh.noteLog ?? []), entry] })
+}
+
+function liveSessionOn(opId: string) {
+  const s = useWorkSessionStore.getState().session
+  return s?.operationId === opId ? s : null
+}
+
+function applyNext(op: Task, next: OpsNext, raw: string, now: Date): OpsReply {
+  const title = itemTitle(op)
+  const label = `BIM: next steps for ${title}`
+  const added: string[] = []
+  const kept: string[] = []
+  const already = liveSessionOn(op.id)
+  write(label, () => {
+    const before = todosOf(op)
+    for (const what of next.todo) {
+      const have = before.find((t) => !t.completed && nameKey(itemTitle(t)) === nameKey(what))
+      if (have) {
+        kept.push(itemTitle(have))
+        continue
+      }
+      if (addOperationListTask(op.id, what)) added.push(what)
+    }
+    noteOn(op.id, `Next: ${next.todo.join(" → ")}`, now)
+    if (next.doing && !already) startWorkingOnOperation(op.id, now)
+  })
+  rememberOperation(op.id, now)
+  inPlay = { opId: op.id, at: now.getTime() }
+  const sitting = liveSessionOn(op.id)
+  const open = todosOf(op).filter((t) => !t.completed)
+  const lines = [
+    `${title}: next, in this order:`,
+    ...next.todo.map((t, i) => `${i + 1}. ${t}`),
+    added.length && kept.length ? `${added.length} added to its To do; ${kept.length} ${kept.length === 1 ? "was" : "were"} already there.` : kept.length ? "All of them were already on its To do." : `All ${added.length} added to its To do.`,
+    ...(open.length > next.todo.length ? [`It has ${open.length - next.todo.length} other open to-do${open.length - next.todo.length === 1 ? "" : "s"} too.`] : []),
+    ...(sitting ? [`${already ? "Still working on it" : "Working on it now"}: Activity shows ${title} from ${clockOf(new Date(sitting.startedAt))}. Tell me as each one is done.`] : []),
+    "The plan is on its Notes. Undo takes it all back.",
+  ]
+  return say(lines.join("\n"), next.doing ? "next steps · working" : "next steps", {
+    undoLabel: label,
+    show: { title, itemIds: [op.id] },
+    openItemId: op.id,
+    evidence: [`Operation: ${title}`, ...added.map((a) => `To do added: ${a}`), ...kept.map((k) => `Already on its To do: ${k}`)],
+  })
+}
+
+/** The operations a bare progress line may be about, most likely first, each with its open steps read. */
+function progressCandidates(text: string, now: Date, named: Task | null): { op: Task; open: Task[]; read: OpsProgress }[] {
+  if (inPlay && now.getTime() - inPlay.at > PROGRESS_MS) inPlay = null
+  const read = (op: Task) => {
+    const open = todosOf(op).filter((t) => !t.completed)
+    return { op, open, read: readOpsProgress(text, open.map(itemTitle)) }
+  }
+  const hits = (r: { read: OpsProgress }) => r.read.done.length + r.read.doing.length
+  if (named) {
+    const r = read(named)
+    return hits(r) ? [r] : []
+  }
+  const sure = [useWorkSessionStore.getState().session?.operationId, inPlay?.opId].filter((id, i, a): id is string => !!id && a.indexOf(id) === i)
+  for (const id of sure) {
+    const op = byId(id)
+    if (!op || op.completed) continue
+    const r = read(op)
+    if (hits(r)) return [r]
+  }
+  // No operation in play: only one whose open steps the line names at least twice.
+  const live = tasks().filter((t) => isOperation(t) && !t.completed && !isArchivedOperation(t) && !sure.includes(t.id))
+  const many = live.map(read).filter((r) => hits(r) >= 2)
+  return many.length === 1 ? many : []
+}
+
+function applyProgress(op: Task, open: readonly Task[], prog: OpsProgress, raw: string, now: Date): OpsReply {
+  const title = itemTitle(op)
+  const label = `BIM: progress on ${title}`
+  const done = prog.done.map((i) => open[i]!)
+  const doing = prog.doing.map((i) => open[i]!)
+  const already = liveSessionOn(op.id)
+  runWithoutCompletionPopup(() =>
+    write(label, () => {
+      const store = useTaskStore.getState()
+      prog.done.forEach((i) => {
+        const cur = byId(open[i]!.id)
+        if (!cur) return
+        // Said just now: the time of telling, exact.
+        store.updateTask({ ...withCompleted(cur, true), completed: true, stage: "completed", completedDate: now, completedCertainty: "exact" })
+        if (prog.said[i]) noteOn(cur.id, prog.said[i]!, now)
+      })
+      // Saying what you are on now is working on it: a sitting starts if none is running on it.
+      if (doing.length && !already) startWorkingOnOperation(op.id, now)
+      if (liveSessionOn(op.id)) {
+        for (const t of done) addWorkCompletedObjective(itemTitle(t), now)
+        for (const t of doing) {
+          const rows = liveSessionOn(op.id)?.nowObjectives ?? []
+          if (rows.some((r) => !r.completedAt && r.taskId === t.id)) continue
+          const after = addWorkNowObjective(itemTitle(t), now, "now")
+          const row = after?.nowObjectives?.filter((r) => r.text === itemTitle(t) && !r.taskId).at(-1)
+          if (row) attachWorkNowObjective(row.id, { taskId: t.id })
+        }
+      }
+      noteOn(op.id, `Progress: ${raw.trim()}`, now)
+    }),
+  )
+  rememberOperation(op.id, now)
+  inPlay = { opId: op.id, at: now.getTime() }
+  const left = todosOf(op).filter((t) => !t.completed && !doing.some((d) => d.id === t.id))
+  const sitting = liveSessionOn(op.id)
+  const lines = [
+    `${title}:`,
+    ...done.map((t, k) => `✓ ${itemTitle(t)}${prog.said[prog.done[k]!] ? ` (${prog.said[prog.done[k]!]})` : ""}`),
+    ...(doing.length ? [`Now: ${doing.map(itemTitle).join(", ")}`] : []),
+    left.length ? `After that: ${left.slice(0, 6).map(itemTitle).join(", ")}${left.length > 6 ? ` and ${left.length - 6} more` : ""}` : doing.length ? "Nothing else is open on it." : "Nothing is left open on it.",
+    ...(sitting ? [`${already ? "On it" : "Working on it now"} since ${clockOf(new Date(sitting.startedAt))}; the Activity block lists what you did and what you're on.`] : []),
+    "Undo takes it back.",
+  ]
+  return say(lines.join("\n"), `progress${done.length ? " · done" : ""}${doing.length ? " · doing" : ""}`, {
+    undoLabel: label,
+    show: { title, itemIds: [op.id, ...done.map((t) => t.id), ...doing.map((t) => t.id)] },
+    openItemId: op.id,
+    evidence: [`Operation: ${title}`, ...done.map((t) => `Checked: ${itemTitle(t)}`), ...doing.map((t) => `On now: ${itemTitle(t)}`)],
+  })
+}
+
 /** The lane body. Null leaves the line for the next lane. */
+function applyRename(op: Task, to: string, now: Date): OpsReply {
+  const was = itemTitle(op)
+  rememberOperation(op.id, now)
+  if (was.trim() === to.trim()) return say(`It is already called “${to}”.`, "rename")
+  const label = `Operations BIMBY: rename ${was}`
+  runAsAction(label, () => withItemWriteSource({ surface: "bim", name: "Operations BIMBY" }, () => renameOperation(op.id, to)))
+  return say(`Renamed “${was}” to “${to}”. Its to-do list and Docs folder follow the name.`, "rename", { undoLabel: label, openItemId: op.id })
+}
+
 export function tryOpsAsk(text: string, now = new Date()): OpsReply | null {
   if (talk && now.getTime() - talk.at > FOLLOW_MS) talk = null
   const follow = talk ? readFollowUp(text) : null
@@ -368,6 +521,15 @@ export function tryOpsAsk(text: string, now = new Date()): OpsReply | null {
   // lane shadow check, 2026-12-16, found that operation answering "no time logged yet"). Time spent stays here.
   if (readBeforeAsk(text) && !/\b(?:spent|logged|tracked|clocked)\b/i.test(text)) return null
   const all = tasks().filter((t) => isOperation(t))
+  // "rename christmas cards to holiday reel", or "change the name of the operation to …" just after naming one.
+  const rename = readRename(text)
+  if (rename) {
+    const live = [...all.filter((t) => !isArchivedOperation(t)), ...all.filter((t) => isArchivedOperation(t))]
+    const recent = recentOperationId(now)
+    const op = rename.from ? namedIn(rename.from, live, itemTitle)?.op : recent ? live.find((t) => t.id === recent) : undefined
+    if (op) return applyRename(op, rename.to, now)
+    if (rename.from) return null
+  }
   const lastName = readLastAsk(text)
   if (lastName) {
     const live = [...all.filter((t) => !isArchivedOperation(t)), ...all.filter((t) => isArchivedOperation(t))]
@@ -379,7 +541,10 @@ export function tryOpsAsk(text: string, now = new Date()): OpsReply | null {
   // A live operation wins a tie with an archived one by the same name.
   const ordered = [...all.filter((t) => !isArchivedOperation(t)), ...all.filter((t) => isArchivedOperation(t))]
   const named = namedIn(text, ordered, itemTitle)
-  if (!named) return null
+  if (!named) {
+    const [hit] = progressCandidates(text, now, null)
+    return hit ? applyProgress(hit.op, hit.open, hit.read, text, now) : null
+  }
   const op = named.op
   const question = readOpsQuestion(text)
   if (question) {
@@ -387,5 +552,9 @@ export function tryOpsAsk(text: string, now = new Date()): OpsReply | null {
     return question === "time" ? timeAnswer(op, now) : statusAnswer(op, now)
   }
   const update = readOpsUpdate(text, named.at, named.end)
-  return update ? applyUpdate(op, update, text, now) : null
+  if (update) return applyUpdate(op, update, text, now)
+  const next = readOpsNext(text, named.at, named.end)
+  if (next) return applyNext(op, next, text, now)
+  const [hit] = progressCandidates(text, now, op)
+  return hit ? applyProgress(hit.op, hit.open, hit.read, text, now) : null
 }

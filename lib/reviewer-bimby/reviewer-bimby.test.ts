@@ -5,13 +5,15 @@
 import { describe, expect, it, vi } from "vitest"
 import { parseThreadFile, textsOnDay } from "@/scripts/reviewer-claude.mjs"
 import type { StreamRow } from "@/lib/stream/stream"
+import { checkClaim } from "@/lib/modas/claim"
 import { answerClaim } from "./answer"
+import { hunchClaim, loopsAnAnswerSettles, reviewerAbout } from "./share"
 import { distillConvos, isFiller } from "./distill"
 import { applyPacket, dayPacket, readAnswerFile, weekPacket } from "./packet"
 import { batchConvos, bimConvos, compactLedger, refsOf, textConvos } from "./gather"
 import { hunchStrength, keepRefs, placeHunches, readQuestions } from "./parse"
 import { reviewDay, reviewWeek, weekRef } from "./review"
-import { duePeriods, mondayOf } from "./run"
+import { backfillPeriods, duePeriods, mondayOf } from "./run"
 import type { Evidence } from "@/lib/day-log-bimby/types"
 import type { DayMaterial, Hunch, ReviewConvo, ReviewerCall, ReviewQuestion, ReviewRun } from "./types"
 import { checkUse } from "./used"
@@ -202,12 +204,51 @@ describe("answers and schedule", () => {
   const q: ReviewQuestion = {
     id: "q1", scope: "day", period: "2026-12-10", text: "Still on?", why: "", hunchIds: ["h"], keys: [], claim: { text: "I still mean to write to Carl Jung.", kind: "intends", root: "social" }, refs: ["message:bim:a", "2026-12-10/E1"], askedAt: "x",
   }
-  it("confirms write a told claim; denies write none", () => {
+  it("confirms and denies write a told claim; neither writes only when you add words", () => {
     const now = new Date(2026, 11, 11, 9)
     expect(answerClaim(q, "confirms", "", now)).toMatchObject({ text: "I still mean to write to Carl Jung.", by: "told", supportedBy: ["review:q1@2026-12-11", "message:bim:a"] })
     expect(answerClaim(q, "confirms", "Yes, on Friday", now)!.text).toBe("Yes, on Friday")
-    expect(answerClaim(q, "denies", "nope", now)).toBeNull()
+    expect(answerClaim(q, "denies", "", now)).toMatchObject({ text: "Not so: I still mean to write to Carl Jung.", by: "told", etc: `denied the Reviewer: "Still on?"` })
+    expect(answerClaim(q, "denies", "I dropped that letter", now)!.text).toBe("I dropped that letter")
     expect(answerClaim(q, "neither", "", now)).toBeNull()
+    expect(answerClaim(q, "neither", "maybe Friday", now)!.text).toBe("maybe Friday")
+  })
+
+  it("a hunch on two days is a counted claim; one day and a retired hunch are not", () => {
+    const base: Hunch = { id: "h1", lens: "intention", text: "Late plans move to the next morning", refs: ["message:bim:a", "2026-12-10/E1"], days: ["2026-12-09"], strength: 0.3, status: "open", firstSeen: "2026-12-09", lastSeen: "2026-12-09" }
+    expect(hunchClaim(base)).toBeNull()
+    expect(hunchClaim({ ...base, status: "retired", days: ["2026-12-09", "2026-12-10"] })).toBeNull()
+    const placed = hunchClaim({ ...base, days: ["2026-12-09", "2026-12-10"], lastSeen: "2026-12-10", strength: 0.5 })!
+    expect(placed.text).toBe("Late plans move to the next morning (seen across 2+ days)")
+    expect(placed).toMatchObject({ kind: "intends", order: "counted", by: "derived", me: "material", supportedBy: ["review-hunch:h1", "message:bim:a"] })
+    expect(checkClaim(placed)).toEqual([])
+    expect(hunchClaim({ ...base, days: ["2026-12-09", "2026-12-10"], text: "I'm a night person" })).toBeNull()
+  })
+
+  it("an intention answer settles only the open loop it is about", () => {
+    const letter = { status: "open", what: "write to Carl Jung" }
+    const milk = { status: "open", what: "buy oat milk" }
+    const closed = { status: "closed", what: "write to Carl Jung" }
+    expect(loopsAnAnswerSettles(q, "confirms", "", [], [letter, milk, closed])).toEqual([{ loop: letter, decision: "done" }])
+    expect(loopsAnAnswerSettles(q, "denies", "", [], [letter])).toEqual([{ loop: letter, decision: "not-a-loop" }])
+    expect(loopsAnAnswerSettles({ ...q, claim: { ...q.claim, kind: "pattern" }, hunchIds: [] }, "confirms", "", [], [letter])).toEqual([])
+    expect(loopsAnAnswerSettles(q, "neither", "still writing", [], [letter])).toEqual([])
+  })
+
+  it("BIM hears told answers, denials, and suspected patterns as labeled lines", () => {
+    const h: Hunch = { id: "h", lens: "thought", text: "The studio question comes back", refs: ["message:bim:a"], days: ["2026-12-08", "2026-12-10"], strength: 0.5, status: "open", firstSeen: "2026-12-08", lastSeen: "2026-12-10" }
+    const text = reviewerAbout({
+      hunches: [h, { ...h, id: "gone", status: "retired", text: "Behind on letters" }],
+      questions: [{ ...q, answer: { text: "Yes", effect: "confirms", at: "2026-12-11T09:00:00" } }],
+      readings: [{ lens: "intention", text: "A letter was named and not sent.", refs: ["message:bim:a"] }],
+      period: "day 2026-12-10",
+    })
+    expect(text).toContain("a reading, not a claim")
+    expect(text).toContain("they answered, told")
+    expect(text).toContain("Yes")
+    expect(text).toContain("they said not so")
+    expect(text).toContain("Behind on letters")
+    expect(text).toContain("suspected across days")
   })
 
   it("runs yesterday after 4 and last week on any day after", () => {
@@ -215,11 +256,16 @@ describe("answers and schedule", () => {
     expect(duePeriods(new Date(2026, 11, 14, 3), () => false)).toEqual({ days: [], week: null })
     const due = duePeriods(new Date(2026, 11, 14, 5), (id) => id !== "review-day-2026-12-13" && id !== "review-week-2026-12-07")
     expect(due).toEqual({ days: ["2026-12-13"], week: "2026-12-07" })
+    expect(backfillPeriods("2026-12-17", () => false, { days: 3, weeks: 2 })).toEqual({
+      days: ["2026-12-14", "2026-12-15", "2026-12-16"],
+      weeks: ["2026-11-30", "2026-12-07"],
+    })
+    expect(backfillPeriods("2026-12-17", (id) => id === "review-day-2026-12-15", { days: 3, weeks: 1 }).days).toEqual(["2026-12-14", "2026-12-16"])
   })
 })
 
 describe("BIM chat", async () => {
-  const { askLine, pendingQuestion, readAnswer, reviewNudge, tryReviewChat, REVIEW_ASK } = await import("./chat")
+  const { askLine, pendingQuestion, readAnswer, tryReviewChat, REVIEW_ASK } = await import("./chat")
   const { useReviewerStore } = await import("./store")
   const mk = (id: string, text: string): ReviewQuestion => ({
     id, scope: "day", period: "2026-12-10", text, why: "Said twice.", hunchIds: [], refs: [], askedAt: "2026-12-11T05:00:00.000Z",
@@ -247,7 +293,7 @@ describe("BIM chat", async () => {
     expect(pendingQuestion("Is writing to Carl Jung still on?", [{ ...q, dismissed: true }], "q1")).toBeNull()
   })
 
-  it("goes question by question, and nudges once a day", () => {
+  it("goes question by question", () => {
     useReviewerStore.setState({ questions: [mk("q1", "First one?"), mk("q2", "Second one?")], asking: undefined, nudgedOn: undefined })
     const first = tryReviewChat("review questions", new Date(2026, 11, 11, 9))!
     expect(first.text).toContain("First one?")
@@ -255,9 +301,6 @@ describe("BIM chat", async () => {
     const second = tryReviewChat("not now", new Date(2026, 11, 11, 9), first.text)!
     expect(second.text).toMatch(/^Set aside\.\n\nSecond one\?/)
     expect(tryReviewChat("logged a run", new Date(2026, 11, 11, 9), "Logged.")).toBeNull()
-    const now = new Date(2026, 11, 11, 10)
-    expect(reviewNudge(now)?.text).toBe("The last review left 1 question for you.")
-    expect(reviewNudge(now)).toBeNull()
   })
 })
 

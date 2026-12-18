@@ -27,8 +27,9 @@ type ConsoleProps = { open: boolean; onOpenChange: (open: boolean) => void; onMi
 /**
  * `word` prints a word key instead of the terminal glyph. `phoneBar` is the
  * phone header key beside Menu: a plain button that wears that bar's keycap.
+ * `hidden` draws no key: ⌘J and the console only (the Agent lab, `components/Lab/LabHotkeys.tsx`).
  */
-export function BimKey({ word, phoneBar }: { word?: string; phoneBar?: string } = {}) {
+export function BimKey({ word, phoneBar, hidden }: { word?: string; phoneBar?: string; hidden?: boolean } = {}) {
   const [open, setOpenState] = useState(false)
   const [Console, setConsole] = useState<ComponentType<ConsoleProps> | null>(null)
   // Minimized: the console is closed and waits on the dock (`bim-dock.tsx`), like a minimized item popup.
@@ -167,7 +168,7 @@ export function BimKey({ word, phoneBar }: { word?: string; phoneBar?: string } 
 
   return (
     <>
-      {phoneBar ? (
+      {hidden ? null : phoneBar ? (
         <button type="button" className={phoneBar} title="BIM Chat" aria-label="BIM Chat" aria-keyshortcuts="Meta+J Control+J" onClick={() => setOpen(true)}>
           <SquareTerminal aria-hidden="true" />
         </button>

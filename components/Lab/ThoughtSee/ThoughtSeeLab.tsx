@@ -1,7 +1,8 @@
 /**
  * components/Lab/ThoughtSee/ThoughtSeeLab.tsx — Thought map, weather, and the lines under them
  *
- * Reads the night's snapshot from `lib/thought-see/store.ts`. The map is `ThoughtMap.tsx`.
+ * Reads the night's snapshot from `lib/thought-see/store.ts`. The window (a week to all
+ * time) and the cluster count are the person's; either redraws here and the night keeps them. The map is `ThoughtMap.tsx`.
  * A cluster, a point, a day, or a tag opens `ThoughtLines.tsx`: the text, the words that
  * set those lines apart, the night's tag proposals, and labels the person sets. A rename
  * is stored over the proposed name. The night keeps the labels and does not use them as features.
@@ -11,11 +12,13 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { formatLocalDateKey } from "@/lib/date-utils"
 import { hubChatLines } from "@/lib/bim-chat-sync/sync"
-import { useBimChatStore } from "@/lib/ingest/bim-chat"
+import { ollamaEmbedder } from "@/lib/idea-swarm/embed"
+import { allBimLines, useBimChatStore } from "@/lib/ingest/bim-chat"
 import { clusterTitle, withRename } from "@/lib/thought-see/names"
-import { daysEnding, WEATHER_DAYS } from "@/lib/thought-see/lines"
+import { bimThoughtLines, bucketDays, dayBuckets, LOOKBACK_CHOICES, saneLookback, type Lookback } from "@/lib/thought-see/lines"
 import { heldText, holdLines } from "@/lib/thought-see/line-text"
-import { loadThoughtMeta, saveThoughtMeta } from "@/lib/thought-see/store"
+import { keepNames, regroup, seeThoughts } from "@/lib/thought-see/run"
+import { browserVecCache, loadThoughtMeta, loadThoughtVecs, saveThoughtMeta } from "@/lib/thought-see/store"
 import { countTags, toggleLabel } from "@/lib/thought-see/tags"
 import { topicWords, type TopicWord } from "@/lib/thought-see/topics"
 import { THOUGHT_TAGS, type ThoughtMeta, type ThoughtSnapshot, type ThoughtTag } from "@/lib/thought-see/types"
@@ -27,7 +30,7 @@ import "./thought-see.css"
 type Lens =
   | { kind: "cluster"; index: number }
   | { kind: "point"; id: string }
-  | { kind: "day"; day: string }
+  | { kind: "day"; from: string; to: string }
   | { kind: "tag"; tag: ThoughtTag }
   | { kind: "loose" }
 
@@ -37,7 +40,7 @@ function sameLens(a: Lens | null, b: Lens): boolean {
   if (!a || a.kind !== b.kind) return false
   if (a.kind === "cluster" && b.kind === "cluster") return a.index === b.index
   if (a.kind === "point" && b.kind === "point") return a.id === b.id
-  if (a.kind === "day" && b.kind === "day") return a.day === b.day
+  if (a.kind === "day" && b.kind === "day") return a.from === b.from && a.to === b.to
   if (a.kind === "tag" && b.kind === "tag") return a.tag === b.tag
   return a.kind === "loose"
 }
@@ -46,12 +49,22 @@ function carries(tags: Record<string, ThoughtTag[]>, labels: Record<string, Thou
   return (tags[id] ?? []).includes(tag) || (labels[id] ?? []).includes(tag)
 }
 
-function WeatherFig({ snap, hot, onDay }: { snap: ThoughtSnapshot; hot: string | null; onDay: (day: string) => void }) {
-  const days = daysEnding(snap.to, WEATHER_DAYS)
-  const cols = days.map((day) => {
-    const counts = snap.clusters.map((c) => snap.points.filter((p) => p.day === day && p.cluster === c.index).length)
-    return { day, counts, total: counts.reduce((s, n) => s + n, 0) }
+function spanName(from: string, to: string): string {
+  return from === to ? from : `${from} – ${to}`
+}
+
+/** How the weather columns read: "by day", "by week", or "by month". */
+function weatherAside(snap: ThoughtSnapshot): string {
+  const size = bucketDays(snap.from, snap.to)
+  return `${dayBuckets(snap.from, snap.to).length} ${size === 1 ? "days" : size === 7 ? "weeks" : "months"}`
+}
+
+function WeatherFig({ snap, hot, onDay }: { snap: ThoughtSnapshot; hot: string | null; onDay: (from: string, to: string) => void }) {
+  const cols = dayBuckets(snap.from, snap.to).map((span) => {
+    const counts = snap.clusters.map((c) => snap.points.filter((p) => p.day >= span.from && p.day <= span.to && p.cluster === c.index).length)
+    return { ...span, day: spanName(span.from, span.to), counts, total: counts.reduce((s, n) => s + n, 0) }
   })
+  const every = Math.max(1, Math.ceil(cols.length / 8))
   const peak = Math.max(1, ...cols.map((c) => c.total))
   const w = 640
   const h = 160
@@ -73,11 +86,11 @@ function WeatherFig({ snap, hot, onDay }: { snap: ThoughtSnapshot; hot: string |
             tabIndex={0}
             aria-pressed={on}
             aria-label={col.day}
-            onClick={() => onDay(col.day)}
+            onClick={() => onDay(col.from, col.to)}
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault()
-                onDay(col.day)
+                onDay(col.from, col.to)
               }
             }}
           >
@@ -88,9 +101,9 @@ function WeatherFig({ snap, hot, onDay }: { snap: ThoughtSnapshot; hot: string |
               return n ? <rect key={c} x={x} y={y} width={barW} height={bh} fill={CLUSTER_INK[snap.clusters[c]!.index % CLUSTER_INK.length]} /> : null
             })}
             {on ? <rect x={x} y={h - 20} width={barW} height={3} fill="#1f2226" /> : null}
-            {i % 5 === 0 ? (
+            {i % every === 0 ? (
               <text x={x} y={h - 6} fill="#6b7177" fontSize="10" fontFamily="Karla, sans-serif">
-                {col.day.slice(5)}
+                {col.from.slice(5)}
               </text>
             ) : null}
           </g>
@@ -109,6 +122,10 @@ export function ThoughtSeeLab() {
   const chatPast = useBimChatStore((s) => s.past)
   const [hubBook, setHubBook] = useState(EMPTY_BOOK)
   const [hubState, setHubState] = useState<"idle" | "reading" | "ready" | "off">("idle")
+  const [kDraft, setKDraft] = useState<string | null>(null)
+  const [kBusy, setKBusy] = useState(false)
+  const [kNote, setKNote] = useState<string | null>(null)
+  const [spanBusy, setSpanBusy] = useState<Lookback | null>(null)
   const askedHub = useRef(false)
 
   useEffect(() => {
@@ -196,7 +213,11 @@ export function ThoughtSeeLab() {
       const cluster = pointById.get(next.id)?.cluster
       return cluster == null ? [next.id] : snap.points.filter((p) => p.cluster === cluster).map((p) => p.id)
     }
-    if (next.kind === "day") return snap.lineIds.filter((id) => (pointById.get(id)?.day || "") === next.day)
+    if (next.kind === "day")
+      return snap.lineIds.filter((id) => {
+        const day = pointById.get(id)?.day || ""
+        return day >= next.from && day <= next.to
+      })
     if (next.kind === "tag") return snap.lineIds.filter((id) => carries(tags, labels, id, next.tag))
     const onMap = new Set(snap.points.map((p) => p.id))
     return snap.lineIds.filter((id) => !onMap.has(id))
@@ -252,6 +273,77 @@ export function ThoughtSeeLab() {
     setOpenId(next.kind === "point" ? next.id : null)
   }
 
+  async function applyCount(k: number | null) {
+    if (!meta?.snapshot || kBusy) return
+    setKBusy(true)
+    setKNote(null)
+    try {
+      const vecs = await loadThoughtVecs(meta.snapshot.points.map((p) => p.id))
+      const snapshot = regroup(meta.snapshot, vecs, k ?? undefined)
+      if (!snapshot) {
+        setKNote("No vectors on this device.")
+        setKDraft(null)
+        return
+      }
+      const { chosenK: _drop, ...rest } = meta
+      const next = k != null ? { ...rest, snapshot, chosenK: k } : { ...rest, snapshot }
+      setMeta(next)
+      setKDraft(null)
+      setLens(null)
+      setOpenId(null)
+      await saveThoughtMeta(next)
+    } finally {
+      setKBusy(false)
+    }
+  }
+
+  function commitCount(raw: string) {
+    const n = Number(raw)
+    if (!Number.isInteger(n) || n < 1) {
+      setKDraft(null)
+      return
+    }
+    if (n === (meta?.chosenK ?? snap?.k)) {
+      setKDraft(null)
+      return
+    }
+    void applyCount(n)
+  }
+
+  /**
+   * Cluster a new window now, on this device. Vectors already stored are reused; a line
+   * without one is sent to the local embedder, and when that is absent it stays loose.
+   * No name or tag model is called here; the night does that.
+   */
+  async function applyWindow(next: Lookback) {
+    if (!meta || kBusy || spanBusy != null) return
+    setSpanBusy(next)
+    setKNote(null)
+    try {
+      const held = (meta.snapshot?.points ?? []).flatMap((p) => (p.text ? [{ id: p.id, at: p.at, day: p.day, text: p.text }] : []))
+      const seen = await seeThoughts({
+        night: today,
+        lines: [...held, ...bimThoughtLines(allBimLines(), today, "all")],
+        embedder: ollamaEmbedder(),
+        cache: browserVecCache(),
+        priorTags: meta.tags,
+        lookback: next,
+        ...(meta.chosenK ? { k: meta.chosenK } : {}),
+      })
+      const snapshot = { ...seen.snapshot, clusters: keepNames(seen.snapshot.clusters, meta.snapshot?.clusters ?? []) }
+      const nextMeta: ThoughtMeta = { ...meta, snapshot, tags: seen.tags, lookback: next }
+      setMeta(nextMeta)
+      setLens(null)
+      setOpenId(null)
+      if (seen.snapshot.skipped) setKNote(`Lines without a stored vector stay loose: ${seen.snapshot.skipped}`)
+      await saveThoughtMeta(nextMeta)
+    } catch (e) {
+      setKNote(e instanceof Error ? e.message : "That window did not load.")
+    } finally {
+      setSpanBusy(null)
+    }
+  }
+
   async function rename(key: string, name: string) {
     if (!meta) return
     const next = { ...meta, renames: withRename(meta.renames, key, name) }
@@ -289,7 +381,7 @@ export function ThoughtSeeLab() {
       const index = lens.kind === "cluster" ? lens.index : pointById.get(lens.id)?.cluster
       return index == null ? "Line" : titleOf(index)
     }
-    if (lens.kind === "day") return lens.day
+    if (lens.kind === "day") return spanName(lens.from, lens.to)
     if (lens.kind === "tag") return lens.tag
     return "No vector"
   })()
@@ -299,7 +391,61 @@ export function ThoughtSeeLab() {
       <LabCols
         rail={
           <>
-            <RailStep n={1} title="Clusters" em={snap ? String(snap.k) : "0"}>
+            <RailStep n={1} title="Window" em={spanBusy != null ? "…" : undefined}>
+              <div className="ts-span" role="group" aria-label="Window">
+                {LOOKBACK_CHOICES.map((c) => {
+                  const on = (spanBusy ?? saneLookback(snap?.lookback ?? meta?.lookback)) === c.value
+                  return (
+                    <button
+                      key={String(c.value)}
+                      type="button"
+                      className={`ts-mode${on ? " is-on" : ""}`}
+                      data-no95
+                      aria-pressed={on}
+                      disabled={!meta || kBusy || spanBusy != null}
+                      onClick={() => void applyWindow(c.value)}
+                    >
+                      {c.label}
+                    </button>
+                  )
+                })}
+              </div>
+              {spanBusy != null ? <p className="lf-dim lf-small">Clustering on this device. New lines go to the local embedder.</p> : null}
+            </RailStep>
+            <RailStep n={2} title="Clusters" em={snap ? String(snap.k) : "0"}>
+              <div className="ts-k">
+                <input
+                  type="number"
+                  min={1}
+                  step={1}
+                  inputMode="numeric"
+                  aria-label="Clusters"
+                  data-no95
+                  disabled={!snap?.points.length || kBusy || spanBusy != null}
+                  value={kDraft ?? (snap?.points.length ? String(meta?.chosenK ?? snap.k) : "")}
+                  onChange={(e) => setKDraft(e.target.value)}
+                  onBlur={() => {
+                    if (kDraft != null) commitCount(kDraft)
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault()
+                      commitCount((e.target as HTMLInputElement).value)
+                    }
+                  }}
+                />
+                <button
+                  type="button"
+                  className={`ts-mode${meta?.chosenK == null ? " is-on" : ""}`}
+                  data-no95
+                  aria-pressed={meta?.chosenK == null}
+                  disabled={!snap?.points.length || kBusy || spanBusy != null || meta?.chosenK == null}
+                  onClick={() => void applyCount(null)}
+                >
+                  Silhouette
+                </button>
+              </div>
+              {kNote ? <p className="lf-dim lf-small">{kNote}</p> : null}
               {snap?.clusters.length ? (
                 <div className="ts-key">
                   {snap.clusters.map((c) => {
@@ -335,7 +481,7 @@ export function ThoughtSeeLab() {
                 <p className="lf-dim lf-small">No clusters yet.</p>
               )}
             </RailStep>
-            <RailStep n={2} title="Tag counts">
+            <RailStep n={3} title="Tag counts">
               <div className="ts-counts">
                 {THOUGHT_TAGS.map((t) => {
                   const labeled = labelCounts[t]
@@ -397,8 +543,12 @@ export function ThoughtSeeLab() {
             nameOf={titleOf}
           />
         ) : null}
-        <Sheet k="Thought weather" aside="30 days">
-          {snap?.points.length ? <WeatherFig snap={snap} hot={lens?.kind === "day" ? lens.day : null} onDay={(day) => pick({ kind: "day", day })} /> : <p className="lf-dim">The river waits for a night with vectors.</p>}
+        <Sheet k="Thought weather" aside={snap?.points.length ? weatherAside(snap) : undefined}>
+          {snap?.points.length ? (
+            <WeatherFig snap={snap} hot={lens?.kind === "day" ? spanName(lens.from, lens.to) : null} onDay={(from, to) => pick({ kind: "day", from, to })} />
+          ) : (
+            <p className="lf-dim">The river waits for a night with vectors.</p>
+          )}
         </Sheet>
       </LabCols>
     </LabFrame>

@@ -28,6 +28,12 @@ export interface ExtractOptions {
   days?: boolean
   /** Type id for scope checks (`fromTypes` / `toTypes`). */
   typeOf?: (id: string) => string | undefined
+  /**
+   * The items whose text is read; defaults to all `items`. Every item still counts as a name a sentence can
+   * point at. A BIM line reads only itself: reading the whole vault on each send froze the page for 40 s
+   * (2026-12-17).
+   */
+  scan?: readonly ItemRecord[]
 }
 
 const SCORE: Record<ExtractKind, number> = { "relation-word": 1, "wiki-link": 0.9, date: 0.6 }
@@ -64,7 +70,7 @@ export function extractProposals(items: readonly ItemRecord[], defs: readonly Re
     out.push({ id: `extract:${kind}:${key}`, kind: "link", sourceId: s, relation: r, targetId: t, origin: `extract:${kind}`, reason, evidence, score: SCORE[kind], createdAt, status: "open" })
   }
 
-  for (const item of items) {
+  for (const item of opts.scan ?? items) {
     const name = titleOf(item) || item.id
     for (const text of textsOf(item)) {
       const where = `${whereOf(text.field, text.when)} of ${name}`
@@ -87,6 +93,7 @@ export function extractProposals(items: readonly ItemRecord[], defs: readonly Re
 
 /**
  * The same extractor on one BIM line or one smart-parse capture (idea 14).
+ * Only the line's own words are read; the vault gives the names it can point at.
  * `selfId` is the item the line just filed, so a sentence without its own
  * subject hangs on that item. With no `selfId`, a proposal that would hang
  * on the line itself is dropped: a chat line is not an item.
@@ -102,7 +109,7 @@ export function extractFromLine(
   if (!trimmed) return []
   const id = opts.selfId ?? "__line__"
   const carrier = { id, title: "", body: trimmed, links: [] } as unknown as ItemRecord
-  const rows = extractProposals([...items, carrier], defs, now, opts).map((row) =>
+  const rows = extractProposals([...items, carrier], defs, now, { ...opts, scan: [carrier] }).map((row) =>
     row.origin.startsWith("extract:") ? { ...row, origin: row.origin.replace("extract:", "extract:line-") as GraphProposal["origin"] } : row,
   )
   if (opts.selfId) return rows

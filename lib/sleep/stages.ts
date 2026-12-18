@@ -122,7 +122,7 @@ async function replay(ctx: StageContext): Promise<StageOutcome> {
   return {
     jobs: ["sensor weight step", "sensor recall", "sensor propose", "sensor backtest", "sensor review", "sensor score", "step predictions", ...thought.jobs],
     rowsRead: thought.rowsRead,
-    modelCalls: thought.modelCalls + recall.modelCalls + proposed.modelCalls,
+    modelCalls: (thought.modelCalls ?? 0) + recall.modelCalls + proposed.modelCalls,
     counts: {
       sensorsMoved: w.sensorsMoved,
       targetsMoved: w.targetsMoved,

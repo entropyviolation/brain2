@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from "vitest"
-import { kmeans, meanSilhouette, pickK, project2 } from "./cluster"
+import { clusterAt, kmeans, meanSilhouette, pickK, project2 } from "./cluster"
 import { memoryVecCache } from "./embed-cache"
 import { nameProposer, tagProposer } from "./ask"
 import { clusterTitle, proposeNames, twoWords } from "./names"
-import { seeThoughts } from "./run"
+import { regroup, seeThoughts } from "./run"
+import { bucketDays, dayBuckets, linesInWindow, saneLookback, spanFrom } from "./lines"
 import { heldText, holdLines } from "./line-text"
 import { countTags, keepTags, toggleLabel } from "./tags"
 import { topicWords } from "./topics"
@@ -23,6 +24,8 @@ describe("thought see", () => {
     expect(picked?.k).toBe(2)
     expect(picked!.silhouette).toBeGreaterThan(0.9)
     expect(picked!.silhouette).toBeGreaterThan(meanSilhouette(vs, kmeans(vs, 4)))
+    expect(clusterAt(vs, 1)?.k).toBe(1)
+    expect(clusterAt(vs, 6)?.k).toBe(6)
   })
 
   it("keeps a line of points on one PCA axis and a plane on both", () => {
@@ -112,6 +115,79 @@ describe("thought see", () => {
     expect(seen.snapshot.k).toBe(2)
     expect(seen.snapshot.clusters.every((c) => !c.proposed)).toBe(true)
     expect(seen.snapshot.points).toHaveLength(12)
+    const cache = memoryVecCache()
+    const linesAt = (n: number): ThoughtLine[] =>
+      Array.from({ length: n }, (_, i) => ({ id: `n${i}`, at: "2026-12-01T10:00:00", day: "2026-12-01", text: `line ${i}` }))
+    const dozen = linesAt(12)
+    const counted = await seeThoughts({
+      night: "2026-12-16",
+      lines: dozen,
+      cache,
+      embedder: async (texts) => texts.map((_, i) => [i, 0]),
+      k: 5,
+    })
+    expect(counted.snapshot.k).toBe(5)
+    const one = await seeThoughts({
+      night: "2026-12-16",
+      lines: dozen,
+      cache,
+      embedder: async () => {
+        throw new Error("cached")
+      },
+      k: 1,
+    })
+    expect(one.snapshot.k).toBe(1)
+    expect(one.snapshot.points.every((p) => p.cluster === 0)).toBe(true)
+    const redrawn = regroup(one.snapshot, new Map(dozen.map((l, i) => [l.id, [i, 0]])), 4)
+    expect(redrawn?.k).toBe(4)
+    expect(redrawn?.clusters).toHaveLength(4)
+  })
+
+  it("reads a week, a month, or all time, and lays the weather in days, weeks, or months", async () => {
+    const lines: ThoughtLine[] = [
+      { id: "old", at: "2025-01-05T09:00:00", day: "2025-01-05", text: "an old line" },
+      { id: "mid", at: "2026-11-20T09:00:00", day: "2026-11-20", text: "a month line" },
+      { id: "new", at: "2026-12-14T09:00:00", day: "2026-12-14", text: "a week line" },
+    ]
+    expect(linesInWindow(lines, "2026-12-16", 7).map((l) => l.id)).toEqual(["new"])
+    expect(linesInWindow(lines, "2026-12-16", 30).map((l) => l.id)).toEqual(["mid", "new"])
+    expect(linesInWindow(lines, "2026-12-16", "all").map((l) => l.id)).toEqual(["old", "mid", "new"])
+    expect(spanFrom("2026-12-16", "all", lines)).toBe("2025-01-05")
+    expect(saneLookback("all")).toBe("all")
+    expect(saneLookback(0)).toBe(90)
+    expect(dayBuckets("2026-12-10", "2026-12-16")).toHaveLength(7)
+    const weeks = dayBuckets("2026-09-18", "2026-12-16")
+    expect(weeks.at(-1)).toEqual({ from: "2026-12-10", to: "2026-12-16" })
+    expect(weeks).toHaveLength(13)
+    expect(bucketDays("2025-01-05", "2026-12-16")).toBe(30)
+    const seen = await seeThoughts({
+      night: "2026-12-16",
+      lines,
+      cache: memoryVecCache({ old: [0, 0], mid: [5, 5], new: [5, 6] }),
+      embedder: async () => [],
+      lookback: "all",
+      k: 2,
+    })
+    expect(seen.snapshot.from).toBe("2025-01-05")
+    expect(seen.snapshot.lookback).toBe("all")
+    expect(seen.snapshot.points).toHaveLength(3)
+    const mixed = await seeThoughts({
+      night: "2026-12-16",
+      lines,
+      cache: memoryVecCache({ old: [0, 0, 0], mid: [5, 5], new: [5, 6] }),
+      embedder: async () => [],
+      lookback: "all",
+      k: 2,
+    })
+    expect(mixed.snapshot.points.map((p) => p.id)).toEqual(["mid", "new"])
+    expect(mixed.snapshot.points.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y))).toBe(true)
+  })
+
+  it("scores a long window's silhouette on a sample and keeps the empty-cluster guard", () => {
+    const vs: number[][] = Array.from({ length: 1200 }, (_, i) => (i % 2 ? [10 + (i % 7) * 0.01, 10] : [0, (i % 5) * 0.01]))
+    const assign = vs.map((_, i) => i % 2)
+    expect(meanSilhouette(vs, assign)).toBeGreaterThan(0.9)
+    expect(meanSilhouette(vs, vs.map((_, i) => (i % 2) * 2))).toBe(-1)
   })
 
   it("a passed model names a cluster and tags a line, and a thin answer stays empty", async () => {

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import { proposalSources } from "@/lib/modas/claim"
 import type { StreamRow } from "@/lib/stream/stream"
 import { cueLine, cuesFor, cuesOf } from "./cues"
+import { phraseHangs } from "./kinds"
 import type { OpenLoop } from "./loops"
 import { decisionsFrom, loopProposal } from "./keep"
 import { readLoops } from "./loops"
@@ -47,6 +48,27 @@ describe("cues", () => {
     const unfollow = "finished and went even a little past goal on accident 2577 so unfollowed 54 people just now (update daily habit)"
     expect(cuesFor([dishes], { text: unfollow })).toEqual([])
     expect(cuesFor([dishes], { text: "I should finish the dishes tonight" }).map((c) => c.loop.what)).toEqual([dishes.what])
+  })
+
+  it("does not bring back a plan that was cut off, or one that only shares like and long", () => {
+    expect(phraseHangs("write out like a long")).toBe(true)
+    const cut: OpenLoop = {
+      id: "cut",
+      key: "intend|long like out write",
+      kind: "intend",
+      what: "write out like a long",
+      hedge: "will",
+      soon: false,
+      closeBy: "do",
+      mentions: [{ address: "message:bim:cut", at: at("2026-12-10"), day: "2026-12-10", said: "I need to write out like a long" }],
+      days: 1,
+      status: "open",
+      age: 3,
+      quiet: 3,
+    }
+    const letter: OpenLoop = { ...cut, id: "letter", key: "intend|letter", what: "write out like a long letter" }
+    const sitting = "working on brain2 and happy about how it's going, still such a long way, the idea is like the whole computer"
+    expect(cuesFor([cut, letter], { text: sitting })).toEqual([])
   })
 
   it("only once a day, and says who and how old", () => {

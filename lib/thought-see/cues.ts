@@ -18,6 +18,8 @@ export interface ThoughtBook {
   cues: ThoughtCue[]
   /** Cluster index → the name a person sees (rename, else the proposal, else "cluster N"). */
   names: Record<number, string>
+  /** Highest cluster index in this book (k − 1). Absent on a copy saved before this. */
+  span?: number
 }
 
 const EMPTY: ThoughtBook = { cues: [], names: {} }
@@ -26,7 +28,7 @@ let book: ThoughtBook | null = null
 
 function sane(raw: unknown): ThoughtBook {
   if (!raw || typeof raw !== "object") return EMPTY
-  const o = raw as { cues?: unknown; names?: unknown }
+  const o = raw as { cues?: unknown; names?: unknown; span?: unknown }
   const cues: ThoughtCue[] = []
   if (Array.isArray(o.cues)) {
     for (const c of o.cues) {
@@ -44,7 +46,8 @@ function sane(raw: unknown): ThoughtBook {
       if (Number.isInteger(n) && n >= 0 && typeof v === "string" && v.trim()) names[n] = v.trim()
     }
   }
-  return { cues, names }
+  const span = o.span
+  return { cues, names, ...(typeof span === "number" && Number.isInteger(span) && span >= 1 ? { span } : {}) }
 }
 
 /** Last night's lines and names. Empty when no night has been saved in this profile. */
@@ -72,7 +75,12 @@ export function rememberThoughtBook(meta: ThoughtMeta): void {
   else {
     const names: Record<number, string> = {}
     for (const c of snap.clusters) names[c.index] = clusterTitle(c.proposed, meta.renames[c.key], c.index)
-    book = { cues: snap.points.map((p) => ({ at: p.at, cluster: p.cluster })), names }
+    const span = snap.k - 1
+    book = {
+      cues: snap.points.map((p) => ({ at: p.at, cluster: p.cluster })),
+      names,
+      ...(span >= 1 ? { span } : {}),
+    }
   }
   if (typeof localStorage === "undefined") return
   try {

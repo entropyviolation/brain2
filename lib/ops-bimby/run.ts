@@ -61,6 +61,11 @@ export function rememberOperation(id: string, now: Date): void {
   last = { id, at: now.getTime() }
 }
 
+/** The operation named here in the last `withinMs`, or null. */
+export function recentOperationId(now: Date, withinMs = 30 * 60 * 1000): string | null {
+  return last && now.getTime() - last.at <= withinMs ? last.id : null
+}
+
 const tasks = (): Task[] => useTaskStore.getState().tasks
 const ops = (): Task[] => tasks().filter((t) => isOperation(t) && !t.completed)
 const byId = (id: string) => tasks().find((t) => t.id === id) ?? null

@@ -64,4 +64,16 @@ describe("update the daily habit", () => {
     expect(out.proposals).toHaveLength(1)
     expect(out.proposals[0]).toMatchObject({ habitId: "unf", write: { value: 54 } })
   })
+
+  it("keeps the day the instruction names, so the mark lands on that day", () => {
+    // TEST_NOW is Sunday 2026-11-01; "wednesday" is 2026-10-28.
+    const line = "ive been drinking a lot of water btw ( mark habit for wednesday)"
+    const at = fixtureCtx(TEST_NOW, habits)
+    const deed = habitUpdateDeed(line, habits, at.now)!
+    expect(deed).toBe("drinking a lot of water wednesday")
+    const tagged = tagText(deed, at.now)
+    const out = computeAll(matchByRules(tagged, at), tagged, at)
+    expect(out.proposals[0]).toMatchObject({ habitId: "water", day: "2026-10-28" })
+    expect(habitUpdateDeed("drank water yesterday (update daily habit)", habits, at.now)).toBe("drank water yesterday")
+  })
 })

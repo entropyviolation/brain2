@@ -225,4 +225,14 @@ describe("extract a line", () => {
     expect(rows.some((row) => row.relation === "blocks" && row.sourceId === "ada" && row.targetId === "book")).toBe(true)
     expect(rows.every((row) => row.sourceId !== "__line__")).toBe(true)
   })
+
+  it("reads only the line, never the vault's own text", () => {
+    const ada = { id: "ada", title: "Ada Lovelace", body: "Ada Lovelace blocks Emma", links: [] } as unknown as ItemRecord
+    const book = { id: "book", title: "Emma", links: [] } as unknown as ItemRecord
+    const carl = { id: "carl", title: "Carl Jung", links: [] } as unknown as ItemRecord
+    const rows = extractFromLine("Carl Jung blocks Emma", [ada, book, carl], RELATIONS, new Date("2026-12-16"))
+    expect(rows.map((row) => `${row.sourceId}>${row.targetId}`)).toEqual(["carl>book"])
+    const filed = extractFromLine("blocks Emma", [ada, book, carl], RELATIONS, new Date("2026-12-16"), { selfId: "new" })
+    expect(filed.every((row) => row.sourceId !== "ada")).toBe(true)
+  })
 })

@@ -31,9 +31,11 @@ import { useTaskStore } from "@/lib/task-store"
 import { operationTime } from "@/lib/operation-links"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import type { FieldEstimate, Task } from "@/lib/types"
-import { logTime, setPartCurrentStage } from "@/components/Operations/operation-actions"
+import { logTime, renameOperation, setPartCurrentStage } from "@/components/Operations/operation-actions"
 import { planSummary, readPastedPlan } from "@/lib/plan-paste-bimby/run"
 import { applyKeptPaste, applyWorkLog } from "./file-paste"
+import { applyStatusUpdate } from "./status-update-apply"
+import { readRenameAsk } from "./rename"
 import { classifyPaste } from "./paste"
 import { codeAnswer } from "./answer"
 import { checkReply, OP_SCHEMA, opPrompt, type OpLine } from "./ask"
@@ -195,9 +197,42 @@ export async function askOperationBimby(input: {
       ...(filed.wrote.length ? { wrote: filed.wrote, undoLabel: filed.undoLabel } : {}),
     }
   }
+  // "Change the name of the operation to 'Holiday Reel'": one undo step, the list and Docs folder follow.
+  const rename = readRenameAsk(said)
+  if (rename) {
+    const label = `Operation BIMBY: rename ${world.title}`
+    const same = rename.trim() === world.title.trim()
+    if (!same) runAsAction(label, () => withItemWriteSource({ surface: "bim", name: "Operation BIMBY" }, () => renameOperation(world.id, rename)))
+    return {
+      id: lineId("bimby"),
+      who: "bimby",
+      text: same ? `It is already called “${rename}”.` : `Renamed “${world.title}” to “${rename}”. Its to-do list and Docs folder follow the name. Undo takes it back.`,
+      at,
+      by: "code",
+      ms: Date.now() - started,
+      thought: "Read by code as a rename.",
+      ...(same ? {} : { wrote: [`Name: ${world.title} → ${rename}`], undoLabel: label }),
+    }
+  }
+  // A status update with headed sections: done lines tick, next and needed lines become to-dos
+  // under phases, risks go on their step, costs go on the budget list.
+  const kind = classifyPaste(said)
+  if (kind === "status") {
+    const filed = applyStatusUpdate(world, said, now)
+    return {
+      id: lineId("bimby"),
+      who: "bimby",
+      text: filed.text,
+      at,
+      by: "code",
+      ms: Date.now() - started,
+      thought: "Read by code as a status update. Each line by its section: done lines tick the to-dos they name, a line that says it did not finish is Blocked, next / still needed / optional lines are to-dos under a phase each (one already there gets the note), a risk is a note on its step, costs are rows on the budget list, and the whole paste is kept.",
+      ...(filed.wrote.length ? { wrote: filed.wrote, undoLabel: filed.undoLabel } : {}),
+      ...(filed.choices ? { choices: filed.choices } : {}),
+    }
+  }
   // A long paste is a log, a plan, an update, a resource, or notes. A log is filed.
   // A plan is a card. The others are kept on the notes. A short line falls through.
-  const kind = classifyPaste(said)
   if (kind === "log" || kind === "note" || kind === "resource" || kind === "update") {
     const filed = kind === "log" ? applyWorkLog(world, said, now) : applyKeptPaste(world, kind, said, now)
     return {
@@ -244,7 +279,7 @@ export async function askOperationBimby(input: {
   }
   const tell = readTell(said, world, now)
   const question = tell.question ?? readQuestion(said)
-  const code = question ? codeAnswer(question, world) : null
+  const code = question ? codeAnswer(question, world, said) : null
   const nothingRead = !tell.done.length && !tell.work && !tell.asks.length && !code
   const wantModel = tell.loose.length > 0 || question === "other" || nothingRead
 

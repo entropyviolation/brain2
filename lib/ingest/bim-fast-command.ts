@@ -5,6 +5,7 @@
  * while a model turn is in flight. `undo` stays on the serial queue so it never races a write.
  * The Timer BIMBY's keys ("pause the timer", "resume the timer", "stop the timer", "cancel the timer", "timer?") are
  * fast too: a pause pressed in the top bar must not wait 90 s behind a model turn (2026-12-06).
+ * Review and follow-through tap keys use the same queue rule via `bim-tap-answer.ts`.
  */
 import { isBareGreeting } from "./greeting"
 import { looksLikeVerb, parseMessage } from "./parse-message"

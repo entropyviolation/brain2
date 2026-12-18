@@ -10,6 +10,8 @@
  *     your words on it as a dated note. "never mind, don't need it" takes it off To Do (not deleted) with the note.
  *     "doesn't need to be today, attach $99/year, add to expenses" keeps it a to-do, unschedules today, sets the
  *     price, and puts it on that list. Done or dropped is read in code; with LLM on, an unsure read asks the small model once.
+ *   - **An "Open loop:" cue.** Reply "I did", "sent it yesterday", or similar: the loop is marked done (`loop-reply.ts`)
+ *     and matching to-dos close. Before 2026-12-17, "I did" alone did not count as done and loops had no model gate.
  *   - **Anything else** goes through the chat as usual, with the quoted line as what it answers (`lastBim`).
  *
  * The quoted line and the line it pairs with (your line's reply, or the line BIM's reply answered) are both read,
@@ -74,14 +76,21 @@ const LIST_OPEN = /^\s*(?:[\^*•\-–]|\d+[.)]\s|also\b|and\b|plus\b|add\b)/i
 
 const NOT_DONE = /\b(not yet|didn'?t|did not|couldn'?t|could not|can'?t find|cannot find|haven'?t|have not|still (need|looking|have to)|no luck|nope)\b/i
 const DROPPED = /\b(never ?mind|nvm|don'?t need|do not need|no longer need|not needed|no need|forget (it|that)|scrap (it|that)|cancel(led)? (it|that)|skip (it|that))\b/i
+/**
+ * A hedge or a report of talk is never a done in code. On 2026-12-17 "lol that's funny because I think i did mention
+ * that to a coding agent today" read "i did" as done, closed the loop and merged 48 to-dos. Such a line goes to the
+ * model gate, or on as an ordinary line.
+ */
+const HEDGE = /\b(i think|i guess|maybe|probably|not sure|i believe|might have|may have|kind of|kinda|sort of|mention(ed)?|told|said|asked|talked)\b|\?/i
 const DONE =
-  /\b(found|got (one|it|a|an|them)|bought|ordered|picked (it )?up|grabbed|done|did (it|that)|finished|fixed|sorted|handled|took care|completed|solved|called|booked|paid|sent|returned|cleaned|washed|dropped (it )?off|checked off|all set)\b|^(yes|yep|yup|ok|okay)\b.{0,12}$/i
+  /\b(found|got (one|it|a|an|them)|bought|ordered|picked (it )?up|grabbed|done|did (it|that)|I did(?=\s*(?:[.!,;]|$|\s+(?:it|that|already|yesterday|today|this|last)\b))|finished|fixed|sorted|handled|took care|completed|solved|called|booked|paid|sent|returned|cleaned|washed|dropped (it )?off|checked off|all set)\b|^(yes|yep|yup|ok|okay)\b.{0,12}$/i
 
 /** Done, dropped, or unsure, from the words alone. */
 export function readResolution(reply: string): Resolution | null {
   const t = reply.trim()
   if (DROPPED.test(t)) return "dropped"
   if (NOT_DONE.test(t)) return null
+  if (HEDGE.test(t)) return null
   if (DONE.test(t)) return "done"
   return null
 }
@@ -155,8 +164,18 @@ export async function replyToLine(text: string, ref: LineRef & { pair?: string }
   // A reply to an "Open loop:" cue closes the loop and the to-dos that are its errand (`loop-reply.ts`).
   const cue = [ref.text, ref.pair ?? ""].find((t) => cueBody(t))
   if (cue) {
-    const closed = replyToLoop(text, cue, now, readResolution(text))
-    if (closed) return closed
+    let how: Resolution | null = readResolution(text)
+    let by = "code"
+    const loopLabel = cueBody(cue) ?? cue
+    if (!how && gate && !NOT_DONE.test(text) && text.trim().length <= GATE_MAX && !LIST_OPEN.test(text)) {
+      const asked = await gate(text, loopLabel).catch(() => null)
+      if (asked === "done") {
+        how = "done"
+        by = "model"
+      }
+    }
+    const closed = replyToLoop(text, cue, now, how)
+    if (closed) return { ...closed, route: closed.route.replace("· code", `· ${by}`) }
   }
   const task = findTodo([ref.text, ref.pair ?? ""].filter(Boolean), now)
   if (!task) return null

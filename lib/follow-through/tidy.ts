@@ -1,10 +1,11 @@
 /**
  * lib/follow-through/tidy.ts — Tidy up: old open steps, gathered by night, away from the chat
  *
- * A step still open `DROP_AFTER_DAYS` after its plan used to be proposed as dropped on whatever message came
- * next: a dose line got 19 LINK cards about a gift list. Now `sweepTidy` gathers those steps into one Tidy up
- * plan per night (`tidy-YYYY-MM-DD` in the report store, `ReportPlan.tidy`), and the BIM console's TIDY UP key
- * shows them all in one place with a count. Nights that were not looked at stack up as their own batches.
+ * A step still open after its window used to be proposed as dropped on whatever message came next: a dose line
+ * got 19 LINK cards about a gift list. Now `sweepTidy` gathers those steps into one Tidy up plan per night
+ * (`tidy-YYYY-MM-DD` in the report store, `ReportPlan.tidy`), and the BIM console's TIDY UP key shows them
+ * in one place. The window is 2 days for maybe, 4 for will, 7 for must (`dropAfterDays`). Narration and
+ * scraps never enter the ledger (`planWorthy`); stale noise is retired on sweep without a card.
  *
  * Accept confirms the verdict on the card (dropped, unless you change it). Reject keeps the step open and off
  * this board for `TIDY_KEEP_OPEN_DAYS`. A step that a later action fulfils leaves the board by itself.
@@ -20,6 +21,7 @@ import { useReportStore } from "@/lib/report-bimby/store"
 import type { Effect, ReportPlan } from "@/lib/report-bimby/types"
 import { fieldValue } from "@/lib/report-bimby/types"
 import { DROP_AFTER_DAYS, staleSteps, type StaleStep } from "./link"
+import { contentWords, planWorthy } from "./read"
 import { newStep, splitSteps } from "./read"
 import { verdictEffect } from "./run"
 import { followLedger, useFollowStore } from "./store"
@@ -61,7 +63,7 @@ function nightPlan(night: string, now: Date): ReportPlan {
     at: now.toISOString(),
     tidy: true,
     trace: [
-      `Plans still open ${DROP_AFTER_DAYS} or more days after you said them, gathered the night of ${label}.`,
+      `Plans still open after their window (2 days for maybe, 4 for will, 7 for must), gathered the night of ${label}.`,
       "Accept says it was dropped, or pick what happened. Reject keeps it open and asks again in a week.",
     ],
     effects: [],
@@ -69,6 +71,13 @@ function nightPlan(night: string, now: Date): ReportPlan {
 }
 
 const isTidyDrop = (e: Effect) => e.kind === "verdict" && e.status === "pending" && fieldValue(e, "verdict") === "dropped"
+
+/** A stale step that was never a real plan: retire it without asking on the board. */
+export function tidyNoise(step: { what: string }, said: string, intentionSteps: { what: string }[]): boolean {
+  if (!planWorthy(said, intentionSteps)) return true
+  if (contentWords(step.what).length < 2 && intentionSteps.length === 1) return true
+  return false
+}
 
 /**
  * Gather every stale step into its night's Tidy up batch. Returns how many steps were added. Safe to run often:
@@ -80,10 +89,27 @@ export function sweepTidy(now = new Date()): number {
   for (const r of resplitPlans(followLedger())) follow.setSteps(r.intentionId, r.steps)
 
   const ledger = followLedger()
-  const stale = staleSteps(ledger, now)
-  const staleIds = new Set(stale.map((s) => s.step.id))
   const reports = useReportStore.getState()
-  const steps = new Map(ledger.intentions.flatMap((i) => i.steps).map((s) => [s.id, s]))
+  const intentionOf = (stepId: string) => ledger.intentions.find((i) => i.steps.some((st) => st.id === stepId))
+  // Drop stale noise already sitting on the board from before the filters.
+  for (const plan of Object.values(reports.plans)) {
+    if (!plan.tidy) continue
+    const dropIds: string[] = []
+    for (const e of plan.effects) {
+      if (e.status !== "pending" || !e.ref) continue
+      const step = ledger.intentions.flatMap((i) => i.steps).find((st) => st.id === e.ref)
+      const intention = step ? intentionOf(step.id) : undefined
+      if (step && intention && tidyNoise(step, intention.said, intention.steps)) {
+        follow.setStep(step.id, { verdict: "dropped", standing: "confirmed" })
+        dropIds.push(e.id)
+      }
+    }
+    if (dropIds.length) reports.removeEffects(plan.id, dropIds)
+  }
+
+  const stale = staleSteps(followLedger(), now)
+  const staleIds = new Set(stale.map((s) => s.step.id))
+  const steps = new Map(followLedger().intentions.flatMap((i) => i.steps).map((s) => [s.id, s]))
 
   // Old builds put "dropped" on a chat message's card. Those cards move here; a card for a step a re-split removed goes.
   for (const plan of Object.values(reports.plans)) {
@@ -110,6 +136,12 @@ export function sweepTidy(now = new Date()): number {
     const plan = nightPlan(night, now)
     const effects = [...plan.effects]
     for (const s of list) {
+      const intention = intentionOf(s.step.id)
+      const said = intention?.said ?? s.step.what
+      if (tidyNoise(s.step, said, intention?.steps ?? [{ what: s.step.what }])) {
+        follow.setStep(s.step.id, { verdict: "dropped", standing: "confirmed" })
+        continue
+      }
       if (s.step.verdict !== "dropped") follow.setStep(s.step.id, { verdict: "dropped" })
       const step = { ...s.step, verdict: "dropped" as const }
       const effect = verdictEffect(`${plan.id}-${s.step.id}`, step, { stepId: s.step.id, verdict: "dropped", why: `Planned ${s.ageDays} days ago and nothing since matches it.` })

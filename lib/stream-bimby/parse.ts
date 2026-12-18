@@ -11,6 +11,7 @@
  * card draws it and Accept goes through `lib/stream-bimby/apply.ts`.
  */
 import type { Effect, EffectField, ReportPlan } from "@/lib/report-bimby/types"
+import { ownFuture } from "@/lib/follow-through/read"
 
 export const ROUTES = ["inbox", "shopping", "link", "todo", "count", "food", "drink", "activity", "plan", "mood", "note"] as const
 export type Route = (typeof ROUTES)[number]
@@ -128,7 +129,6 @@ const DRINK = /\b(coffee|tea|water|soda|juice|milk|beer|wine|smoothie|espresso|l
 const FOOD = /\b(samosa|samosas|tikka|food|meal|lunch|dinner|breakfast|snack|eggs?|toast|rice|chicken|pizza|sandwich|fries|soup|salad)\b/i
 const ATE = /\b(?:ate|eat)\s+(?:\d+\s+|an?\s+|the\s+|some\s+)?([a-z][a-z]*)/i
 const PAST = /\b(ate|drank|had|made)\b/i
-const FUTURE = /\b(gonna|going to|about to|plan|planning|maybe|then|will|want to|need to|have to|i'll|i'm going)\b/i
 const MOOD = /\b(proud|positive|positively|happy|sad|anxious|tired|stressed|calm|grateful|glad|excited|confident|overwhelmed|frustrated|bored|feel|feeling|mood|good feeling)\b/i
 const ACTIVITY = /\b(scroll\w*|youtube|watch\w*|stretch\w*|walk\w*|clean\w*|washing|tidy\w*|working|reading|dishes)\b/i
 const ACTION_START = /^\s*(call|remind me|buy|email|text|pay|book|schedule)\b/i
@@ -279,8 +279,8 @@ export function classify(seg: string, t: Clock, own: Clock | null): Filing {
   if (isShouting(seg) || ACTION_START.test(seg)) {
     return { route: "todo", line: lineFor("todo", cleanPayload(seg), t), reasoning: "Said as a thing to do. Filed to To Do today.", source }
   }
-  // 7. Future tense: a plan, kept with the time it was made so it can be compared later.
-  if (FUTURE.test(seg)) {
+  // 7. Your own future tense: a plan, kept with the time it was made so it can be compared later.
+  if (ownFuture(seg)) {
     return { route: "plan", line: lineFor("plan", cleanPayload(seg), t), reasoning: at("Future tense: a plan. Kept with the time it was made, so the outcome can be compared later."), source }
   }
   // 8. A feeling.

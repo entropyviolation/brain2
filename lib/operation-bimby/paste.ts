@@ -11,8 +11,9 @@
 
 import { formatLocalDateKey } from "@/lib/date-utils"
 import { parseClock, readDump, type SnapshotSitting } from "@/lib/ops-bimby/snapshot"
+import { looksLikeStatusUpdate } from "./status-update"
 
-export type PasteKind = "log" | "plan" | "update" | "resource" | "note" | "line"
+export type PasteKind = "log" | "status" | "plan" | "update" | "resource" | "note" | "line"
 
 const CLOCK_LINE =
   /^(?:ongoing\s+)?since\s+\S[\s\S]{0,40}?\d{1,2}:\d{2}|^~?\d{1,2}(?::\d{2})?\s*(?:a\.?m\.?|p\.?m\.?)?(?:\s*[–—-]\s*~?(?:now|\d{1,2}(?::\d{2})?\s*(?:a\.?m\.?|p\.?m\.?)?))?(?:\s*[·•|:—–-]|\s*$)/i
@@ -64,6 +65,8 @@ export function classifyPaste(text: string): PasteKind {
   const trimmed = text.trim()
   const lines = linesOf(trimmed)
   if (looksLikeWorkLog(trimmed, lines)) return "log"
+  // Headed sections (done, next, still needed, costs …): each line goes to its own place.
+  if (trimmed.length >= 200 && looksLikeStatusUpdate(trimmed)) return "status"
   const urls = (trimmed.match(/https?:\/\/\S+/g) ?? []).length
   const long = trimmed.length >= 500 && lines.length >= 6
   if (urls >= 3 && (urls >= Math.ceil(lines.length * 0.25) || /^(?:resources|links|references|reading|sources)\b/im.test(trimmed))) return "resource"

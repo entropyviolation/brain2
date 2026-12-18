@@ -59,24 +59,42 @@ export interface ErrandTask {
 
 const titleOf = (t: ErrandTask) => (t.title ?? t.description ?? "").trim()
 
+/** A word in more open to-dos than this names a whole area ("bim", "inbox"), not one errand. */
+const COMMON_IN = 4
+/** More to-dos than this match: it is not one errand, so nothing is merged or checked off. */
+const MAX_ERRAND = 5
+
 /**
- * The open to-dos that are the loop's errand, best match first. A to-do joins when it shares a strong word of the
- * loop (not the person's name), or when it names the loop's person and shares a word with one that already joined.
- * Two people's errands never join on the name alone.
+ * The open to-dos that are the loop's errand, best match first. A to-do joins when it shares a rare word of the
+ * loop (not the person's name) and the match is strong: two rare words, or most of its own title. Then those that
+ * name the loop's person and share a rare word with one that already joined. Two people's errands never join on
+ * the name alone.
+ *
+ * Why (2026-12-17, live): the loop "stop bim chat from sending everything to inbox" gathered every to-do with "bim",
+ * "chat" or "inbox" in it and merged 48 of them (a trek plan, a recipe, a setup guide) into one done item. A word
+ * that is in many to-dos no longer joins, one weak word no longer joins, and past five matches nothing joins.
  */
 export function gatherErrand(loop: Pick<OpenLoop, "what" | "with">, todos: readonly ErrandTask[]): ErrandTask[] {
   const person = new Set(loop.with ? errandWords(loop.with) : [])
-  const topic = errandWords(loop.what).filter((w) => !person.has(w))
-  const scored = todos.map((t) => {
-    const words = new Set(errandWords(titleOf(t)))
-    return { t, words, hits: topic.filter((w) => words.has(w)).length, named: [...person].some((w) => words.has(w)) }
+  const wordsOf = todos.map((t) => new Set(errandWords(titleOf(t))))
+  const seen = new Map<string, number>()
+  for (const ws of wordsOf) for (const w of ws) seen.set(w, (seen.get(w) ?? 0) + 1)
+  const rare = (w: string) => !person.has(w) && (seen.get(w) ?? 0) <= COMMON_IN
+  const topic = errandWords(loop.what).filter(rare)
+  const scored = todos.map((t, i) => {
+    const words = wordsOf[i]!
+    const hits = topic.filter((w) => words.has(w)).length
+    // Single words only: the run-together pairs would make a short title look like a weak match.
+    const own = new Set(titleOf(t).split(/\s+/).flatMap((w) => errandWords(w)).filter((w) => !person.has(w))).size
+    return { t, words, hits, strong: hits >= 2 || (hits >= 1 && own > 0 && hits / own >= 0.5), named: [...person].some((w) => words.has(w)) }
   })
-  const joined = scored.filter((s) => s.hits > 0)
+  const joined = scored.filter((s) => s.strong)
   if (!joined.length) return []
-  const shared = new Set(joined.flatMap((s) => [...s.words]).filter((w) => !person.has(w)))
+  const shared = new Set(joined.flatMap((s) => [...s.words]).filter(rare))
   for (const s of scored) {
-    if (s.hits || !s.named) continue
-    if ([...s.words].some((w) => !person.has(w) && shared.has(w))) joined.push(s)
+    if (s.strong || !s.named) continue
+    if ([...s.words].some((w) => rare(w) && shared.has(w))) joined.push(s)
   }
+  if (joined.length > MAX_ERRAND) return []
   return joined.sort((a, b) => b.hits - a.hits || Number(b.named) - Number(a.named)).map((s) => s.t)
 }

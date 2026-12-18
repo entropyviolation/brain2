@@ -3,17 +3,18 @@
  *
  * Paraphrased, with famous names. Each case names a class of line, not one sentence: a quoted `add "…"`, "ask
  * someone for a thing", a bare "check my texts", a bug line that names the app, "summarize X from the graph",
- * and a status remark ("everything else is done") that is never a to-do.
+ * a status remark ("everything else is done") that is never a to-do, and a sitting on Brain2 that is a note.
  */
 import { beforeEach, describe, expect, it } from "vitest"
 import { resetAllStores } from "@/tests/test-utils"
 import { useTaskStore } from "@/lib/task-store"
+import { OPERATION_TYPE_ID } from "@/lib/operation-types"
 import { createListItem } from "@/lib/item-utils"
 import { readItemAsk } from "@/lib/item-show-bimby/read"
 import { readFiling } from "@/lib/filing-bimby/read"
 import { parseKeepTodo } from "./bim-keep"
 import { parseCheckTexts } from "./bim-owed"
-import { isSelfNamedBrain2Idea } from "./brain2-chat-idea"
+import { isBrain2ProgressNote, isSelfNamedBrain2Idea } from "./brain2-chat-idea"
 import { sendToBim, useBimChatStore } from "./bim-chat"
 
 const NOW = new Date(2026, 11, 14, 18, 20)
@@ -75,6 +76,31 @@ describe("a bug or idea line that names the app", () => {
     const lists = useTaskStore.getState().lists
     const filed = useTaskStore.getState().tasks.find((t) => /dictation/i.test(t.title ?? ""))
     expect(filed?.lists?.map((id) => lists.find((l) => l.id === id)?.name.toLowerCase())).toContain("brain2")
+  })
+})
+
+describe("a sitting on Brain2 is a note, not an Inbox item", () => {
+  const SITTING =
+    "music on while I work on brain2 (at the desk). glad how it is going, still far from my vision. the eventual idea is one program for the whole computer, modules being apps. hypersoftware"
+  it("reads the vision as a note and leaves bugs to the list", () => {
+    expect(isBrain2ProgressNote(SITTING)).toBe(true)
+    expect(isBrain2ProgressNote("working on brain2 and the bim chat keyboard is broken")).toBe(false)
+    expect(isBrain2ProgressNote("working on the garden today")).toBe(false)
+  })
+  it("notes it on the Brain2 operation and item, and files nothing new", async () => {
+    const store = useTaskStore.getState()
+    store.addTask({ ...createListItem("Brain2"), title: "Brain2", type: OPERATION_TYPE_ID } as never)
+    store.addTask({ ...createListItem("Brain2"), title: "Brain2" } as never)
+    store.addTask({ ...createListItem("Modules being apps"), title: "Modules being apps" } as never)
+    const before = useTaskStore.getState().tasks.length
+    const line = await sendToBim(SITTING, NOW, { llm: false })
+    expect(line.route).toBe("BRAIN2 NOTE · code")
+    expect(line.text).toBe("Noted on Brain2. Also on Modules being apps.")
+    const tasks = useTaskStore.getState().tasks
+    expect(tasks.length).toBe(before)
+    const noted = tasks.filter((t) => (t.noteLog ?? []).length)
+    expect(noted.map((t) => t.title).sort()).toEqual(["Brain2", "Brain2", "Modules being apps"])
+    expect(noted.find((t) => t.title === "Modules being apps")?.noteLog?.[0]?.text).toMatch(/^Brain2: /)
   })
 })
 

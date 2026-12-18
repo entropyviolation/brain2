@@ -3,7 +3,7 @@ import { nextQuestion, readAnswer } from "./ask"
 import { merge, proposeLinks, unplanned } from "./link"
 import { followFromModel, followPrompt, type FollowAsk } from "./llm"
 import { dayEnd, findings, planRealism, predictionError, realismLine } from "./learn"
-import { afterFeeling, beforeFeeling, displacementIn, hedgeOf, ownFuture, readPieces, routeOf, splitSteps, todoWhat, type ReadPiece } from "./read"
+import { afterFeeling, beforeFeeling, displacementIn, hedgeOf, ownFuture, planWorthy, readPieces, routeOf, splitSteps, todoWhat, type ReadPiece } from "./read"
 import { followRows } from "./rows"
 import { allSteps, emptyLedger, type Feeling, type Ledger } from "./types"
 
@@ -209,6 +209,15 @@ describe("rows for analyses", () => {
     expect(rows.find((r) => r.text.startsWith("eat the Samosa"))!.source).toBe("done · proposed")
     expect(rows.some((r) => r.source === "unplanned" && r.text.startsWith("walk"))).toBe(true)
     expect(rows.some((r) => r.source.startsWith("feeling after") && r.text.startsWith("great about"))).toBe(true)
+  })
+})
+
+describe("plan worth tracking", () => {
+  it("skips narration and scraps, keeps real plans", () => {
+    expect(planWorthy("So basically I'm tweaking", [{ what: "So basically" }])).toBe(false)
+    expect(planWorthy("starting now", [{ what: "starting now" }])).toBe(false)
+    expect(planWorthy("need to get gifts for ada, carl, marilyn", splitSteps("need to get gifts for ada, carl, marilyn"))).toBe(true)
+    expect(readPieces([{ text: "So basically", route: "plan", hhmm: "09:00" }], new Date(2026, 11, 14), "chat").intentions).toEqual([])
   })
 })
 

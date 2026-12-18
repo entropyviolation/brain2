@@ -46,3 +46,20 @@ describe("gatherErrand", () => {
     expect(gatherErrand(loop({}), [{ id: "c", title: "Ada birthday gift" }])).toEqual([])
   })
 })
+
+describe("gatherErrand on a wide loop (2026-12-17)", () => {
+  it("never merges every to-do that shares a common word", () => {
+    const wide = loop({ what: "stop bim chat from sending everything to inbox", with: undefined })
+    const todos = [
+      { id: "x", title: "stop bim chat sending everything to inbox" },
+      ...Array.from({ length: 30 }, (_, i) => ({ id: `n${i}`, title: `bim chat idea ${i} for the inbox` })),
+      { id: "t", title: "Trek day 1 plan" },
+    ]
+    expect(gatherErrand(wide, todos).map((t) => t.id)).toEqual(["x"])
+  })
+  it("joins nothing past five matches", () => {
+    const wide = loop({ what: "fix the printer", with: undefined })
+    const todos = Array.from({ length: 6 }, (_, i) => ({ id: `p${i}`, title: `printer fix ${i}` }))
+    expect(gatherErrand(wide, todos)).toEqual([])
+  })
+})

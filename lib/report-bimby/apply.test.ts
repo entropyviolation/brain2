@@ -81,6 +81,16 @@ describe("a refill", () => {
 })
 
 describe("accept does not block", () => {
+  it("honors a field edit made while the card shows saving", async () => {
+    const plan = buildPlan("took 1 ibuprofen", parseReport("took 1 ibuprofen"), new Date(), storeDeps(null))
+    useReportStore.getState().put(plan)
+    const inv = plan.effects.find((e) => e.kind === "inventory")!
+    const pending = acceptEffect(plan.id, inv.id)
+    useReportStore.getState().setField(plan.id, inv.id, "qty", "9")
+    await pending
+    expect(ibuprofenQty()).toBe(9)
+  })
+
   it("shows saving at once and lets the screen paint before it writes", async () => {
     const plan = buildPlan("took 1 ibuprofen", parseReport("took 1 ibuprofen"), new Date(), storeDeps(null))
     useReportStore.getState().put(plan)

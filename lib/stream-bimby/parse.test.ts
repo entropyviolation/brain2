@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { buildStreamPlan, cleanPayload, destRoute, looksLikeStream, readClock } from "./parse"
+import { buildStreamPlan, classify, cleanPayload, destRoute, looksLikeStream, readClock } from "./parse"
 
 const NOW = new Date(2026, 10, 9, 13, 57)
 
@@ -50,6 +50,15 @@ describe("destRoute and cleanPayload", () => {
   })
   it("drops clock words from a payload", () => {
     expect(cleanPayload("coffee at around 9:15")).toBe("coffee")
+  })
+})
+
+describe("classify", () => {
+  it("does not read someone else's future or a bare then as your plan", () => {
+    const t = { hhmm: "09:00", est: false }
+    expect(classify("Carl will get home at around 2pm today", t, null).route).toBe("note")
+    expect(classify("Then I took ibuprofen and worked until late", t, null).route).not.toBe("plan")
+    expect(classify("gonna call the bank tomorrow", t, null).route).toBe("plan")
   })
 })
 

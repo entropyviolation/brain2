@@ -1,9 +1,10 @@
 /**
  * lib/thought-see/cluster.ts — k-means and the silhouette that picks k
  *
- * Euclidean k-means, one deterministic farthest-point start per k. k runs from 2 to 8
- * (and never past the number of points). The mean silhouette picks k. Ties keep the smaller k.
- * The 2D map is `pca2`, not UMAP.
+ * Euclidean k-means, one deterministic farthest-point start per k. A night with no
+ * count set tries k from 2 to 8 (never past the number of points) and keeps the mean
+ * silhouette; ties keep the smaller k. A count the person sets is `clusterAt`. The 2D
+ * map is `pca2`, not UMAP.
  */
 
 import { pca2, type Vec } from "@/lib/idea-swarm/vec"
@@ -79,8 +80,32 @@ export function kmeans(vs: Vec[], k: number): number[] {
   return assign
 }
 
-/** Mean silhouette. An empty cluster scores -1 so that k is never chosen. A singleton has a = 0. */
+/** Past this many lines the silhouette is scored on an even sample, so a long window stays quick. */
+export const SILHOUETTE_ROWS = 500
+
+/**
+ * Mean silhouette. An empty cluster scores -1 so that k is never chosen. A singleton has a = 0.
+ * Over `SILHOUETTE_ROWS` lines it scores every n-th line against the same sample.
+ */
 export function meanSilhouette(vs: Vec[], assign: number[]): number {
+  const n = vs.length
+  if (n <= SILHOUETTE_ROWS || assign.length !== n) return fullSilhouette(vs, assign)
+  const k = Math.max(...assign) + 1
+  const sizes = new Array<number>(k).fill(0)
+  for (const a of assign) sizes[a] = (sizes[a] ?? 0) + 1
+  if (sizes.some((c) => c === 0)) return -1
+  const step = n / SILHOUETTE_ROWS
+  const rows = Array.from({ length: SILHOUETTE_ROWS }, (_, i) => Math.floor(i * step))
+  const used = [...new Set(rows.map((i) => assign[i]!))].sort((a, b) => a - b)
+  if (used.length < 2) return 0
+  const remap = new Map(used.map((c, i) => [c, i]))
+  return fullSilhouette(
+    rows.map((i) => vs[i]!),
+    rows.map((i) => remap.get(assign[i]!)!),
+  )
+}
+
+function fullSilhouette(vs: Vec[], assign: number[]): number {
   const n = vs.length
   if (n < 2 || assign.length !== n) return -1
   const k = Math.max(...assign) + 1
@@ -110,6 +135,22 @@ export function meanSilhouette(vs: Vec[], assign: number[]): number {
 }
 
 export type PickedK = { k: number; silhouette: number; assign: number[] }
+
+/**
+ * Exactly `k` clusters, clamped to the number of points. Empty groups are folded
+ * away, so the returned k can be smaller than asked. One cluster has silhouette 0.
+ */
+export function clusterAt(vs: Vec[], k: number): PickedK | null {
+  const n = vs.length
+  if (n < 1 || !Number.isFinite(k) || k < 1) return null
+  if (n === 1) return { k: 1, silhouette: 0, assign: [0] }
+  const raw = kmeans(vs, Math.min(Math.floor(k), n))
+  const used = [...new Set(raw)].sort((a, b) => a - b)
+  const remap = new Map(used.map((c, i) => [c, i]))
+  const assign = raw.map((a) => remap.get(a)!)
+  const silhouette = used.length < 2 ? 0 : meanSilhouette(vs, assign)
+  return { k: used.length, silhouette: Number.isFinite(silhouette) ? silhouette : 0, assign }
+}
 
 /** Highest mean silhouette over k = kMin..kMax. Equal scores keep the smaller k. */
 export function pickK(vs: Vec[], kMin = 2, kMax = 8): PickedK | null {

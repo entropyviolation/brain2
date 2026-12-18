@@ -68,6 +68,16 @@ describe("relation phrases", () => {
       expect.objectContaining({ subjectId: "dentist", relation: "blocked-by", objectId: "tax" }),
     ])
   })
+
+  it("matches titles with punctuation and stays fast on a big vault (iPhone send hang, 2026-12-18)", () => {
+    const words = ["alpha", "bravo", "charlie", "delta", "echo", "golf", "hotel", "india", "kilo", "lima", "mike"]
+    const big = Array.from({ length: 20000 }, (_, i) => ({ id: `t${i}`, title: `${words[i % 11]} ${words[(i * 7) % 11]} task ${i}` }))
+    const many = [...big, ...titles, { id: "lab", title: "Ada's lab (2027)" }]
+    const start = performance.now()
+    expect(extractRelationSentences("ADA'S LAB (2027) is part of House", many, table).map((h) => [h.subjectId, h.objectId])).toEqual([["lab", "house"]])
+    expect(extractRelationSentences(`${big[5].title} blocks Dentist. bought milk`, many, table).map((h) => h.subjectId)).toEqual(["t5"])
+    expect(performance.now() - start).toBeLessThan(3000)
+  })
 })
 
 describe("wiki links", () => {

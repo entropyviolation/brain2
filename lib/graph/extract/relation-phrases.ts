@@ -48,7 +48,18 @@ export interface TitleEntry {
 export interface TitleIndex {
   /** Normalized title → id, or null when two items share it. */
   byTitle: Map<string, string | null>
-  re: RegExp | null
+  /**
+   * Titles by their first word (letters and digits). A segment builds its regex only from titles whose first
+   * word it holds. One alternation of every title took 25 s per BIM send on a 20,000-item vault and hung the
+   * iPhone app (2026-12-18).
+   */
+  byFirstWord: Map<string, string[]>
+}
+
+const WORD_RUN = /[\p{L}\p{N}]+/gu
+
+function firstWord(key: string): string {
+  return key.match(/[\p{L}\p{N}]+/u)?.[0] ?? ""
 }
 
 export interface RelationSentence {
@@ -135,7 +146,29 @@ export function buildTitleIndex(entries: readonly TitleEntry[]): TitleIndex {
     if (prev === undefined) byTitle.set(key, id)
     else if (prev !== id) byTitle.set(key, null)
   }
-  return { byTitle, re: alternation([...byTitle.keys()]) }
+  const byFirstWord = new Map<string, string[]>()
+  for (const key of byTitle.keys()) {
+    const word = firstWord(key)
+    const bucket = byFirstWord.get(word)
+    if (bucket) bucket.push(key)
+    else byFirstWord.set(word, [key])
+  }
+  return { byTitle, byFirstWord }
+}
+
+/**
+ * Titles that can match in this segment: every word of the title is a word of the segment (a match puts each
+ * of them on word edges). Titles with no word always can.
+ */
+function candidateTitles(segment: string, index: TitleIndex): string[] {
+  const words = new Set(segment.toLowerCase().match(WORD_RUN) ?? [])
+  const out = new Set<string>(index.byFirstWord.get("") ?? [])
+  for (const word of words) {
+    for (const key of index.byFirstWord.get(word) ?? []) {
+      if ((key.match(WORD_RUN) ?? []).every((w) => words.has(w))) out.add(key)
+    }
+  }
+  return [...out]
 }
 
 interface Hit {
@@ -144,19 +177,11 @@ interface Hit {
   id: string | null
 }
 
-const withoutCache = new WeakMap<TitleIndex, Map<string, RegExp | null>>()
-
-/** The title regex minus one item's own titles (its title field names itself). */
-function regexWithout(index: TitleIndex, id: string): RegExp | null {
-  let byId = withoutCache.get(index)
-  if (!byId) withoutCache.set(index, (byId = new Map()))
-  if (!byId.has(id)) byId.set(id, alternation([...index.byTitle].filter(([, owner]) => owner !== id).map(([key]) => key)))
-  return byId.get(id) ?? null
-}
-
-function titleHits(segment: string, index: TitleIndex, source: RegExp | null = index.re): Hit[] {
-  if (!source) return []
-  const re = new RegExp(source.source, source.flags)
+/** `without`: leave out one item's own titles (its title field names itself). */
+function titleHits(segment: string, index: TitleIndex, without?: string): Hit[] {
+  const keys = candidateTitles(segment, index).filter((key) => without === undefined || index.byTitle.get(key) !== without)
+  const re = alternation(keys)
+  if (!re) return []
   const hits: Hit[] = []
   for (let m = re.exec(segment); m; m = re.exec(segment)) {
     hits.push({ start: m.index, end: m.index + m[0].length, id: index.byTitle.get(normalizeTitle(m[0])) ?? null })
@@ -191,7 +216,7 @@ export function extractRelationSentences(
     if (opts.selfId && hits.some((h) => h.id === opts.selfId)) {
       const phrases = [...seg.text.matchAll(new RegExp(table.re.source, table.re.flags))].map((m) => [m.index, m.index + m[0].length])
       const covers = hits.some((h) => h.id === opts.selfId && phrases.some(([a, b]) => h.start < b && a < h.end))
-      if (covers) hits = titleHits(seg.text, index, regexWithout(index, opts.selfId))
+      if (covers) hits = titleHits(seg.text, index, opts.selfId)
     }
     for (let m = re.exec(seg.text); m; m = re.exec(seg.text)) {
       const start = m.index

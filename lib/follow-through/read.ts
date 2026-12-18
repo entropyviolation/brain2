@@ -242,6 +242,25 @@ export function ownFuture(text: string): boolean {
   return OWN.test(text) || LEAD.test(text.trim())
 }
 
+/** Stream narration and sentence scraps, not a plan the ledger should track. */
+const PLAN_FRAGMENT =
+  /^(?:\)|so basically|best case|updated plan:|—\s*|-\s*(?:walmart|check into|maybe post|dye hair|bleach|shower|shave|oil up)\b|starting now|def \w+$|then i\s+took|it'?s going|i think what|also i\s+really|was putting|job finally done|ive\s*been|i'?ve\s*been\s+working|what do i have to do in the minutes)/i
+
+/** False when the words are status or a fragment, not something to link or send to Tidy up. */
+export function planWorthy(text: string, steps: { what: string }[]): boolean {
+  const t = text.trim()
+  if (!steps.length) return false
+  if (PLAN_FRAGMENT.test(t)) return false
+  if (steps.length === 1) {
+    const { what } = steps[0]!
+    const hedge = hedgeOf(t)
+    const first = what.toLowerCase().match(/^[a-z']+/)?.[0] ?? ""
+    if (contentWords(what).length < 3 && hedge !== "must" && !STEP_VERB.has(first)) return false
+    if (what.length < 14 && hedge !== "must" && bareOf(what)) return false
+  }
+  return true
+}
+
 /** The route a plain chat line would have, for lines the Stream BIMBY never saw. */
 export function routeOf(text: string): string {
   if (displacementIn(text)) return "note"
@@ -280,6 +299,7 @@ export function readPieces(pieces: ReadPiece[], now: Date, source: RecordSource)
       const fromModel = hintSteps(p.hint, p.text)
       const parts = fromModel ?? (p.route === "todo" ? [{ what: todoWhat(p.payload ?? p.text), hedge: "must" as Hedge }] : splitSteps(p.text))
       if (!parts.length) continue
+      if (p.route === "plan" && !planWorthy(p.text, parts)) continue
       const steps = parts.map((s, i) => newStep(id, i, s.what, s.hedge))
       out.intentions.push({ id, at, day, said: p.text, steps, source })
       const rules = beforeFeeling(p.text)

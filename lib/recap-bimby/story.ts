@@ -64,7 +64,10 @@ const stem = (w: string) => w.toLowerCase().replace(/(?:ing|ed|es|s)$/, "")
 
 function penByStem(scope: RecapScope | undefined, root: string): string | null {
   if (!scope) return null
-  const hit = scope.pens.find((p) => p.name.toLowerCase().split(/[^a-z0-9]+/).some((w) => w && (w === root || stem(w) === root)))
+  const hit = scope.pens.find((p) => {
+    if (p.name.length > 72) return false
+    return p.name.toLowerCase().split(/[^a-z0-9]+/).some((w) => w && (w === root || stem(w) === root))
+  })
   return hit?.name ?? null
 }
 
@@ -75,11 +78,14 @@ function personPen(scope: RecapScope | undefined, person: string): string | null
   return hit?.name ?? null
 }
 
-function exactHabit(name: string, text: string): boolean {
-  const n = name.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !FILLER.has(w))
-  if (!n.length) return false
-  const t = new Set(text.toLowerCase().split(/[^a-z0-9]+/))
-  return n.every((w) => t.has(w))
+/** A habit name said in one beat (not every word scattered across a long dump). */
+function exactHabit(name: string, beatWords: string): boolean {
+  const parts = name.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !FILLER.has(w))
+  if (!parts.length) return false
+  const escaped = name.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+")
+  if (new RegExp(`\\b${escaped}\\b`, "i").test(beatWords)) return true
+  if (parts.length === 1) return new RegExp(`\\b${parts[0]}\\b`, "i").test(beatWords)
+  return false
 }
 
 function medOf(s: string): string | null {
@@ -286,8 +292,15 @@ export function readStory(r: Recap, text: string, now: Date): RecapReading | nul
     notes.push({ op: "note", words: `${words}.` })
   })
 
+  const habitDone = new Set<string>()
   for (const h of r.habits) {
-    if (exactHabit(h.name, text)) ops.push({ op: "habit", ref: h.ref, done: true, words: h.name })
+    for (const b of beats) {
+      if (habitDone.has(h.ref)) break
+      if (exactHabit(h.name, b.words)) {
+        habitDone.add(h.ref)
+        ops.push({ op: "habit", ref: h.ref, done: true, words: h.name })
+      }
+    }
   }
   ops.push(...notes)
 

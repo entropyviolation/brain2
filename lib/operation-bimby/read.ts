@@ -36,7 +36,7 @@ export interface WorkSitting {
   length: string
 }
 
-export type QuestionKind = "phase" | "left" | "time" | "status" | "other"
+export type QuestionKind = "phase" | "next" | "left" | "money" | "time" | "status" | "other"
 
 export interface PartAsk {
   partId: string
@@ -179,6 +179,11 @@ export function readQuestion(said: string): QuestionKind | null {
   const asked = /\?/.test(s) || ASKS.test(s)
   if (!asked) return null
   if (/\bphases?\b/i.test(s)) return "phase"
+  // Money before time: "how much have we spent so far?" is dollars; "how much time have I spent" stays time.
+  const timeWords = /\b(time|hours?|minutes?|how long|days?|worked|working|sittings?)\b/i.test(s)
+  if (/\$|\b(costs?|costing|budget|money|paid|pay|paying|dollars?|bucks|expenses?|charged?|charges|fees?|price|bills?|subscriptions?|afford|monthly|burn)\b/i.test(s) && !/\b(time|hours?|minutes?)\b/i.test(s)) return "money"
+  if (/\b(spent|spend|spending)\b/i.test(s) && !timeWords) return "money"
+  if (/\bnext\s+(?:steps?|up|things?|moves?|tasks?|to-?dos?)\b|\bwhat(?:'s| is| are| comes)?\s+(?:the\s+)?next\b|\bwhat (?:should|do) (?:i|we) do\b|\bwhat now\b|\bup next\b|\bnext\?/i.test(s)) return "next"
   if (/\b(how (much|long|many hours)|hours|time (spent|logged|so far)|how often)\b/i.test(s)) return "time"
   if (/\b(left|remaining|open|next|to ?-?dos?|still (need|have)|outstanding|unfinished|not done)\b/i.test(s)) return "left"
   if (/\b(status|where (am i|are we|is it)|summar|sum (it )?up|progress|how('s| is) it going|overview)\b/i.test(s)) return "status"

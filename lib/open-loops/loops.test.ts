@@ -25,6 +25,11 @@ describe("intentionsIn", () => {
     expect(intentionsIn("gonna eat")).toEqual([])
   })
 
+  it("drops a plan that was cut off before its noun", () => {
+    expect(intentionsIn("I need to write out like a long")).toEqual([])
+    expect(intentionsIn("I should write out like a long vision").map((s) => s.what)).toEqual(["write out like a long vision"])
+  })
+
   it("reads what would close it from the verb", () => {
     expect(closeByOf("call the label")).toBe("contact")
     expect(closeByOf("buy a hoodie")).toBe("buy")
