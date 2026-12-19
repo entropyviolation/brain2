@@ -12,6 +12,7 @@
 
 import { ACCEPTS } from "@/lib/bim-scorecard/score"
 import type { ChatLaneId } from "@/lib/ingest/bim-lanes"
+import { isCoreLane } from "@/lib/ingest/bim-lane-tiers"
 
 export type LaneKinds = readonly string[] | "any"
 
@@ -70,6 +71,10 @@ export const LANE_KINDS: Record<ChatLaneId, LaneKinds> = {
   "list-about": ["ask"],
   wants: ["ask"],
   "list-show": ["ask", "list", "shopping", "command"],
+  // "where's my want list", "what's left for X": a question that finds a list.
+  "list-find": ["ask", "list", "shopping"],
+  // Told work spans, deadlines and story cards, and the replies to the card it shows.
+  told: "any",
   // Owns a thread (the list card just shown): any kind of line may be its add.
   "list-add-shown": "any",
   "item-show": ["ask", "command"],
@@ -123,8 +128,12 @@ export function nearKinds(kind: string): Set<string> {
   return new Set([kind, ...(ACCEPTS[kind] ?? [])])
 }
 
-/** Whether a lane may be offered a line the gate read as `kind`. */
+/**
+ * Whether a lane may be offered a line the gate read as `kind`. A core lane (`lib/ingest/bim-lane-tiers.ts`) is
+ * always offered: shared grammar never depends on a learned guess (L3 of `docs/LEARN_AND_PRUNE_PLAN.md`).
+ */
 export function laneAllowed(lane: ChatLaneId, kind: string): boolean {
+  if (isCoreLane(lane)) return true
   const kinds = LANE_KINDS[lane]
   if (kinds === "any") return true
   const near = nearKinds(kind)

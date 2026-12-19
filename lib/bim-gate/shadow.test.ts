@@ -135,7 +135,9 @@ describe("a real turn", () => {
   it("skips other kinds when the flag is on and the kind is sure", async () => {
     process.env.BRAIN2_LEARNED_GATE = "1"
     const turn = await marks("add tahini to grocery list")
-    expect(turn.marks).toContain("hello skip gate")
+    expect(turn.marks).toContain("graph-tell skip gate")
+    // A core lane is never hidden by the gate (L3, `lib/ingest/bim-lane-tiers.ts`).
+    expect(turn.marks).not.toContain("hello skip gate")
     expect(turn.marks.find((m) => m.startsWith("kitchen "))).not.toContain("gate")
     expect(gateTraceOf(turn.trace)?.narrowed).toBe(true)
     expect(turn.taken).not.toBe("gate")

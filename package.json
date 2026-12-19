@@ -30,6 +30,8 @@
     "bim:gate-score": "node scripts/bim-gate.mjs score",
     "bim:gate-replay": "node scripts/bim-gate.mjs replay",
     "bim:shadow": "node scripts/bim-shadow.mjs",
+    "bim:overlap": "node scripts/bim-overlap.mjs",
+    "bim:decisions": "node scripts/bim-decisions.mjs",
     "rules:ladder": "node scripts/rule-ladder.mjs",
     "bim:ci": "vitest run lib/bim-scorecard/gate.test.ts lib/bim-scorecard/convos.test.ts lib/bim-scorecard/regressions.test.ts lib/bim-line-checks lib/ingest/bim-chat-golden.test.ts lib/ingest/bim-lanes.test.ts lib/agents/bimby-contract.test.ts",
     "test:e2e": "playwright test",

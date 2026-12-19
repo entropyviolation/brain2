@@ -17,6 +17,7 @@
 import fs from "node:fs"
 import path from "node:path"
 import { describe, it } from "vitest"
+import { formatOverlap, overlapReport } from "./overlap"
 import { setEvalLaneFilter } from "@/lib/ingest/bim-chat"
 import type { ChatLaneId } from "@/lib/ingest/bim-lanes"
 import { caseId, replayLine, resetLaneMemory, SKIPPED_LANES } from "./replay"
@@ -101,6 +102,9 @@ describe.skipIf(!on)("lane shadow check, live", () => {
     fs.mkdirSync(OUT, { recursive: true })
     fs.writeFileSync(path.join(OUT, `${stamp}-shadow.md`), formatShadowReport(rep, head))
     fs.writeFileSync(path.join(OUT, `${stamp}-shadow.json`), JSON.stringify({ at: new Date().toISOString(), counts: rep.counts, edges: rep.edges, rows: rep.rows }, null, 1))
+    const overlap = overlapReport(rep.rows)
+    fs.writeFileSync(path.join(OUT, `${stamp}-overlap.md`), formatOverlap(overlap, head))
+    console.log(`overlap: ${overlap.verdict}. ${overlap.why}`)
     const c = rep.counts
     console.log(`shadow: ${c.right} right, ${c.shadowed} shadowed, ${c.unclaimed} unclaimed, ${c.contested} contested of ${c.lines} → ${OUT}/${stamp}-shadow.md`)
   }, 3 * 60 * 60 * 1000)

@@ -30,6 +30,8 @@ import { twoLevelPlan, type TwoLevelMode } from "./two-level"
 import { cardSet, countRows, dedupe, orderFromCards, rowsOf, withOrder, type CardFile, type CardRow, type GateRow } from "./data"
 import { formatSweep, formatTable, scoreFolds, scoreLastDays, tally, type ScoreOptions, type Target } from "./score"
 import { formatTwoLevel, scoreTwoLevelFolds, scoreTwoLevelLastDays, twoLevelSummary } from "./two-level-score"
+import { formatSwitchTable, HOLDOUT_SALT } from "./switch"
+import { switchCheck } from "./switch-score"
 
 const mode = process.env.BIM_GATE
 const OUT = "data/bim-gate"
@@ -138,6 +140,28 @@ describe.skipIf(!mode)("learned gate, live", () => {
       formatTwoLevel(`Held out: the last 20% of days (${twoLast.testDays[0]} to ${twoLast.testDays[twoLast.testDays.length - 1]})`, twoLast.results),
       "",
       formatTwoLevel("Five folds of whole days (every dated line tested once)", twoFolds),
+      "",
+    )
+    const sw = switchCheck(rows)
+    const swAll = (g: { group: string; t: { n: number; negative: number; positive: number; p: number } }[]) =>
+      `${g[0].t.n} lines, −${g[0].t.negative} +${g[0].t.positive}, p ${g[0].t.p.toFixed(3)}`
+    console.log(`L2 switch check (frozen holdout): coarse ${swAll(sw.coarse)} · chat ${swAll(sw.chat)} · two-level ${swAll(sw.twoLevel)}`)
+    parts.push(
+      "## L2 switch check, frozen holdout",
+      "",
+      `Trained on ${sw.trainRows} rows outside the frozen holdout (salt \`${HOLDOUT_SALT}\`), judged on ${sw.holdoutRows} rows over ${sw.holdoutDays.length} days. Old is today's first-come order; new is the mixed rule or G1.5. A flip is old right, new wrong. Pinned lines have full label confidence. Rule: \`docs/LEARN_AND_PRUNE_PLAN.md\` §7. Live disagreements are not measured yet, so no row can pass.`,
+      "",
+      "### Coarse kind, mixed rule",
+      "",
+      formatSwitchTable(sw.coarse),
+      "",
+      "### Chat lane, mixed rule",
+      "",
+      formatSwitchTable(sw.chat),
+      "",
+      "### Chat lane, G1.5 two-level filter",
+      "",
+      formatSwitchTable(sw.twoLevel),
       "",
     )
     const file = path.join(OUT, `${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}-score.md`)
