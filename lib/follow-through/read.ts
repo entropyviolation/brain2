@@ -112,6 +112,33 @@ const SAID_DONE = /\b(?:is|are|was|were|'s)\s+(?:already\s+|all\s+)?(?:done|fini
 /** "what I plan to do before then: …" — the lead-in names the list; the plan is what follows the colon. */
 const PLAN_LEAD_IN = /^[^:]{0,60}\b(?:plan|plans|planning|to do|todo|to-do|goals?|today|tonight|tomorrow)\b[^:]{0,30}:\s*/i
 
+const COMMA_MASK = "\u0001"
+const SEMI_MASK = "\u0002"
+const THEN_MASK = "\u0003"
+
+/**
+ * An aside in parentheses is one piece: "enroll ($99/year, then make other apps)" does not split inside the
+ * brackets. An unclosed "(" holds to the end of the line, so a stray ")" never starts a step.
+ */
+function maskParens(s: string): string {
+  let depth = 0
+  let out = ""
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i]!
+    if (c === "(") depth++
+    else if (c === ")" && depth > 0) depth--
+    if (depth > 0 && c === ",") out += COMMA_MASK
+    else if (depth > 0 && c === ";") out += SEMI_MASK
+    else if (depth > 0 && /^then\b/i.test(s.slice(i, i + 5)) && !/[a-z]/i.test(s[i - 1] ?? " ")) {
+      out += THEN_MASK + s.slice(i + 1, i + 4)
+      i += 3
+    } else out += c
+  }
+  return out
+}
+
+const unmaskParens = (s: string): string => s.replaceAll(COMMA_MASK, ",").replaceAll(SEMI_MASK, ";").replace(new RegExp(THEN_MASK, "g"), "t")
+
 /** A part that starts on no step verb: a name or a thing in a list. */
 const bareOf = (what: string): boolean => {
   const first = what.toLowerCase().match(/^[a-z']+/)?.[0] ?? ""
@@ -124,11 +151,11 @@ const bareOf = (what: string): boolean => {
  * "before then" and "by then" do not split, and a state ("about to have hit limit") is not a step.
  */
 export function splitSteps(sentence: string): { what: string; hedge: Hedge }[] {
-  const parts = sentence
+  const parts = maskParens(sentence)
     .replace(PLAN_LEAD_IN, "")
     .replace(/\b\d{1,2}:\d{2}\s*(?:am|pm)?\b/gi, " ")
     .split(/,|;|\band then\b|(?<!\b(?:before|by|until|till|since|from|until|and)\s+)\bthen\b|\bafter that\b|\bafterwards\b/i)
-    .map((p) => p.trim())
+    .map((p) => unmaskParens(p).trim())
     .filter(Boolean)
   const out: { what: string; hedge: Hedge; list: boolean }[] = []
   for (const part of parts) {
@@ -244,7 +271,7 @@ export function ownFuture(text: string): boolean {
 
 /** Stream narration and sentence scraps, not a plan the ledger should track. */
 const PLAN_FRAGMENT =
-  /^(?:\)|so basically|best case|updated plan:|—\s*|-\s*(?:walmart|check into|maybe post|dye hair|bleach|shower|shave|oil up)\b|starting now|def \w+$|then i\s+took|it'?s going|i think what|also i\s+really|was putting|job finally done|ive\s*been|i'?ve\s*been\s+working|what do i have to do in the minutes)/i
+  /^(?:\)|so basically|best case|updated plan:|[—•]\s*|-\s+|starting now|def(?:initely)? \w+$|then i\s+took|it'?s going|i think what|also i\s+really|was putting|\w+\s+finally\s+(?:done|over|finished)|i\s*'?ve\s*been\b|what (?:do|should) i (?:have to |need to )?do\b)/i
 
 /** False when the words are status or a fragment, not something to link or send to Tidy up. */
 export function planWorthy(text: string, steps: { what: string }[]): boolean {

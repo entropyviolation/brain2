@@ -86,6 +86,8 @@ export interface Effect {
   op?: string
   /** The record this effect confirms (a step or feeling id in the follow-through ledger). */
   ref?: string
+  /** Tidy up: older steps that said the same thing (`sameThread`). Accept or Reject decides them with `ref`. */
+  also?: string[]
   /** Graph BIMBY: the item ids this change is about (the node or nodes you told BIM about). */
   about?: string[]
   /** What happened on accept: the writer's reply, or why it failed. */

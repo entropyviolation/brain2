@@ -275,7 +275,10 @@ export function applyFollowEffect(effect: Effect): { ok: boolean; message: strin
     const keepsAction = verdict === "done" || verdict === "late"
     store.setStep(step.id, { verdict, standing: "confirmed", ...(verdict === "displaced" && by ? { displacedBy: by } : {}), ...(keepsAction ? {} : { actionId: undefined, delayMin: undefined }) })
     if (!keepsAction && step.actionId) store.setAction(step.actionId, { stepId: undefined })
-    return { ok: true, message: `"${step.what}" is ${VERDICT_LABEL[verdict]}. It now counts in your findings.` }
+    // Tidy up: the same thing said earlier is decided with it.
+    const also = (effect.also ?? []).filter((id) => id !== step.id && allSteps(followLedger()).some((s) => s.id === id))
+    for (const id of also) store.setStep(id, { verdict, standing: "confirmed", ...(verdict === "displaced" && by ? { displacedBy: by } : {}) })
+    return { ok: true, message: `"${step.what}" is ${VERDICT_LABEL[verdict]}${also.length ? `, with ${also.length} earlier time${also.length === 1 ? "" : "s"} you said it` : ""}. It now counts in your findings.` }
   }
   const feeling = followLedger().feelings.find((f) => f.id === effect.ref)
   if (!feeling) return { ok: false, message: "That feeling is no longer in the ledger." }
@@ -301,6 +304,7 @@ export function rejectFollowEffect(effect: Effect, opts: { keepOpenDays?: number
     if (step.actionId) store.setAction(step.actionId, { stepId: undefined })
     const keep = opts.keepOpenDays ? { tidyAfter: new Date((opts.now ?? new Date()).getTime() + opts.keepOpenDays * 86_400_000).toISOString() } : {}
     store.setStep(step.id, { verdict: "open", actionId: undefined, delayMin: undefined, displacedBy: undefined, refused: [...(step.refused ?? []), ...(step.actionId ? [step.actionId] : [])], ...keep })
+    for (const id of effect.also ?? []) if (id !== step.id) store.setStep(id, { verdict: "open", ...keep })
   } else if (effect.kind === "feeling") store.setFeeling(effect.ref, { standing: "rejected" })
 }
 

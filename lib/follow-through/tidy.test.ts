@@ -2,10 +2,13 @@ import { beforeEach, describe, expect, it } from "vitest"
 import { merge, proposeLinks, staleSteps } from "./link"
 import { readPieces, splitSteps } from "./read"
 import { resplitPlans, sweepTidy, tidyPlanId, waitingCounts } from "./tidy"
+import { dayBound, doneLater, madeExists, sameThread, standingRule, stepNoise } from "./tidy-read"
+import { acceptEffect } from "@/lib/report-bimby/decide"
 import { useFollowStore } from "./store"
 import { useReportStore } from "@/lib/report-bimby/store"
 import { rejectEffect } from "@/lib/report-bimby/decide"
 import { allSteps, emptyLedger, type Step } from "./types"
+import { fieldValue } from "@/lib/report-bimby/types"
 
 const GIFTS = 'create an operation "operation gifts", i need to get gifts for ada, carl, marilyn, ben\'s 4 kids, mary lou'
 
@@ -111,7 +114,130 @@ describe("sweepTidy", () => {
       ],
     })
     expect(sweepTidy(DEC19)).toBe(0)
-    expect(allSteps(useFollowStore.getState())[0]).toMatchObject({ verdict: "dropped", standing: "confirmed" })
+    // Never a plan: the reading is rejected, not a dropped plan in the findings (2026-12-19).
+    expect(allSteps(useFollowStore.getState())[0]).toMatchObject({ verdict: "open", standing: "rejected", retired: "noise" })
     expect(waitingCounts(useReportStore.getState().plans).tidy).toBe(0)
+  })
+})
+
+// ── 2026-12-19: Tidy up asks only about real plans, once per thread ─────
+
+describe("what Tidy up asks about", () => {
+  it("a step that is not a plan is noise", () => {
+    for (const what of [
+      "what do i still need for the garden",
+      "what are the records i want to buy",
+      "things i want to paint list",
+      "Ada will be over at around 4pm today",
+      "def stretched",
+      "ive been sorting the photos for a few hrs already it seems",
+      "errand finally done with (bike pump returned)",
+      "starting now",
+      "struggling to focus (but i think for more than 20), made tea gonna drink it",
+      "I honestly should be out more and it will help",
+      "do/been doing / doing rn - reading ada's notes",
+      "now only like 5 more min until the wash is done so im gonna do that",
+      "in terms of next week I am excited to see hedy",
+      "using the scanner to redo scans) and before did a lil cleanup",
+    ]) expect(stepNoise(what), what).not.toBeNull()
+    for (const what of ["fix the printer driver", "book lisbon tickets also", "measure my shoe size asap", "make a christmas list", "finish my christmas list", "call carl for his birthday", "feed the cat", "find another usb-c to usb-c", "get all the garden stuff done to a basic level", "what I absolutely need to do before carl gets back: clean the house"]) expect(stepNoise(what), what).toBeNull()
+  })
+  it("a standing want is not a dated step", () => {
+    expect(standingRule("make myself do 1 scary thing per day")).toBe(true)
+    expect(standingRule("make it a goal to read one paper every single week")).toBe(true)
+    expect(standingRule("i want the garden to feed us all summer")).toBe(true)
+    expect(standingRule("call ada")).toBe(false)
+  })
+  it("a day plan is day-bound", () => {
+    expect(dayBound("shower and get ready (45 minutes)")).toBe(true)
+    expect(dayBound("clean until my limit resets at")).toBe(true)
+    expect(dayBound("shower probs before carl wakes up")).toBe(true)
+    expect(dayBound("today i have to call my sister")).toBe(true)
+    expect(dayBound("book lisbon tickets")).toBe(false)
+    // A one-step plan carries its line's day: "before carl gets back: clean the house".
+    expect(dayBound("clean the house", "what I need to do before carl gets back: clean the house")).toBe(true)
+    expect(dayBound("clean the house", "today: call ada, clean the house", 2)).toBe(false)
+  })
+  it("the same thing said twice is one thread, typos and all", () => {
+    expect(sameThread("make a christmas list", "finish my christmas list")).toBe(true)
+    expect(sameThread("make/get chrsitmas gifts for everyone", 'create an operation "operation christmas gifts"')).toBe(true)
+    expect(sameThread("make a christmas list", "make/get chrsitmas gifts for everyone")).toBe(false)
+    expect(sameThread("call carl", "call ada")).toBe(false)
+  })
+  it("a record named for it settles a make step", () => {
+    expect(madeExists('create an operation "operation christmas gifts"', ["Groceries", "Operation Christmas Gifts"])).toBe("Operation Christmas Gifts")
+    expect(madeExists("make a christmas list", ["Christmas list"])).toBe("Christmas list")
+    expect(madeExists("make bread", ["bread"])).toBeNull()
+    expect(madeExists("make a christmas list", ["Groceries"])).toBeNull()
+  })
+  it("an aside in brackets stays one step", () => {
+    expect(splitSteps("enroll in the developer program ($99/year, then make some other apps to compensate)").map((s) => s.what)).toEqual(["enroll in the developer program ($99/year, then make some other apps to compensate)"])
+    expect(splitSteps("go to the dentist (is this covered???, must) and the ortho, then call ada").map((s) => s.what)).toEqual(["go to the dentist (is this covered???, must) and the ortho", "call ada"])
+  })
+})
+
+describe("sweepTidy threads, settles and lets go (2026-12-19)", () => {
+  const step = (intentionId: string, what: string, hedge: "will" | "must" | "maybe" = "will") => ({ id: `${intentionId}_0`, intentionId, order: 0, what, hedge, verdict: "open" as const, standing: "proposed" as const, repeats: [], asked: [] })
+  const plan = (id: string, at: Date, what: string, hedge: "will" | "must" | "maybe" = "will") => ({ id, at: at.toISOString(), day: "x", said: what, source: "chat" as const, steps: [step(id, what, hedge)] })
+  beforeEach(() => {
+    useFollowStore.setState({ ...emptyLedger() })
+    useReportStore.setState({ plans: {}, order: [] })
+  })
+
+  it("the same plan said three times is one card, and Accept decides all three", async () => {
+    useFollowStore.setState({ intentions: [plan("a", new Date(2026, 10, 24, 9), "make a christmas list"), plan("b", new Date(2026, 11, 5, 9), "finish my christmas list"), plan("c", new Date(2026, 11, 10, 9), "finish the christmas list")] })
+    expect(sweepTidy(DEC19, { titles: [] })).toBe(1)
+    const card = Object.values(useReportStore.getState().plans).flatMap((p) => p.effects)[0]!
+    expect(card.ref).toBe("c_0")
+    expect(card.also).toEqual(["b_0", "a_0"])
+    expect(card.evidence.filter((e) => e.startsWith("Also said"))).toHaveLength(2)
+    const planId = Object.keys(useReportStore.getState().plans)[0]!
+    await acceptEffect(planId, card.id)
+    expect(allSteps(useFollowStore.getState()).every((s) => s.standing === "confirmed" && s.verdict === "dropped")).toBe(true)
+    expect(sweepTidy(DEC19, { titles: [] })).toBe(0)
+  })
+
+  it("a later line that says it happened proposes done, with the quote", () => {
+    useFollowStore.setState({ intentions: [plan("k", new Date(2026, 11, 10, 7, 36), "actually i should return the pump first", "must"), plan("l", new Date(2026, 11, 10, 8, 11), "need to pack, and bike pump returned finally", "must")] })
+    const ledger = useFollowStore.getState()
+    expect(doneLater(ledger.intentions[0]!.steps[0]!, ledger.intentions[0]!.at, ledger)?.quote).toBe("and bike pump returned finally")
+    sweepTidy(DEC19, { titles: [] })
+    const cards = Object.values(useReportStore.getState().plans).flatMap((p) => p.effects)
+    const key = cards.find((c) => c.ref === "k_0")!
+    expect(key.title).toContain("done")
+    expect(key.evidence[0]).toContain("bike pump returned")
+  })
+
+  it("a record you keep settles a create step", () => {
+    useFollowStore.setState({ intentions: [plan("o", DEC14, 'create an operation "operation christmas gifts"')] })
+    sweepTidy(DEC19, { titles: ["Operation Christmas Gifts"] })
+    const card = Object.values(useReportStore.getState().plans).flatMap((p) => p.effects)[0]!
+    expect(fieldValue(card, "verdict")).toBe("done")
+  })
+
+  it("noise, standing wants and old day plans leave without a card; a fresh day plan is asked the next day", () => {
+    useFollowStore.setState({
+      intentions: [
+        plan("q", DEC14, "what do i still need for the garden"),
+        plan("s", DEC14, "make myself do 1 scary thing per day"),
+        plan("d", DEC14, "shower and get ready (45 minutes)", "must"),
+        plan("f", new Date(2026, 11, 18, 9), "call carl today for his birthday", "must"),
+      ],
+    })
+    expect(sweepTidy(DEC19, { titles: [] })).toBe(1)
+    const byId = new Map(allSteps(useFollowStore.getState()).map((s) => [s.intentionId, s]))
+    expect(byId.get("q")).toMatchObject({ retired: "noise", standing: "rejected" })
+    expect(byId.get("s")).toMatchObject({ retired: "standing", verdict: "open" })
+    expect(byId.get("d")).toMatchObject({ retired: "lapsed" })
+    expect(byId.get("f")!.retired).toBeUndefined()
+    expect(Object.values(useReportStore.getState().plans).flatMap((p) => p.effects).map((e) => e.ref)).toEqual(["f_0"])
+  })
+
+  it("an old card for a step now read as noise leaves the board, and an auto-confirmed noise drop is undone", () => {
+    useFollowStore.setState({ intentions: [{ ...plan("n", DEC14, "def stretched"), steps: [{ ...step("n", "def stretched"), verdict: "dropped", standing: "confirmed" }] }, plan("m", DEC14, "Ada will be over at around 4pm")] })
+    useReportStore.getState().put({ id: tidyPlanId("2026-12-18"), text: "Tidy up · x", at: DEC16.toISOString(), tidy: true, trace: [], effects: [{ id: "x", kind: "verdict", ref: "m_0", title: "m", reasoning: [], evidence: [], fields: [{ key: "verdict", label: "v", type: "select", value: "dropped" }], status: "pending" }] })
+    sweepTidy(DEC19, { titles: [] })
+    expect(waitingCounts(useReportStore.getState().plans).tidy).toBe(0)
+    expect(allSteps(useFollowStore.getState()).every((s) => s.retired === "noise" && s.standing === "rejected")).toBe(true)
   })
 })

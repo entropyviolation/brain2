@@ -29,7 +29,7 @@ import "./report-card.css"
 export type BoardKind = "tidy" | "approve"
 
 const WORDS: Record<BoardKind, { title: string; empty: string; reject: string }> = {
-  tidy: { title: "Tidy up", empty: "Nothing to tidy. Open plans past their window (2–7 days by how you said them) gather here, one batch a night.", reject: "Keep all open" },
+  tidy: { title: "Tidy up", empty: "Nothing to tidy. Open plans past their window (1–7 days by how you said them) gather here, one batch a night.", reject: "Keep all open" },
   approve: { title: "Approve", empty: "Nothing waiting. Every change BIM proposes in any chat waits here until you accept or reject it.", reject: "Reject all" },
 }
 

@@ -4,15 +4,18 @@
  * A step still open after its window used to be proposed as dropped on whatever message came next: a dose line
  * got 19 LINK cards about a gift list. Now `sweepTidy` gathers those steps into one Tidy up plan per night
  * (`tidy-YYYY-MM-DD` in the report store, `ReportPlan.tidy`), and the BIM console's TIDY UP key shows them
- * in one place. The window is 2 days for maybe, 4 for will, 7 for must (`dropAfterDays`). Narration and
- * scraps never enter the ledger (`planWorthy`); stale noise is retired on sweep without a card.
+ * in one place. The window is 1 day for "today" or "asap", 2 for maybe, 4 for will, 7 for must.
  *
- * Accept confirms the verdict on the card (dropped, unless you change it). Reject keeps the step open and off
- * this board for `TIDY_KEEP_OPEN_DAYS`. A step that a later action fulfils leaves the board by itself.
+ * Before a card (2026-12-19, `tidy-read.ts`): a step that was never a plan (a question, a report, someone else's
+ * plan, a thought) is let go as a rejected reading, not a dropped plan. A standing want ("every week") is never
+ * proposed as dropped. A day plan nobody answered for 3 days lapses. A later line that says it happened, or a
+ * record named for it, turns the card into "done". The same thing said again shares one card (`Effect.also`).
+ *
+ * Accept confirms the verdict on the card. Reject keeps the step open and off this board for
+ * `TIDY_KEEP_OPEN_DAYS`. A step that a later action fulfils leaves the board by itself.
  *
  * The sweep also re-splits a plan the old rules cut at every comma ("gifts for ada, carl, marilyn" was three
  * steps), but only into fewer steps and only while none of them is linked or decided. A second run changes nothing.
- * A one-step plan the new rules read as a state ("about to have hit limit") is removed.
  */
 "use client"
 
@@ -20,12 +23,14 @@ import { useEffect } from "react"
 import { useReportStore } from "@/lib/report-bimby/store"
 import type { Effect, ReportPlan } from "@/lib/report-bimby/types"
 import { fieldValue } from "@/lib/report-bimby/types"
-import { DROP_AFTER_DAYS, staleSteps, type StaleStep } from "./link"
-import { contentWords, planWorthy } from "./read"
-import { newStep, splitSteps } from "./read"
+import { useTaskStore } from "@/lib/task-store"
+import { itemTitle } from "@/lib/item-utils"
+import { staleSteps, type StaleStep } from "./link"
+import { contentWords, newStep, planWorthy, splitSteps } from "./read"
 import { verdictEffect } from "./run"
 import { followLedger, useFollowStore } from "./store"
-import type { Ledger } from "./types"
+import { dayBound, doneLater, LAPSE_AFTER_DAYS, madeExists, sameThread, standingRule, stepNoise } from "./tidy-read"
+import type { Intention, Ledger, Step } from "./types"
 
 /** Reject on a Tidy up card keeps the step open, and off the board, this long. */
 export const TIDY_KEEP_OPEN_DAYS = 7
@@ -45,7 +50,8 @@ export function resplitPlans(ledger: Ledger): { intentionId: string; steps: Retu
     if (i.steps.some((s) => s.standing !== "proposed" || (s.verdict !== "open" && s.verdict !== "dropped") || s.actionId || tied.has(s.id))) continue
     const parts = splitSteps(i.said)
     // Same count is left alone, unless an old step kept a stray ": " from the old cut and the new read drops it.
-    const cleaner = parts.length === i.steps.length && i.steps.some((st, n) => /^[\s:;\-–—]/.test(st.what) && parts[n]?.what !== st.what)
+    // Also when the new read cuts a "what I need to do …:" lead-in off a step (the new step is the old one's tail).
+    const cleaner = parts.length === i.steps.length && i.steps.some((st, n) => parts[n]?.what !== st.what && (/^[\s:;\-–—]/.test(st.what) || (parts[n]!.what.length < st.what.length && st.what.endsWith(parts[n]!.what))))
     if (parts.length > i.steps.length || (parts.length === i.steps.length && !cleaner)) continue
     out.push({ intentionId: i.id, steps: parts.map((p, n) => newStep(i.id, n, p.what, p.hedge)) })
   }
@@ -63,7 +69,7 @@ function nightPlan(night: string, now: Date): ReportPlan {
     at: now.toISOString(),
     tidy: true,
     trace: [
-      `Plans still open after their window (2 days for maybe, 4 for will, 7 for must), gathered the night of ${label}.`,
+      `Plans still open after their window (1 day for today or asap, 2 for maybe, 4 for will, 7 for must), gathered the night of ${label}.`,
       "Accept says it was dropped, or pick what happened. Reject keeps it open and asks again in a week.",
     ],
     effects: [],
@@ -76,40 +82,131 @@ const isTidyDrop = (e: Effect) => e.kind === "verdict" && e.status === "pending"
 export function tidyNoise(step: { what: string }, said: string, intentionSteps: { what: string }[]): boolean {
   if (!planWorthy(said, intentionSteps)) return true
   if (contentWords(step.what).length < 2 && intentionSteps.length === 1) return true
-  return false
+  return stepNoise(step.what) !== null
+}
+
+/** Why Tidy up lets a stale step go without a card, or null to ask about it. */
+export function retireReason(step: Step, intention: Intention | undefined, now: Date): NonNullable<Step["retired"]> | null {
+  if (tidyNoise(step, intention?.said ?? step.what, intention?.steps ?? [step])) return "noise"
+  if (standingRule(step.what)) return "standing"
+  const ageDays = intention ? (now.getTime() - new Date(intention.at).getTime()) / 86_400_000 : 0
+  if (dayBound(step.what, intention?.said, intention?.steps.length) && ageDays >= LAPSE_AFTER_DAYS) return "lapsed"
+  return null
+}
+
+const RETIRE_PATCH: Record<NonNullable<Step["retired"]>, Partial<Step>> = {
+  // Never a plan: the reading was wrong, so it is rejected, not a dropped plan in your findings.
+  noise: { retired: "noise", standing: "rejected", verdict: "open" },
+  standing: { retired: "standing", verdict: "open" },
+  lapsed: { retired: "lapsed" },
+}
+
+const when = (iso: string) => new Date(iso).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
+const dayWhen = (iso: string) => new Date(iso).toLocaleDateString([], { month: "short", day: "numeric" })
+
+/** Names of the records you keep (to-dos, operations, lists), for `madeExists`. */
+function recordTitles(): string[] {
+  const { tasks, lists } = useTaskStore.getState()
+  return [...tasks.map((t) => itemTitle(t)), ...lists.map((l) => l.name)].filter(Boolean)
+}
+
+interface Wanted {
+  id: string
+  night: string
+  effect: Effect
 }
 
 /**
- * Gather every stale step into its night's Tidy up batch. Returns how many steps were added. Safe to run often:
- * a step already on the board is left alone. Also takes old "dropped" cards off chat messages (they live here now)
- * and takes a card off the board once its step was fulfilled or decided elsewhere.
+ * The cards the board should hold now, one per thread. A step a later line or a record settles is proposed done;
+ * every other step is proposed dropped, and the same thing said again shares one card with the newest saying.
  */
-export function sweepTidy(now = new Date()): number {
+function wantedCards(stale: StaleStep[], ledger: Ledger, titles: readonly string[]): Wanted[] {
+  const intentionOf = (stepId: string) => ledger.intentions.find((i) => i.steps.some((st) => st.id === stepId))
+  const out: Wanted[] = []
+  const drops: StaleStep[] = []
+  for (const s of stale) {
+    const intention = intentionOf(s.step.id)
+    const said = intention?.said ?? s.step.what
+    const saidLine = said.trim() !== s.step.what.trim() ? [`“${said.length > 220 ? `${said.slice(0, 220)}…` : said}”`] : []
+    const made = madeExists(s.step.what, titles)
+    const later = made ? null : doneLater(s.step, s.plannedAt, ledger)
+    if (made || later) {
+      const id = `${tidyPlanId(s.night)}-${s.step.id}-done`
+      const why = made ? `You keep a record named “${made}”, so it looks done.` : `On ${dayWhen(later!.at)} you said it happened.`
+      const effect = verdictEffect(id, s.step, { stepId: s.step.id, verdict: "done", why })
+      out.push({
+        id,
+        night: s.night,
+        effect: { ...effect, reasoning: [why, "Accept marks it done. Keep open asks again in a week."], evidence: [...(later ? [`“${later.quote}”`] : []), `Said ${when(s.plannedAt)}.`, ...saidLine] },
+      })
+      continue
+    }
+    drops.push(s)
+  }
+  // Newest first: each thread's card sits on its newest saying.
+  drops.sort((a, b) => b.plannedAt.localeCompare(a.plannedAt))
+  const taken = new Set<string>()
+  for (const s of drops) {
+    if (taken.has(s.step.id)) continue
+    const thread = drops.filter((o) => o !== s && !taken.has(o.step.id) && sameThread(o.step.what, s.step.what))
+    for (const o of [s, ...thread]) taken.add(o.step.id)
+    const intention = intentionOf(s.step.id)
+    const said = intention?.said ?? s.step.what
+    const id = `${tidyPlanId(s.night)}-${s.step.id}`
+    const step = { ...s.step, verdict: "dropped" as const }
+    const why = thread.length
+      ? `Said ${thread.length + 1} times since ${dayWhen(thread[thread.length - 1]!.plannedAt)}, and nothing since matches it.`
+      : `Planned ${s.ageDays} days ago and nothing since matches it.`
+    const effect = verdictEffect(id, step, { stepId: s.step.id, verdict: "dropped", why })
+    out.push({
+      id,
+      night: s.night,
+      effect: {
+        ...effect,
+        reasoning: [why, thread.length ? "One card for every time you said it: Accept or Keep open decides them all." : "Accept counts it as dropped in your findings. Keep open asks again in a week."],
+        evidence: [
+          `Said ${when(s.plannedAt)}.`,
+          ...(said.trim() !== s.step.what.trim() ? [`“${said.length > 220 ? `${said.slice(0, 220)}…` : said}”`] : []),
+          ...thread.map((o) => `Also said ${dayWhen(o.plannedAt)}: “${o.step.what}”`),
+        ],
+        ...(thread.length ? { also: thread.map((o) => o.step.id) } : {}),
+      },
+    })
+  }
+  return out
+}
+
+/**
+ * Bring the Tidy up board in line with the ledger. Returns how many cards were added. Safe to run often: a card
+ * already on the board stays (with its comments), and a second run changes nothing.
+ *
+ * In order: re-split over-split plans; let go of steps that were never plans, standing wants and lapsed day plans;
+ * take old "dropped" cards off chat messages; then hold one card per thread, proposing done where a later line or
+ * a record you keep says so, and dropped otherwise.
+ */
+export function sweepTidy(now = new Date(), opts: { titles?: readonly string[] } = {}): number {
   const follow = useFollowStore.getState()
   for (const r of resplitPlans(followLedger())) follow.setSteps(r.intentionId, r.steps)
 
-  const ledger = followLedger()
-  const reports = useReportStore.getState()
-  const intentionOf = (stepId: string) => ledger.intentions.find((i) => i.steps.some((st) => st.id === stepId))
-  // Drop stale noise already sitting on the board from before the filters.
-  for (const plan of Object.values(reports.plans)) {
-    if (!plan.tidy) continue
-    const dropIds: string[] = []
-    for (const e of plan.effects) {
-      if (e.status !== "pending" || !e.ref) continue
-      const step = ledger.intentions.flatMap((i) => i.steps).find((st) => st.id === e.ref)
-      const intention = step ? intentionOf(step.id) : undefined
-      if (step && intention && tidyNoise(step, intention.said, intention.steps)) {
-        follow.setStep(step.id, { verdict: "dropped", standing: "confirmed" })
-        dropIds.push(e.id)
-      }
+  // Let go without a card. An older build confirmed noise as dropped; that was never a plan, so it is undone.
+  for (const i of followLedger().intentions) {
+    for (const step of i.steps) {
+      if (step.retired) continue
+      const autoConfirmedNoise = step.standing === "confirmed" && step.verdict === "dropped" && tidyNoise(step, i.said, i.steps)
+      if (step.standing !== "proposed" && !autoConfirmedNoise) continue
+      if (step.verdict !== "open" && step.verdict !== "dropped") continue
+      const ageDays = (now.getTime() - new Date(i.at).getTime()) / 86_400_000
+      if (ageDays < 1) continue
+      const reason = retireReason(step, i, now)
+      if (reason) follow.setStep(step.id, RETIRE_PATCH[reason])
     }
-    if (dropIds.length) reports.removeEffects(plan.id, dropIds)
   }
 
-  const stale = staleSteps(followLedger(), now)
+  const ledger = followLedger()
+  const stale = staleSteps(ledger, now)
   const staleIds = new Set(stale.map((s) => s.step.id))
-  const steps = new Map(followLedger().intentions.flatMap((i) => i.steps).map((s) => [s.id, s]))
+  const steps = new Map(ledger.intentions.flatMap((i) => i.steps).map((s) => [s.id, s]))
+  const reports = useReportStore.getState()
 
   // Old builds put "dropped" on a chat message's card. Those cards move here; a card for a step a re-split removed goes.
   for (const plan of Object.values(reports.plans)) {
@@ -118,37 +215,42 @@ export function sweepTidy(now = new Date()): number {
     if (moving.length) reports.removeEffects(plan.id, moving)
   }
 
-  // A card whose step is gone, fulfilled, or kept open leaves the board.
+  const wanted = wantedCards(stale, ledger, opts.titles ?? recordTitles())
+  const wantedIds = new Set(wanted.map((w) => w.id))
+
+  // A waiting card that is no longer wanted leaves: its step was let go, decided, folded into a newer saying, or settled.
   for (const plan of Object.values(useReportStore.getState().plans)) {
     if (!plan.tidy) continue
-    const gone = plan.effects.filter((e) => e.status === "pending" && (!e.ref || !staleIds.has(e.ref) || steps.get(e.ref)?.standing !== "proposed")).map((e) => e.id)
+    const gone = plan.effects.filter((e) => e.status === "pending" && !wantedIds.has(e.id)).map((e) => e.id)
     if (gone.length) useReportStore.getState().removeEffects(plan.id, gone)
   }
 
-  const onBoard = new Set(Object.values(useReportStore.getState().plans).filter((p) => p.tidy).flatMap((p) => p.effects.map((e) => e.ref)))
-  const byNight = new Map<string, StaleStep[]>()
-  for (const s of stale) {
-    if (onBoard.has(s.step.id)) continue
-    byNight.set(s.night, [...(byNight.get(s.night) ?? []), s])
-  }
+  const onBoard = new Map<string, { planId: string; effect: Effect }>()
+  for (const plan of Object.values(useReportStore.getState().plans)) if (plan.tidy) for (const e of plan.effects) onBoard.set(e.id, { planId: plan.id, effect: e })
+
   let added = 0
+  const byNight = new Map<string, Wanted[]>()
+  for (const w of wanted) {
+    const held = onBoard.get(w.id)
+    if (held) {
+      // Same card; a thread may have grown. Keep the comments and any edit.
+      const growing = held.effect.status === "pending" && (held.effect.also ?? []).join() !== (w.effect.also ?? []).join()
+      if (growing) {
+        const plan = useReportStore.getState().plans[held.planId]!
+        useReportStore.getState().put({ ...plan, effects: plan.effects.map((e) => (e.id === w.id ? { ...w.effect, fields: e.fields, ...(e.comments ? { comments: e.comments } : {}) } : e)) })
+      }
+      continue
+    }
+    byNight.set(w.night, [...(byNight.get(w.night) ?? []), w])
+  }
   for (const [night, list] of byNight) {
     const plan = nightPlan(night, now)
-    const effects = [...plan.effects]
-    for (const s of list) {
-      const intention = intentionOf(s.step.id)
-      const said = intention?.said ?? s.step.what
-      if (tidyNoise(s.step, said, intention?.steps ?? [{ what: s.step.what }])) {
-        follow.setStep(s.step.id, { verdict: "dropped", standing: "confirmed" })
-        continue
-      }
-      if (s.step.verdict !== "dropped") follow.setStep(s.step.id, { verdict: "dropped" })
-      const step = { ...s.step, verdict: "dropped" as const }
-      const effect = verdictEffect(`${plan.id}-${s.step.id}`, step, { stepId: s.step.id, verdict: "dropped", why: `Planned ${s.ageDays} days ago and nothing since matches it.` })
-      effects.push({ ...effect, evidence: [...effect.evidence, `Said ${new Date(s.plannedAt).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}.`] })
-      added++
+    for (const w of list) {
+      const step = steps.get(w.effect.ref ?? "")
+      if (step && fieldValue(w.effect, "verdict") === "dropped" && step.verdict !== "dropped") follow.setStep(step.id, { verdict: "dropped" })
     }
-    useReportStore.getState().put({ ...plan, effects })
+    useReportStore.getState().put({ ...plan, effects: [...plan.effects, ...list.map((w) => w.effect)] })
+    added += list.length
   }
   return added
 }

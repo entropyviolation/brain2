@@ -55,6 +55,11 @@ export interface Step {
   refused?: string[]
   /** ISO. Kept open from Tidy up: not offered there again before this time. */
   tidyAfter?: string
+  /**
+   * Tidy up let it go without a card (`tidy-read.ts`): `noise` was never a plan (the reading is rejected),
+   * `standing` is a standing want, `lapsed` was said for one day and nobody said what happened.
+   */
+  retired?: "noise" | "standing" | "lapsed"
   /** Earlier undone steps this one repeats (ids), oldest first. */
   repeats: string[]
   /** Question kinds already answered or skipped, so nothing is asked twice. */

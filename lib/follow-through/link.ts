@@ -10,6 +10,7 @@
  */
 import { contentWords, overlap, type Displacement, type Reading } from "./read"
 import type { Action, Feeling, Hedge, Ledger, Step, Verdict } from "./types"
+import { dayBound, urgent } from "./tidy-read"
 
 /** A step is "late" when it starts more than this many minutes after the plan, per place in the order. */
 export const LATE_AFTER_MIN = 60
@@ -137,11 +138,12 @@ export function staleSteps(ledger: Ledger, now: Date): StaleStep[] {
   for (const i of ledger.intentions) {
     const ageDays = Math.floor((now.getTime() - new Date(i.at).getTime()) / 86_400_000)
     for (const step of i.steps) {
-      if (ageDays < dropAfterDays(step.hedge)) continue
-      if (step.standing !== "proposed" || (step.verdict !== "open" && step.verdict !== "dropped")) continue
+      // Said for today, or as urgent: asked the next day, while it is still fresh.
+      const dropDays = dayBound(step.what, i.said, i.steps.length) || urgent(step.what) ? 1 : dropAfterDays(step.hedge)
+      if (ageDays < dropDays) continue
+      if (step.retired || step.standing !== "proposed" || (step.verdict !== "open" && step.verdict !== "dropped")) continue
       if (step.tidyAfter && step.tidyAfter > now.toISOString()) continue
       const at = new Date(i.at)
-      const dropDays = dropAfterDays(step.hedge)
       out.push({ step, plannedAt: i.at, ageDays, night: dayOf(new Date(at.getFullYear(), at.getMonth(), at.getDate() + dropDays)) })
     }
   }
