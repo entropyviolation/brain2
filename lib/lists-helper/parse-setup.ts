@@ -42,6 +42,15 @@ const TYPE_WORD: Record<string, { type: Extract<ListSetupOp, { op: "attribute" }
   dropdown: { type: "selection" },
 }
 
+/** Every type word, longest first, for the attribute shapes. One source, so a word in `TYPE_WORD` is read everywhere. */
+const TYPE_ALT = Object.keys(TYPE_WORD)
+  .sort((a, b) => b.length - a.length)
+  .map((k) => k.replace(/[/]/g, "\\/").replace(/ /g, "\\s+"))
+  .join("|")
+
+/** "add a … attribute" or "a checkbox column" anywhere in the line: words a new item's title never needs. */
+export const NEW_ATTRIBUTE_WORDS = new RegExp(String.raw`\b(?:an?|the|new)\s+(?:new\s+)?(?:(?:${TYPE_ALT})\s+)?(?:attribute|column|field|property)\b`, "i")
+
 /** Ops per sentence, in the order they must run (a column before its default, before the rule that sets it). */
 export function readSetupOps(text: string): { ops: ListSetupOp[]; left: string[]; scope: string } {
   const clauses = text.split(/(?<=[.!?])\s+|\n+/).map((c) => c.trim()).filter(Boolean)
@@ -67,21 +76,23 @@ export function readSetupOps(text: string): { ops: ListSetupOp[]; left: string[]
     }
 
     // Any attribute: "add a text attribute called "Author"", "add a checkbox column "Owned" default no".
-    const attr = new RegExp(String.raw`\b(?:add|create|make|give|new)\s+(?:an?\s+|the\s+)?(?:(text|number|numeric|date|yes\/no|yes or no|checkbox|toggle|switch|selection|select|dropdown)\s+)?(?:attribute|column|field|property)\s+(?:called|named|labell?ed|titled)?\s*(${QUOTE}[^"”'’]+${QUOTE}|[A-Za-z][\w -]*?)(?=\s+(?:with|to|that|which|and|where|for|default|options?)\b|[.,;!?]|$)`, "i").exec(c)
+    const attr = new RegExp(String.raw`\b(?:add|create|make|give|new)\s+(an?\s+|the\s+)?(?:new\s+)?(?:(${TYPE_ALT})\s+)?(?:attribute|column|field|property)\s+((?:called|named|labell?ed|titled)\s+)?(?!(?:to|for|with|that|which|and|on|in|of|here|there)\b)(${QUOTE}[^"”'’]+${QUOTE}|[A-Za-z][\w -]*?)(?=\s+(?:with|to|that|which|and|where|for|default|options?)\b|[.,;!?]|$)`, "i").exec(c)
     // "All items in this list should have a binary attribute "Obtained"".
-    const has = attr ? null : new RegExp(String.raw`\b(?:all|every|each)\s+(?:the\s+)?items?\s+(?:in|on)\s+(?:this|the)\s+list\s+(?:should|must|will|need to|needs to)\s+have\s+(?:an?\s+)?(text|number|numeric|date|yes\/no|yes or no|checkbox|binary|boolean|toggle|switch|selection|select|dropdown)?\s*(?:attribute|column|field|property)\s+(?:called|named|labell?ed|titled)?\s*(${QUOTE}[^"”'’]+${QUOTE}|[A-Za-z][\w-]*)`, "i").exec(c)
+    const has = attr ? null : new RegExp(String.raw`\b(?:all|every|each)\s+(?:the\s+)?items?\s+(?:in|on)\s+(?:this|the)\s+list\s+(?:should|must|will|need to|needs to)\s+have\s+(?:an?\s+)?(${TYPE_ALT})?\s*(?:attribute|column|field|property)\s+(?:called|named|labell?ed|titled)?\s*(${QUOTE}[^"”'’]+${QUOTE}|[A-Za-z][\w-]*)`, "i").exec(c)
     if (!hit && has) {
-      const kind = has[1] ? TYPE_WORD[has[1].toLowerCase()] : undefined
+      const kind = has[1] ? TYPE_WORD[has[1].toLowerCase().replace(/\s+/g, " ")] : undefined
       put(4, { op: "attribute", name: strip(has[2]!), type: kind?.type ?? "string", ...(kind?.display ? { display: kind.display } : {}) })
       hit = true
     }
-    if (!hit && attr) {
-      const kind = attr[1] ? TYPE_WORD[attr[1].toLowerCase()] : undefined
+    // "add Field Notes" is an item: an attribute needs "a"/"the", a type word, "called", or a quoted name.
+    const attrOk = attr && (attr[1] || attr[2] || attr[3] || new RegExp(`^${QUOTE}`).test(attr[4]!))
+    if (!hit && attr && attrOk) {
+      const kind = attr[2] ? TYPE_WORD[attr[2].toLowerCase().replace(/\s+/g, " ")] : undefined
       const opts = /\b(?:with\s+)?(?:options?|choices?|values?)\s*(?:of|are|:)?\s*(.+?)(?=\s+(?:and\s+)?(?:default|where|once)\b|[.;!?]|$)/i.exec(c)?.[1]
       const options = opts ? splitOptions(opts).map(cap) : undefined
       const type = kind?.type ?? (options && options.length >= 2 ? "selection" : "string")
       const def = /\bdefault(?:s|ing)?\s*(?:to|is|of|=)?\s*(.+?)(?=\s+(?:and|where|once)\b|[.;!?]|$)/i.exec(c)?.[1]
-      put(4, { op: "attribute", name: strip(attr[2]!), type, ...(type === "selection" ? { options: options ?? [] } : {}), ...(kind?.display ? { display: kind.display } : {}), ...(def ? { defaultValue: strip(def), backfill: true } : {}) })
+      put(4, { op: "attribute", name: strip(attr[4]!), type, ...(type === "selection" ? { options: options ?? [] } : {}), ...(kind?.display ? { display: kind.display } : {}), ...(def ? { defaultValue: strip(def), backfill: true } : {}) })
       hit = true
     }
 
@@ -132,7 +143,11 @@ export function readSetupOps(text: string): { ops: ListSetupOp[]; left: string[]
       /\b(?:this|it|that)\s+(?:should|must|will|needs? to)\s+(?:also\s+)?be\s+the\s+(?:check\s*box|tick|check)\s+(?:value|state)?\s*(?:where|when|for)\s+(?:check(?:ed)?|ticked|done|complete[d]?)\s*(?:=|is|means|equals|:)\s*([\w' -]+?)(?=[.,;!?]|$)/i.exec(c)
     const chk2 = chk ? null : /\b(?:when|once|if)\s+(?:an?\s+item\s+is\s+|it(?:'s| is)\s+)?(?:checked|ticked|checked off|completed|done)\s*,?\s*(?:then\s+)?(?:set|mark|make|change)\s+(?:the\s+|it\s+)?(?:([\w' -]+?)\s+)?(?:to|as)\s+([\w' -]+?)(?=[.,;!?]|$)/i.exec(c)
     const chk3 = chk || chk2 ? null : /\bcheck(?:ed|ing|box)?\s*(?:=|means|equals)\s*([\w' -]+?)(?=[.,;!?]|$)/i.exec(c)
+    // "add a binary attribute "Obtained" that should be the checklist attribute": checking sets that yes/no to yes.
+    const made = byStage[4]!.at(-1)
+    const chkAttr = chk || chk2 || chk3 || !made || made.op !== "attribute" || made.type !== "boolean" ? null : /\b(?:that|which|it|this)\s+(?:should|must|will|needs? to)\s+(?:also\s+)?be\s+(?:the|its|their)\s+(?:check\s*-?\s*list|check\s*-?\s*box|check\s*-?\s*off|check|tick)\s+(?:attribute|column|field|value|state)\b/i.exec(c)
     if (chk) { put(6, { op: "check-sets", attribute: "", value: strip(chk[1]!) }); hit = true }
+    else if (chkAttr && made?.op === "attribute") { put(6, { op: "check-sets", attribute: made.name, value: "yes" }); hit = true }
     else if (chk2) { put(6, { op: "check-sets", attribute: strip(chk2[1] ?? ""), value: strip(chk2[2]!) }); hit = true }
     else if (chk3) { put(6, { op: "check-sets", attribute: "", value: strip(chk3[1]!) }); hit = true }
 

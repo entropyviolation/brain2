@@ -59,3 +59,52 @@ describe("list-setup", () => {
     expect(i.kind === "tool" && i.call.tool === "list-setup").toBe(true)
   })
 })
+
+// Wordings of "give this list a yes/no attribute" (BIMBY soft-parse plan S1). None may become an item.
+describe("new attribute wordings", () => {
+  const ask = (t: string, listId?: string) => parseIntent(setup().port.world(), t, { listId, now: new Date(2026, 11, 19) })
+  const ops = (t: string) => {
+    const i = ask(t, "iso")
+    return i.kind === "tool" && i.call.tool === "list-setup" ? i.call.ops : null
+  }
+
+  it("reads a binary attribute that is also the check-off value, and the plan applies", () => {
+    const line = "to all items on this list add a binary attribute 'obtained' that should be the checklist attribute for items on this list"
+    expect(ops(line)).toEqual([
+      { op: "attribute", name: "obtained", type: "boolean", display: "checkbox" },
+      { op: "check-sets", attribute: "obtained", value: "yes" },
+    ])
+    const { port } = setup()
+    const intent = parseIntent(port.world(), line, { listId: "iso" })
+    if (intent.kind !== "tool") throw new Error(intent.kind)
+    const res = runTool(port.world(), intent.call)
+    expect(res.kind).toBe("plan")
+  })
+
+  it.each([
+    ["add a binary attribute called Obtained", "binary"],
+    ["add a boolean field named Obtained", "boolean"],
+    ["add a yes or no column called Obtained", "yes or no"],
+    ['All items in this list should have a binary attribute "Obtained"', "binary"],
+    ['add a checkbox attribute called "Obtained"', "checkbox"],
+  ])("%s is a yes/no attribute", (line) => {
+    expect(ops(line)?.[0]).toMatchObject({ op: "attribute", name: "Obtained", type: "boolean" })
+  })
+
+  it("never adds an item for an attribute it cannot read", () => {
+    for (const line of ["add a binary attribute called Obtained", "add a new yes/no field to everything here", "add the checkbox column"]) {
+      const i = ask(line, "iso")
+      expect(i.kind === "tool" && i.call.tool === "add-items").toBe(false)
+    }
+    expect(ask("add a new yes/no field to everything here", "iso").kind).toBe("error")
+  })
+
+  it("still adds items whose titles merely mention a field", () => {
+    const i = ask("add Field Notes, Dune", "iso")
+    expect(i.kind === "tool" && i.call.tool).toBe("add-items")
+  })
+
+  it("asks which list when none is in focus", () => {
+    expect(ask("add a binary attribute called Obtained").kind).toBe("error")
+  })
+})

@@ -15,7 +15,7 @@ import { looksLikePaste, parsePaste } from "./paste"
 import { itemIdsIn, listsNamed, resolveFolder, resolveList, resolveType, type Resolved } from "./resolve"
 import { VIEW_FEATURES } from "@/lib/list-view-features/catalog"
 import { hideLegends, readHideButton } from "@/lib/list-view-features/hide-toggle"
-import { parseListSetup } from "./parse-setup"
+import { NEW_ATTRIBUTE_WORDS, parseListSetup } from "./parse-setup"
 import { eventDay, lastingItems, lastingLists, listDefs } from "./lasts"
 import { titleOf } from "./resolve"
 import { findViewFeature, listAttributeDefs, resolveAttribute } from "./view-feature"
@@ -286,6 +286,12 @@ export function parseIntent(w: World, text: string, ctx: Context = {}): Intent {
       }
       return { kind: "tool", call }
     }
+  }
+
+  // A new attribute is never an item: "add a binary attribute called Obtained" once became an item with that title.
+  // The setup shapes above read the usual wordings; one they missed is asked about, not written.
+  if (/^(?:please\s+)?add\b/i.test(t) && NEW_ATTRIBUTE_WORDS.test(t)) {
+    return err(`That reads like a new attribute, not an item, and I couldn't read its name and kind. Say it like: add a checkbox attribute called "Obtained".`)
   }
 
   // Add items: "add Dune, Emma to list <id> with attributes author: X; pages: 300".
