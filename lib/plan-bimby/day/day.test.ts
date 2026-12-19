@@ -13,7 +13,8 @@ import { nextAsk, readDayAnswer } from "./ask"
 import { estimateFor, fromHistory, type PastRun } from "./estimate"
 import { notesFromModel } from "./llm"
 import { looksLikeDayPlan, readDay, wantsDayPlan } from "./read"
-import { buildDayPlan, tryDay } from "./run"
+import { buildDayPlan, countdownWindow, tryDay } from "./run"
+import { useTimerStore } from "@/lib/timer-bimby/store"
 import { layout, windowUntil } from "./schedule"
 import { useDayPlanStore } from "./store"
 import { tweakDay } from "./tweak"
@@ -368,5 +369,49 @@ describe("touring review: labels and time windows", () => {
     expect(stay!.text).toMatch(/Kept as it is/)
     expect(useDayPlanStore.getState().plans[kept!.dayId!]!.likely?.choice).toBe("keep")
     expect(useDayPlanStore.getState().plans[kept!.dayId!]!.items.map((i) => i.title)).toContain("water plants")
+  })
+})
+
+describe("a plan said under a countdown (2026-12-18)", () => {
+  const text =
+    "what I'd like to finish before then is stretch, finish amazon order, build long comprehensive christmas list, start planning what to get for others, respond to texts and dms (some pretty important ones to hit), write public bad texting apology."
+  const now = new Date(2026, 11, 18, 15, 11)
+
+  beforeEach(() => {
+    useTimerStore.setState({ timers: [] })
+    useTimerStore.getState().start({ label: "timer", minutes: 69, until: "16:20" }, now)
+  })
+
+  it("reads six things in the person's words, the texts important from its bracket", () => {
+    expect(looksLikeDayPlan(text)).toBe(true)
+    const titles = readDay(text).items.map((i) => i.title)
+    expect(titles).toEqual([
+      "stretch",
+      "finish amazon order",
+      "build long comprehensive christmas list",
+      "start planning what to get for others",
+      "respond to texts and dms",
+      "write public bad texting apology",
+    ])
+    expect(readDay(text).items[4]!.tier).toBe("important")
+  })
+
+  it("ends at the countdown and links an open task of the same name", () => {
+    const open = [{ id: "t-xmas", title: "Christmas list", completed: false }] as unknown as Parameters<typeof buildDayPlan>[3]
+    const plan = buildDayPlan(text, now, [], open, countdownWindow(text, now))!
+    expect(plan.until).toBe("16:20")
+    expect(plan.items.find((i) => /christmas/.test(i.title))?.taskId).toBe("t-xmas")
+  })
+
+  it("goes to the day card in BIM chat, not to a note about you", async () => {
+    const line = await sendToBim(text, now, { llm: false })
+    expect(line.route).toMatch(/^DAY/)
+    expect(line.dayId).toBeTruthy()
+    expect(useDayPlanStore.getState().plans[line.dayId!]!.until).toBe("16:20")
+  })
+
+  it("has no window with no countdown running", () => {
+    useTimerStore.setState({ timers: [] })
+    expect(countdownWindow(text, now)).toBeNull()
   })
 })

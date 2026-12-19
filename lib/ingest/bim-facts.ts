@@ -31,6 +31,8 @@ export interface Fact {
   about?: "said" | "learned"
   /** note only: the question BIM could not answer, when this note is your answer to its "Do you know?" (`askedNote`). */
   asked?: string
+  /** instant only: told loosely ("around 6", "4 something", "prob like an hour"). The answer says "about" and asks for the exact time. */
+  approx?: boolean
 }
 
 /** How long after a moment passes BIM still says "that already happened". After this it says it does not know. */
@@ -298,6 +300,61 @@ export function matchFact(facts: Fact[], question: string): Fact | null {
   return best
 }
 
+// ---------------------------------------------------------------- moments inside a long line
+
+/** Loose words: the moment is a guess. */
+const LOOSE = /\b(?:around|about|ish|something|prob(?:ably)?|like|maybe|roughly|or so|i think)\b|\d(?:ish)\b/i
+/** "4 something" → "4:30"; "like hour and a half" → "1 hour and a half". */
+const loosen = (s: string) =>
+  s
+    .replace(/\b(\d{1,2})\s+something\b/gi, "$1:30")
+    .replace(/\b(\d{1,2})ish\b/gi, "$1")
+    .replace(/(^|\s)(?:like\s+|prob(?:ably)?\s+|maybe\s+|about\s+)*(hour|minute)s?\b/gi, "$11 $2")
+/** The thing a subjectless clause ("Resets at around 6pm") is about: the first "the / my X" of the sentence before it. */
+const LEAD_NOUN = /\b(?:the|my|our|your)\s+((?:[a-z0-9-]+\s+){0,2}?[a-z][a-z0-9-]+)\b/i
+
+/**
+ * Every moment a long line tells, each as an instant fact (pure). Sentences and brackets are read one at a time:
+ * "<thing> resets at 6", a subjectless "Resets at around 6pm" (named from the sentence before), and a bracketed
+ * span after it ("(so prob like hour and a half)") which wins over a loose clock. Loose words mark it `approx`.
+ * On 2026-12-18 a review answer told two limit resets and neither was kept.
+ */
+export function instantsIn(text: string, now: Date): Omit<Fact, "id" | "toldAt">[] {
+  const out: Omit<Fact, "id" | "toldAt">[] = []
+  const sentences = text.split(/(?<=[.!?])\s+|\n+/).map((x) => x.trim()).filter(Boolean)
+  let before = ""
+  for (const raw of sentences) {
+    const bracket = /\(([^)]*)\)/.exec(raw)?.[1] ?? ""
+    const plain = raw.replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim()
+    const approx = LOOSE.test(raw)
+    const span = bracket ? parseDuration(loosen(bracket)) : null
+    let fact = /\?\s*$/.test(plain) ? null : parseInstantStatement(loosen(plain), now)
+    if (!fact) {
+      const bare = new RegExp(`^(?:it\\s+|that\\s+)?(${VERBS})\\s+(at|in|by|around)\\s+(.+?)[.!]*$`, "i").exec(plain)
+      const noun = LEAD_NOUN.exec(before)?.[1]
+      if (bare && noun) fact = parseInstantStatement(loosen(`${noun} ${bare[1]!.toLowerCase()} ${bare[2]} ${bare[3]}`), now)
+    }
+    if (fact) {
+      const at = span ? now.getTime() + span : fact.at
+      out.push({ ...fact, ...(at !== undefined ? { at } : {}), ...(approx || span ? { approx: true } : {}) })
+    }
+    before = plain
+  }
+  return out
+}
+
+/**
+ * Other moments of the same kind still ahead, told in the last 12 hours: "the other account resets" beside "limit
+ * resets". Shares the event word (the label's last token). Soonest first, `hit` included. Pure.
+ */
+export function sameKindAhead(facts: readonly Fact[], hit: Fact, now: Date): Fact[] {
+  const verb = hit.tokens.at(-1)
+  const t = now.getTime()
+  if (hit.kind !== "instant" || !verb) return [hit]
+  const near = facts.filter((f) => f.kind === "instant" && (f.at ?? 0) > t && t - f.toldAt < 12 * 3_600_000 && f.tokens.at(-1) === verb)
+  return [...new Set([hit, ...near])].sort((a, b) => (a.at ?? 0) - (b.at ?? 0))
+}
+
 export type FactAnswer =
   | { state: "upcoming" | "just-passed" | "note"; text: string }
   | { state: "unknown"; text: string }
@@ -315,6 +372,9 @@ export function answerFact(fact: Fact, now: Date): FactAnswer {
     return { state: "note", text: `You told me ${when}: ${fact.text}.` }
   }
   const at = fact.at ?? 0
+  if (at > t && fact.approx) {
+    return { state: "upcoming", text: `From what you said earlier, in about ${formatSpan(at - t)} (around ${formatMoment(at, now)}). Tell me if you have the exact time.` }
+  }
   if (at > t) return { state: "upcoming", text: `In ${formatSpan(at - t)} (at ${formatMoment(at, now)}).` }
   if (t - at <= INSTANT_GRACE_MS) {
     return {

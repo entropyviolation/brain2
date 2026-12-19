@@ -25,6 +25,7 @@ import { HabitCard } from "@/components/Bim/habit-card"
 import { TimerCard } from "@/components/Bim/timer-card"
 import { TimerPins } from "@/components/Bim/timer-pin"
 import { ListCard } from "@/components/Bim/list-card"
+import { ListsFoundCard } from "@/components/Bim/lists-found-card"
 import { OnboardCard } from "@/components/Bim/onboard-card"
 import { GoKeys, GoNow, OpenItemNow } from "@/components/Bim/go-keys"
 import { jumpToLine, useLineMenu } from "@/components/Bim/line-menu"
@@ -76,6 +77,7 @@ const PhoneLog = memo(function PhoneLog({ lines, onRetry, onReply, onAnswer }: {
             {line.habitLineId ? <HabitCard lineId={line.habitLineId} /> : null}
             {line.timerId ? <TimerCard timerId={line.timerId} onSend={onRetry} /> : null}
             {line.listShow ? <ListCard show={line.listShow} /> : null}
+            {line.listsFound ? <ListsFoundCard found={line.listsFound} /> : null}
             {line.onboardId ? <OnboardCard onboardId={line.onboardId} lineId={line.id} onSend={onRetry} /> : null}
             {line.choices?.length && line.id === lines[lines.length - 1]?.id && !line.waiting ? (
               <div className="bim-phone-keys" aria-label="Answers">

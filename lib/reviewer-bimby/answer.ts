@@ -24,12 +24,22 @@ import type { Hunch, KeyEffect, ReviewQuestion } from "./types"
 
 export const REVIEWER_WRITER: ItemWriteAttribution = { surface: "bim", name: "Reviewer" }
 
+/** A claim holds 280 characters (`lib/modas/claim.ts`). Past that, the answer's first sentence, cut at a word. The whole answer stays on the question. Pure. */
+export const CLAIM_MAX = 280
+export function claimSentence(said: string): string {
+  if (said.length <= CLAIM_MAX) return said
+  const first = /^.+?[.!?](?=\s|$)/.exec(said)?.[0] ?? said
+  if (first.length <= CLAIM_MAX) return first
+  const cut = first.slice(0, CLAIM_MAX - 1)
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), 40)).trim()}…`
+}
+
 /** The told claim an answer writes, or null. A denial with no words of your own is `Not so:` plus the question's sentence. Pure. */
 export function answerClaim(q: ReviewQuestion, effect: KeyEffect, words: string, now: Date) {
   const said = words.trim()
   if (effect === "neither" && !said) return null
   const day = dayOf(now)
-  const text = said || (effect === "denies" ? `Not so: ${q.claim.text}` : q.claim.text)
+  const text = said ? claimSentence(said) : effect === "denies" ? `Not so: ${q.claim.text}` : q.claim.text
   return {
     title: text.slice(0, 120),
     text,
@@ -72,7 +82,9 @@ export function answerQuestion(id: string, effect: KeyEffect, words = "", now = 
     if (proposal) {
       const placed = placeClaim(proposal, now, REVIEWER_WRITER)
       claimId = placed.itemId
-      message = placed.kind === "refused" ? `Answer kept; claim not written: ${placed.problems.join(", ")}.` : "Answer kept as a told claim."
+      // A refused claim is not your problem to read about: the answer is kept on the question either way.
+      if (placed.kind === "refused") console.warn("[reviewer] claim refused", placed.problems)
+      message = placed.kind === "refused" ? "Answer kept." : "Answer kept as a told claim."
     }
     const label = q.keys.find((k) => k.effect === effect)?.label ?? ""
     s.patchQuestion(id, { answer: { text: words.trim() || label, effect, at: now.toISOString(), ...(claimId ? { claimId } : {}) } })

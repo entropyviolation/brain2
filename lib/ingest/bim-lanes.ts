@@ -96,6 +96,9 @@ export const CHAT_LANES = [
   // Right after ask-back: the line under a review question is its answer ("yes", "not now", or your words), which
   // thread-ask, self-ask and every shape lane would otherwise read as a question or a log line.
   { id: "review", cost: "code", skipWhen: ["question-open"], does: "“Review questions” (or the nudge's key) asks the Reviewer BIMBY's waiting questions one at a time, each with its tap keys, Not now and Stop. The line after a question answers it: a key, or your words; a yes writes a told claim, a no retires the hunch. Once a day a plain reply says how many are waiting." },
+  // Right after review: a worded Reviewer answer runs through the lanes after this one, and a long "told" line
+  // files further than a log line. Code only, one undo step each.
+  { id: "told", cost: "code", does: "“I've mostly been working on Lighthouse Film this whole time with short asides on Moth Parade” logs a work block on that operation from the last known start (earlier chat or a sitting) until now, unless a live sitting already covers it. “Launch Lighthouse Film, Moth Parade Site and Brain2 before New York” sets each matching operation's launch deadline to that flight or trip's departure day, and asks once when nothing matches. “When I flew to New York in November … got to the airport at 11pm, met up with Ada Lovelace. Lessons: be more communicative, book flights in advance” becomes one card: the story on that day's Day Log, a note on each person named, and each lesson as a reminder." },
   // Right after ask-back, ahead of self-ask, today, recap-reply, list-show and fact: on 2026-12-13 "what all do i need
   // to do for <a band>?" got the open recap's To Do for one day, "what is <the band>?" one list named for it, and
   // "who is <a boyfriend>?" a coffee note from chat. A named group or a person in People I Know is the Threads BIMBY's.
@@ -143,6 +146,10 @@ export const CHAT_LANES = [
   { id: "timer", cost: "code", skipWhen: OPEN, does: "“Start a timer now and let's see how long it takes me”, “set a timer for 20 minutes”, “how long has the timer been going?”, “stop the timer” run a timer with a live face in chat; a pen you have goes on the Tracking clock, a countdown texts you when it is up, and Stop logs how long it took." },
   // Before list-about, wants, list-show and kitchen: on 2026-12-07 a question for every merch piece ever thought of for a
   // band got 54 cooking ideas (Kitchen read "thinking about making" as cooking). Reads only, so no guard.
+  // Before recall, list-about, wants and list-show: "find and list all of my lists that look like shopping lists, amazon
+  // list, thrift lookout lists" asks for the lists themselves, not their items. Only a line about lists (plural, or
+  // "which list") that names shopping, wants or needs. Reads only, so no guard.
+  { id: "list-find", cost: "code", does: "“Find and list all of my lists that look like shopping lists”, “which of my lists are want or need lists?”, “show me my grocery and thrift lists” find every list of things to get (groceries, a store or online shop, thrift and marketplace lookout, wants and needs) by its name or by what it holds, grouped, each with its open count, as a card with one row per list that opens it in Lists." },
   { id: "recall", cost: "code", does: "“What were all the merch pieces I was ever thinking about making for Moth Parade?”, “list every merch idea” or “what are all my Moth Parade merch ideas?” reads every item, to-do, log, thought, doc, list and line you typed in BIM chat, and gathers each piece you named (hoodies, tote bags, a custom bandana…) by group, with how often and when, the lines around it that name no piece, and a numbered source for each. “What did I write about the kiln controller this week?” or “any other ideas I was going to try for X?” gathers every sentence that names it, with sources. Nothing is filed." },
   // Before every shape lane and the Ask: "what books do I own?" was answered from log rows and never read the list itself.
   // No guard: it only reads, and an old open question let "what books do I own?" fall through to the Ask.

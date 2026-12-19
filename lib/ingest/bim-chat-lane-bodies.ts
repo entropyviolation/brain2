@@ -46,6 +46,7 @@ import { tryRecall } from "@/lib/recall-bimby/run"
 import { tryItemShow } from "@/lib/item-show-bimby/run"
 import { noteItem, tryItemAttrs } from "@/lib/item-show-bimby/attrs"
 import { tryWants } from "@/lib/wants-bimby/run"
+import { tryListFind } from "@/lib/list-find-bimby/run"
 import { readWantsAsk } from "@/lib/wants-bimby/parse"
 import { asksAbout, describeShow } from "@/lib/list-show-bimby/about"
 import { tryListButtons } from "@/lib/list-actions-bimby/run"
@@ -94,6 +95,7 @@ import { tryOperationSetup } from "@/lib/operation-setup/run"
 import { tryOpsSnapshot } from "@/lib/ops-bimby/snapshot-run"
 import { tryOpsAsk } from "@/lib/ops-bimby/ask-run"
 import { tryHeadList } from "@/lib/head-list-bimby/run"
+import { tryTold } from "@/lib/told-bimby/run"
 import { tryWorkSpan } from "@/lib/screentime/work-span-run"
 import { tryGraphTell, tryPersonTell } from "@/lib/graph-bimby/run"
 import { summarizeNamed } from "@/lib/record-summary/run"
@@ -393,6 +395,16 @@ export async function swarmFanout(ctx: LaneCtx): Promise<BimLine | null> {
   })
 }
 
+/** Offer `c` to every lane after `lane`, in order, ending at the ladder. A review answer's words go on this way. */
+async function afterLane(lane: ChatLaneId, c: LaneCtx): Promise<BimLine> {
+  const at = CHAT_LANES.findIndex((l) => l.id === lane)
+  const catchAll: { error?: unknown } = {}
+  const hit = await runLanes(CHAT_LANES.slice(at + 1), LANE_BODIES, c, { is: (guard) => guardHolds(guard, c), rec: c.opts.rec, note: (l) => l.route ?? l.kind, catchAll, ...(c.opts.signal ? { signal: c.opts.signal } : {}) })
+  if (hit) return hit.line
+  if (catchAll.error) return bimLine(`Error: ${catchAll.error instanceof Error ? catchAll.error.message : String(catchAll.error)}`, { status: "error" })
+  return (await LANE_BODIES.ladder(c))!
+}
+
 /** An Operations BIMBY reply as a chat line: its undo is the phone's too, and the item it opened is the one "open it" means. */
 function opsLine(said: OpsReply | null): BimLine | null {
   if (!said) return null
@@ -529,9 +541,38 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
     return follow ? bimLine(follow.text, { route: follow.route, ...(follow.reportId ? { reportId: follow.reportId } : {}) }) : null
   },
   "ask-back": ({ text, now }) => answerAskBack(text, now),
-  review: ({ text, now, opts }) => {
+  review: async ({ text, now, opts }) => {
     const said = tryReviewChat(text, now, opts.lastBim)
-    return said ? bimLine(said.text, { route: said.route, kind: "tell", ...(said.choices?.length ? { choices: said.choices } : {}) }) : null
+    if (!said) return null
+    const asLine = (x: typeof said) => bimLine(x.text, { route: x.route, kind: "tell", ...(x.choices?.length ? { choices: x.choices } : {}) })
+    if (!said.goOn) return asLine(said)
+    // A worded answer is recorded above and is also an ordinary line: the lanes after this one file it cold (no
+    // `lastBim`, so no lane reads it as the answer to a question), the aside first. The next question comes last,
+    // as its own line, so the next line you send answers it.
+    const parts = [said.goOn.aside, said.goOn.text].filter((t): t is string => !!t?.trim())
+    const done: BimLine[] = []
+    for (const part of parts) {
+      opts.signal?.throwIfAborted()
+      done.push(await afterLane("review", { text: part, now, opts: { ...opts, lastBim: undefined } }))
+    }
+    if (!done.length) return asLine(said)
+    const [head, ...rest] = done
+    const next = asLine(said.goOn.next)
+    opts.rec?.add({ kind: "decision", actor: "review:go-on", status: "ok", note: done.map((l) => l.route ?? l.kind ?? "reply").join(" + ") })
+    return { ...head!, route: `REVIEW · answer + ${head!.route ?? head!.kind ?? "line"}`, more: [...(head!.more ?? []), ...rest.flatMap((l) => [l, ...(l.more ?? [])]), next] }
+  },
+  told: ({ text, now, opts }) => {
+    if (opts.photos?.length) return null
+    const said = tryTold(text, now)
+    if (!said) return null
+    if (said.undoLabel) notePhoneWrite(BIM_CHAT_SOURCE.channel, BIM_CHAT_SOURCE.chatId, said.undoLabel)
+    return bimLine(said.text, {
+      route: said.route,
+      kind: "tell",
+      ...(said.reportId ? { reportId: said.reportId } : {}),
+      ...(said.choices?.length ? { choices: said.choices } : {}),
+      ...(said.evidence?.length ? { evidence: said.evidence } : {}),
+    })
   },
   "self-ask": async ({ text, now, opts }) => {
     const model = opts.llm ? () => chatCrew().then((crew) => (crew ? ollamaCall(crew.main, AbortSignal.timeout(45_000)) : null)) : null
@@ -665,6 +706,11 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
     return said ? bimLine(said.text, { route: said.route, kind: "tell" }) : null
   },
   "notes-ask": async ({ text, now, opts }) => (opts.photos?.length ? null : notesLine(await askNotes(text, now, { llm: !!opts.llm }))),
+  // Lists of a kind, as rows to open (`lib/list-find-bimby/`): "find all my lists that look like shopping lists".
+  "list-find": ({ text }) => {
+    const found = tryListFind(text)
+    return found ? bimLine(found.text, { route: found.route, kind: "tell", listsFound: found.found }) : null
+  },
   "list-show": ({ text, now }) => {
     const shown = tryListShow(text, now)
     return shown ? bimLine(shown.text, { route: shown.route, kind: "tell", listShow: shown.show }) : null

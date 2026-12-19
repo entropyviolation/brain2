@@ -24,6 +24,7 @@ import { estimateFor, type PastRun } from "./estimate"
 import { pastRuns } from "./history"
 import { thinkWithModel } from "./llm"
 import { looksLikeDayPlan, readDay, wantsDayPlan } from "./read"
+import { runningTimer, timerMs, type BimTimer } from "@/lib/timer-bimby/store"
 import { defaultFrom, defaultUntil, dueDate, layout, orderDay, windowUntil } from "./schedule"
 import { liveDayPlan, useDayPlanStore } from "./store"
 import { finishDayItem } from "./track"
@@ -189,8 +190,24 @@ export function startDayFromSeeds(seeds: readonly DaySeed[], now: Date, opts: { 
   return present(plan, past, now, opts.llm, t0, opts.lead)
 }
 
+/**
+ * "before then", "until the countdown ends": the end of the countdown running now, as the plan's window. Null when
+ * the words point at no time or no countdown is running. A clock said in the words wins (`windowUntil`).
+ */
+export function countdownWindow(text: string, now: Date, timer: BimTimer | null = runningTimer()): { until: string; said: string } | null {
+  if (!timer?.minutes || timer.pausedAt) return null
+  const said = /\b(?:before|until|till|til|by)\s+(?:then|that|(?:the|my)\s+(?:timer|countdown|alarm)(?:\s+(?:ends|is up|goes off|runs out))?)\b/i.exec(text)
+  if (!said) return null
+  const left = timerMs(timer, now.getTime()).left ?? 0
+  if (left <= 60_000) return null
+  const end = new Date(now.getTime() + left)
+  if (end.getDate() !== now.getDate()) return null
+  return { until: hhmmOf(end), said: `${said[0].trim()} (your countdown ends ${hhmmOf(end)})` }
+}
+
 function start(text: string, now: Date, llm: boolean, window: { until: string; said: string } | null = null): DayReply | null {
   const t0 = Date.now()
+  window = window ?? countdownWindow(text, now)
   const past = pastRuns()
   const open = useTaskStore.getState().tasks.filter((t) => !t.completed)
   const plan = buildDayPlan(text, now, past, open, window)

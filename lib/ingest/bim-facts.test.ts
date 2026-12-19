@@ -8,6 +8,9 @@ import {
   parseClock,
   parseDuration,
   factRest,
+  instantsIn,
+  pruneFacts,
+  sameKindAhead,
   parseInstantStatement,
   parseNoteStatement,
   rememberFact,
@@ -159,5 +162,36 @@ describe("a run-on line with a timed event", () => {
     expect(parseInstantStatement("the Netflix trial ends at 5pm", at(9))!.label).toBe("The Netflix trial ends")
     expect(parseInstantStatement("Ada Lovelace gets home at 6", at(9))!.label).toBe("Ada Lovelace gets home")
     expect(factRest("the Netflix trial ends at 5pm")).toBe("")
+  })
+})
+
+describe("moments inside a long line (2026-12-18: a review answer told two resets, neither kept)", () => {
+  const now = new Date(2026, 11, 18, 14, 40)
+  const line =
+    "Good thing i made a 3rd account. Hit the limit on that within the first hours. Resets at around 6pm. The other account resets at 4 something (so prob like hour and a half). Cant work on the reels until then"
+
+  it("reads a subjectless clause from the sentence before, and a bracketed span over a loose clock", () => {
+    const got = instantsIn(line, now)
+    expect(got.map((f) => [f.label, new Date(f.at!).getHours(), new Date(f.at!).getMinutes(), f.approx])).toEqual([
+      ["Limit resets", 18, 0, true],
+      ["The other account resets", 16, 10, true],
+    ])
+  })
+
+  it("answers a loose moment with 'about' and asks for the exact time, the soonest of its kind first", () => {
+    const facts = instantsIn(line, now).map((f, i) => ({ ...f, id: `f${i}`, toldAt: now.getTime() }))
+    const hit = matchFact(facts, "when will my next limit reset")!
+    expect(answerFact(hit, new Date(2026, 11, 18, 15)).text).toMatch(/^From what you said earlier, in about 3 hours \(around 6:00 pm\)\. Tell me if you have the exact time\.$/)
+    expect(sameKindAhead(facts, hit, new Date(2026, 11, 18, 15)).map((f) => f.label)).toEqual(["The other account resets", "Limit resets"])
+  })
+
+  it("does not know a week later", () => {
+    const facts = instantsIn(line, now).map((f, i) => ({ ...f, id: `f${i}`, toldAt: now.getTime() }))
+    expect(answerFact(facts[0]!, new Date(2026, 11, 25, 15)).state).toBe("unknown")
+    expect(pruneFacts(facts, new Date(2026, 11, 27))).toEqual([])
+  })
+
+  it("leaves a line with no moment alone", () => {
+    expect(instantsIn("PlaylistLab is essentially ready for launch, just a few tweaks and tests needed.", now)).toEqual([])
   })
 })

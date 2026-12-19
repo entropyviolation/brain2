@@ -44,6 +44,7 @@ import { HabitCard } from "@/components/Bim/habit-card"
 import { TimerCard } from "@/components/Bim/timer-card"
 import { TimerPins } from "@/components/Bim/timer-pin"
 import { ListCard } from "@/components/Bim/list-card"
+import { ListsFoundCard } from "@/components/Bim/lists-found-card"
 import { jumpToLine, sentText, useLineMenu } from "@/components/Bim/line-menu"
 import { quoteOf } from "@/lib/ingest/line-reply"
 import { startLookup } from "@/lib/learn-bimby/lookup"
@@ -208,6 +209,7 @@ const ChatLog = memo(function ChatLog({ lines, onTry, onThought, onRetry, onRepl
             {line.habitLineId ? <HabitCard lineId={line.habitLineId} /> : null}
             {line.timerId ? <TimerCard timerId={line.timerId} onSend={onRetry} /> : null}
             {line.listShow ? <ListCard show={line.listShow} /> : null}
+            {line.listsFound ? <ListsFoundCard found={line.listsFound} /> : null}
             {line.onboardId ? <OnboardCard onboardId={line.onboardId} lineId={line.id} onSend={onRetry} /> : null}
             {line.choices?.length && line.id === lines[lines.length - 1]?.id && !line.waiting ? (
               <div className="bim-chips" aria-label="Answers">

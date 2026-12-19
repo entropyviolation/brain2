@@ -19,6 +19,18 @@ describe("intentionsIn", () => {
     ])
   })
 
+  it("marks a plan tied to a clock time or to 'until' as same-day", () => {
+    const [s] = intentionsIn("I'm gonna clean the kitchen until my usage limit resets at 6")
+    expect(s?.soon).toBe(true)
+    expect(intentionsIn("I need to call the label")[0]?.soon).toBe(false)
+  })
+
+  it("lets a same-day plan fade after a day", () => {
+    const rows = [said("2026-12-07", "I'm gonna clean the kitchen until my usage limit resets at 6")]
+    const loops = readLoops(rows, new Date(2026, 11, 18, 14))
+    expect(loops.filter((l) => l.status === "open")).toEqual([])
+  })
+
   it("leaves questions, other people's plans, and one-word moments alone", () => {
     expect(intentionsIn("should I call the label?")).toEqual([])
     expect(intentionsIn("Carl Jung will get home at 2pm")).toEqual([])

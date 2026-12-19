@@ -33,11 +33,17 @@ export interface DayRead {
 }
 
 const SCOPE = /\b(rest of (?:the|my|to)?\s*day|today|tonight|this (?:morning|afternoon|evening)|before bed|by tonight|end of (?:the )?day)\b/i
-const LEAD_VERB = /\b(have to|need to|needs to|gotta|got to|want to|wanna|must|should|going to|gonna|to[- ]?do|things to do|get done|plan(?:s|ning)? (?:is|for|to))\b/i
+const LEAD_VERB = /\b(have to|need to|needs to|gotta|got to|want to|wanna|must|should|going to|gonna|to[- ]?do|things to do|get done|plan(?:s|ning)? (?:is|for|to)|(?:i'?d|i would|would) like to|hop(?:e|ing) to|trying to)\b/i
+/**
+ * A stretch of time that is not a day word: "before then", "until the countdown ends", "before 4:20", "in the next
+ * hour". "before then" points at a time said just before (a countdown); `run.ts` finds it. 2026-12-18: "what I'd like to
+ * finish before then is stretch, finish amazon order, …", said under a countdown, was never read as a plan.
+ */
+export const WINDOW = /\b(?:before|until|till|til|by)\s+(?:then|that|(?:the|my)\s+(?:timer|countdown|alarm)(?:\s+(?:ends|is up|goes off|runs out))?|\d{1,2}(?::\d{2})?\s*(?:am|pm)?)(?![\w/])|\bin\s+the\s+next\s+(?:hour|half\s+hour|\d+\s*(?:min(?:ute)?s?|hours?|hrs?))\b/i
 const ASK_PLAN = /\b(?:help me (?:plan|figure out|organi[sz]e)|plan (?:out )?(?:the rest of )?(?:my|the) day|what should i do (?:today|tonight|now|for the rest of the day))\b/i
 
 const VERBS = new Set(
-  "order buy get grab pick call text email ask borrow sew dance reply respond read write plan pack dye bleach shave paint sand water finish clean wash do make book send pay cook shower fold tidy start work fix update check review return schedule cancel print mail ship charge water feed walk run study practice edit record post upload download install renew sign fill submit drop bring take put organize sort wrap prep prepare go figure decide message answer trim paint cut vacuum mop iron hang unpack repack measure draft outline research look find apply file".split(" "),
+  "order buy get grab pick call text email ask stretch build exercise meditate journal nap borrow sew dance reply respond read write plan pack dye bleach shave paint sand water finish clean wash do make book send pay cook shower fold tidy start work fix update check review return schedule cancel print mail ship charge water feed walk run study practice edit record post upload download install renew sign fill submit drop bring take put organize sort wrap prep prepare go figure decide message answer trim paint cut vacuum mop iron hang unpack repack measure draft outline research look find apply file".split(" "),
 )
 
 const STOP = new Set(
@@ -223,7 +229,7 @@ function splitLead(sentence: string): { lead: string; body: string } {
   const colon = sentence.indexOf(":")
   if (colon > 0 && colon < 90) {
     const lead = sentence.slice(0, colon)
-    if (SCOPE.test(lead) || LEAD_VERB.test(lead) || /\bplan\b/i.test(lead)) return { lead, body: sentence.slice(colon + 1) }
+    if (SCOPE.test(lead) || WINDOW.test(lead) || LEAD_VERB.test(lead) || /\bplan\b/i.test(lead)) return { lead, body: sentence.slice(colon + 1) }
   }
   const dash = /\s+[-–—]+\s+/.exec(sentence)
   if (dash && dash.index > 0 && dash.index < 100) {
@@ -238,10 +244,12 @@ function stripLead(sentence: string): string {
   const colon = sentence.indexOf(":")
   if (colon > 0 && colon < 90) {
     const lead = sentence.slice(0, colon)
-    if (SCOPE.test(lead) || LEAD_VERB.test(lead) || /\bplan\b/i.test(lead)) return sentence.slice(colon + 1)
+    if (SCOPE.test(lead) || WINDOW.test(lead) || LEAD_VERB.test(lead) || /\bplan\b/i.test(lead)) return sentence.slice(colon + 1)
   }
-  const m = /^.{0,60}?\b(?:have to|need to|gotta|got to|want to|wanna|must|should|going to|gonna)\b(?:\s+(?:do|get done|finish))?/i.exec(sentence)
-  const rest = m ? sentence.slice(m[0].length) : sentence
+  const m = /^.{0,60}?\b(?:have to|need to|gotta|got to|want to|wanna|must|should|going to|gonna|(?:i'?d |i would |would )?like to|hop(?:e|ing) to|trying to)\b(?:\s+(?:do|get done|finish|get through|knock out))?/i.exec(sentence)
+  let rest = m ? sentence.slice(m[0].length) : sentence
+  // "… finish before then is stretch, …": the window and the "is" go, the list stays.
+  if (m) rest = rest.replace(new RegExp(`^\\s*(?:${WINDOW.source})`, "i"), " ").replace(/^\s*(?:is|are|would be)\s+/i, " ")
   return rest.replace(HEDGE_WORDS, " ").replace(/\b(?:for |by |before |during )?(?:the )?(?:rest of (?:the|my) day|today|tonight|this (?:morning|afternoon|evening)|end of (?:the )?day)\b[:,]?/gi, " ")
 }
 
@@ -391,6 +399,15 @@ export function readDay(text: string): DayRead {
     else remarks.push(s)
   }
 
+  // "respond to texts (some pretty important ones)": a bracket that weighs its own thing.
+  for (const it of items) {
+    if (it.note && it.tier === "rest" && (MUST.test(it.note) || IMPORTANT.test(it.note))) {
+      it.tier = MUST.test(it.note) ? "must" : "important"
+      it.reasons.push(`You said so beside it: "${quote(it.note)}".`)
+      trace.push(`"${it.title}" is ${it.tier === "must" ? "a must" : "important"}, from "${quote(it.note)}".`)
+    }
+  }
+
   // "paint shelf (and thus order paint)": the bracket comes first and carries the same weight.
   const titles = items.map((i) => i.title)
   for (const m of flat.matchAll(THUS)) {
@@ -410,7 +427,7 @@ export function readDay(text: string): DayRead {
 export function looksLikeDayPlan(text: string): boolean {
   const t = text.trim()
   if (t.length < 24 || /^(?:to ?do(?: today)?|log|note|inbox|shopping|track|do|groc\w*)\s*[:-]/i.test(t)) return false
-  if (!hasTierLabels(t) && (!SCOPE.test(t) || !(LEAD_VERB.test(t) || /\bplan\b/i.test(t)))) return false
+  if (!hasTierLabels(t) && (!(SCOPE.test(t) || WINDOW.test(t)) || !(LEAD_VERB.test(t) || /\bplan\b/i.test(t)))) return false
   const items = readDay(t).items
   // "buy milk, eggs and bread" is one errand, not a day: most of the things must be things to do.
   return items.length >= 3 && items.filter((i) => startsWithVerb(i.title)).length >= Math.ceil(items.length / 2)

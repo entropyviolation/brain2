@@ -15,6 +15,7 @@
  */
 "use client"
 
+import { attachLatestUndoHooks, runAsAction } from "@/lib/action-history"
 import type { ModelCall } from "@/lib/bim-flow/ollama"
 import { formatLocalDateKey } from "@/lib/date-utils"
 import { useBimLlmMode } from "@/lib/ingest/bim-switchboard"
@@ -152,10 +153,16 @@ async function buildNow(date: string, opts: BuildOpts): Promise<BuildResult> {
   return { status: "built", date, docId: first.docId, rows: evidence.length, narrated: !!narrative, version, ...(first.keptCopyId ? { keptCopyId: first.keptCopyId } : {}), ...(narrative?.model ? { model: narrative.model } : {}) }
 }
 
-/** Keep an amendment in the person's words, then rebuild the day. */
+/** Keep an amendment in the person's words, then rebuild the day. One undo step: the amendment is not in `WorldSnap`, so its drop/add rides on hooks. */
 export async function amendDayLog(date: string, text: string, via: Amendment["via"], opts: BuildOpts = {}): Promise<{ amendment: Amendment; result: BuildResult }> {
   const amendment = makeAmendment(date, text, via, opts.now)
-  useDayLogStore.getState().addAmendment(amendment)
+  runAsAction(`BIM: ${amendment.kind} for ${date}`, () => {
+    useDayLogStore.getState().addAmendment(amendment)
+    attachLatestUndoHooks({
+      onUndo: () => useDayLogStore.getState().dropAmendment(amendment.id),
+      onRedo: () => useDayLogStore.getState().addAmendment(amendment),
+    })
+  })
   const result = await buildDayLog(date, opts.sources ? { ...opts, sources: { ...opts.sources, amendments: [...opts.sources.amendments, amendment] } } : opts)
   return { amendment, result }
 }

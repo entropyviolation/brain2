@@ -150,3 +150,69 @@
   font-size: 11px;
   color: var(--bim-legend, #9aa);
 }
+
+/* The List Find BIMBY's card (lists-found-card.tsx): one row per list, under its group, that opens it. */
+.lfc-rows ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lfc-group-name {
+  padding: 6px 0 2px;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--bim-legend, #9aa);
+}
+
+.rc .lfc-row {
+  padding: 0;
+}
+
+.lfc-open {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 6px 0;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.lfc-name {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.lfc-count {
+  flex: none;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--bim-legend, #9aa);
+}
+
+.lfc-peek {
+  font-size: 11px;
+  color: var(--bim-legend, #9aa);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lfc-open:hover .lc-title,
+.lfc-open:focus-visible .lc-title {
+  color: var(--bim-ink, #5cf2d6);
+  text-decoration: underline;
+}
+
+.lfc-gone {
+  padding: 6px 0;
+  color: var(--bim-legend, #9aa);
+  font-style: italic;
+}

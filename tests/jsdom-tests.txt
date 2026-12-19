@@ -240,6 +240,7 @@ lib/theme-store.test.ts
 lib/time-tracking-store.cycle-pref.test.ts
 lib/time-tracking-store.test.ts
 lib/today-bimby/today.test.ts
+lib/told-bimby/told-bimby.test.ts
 lib/tracking-helper/accept.test.ts
 lib/tracking-helper/fill-day.test.ts
 lib/tracking-lists.test.ts
@@ -270,4 +271,7 @@ lib/ingest/bim-chat-observed-1214.test.ts
 lib/ingest/bim-loop-1214.test.ts
 lib/plan-paste-bimby/plan-paste-bimby.test.ts
 lib/ops-bimby/next-steps.test.ts
+lib/operation-bimby/status-report.test.ts
 lib/operation-bimby/status-update.test.ts
+lib/operation-bimby/work-now.test.ts
+lib/list-find-bimby/find.test.ts

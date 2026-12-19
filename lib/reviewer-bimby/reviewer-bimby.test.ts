@@ -302,6 +302,38 @@ describe("BIM chat", async () => {
     expect(second.text).toMatch(/^Set aside\.\n\nSecond one\?/)
     expect(tryReviewChat("logged a run", new Date(2026, 11, 11, 9), "Logged.")).toBeNull()
   })
+
+  it("reads an emphatic yes and splits off an aside", async () => {
+    const { splitAside } = await import("./chat")
+    const q = mk("q1", "Is writing to Carl Jung still on?")
+    expect(readAnswer("FOR SURE because the letters matter to me", q)).toMatchObject({ effect: "confirms" })
+    expect(readAnswer("ABSOLUTELY it does, if someone is coming over i HAVE to clean", q)).toMatchObject({ effect: "confirms" })
+    expect(splitAside("i want it exact. THAT REMINDS ME create operation \"star chart\"")).toEqual({ answer: "i want it exact", aside: 'create operation "star chart"' })
+    expect(splitAside("it reminds me of the summer")).toEqual({ answer: "it reminds me of the summer" })
+  })
+
+  it("takes a reply to a question line as its answer, and keeps nudges off review lines", async () => {
+    const { takeReplyQuestion, isReviewRoute } = await import("./chat")
+    useReviewerStore.setState({ questions: [mk("q1", "First one?"), mk("q2", "Second one?")], asking: "q1", nudgedOn: undefined })
+    expect(takeReplyQuestion("Answer kept.\n\nSecond one?\nFrom the review of 2026-12-10.")?.id).toBe("q2")
+    expect(useReviewerStore.getState().asking).toBe("q2")
+    expect(takeReplyQuestion("Logged.")).toBeNull()
+    expect(isReviewRoute("REVIEW · ask · q2")).toBe(true)
+    expect(isReviewRoute("OPEN LOOP · cue · code")).toBe(false)
+  })
+})
+
+describe("claim sentence", () => {
+  it("keeps a long answer's first sentence, cut at a word", async () => {
+    const { claimSentence } = await import("./answer")
+    expect(claimSentence("short answer")).toBe("short answer")
+    const long = `It was the asking that scared me. ${"And then a lot more happened after that. ".repeat(10)}`
+    expect(claimSentence(long)).toBe("It was the asking that scared me.")
+    const run = "word ".repeat(80).trim()
+    const cut = claimSentence(run)
+    expect(cut.length).toBeLessThanOrEqual(280)
+    expect(cut.endsWith("…")).toBe(true)
+  })
 })
 
 describe("distilling before a model reads", () => {

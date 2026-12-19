@@ -81,7 +81,10 @@ export function matchTasks(item: Pick<PlanItem, "title">, tasks: readonly Task[]
     const hits = words.filter((w) => have.has(w)).length
     if (!hits) continue
     // Penalize long titles slightly so the closer name wins a tie.
-    const score = (hits / words.length) * (task.completed ? 0.5 : 1) - Math.min(0.2, Math.max(0, have.size - words.length) * 0.02)
+    // A wordy line that holds a short task's whole name ("build long comprehensive christmas list" → "Christmas list")
+    // is that task too: two or more of its words, nearly all of them (2026-12-18).
+    const covered = hits >= 2 && hits / have.size >= 0.8 ? 0.8 : 0
+    const score = Math.max(hits / words.length, covered) * (task.completed ? 0.5 : 1) - Math.min(0.2, Math.max(0, have.size - words.length) * 0.02)
     if (score >= 0.6) out.push({ taskId: task.id, title, score })
   }
   return out.sort((a, b) => b.score - a.score).slice(0, limit)

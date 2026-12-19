@@ -9,11 +9,12 @@ import { createJSONStorage, persist } from "zustand/middleware"
 import { applyTextMirror } from "./apply-text-mirror"
 import { applyTripPrep } from "./apply-trip-prep"
 import { answerTell, applyTell, type TellReply } from "./apply-tell"
-import { aboutFacts, answerFact, askedNote, looksLikeFactQuestion, matchFact, parseBareWhen, parseInstantStatement, parseNoteStatement, pruneFacts, rememberedText, rememberFact, toYou, type Fact } from "./bim-facts"
+import { aboutFacts, answerFact, askedNote, formatMoment, instantsIn, sameKindAhead, looksLikeFactQuestion, matchFact, parseBareWhen, parseInstantStatement, parseNoteStatement, pruneFacts, rememberedText, rememberFact, toYou, type Fact } from "./bim-facts"
 import { parseTell } from "./bim-tell"
 import { ingestIncomingAsync } from "./executor"
 import { makeIngestEventId, useIngestStore } from "./ingest-store"
 import { looksLikeVerb } from "./parse-message"
+import { looksLikeDayPlan } from "@/lib/plan-bimby/day/read"
 import type { FactDraft } from "@/lib/learn-bimby/run"
 import { useMeStore } from "@/lib/coach-bimby/me-store"
 import { BIM_CHAT_ID, BIM_CHAT_SOURCE, type BimChoice, type BimLine, bimChoices, bimReplyText, lineId } from "./bim-chat-line"
@@ -110,6 +111,9 @@ export function keepFact(draft: Omit<Fact, "id" | "toldAt">, now: Date): BimLine
  */
 export function tryFact(text: string, now: Date): BimLine | null {
   if (useIngestStore.getState().getPending(BIM_CHAT_SOURCE.channel, BIM_CHAT_ID) || looksLikeVerb(text, now)) return null
+  // "what I'd like to finish before then is stretch, finish amazon order, …" opens like a question but is a plan:
+  // the day lane splits it into tasks. It was answered from a note about you instead (2026-12-18).
+  if (looksLikeDayPlan(text)) return null
   const waiting = mem.fact
   mem.fact = null
   if (waiting) {
@@ -128,9 +132,31 @@ export function tryFact(text: string, now: Date): BimLine | null {
   const hit = matchFact(facts, text)
   if (!hit) return null
   if (hit.about) return factLine(`${toYou(hit.text ?? hit.label)}.${hit.about === "learned" ? " (I picked that up from chat.)" : ""}`, { route: "FACT · about you · code" })
-  const answer = answerFact(hit, now)
+  // "When is my next … reset?": with two of the kind ahead, the soonest answers and the others are named after it.
+  const ahead = hit.kind === "instant" ? sameKindAhead(facts, hit, now) : [hit]
+  const first = /\bnext\b/i.test(text) ? ahead[0]! : hit
+  const answer = answerFact(first, now)
   if (answer.state === "unknown" || answer.state === "just-passed") mem.fact = { label: hit.label, tokens: hit.tokens }
-  return factLine(answer.text, { route: "FACT · memory · code" })
+  const others = ahead.filter((f) => f !== first)
+  const also = answer.state === "upcoming" && others.length ? `\n${first.label}. Also: ${others.map((f) => `${f.label} ${f.approx ? "around " : "at "}${formatMoment(f.at!, now)}`).join("; ")}.` : ""
+  return factLine(`${answer.text}${also}`, { route: "FACT · memory · code" })
+}
+
+/**
+ * The moments a long line tells ("Resets at around 6pm. The other account resets at 4 something"), kept quietly as
+ * instant facts. Returns the line BIM adds, or null. A question about them later is arithmetic (`tryFact`); a week
+ * on, "I don't know" (`answerFact`, `pruneFacts`).
+ */
+export function keepMomentsIn(text: string, now: Date): string | null {
+  const found = instantsIn(text, now)
+  if (!found.length) return null
+  const store = useBimFactsStore.getState()
+  let facts = pruneFacts(store.facts, now)
+  found.forEach((f, i) => {
+    facts = rememberFact(facts, { ...f, toldAt: now.getTime() }, `fact-${now.getTime().toString(36)}-${i}`)
+  })
+  store.set(facts)
+  return `Kept for today: ${found.map((f) => `${f.label} ${f.approx ? "around" : "at"} ${formatMoment(f.at!, now)}`).join("; ")}.`
 }
 
 // ---------------------------------------------------------------- BIM asks you

@@ -53,6 +53,7 @@ import { notePassing } from "@/lib/passing-bimby/run"
 import type { WebSearch } from "@/lib/bim-flow/web-lane"
 import { replyToCard } from "@/lib/report-bimby/card-reply"
 import { readResolution, replyToLine, quoteOf, useLineReply, type LineRef } from "./line-reply"
+import { isReviewRoute, takeReplyQuestion } from "@/lib/reviewer-bimby/chat"
 import { cueBody } from "./loop-reply-read"
 import { readTodoAmend } from "./todo-amend"
 import { learnFrom } from "@/lib/learn-bimby/run"
@@ -71,7 +72,7 @@ import { BIM_CHAT_ID, BIM_CHAT_SOURCE, type BimLine, CONVO_CAP, type LaneCtx, ty
 import { attachmentTag } from "./chat-drop"
 import { type BimChatState, type BimConvo, type ConvoMeta, NEW_META, allBimLines, earlierTurns, byLastAt, convoEntries, convoId, convoLinesWhere, convoRecord, convoTitle, inConvo, metaOf, openEntry, pairOf, shelve, unwaited, withMeta } from "./bim-chat-convos"
 import { forgetConvo, mem, memoryOwnerId, switchMemoryTo } from "./bim-chat-memory"
-import { checkInLine, keepFact, rememberLearned } from "./bim-chat-asks"
+import { checkInLine, keepFact, keepMomentsIn, rememberLearned } from "./bim-chat-asks"
 import { ASK_ME_ROUTE, askAnswerText, readAskAnswer, useAskFeedbackStore } from "@/lib/ask-me/answer"
 import { settleAskMe } from "@/lib/ask-me/run"
 import { cutReplyText, noteTurn, tryCorrect, undoTop, writesSince } from "./bim-chat-correct-run"
@@ -240,6 +241,11 @@ async function sendToBimTurn(text: string, now: Date, opts: SendToBimOpts): Prom
     }
     // A line sent as a reply to an earlier chat line (right-click → Reply to): a to-do that line made may be done or
     // dropped (`line-reply.ts`). Anything else goes on through the chat with the quoted line as what it answers.
+    // A reply to a line that shows an open review question is its answer: the review lane takes it, with that line as `lastBim`.
+    if (opts.line?.who === "bim" && takeReplyQuestion(opts.line.text)) {
+      rec.add({ kind: "decision", actor: "line-reply", status: "skip", note: "review question" })
+      opts = { ...opts, lastBim: opts.line.text, line: undefined }
+    }
     if (opts.line) {
       turn.stage = "line-reply"
       const t0 = rec.clock()
@@ -524,7 +530,7 @@ async function sendLine(text: string, now = new Date(), opts: SendOpts = {}): Pr
     // The ladder is last and always answers, so a miss here means the lane list was cut short.
     // A throw from that lane already ran the body (`catchAll`); it is not run again.
     // The lane that took the turn is a typed fact on the reply (`bim-line-facts.ts`), not read back from its label.
-    if (hit) return { ...hit.line, facts: { ...hit.line.facts, v: LINE_FACTS_V, lane: hit.lane } }
+    if (hit) return withMoments({ ...hit.line, facts: { ...hit.line.facts, v: LINE_FACTS_V, lane: hit.lane } }, text, now, hit.lane)
     if (catchAll.error) {
       const message = catchAll.error instanceof Error ? catchAll.error.message : String(catchAll.error)
       return bimLine(`Error: ${message}`, { status: "error" })
@@ -532,6 +538,20 @@ async function sendLine(text: string, now = new Date(), opts: SendOpts = {}): Pr
     return (await LANE_BODIES.ladder(ctx))!
   } catch (error) {
     return bimLine(`Error: ${error instanceof Error ? error.message : String(error)}`, { status: "error" })
+  }
+}
+
+/**
+ * A long line that tells moments ("resets at around 6pm") keeps them as facts, whatever lane filed the rest, and the
+ * reply says so. A short line is the fact lane's own. Never throws.
+ */
+function withMoments(line: BimLine, text: string, now: Date, lane: string): BimLine {
+  if (text.length <= 160 || lane === "fact" || line.status === "error") return line
+  try {
+    const kept = keepMomentsIn(text, now)
+    return kept ? { ...line, text: `${line.text}\n${kept}` } : line
+  } catch {
+    return line
   }
 }
 
@@ -778,6 +798,9 @@ function bimChatActions(set: StoreApi<BimChatState>["setState"], get: StoreApi<B
         if (plain)
           void import("@/lib/open-loops/run")
             .then((m) => {
+              // Never under a review question: the line after it is the question's answer, so a cue there would take it.
+              const lastRoute = [...convoLinesWhere((ls) => ls.some((l) => l.id === mine.id))].reverse().find((l) => l.who === "bim" && !l.waiting)?.route
+              if (isReviewRoute(lastRoute)) return
               const cue = m.cueOnSend(mine)
               if (!cue) return
               const note: BimLine = { id: lineId(), at: new Date().toISOString(), who: "bim", text: cue.text, route: "OPEN LOOP · cue · code", evidence: cue.evidence }

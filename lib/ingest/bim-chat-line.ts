@@ -5,6 +5,7 @@
  * becomes a reply and its tap answers, and the options a turn carries through the lanes (`SendOpts`).
  */
 import type { ListShow } from "@/lib/list-show-bimby/run"
+import type { ListsFound } from "@/lib/list-find-bimby/run"
 import type { TraceRecorder } from "@/lib/agents/trace"
 import { ingestIncomingAsync } from "./executor"
 import { useIngestStore } from "./ingest-store"
@@ -72,6 +73,8 @@ export type BimLine = {
   timerId?: string
   /** The List Show BIMBY's list for this reply (`lib/list-show-bimby/run.ts`); the chat draws its items as a card. */
   listShow?: ListShow
+  /** The List Find BIMBY's lists for this reply (`lib/list-find-bimby/run.ts`); the chat draws one row per list to open. */
+  listsFound?: ListsFound
   /** The list a reply was about, not drawn again ("what are they about?" after a show). A next follow-up still means it. */
   listRef?: ListShow
   /** The Setup BIMBY's card for this reply (`lib/onboard-bimby/store.ts`); the chat draws its rows to check and Add. */

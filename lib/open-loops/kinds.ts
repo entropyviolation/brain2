@@ -63,6 +63,11 @@ const SAME = 0.6
 // ── Words ───────────────────────────────────────────────────────────────
 
 const SOON = /\b(now|right now|about to|rn|tonight|in a (?:bit|sec|second|minute|min)|this (?:morning|afternoon|evening)|soon|first|before bed|after (?:this|that|lunch|dinner))\b/i
+/**
+ * Same-day plans: tied to a clock time or to "until" something happens. "Clean until my limit resets at 6" was cued
+ * 11 days later on 2026-12-18. Such a loop is `soon`: it lives one day and is never cued.
+ */
+const TODAY_BOUND = /\b(?:until|till|til|today|this aft|by (?:\d{1,2}(?::\d\d)?\s*(?:am|pm)?|noon|lunch|dinner)|at (?:\d{1,2}(?::\d\d)?\s*(?:am|pm|ish)?|noon|midnight)(?![\d%]))\b/i
 const CONTACT = /\b(call|text|email|message|dm|reply|write back|ring|phone|ask|tell)\b/i
 const BUY = /\b(buy|order|get|pick up|grab|book|pay|renew)\b/i
 const MAKE = /\b(make|build|redo|finish|write|draw|design|fix|edit|record|draft|paint|cook|start|send|clean|ship|submit|post)\b/i
@@ -147,7 +152,7 @@ function intentSteps(sentence: string): { what: string; hedge: Hedge; soon: bool
     const hedged = HEDGE_LEAD.test(piece)
     const c = hedged ? piece.replace(HEDGE_LEAD, "") : piece
     if (!BARE_PLAN.test(c)) continue
-    const soon = SOON.test(c)
+    const soon = SOON.test(c) || TODAY_BOUND.test(c)
     for (const split of splitSteps(c)) {
       const what = split.what.replace(TAIL, "").trim()
       if (goodThing(what)) out.push({ what, hedge: hedged ? "maybe" : split.hedge ?? hedgeOf(c), soon })
