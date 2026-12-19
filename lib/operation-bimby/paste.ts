@@ -66,7 +66,7 @@ export function classifyPaste(text: string): PasteKind {
   const lines = linesOf(trimmed)
   if (looksLikeWorkLog(trimmed, lines)) return "log"
   // Headed sections (done, next, still needed, costs …): each line goes to its own place.
-  if (trimmed.length >= 200 && looksLikeStatusUpdate(trimmed)) return "status"
+  if (trimmed.length >= 40 && looksLikeStatusUpdate(trimmed)) return "status"
   const urls = (trimmed.match(/https?:\/\/\S+/g) ?? []).length
   const long = trimmed.length >= 500 && lines.length >= 6
   if (urls >= 3 && (urls >= Math.ceil(lines.length * 0.25) || /^(?:resources|links|references|reading|sources)\b/im.test(trimmed))) return "resource"

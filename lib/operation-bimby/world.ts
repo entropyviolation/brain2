@@ -22,7 +22,7 @@ import {
   type PartInstance,
 } from "@/lib/operation-parts"
 import { OPERATION_ATTR, getOperationCategories } from "@/lib/operation-types"
-import { evaluatePhase, getOperationTaskTree, getParts, getPhases } from "@/lib/operations"
+import { evaluatePhase, getOperationTaskTree, getParts, getPhases, OP_REL } from "@/lib/operations"
 import type { List, Task, TimeLogEntry } from "@/lib/types"
 import { TASK_STATUS_ATTR } from "@/lib/ops-bimby/task-status"
 import { BUDGET_ATTR, budgetListId, FROM_UPDATE } from "./status-update"
@@ -158,7 +158,13 @@ export function operationWorld(operation: Task, tasks: readonly Task[], lists: r
   const phaseTasks = getPhases(operation.id, all)
   let currentSeen = false
   const phases: OpPhase[] = phaseTasks.map((ph, i) => {
+    // Steps in the order they were put on the phase (its links), so a to-do that was already there and
+    // joined later sits where it was said, not where it sits in the store.
+    const linkOrder = new Map((ph.links ?? []).filter((l) => l.relation === OP_REL.hasPart).map((l, i) => [l.targetId, i]))
     const steps = getParts(ph.id, all)
+      .map((s, i) => ({ s, i }))
+      .sort((a, b) => (linkOrder.get(a.s.id) ?? 1e6 + a.i) - (linkOrder.get(b.s.id) ?? 1e6 + b.i))
+      .map(({ s }) => s)
     const done = evaluatePhase(ph, steps).complete
     let state: OpPhase["state"] = "done"
     if (!done) {

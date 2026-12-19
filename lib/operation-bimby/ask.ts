@@ -102,3 +102,17 @@ export function checkReply(raw: unknown, w: OpWorld, said: string, skip: Readonl
     .map((t) => t.id)
   return { ok: true, value: { answer, cites, thought: typeof r.thought === "string" ? r.thought.trim() : "", done } }
 }
+
+/**
+ * Sentences where the model says it changed something. Why (2026-12-18): asked to rename the operation, a
+ * small model answered "Operation name changed to Holiday Reel" and nothing was renamed. Only code writes,
+ * and the Written list says what it wrote, so these sentences are dropped from the model's answer.
+ */
+const WRITE_CLAIM =
+  /\b(?:(?:i|i've|i have|we've|bimby)\s+(?:just\s+)?(?:changed|renamed|updated|marked|added|logged|set|created|moved|deleted|removed|started|stopped|ticked|filed|saved|completed)|(?:has|have)\s+(?:now\s+)?been\s+(?:changed|renamed|updated|marked|added|logged|set|created|moved|deleted|removed|started|stopped|ticked|filed|saved)|(?:is|are)\s+now\s+(?:changed|renamed|updated|marked|set|done)|(?:was|were)\s+(?:just\s+)?(?:changed|renamed|updated|marked|added|logged|created|moved|deleted|removed|ticked|filed)|(?:name|title)\s+(?:is\s+now|changed|updated|set)|(?:changed|renamed|updated)\s+(?:it\s+)?to\b|now\s+(?:called|named))\b/i
+
+export function dropWriteClaims(answer: string): { text: string; dropped: string[] } {
+  const parts = answer.split(/(?<=[.!?])\s+/)
+  const dropped = parts.filter((s) => WRITE_CLAIM.test(s))
+  return { text: parts.filter((s) => !WRITE_CLAIM.test(s)).join(" ").trim(), dropped }
+}

@@ -229,6 +229,7 @@ describe("filing a status update in the BIMBY tab", () => {
     expect(lines[1]).toBe("1. Add the OpenNext Cloudflare adapter and config, and deal with sharp")
     expect(lines).toContain("Then Before real money")
     expect(lines).toContain("2. Pick the winning model")
+    expect(lines).toContain("1. Stripe activation: business details, ID and bank account")
     expect(lines).toContain("Then After launch (optional)")
     expect(next.text).toMatch(/Also open from that update:\n- Security fix gap/)
     expect(next.text).toMatch(/Blocked: Vercel\./)

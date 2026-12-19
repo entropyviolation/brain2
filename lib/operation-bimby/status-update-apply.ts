@@ -29,12 +29,14 @@ import { readExtraPanelIds } from "@/lib/operation-extra-panels"
 import { ensureOperationTaskList, OPERATIONS_FOLDER_ID } from "@/lib/operation-lists"
 import { OPERATION_ATTR, resolveOperationPanels, sortOperationPanelIds } from "@/lib/operation-types"
 import { getPhases, OP_REL } from "@/lib/operations"
+import { buildDeadlineItem, calendarEventForDeadline, deadlineDateKey, deadlineItems } from "@/lib/operation-deadlines"
+import { useEventStore } from "@/lib/event-store"
 import { TASK_STATUS_ATTR } from "@/lib/ops-bimby/task-status"
 import { useTaskStore } from "@/lib/task-store"
 import { minutesToTimeString } from "@/lib/time-entries"
 import type { AttributeDefinition, FieldEstimate, List, Task, TimeLogEntry } from "@/lib/types"
 import { addOperationListTask, addPhase, addPhaseStep, linkChild } from "@/components/Operations/operation-actions"
-import { BUDGET_ATTR, budgetListId, FROM_UPDATE, planStatusUpdate, readStatusUpdate, words, type CostLine, type StatusPlan } from "./status-update"
+import { BUDGET_ATTR, budgetListId, FROM_UPDATE, planStatusUpdate, readStatusUpdate, words, type CostLine, type PlannedTodo, type StatusPlan } from "./status-update"
 
 export { BUDGET_ATTR, budgetListId, FROM_UPDATE }
 import type { OpWorld } from "./world"
@@ -112,6 +114,20 @@ function costsNote(plan: StatusPlan, date: string): string {
   ].join("\n")
 }
 
+function minClock(min: number): string {
+  return `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`
+}
+
+/** A day and clock from the update, never after now. */
+function atOf(at: { date: string; min?: number }, now: Date): Date {
+  const [y, m, d] = at.date.split("-").map(Number)
+  const min = at.min ?? 12 * 60
+  const t = new Date(y!, (m ?? 1) - 1, d ?? 1, Math.floor(min / 60), min % 60)
+  return t.getTime() > now.getTime() ? now : t
+}
+
+const STATUS_WORD: Partial<Record<NonNullable<PlannedTodo["status"]>, string>> = { blocked: "Blocked", in_progress: "In progress" }
+
 function infoText(title: string, plan: StatusPlan, date: string): string {
   const u = plan.update
   const out: string[] = [`${u.name ?? title}, as of ${shortDate(date)}`]
@@ -121,6 +137,7 @@ function infoText(title: string, plan: StatusPlan, date: string): string {
   if (plan.state.length) out.push("", "Where things stand", ...plan.state.map((s) => `- ${s}`))
   const totals = u.costNotes.filter((n) => /\btotal\b|so far/i.test(n))
   if (totals.length) out.push("", "Costs", ...totals.map((t) => `- ${t}`))
+  if (u.links.length) out.push("", "Links", ...u.links.map((l) => `- ${l.label ? `${l.label.replace(/[:\s]+$/, "")}: ` : ""}${l.url}`))
   return out.join("\n")
 }
 
@@ -128,8 +145,10 @@ function briefText(plan: StatusPlan, date: string): string {
   const doneCount = plan.doneLines.length
   const parts: string[] = [`${shortDate(date)}:`]
   if (doneCount) parts.push(`${doneCount} done.`)
-  for (const d of plan.decisions) {
-    const said = d.replace(/^[^:]*:\s*/, "").replace(/^(?:you|we|i)\s+(?:picked|chose|decided on|decided|went with|settled on)\s+/i, "")
+  // A few decisions are named; a log of many is counted (each is its own note and in Info).
+  if (plan.decisions.length > 2) parts.push(`${plan.decisions.length} decisions.`)
+  for (const d of plan.decisions.length > 2 ? [] : plan.decisions) {
+    const said = d.replace(/^[^:\d]{2,48}:\s+/, "").replace(/^(?:you|we|i)\s+(?:picked|chose|decided on|decided|went with|settled on)\s+/i, "")
     parts.push(`Decided: ${clip(said, 90).replace(/[.]$/, "")}.`)
   }
   if (plan.blocked.length) parts.push(`Blocked: ${plan.blocked.map((b) => b.title ?? b.line.split(":")[0]).join(", ")}.`)
@@ -202,14 +221,17 @@ export function applyStatusUpdate(world: OpWorld, text: string, now = new Date()
   // A to-do this same update made is not ticked by its own done lines when the update is pasted again.
   const tasksNow = useTaskStore.getState().tasks
   const madeByThis = (id: string) => tasksNow.find((t) => t.id === id)?.attributes?.[FROM_UPDATE] === update.date
-  const plan = planStatusUpdate(update, world.todos.filter((t) => !madeByThis(t.id)).map((t) => ({ id: t.id, title: t.title, done: t.done })))
+  const plan = planStatusUpdate(update, world.todos.filter((t) => !madeByThis(t.id)).map((t) => ({ id: t.id, title: t.title, done: t.done })), { title: world.title })
+  // A plain list of changes or next steps: to-dos only. The Brief, Info, stage and activity log stay as they are.
+  const light = !plan.doneLines.length && !plan.decisions.length && !plan.blocked.length && !plan.state.length && !plan.info.length && !update.costs.length && !update.costNotes.length && !plan.log.length && !plan.milestones.length
   const date = update.date
   const time = update.dateSaid && date !== world.today ? "12:00" : minutesToTimeString(now.getHours() * 60 + now.getMinutes())
   const stamp = noonOf(date, now)
   const day = shortDate(date)
   const label = `Operation BIMBY: status update on ${world.title}`
   const wrote: string[] = []
-  const counts = { ticked: 0, partial: 0, blocked: 0, created: 0, merged: 0, costs: 0, costRows: 0, notes: 0, linked: 0 }
+  const counts = { ticked: 0, partial: 0, blocked: 0, created: 0, merged: 0, costs: 0, costRows: 0, notes: 0, linked: 0, deadlines: 0, logDays: 0, statuses: 0, sections: 0 }
+  const eventsMade: string[] = []
   let changed = false
   const budgetBefore = useTaskStore.getState().lists.some((l) => l.id === budgetListId(world.id))
   const undoHold = holdUndo(label)
@@ -228,12 +250,12 @@ export function applyStatusUpdate(world: OpWorld, text: string, now = new Date()
       for (const tick of plan.ticks) {
         const task = find(tick.id)
         if (!task || task.completed) continue
-        const noted = withNote(task, `Done (${day}): ${tick.line}`, date, time, now).task
-        put(doneTask(noted, stamp, now))
+        const noted = withNote(task, `Done (${tick.at ? shortDate(tick.at.date) : day}): ${tick.line}`, date, time, now).task
+        put(doneTask(noted, tick.at ? atOf(tick.at, now) : stamp, now))
         tickedTitles.push(tick.title)
         counts.ticked++
       }
-      if (tickedTitles.length) wrote.push(`Done (${day}, time estimated): ${tickedTitles.join("; ")}`)
+      if (tickedTitles.length) wrote.push(`Done (${plan.ticks.some((t) => t.at) ? "at the times the update gives" : `${day}, time estimated`}): ${tickedTitles.join("; ")}`)
       for (const row of plan.partial) {
         const task = find(row.id)
         if (!task || task.completed) continue
@@ -255,7 +277,7 @@ export function applyStatusUpdate(world: OpWorld, text: string, now = new Date()
         counts.blocked++
         wrote.push(`Blocked: ${row.title}`)
       }
-      if (counts.blocked) {
+      const statusColumn = () => {
         // The To do list shows a Status column, as the day snapshot gives it.
         const listId0 = String(find(world.id)?.attributes?.[OPERATION_ATTR.taskListId] ?? "")
         const list = store().lists.find((l) => l.id === listId0)
@@ -264,6 +286,7 @@ export function applyStatusUpdate(world: OpWorld, text: string, now = new Date()
           store().updateList({ ...list, itemAttributes: [...own, { id: TASK_STATUS_ATTR, name: "Status", type: "string" }] })
         }
       }
+      if (counts.blocked) statusColumn()
 
       // To-dos, by phase, in the order said.
       const phases = new Map<string, string>()
@@ -289,7 +312,17 @@ export function applyStatusUpdate(world: OpWorld, text: string, now = new Date()
       for (const todo of plan.todos) {
         const pid = phaseId(todo.phase)
         const lead = todo.from === "gap" ? "Gap" : todo.from === "issues" ? "Noticed" : todo.from === "later" ? "Optional" : todo.from === "needed" ? "Needed" : "Next"
-        const notes = [`${lead} (${day}): ${todo.note}`, ...todo.extra.map((line) => `About this step (${day}): ${line}`)]
+        const notes = [
+          `${lead} (${day}): ${todo.note}`,
+          ...todo.extra.map((line) => `About this step (${day}): ${line}`),
+          ...(todo.status === "unknown" ? [`Status unknown in the ${day} update.`] : []),
+        ]
+        const statusWord = todo.status ? STATUS_WORD[todo.status] : undefined
+        const withStatus = (t: Task): Task => {
+          if (!statusWord || t.attributes?.[TASK_STATUS_ATTR] === statusWord) return t
+          counts.statuses++
+          return { ...t, attributes: { ...(t.attributes ?? {}), [TASK_STATUS_ATTR]: statusWord } }
+        }
         const again = onList().find((t) => key(itemTitle(t)) === key(todo.title))
         const targetId = todo.sameAs ?? again?.id
         if (targetId) {
@@ -301,7 +334,8 @@ export function applyStatusUpdate(world: OpWorld, text: string, now = new Date()
             task = next.task
             added ||= next.added
           }
-          if (added) put(task)
+          const statused = withStatus(task)
+          if (added || statused !== task) put(statused)
           if (pid && !store().tasks.find((t) => t.id === pid)?.links?.some((l) => l.targetId === targetId)) {
             linkChild(pid, OP_REL.hasPart, targetId)
             changed = true
@@ -315,7 +349,7 @@ export function applyStatusUpdate(world: OpWorld, text: string, now = new Date()
         const made = pid ? addPhaseStep(world.id, pid, todo.title) : addOperationListTask(world.id, todo.title)
         if (!made) continue
         let task = find(made.id) ?? made
-        task = { ...task, attributes: { ...(task.attributes ?? {}), [FROM_UPDATE]: date } }
+        task = withStatus({ ...task, attributes: { ...(task.attributes ?? {}), [FROM_UPDATE]: date } })
         for (const note of notes) task = withNote(task, note, date, time, now).task
         put(task)
         madeTitles.push(todo.title)
@@ -323,6 +357,31 @@ export function applyStatusUpdate(world: OpWorld, text: string, now = new Date()
       }
       if (madeTitles.length) wrote.push(`To do (${madeTitles.length}): ${madeTitles.join("; ")}`)
       if (mergedTitles.length) wrote.push(`Already on To do, note added: ${mergedTitles.join("; ")}`)
+      if (counts.statuses) {
+        statusColumn()
+        wrote.push(`Status set on ${counts.statuses} to-do${counts.statuses === 1 ? "" : "s"} (in progress, blocked).`)
+      }
+
+      // Dated milestones not done yet are deadlines, on the Deadlines panel and the calendar.
+      for (const row of plan.milestones) {
+        const there = deadlineItems(store().tasks, world.id).some((item) => key(itemTitle(item)) === key(row.name) && deadlineDateKey(item) === row.date)
+        if (there) continue
+        const built = buildDeadlineItem({ id: `dl-${now.getTime().toString(36)}-${Math.random().toString(36).slice(2, 7)}`, operationId: world.id, name: row.name, date: row.date, note: `From the ${day} status update.\n${row.note}`, now })
+        if (!built) continue
+        store().addTask(built)
+        linkChild(world.id, "related", built.id)
+        const event = calendarEventForDeadline(built)
+        if (event) {
+          const events = useEventStore.getState()
+          if (!events.events.some((entry) => entry.id === event.id)) {
+            events.addEvent(event)
+            eventsMade.push(event.id)
+          }
+        }
+        changed = true
+        counts.deadlines++
+        wrote.push(`Deadline: ${row.name} (${shortDate(row.date)})`)
+      }
 
       // Costs onto the Budget list.
       const op0 = find(world.id)
@@ -368,8 +427,8 @@ export function applyStatusUpdate(world: OpWorld, text: string, now = new Date()
         next = r.task
         if (r.added) counts.notes++
       }
-      const brief = briefText(plan, date)
-      const info = infoText(world.title, plan, date)
+      const brief = light ? String(op.attributes?.[OPERATION_ATTR.operationBrief] ?? "") : briefText(plan, date)
+      const info = light ? (op.notes ?? "") : infoText(world.title, plan, date)
       const oldBrief = String(op.attributes?.[OPERATION_ATTR.operationBrief] ?? "").trim()
       const oldInfo = (op.notes ?? "").trim()
       const held = (t: string) => (op.noteLog ?? []).some((row) => row.text.includes(t.slice(0, 160)))
@@ -379,28 +438,61 @@ export function applyStatusUpdate(world: OpWorld, text: string, now = new Date()
       for (const decision of plan.decisions) keep(`Decision (${day}): ${decision}`)
       const costs = costsNote(plan, date)
       if (costs) keep(costs)
+      // Reference sections (how it is built, how to run it, accounts): one note each, by heading.
+      for (const group of plan.sectionNotes) {
+        if (!group.lines.length) continue
+        const before = counts.notes
+        keep(`${group.heading || "Notes"} (from the ${day} update)\n${group.lines.map((l) => `- ${l}`).join("\n")}`)
+        if (counts.notes > before) counts.sections++
+      }
 
-      const logId = `op-update-${world.id}-${date}`
-      const logLines = [
-        `Status update.`,
-        ...(plan.doneLines.length ? ["Done:", ...plan.doneLines.map((l) => `- ${l}`)] : []),
-        ...(plan.decisions.length ? ["Decided:", ...plan.decisions.map((d) => `- ${d}`)] : []),
-        ...(plan.blocked.length ? ["Blocked:", ...plan.blocked.map((b) => `- ${b.line}`)] : []),
-      ]
-      const logRow: TimeLogEntry = { id: logId, date, durationMinutes: 0, notes: logLines.join("\n"), activityLabel: "Status update" }
+      // The activity log: a row for the update's day, and one for each other day the update dates work on.
+      const dated = new Map(plan.doneDated.map((d) => [d.line, d]))
+      const days = new Map<string, { at: number; text: string }[]>()
+      const onDay = (d: string, at: number, text: string) => {
+        if (!days.has(d)) days.set(d, [])
+        days.get(d)!.push({ at, text })
+      }
+      for (const line of plan.doneLines) {
+        const d = dated.get(line)
+        if (d && d.date !== date) onDay(d.date, d.min ?? 12 * 60, `Done${d.min != null ? ` ${minClock(d.min)}` : ""}: ${line}`)
+      }
+      for (const row of plan.log) if (row.date !== date) onDay(row.date, row.min ?? 12 * 60, row.text)
       const logs = op.timeLogs ?? []
-      const prevLog = logs.find((l) => l.id === logId)
-      const logsNext = prevLog?.notes === logRow.notes ? logs : [...logs.filter((l) => l.id !== logId), logRow]
+      let logsNext = logs
+      const setLog = (row: TimeLogEntry) => {
+        const prev = logsNext.find((l) => l.id === row.id)
+        if (prev?.notes === row.notes) return
+        logsNext = [...logsNext.filter((l) => l.id !== row.id), row]
+        counts.logDays++
+      }
+      if (!light) {
+        const todayDone = plan.doneLines.filter((l) => !dated.has(l) || dated.get(l)!.date === date)
+        const todayLog = plan.log.filter((r) => r.date === date).sort((a, b) => (a.min ?? 720) - (b.min ?? 720))
+        const logLines = [
+          `Status update.`,
+          ...(todayDone.length ? ["Done:", ...todayDone.map((l) => `- ${dated.get(l)?.min != null ? `${minClock(dated.get(l)!.min!)} ` : ""}${l}`)] : []),
+          ...(plan.decisions.length ? ["Decided:", ...plan.decisions.map((d) => `- ${d}`)] : []),
+          ...(plan.blocked.length ? ["Blocked:", ...plan.blocked.map((b) => `- ${b.line}`)] : []),
+          ...(todayLog.length ? ["Activity:", ...todayLog.map((r) => `- ${r.text}`)] : []),
+        ]
+        setLog({ id: `op-update-${world.id}-${date}`, date, durationMinutes: 0, notes: logLines.join("\n"), activityLabel: "Status update" })
+        for (const [d, rows] of [...days].sort(([a], [b]) => a.localeCompare(b))) {
+          rows.sort((a, b) => a.at - b.at)
+          setLog({ id: `op-update-${world.id}-${d}`, date: d, durationMinutes: 0, notes: [`From the ${day} status update.`, ...rows.map((r) => `- ${r.text}`)].join("\n"), activityLabel: "Status update" })
+        }
+      }
 
       const stage = String(op.attributes?.[OPERATION_ATTR.stage] ?? "")
-      const stageNext = plan.doneLines.length && (stage === "planning" || !stage) ? "active" : stage
+      const stageNext = !light && plan.doneLines.length && (stage === "planning" || !stage) ? "active" : stage
       const budgetId = budgetListId(op.id)
       const hasBudget = store().lists.some((l) => l.id === budgetId)
       const linked = readIdList(op.attributes?.[OPERATION_ATTR.linkedListIds])
       const linkedNext = hasBudget && !linked.includes(budgetId) ? [...linked, budgetId] : linked
       const rawPanels = Array.isArray(op.attributes?.[OPERATION_ATTR.panels]) ? (op.attributes?.[OPERATION_ATTR.panels] as string[]) : []
+      const hasDeadlines = deadlineItems(store().tasks, op.id).length > 0
       const canonical = sortOperationPanelIds([...resolveOperationPanels(op), "phases", "tasks"])
-      const extras = readExtraPanelIds([...rawPanels, ...(hasBudget ? ["lists"] : [])])
+      const extras = readExtraPanelIds([...rawPanels, ...(hasBudget ? ["lists"] : []), ...(hasDeadlines ? ["deadlines"] : [])])
       const panels = [...canonical, ...extras.filter((id) => !(canonical as string[]).includes(id))]
 
       const attrs = {
@@ -415,8 +507,8 @@ export function applyStatusUpdate(world: OpWorld, text: string, now = new Date()
         put({ ...next, notes: info, timeLogs: logsNext, attributes: attrs })
         if (oldBrief !== brief) wrote.push(`Brief: ${clip(brief, 200)}`)
         if (oldInfo !== info) wrote.push("Info: rewritten from the update (what it is, decisions, blocked, where things stand, cost totals).")
-        if (logsNext !== logs) wrote.push(`Activity log: ${day}, status update.`)
-        if (counts.notes) wrote.push(`${counts.notes} note${counts.notes === 1 ? "" : "s"} on the operation (the whole paste${plan.decisions.length ? ", each decision" : ""}${costs ? ", costs" : ""}).`)
+        if (logsNext !== logs) wrote.push(`Activity log: ${counts.logDays} day${counts.logDays === 1 ? "" : "s"} (${[...new Set(logsNext.filter((l) => !logs.includes(l)).map((l) => shortDate(l.date)))].join(", ")}).`)
+        if (counts.notes) wrote.push(`${counts.notes} note${counts.notes === 1 ? "" : "s"} on the operation (the whole paste${plan.decisions.length ? ", each decision" : ""}${costs ? ", costs" : ""}${counts.sections ? `, ${counts.sections} reference section${counts.sections === 1 ? "" : "s"}` : ""}).`)
         if (stageNext !== stage) wrote.push("Stage: active.")
         if (linkedNext !== linked) wrote.push("Lists panel: the budget list is linked.")
       }
@@ -428,10 +520,18 @@ export function applyStatusUpdate(world: OpWorld, text: string, now = new Date()
     undoHold.commit()
     // Undo restores items, not lists: a budget list this turn made goes with it.
     const madeBudget = !budgetBefore && useTaskStore.getState().lists.some((l) => l.id === budgetListId(world.id))
-    if (madeBudget) attachLatestUndoHooks({ onUndo: () => useTaskStore.getState().deleteList(budgetListId(world.id)) })
+    // Undo restores items, not lists or calendar events: the ones this turn made go with it.
+    if (madeBudget || eventsMade.length) {
+      attachLatestUndoHooks({
+        onUndo: () => {
+          if (madeBudget) useTaskStore.getState().deleteList(budgetListId(world.id))
+          for (const id of eventsMade) useEventStore.getState().deleteEvent(id)
+        },
+      })
+    }
   }
 
-  const lines: string[] = [`I read this as a status update${update.dateSaid ? ` for ${day}` : ""}.`]
+  const lines: string[] = [light ? "I read this as a list of steps to add." : `I read this as a status update${update.dateSaid ? ` for ${day}` : ""}.`]
   if (!changed) lines.push("All of it was already filed.")
   else {
     if (counts.ticked) lines.push(`Marked ${counts.ticked} to-do${counts.ticked === 1 ? "" : "s"} done.`)
@@ -439,6 +539,11 @@ export function applyStatusUpdate(world: OpWorld, text: string, now = new Date()
     if (counts.created) lines.push(`Added ${counts.created} to-do${counts.created === 1 ? "" : "s"}${phases(plan) ? `, under ${phases(plan)}` : ""}.`)
     if (counts.merged) lines.push(`${counts.merged} ${counts.merged === 1 ? "was" : "were"} already on To do, so ${counts.merged === 1 ? "it" : "they"} got the note instead of a copy.`)
     if (counts.blocked) lines.push(`${counts.blocked} marked Blocked.`)
+    if (counts.statuses) lines.push(`${counts.statuses} got a status (in progress or blocked).`)
+    if (plan.decisions.length) lines.push(`${plan.decisions.length} decision${plan.decisions.length === 1 ? "" : "s"} kept, each as a note and in Info.`)
+    if (counts.deadlines) lines.push(`${counts.deadlines} dated milestone${counts.deadlines === 1 ? " is a deadline" : "s are deadlines"}.`)
+    if (counts.logDays > 1) lines.push(`The activity log has a row for each of ${counts.logDays} days the update dates work on.`)
+    if (counts.sections) lines.push(`${counts.sections} reference section${counts.sections === 1 ? " is" : "s are"} kept as notes.`)
     if (counts.costRows) lines.push(`${counts.costRows} cost${counts.costRows === 1 ? "" : "s"} on the budget list.`)
     if (update.chatter.length) lines.push(`${update.chatter.length} line${update.chatter.length === 1 ? " was" : "s were"} talk to an assistant, so only the kept paste has ${update.chatter.length === 1 ? "it" : "them"}.`)
     lines.push("Undo takes it all back.")

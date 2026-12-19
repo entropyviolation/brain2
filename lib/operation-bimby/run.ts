@@ -36,9 +36,12 @@ import { planSummary, readPastedPlan } from "@/lib/plan-paste-bimby/run"
 import { applyKeptPaste, applyWorkLog } from "./file-paste"
 import { applyStatusUpdate } from "./status-update-apply"
 import { readRenameAsk } from "./rename"
+import { applyCompound } from "./work-now-apply"
+import type { ChatLine } from "./work-now"
+import { allBimLines } from "@/lib/ingest/bim-chat-convos"
 import { classifyPaste } from "./paste"
 import { codeAnswer } from "./answer"
-import { checkReply, OP_SCHEMA, opPrompt, type OpLine } from "./ask"
+import { checkReply, dropWriteClaims, OP_SCHEMA, opPrompt, type OpLine } from "./ask"
 import { askChoices, readQuestion, readTell, type Tell, type When, type WorkSitting } from "./read"
 import { applyOptimalPanels } from "./panels-apply"
 import { readOptimalPanelsAsk } from "./panels"
@@ -135,6 +138,15 @@ export function applyWrites(world: OpWorld, w: OpWrites, now = new Date()): { wr
 
 // ---------------------------------------------------------------- a turn
 
+/** BIM chat lines on this page, or none where BIM chat is not loaded. */
+function chatLines(): ChatLine[] {
+  try {
+    return allBimLines().map((l) => ({ who: l.who, text: l.text, at: l.at }))
+  } catch {
+    return []
+  }
+}
+
 export interface OpModel {
   call: ModelCall | null
   ladder: string[]
@@ -174,6 +186,8 @@ export async function askOperationBimby(input: {
   said: string
   model?: OpModel
   now?: Date
+  /** BIM chat lines, for when work began. Default: the page's BIM chat. */
+  chat?: readonly ChatLine[]
 }): Promise<OpLine> {
   const now = input.now ?? new Date()
   const started = Date.now()
@@ -195,6 +209,22 @@ export async function askOperationBimby(input: {
       ms: Date.now() - started,
       thought: "Read by code from the rows this operation already holds. A panel turns on where those rows live. The brief fills a deadline or a phase only while that instrument is empty.",
       ...(filed.wrote.length ? { wrote: filed.wrote, undoLabel: filed.undoLabel } : {}),
+    }
+  }
+  // "Rename it to X :) also I'm working on this now (see bim chat)": the rename is a key to tap, and the
+  // work clock starts where BIM chat says the work began.
+  const compound = applyCompound(world, said, input.chat ?? chatLines(), now)
+  if (compound) {
+    return {
+      id: lineId("bimby"),
+      who: "bimby",
+      text: compound.text,
+      at,
+      by: "code",
+      ms: Date.now() - started,
+      thought: compound.thought,
+      ...(compound.wrote.length ? { wrote: compound.wrote, undoLabel: compound.undoLabel } : {}),
+      ...(compound.choices.length ? { choices: compound.choices } : {}),
     }
   }
   // "Change the name of the operation to 'Holiday Reel'": one undo step, the list and Docs folder follow.
@@ -301,7 +331,9 @@ export async function askOperationBimby(input: {
           const raw = await model.call!({ model: name, ...prompt, schema: OP_SCHEMA, maxTokens: 700, temperature: 0.2 })
           const c = checkReply(raw, world, said, skip)
           if (c.ok) {
-            modelText = c.value.answer
+            const kept = dropWriteClaims(c.value.answer)
+            modelText = kept.text
+            if (kept.dropped.length) c.value.thought = `${c.value.thought} Dropped a sentence that said something was changed: only code writes.`.trim()
             modelDone = c.value.done
             cites = [...new Set([...cites, ...c.value.cites])]
             thought = c.value.thought
@@ -340,6 +372,7 @@ export async function askOperationBimby(input: {
   }
   if (code) text.push(code.text)
   if (modelText) text.push(modelText)
+  else if (by === "model" && !wrote.length) text.push("I did not change anything from that. I can rename this operation (“change the name of this operation to …”), mark to-dos done, log work, and file a pasted status update.")
   else if (tell.loose.length && !doneCount) text.push(`I could not tell which to-dos “${tell.loose[0]}” finishes. Name the part and stage, like “disc clean done”.`)
   if (!text.length) {
     const fallback = codeAnswer("status", liveWorld(world.id, now) ?? world)!

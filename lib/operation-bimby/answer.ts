@@ -140,7 +140,11 @@ function range(rows: OpCost[]): { low: number; high: number; known: number } {
 
 const span = (r: { low: number; high: number }) => (r.low === r.high ? money(r.low) : `${money(r.low)}–${money(r.high)}`)
 
-const costLine = (c: OpCost) => `- ${c.name}: ${c.amount || "no amount"}${c.status === "check" ? " (no real number yet)" : ""}`
+function costLine(c: OpCost): string {
+  if (c.status !== "check") return `- ${c.name}: ${c.amount || "no amount"}`
+  const guess = c.amount.replace(/^check\s*\(?/i, "").replace(/\)$/, "").trim()
+  return `- ${c.name}: no real number yet${guess ? ` (guess: ${guess})` : ""}`
+}
 
 /**
  * What it has cost and will cost, counted from the Budget list. Paid rows are summed; "check" rows have no
@@ -155,7 +159,9 @@ export function moneyAnswer(w: OpWorld, said = ""): CodeAnswer | null {
   const monthly = w.budget.filter((c) => c.kind === "monthly")
   const perUse = w.budget.filter((c) => c.kind === "per use")
   const other = w.budget.filter((c) => !["spent", "monthly", "per use"].includes(c.kind))
-  const lines: string[] = []
+  const spentLines: string[] = []
+  const aheadLines: string[] = []
+  const lines = spentLines
   if (spent.length) {
     const paid = spent.filter((c) => c.status === "paid")
     const check = spent.filter((c) => c.status === "check")
@@ -168,6 +174,8 @@ export function moneyAnswer(w: OpWorld, said = ""): CodeAnswer | null {
     if (free.length) lines.push(`Free so far: ${free.map((c) => c.name).join(", ")}.`)
     if (check.length && checkGuess.known) lines.push(`If the ones to check are what was guessed, that adds about ${span(checkGuess)}. Check the receipts for the real numbers.`)
   }
+  {
+    const lines = aheadLines
   if (monthly.length) {
     const r = range(monthly.filter((c) => !c.cadence || c.cadence === "month"))
     lines.push(`Monthly going forward: about ${money(r.low)} a month now${r.high > r.low ? `, up to ${money(r.high)} if the free plans run out` : ""}.`)
@@ -178,7 +186,11 @@ export function moneyAnswer(w: OpWorld, said = ""): CodeAnswer | null {
     for (const c of perUse) lines.push(costLine(c))
   }
   for (const c of other) lines.push(costLine(c))
-  return { text: lines.join("\n"), cites: w.budget.slice(0, 12).map((c) => c.ref) }
+  }
+  // "What are our monthly costs?" leads with what is ahead; "how much have we spent?" with what is spent.
+  const ahead = /\b(monthly|a month|per month|going forward|recurring|expected|per (?:order|preview|sale|customer)|fees?|subscriptions?|burn)\b/i.test(said) && !/\b(spent|so far|paid)\b/i.test(said)
+  const text = (ahead ? [...aheadLines, ...spentLines] : [...spentLines, ...aheadLines]).join("\n")
+  return { text, cites: w.budget.slice(0, 12).map((c) => c.ref) }
 }
 
 function shortDay(date: string): string {
