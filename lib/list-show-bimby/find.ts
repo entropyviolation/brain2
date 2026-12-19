@@ -16,14 +16,14 @@ export type ShowPeriod = { kind: "day" | "week" | "month"; date: string; label: 
 
 /** Words that ask to see a list. A line without one, and without "?", is not a show request. */
 const ASKS =
-  /^(?:what|which|whats|what's|show|list|display|pull up|open|see|give me|tell me|read|can you (?:show|list|pull|read|give)|do i have|how many|bim,? (?:show|what))\b|\?\s*$/i
+  /^(?:what|which|whats|what's|show|list|display|pull up|open|see|give me|tell me|read|can you (?:show|list|pull|read|give|take)|do i have|how many|bim,? (?:show|what)|(?:please |pls )?(?:take|bring) me (?:to|into)|(?:jump|navigate) to)\b|\?\s*$/i
 /** Words that change a list. Those lines belong to the lanes that file. */
 const WRITES = /\b(?:add|put|move|remove|delete|drop|file|rename|make|create|mark|check off|cross off)\b/i
 
 /** Words a show request says that are not the list's name. */
 const FILLER = new Set(
   `list lists item items thing things content contents whole entire everything stuff show display pull open see give tell read
-  please bim whats what inside currently right`.split(/\s+/),
+  please bim whats what inside currently right take bring jump navigate`.split(/\s+/),
 )
 /**
  * Filler that still names a list when it is in the title. "tell carl" is a list of things to tell Carl, so
@@ -85,6 +85,29 @@ export function readPeriod(text: string, now: Date): ShowPeriod | null {
   // read message rows and answered with a cooking list.
   if (/\b(?:my|the)\s+(?:to[\s-]?dos?|todos?)(?:\s+list)?\b/.test(t)) return day(0, "today")
   return null
+}
+
+/** Words a folder ask says that are not the folder's name: "take me to all items list in next actions". */
+const FOLDER_FILLER = new Set([...FILLER, "all", "folder"])
+
+/**
+ * The folder whose All Items a line asks for: "take me to all items list in next actions", "show next actions all
+ * items", "open the next actions folder". Every content word must be in the folder's name, and every word of the
+ * name said. On 2026-12-18 the first line had no list to match, and the Kitchen lane kept it as a cooking idea.
+ */
+export function findFolderAll(text: string, folders: readonly { id: string; name: string }[]): { id: string; name: string } | null {
+  const said = tokens(text)
+  const content = contentWords(text).map(singular).filter((w) => !FOLDER_FILLER.has(w))
+  if (content.length === 0) return null
+  let best: { id: string; name: string; n: number } | null = null
+  for (const f of folders) {
+    const name = tokens(f.name).filter((w) => !FOLDER_FILLER.has(w))
+    if (name.length === 0) continue
+    if (!content.every((c) => name.some((w) => same(c, w)))) continue
+    if (!contentWords(f.name).map(singular).every((w) => said.some((s) => same(s, w)))) continue
+    if (!best || name.length > best.n) best = { id: f.id, name: f.name.trim(), n: name.length }
+  }
+  return best ? { id: best.id, name: best.name } : null
 }
 
 export interface ListHit {

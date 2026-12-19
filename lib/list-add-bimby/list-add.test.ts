@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { Task } from "@/lib/types"
-import { matchListName, readListAdd, readSteps, readTodoTarget, titleFrom } from "./parse"
+import { matchListName, readColonAdd, readListAdd, readSteps, readTodoTarget, titleFrom } from "./parse"
 import { fileableLists, tryListAdd, type ListAddDeps } from "./run"
 
 /** Names from the real vault on 2026-12-01, the near twins and the app's To Do windows included. */
@@ -170,5 +170,17 @@ describe("List Add BIMBY: past lines the fuzzy match must leave alone", () => {
     expect(readListAdd("Link identifier in the links tab of inbox: add it to a list with a name, describe what it is and what it does", lists)).toBeNull()
     expect(readListAdd("“Add to existing item” like pottery class i know ive added that to my to do list before", lists)).toBeNull()
     expect(readListAdd("Need a lotttt of frames put that for sure on goodwill list", lists)).toBeNull()
+  })
+})
+
+describe("List Add BIMBY: the list first, then the things (2026-12-18)", () => {
+  it("splits the things after the colon", () => {
+    expect(readColonAdd("add to christmas list: hummingbird feeder, external harddrive")).toEqual({ listPart: "christmas list", items: ["hummingbird feeder", "external harddrive"] })
+    expect(readColonAdd("put on my grocery: eggs; oat milk and honey.")).toEqual({ listPart: "grocery list", items: ["eggs", "oat milk and honey"] })
+    expect(readColonAdd("add to to do: call Ada Lovelace")).toEqual({ listPart: "to do", items: ["call Ada Lovelace"] })
+  })
+  it("leaves other shapes", () => {
+    expect(readColonAdd("add milk to my grocery list")).toBeNull()
+    expect(readColonAdd("groc: eggs")).toBeNull()
   })
 })

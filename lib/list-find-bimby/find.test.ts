@@ -32,6 +32,16 @@ describe("readListFindAsk", () => {
     expect(readListFindAsk("which lists have things I need to do today?")).toBeNull()
     expect(readListFindAsk("what lists do I have?")).toBeNull()
   })
+
+  it("leaves a plan or brain dump that says lists and amazon (2026-12-18)", () => {
+    expect(
+      readListFindAsk(
+        "in the meantime (before 6:20 I intend to close window, make a lists of texts to reply to at least, do christmas present, finish amazon order (add tights and order) cleaning house helps u realize what things u need to. Only 1 hour so let's hop to it!",
+      ),
+    ).toBeNull()
+    expect(readListFindAsk("I need to make a list of things to get at target and check my lists")).toBeNull()
+    expect(readListFindAsk("lists of stuff, what do I even need from amazon")).toBeNull()
+  })
 })
 
 describe("shoppingGroup", () => {

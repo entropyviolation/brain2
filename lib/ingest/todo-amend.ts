@@ -88,6 +88,9 @@ export function readLater(text: string): boolean {
 export function readAddList(text: string): string | null {
   const m = ADD_LIST.exec(text.trim())
   if (!m) return null
+  // "add to christmas list: hummingbird feeder, external harddrive" names items: the list-add lane files them.
+  // Why (2026-12-18, live): the whole tail was read as a list name and noted on an unrelated to-do.
+  if (/[:,;]/.test(m[1]!)) return null
   const said = m[1]!.replace(/\b(?:the\s+|my\s+)?lists?\b/gi, " ").replace(/["“”]/g, " ").replace(/\s+/g, " ").trim()
   if (!said || /^(?:to do|todo|today|tomorrow)/i.test(said)) return null
   return said

@@ -38,11 +38,22 @@ const SHOP_STRONG =
 const SHOP_WEAK = /\b(?:wants?|needs?|needed|get|to\s+get|pick\s+up)\b/i
 const TODO_TALK = /\b(?:to\s*-?\s*dos?|todos?|tasks?|chores?|habits?|reminders?|need\s+to\s+(?:do|finish|send|tell|call|text|write|fix|make|clean))\b/i
 
+/**
+ * A plan or a brain dump that happens to say "lists" and "amazon order" is not an ask. Why (2026-12-18, live):
+ * "in the meantime (before 6:20 I intend to …, make a lists of texts to reply to, …, finish amazon order …)" got
+ * every shopping list back.
+ */
+const PLAN_TALK =
+  /\b(?:i\s+(?:intend|plan|am\s+going|'?m\s+going|will|'ll|gotta|have\s+to|need\s+to)|i'll|gonna|in\s+the\s+meantime|before\s+\d{1,2}(?::\d{2})?|make\s+(?:a|my|the)\s+lists?\s+of)\b/i
+/** The ask word is right before the lists it asks for ("find and list all of my lists", "which lists"), or the line is a question about lists. */
+const ASK_NEAR_LISTS =
+  /\b(?:find|list|show|pull\s+up|bring\s+up|gather|collect|give\s+me|get\s+me|look\s+up|search|what|which|where|do\s+i\s+have|how\s+many)\b(?:\s+[^\s,.;!?]+){0,8}?\s+lists?\b|\blists?\b[^.;!]*\?\s*$/i
+
 /** "Find and list all of my lists that look like shopping lists, grocery lists, amazon list, thrift lookout lists". */
 export function readListFindAsk(text: string): ListFindAsk | null {
   const t = text.replace(/\s+/g, " ").trim()
-  if (!t || t.length > 400 || WRITE.test(t)) return null
-  if (!ABOUT_LISTS.test(t) || !ASK.test(t)) return null
+  if (!t || t.length > 400 || WRITE.test(t) || PLAN_TALK.test(t)) return null
+  if (!ABOUT_LISTS.test(t) || !ASK.test(t) || !ASK_NEAR_LISTS.test(t)) return null
   if (SHOP_STRONG.test(t)) return { kind: "shopping" }
   if (SHOP_WEAK.test(t) && !TODO_TALK.test(t)) return { kind: "shopping" }
   return null

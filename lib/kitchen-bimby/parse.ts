@@ -471,10 +471,17 @@ const NOT_KITCHEN_LINE = new RegExp(
   "i",
 )
 
+/** "take me to …", "go to my …", "open …", "pull up …", "navigate to …": a place in the app, never a dish. */
+const GO_ASK =
+  /^(?:(?:can|could) you |please |pls )*(?:(?:take|bring) me (?:to|into|back)|(?:go|jump|navigate|switch) (?:to|back to) (?:the |my )|navigate to|jump to|open (?:up )?(?:the |my )|pull up|show me (?:the |my ))/i
+
 /** What a kitchen chat reads that a plain chat leaves alone. Null when the line is not about food. */
 function readInKitchenChat(one: string, ctx: KitchenContext): KitchenAsk | null {
   // A command ("habits", "lists", "groc", "today") stays a command. A kitchen chat was filing it as an item.
   if (looksLikeVerb(one) || APP_WORD.test(one) || shortLineKind(one)) return null
+  // A line that asks to be taken somewhere. On 2026-12-18 "take me to all items list in next actions", sent after a
+  // cooking card, was kept as a cooking idea.
+  if (GO_ASK.test(one)) return null
   if (one.split(" ").length > 20 || DOING_NOW.test(one)) return null
   const out = KITCHEN_OUT.exec(one)
   if (out) {

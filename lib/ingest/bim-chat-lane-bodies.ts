@@ -88,6 +88,8 @@ import { tryLinkBack } from "@/lib/stream-bimby/link-back"
 import { tryAmendSaid, tryDump } from "@/lib/dump-bimby/run"
 import { tryBefore } from "@/lib/before-bimby/run"
 import { fileListAdd, readFromStore as readListAddFromStore } from "@/lib/list-add-bimby/run"
+import { readColonAdd } from "@/lib/list-add-bimby/parse"
+import { runAsAction } from "@/lib/action-history"
 import { readShownAddAsk } from "@/lib/list-add-bimby/shown"
 import { tryListBuild } from "@/lib/list-build-bimby/run"
 import { tryOps, type OpsReply } from "@/lib/ops-bimby/run"
@@ -765,6 +767,22 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
     })
   },
   "list-add": async ({ text, now, opts }) => {
+    const colon = readColonAdd(text)
+    if (colon) {
+      const asks = colon.items.map((item) => readListAddFromStore(`add ${item} to ${colon.listPart}`))
+      if (asks.length && asks.every((a) => a && a.targets.some((t) => t.kind !== "missing"))) {
+        // One undo step for every item: nested actions join one batch.
+        const label = `BIM: add ${colon.items.length} to ${colon.listPart}`
+        const added = runAsAction(label, () => (asks as NonNullable<(typeof asks)[number]>[]).map((ask) => fileListAdd(ask, now, text)))
+        notePhoneWrite(BIM_CHAT_SOURCE.channel, BIM_CHAT_SOURCE.chatId, label)
+        const places = [...new Set((asks as NonNullable<(typeof asks)[number]>[]).flatMap((a) => a.targets.filter((t) => t.kind === "list").map((t) => (t as { name: string }).name)))]
+        const fresh = added.every((a) => a.text.startsWith("Added "))
+        const reply = fresh
+          ? [`Added to ${places.join(" and ")}:`, ...(asks as NonNullable<(typeof asks)[number]>[]).map((a) => `• ${a.title}`), "Your words are kept as a note on each. Send undo to take them all back."].join("\n")
+          : added.map((a) => a.text).join("\n\n")
+        return bimLine(reply, { route: `LIST · add ${added.length} · code`, kind: added[0]!.kind })
+      }
+    }
     const ask = readListAddFromStore(text)
     if (!ask) return null
     const [title] = await tidyTodos([ask.title], !!opts.llm)

@@ -149,8 +149,14 @@ describe("readKitchen", () => {
       "hmm",
       "Screenshine ok whatever",
       "ugh idk",
+      // 2026-12-18: asked to be taken somewhere right after a cooking card.
+      "take me to all items list in next actions",
+      "bring me to my goals",
+      "go to the next actions folder",
+      "pull up brain2",
     ])
       expect(readKitchen(l, { kitchen: true }), l).toBeNull()
+    expect(readKitchen("take me to all items list in next actions", { kitchen: true, lean: "cook", lastIdea: true })).toBeNull()
     expect(readKitchen("Screenshine ok whatever", { kitchen: true, lean: "grocery" })).toBeNull()
   })
 

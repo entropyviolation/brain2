@@ -87,6 +87,29 @@ describe("tryListShow", () => {
     expect(r.show.title).toBe("To Do · January 2027")
     expect(showItems(r.show, tasks).map((t) => t.title)).toEqual(["Renew passport"])
   })
+  it("takes you to a folder's All Items (2026-12-18: kept as a cooking idea)", () => {
+    const folders = [
+      { id: "na", name: "Next Actions", listIds: ["__all-items__na", "w1"], createdAt: now },
+      { id: "kt", name: "Kitchen", listIds: ["__all-items__kt"], createdAt: now },
+    ]
+    const withFolders = {
+      lists: () => [...lists, { id: "w1", name: "Writing" }, { id: "__all-items__na", name: "All Items" }],
+      tasks: () => [...tasks, task("4", "Draft chapter 1", { lists: ["w1"] }), task("5", "Call the bank", { lists: ["__all-items__na"] })],
+      folders: () => folders,
+    }
+    for (const line of ["take me to all items list in next actions", "show next actions all items", "open the next actions folder", "take me to next actions"]) {
+      const r = tryListShow(line, now, withFolders)
+      expect(r?.route, line).toBe("LIST · folder · code")
+      expect(r!.show.listIds![0]).toBe("__all-items__na")
+    }
+    const r = tryListShow("take me to all items list in next actions", now, withFolders)!
+    expect(r.show.title).toBe("Next Actions · All Items")
+    expect(showItems(r.show, withFolders.tasks()).map((t) => t.title).sort()).toEqual(["Call the bank", "Draft chapter 1"])
+    // A list by its own name still wins when the line says no "all items".
+    expect(tryListShow("take me to my writing list", now, withFolders)?.show.listIds).toEqual(["w1"])
+    // No folder of that name: not a show.
+    expect(tryListShow("take me to all items in someday", now, withFolders)).toBeNull()
+  })
   it("passes on a line that is not a show", () => {
     expect(tryListShow("starting dishes", now, deps)).toBeNull()
     // A question about what to do before an event is the Before BIMBY's.

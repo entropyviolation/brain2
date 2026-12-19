@@ -54,3 +54,11 @@ describe("applyTodoAmend", () => {
     expect(next.lists).toContain("exp")
   })
 })
+
+describe("an add with its own items is not an amend (2026-12-18)", () => {
+  it("leaves \"add to <list>: a, b\" to the list-add lane", () => {
+    expect(readTodoAmend("add to christmas list: hummingbird feeder, external harddrive")).toBeNull()
+    expect(readTodoAmend("put on the grocery list: eggs, milk")).toBeNull()
+    expect(readTodoAmend("add that to expenses list")).toEqual({ listSaid: "expenses" })
+  })
+})

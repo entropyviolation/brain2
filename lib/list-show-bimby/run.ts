@@ -19,7 +19,9 @@ import { groceryScore, pickGroceryList } from "@/lib/ingest/apply-grocery"
 import type { Task } from "@/lib/types"
 import { asksCookIdeas } from "@/lib/kitchen-bimby/parse"
 import { parseClockAsk } from "@/lib/clock-math/clock-math"
-import { asksToSee, findList, readPeriod, type ShowPeriod } from "./find"
+import { asksToSee, findFolderAll, findList, readPeriod, type ShowPeriod } from "./find"
+import { folderAllItemsCategoryId, folderListCategoryIdsDeep } from "@/lib/folder-all-items"
+import type { Folder, List } from "@/lib/types"
 import { alsoSay, findTopic, readTopicAsk } from "./topic"
 import { PEOPLE_I_KNOW_LIST_ID, PEOPLE_I_KNOW_LIST_NAME } from "@/lib/people-i-know"
 import { unconfirmedListsNow } from "@/lib/graph-integrity/read"
@@ -88,12 +90,34 @@ export function todoCardShow(kind: ShowPeriod["kind"], at: Date, label?: string)
 export interface ShowDeps {
   lists: () => { id: string; name: string }[]
   tasks: () => readonly Task[]
+  /** Lists folders, for "take me to all items in next actions". Left out, no folder is asked. */
+  folders?: () => readonly Folder[]
 }
 
 const storeDeps: ShowDeps = {
   lists: () => useTaskStore.getState().lists,
   tasks: () => visibleTasks(),
+  folders: () => useTaskStore.getState().folders,
 }
+
+/** A folder's All Items as a show: its All Items pool first (where Open goes), then every list in it. */
+function folderAllShow(text: string, deps: ShowDeps): { text: string; route: string; show: ListShow } | null {
+  const folders = deps.folders?.() ?? []
+  const hit = findFolderAll(text, folders)
+  const folder = hit ? folders.find((f) => f.id === hit.id) : undefined
+  if (!hit || !folder) return null
+  const show: ListShow = {
+    title: `${hit.name} · All Items`,
+    listIds: [folderAllItemsCategoryId(folder.id), ...folderListCategoryIdsDeep(folder, deps.lists() as List[])],
+  }
+  const items = showItems(show, deps.tasks())
+  const open = items.filter((t) => !isClearedFromWork(t)).length
+  const said = items.length === 0 ? `${show.title} is empty.` : `${show.title}: ${open} open${items.length > open ? `, ${items.length - open} done` : ""}.`
+  return { text: said, route: "LIST · folder · code", show }
+}
+
+/** "all items" or "folder" said: the line means a folder's All Items before any list of that name. */
+const SAYS_FOLDER_ALL = /\ball[\s-]?items?\b|\bfolder\b/i
 
 export function visibleTasks(): Task[] {
   return withoutSecrets(useTaskStore.getState().tasks, secretsShown("chat"))
@@ -177,9 +201,13 @@ export function tryListShow(text: string, now: Date, deps: ShowDeps = storeDeps)
     return { text: said, route: "LIST · people · code", show: { ...show, itemIds: people.map((p) => p.id) } }
   }
   if (!asksToSee(text)) return null
+  if (SAYS_FOLDER_ALL.test(text)) {
+    const all = folderAllShow(text, deps)
+    if (all) return all
+  }
   const lists = deps.lists()
   const hit = findList(text, lists, skipListIdsFor(lists))
-  if (!hit) return null
+  if (!hit) return folderAllShow(text, deps)
   const show: ListShow = { title: hit.name, listIds: hit.ids }
   const items = showItems(show, deps.tasks())
   const open = items.filter((t) => !isClearedFromWork(t)).length

@@ -351,3 +351,23 @@ export function readListAdd(text: string, lists: NamedList[], opts: { sizes?: Ma
   }
   return null
 }
+
+const COLON_ADD = /^\s*(?:please\s+)?(?:add|put|file|stick)\s+(?:to|on|onto|in|into)\s+(?:the\s+|my\s+)?([^:\n]{2,60}?)\s*:\s*([\s\S]+)$/i
+
+/**
+ * "add to christmas list: hummingbird feeder, external harddrive" — the list first, then the things, split on
+ * commas, semicolons and new lines. The list part always reads as a list. Null for any other shape.
+ * Why (2026-12-18, live): no lane took this shape, and the to-do amend read the whole tail as a list name.
+ */
+export function readColonAdd(text: string): { listPart: string; items: string[] } | null {
+  const m = COLON_ADD.exec(text.trim().replace(/[‘’]/g, "'"))
+  if (!m) return null
+  const said = m[1]!.trim()
+  const listPart = /\b(?:lists?|to[\s-]?dos?|todos?)\b/i.test(said) ? said : `${said} list`
+  const items = m[2]!
+    .split(/\s*(?:[,;\n]|\s-\s)\s*/)
+    .map((s) => s.replace(/^(?:and|also|plus)\s+/i, "").replace(/[.!]+$/, "").trim())
+    .filter((s) => s.length > 0 && s.length <= 120)
+  if (!items.length || items.length > 30) return null
+  return { listPart, items }
+}
