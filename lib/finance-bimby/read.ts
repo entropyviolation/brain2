@@ -134,6 +134,14 @@ export const KNOWN_MERCHANTS = [
   "walgreens", "sally beauty", "sallys", "ikea", "best buy", "starbucks", "tiktok shop", "poshmark", "vinted",
 ]
 
+/** A known shop named in the text ("…the Amazon order…"), or null. Word-bounded, and no first-line guessing. */
+export function knownMerchantIn(text: string, known: readonly string[] = []): string | null {
+  const lower = text.toLowerCase()
+  const names = [...known, ...KNOWN_MERCHANTS].sort((a, b) => b.length - a.length)
+  const hit = names.find((n) => new RegExp(`\\b${n.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(lower))
+  return hit ? properName(hit) : null
+}
+
 function pullAccount(text: string, known: string[]): { account?: string; kind?: "cash" | "bank" | "card"; rest: string } {
   const lead = "(?:\\b(?:on|with|using|via|from|in|by|through)\\s+)?(?:\\b(?:the|my)\\s+)?"
   for (const name of known) {
@@ -319,6 +327,17 @@ export function readMoney(raw: string, now: Date, ctx: ReadContext = {}): MoneyR
     if (amount) return spendFrom(tidy(`${cost[1]!.replace(/^(?:the|my|that)\s+/i, "")} ${cut(cost[2]!, amount)}`), amount.cents, now, ctx)
   }
   return null
+}
+
+/** The thing bought in a purchase sentence that names no amount ("I ordered underwear and brow bleach only" → "underwear and brow bleach"). */
+export function whatBought(text: string): string | null {
+  const t = tidy(text)
+  const verb = SPEND_VERB.exec(t)
+  if (!verb) return null
+  let rest = tidy(t.slice(verb[0].length))
+  rest = rest.replace(/\s+(?:only|just)\s*$/i, "").trim()
+  rest = rest.replace(/\s+(?:because|so|cuz|cause|since|which|that)\b.*$/i, "").trim()
+  return rest || null
 }
 
 // ---------------------------------------------------------------- how a purchase sat

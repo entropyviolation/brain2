@@ -15,6 +15,10 @@ describe("Ask me answers", () => {
     const parts = numberedParts("1. about 3 days ago 2. yes", 2)
     expect(parts).toEqual([{ n: 1, text: "about 3 days ago" }, { n: 2, text: "yes" }])
   })
+  it("cuts a spaced number mark too", () => {
+    const parts = numberedParts("1 . Creating meta ads 2. I ordered underwear", 2)
+    expect(parts).toEqual([{ n: 1, text: "Creating meta ads" }, { n: 2, text: "I ordered underwear" }])
+  })
   it("pairs each answer with its question and keeps the critique", () => {
     const plan = readAskAnswer(ASKED, REPLY)!
     expect(plan.pairs.map((p) => p.answer.slice(0, 12))).toEqual(["just differe", "i already sa", "no. and none"])
@@ -29,5 +33,25 @@ describe("Ask me answers", () => {
   })
   it("finds no feedback in a plain answer", () => {
     expect(feedbackIn("early wednesday morning")).toEqual([])
+  })
+  it("leaves a pasted block out of an answer and keeps the relevant selection", () => {
+    const asked = "1. What exactly do you mean by 'meta ads account'?\n2. Did you finish the Amazon order completely?"
+    const reply = `1. Creating and setting up meta ads is the crucial next step. 2. I ordered underwear and brow bleach only, full order text: "Order Summary
+Order placed December 18, 2026  Order # 112-0058037-6034676
+Print
+Ship to
+subatomic particle
+$14.99"`
+    const plan = readAskAnswer(asked, reply)!
+    expect(plan.quoted).toBe(true)
+    expect(plan.pairs.map((p) => p.answer)).toEqual([
+      "Creating and setting up meta ads is the crucial next step.",
+      "I ordered underwear and brow bleach only",
+    ])
+    expect(plan.pairs[1]!.answer).not.toContain("Order placed")
+    expect(plan.pairs[1]!.answer).not.toContain("$14.99")
+    expect(plan.pairs[1]!.paste).toContain("Order placed December 18, 2026")
+    expect(plan.pairs[1]!.paste).toContain("$14.99")
+    expect(plan.pairs[0]!.paste).toBeUndefined()
   })
 })

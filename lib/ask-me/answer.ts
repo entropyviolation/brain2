@@ -6,15 +6,17 @@
  * answer and the critique flattened into it.
  *
  * Now, in code, with no model:
- * 1. The reply is split by its numbers ("1." "2)") and each part is paired with the question it answers. With no
- *    numbers and one question, the whole reply answers it.
+ * 1. The reply is split by its numbers ("1.", "2)", "1 .") and each part is paired with the question it answers.
+ *    With no numbers and one question, the whole reply answers it.
  * 2. Each answer is kept as a told note on that question (`askedNote` → `keepFact`), so BIM knows it next time.
- *    Nothing goes to Tracking or the Inbox.
+ *    A pasted block inside an answer (an order confirmation, a copied answer) is left out, so an address or a
+ *    card number never becomes a note. Nothing goes to Tracking or the Inbox.
  * 3. A sentence that judges the questions ("none of these were great questions", "I already said that", "you could
  *    get that from chrome history") is kept as feedback. The next Ask me reads the newest feedback in its prompt.
  */
 import { create } from "zustand"
 import { createJSONStorage, persist } from "zustand/middleware"
+import { stripQuoted } from "../dump-bimby/parse"
 
 /** The route an Ask me line with questions carries: `ASK ME · n · <model>`. */
 export const ASK_ME_ROUTE = /^ASK ME · \d/
@@ -30,10 +32,12 @@ export function askMeQuestions(text: string): string[] {
 /**
  * The reply cut by its numbers. `{ n: 1, text }` per part, in order. Empty when the reply carries no numbers.
  * A number only counts at the start or after a sentence end, so "3 days" inside an answer is not a cut.
+ * A space between the number and its mark ("1 .", "2 )") is fine too (2026-12-18: "1 ." fell through to the
+ * dump lane and the reply was filed as Inbox items).
  */
 export function numberedParts(reply: string, max: number): { n: number; text: string }[] {
   const marks: { n: number; at: number; body: number }[] = []
-  const re = /(^|[\s.!?;])(\d{1,2})[.):]\s+/g
+  const re = /(^|[\s.!?;])(\d{1,2})\s*[.):]\s+/g
   let m: RegExpExecArray | null
   let want = 1
   while ((m = re.exec(reply))) {
@@ -65,7 +69,7 @@ const FOUND = /\b(get|find|see|read|pull) (that|this|it) (direct(ly)? |right )?f
 /** The sentences of a reply that judge the questions themselves. */
 export function feedbackIn(reply: string): string[] {
   const sentences = reply
-    .replace(/(^|\s)\d{1,2}[.)]\s+/g, "$1")
+    .replace(/(^|\s)\d{1,2}\s*[.):]\s+/g, "$1")
     .split(/(?<=[.!?])\s+|\s+(?=and none\b)/i)
     .map((s) => s.trim().replace(/^(and|but|also)\s+/i, ""))
     .filter(Boolean)
@@ -104,8 +108,23 @@ function safeNotes(): AskFeedback[] {
 }
 
 export interface AskAnswerPlan {
-  pairs: { question: string; answer: string }[]
+  pairs: { question: string; answer: string; paste?: string }[]
   feedback: string[]
+  /** A long quoted paste was left out of at least one answer. */
+  quoted: boolean
+}
+
+const tidy = (s: string) => s.replace(/\s+/g, " ").trim()
+
+/** The words that introduce a pasted block ("…, full order text:"). Taken off so the answer keeps only the words. */
+const PASTE_INTRO = /[,;:]\s+(?:full\s+)?(?:order\s+(?:text|summary|confirmation|details)|the\s+order|order|text|receipt|details|summary)\s*:?\s*$/i
+
+/** One answer into the person's own words: the pasted block is taken out, its intro is trimmed, and whitespace is collapsed. */
+function cleanAnswer(answer: string): { text: string; paste?: string } {
+  const stripped = stripQuoted(answer)
+  const text = tidy(stripped.text.replace(PASTE_INTRO, " "))
+  const paste = stripped.pastes[0]
+  return { text, ...(paste ? { paste } : {}) }
 }
 
 /** What a reply to an Ask me line says. Null when it answers no question and judges none. */
@@ -115,7 +134,17 @@ export function readAskAnswer(questionsLine: string, reply: string): AskAnswerPl
   const pairs = pairAnswers(questions, reply) ?? []
   const feedback = feedbackIn(reply)
   if (!pairs.length && !feedback.length) return null
-  return { pairs, feedback }
+  // A pasted block (an order confirmation, a copied answer) inside an answer is not the person's own words:
+  // keep only the relevant selection, so an address or a card number never becomes a told note (2026-12-18).
+  let quoted = false
+  const kept = pairs
+    .map((p) => {
+      const cleaned = cleanAnswer(p.answer)
+      if (cleaned.paste) quoted = true
+      return { question: p.question, answer: cleaned.text, ...(cleaned.paste ? { paste: cleaned.paste } : {}) }
+    })
+    .filter((p) => p.answer || p.paste)
+  return { pairs: kept, feedback, quoted }
 }
 
 const short = (s: string, max = 90) => {
@@ -131,6 +160,7 @@ export function askAnswerText(plan: AskAnswerPlan): string {
     for (const p of plan.pairs) lines.push(`${short(p.question, 70)} → ${short(p.answer)}`)
   }
   if (plan.feedback.length) lines.push(`Heard about the questions: ${short(plan.feedback.join(" "), 160)}`, "Ask me reads that before it asks again.")
+  if (plan.quoted) lines.push("The pasted block isn't yours, so I left it out.")
   lines.push("Nothing went to Tracking or the Inbox.")
   return lines.join("\n")
 }

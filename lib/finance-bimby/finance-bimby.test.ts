@@ -6,9 +6,9 @@ import { useCueStore } from "@/lib/cues/store"
 import { isSpendEntry } from "@/lib/spend"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
 import { resetFinanceUndoForTests, undoLastMoney } from "./apply"
-import { findAmount, readAsk, readIntent, readMoney, readReflection } from "./read"
+import { findAmount, knownMerchantIn, readAsk, readIntent, readMoney, readReflection, whatBought } from "./read"
 import { readReceipt } from "./receipt"
-import { resetFinanceRunForTests, tryMoney, tryMoneyPhoto } from "./run"
+import { applyAnswerMoney, resetFinanceRunForTests, tryMoney, tryMoneyPhoto } from "./run"
 import { useFinanceBimby } from "./store"
 
 const NOW = new Date(2026, 10, 11, 14, 30)
@@ -133,6 +133,47 @@ describe("receipts", () => {
     const text = "Instacart\nOrder details\nPaint  $14.99\nSubtotal $78.40\nService fee $6.10\nTotal charged $90.12\nYou saved $4.00"
     expect(readReceipt(text)).toEqual({ totalCents: 9012, merchant: "Instacart" })
     expect(readReceipt("12:41\n$14.99\n$78.40").totalCents).toBeUndefined()
+  })
+})
+
+describe("answer money (Ask-me)", () => {
+  beforeEach(reset)
+
+  it("names what was bought and a known shop", () => {
+    expect(whatBought("I ordered underwear and brow bleach only")).toBe("underwear and brow bleach")
+    expect(whatBought("went for a walk")).toBeNull()
+    expect(knownMerchantIn("Did you finish the Amazon order completely?")).toBe("Amazon")
+    expect(knownMerchantIn("i like christmas cards")).toBeNull()
+    expect(knownMerchantIn("i targeted the right audience")).toBeNull()
+  })
+
+  it("files a purchase from a pasted order confirmation, using the person's words and the question's shop", () => {
+    const paste = `Order Summary
+Order placed December 18, 2026  Order # 112-0058037-6034676
+Ship to
+subatomic particle
+Grand Total:
+$28.38
+$14.99`
+    const text = applyAnswerMoney(
+      [{ answer: "I ordered underwear and brow bleach only", paste }],
+      "Did you finish the Amazon order completely?",
+      NOW,
+    )
+    expect(text).toContain("Spent $28.38 at Amazon on underwear and brow bleach")
+    const [p] = useFinanceBimby.getState().purchases
+    expect(p).toMatchObject({ cents: 2838, merchant: "Amazon", what: "underwear and brow bleach" })
+    expect(p!.receiptText).toContain("Order placed")
+  })
+
+  it("files a purchase said in the answer's own words", () => {
+    const text = applyAnswerMoney([{ answer: "I ordered underwear for $28 at Amazon" }], "Did you finish the Amazon order?", NOW)
+    expect(text).toContain("Spent $28 at Amazon on underwear")
+    expect(spends()).toHaveLength(1)
+  })
+
+  it("returns null when the answer carries no money", () => {
+    expect(applyAnswerMoney([{ answer: "Meta ads are the next step for the christmas cards" }], "What do you mean by 'meta ads account'?", NOW)).toBeNull()
   })
 })
 

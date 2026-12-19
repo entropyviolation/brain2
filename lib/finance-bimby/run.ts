@@ -19,7 +19,7 @@ import { formatLocalDateKey } from "@/lib/date-utils"
 import type { IncomingAttachment } from "@/lib/ingest/types"
 import { adviceFor, answerAsk, factSheet, findPurchase, perkLabel, purchaseLabel, relatedPurchases, verdictLines } from "./advise"
 import { applyMoney, applyMoneyAll, attachReceipts, holdReceipts, ledgerNow, markPerkUsed, readContext, setVerdict, undoLastMoney } from "./apply"
-import { MONEY_WORD, money, moneyTokens, readAsk, readIntent, readMoney, readMoneyAll, readReflection } from "./read"
+import { knownMerchantIn, MONEY_WORD, money, moneyTokens, readAsk, readIntent, readMoney, readMoneyAll, readReflection, whatBought } from "./read"
 import { readReceipt } from "./receipt"
 import { bindFinanceTalk, useFinanceBimby, type FinanceChoice } from "./store"
 import type { Purchase } from "./types"
@@ -199,6 +199,37 @@ export async function tryMoney(raw: string, now: Date, opts: MoneyOpts = {}): Pr
     text: "I did not read money in that. I take lines like “spent 90 on the amex getting paint on instacart”, “foxtide owes me 600 for the cd designs”, “foxtide paid me”, “i regret the instacart order”, “who owes me?”, “how much did i spend this week?”. Type /info for the rest.",
     route: route("unread"),
   }
+}
+
+export interface AnswerMoneyInput {
+  answer: string
+  paste?: string
+}
+
+/**
+ * File the money an Ask-me answer carries, without touching the BIMBY's own open question (`tryMoney` clears
+ * it). A purchase said in the answer's own words is read and applied; a pasted order confirmation is read for
+ * its total and a known shop, and the person's own words name what was bought. Returns the lines to add, or
+ * null when nothing read as money.
+ */
+export function applyAnswerMoney(pairs: AnswerMoneyInput[], question: string, now: Date): string | null {
+  const ctx = readContext()
+  const lines: string[] = []
+  for (const p of pairs) {
+    const reads = readMoneyAll(p.answer, now, ctx)
+    if (reads) {
+      lines.push(applyMoneyAll(reads, now).text)
+      continue // the words filed this answer's money; its paste is the same order
+    }
+    if (!p.paste) continue
+    const receipt = readReceipt(p.paste, ctx.merchants)
+    if (!receipt.totalCents) continue
+    const merchant = knownMerchantIn(question, ctx.merchants) ?? knownMerchantIn(p.paste, ctx.merchants)
+    const what = whatBought(p.answer) ?? (merchant ? `${merchant} order` : "Order")
+    const done = applyMoney({ kind: "spend", cents: receipt.totalCents, what, ...(merchant ? { merchant } : {}), date: formatLocalDateKey(now) }, now, { receiptText: p.paste.slice(0, 4000) })
+    lines.push(done.text)
+  }
+  return lines.length ? lines.join("\n") : null
 }
 
 // ---------------------------------------------------------------- receipts

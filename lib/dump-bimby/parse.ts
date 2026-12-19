@@ -227,14 +227,50 @@ function titleName(n: string): string {
 }
 
 /** A quoted block of this length is a paste or a voice-transcript artifact, not the person's own words. */
-const QUOTED = /["“][^"”]{40,}["”]/g
+const PASTE_MIN = 40
 /** A list prefix ("brain2: …") says where the words go; it is not part of the first sentence. */
 const LIST_PREFIX = /^(?:brain2|log|inbox|todo|to-?do|plan|note|groc)\s*:\s*/i
 
-/** The words without a long quoted block, and whether one was there. */
-export function stripQuoted(text: string): { text: string; dropped: boolean } {
-  const out = text.replace(QUOTED, " ")
-  return { text: out, dropped: out !== text }
+const quoteChar = (ch: string | undefined) => ch === '"' || ch === "“" || ch === "”"
+
+/**
+ * The words without a long quoted block, whether one was there, and the blocks dropped (their text, unquoted).
+ * A quoted block is an opening quote, 40+ characters with no quote in them, then a closing quote: a paste, not
+ * the person's own words.
+ *
+ * _2026-12-18:_ the old regex `["“][^"”]{40,}["”]` re-matched a short phrase's closing quote as the next
+ * block's opening quote. A dump that answered two Ask-me questions with a pasted Amazon order ("Christmas
+ * Cards" … "Order Summary … $14.99") stripped the person's own middle and filed the order's lines ("Print",
+ * "Ship to") as Inbox items. The scanner keeps a short pair whole, so only the paste is dropped.
+ */
+export function stripQuoted(text: string): { text: string; dropped: boolean; pastes: string[] } {
+  let out = ""
+  let dropped = false
+  const pastes: string[] = []
+  let i = 0
+  while (i < text.length) {
+    const ch = text[i]!
+    if (!quoteChar(ch)) {
+      out += ch
+      i += 1
+      continue
+    }
+    let j = i + 1
+    while (j < text.length && !quoteChar(text[j])) j += 1
+    if (j < text.length && j - i - 1 >= PASTE_MIN) {
+      dropped = true
+      pastes.push(text.slice(i + 1, j))
+      i = j + 1
+    } else if (j < text.length) {
+      // A short quoted phrase is kept whole; its closing quote is its pair, never the next block's open.
+      out += text.slice(i, j + 1)
+      i = j + 1
+    } else {
+      out += ch
+      i += 1
+    }
+  }
+  return { text: out, dropped, pastes }
 }
 
 /** The verbs a brief may start with: the to-do verbs, and the work verbs a plan about the app uses. */

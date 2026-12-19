@@ -31,7 +31,7 @@ import { chatCrew } from "@/lib/bim-flow/chat-models"
 import { ollamaCall } from "@/lib/bim-flow/ollama"
 import { BIG_RETRY_LABEL, bigRetryText, cloudReady, readBigAsk, withBigModel } from "@/lib/bim-flow/cloud"
 import { fireCues } from "./bim-keep"
-import { tryMoneyPhoto } from "@/lib/finance-bimby/run"
+import { applyAnswerMoney, tryMoneyPhoto } from "@/lib/finance-bimby/run"
 import { isDayStory } from "@/lib/recap-bimby/story"
 import { gateData, gateNote } from "@/lib/bim-gate/trace-gate"
 import { shadowTurn } from "@/lib/bim-gate/shadow"
@@ -234,9 +234,12 @@ async function sendToBimTurn(text: string, now: Date, opts: SendToBimOpts): Prom
           if (note) keepFact(note, now)
         }
         if (plan.feedback.length) useAskFeedbackStore.getState().add(plan.feedback, now)
-        const route = `ASK ME · answers ${plan.pairs.length}${plan.feedback.length ? " · feedback" : ""} · code`
+        // A purchase in an answer (its words, or a pasted order confirmation) is the Financial BIMBY's too.
+        const moneyText = applyAnswerMoney(plan.pairs.map((p) => ({ answer: p.answer, paste: p.paste })), opts.askMe, now)
+        const reply = moneyText ? `${askAnswerText(plan)}\n\n${moneyText}` : askAnswerText(plan)
+        const route = `ASK ME · answers ${plan.pairs.length}${plan.feedback.length ? " · feedback" : ""}${moneyText ? " · money" : ""} · code`
         rec.add({ kind: "decision", actor: "ask-me", status: "ok", note: route })
-        return close(bimLine(askAnswerText(plan), { route, kind: "tell" as BimLine["kind"] }))
+        return close(bimLine(reply, { route, kind: "tell" as BimLine["kind"] }))
       }
     }
     // A line sent as a reply to an earlier chat line (right-click → Reply to): a to-do that line made may be done or
@@ -267,7 +270,8 @@ async function sendToBimTurn(text: string, now: Date, opts: SendToBimOpts): Prom
       turn.stage = "correct"
     }
     // The next line after BIM filed a to-do can amend it without Reply to: not today, a price, a list.
-    if (!opts.line && opts.lastBim && readTodoAmend(text)) {
+    // An "Open loop:" cue is not a filed to-do: the line after it never amends one by itself.
+    if (!opts.line && opts.lastBim && !cueBody(opts.lastBim) && readTodoAmend(text)) {
       turn.stage = "line-reply"
       const t0 = rec.clock()
       const step = await prep(() => replyToLine(text, { id: "last-bim", who: "bim", text: opts.lastBim! }, now))
