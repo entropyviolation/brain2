@@ -98,3 +98,19 @@ export function gatherErrand(loop: Pick<OpenLoop, "what" | "with">, todos: reado
   if (joined.length > MAX_ERRAND) return []
   return joined.sort((a, b) => b.hits - a.hits || Number(b.named) - Number(a.named)).map((s) => s.t)
 }
+
+const STILL_DAY = /\b(today|tonight|tomorrow)\b/i
+const STILL_ON =
+  /\b(?:plan(?:ning)?|intend(?:ing)?|going|gonna|will|'ll|hope|hoping|try(?:ing)?|want)\s+(?:to\s+)?(?:\w+\s+)?(?:finish|do|get\s+(?:it\s+)?done|wrap|knock|work\s+on|tackle|start)\b|\bstill\s+(?:open|on|need|have\s+to|working)\b|\b(?:very\s+)?open\s+loop\b|\bworking\s+on\s+it\b|^\s*(?:lol\s+)?(?:yes|yeah|yep|ya|yup)\b/i
+
+/**
+ * A reply to a cue that says the loop is still on and names a day: "lol yes it is a very open loop, I plan to finish
+ * today". Null when it names no day, or says it is done. The day is today or tomorrow ("tonight" is today).
+ */
+export function readStillOn(text: string, isDone: boolean): { day: "today" | "tomorrow" } | null {
+  if (isDone) return null
+  const t = text.replace(/\s+/g, " ").trim()
+  const day = STILL_DAY.exec(t)
+  if (!day || !STILL_ON.test(t)) return null
+  return { day: day[1]!.toLowerCase() === "tomorrow" ? "tomorrow" : "today" }
+}

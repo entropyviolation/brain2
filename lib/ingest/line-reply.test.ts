@@ -7,6 +7,9 @@ import { useTaskStore } from "@/lib/task-store"
 import { applyTodoToday } from "./apply-todos"
 import { readResolution, replyToLine, todoNamesIn } from "./line-reply"
 import { sendToBim, useBimChatStore } from "./bim-chat"
+import { replyStillOn } from "./loop-reply"
+import type { OpenLoop } from "@/lib/open-loops/loops"
+import type { List } from "@/lib/types"
 
 const NOW = new Date(2026, 10, 24, 9, 34, 0)
 const LATER = new Date(2026, 10, 24, 10, 5, 0)
@@ -144,5 +147,37 @@ describe("a reply to a recap", () => {
     applyTodoToday("call the fox people about bandana cost", NOW)
     const long = `${"filler words about the day ".repeat(30)} call the fox people about bandana cost`
     expect(await replyToLine("never mind", { id: "r", who: "bim", text: long }, LATER)).toBeNull()
+  })
+})
+
+describe("after an open-loop cue (2026-12-18)", () => {
+  const CUE = "Open loop: you said you would check out all shopping carts final spend (13 days ago)."
+  const seed = () => {
+    useTaskStore.setState({
+      lists: [{ id: "xmas", name: "Christmas list", color: "#999", createdAt: new Date(2026, 0, 1) } as List],
+      tasks: [{ id: "carts", title: "check out all shopping carts final spend", description: "check out all shopping carts final spend", type: "todo", completed: false, lists: [], createdAt: new Date(2026, 11, 5) } as never],
+    })
+  }
+
+  it("files \"add to christmas list: a, b\" as two items, and leaves the cue's to-do alone", async () => {
+    seed()
+    const last = await sendToBim("add to christmas list: hummingbird feeder, external harddrive", NOW, { llm: false, lastBim: CUE })
+    expect(last.route).toBe("LIST · add 2 · code")
+    expect(last.text).toContain("Added to Christmas list:")
+    const tasks = useTaskStore.getState().tasks
+    expect(tasks.filter((t) => t.lists?.includes("xmas")).map((t) => (t as { title?: string }).title)).toEqual(["Hummingbird feeder", "External harddrive"])
+    expect(tasks.find((t) => t.id === "carts")?.noteLog ?? []).toEqual([])
+  })
+
+  it("a still-on reply keeps the loop and puts it on today", () => {
+    seed()
+    const loop = { id: "l1", key: "intend|christmas finish list", kind: "intend", what: "finish my christmas list", status: "open", mentions: [{ address: "message:bim:demo-1", at: "2026-12-05T10:00:00", day: "2026-12-05", text: "finish my christmas list" }], days: 2, hedge: "will", soon: false, age: 13, quiet: 13, closeBy: {} } as unknown as OpenLoop
+    const cue = "Open loop: you said you would finish my christmas list (13 days ago, said on 2 days)."
+    const r = replyStillOn("lol yes it is a very very open loop i plan to finish today i really hope", cue, NOW, false, [loop])
+    expect(r?.route).toBe("REPLY · loop still on · code")
+    expect(r?.text).toContain("New To Do for today: Finish my christmas list")
+    const made = useTaskStore.getState().tasks.find((t) => t.id === r!.taskId)!
+    expect(new Date(made.scheduledDate as Date).getDate()).toBe(NOW.getDate())
+    expect(made.noteLog?.[0]?.text).toContain("plan to finish today")
   })
 })

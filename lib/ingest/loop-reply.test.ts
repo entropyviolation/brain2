@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { OpenLoop } from "@/lib/open-loops/loops"
 import { findDay } from "./bim-tell"
-import { cueBody, errandWords, gatherErrand, loopOfCue, saidDay } from "./loop-reply-read"
+import { cueBody, errandWords, gatherErrand, loopOfCue, readStillOn, saidDay } from "./loop-reply-read"
 
 const NOW = new Date(2026, 11, 13, 23, 0)
 const loop = (over: Partial<OpenLoop>): OpenLoop =>
@@ -61,5 +61,19 @@ describe("gatherErrand on a wide loop (2026-12-17)", () => {
     const wide = loop({ what: "fix the printer", with: undefined })
     const todos = Array.from({ length: 6 }, (_, i) => ({ id: `p${i}`, title: `printer fix ${i}` }))
     expect(gatherErrand(wide, todos)).toEqual([])
+  })
+})
+
+describe("readStillOn (2026-12-18)", () => {
+  it("reads a reply that keeps the loop and names a day", () => {
+    const said = "lol yes it is a very very open loop i plan to finish today i really hope. planning to add a bunch of stuff and also idk chess.com subscription for lessons?"
+    expect(readStillOn(said, false)).toEqual({ day: "today" })
+    expect(readStillOn("still need to, tomorrow for sure", false)).toEqual({ day: "tomorrow" })
+    expect(readStillOn("yeah going to do it tonight", false)).toEqual({ day: "today" })
+  })
+  it("leaves done, and a reply with no day", () => {
+    expect(readStillOn("yes did it today", true)).toBeNull()
+    expect(readStillOn("lol yes it is a very open loop", false)).toBeNull()
+    expect(readStillOn("Ada said it was fine today", false)).toBeNull()
   })
 })

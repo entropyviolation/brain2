@@ -27,7 +27,7 @@ import { finishTodo } from "./apply-todos"
 import { applyTodoAmend, readTodoAmend } from "./todo-amend"
 import { CLAIM_TYPE_ID } from "@/lib/modas/claim-type"
 import { cueBody } from "./loop-reply-read"
-import { replyToLoop } from "./loop-reply"
+import { replyStillOn, replyToLoop } from "./loop-reply"
 import { withDefaultItemWriteSource } from "@/lib/item-write-source"
 
 /** G1c: writes from this door name it; a caller's own source still wins. */
@@ -176,11 +176,14 @@ export async function replyToLine(text: string, ref: LineRef & { pair?: string }
     }
     const closed = replyToLoop(text, cue, now, how)
     if (closed) return { ...closed, route: closed.route.replace("· code", `· ${by}`) }
+    const kept = replyStillOn(text, cue, now, how === "done")
+    if (kept) return kept
   }
   const task = findTodo([ref.text, ref.pair ?? ""].filter(Boolean), now)
   if (!task) return null
   const name = itemTitleOrUntitled(task)
-  const amend = readTodoAmend(text)
+  // A reply to a cue never amends some other to-do the cue's words happen to match.
+  const amend = cue ? null : readTodoAmend(text)
   if (amend) {
     const out = applyTodoAmend(task, amend, text, now)
     return { text: out.lines.join("\n"), route: "REPLY · to-do amended · code", taskId: task.id }

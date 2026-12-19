@@ -31,9 +31,11 @@ import type { OpenLoop } from "@/lib/open-loops/loops"
 import { useTaskStore } from "@/lib/task-store"
 import type { Task } from "@/lib/types"
 import { findDay } from "./bim-tell"
-import { gatherErrand, loopOfCue, saidDay, type ErrandTask } from "./loop-reply-read"
+import { gatherErrand, loopOfCue, readStillOn, saidDay, type ErrandTask } from "./loop-reply-read"
+import { createScheduledTodoTask } from "@/components/Home/ToDo/todo-utils"
+import { scheduleFieldsForPeriod } from "@/lib/scheduling"
 
-export { gatherErrand, loopOfCue, saidDay } from "./loop-reply-read"
+export { gatherErrand, loopOfCue, readStillOn, saidDay } from "./loop-reply-read"
 
 export interface LoopReplyResult {
   text: string
@@ -119,4 +121,59 @@ export function replyToLoop(text: string, cue: string, now: Date, how: "done" | 
   }
   lines.push(`Loop closed: ${loop.with ? `${loop.with} ` : ""}${loop.what}`, `Noted on it: ${text.trim()}`, "Undo takes it all back.")
   return { text: lines.join("\n"), route: `REPLY · loop done${merged.length ? ` · merged ${merged.length + 1}` : ""} · code`, ...(closed ? { taskId: closed.id } : {}) }
+}
+
+const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+
+/** "you said you would finish my christmas list" → "Finish my christmas list". */
+function errandTitle(what: string): string {
+  const t = what.replace(/^(?:you\s+)?(?:said\s+)?(?:you\s+)?(?:would|will|'d|wanted\s+to|want\s+to|need\s+to|have\s+to)\s+/i, "").trim()
+  return t ? t[0]!.toUpperCase() + t.slice(1) : what
+}
+
+/**
+ * A reply to an "Open loop:" cue that says it is still on and names a day ("lol yes, I plan to finish today").
+ * The loop is kept (your word, a told claim), and its errand goes on that day's To Do: the open to-do that is the
+ * errand is moved to the day, or a new one is made from the loop's words. Your reply is noted on it. One undo step.
+ *
+ * Why (2026-12-18, live): the reply only logged, so the loop stayed a bare cue and nothing landed on today.
+ */
+export function replyStillOn(text: string, cue: string, now: Date, isDone: boolean, loops: readonly OpenLoop[] = liveLoops(now)): LoopReplyResult | null {
+  const still = readStillOn(text, isDone)
+  if (!still) return null
+  const loop = loopOfCue(cue, loops)
+  if (!loop) return null
+  const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (still.day === "tomorrow" ? 1 : 0), 12)
+  const errand = gatherErrand(loop, useTaskStore.getState().tasks.filter(isTodo) as ErrandTask[])
+  let taskId = ""
+  let title = ""
+  let made = false
+  withItemWriteSource({ surface: "bim", name: "Loop reply" }, () =>
+    runAsAction(`BIM: still on, ${loop.what}`, () => {
+      decideLoop(loop, "keep", now)
+      const store = useTaskStore.getState()
+      const note = makeNoteEntry(text.trim(), { now })
+      const cur = errand[0] ? store.tasks.find((t) => t.id === errand[0]!.id) : undefined
+      if (cur) {
+        store.updateTask({ ...cur, ...scheduleFieldsForPeriod("day", isoDay(day)), hiddenFromTodo: false, noteLog: note ? [...(cur.noteLog ?? []), note] : cur.noteLog } as Task)
+        taskId = cur.id
+        title = itemTitleOrUntitled(cur)
+      } else {
+        title = errandTitle(loop.what)
+        const task = createScheduledTodoTask({ description: title, period: "day", date: day })
+        store.addTask({ ...task, noteLog: note ? [note] : task.noteLog } as Task)
+        taskId = task.id
+        made = true
+      }
+    }),
+  )
+  forgetLoopCache()
+  const when = still.day === "tomorrow" ? "tomorrow" : "today"
+  const lines = [
+    `Still open, kept: ${loop.with ? `${loop.with} ` : ""}${loop.what}`,
+    made ? `New To Do for ${when}: ${title}` : `On To Do for ${when}: ${title}`,
+    `Noted on it: ${text.trim()}`,
+    "Undo takes it back.",
+  ]
+  return { text: lines.join("\n"), route: `REPLY · loop still on · code`, taskId }
 }
