@@ -174,7 +174,7 @@ function doneTask(task: Task, stamp: Date, now: Date): Task {
   }
 }
 
-function ensureBudgetList(op: Task): List {
+export function ensureBudgetList(op: Task): List {
   const store = useTaskStore.getState()
   const id = budgetListId(op.id)
   const have = store.lists.find((l) => l.id === id)

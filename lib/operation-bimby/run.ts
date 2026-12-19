@@ -35,6 +35,8 @@ import { logTime, renameOperation, setPartCurrentStage } from "@/components/Oper
 import { planSummary, readPastedPlan } from "@/lib/plan-paste-bimby/run"
 import { applyKeptPaste, applyWorkLog } from "./file-paste"
 import { applyStatusUpdate } from "./status-update-apply"
+import { applyBudgetTell, applyTodoTell } from "./tell-apply"
+import { readBudgetTell, readTodoTell } from "./tell"
 import { readRenameAsk } from "./rename"
 import { applyCompound } from "./work-now-apply"
 import type { ChatLine } from "./work-now"
@@ -305,6 +307,38 @@ export async function askOperationBimby(input: {
       thought: "Read by code (Plan Paste BIMBY): sections, tables, dated rows, lists and sentences. The local model then reads each section to tidy titles, add missed work and untick non-work; every change is checked against the plan's words.",
       plan,
       planPicked: plan.items.map((i) => i.id),
+    }
+  }
+  // A conversational line that names new to-dos or corrects the budget: read by
+  // code, so it works with the model off and never refuses. The line is kept on
+  // the Notes, a "by …" deadline is filed, and a cost the line names becomes a
+  // Budget row. The model is not asked.
+  const budgetTell = readBudgetTell(said, world)
+  if (budgetTell) {
+    const filed = applyBudgetTell(world, budgetTell, now)
+    return {
+      id: lineId("bimby"),
+      who: "bimby",
+      text: filed.text,
+      at,
+      by: "code",
+      ms: Date.now() - started,
+      thought: "Read by code as a budget correction: each clause with a dollar amount named a Budget row (or made one) and said it is paid, free, or expected. The money question is still answered by counting the rows.",
+      ...(filed.wrote.length ? { wrote: filed.wrote, undoLabel: filed.undoLabel } : {}),
+    }
+  }
+  const todoTell = readTodoTell(said, world, now)
+  if (todoTell) {
+    const filed = applyTodoTell(world, todoTell, now)
+    return {
+      id: lineId("bimby"),
+      who: "bimby",
+      text: filed.text,
+      at,
+      by: "code",
+      ms: Date.now() - started,
+      thought: "Read by code as to-dos: the line split into steps on sentence ends and verb conjunctions, a \"by …\" deadline filed where it named a real day, and the whole line kept on the Notes. Nothing was invented.",
+      ...(filed.wrote.length ? { wrote: filed.wrote, undoLabel: filed.undoLabel } : {}),
     }
   }
   const tell = readTell(said, world, now)
