@@ -8,6 +8,7 @@
  * said back, so nothing is guessed. Names of attributes stay words here; `list-setup.ts` resolves them.
  */
 
+import { splitFields } from "./lifecycle"
 import type { Intent } from "./parse"
 import type { ListSetupOp, ToolCall, World } from "./types"
 
@@ -30,6 +31,8 @@ const TYPE_WORD: Record<string, { type: Extract<ListSetupOp, { op: "attribute" }
   numeric: { type: "number" },
   date: { type: "datetime" },
   checkbox: { type: "boolean", display: "checkbox" },
+  binary: { type: "boolean", display: "checkbox" },
+  boolean: { type: "boolean", display: "checkbox" },
   "yes/no": { type: "boolean", display: "checkbox" },
   "yes or no": { type: "boolean", display: "checkbox" },
   toggle: { type: "boolean", display: "switch" },
@@ -40,10 +43,12 @@ const TYPE_WORD: Record<string, { type: Extract<ListSetupOp, { op: "attribute" }
 }
 
 /** Ops per sentence, in the order they must run (a column before its default, before the rule that sets it). */
-export function readSetupOps(text: string): { ops: ListSetupOp[]; left: string[] } {
+export function readSetupOps(text: string): { ops: ListSetupOp[]; left: string[]; scope: string } {
   const clauses = text.split(/(?<=[.!?])\s+|\n+/).map((c) => c.trim()).filter(Boolean)
-  const byStage: ListSetupOp[][] = [[], [], [], [], [], [], [], []]
+  const byStage: ListSetupOp[][] = [[], [], [], [], [], [], [], [], [], [], [], []]
   const left: string[] = []
+  /** Clauses that name another list on purpose ("add it to list Obtained"): left out when finding which list this is. */
+  const elsewhere = new Set<string>()
   const put = (stage: number, op: ListSetupOp) => byStage[stage]!.push(op)
 
   for (const c of clauses) {
@@ -63,6 +68,13 @@ export function readSetupOps(text: string): { ops: ListSetupOp[]; left: string[]
 
     // Any attribute: "add a text attribute called "Author"", "add a checkbox column "Owned" default no".
     const attr = new RegExp(String.raw`\b(?:add|create|make|give|new)\s+(?:an?\s+|the\s+)?(?:(text|number|numeric|date|yes\/no|yes or no|checkbox|toggle|switch|selection|select|dropdown)\s+)?(?:attribute|column|field|property)\s+(?:called|named|labell?ed|titled)?\s*(${QUOTE}[^"”'’]+${QUOTE}|[A-Za-z][\w -]*?)(?=\s+(?:with|to|that|which|and|where|for|default|options?)\b|[.,;!?]|$)`, "i").exec(c)
+    // "All items in this list should have a binary attribute "Obtained"".
+    const has = attr ? null : new RegExp(String.raw`\b(?:all|every|each)\s+(?:the\s+)?items?\s+(?:in|on)\s+(?:this|the)\s+list\s+(?:should|must|will|need to|needs to)\s+have\s+(?:an?\s+)?(text|number|numeric|date|yes\/no|yes or no|checkbox|binary|boolean|toggle|switch|selection|select|dropdown)?\s*(?:attribute|column|field|property)\s+(?:called|named|labell?ed|titled)?\s*(${QUOTE}[^"”'’]+${QUOTE}|[A-Za-z][\w-]*)`, "i").exec(c)
+    if (!hit && has) {
+      const kind = has[1] ? TYPE_WORD[has[1].toLowerCase()] : undefined
+      put(4, { op: "attribute", name: strip(has[2]!), type: kind?.type ?? "string", ...(kind?.display ? { display: kind.display } : {}) })
+      hit = true
+    }
     if (!hit && attr) {
       const kind = attr[1] ? TYPE_WORD[attr[1].toLowerCase()] : undefined
       const opts = /\b(?:with\s+)?(?:options?|choices?|values?)\s*(?:of|are|:)?\s*(.+?)(?=\s+(?:and\s+)?(?:default|where|once)\b|[.;!?]|$)/i.exec(c)?.[1]
@@ -128,9 +140,45 @@ export function readSetupOps(text: string): { ops: ListSetupOp[]; left: string[]
     const gone = /\b(?:once|when|after|as soon as)\s+(?:it(?:'s| is)\s+|an?\s+item\s+is\s+|something\s+is\s+)?([\w' -]+?)\s*,?\s*(?:it\s+)?(?:should|must|will|can|gets?|is)?\s*(?:be\s+|get\s+)?(?:taken\s+off|removed\s+from|hidden\s+from|off|out of)\s+(?:the\s+|this\s+)?(?:list|view)\b/i.exec(c)
     if (gone) { put(7, { op: "hide-button", attribute: "", value: strip(gone[1]!) }); hit = true }
 
+    // A window when an item is checked: "once obtained, pop up asking where I got it, when, how much it cost".
+    const TRIG = String.raw`\b(?:once|when|after|as soon as|if)\s+(?:an?\s+item\s+is\s+|it(?:'s| is)\s+|it gets\s+|something\s+is\s+)?([\w' -]+?)(?:\s*(?:=|is|==)\s*(?:true|yes|checked))?\s*,?\s*`
+    const prompt = new RegExp(TRIG + String.raw`(?:[^.]*?\b(?:pop\s*-?\s*up|popup|window|dialog|prompt|form)\b[^.]*?\b(?:ask(?:s|ing)?|input|enter|fill(?:\s+in)?|record|log)|(?:then\s+)?ask(?:s|ing)?)\s+(?:me\s+)?(?:to\s+)?(?:optionally\s+)?(?:input\s+|enter\s+|for\s+|about\s+)?([\s\S]+)$`, "i").exec(c)
+    if (prompt) {
+      const fields = splitFields(prompt[2]!.replace(/\s+(?:right after|immediately|following|after)\b.*$/i, ""))
+      if (fields.length) {
+        put(8, { op: "check-prompt", fields })
+        hit = true
+      }
+    }
+
+    // "Satisfaction should be a log", "keep a log of satisfaction". Distinct words, so read even beside another shape.
+    const log =
+      /\b((?:[\w'-]+\s+){0,2}[\w'-]+)(?:\s+with\s+[\w' -]+?)?\s+(?:should|must|will|needs? to)\s+(?:be\s+)?(?:an?\s+)?(?:log(?:ged)?|kept as a log|keep a log)\b/i.exec(c) ??
+      /\bkeep\s+(?:a\s+)?(?:dated\s+)?(?:log|history)\s+of\s+(?:the\s+|my\s+)?([\w' -]+?)(?=[.,;!?]|\s+(?:so|over|and)\b|$)/i.exec(c)
+    if (log) {
+      const name = strip(log[1]!).replace(/^(?:(?:the|and|but|also|so|my|its|then)\s+)+/i, "")
+      if (name) { put(9, { op: "log", attribute: name }); hit = true }
+    }
+
+    // "Let me mark that it ran out": a logged date, and how long one lasts.
+    const event = /\bmark\s+(?:that\s+)?(?:it|an item|something|a thing|the item|one)\s+(?:has\s+|as\s+)?([a-z][a-z' -]*?)(?=\s+(?:and|so|then)\b|[.,;!?(]|$)/i.exec(c)
+    if (event && !/^(?:done|complete[d]?|checked)$/i.test(event[1]!.trim())) {
+      put(10, { op: "event", name: strip(event[1]!) })
+      hit = true
+    }
+
+    // "Once obtained, add it to list "Obtained"": a list that fills itself.
+    const auto = new RegExp(TRIG + String.raw`(?:it\s+)?(?:should\s+(?:also\s+)?(?:be\s+)?|will\s+(?:be\s+)?|gets?\s+|must\s+(?:be\s+)?)?(?:automatically\s+)?(?:add(?:ed)?|put|move[d]?|cop(?:y|ied)|go(?:es)?|join(?:s)?)\s+(?:it\s+|them\s+)?(?:automatically\s+)?(?:to|on|onto|into|in)\s+(?:the\s+|my\s+)?(?:list\s+)?(?:${QUOTE}([^"“”'‘’]+)${QUOTE}|([A-Za-z][\w' -]*?))(?:\s+list)?(?=\s*[.,;!?(]|\s+(?:similar|like|the way|too|as well)\b|$)`, "i").exec(c)
+    if (!hit && auto) {
+      const trig = strip(auto[1]!)
+      put(11, { op: "auto-list", listName: strip(auto[2] ?? auto[3] ?? ""), attribute: /^(?:checked|ticked|done|completed?|checked off)$/i.test(trig) ? "" : trig, value: "" })
+      elsewhere.add(c)
+      hit = true
+    }
+
     if (!hit) left.push(c)
   }
-  return { ops: byStage.flat(), left }
+  return { ops: byStage.flat(), left, scope: clauses.filter((c) => !elsewhere.has(c)).join(" ") }
 }
 
 /** Null when the text holds nothing a list setup can do. `featureList` is the parser's list finder (named, else open). */
@@ -140,9 +188,9 @@ export function parseListSetup(
   featureList: (t: string) => { listId?: string; fail?: Intent },
 ): Intent | null {
   if (t.split("\n").filter((l) => l.trim()).length > 12) return null
-  const { ops, left } = readSetupOps(t)
+  const { ops, left, scope } = readSetupOps(t)
   if (!ops.length) return null
-  const fl = featureList(t)
+  const fl = featureList(scope)
   if (fl.fail) return fl.fail
   const call: ToolCall = { tool: "list-setup", listId: fl.listId!, ops }
   // A sentence nothing fit is said back by the session, so the person knows it was not read.

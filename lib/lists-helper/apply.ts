@@ -47,6 +47,7 @@ export function applyPlan(port: Port, call: ToolCall, approved: Plan): ApplyOutc
     if (list) {
       port.addList(list)
       undo.made.listId = list.id
+      if (plan.tool === "list-setup") undo.made.listFills = true
     }
     if (folder) {
       port.addFolder(folder)
@@ -82,6 +83,21 @@ export function applyPlan(port: Port, call: ToolCall, approved: Plan): ApplyOutc
     }
   }
 
+  // The other list an auto-list op fills: only its rules and columns change; undo puts each back.
+  if (plan.otherListEdit) {
+    const was = port.world().lists.find((l) => l.id === plan.otherListEdit!.before.id)
+    if (was) {
+      const bag = was as unknown as Record<string, unknown>
+      const next = { ...bag }
+      undo.otherListEdited = { listId: was.id, before: {} }
+      for (const k of plan.otherListEdit.keys) {
+        undo.otherListEdited.before[k] = bag[k] ?? null
+        next[k] = (plan.otherListEdit.after as unknown as Record<string, unknown>)[k]
+      }
+      port.updateList(next as unknown as typeof was)
+    }
+  }
+
   // A view feature only changes the list's Default view; undo puts the old one back.
   if (plan.listView) {
     const was = port.world().lists.find((l) => l.id === plan.listView!.before.id)
@@ -107,6 +123,11 @@ export function applyPlan(port: Port, call: ToolCall, approved: Plan): ApplyOutc
   for (const change of plan.changes) if (!restoredWhole.has(change.id)) undo.patches.push({ id: change.id, before: change.before })
   // One write for the whole plan. Item by item re-saves the entire store each time and freezes on a thousand.
   port.commitMany(plan.changes.map((c) => ({ id: c.id, patch: c.patch })))
+  // Links go in after the item writes, so a "future only" link already sees today's items opted out.
+  for (const link of plan.links ?? []) {
+    port.addListLink(link.sourceListId, link.targetListId)
+    ;(undo.linked ??= []).push(link)
+  }
   // Items have moved off the folded lists, so they can go. Undo puts them back where they were filed.
   if (plan.dropLists?.length) {
     undo.removedLists = []
@@ -126,7 +147,9 @@ export function applyPlan(port: Port, call: ToolCall, approved: Plan): ApplyOutc
     (plan.listAttrs && JSON.stringify(after.lists.find((l) => l.id === plan.listAttrs!.after.id)?.itemAttributes ?? null) !== JSON.stringify(plan.listAttrs.after.itemAttributes ?? null) ? "the list's attributes did not take the change." : null) ??
     (plan.listEdit && plan.listEdit.keys.find((k) => JSON.stringify((after.lists.find((l) => l.id === plan.listEdit!.after.id) as unknown as Record<string, unknown> | undefined)?.[k] ?? null) !== JSON.stringify((plan.listEdit!.after as unknown as Record<string, unknown>)[k] ?? null)) ? "the list's settings did not take the change." : null) ??
     (plan.listView && JSON.stringify(after.lists.find((l) => l.id === plan.listView!.after.id)?.defaultView ?? null) !== JSON.stringify(plan.listView.after.defaultView ?? null) ? "the list's Default view did not take the change." : null) ??
-    (plan.setup?.list && !after.lists.some((l) => l.id === plan.setup!.list!.id) ? `the new list "${plan.setup.list.name}" is missing.` : null)
+    (plan.setup?.list && !after.lists.some((l) => l.id === plan.setup!.list!.id) ? `the new list "${plan.setup.list.name}" is missing.` : null) ??
+    (plan.otherListEdit && JSON.stringify(after.lists.find((l) => l.id === plan.otherListEdit!.after.id)?.membershipRules ?? null) !== JSON.stringify(plan.otherListEdit.after.membershipRules ?? null) ? `"${plan.otherListEdit.before.name}" did not take the auto-add rule.` : null) ??
+    ((plan.links ?? []).find((k) => !(after.lists.find((l) => l.id === k.sourceListId)?.linkedTargetListIds ?? []).includes(k.targetListId)) ? "the list link did not take." : null)
   if (problem) {
     undoPlan(port, undo)
     writeJournal(null)
@@ -151,6 +174,8 @@ function doneText(plan: Plan): string {
     const noted = plan.changes.length
     return `Added ${made} ${made === 1 ? "thing" : "things"} to "${plan.title.split('"')[1] ?? "the list"}"${noted ? `, and noted ${noted} already there` : ""}. Say "undo" to take it all back.`
   }
+  if (plan.tool === "list-link") return `${plan.title}: done.${plan.changes.length ? ` ${plan.changes.length} ${plan.changes.length === 1 ? "item" : "items"} changed.` : ""} Say "undo" to take it back.`
+  if (plan.tool === "log-event") return `${plan.title}: noted. Say "undo" to take it back.`
   if (plan.tool === "list-setup") return `${plan.title}: done. ${plan.changes.length ? `${plan.changes.length} ${plan.changes.length === 1 ? "item" : "items"} got a value. ` : ""}Say "undo" to take it all back.`
   if (plan.tool === "view-feature") return `${plan.title.replace(/^Add /, "Added ").replace(/^Remove /, "Removed ")}. Open the list in Default view to use it. Say "undo" to take it back.`
   if (plan.merge) return `Merged. ${plan.merge.discardedIds.length} folded into "${plan.title.split('"')[1] ?? "the survivor"}". Say "undo" to bring them back.`
@@ -205,6 +230,18 @@ export function undoPlan(port: Port, undo: Undo): string {
       restored++
     }
   }
+  for (const link of undo.linked ?? []) port.removeListLink(link.sourceListId, link.targetListId)
+  if (undo.otherListEdited) {
+    const now = port.world().lists.find((l) => l.id === undo.otherListEdited!.listId)
+    if (now) {
+      const next = { ...(now as unknown as Record<string, unknown>) }
+      for (const [k, v] of Object.entries(undo.otherListEdited.before)) {
+        if (v === null) delete next[k]
+        else next[k] = v
+      }
+      port.updateList(next as unknown as typeof now)
+    }
+  }
   if (undo.relisted) {
     const now = port.world().lists.find((l) => l.id === undo.relisted!.id)
     if (now) {
@@ -224,7 +261,7 @@ export function undoPlan(port: Port, undo: Undo): string {
   if (undo.made) {
     const { listId, folderId, typeId } = undo.made
     // A list someone has used since keeps its items, so it stays; an empty one made here goes.
-    const used = listId ? port.world().tasks.some((t) => (t.lists ?? []).includes(listId)) : false
+    const used = listId && !undo.made.listFills ? port.world().tasks.some((t) => (t.lists ?? []).includes(listId)) : false
     if (listId && !used) port.removeList(listId)
     else if (listId) kept.push("the new list, because items are on it now")
     if (folderId && !used) port.removeFolder(folderId)

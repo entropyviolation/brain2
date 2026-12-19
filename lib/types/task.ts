@@ -1,5 +1,5 @@
 /** Room types: task. Split from the old lib/types.ts; import from "@/lib/types". */
-import type { AttributeValue, ItemNoteEntry, ItemResource, WatchedFolder } from "./attributes"
+import type { AttributeLogEntry, AttributeValue, ItemNoteEntry, ItemResource, WatchedFolder } from "./attributes"
 import type { DependencyCombine, Item, StepTier, Subtask } from "./item"
 import type { StoredBlockedReason } from "./review"
 import type { CompletedCertainty, DurationCertainty, SchedulePlacement, StartCertainty, TaskCompletionReview } from "./schedule"
@@ -196,6 +196,12 @@ export interface Task extends Item {
    * accrued regret ledger (`lib/regret-store.ts`), which counts overdue days.
    */
   missRegretLog?: MissRegretEntry[]
+  /**
+   * Past values of logged attributes (`AttributeDefinition.keepLog`), by attribute id, oldest first. The last
+   * entry equals the current value. Appended by the task store (`lib/attribute-log.ts`); read by the Lists
+   * BIMBY's "how long does X last" answer.
+   */
+  attributeLog?: Record<string, AttributeLogEntry[]>
   lists: string[] // ids of the lists this task belongs to; attrs inherited
   /**
    * List ids this item was manually removed from. Connected-list links

@@ -33,6 +33,7 @@
 import { tombstonesReplayMass } from "@/lib/vault-guard.js"
 import { create } from "zustand"
 import { stampListAddedAt, stampListAddedAtAll } from "@/lib/list-added-at"
+import { withAttributeLog } from "@/lib/attribute-log"
 import { applyMembershipRulesToTask, applyMembershipRulesToTasks, rulesChanged } from "@/lib/list-membership-rules"
 import { persist } from "zustand/middleware"
 import { sanitizeEnabledDisplays, type Task, type ItemRecord, type List, type Folder, type PriorityWeights } from "@/lib/types"
@@ -458,6 +459,8 @@ export const useTaskStore = create<TaskState>()(
             // doesn't double-award.
             const prev = state.tasks[index]
             updatedTask = noteTaskEstimate(prev, updatedTask)
+            // Logged attributes (`keepLog`) keep each dated value: satisfaction over time, every "ran out" day.
+            updatedTask = withAttributeLog(prev, updatedTask, state.lists, new Date())
             const justCompleted = !prev.completed && updatedTask.completed
             const justReopened = prev.completed && !updatedTask.completed
             // Phase 10: Done records the step level reached; reopening clears it.

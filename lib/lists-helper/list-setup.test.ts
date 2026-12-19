@@ -20,7 +20,7 @@ function setup() {
     commitMany: (cs) => { const by = new Map(cs.map((c) => [c.id, c.patch])); let n = 0; st.tasks = st.tasks.map((t) => { const p = by.get(t.id); if (!p) return t; n++; return applyItemEditPatch(t, p) }); return n },
     replaceTasks: () => {}, addItem: () => {}, addList: () => {}, removeItem: () => {},
     updateList: (l) => { st.lists = st.lists.map((x) => (x.id === l.id ? l : x)) },
-    removeList: () => {}, addFolder: () => {}, removeFolder: () => {}, fileList: () => {}, addType: () => {}, removeType: () => {},
+    removeList: () => {}, addListLink: () => {}, removeListLink: () => {}, addFolder: () => {}, removeFolder: () => {}, fileList: () => {}, addType: () => {}, removeType: () => {},
     untombstone: () => {}, isDismissed: () => false, dismiss: () => {},
   }
   return { st, port }

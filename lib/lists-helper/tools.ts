@@ -30,6 +30,8 @@ import { shoppingList } from "./shopping"
 import { viewFeature } from "./view-feature"
 import { docUpdate } from "./doc-update"
 import { listSetup } from "./list-setup"
+import { listLink } from "./list-link"
+import { lasts, logEvent } from "./lasts"
 import { addBooks, whichOf } from "./books"
 import { isHomeAllId, joinIds, listLabel, membersOf, onFn, onTest } from "./membership"
 import { CONFIRM_COUNT_ABOVE, type Candidate, type ItemChange, type Plan, type ToolCall, type ToolName, type ToolResult, type World } from "./types"
@@ -60,7 +62,10 @@ export const TOOLS: ToolSpec[] = [
   { name: "view-feature", label: "Add a view feature", does: "Hooks a prebuilt feature onto a list's Default view by filling its slots. A semantic search bar ranks items by how closely one attribute means the words typed. A hide button hides rows whose attributes equal the values you name (every value must hold) and toggles between two legends, such as hide built / show built. Remove takes it off.", writes: true, params: ["list", "kind", "label", "attribute", "matches"] },
   { name: "add-books", label: "Add things from a text", does: "Reads a pasted text (Name, Title. Why.) onto whatever list was named: films, records, books, anything. The name fills that list's own field for who made it, when it has one. The section is a tag and the why is a dated note. A thing already here is not added twice; it gets the note, and the maker or the tag when it lacked them. A thing that lives on another list joins this one.", writes: true, params: ["list", "things"] },
   { name: "which-of", label: "Which of these", does: "Ranks a pasted set against one list. The score is how many of that list's own titles and makers each note names. A thing already on the list is not the pick. Nothing verified: the list shows no favorite.", writes: false, params: ["list", "things"] },
-  { name: "list-setup", label: "Set up a list", does: "Changes a list's own settings and its items' values in one plan: description, name, item label, a new toggle / selection / text / number attribute with a default, a value given to the items already on it, \"checking an item sets this value\", and a Default-view button that hides items holding a value. Attributes and rules only grow; nothing is deleted.", writes: true, params: ["list", "description", "attribute", "default", "fill value", "check sets", "hide button"] },
+  { name: "list-setup", label: "Set up a list", does: "Changes a list's own settings and its items' values in one plan: description, name, item label, a new toggle / selection / text / number attribute with a default, a value given to the items already on it, \"checking an item sets this value\", a Default-view button that hides items holding a value, a window that asks for details when an item is checked off (where, when, cost, satisfaction), an attribute that keeps every dated value, \"mark that it ran out\", and \"once obtained, add it to list X\" (a list that fills itself). Attributes and rules only grow; nothing is deleted.", writes: true, params: ["list", "description", "attribute", "default", "fill value", "check sets", "hide button", "check window", "log", "event", "auto-list"] },
+  { name: "list-link", label: "Copy another list's items", does: "Items on another list also go on this one: just the ones there now (once), only ones added from now on, or both. Asks which when you don't say. Nothing is taken off a list.", writes: true, params: ["from list", "to list", "now / future / both"] },
+  { name: "lasts", label: "How long does it last", does: "Answers \"how long does a bottle of shampoo usually last me?\" from every start date and \"ran out\" date of items with that name, paired oldest first, with the average and when the current one should run out.", writes: false, params: ["thing"] },
+  { name: "log-event", label: "Mark that it ran out", does: "\"Shampoo ran out\" (or \"yesterday\", \"on Dec 3\") puts that day on the item's logged date, kept with every earlier one.", writes: true, params: ["item", "day"] },
   { name: "doc-update", label: "Update from a doc", does: "Reads a pasted document (an audit, a status table, a backlog review) and updates the list from it: each row is matched to its item, which takes the row's status, a dated note with everything said about it and its section as a tag; long captured titles take the doc's name, duplicates merge, and rows that fit nothing become new items. Nothing is deleted.", writes: true, params: ["list", "document", "rename all"] },
   { name: "collect-items", label: "Collect items", does: "Puts items that match (a type, a list, not on another list, due between two days) on a list, or on a new list with its own folder and item type.", writes: true, params: ["type", "in list", "not in list", "due", "to list or new list", "folder", "item type"] },
 ]
@@ -990,6 +995,12 @@ export function runTool(w: World, call: ToolCall, opts: { now?: Date; isDismisse
       return whichOf(w, call)
     case "doc-update":
       return docUpdate(w, call, now, opts.isDismissed)
+    case "list-link":
+      return listLink(w, call)
+    case "lasts":
+      return lasts(w, call, now)
+    case "log-event":
+      return logEvent(w, call, now)
   }
 }
 

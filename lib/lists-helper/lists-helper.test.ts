@@ -63,6 +63,12 @@ function harness(tasks: Task[], lists: List[], folders: Folder[] = [], typeRows:
       state.lists = state.lists.filter((l) => l.id !== id)
       state.folders = state.folders.map((f) => ({ ...f, listIds: f.listIds.filter((x) => x !== id) }))
     },
+    addListLink: (a, b) => {
+      state.lists = state.lists.map((l) => (l.id === a ? { ...l, linkedTargetListIds: [...new Set([...(l.linkedTargetListIds ?? []), b])] } : l))
+    },
+    removeListLink: (a, b) => {
+      state.lists = state.lists.map((l) => (l.id === a ? { ...l, linkedTargetListIds: (l.linkedTargetListIds ?? []).filter((x) => x !== b) } : l))
+    },
     addFolder: (f) => {
       state.folders = [...state.folders, f]
     },

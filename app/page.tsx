@@ -85,6 +85,7 @@ import { SessionDebriefHost } from "@/components/Home/Tracking/session-debrief-d
 import { parseModulePopoutModuleId } from "@/components/Modules/workspace/module-popout"
 import { parseSheetPopoutCategoryId } from "@/components/spreadsheet/sheet-popout"
 import { ListsBimbyHost } from "@/components/Lists/ListsBimbyHost"
+import { CheckPromptHost } from "@/components/Lists/CheckPromptHost"
 import { initWorkflowEngine, createTaskRepositoryAdapter } from "@/lib/services/item-mutation-service"
 
 // Lazy load components to improve initial load time
@@ -537,6 +538,7 @@ export default function Home() {
       </Suspense>
     ) : null}
     <ListsBimbyHost />
+    <CheckPromptHost />
     {dockItemId ? (
       <Suspense fallback={null}>
         <TaskDetailPopup

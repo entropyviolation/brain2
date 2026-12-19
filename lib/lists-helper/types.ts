@@ -40,6 +40,9 @@ export type ToolName =
   | "list-setup"
   | "add-books"
   | "which-of"
+  | "list-link"
+  | "lasts"
+  | "log-event"
 
 /** One call to one tool, with every name already resolved to an id. */
 export type ToolCall =
@@ -119,6 +122,19 @@ export type ToolCall =
       skipped?: number
     }
   | { tool: "which-of"; listId: string; books: { author: string; title: string; note: string; section: string; orWith?: string }[] }
+  | {
+      tool: "list-link"
+      /** The list whose items are copied. */
+      sourceListId: string
+      /** The list they join. */
+      targetListId: string
+      /** now: the items there today, once. future: only items added from here on. both: today's and every later one. */
+      when: "now" | "future" | "both"
+    }
+  /** "How long does a bottle of shampoo usually last me?": paired start and end dates of items with that name. */
+  | { tool: "lasts"; words: string }
+  /** "Shampoo ran out": a logged date attribute on one item gets today (or a named day). */
+  | { tool: "log-event"; itemId: string; attributeId: string; date: string }
   | { tool: "lookup-id"; what: LookupKind; words: string; /** Narrow lists to those in this folder. */ folderId?: string; /** Narrow items to this primary type. */ typeId?: string }
 
 /** One edit to a list's own settings, attributes or items' values. Attribute names are resolved when planned. */
@@ -137,6 +153,17 @@ export type ListSetupOp =
   | { op: "check-sets"; attribute: string; value: string }
   /** A Default-view button that hides items whose attribute holds the value ("Hide found" / "Show found"). */
   | { op: "hide-button"; attribute: string; value: string; label?: string; showLabel?: string }
+  /**
+   * Checking an item opens a window asking for these, all optional. Each is a few words ("where I got it",
+   * "how much it cost"); a missing attribute is made, its kind read from the words (`lifecycle.ts`).
+   */
+  | { op: "check-prompt"; fields: string[] }
+  /** This attribute keeps every dated value (satisfaction over time). */
+  | { op: "log"; attribute: string }
+  /** "Mark that it ran out": a logged date attribute, and the list learns how long an item lasts (start to it). */
+  | { op: "event"; name: string }
+  /** Items on this list whose attribute holds the value also join another list, made when missing ("Obtained"). */
+  | { op: "auto-list"; listName: string; attribute: string; value: string }
 
 export type LookupKind = "list" | "item" | "folder" | "type"
 
@@ -234,6 +261,13 @@ export interface Plan {
   listView?: { before: List; after: List }
   /** A list's own settings as they are and as they will be (`list-setup` only). `keys` names the fields that differ. */
   listEdit?: { before: List; after: List; keys: string[] }
+  /**
+   * A second list a `list-setup` changes (the list an `auto-list` op fills): only `membershipRules` and
+   * `itemAttributes`, and both only grow.
+   */
+  otherListEdit?: { before: List; after: List; keys: ("membershipRules" | "itemAttributes")[] }
+  /** Connected-list links a `list-link` makes (`List.linkedTargetListIds`). Undo takes them off again. */
+  links?: { sourceListId: string; targetListId: string }[]
   /** The attribute ids `list-setup` or `add-books` may write values to. */
   setupAttrIds?: string[]
   /** Items touched in all (changes, discards, creates). Over `CONFIRM_COUNT_ABOVE` the person types the number. */
@@ -278,6 +312,9 @@ export interface Port {
   /** Replace a list's own fields (its pinned item types). Only `retype-items` with `dropTypeId` calls this. */
   updateList(list: List): void
   removeList(id: string): void
+  /** Connect two lists (A's items also join B), and take that link off again. Only `list-link` calls these. */
+  addListLink(sourceListId: string, targetListId: string): void
+  removeListLink(sourceListId: string, targetListId: string): void
   addFolder(folder: Folder): void
   removeFolder(id: string): void
   fileList(folderId: string, listId: string): void
@@ -298,7 +335,7 @@ export interface Undo {
   created: string[]
   tombstoned: string[]
   /** What a plan made besides items. */
-  made?: { listId?: string; folderId?: string; typeId?: string }
+  made?: { listId?: string; folderId?: string; typeId?: string; /** The list fills itself by a rule (`list-setup` auto-list): undo takes it away even with items on it. */ listFills?: boolean }
   /** A list whose pinned types a plan changed, as it was before. */
   repinned?: List
   /** Lists a merge took away, and the folder each was in. */
@@ -307,6 +344,10 @@ export interface Undo {
   relisted?: List
   /** A list's own fields a `list-setup` changed: each key with its old value (null when it was absent). */
   listEdited?: { listId: string; before: Record<string, unknown> }
+  /** The second list a `list-setup` changed: each key with its old value (null when it was absent). */
+  otherListEdited?: { listId: string; before: Record<string, unknown> }
+  /** Links a plan made. */
+  linked?: { sourceListId: string; targetListId: string }[]
   /** A list whose attributes a plan changed: its attributes as they were before. */
   reattributed?: { listId: string; itemAttributes: List["itemAttributes"] }
 }

@@ -76,6 +76,8 @@ export function browserPort(): Port {
       for (const f of s.folders) if (f.listIds.includes(id)) s.removeListFromFolder(f.id, id)
       s.deleteList(id)
     },
+    addListLink: (sourceListId, targetListId) => useTaskStore.getState().addListLink(sourceListId, targetListId),
+    removeListLink: (sourceListId, targetListId) => useTaskStore.getState().removeListLink(sourceListId, targetListId),
     addFolder: (folder) => useTaskStore.getState().addFolder(folder),
     removeFolder: (id) => useTaskStore.getState().deleteFolder(id),
     fileList: (folderId, listId) => useTaskStore.getState().addListToFolder(folderId, listId),

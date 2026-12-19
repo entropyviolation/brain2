@@ -237,6 +237,26 @@ export interface List {
   detailPanels?: ItemDetailPanel[]
   /** Panels to hide even if the item type (or another list) would show them. */
   hiddenDetailPanels?: ItemDetailPanel[]
+  /**
+   * Checking an item on this list opens a small window that asks for these attributes, all optional
+   * (where it came from, when, what it cost, how happy you are with it). Skip writes nothing.
+   * Shown by `components/Lists/CheckPromptHost.tsx`; set by the Lists BIMBY (`list-setup` op `check-prompt`).
+   */
+  checkPrompt?: ListCheckPrompt
+  /**
+   * How long one of these lasts: from `startAttributeId` (a date; absent = the day it was checked off) to
+   * `endAttributeId` (a logged date such as "Ran out"). The Lists BIMBY answers "how long does X last me"
+   * from every item with that name (`lib/lists-helper/lasts.ts`).
+   */
+  lasts?: { startAttributeId?: string; endAttributeId: string }
+}
+
+/** `List.checkPrompt`: what to ask when an item is checked off. */
+export interface ListCheckPrompt {
+  /** Attribute ids asked for, in order. A date one starts at today. */
+  attributeIds: string[]
+  /** Window title. Default "Checked off". */
+  title?: string
 }
 
 /** One thing a list button does to each selected item, in order. */

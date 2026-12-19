@@ -10,11 +10,14 @@
 import { parseDueClause } from "./dates"
 import { bookListWords, booksFromAsk, isWhichAsk, looksLikeBookImport, parseBooks, whichListWords } from "./books"
 import type { BookRow } from "./books"
+import type { Task } from "@/lib/types"
 import { looksLikePaste, parsePaste } from "./paste"
 import { itemIdsIn, listsNamed, resolveFolder, resolveList, resolveType, type Resolved } from "./resolve"
 import { VIEW_FEATURES } from "@/lib/list-view-features/catalog"
 import { hideLegends, readHideButton } from "@/lib/list-view-features/hide-toggle"
 import { parseListSetup } from "./parse-setup"
+import { eventDay, lastingItems, lastingLists, listDefs } from "./lasts"
+import { titleOf } from "./resolve"
 import { findViewFeature, listAttributeDefs, resolveAttribute } from "./view-feature"
 import type { CollectDest, CollectFilter, ToolCall, World } from "./types"
 
@@ -179,6 +182,18 @@ export function parseIntent(w: World, text: string, ctx: Context = {}): Intent {
     const r = resolveList(w, unquote(focus[1]!))
     return r.ok ? { kind: "focus", listId: r.id, name: r.name } : failed(t, focus[1]!, r)
   }
+
+  // "How long does a bottle of shampoo usually last me?"
+  const howLong = /^(?:so\s+|and\s+|ok\s+)?how\s+long\s+(?:does|do|did|will|would|should)\s+(.+?)\s+(?:usually\s+|normally\s+|typically\s+|generally\s+)?last(?:\s+(?:me|us|for me|for us))?(?:\s+(?:usually|on average|typically))?\s*\??$/i.exec(t)
+  if (howLong) return { kind: "tool", call: { tool: "lasts", words: howLong[1]! } }
+
+  // "Shampoo ran out" on a list that tracks it.
+  const event = parseEvent(w, t, ctx.now ?? new Date())
+  if (event) return event
+
+  // "All items added to Groceries should be added to this list as well."
+  const link = parseListLink(w, t, ctx)
+  if (link) return link
 
   // "which of these would I most enjoy?" against a named list, from this paste or the one just read.
   const which = parseWhich(w, t, ctx)
@@ -909,4 +924,72 @@ function parseViewFeature(w: World, t: string, ctx: Context): Intent | null {
   const labelPlain = labelQuoted ? null : /\b(?:label(?:l)?ed|called|named|titled)\s+(.+?)(?=\s+(?:that|which|to|for|on|in|by|where|and)\b|[,.;]|$)/i.exec(t)
   const label = (labelQuoted?.[1] ?? labelPlain?.[1])?.trim() || VIEW_FEATURES["semantic-search"].defaultLabel(ar.def.name)
   return { kind: "tool", call: { tool: "view-feature", op: "add", listId: list.id, kind: "semantic-search", label, attributeId: ar.def.id } }
+}
+
+
+// ---------------------------------------------------------------- lasting things and list links
+
+const escapeRe = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+
+/** "Shampoo ran out (yesterday | on Dec 3)": the end date a lasting list keeps, for the one item with that name. */
+function parseEvent(w: World, t: string, now: Date): Intent | null {
+  for (const list of lastingLists(w)) {
+    const def = listDefs(w, list).find((d) => d.id === list.lasts!.endAttributeId)
+    if (!def?.name) continue
+    const name = escapeRe(def.name.trim()).replace(/\s+/g, "\\s+")
+    const m =
+      new RegExp(`^(?:the\\s+|my\\s+|our\\s+)?(.+?)\\s+(?:has\\s+|have\\s+|just\\s+)?${name}(?:\\s+(today|yesterday|\\d+\\s+days?\\s+ago|on\\s+.+))?[.!]?$`, "i").exec(t) ??
+      new RegExp(`^mark\\s+(?:that\\s+)?(?:the\\s+|my\\s+)?(.+?)\\s+(?:as\\s+|has\\s+)?${name}(?:\\s+(today|yesterday|\\d+\\s+days?\\s+ago|on\\s+.+))?[.!]?$`, "i").exec(t)
+    if (!m) continue
+    const day = eventDay(m[2], now)
+    if (!day) return err(`I could not read "${m[2]}" as a day. Say today, yesterday, 3 days ago, or a date like 2026-12-01.`)
+    const hits = lastingItems(w, m[1]!).filter((h) => h.list.lasts?.endAttributeId === def.id)
+    if (!hits.length) return err(`I have nothing called "${m[1]}" on a list that tracks "${def.name}".`)
+    const titles = [...new Set(hits.map((h) => titleOf(h.task)))]
+    const exact = hits.filter((h) => titleOf(h.task).toLowerCase() === m[1]!.trim().toLowerCase())
+    const pool = exact.length ? exact : titles.length === 1 ? hits : []
+    if (!pool.length) return { kind: "error", text: `Which one ${def.name.toLowerCase()}?`, suggest: titles.slice(0, 6).map((x) => ({ label: x, text: `${x} ${def.name.toLowerCase()}${m[2] ? ` ${m[2]}` : ""}` })) }
+    // The newest one: the bottle bought last is the one in use.
+    const at = (x: Task) => new Date((x.completedDate as Date | string | undefined) ?? x.createdAt).getTime() || 0
+    const pick = [...pool].sort((a, b) => at(b.task) - at(a.task))[0]!
+    return { kind: "tool", call: { tool: "log-event", itemId: pick.task.id, attributeId: def.id, date: day } }
+  }
+  return null
+}
+
+/** "All items added to X should be added to this list as well": which list, which way, and now / future / both. */
+function parseListLink(w: World, t: string, ctx: Context): Intent | null {
+  const NAME = `(?:["“'‘]([^"”'’]+)["”'’]|\\{([^}]+)\\}|([A-Za-z0-9][\\w' &-]*?))`
+  const m = new RegExp(`\\b(?:all|every|any|each)\\s+(?:the\\s+|new\\s+)?(?:items?|things?|entries)\\s+(?:that\\s+(?:are|get|is)\\s+)?(?:added\\s+to|on|in|put\\s+on|from)\\s+(?:the\\s+|my\\s+)?(?:list\\s+)?${NAME}(?:\\s+list)?\\s+(?:should|must|will|to|need to)\\s+(?:also\\s+)?(?:be\\s+)?(?:also\\s+)?(?:added|go|appear|show up|copied|join|put)\\s+(?:to|on|in|into|onto)\\s+(?:(this\\s+list|here|this one)|(?:the\\s+|my\\s+)?(?:list\\s+)?${NAME}(?:\\s+list)?)(?=\\s+(?:as well|too)\\b|\\s*[.,;!?(]|\\s+(?:and|but|just|only|both)\\b|$)`, "i").exec(t)
+  if (!m) return null
+  const srcWords = (m[1] ?? m[2] ?? m[3] ?? "").trim()
+  const src = resolveList(w, srcWords)
+  if (!src.ok) return failed(t, srcWords, src)
+  let targetId = ctx.listId
+  if (!m[4]) {
+    const words = (m[5] ?? m[6] ?? m[7] ?? "").trim()
+    const r = resolveList(w, words)
+    if (!r.ok) return failed(t, words, r)
+    targetId = r.id
+  }
+  if (!targetId) return err("Which list should they go on? Open it and ask from its BIMBY, or name it.")
+  const rest = t.toLowerCase()
+  const when: "now" | "future" | "both" | null =
+    /\b(?:both|now and (?:in the |all )?future|existing and (?:future|new)|current and (?:future|new)|past and future|already there and (?:new|future)|the ones there now and)\b/.test(rest) ? "both"
+    : /\b(?:future|from now on|going forward|only new|new ones only|just new|added later|from here on)\b/.test(rest) ? "future"
+    : /\b(?:just|only)\s+(?:the\s+)?(?:ones?|items?|things?)\s+(?:that\s+are\s+)?(?:there\s+|on it\s+)?(?:now|today|already|right now)\b|\b(?:just|only)\s+(?:the\s+)?(?:current|existing)\b|\bjust\s+(?:this\s+)?once\b|\bone[- ]time\b/.test(rest) ? "now"
+    : null
+  if (!when) {
+    const base = t.replace(/[.!?\s]+$/, "")
+    return {
+      kind: "error",
+      text: `Just the items on "${src.name}" now, or also every item added to it later?`,
+      suggest: [
+        { label: "Now and future", text: `${base}. Both now and future.` },
+        { label: "Only future ones", text: `${base}. Only future items.` },
+        { label: "Just the ones now", text: `${base}. Just the items there now.` },
+      ],
+    }
+  }
+  return { kind: "tool", call: { tool: "list-link", sourceListId: src.id, targetListId: targetId, when } }
 }

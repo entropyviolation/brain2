@@ -55,6 +55,19 @@ export interface AttributeDefinition {
   datetimeMode?: "date" | "time" | "datetime"
   /** ISO time this definition was created. Older definitions omit it. */
   createdAt?: string
+  /**
+   * Keep every value this attribute has held, dated, on `Task.attributeLog` (a satisfaction that changes over
+   * time, each "ran out" day). The current value stays in `attributes`; the task store appends on each change
+   * through `updateTask` (`lib/attribute-log.ts`). Bulk writes through `setTasks` do not append.
+   */
+  keepLog?: boolean
+}
+
+/** One dated value of a logged attribute (`AttributeDefinition.keepLog`). */
+export interface AttributeLogEntry {
+  /** ISO time the value was set. */
+  at: string
+  value: AttributeValue
 }
 
 /** A folder whose file changes count as work on the item (`Task.watchedFolders`). */
