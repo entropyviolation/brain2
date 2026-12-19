@@ -39,6 +39,8 @@ interface CommandsState {
   /** Keep a command, replacing one with the same id. */
   save: (c: Omit<SavedCommand, "at" | "source">, now?: Date) => SavedCommand
   forget: (id: string, now?: Date) => void
+  /** Remove a saved row entirely, no tombstone: undo of a save that made it. */
+  drop: (id: string) => void
 }
 
 export const useCommandsStore = create<CommandsState>()(
@@ -53,6 +55,9 @@ export const useCommandsStore = create<CommandsState>()(
       forget: (id, now = new Date()) => {
         const was = get().saved.find((s) => s.id === id)
         set({ saved: [...get().saved.filter((s) => s.id !== id), { id, name: was?.name ?? id, command: "", gone: true, at: now.toISOString() }] })
+      },
+      drop: (id) => {
+        set({ saved: get().saved.filter((s) => s.id !== id) })
       },
     }),
     {

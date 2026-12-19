@@ -8,6 +8,7 @@ import { peekUndoLabel, peekUndoSeq, undoLastAction } from "@/lib/action-history
 import { recordRouteVerdict } from "@/lib/bim-flow/route-verdicts"
 import { CORRECT_TTL_MS, parseCorrection, whenLabel, type Correction } from "./bim-correct"
 import { undoLastCue } from "./bim-keep"
+import { undoLastCommand } from "@/lib/commands-bimby/run"
 import { undoLastMoney } from "@/lib/finance-bimby/apply"
 import { openMoneyQuestion, tryMoney } from "@/lib/finance-bimby/run"
 import { undoLastFood } from "@/lib/food-bimby/apply"
@@ -85,6 +86,12 @@ export async function tryCorrect(
   if (/^KEEP · cue/.test(turn.route ?? "") && fix.kind === "undo") {
     mem.last = null
     return correctLine(undoLastCue(now) ?? "There is no recent reminder to undo.")
+  }
+  // A command saved or forgotten just now: "undo" takes that back, not an older executor write. On 2026-12-19
+  // "undo" after saving "google it" as a command undid an Inbox filing instead.
+  if (/^COMMANDS · (?:saved|updated|forgot)/.test(turn.route ?? "") && fix.kind === "undo") {
+    mem.last = null
+    return correctLine(undoLastCommand(now) ?? "There is nothing recent of the Commands BIMBY's to undo.")
   }
   const did = turn.filed ? `I filed "${turn.said}"${turn.filedAs ? ` (${turn.filedAs})` : ""}.` : `I did not file "${turn.said}".`
 

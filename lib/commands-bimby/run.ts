@@ -16,8 +16,24 @@ export const PASTE_TTL_MS = 15 * 60 * 1000
 type Waiting = { kind: "paste"; name: string; at: number; more?: string[] } | { kind: "name"; command: string; at: number }
 let waiting: Waiting | null = null
 
+/** The last save or forget, so "undo" can put it back. In memory, like the paste wait. */
+type CommandUndo = { label: string; at: number; run: () => void }
+let lastCommandUndo: CommandUndo | null = null
+/** How long "undo" still means the last command save or forget. */
+export const COMMAND_UNDO_TTL_MS = 30 * 60 * 1000
+
 export function resetCommandsForTests(): void {
   waiting = null
+  lastCommandUndo = null
+}
+
+/** Take back the last save or forget. Null when none is fresh enough. */
+export function undoLastCommand(now = new Date()): string | null {
+  if (!lastCommandUndo || now.getTime() - lastCommandUndo.at > COMMAND_UNDO_TTL_MS) return null
+  const { label, run } = lastCommandUndo
+  lastCommandUndo = null
+  run()
+  return `Undone: ${label}.`
 }
 
 export interface CommandsReply {
@@ -36,7 +52,16 @@ function keep(name: string, command: string, now: Date): CommandsReply {
   const words = wordsOf(name).filter((w) => w.length > 2)
   const id = commandId(name)
   const was = knownCommands().find((c) => c.id === id)
+  const before = useCommandsStore.getState().saved.find((s) => s.id === id)
   useCommandsStore.getState().save({ id, name: titleOf(name), command, words }, now)
+  lastCommandUndo = {
+    label: titleOf(name),
+    at: now.getTime(),
+    run: () => {
+      if (before) useCommandsStore.getState().save(before, now)
+      else useCommandsStore.getState().drop(id)
+    },
+  }
   waiting = null
   return {
     text: `${was ? "Updated" : "Saved"}: ${titleOf(name)}.\n${command}\n\nAsk me "what's the command to ${name}?" any time. ${CLI}`,
@@ -47,7 +72,9 @@ function keep(name: string, command: string, now: Date): CommandsReply {
 /** Plain words to a person, not a command: a pronoun or question word, or more than six words with no shell in them. */
 export function readsAsSentence(t: string): boolean {
   if (t.includes("\n")) return false
-  return /\b(?:i|i'm|im|i've|me|my|you|your|we|us|our|everyone|everything|someone|what|who|when|where|why|how|please|pls|thanks)\b/i.test(t) || t.split(/\s+/).length > 6
+  // Object pronouns too: "google it", "look that up" are instructions to BIM, not the command to keep
+  // (2026-12-19 "google it", the answer to "what time does it's raw open", was saved as that command).
+  return /\b(?:i|i'm|im|i've|me|my|you|your|we|us|our|everyone|everything|someone|it|that|this|them|those|these|what|who|when|where|why|how|please|pls|thanks)\b/i.test(t) || t.split(/\s+/).length > 6
 }
 
 /** Answer a line, or null when it is not for this BIMBY. Never throws. */
@@ -107,7 +134,17 @@ export function tryCommands(text: string, now: Date): CommandsReply | null {
     case "forget": {
       const hit = bestCommands(all, ask.words)
       if (hit.length !== 1) return { text: hit.length ? `Which one: ${hit.map((c) => c.name).join(" or ")}?` : `I don't have a command for "${ask.words}".`, route: "COMMANDS · forget · code" }
-      useCommandsStore.getState().forget(hit[0]!.id, now)
+      const id = hit[0]!.id
+      const before = useCommandsStore.getState().saved.find((s) => s.id === id)
+      useCommandsStore.getState().forget(id, now)
+      lastCommandUndo = {
+        label: hit[0]!.name,
+        at: now.getTime(),
+        run: () => {
+          useCommandsStore.getState().drop(id)
+          if (before) useCommandsStore.getState().save(before, now)
+        },
+      }
       return { text: `Forgot: ${hit[0]!.name}.`, route: "COMMANDS · forgot · code" }
     }
     case "recall": {

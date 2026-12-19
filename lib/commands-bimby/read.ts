@@ -130,6 +130,10 @@ export function readCommandAsk(raw: string): CommandAsk | null {
   if (LIST.test(text)) return { kind: "list" }
   const forget = FORGET.exec(text)
   if (forget) return { kind: "forget", words: forget[1]! }
+  // Hours, not a command: "what time does the raw open?" asks when a place opens, not which command opens it.
+  // On 2026-12-19 it read as "the command to time does it's raw open", and "google it" was then saved as the answer.
+  if (/\bwhat\s+time\b/i.test(text)) return null
+  if (/\bwhen\b/i.test(text) && /\b(?:open|opens|opening|close|closes|closing)\b/i.test(text)) return null
   // A recall is a short question. On 2026-12-03 a 1,600-character dictated plan ending in "what are my other habits?"
   // held "open" and "start" and was answered with the iPhone reinstall command.
   // The run word must be in the asking sentence. On 2026-12-09 "… still need to change and start painting. What else was

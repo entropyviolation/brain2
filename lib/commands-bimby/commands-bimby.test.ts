@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import { resetAllStores } from "@/tests/test-utils"
 import { useBimChatStore, sendToBim } from "@/lib/ingest/bim-chat"
+import { forgetBetweenTurns } from "@/lib/ingest/bim-chat-memory"
 import { bestCommands, matchCommands, mergeCommands, SEED_COMMANDS } from "./commands.mjs"
 import { cleanPaste, looksLikeShell, ownThingOf, readAddHow, readCommandAsk } from "./read"
-import { resetCommandsForTests, tryCommands } from "./run"
+import { resetCommandsForTests, tryCommands, undoLastCommand } from "./run"
 import { knownCommands, useCommandsStore } from "./store"
 
 const now = new Date("2026-11-21T02:27:00")
@@ -55,6 +56,10 @@ describe("readCommandAsk", () => {
     expect(looksLikeShell("what time is it?")).toBe(false)
     expect(cleanPaste("```bash\n$ cd ~/x\n$ npm start\n```")).toBe("cd ~/x\nnpm start")
   })
+  it("leaves a clock question for chat, not a command recall", () => {
+    expect(readCommandAsk("what time does the raw open?")).toBeNull()
+    expect(readCommandAsk("when does the store close?")).toBeNull()
+  })
 })
 
 describe("Commands BIMBY in chat", () => {
@@ -63,6 +68,7 @@ describe("Commands BIMBY in chat", () => {
     resetCommandsForTests()
     useCommandsStore.setState({ saved: [] })
     useBimChatStore.setState({ lines: [], busy: false })
+    forgetBetweenTurns()
   })
 
   it("asks for the paste, keeps it word for word, and says it back", () => {
@@ -96,6 +102,35 @@ describe("Commands BIMBY in chat", () => {
     expect(tryCommands("cd photo-sorter chmod +x run.sh ./run.sh", now)?.route).toBe("COMMANDS · saved · code")
   })
 
+  it("lets an instruction to BIM through while waiting for a paste, instead of saving it as the command", () => {
+    tryCommands("remember this command to back up the vault", now)
+    expect(tryCommands("google it", now)).toBeNull()
+    expect(useCommandsStore.getState().saved).toHaveLength(0)
+  })
+
+  it("undoes the last save and the last forget", () => {
+    tryCommands("remember this command to back up the vault", now)
+    tryCommands("cd ~/vault && tar czf backup.tgz .", now)
+    expect(knownCommands().some((c) => c.id === "back-up-vault")).toBe(true)
+    expect(undoLastCommand(now)).toBe("Undone: Back up the vault.")
+    expect(knownCommands().some((c) => c.id === "back-up-vault")).toBe(false)
+
+    tryCommands("forget the command for playlistlab", now)
+    expect(knownCommands().some((c) => c.id === "playlistlab")).toBe(false)
+    expect(undoLastCommand(now)).toBe("Undone: PlaylistLab.")
+    expect(knownCommands().some((c) => c.id === "playlistlab")).toBe(true)
+  })
+
+  it("takes back the command just saved when you say undo, LLM off", async () => {
+    await sendToBim("remember this command to back up the vault", now, { llm: false })
+    await sendToBim("cd ~/vault && tar czf backup.tgz .", now, { llm: false })
+    expect(knownCommands().some((c) => c.id === "back-up-vault")).toBe(true)
+    const undone = await sendToBim("undo", now, { llm: false })
+    expect(undone.route).toBe("CORRECT · code")
+    expect(undone.text).toBe("Undone: Back up the vault.")
+    expect(knownCommands().some((c) => c.id === "back-up-vault")).toBe(false)
+  })
+
   it("forgets one, shipped or saved", () => {
     tryCommands("forget the command for playlistlab", now)
     expect(knownCommands().some((c) => c.id === "playlistlab")).toBe(false)
@@ -120,6 +155,7 @@ describe("a command BIM does not know (2026-11-29: the stem sampler line was log
     resetAllStores()
     resetCommandsForTests()
     useBimChatStore.setState({ lines: [], busy: false })
+    forgetBetweenTurns()
   })
 
   it("names your program and leaves a general terminal question", () => {
