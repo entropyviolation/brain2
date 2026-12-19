@@ -13,7 +13,9 @@
  * ticked late. Unknown keeps the mark-done stamp and hides the clock.
  * A few 1–10 reflections and notes follow. Agreeing to that review
  * awards 3 points plus 0.1 per word. **Undo** reopens the task; **Skip** keeps
- * the completion without a contribution.
+ * the completion without a hand-picked contribution. Objectives linked to the
+ * task's operation, parent item, or habit (`lib/objective-links.ts`) start
+ * ticked, and Skip still records them.
  */
 "use client"
 
@@ -62,6 +64,9 @@ import { usualDurationMinutes } from "@/lib/estimated-values"
 import { snapshotsEqual } from "@/lib/unsaved-changes"
 import { UnsavedChangesDialog, unsavedDismissProps, useUnsavedGuard } from "@/components/ui/unsaved-changes-guard"
 import { withDefaultItemWriteSource } from "@/lib/item-write-source"
+import { useHabitsStore } from "@/lib/habits-store"
+import { habitsForTask, itemsAbove, standingObjectives, withStandingObjectives } from "@/lib/objective-links"
+import { isOperation } from "@/lib/operations"
 
 /** G1c: writes from this door name it; a caller's own source still wins. */
 const ITEM_WRITE_SOURCE = { surface: "completion" } as const
@@ -225,7 +230,22 @@ export function CompletionDialog({
   const initialClock = clockDraftFromTask(task)
   const initialScores = pickReflectionScores(task?.completionReview)
 
-  const [objectiveIds, setObjectiveIds] = useState<string[]>(task?.contributesToObjectiveIds ?? [])
+  // Standing links are read once, when the popup opens.
+  const [standing] = useState(() =>
+    task
+      ? standingObjectives(task, {
+          tasks,
+          objectives,
+          habits: useHabitsStore.getState().tasks,
+          lists: useTaskStore.getState().lists,
+        })
+      : { objectiveIds: [], sources: [] },
+  )
+  const [initialObjectiveIds] = useState<string[]>(() =>
+    edit ? (task?.contributesToObjectiveIds ?? []) : withStandingObjectives(task?.contributesToObjectiveIds, standing.objectiveIds),
+  )
+
+  const [objectiveIds, setObjectiveIds] = useState<string[]>(initialObjectiveIds)
   const [goalIds, setGoalIds] = useState<string[]>(task?.contributesToGoalIds ?? [])
   const [objectiveQuery, setObjectiveQuery] = useState("")
   const [goalQuery, setGoalQuery] = useState("")
@@ -259,24 +279,61 @@ export function CompletionDialog({
 
   const reviews = useReviewsStore((s) => s.reviews)
   const focusMultiplier = useUserSettingsStore((s) => s.goalFocusMultiplier)
-  const multiplier = useMemo(() => {
-    const objectiveMultiplier = taskObjectiveMultiplier(objectives, objectiveIds)
+  const pointsFor = (objIds: string[], gIds: string[]) => {
+    const objectiveMultiplier = taskObjectiveMultiplier(objectives, objIds)
     const carry = nightCarryForMorning(reviews, new Date())
     const focused = taskServesFocusGoals(
       {
-        contributesToGoalIds: goalIds.length ? goalIds : task?.contributesToGoalIds,
-        contributesToObjectiveIds: objectiveIds.length ? objectiveIds : task?.contributesToObjectiveIds,
+        contributesToGoalIds: gIds.length ? gIds : task?.contributesToGoalIds,
+        contributesToObjectiveIds: objIds.length ? objIds : task?.contributesToObjectiveIds,
       },
       goals,
       carry.focusGoalIds,
     )
-    return composePointMultiplier(objectiveMultiplier, pointsRuleValue("goalFocus.multiplier"), focused)
-  }, [objectives, objectiveIds, reviews, focusMultiplier, goalIds, goals, task])
-  const focusedForBase = multiplier > 1 && objectiveIds.length === 0 && basePoints <= 0
-  const fallbackBase = pointsRuleValue("list.defaultCompletionPoints")
-  const effectiveBase = basePoints > 0 ? basePoints : objectiveIds.length || focusedForBase ? fallbackBase : 0
-  const total = round2(effectiveBase * multiplier)
-  const bonus = round2(total - basePoints)
+    const mult = composePointMultiplier(objectiveMultiplier, pointsRuleValue("goalFocus.multiplier"), focused)
+    const focusedForBase = mult > 1 && objIds.length === 0 && basePoints <= 0
+    const fallbackBase = pointsRuleValue("list.defaultCompletionPoints")
+    const effectiveBase = basePoints > 0 ? basePoints : objIds.length || focusedForBase ? fallbackBase : 0
+    const sum = round2(effectiveBase * mult)
+    return { multiplier: mult, effectiveBase, total: sum, bonus: round2(sum - basePoints) }
+  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const { multiplier, effectiveBase, total, bonus } = useMemo(() => pointsFor(objectiveIds, goalIds), [objectives, objectiveIds, reviews, focusMultiplier, goalIds, goals, task, basePoints])
+
+  // Where "always count" can be pinned: this item, the nearest operation above it, its habit.
+  const [linkTargets] = useState(() => {
+    if (!task || edit) return [] as Array<{ kind: "item" | "habit"; id: string; label: string }>
+    const out: Array<{ kind: "item" | "habit"; id: string; label: string }> = []
+    const habitId = habitsForTask(task, [], [])[0]
+    if (habitId) {
+      const habit = useHabitsStore.getState().tasks.find((h) => h.id === habitId)
+      if (habit) out.push({ kind: "habit", id: habit.id, label: `Habit: ${habit.name}` })
+      return out
+    }
+    out.push({ kind: "item", id: task.id, label: isOperation(task) ? "This operation" : "This item" })
+    const opId = itemsAbove(task, tasks).slice(1).find((id) => isOperation(tasks.find((t) => t.id === id)))
+    const op = opId ? tasks.find((t) => t.id === opId) : undefined
+    if (op) out.push({ kind: "item", id: op.id, label: `Operation: ${itemTitleOrUntitled(op)}` })
+    return out
+  })
+  const [linkTargetId, setLinkTargetId] = useState<string | null>(null)
+
+  const standingNotes = useMemo(() => {
+    if (!standing.sources.length) return []
+    const habits = useHabitsStore.getState().tasks
+    return standing.sources
+      .filter((src) => objectiveIds.includes(src.objectiveId))
+      .map((src) => {
+        const objective = objectives.find((o) => o.id === src.objectiveId)
+        const from =
+          src.kind === "habit"
+            ? `habit ${habits.find((h) => h.id === src.id)?.name ?? "(gone)"}`
+            : src.id === task?.id
+              ? "this item"
+              : itemTitleOrUntitled(tasks.find((t) => t.id === src.id), "an item")
+        return { id: src.objectiveId, text: `${objective?.title ?? "Objective"}, from ${from}` }
+      })
+  }, [standing, objectiveIds, objectives, tasks, task])
 
   const usual = useMemo(() => usualDurationMinutes(tasks, task), [tasks, task])
   const words = reviewWordCount(notes)
@@ -367,6 +424,17 @@ export function CompletionDialog({
       }
     }
 
+    if (linkTargetId) {
+      const target = linkTargets.find((t) => t.id === linkTargetId)
+      const store = useGoalsStore.getState()
+      for (const id of objectiveIds) {
+        const o = store.objectives.find((x) => x.id === id)
+        if (!o || !target) continue
+        const have = target.kind === "habit" ? o.linkedHabitIds : o.linkedItemIds
+        if (!have?.includes(target.id)) store.toggleObjectiveLink(id, target.kind, target.id)
+      }
+    }
+
     if (bonus > 0 && !edit) {
       addPoints(task.id, bonus, `Objective bonus: ${itemTitleOrUntitled(task, "Task")}`, completedAt)
     }
@@ -391,17 +459,37 @@ export function CompletionDialog({
     onClose()
   }
 
+  /**
+   * Skip and dismiss still record the standing links: the person set those once
+   * so they would not have to pick them on every finish.
+   */
+  const applyStanding = () => {
+    if (edit || !task) return
+    const fresh = useTaskStore.getState().tasks.find((t) => t.id === task.id) ?? task
+    if (!fresh.completed) return
+    const merged = withStandingObjectives(fresh.contributesToObjectiveIds, standing.objectiveIds)
+    if (merged.length === (fresh.contributesToObjectiveIds?.length ?? 0)) return
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => updateTask({ ...fresh, contributesToObjectiveIds: merged }))
+    const extra = pointsFor(merged, fresh.contributesToGoalIds ?? []).bonus
+    if (extra > 0) {
+      const stamped = fresh.completedDate instanceof Date ? fresh.completedDate : fresh.completedDate ? new Date(fresh.completedDate) : new Date()
+      addPoints(fresh.id, extra, `Objective bonus: ${itemTitleOrUntitled(fresh, "Task")}`, stamped)
+    }
+  }
+
   const handleSkip = () => {
     if (pending && task && !task.completed) completeTask(task.id)
+    applyStanding()
     onClose()
   }
 
   const handleDismiss = () => {
+    applyStanding()
     onClose()
   }
 
   const initialContribution = {
-    objectiveIds: task?.contributesToObjectiveIds ?? [],
+    objectiveIds: initialObjectiveIds,
     goalIds: task?.contributesToGoalIds ?? [],
     notes: "",
     showReflection: false,
@@ -415,6 +503,7 @@ export function CompletionDialog({
     doneTime: initialClock.doneTime,
     objectiveDraft: "",
     goalDraft: "",
+    linkTargetId: null as string | null,
   }
   const isDirty = Boolean(
     task &&
@@ -434,6 +523,7 @@ export function CompletionDialog({
           doneTime,
           objectiveDraft,
           goalDraft,
+          linkTargetId,
         },
         initialContribution,
       ),
@@ -500,6 +590,13 @@ export function CompletionDialog({
               <Label className="text-sm font-medium">Contributes to objective(s)</Label>
               <span className="text-xs text-muted-foreground">optional</span>
             </div>
+            {standingNotes.length > 0 && (
+              <ul className="completion-linked m-0 list-none p-0 text-xs text-muted-foreground" data-testid="completion-linked-objectives">
+                {standingNotes.map((n) => (
+                  <li key={n.id}>Linked: {n.text}</li>
+                ))}
+              </ul>
+            )}
             <div className="rounded-md border">
               {activeObjectives.length > 0 && (
                 <ListSearch
@@ -557,6 +654,23 @@ export function CompletionDialog({
                   Add
                 </button>
               </div>
+              {linkTargets.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5 border-t p-1.5" data-testid="completion-always-count">
+                  <span className="text-xs text-muted-foreground">Always count these for</span>
+                  {linkTargets.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      className="todo-cap"
+                      aria-pressed={linkTargetId === t.id}
+                      disabled={objectiveIds.length === 0}
+                      onClick={() => setLinkTargetId((cur) => (cur === t.id ? null : t.id))}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 

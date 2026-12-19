@@ -53,6 +53,14 @@ export interface Objective {
   reviews?: ObjectiveReview[]
   /** Hidden from the active list without deleting. */
   archived?: boolean
+  /**
+   * Standing links: operations and items this objective always serves. A
+   * finished task that is one of them, or sits under one, counts toward it
+   * without a pick. See `lib/objective-links.ts`.
+   */
+  linkedItemIds?: string[]
+  /** Standing links to habits (their Done rows and list-checked items). */
+  linkedHabitIds?: string[]
   createdAt: Date
 }
 

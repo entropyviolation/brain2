@@ -3,6 +3,9 @@
  *
  * Edit an all-time Objective, prioritize per period, see linked goals +
  * contributing actions, write a period review. Caps: 3 per day/week/month, 5/year.
+ * **Always counts** holds standing links to operations, items, and habits:
+ * everything finished under them counts here without a pick
+ * (`lib/objective-links.ts`).
  */
 "use client"
 
@@ -22,6 +25,8 @@ import {
 import type { PriorityPeriod } from "@/lib/types"
 import { safeDateFormat } from "@/lib/date-utils"
 import { itemTitle } from "@/lib/item-utils"
+import { useHabitsStore } from "@/lib/habits-store"
+import { isOperation } from "@/lib/operations"
 import { UnsavedChangesDialog, unsavedDismissProps, useUnsavedGuard } from "@/components/ui/unsaved-changes-guard"
 
 const PERIODS: PriorityPeriod[] = ["day", "week", "month", "quarter", "year"]
@@ -60,6 +65,9 @@ export function ObjectiveDetailDialog({
   const clearObjectivePriority = useGoalsStore((s) => s.clearObjectivePriority)
   const saveObjectiveReview = useGoalsStore((s) => s.saveObjectiveReview)
   const tasks = useTaskStore((s) => s.tasks)
+  const habits = useHabitsStore((s) => s.tasks)
+  const toggleObjectiveLink = useGoalsStore((s) => s.toggleObjectiveLink)
+  const [linkQuery, setLinkQuery] = useState("")
 
   const [title, setTitle] = useState(objective?.title ?? "")
   const [description, setDescription] = useState(objective?.description ?? "")
@@ -81,6 +89,35 @@ export function ObjectiveDetailDialog({
         }),
     [tasks, objectiveId],
   )
+
+  const linkedItems = useMemo(
+    () => (objective?.linkedItemIds ?? []).map((id) => ({ id, task: tasks.find((t) => t.id === id) })),
+    [objective?.linkedItemIds, tasks],
+  )
+  const linkedHabits = useMemo(
+    () => (objective?.linkedHabitIds ?? []).map((id) => ({ id, habit: habits.find((h) => h.id === id) })),
+    [objective?.linkedHabitIds, habits],
+  )
+  const linkMatches = useMemo(() => {
+    const q = linkQuery.trim().toLowerCase()
+    if (!q) return [] as Array<{ kind: "item" | "habit"; id: string; label: string; meta: string }>
+    const habitHits = habits
+      .filter((h) => !objective?.linkedHabitIds?.includes(h.id) && (h.name ?? "").toLowerCase().includes(q))
+      .slice(0, 4)
+      .map((h) => ({ kind: "habit" as const, id: h.id, label: h.name, meta: "Habit" }))
+    const itemHits = tasks
+      .filter(
+        (t) =>
+          !t.loggedAction &&
+          !t.attributes?.sourceHabitId &&
+          !objective?.linkedItemIds?.includes(t.id) &&
+          itemTitle(t).toLowerCase().includes(q),
+      )
+      .sort((a, b) => Number(isOperation(b)) - Number(isOperation(a)) || Number(!!a.completed) - Number(!!b.completed))
+      .slice(0, 8)
+      .map((t) => ({ kind: "item" as const, id: t.id, label: itemTitle(t), meta: isOperation(t) ? "Operation" : "Item" }))
+    return [...itemHits, ...habitHits]
+  }, [linkQuery, habits, tasks, objective?.linkedHabitIds, objective?.linkedItemIds])
 
   const saveBasics = () => {
     if (!objective) return
@@ -233,6 +270,66 @@ export function ObjectiveDetailDialog({
                     </div>
                   </div>
                 ))
+              )}
+            </div>
+
+            <div data-testid="objective-standing-links">
+              <p className="gol-legend" style={{ fontWeight: "bold", color: "#121266" }}>
+                Always counts ({linkedItems.length + linkedHabits.length})
+              </p>
+              <p>Link an operation, item, or habit once. Everything finished under it counts toward this objective without a pick.</p>
+              {linkedItems.map(({ id, task }) => (
+                <div key={`item-${id}`} className="gol-row">
+                  <span className="gol-row-name" style={{ cursor: "default" }}>
+                    {task ? itemTitle(task) : "(item no longer in the vault)"}
+                  </span>
+                  <span className="gol-meta">{task && isOperation(task) ? "Operation" : "Item"}</span>
+                  <button data-no95 type="button" className="gol-btn is-quiet" aria-label={`Unlink ${task ? itemTitle(task) : id}`} onClick={() => toggleObjectiveLink(objective.id, "item", id)}>
+                    Unlink
+                  </button>
+                </div>
+              ))}
+              {linkedHabits.map(({ id, habit }) => (
+                <div key={`habit-${id}`} className="gol-row">
+                  <span className="gol-row-name" style={{ cursor: "default" }}>
+                    {habit?.name ?? "(habit no longer kept)"}
+                  </span>
+                  <span className="gol-meta">Habit</span>
+                  <button data-no95 type="button" className="gol-btn is-quiet" aria-label={`Unlink ${habit?.name ?? id}`} onClick={() => toggleObjectiveLink(objective.id, "habit", id)}>
+                    Unlink
+                  </button>
+                </div>
+              ))}
+              <input
+                value={linkQuery}
+                onChange={(e) => setLinkQuery(e.target.value)}
+                placeholder="Find an operation, item, or habit to link…"
+                aria-label="Find an operation, item, or habit to link"
+                style={{ marginTop: 6, width: "100%" }}
+              />
+              {linkMatches.length > 0 && (
+                <ul className="m-0 p-0 list-none" style={{ maxHeight: "10rem", overflow: "auto" }}>
+                  {linkMatches.map((m) => (
+                    <li key={`${m.kind}-${m.id}`} className="gol-row" style={{ padding: "2px 0" }}>
+                      <span className="gol-row-name" style={{ cursor: "default" }}>
+                        {m.label}
+                      </span>
+                      <span className="gol-meta">{m.meta}</span>
+                      <button
+                        data-no95
+                        type="button"
+                        className="gol-btn"
+                        aria-label={`Link ${m.label}`}
+                        onClick={() => {
+                          toggleObjectiveLink(objective.id, m.kind, m.id)
+                          setLinkQuery("")
+                        }}
+                      >
+                        Link
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               )}
             </div>
 

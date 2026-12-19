@@ -9,6 +9,7 @@
  */
 "use client"
 
+import { toggleLinkId } from "@/lib/objective-links"
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 import { createCogsJSONStorage } from "@/lib/persist-storage"
@@ -28,6 +29,8 @@ interface GoalsState {
   addObjective: (objective: Pick<Objective, "title"> & Partial<Objective>) => string
   updateObjective: (objective: Objective) => void
   deleteObjective: (id: string) => void
+  /** Add or remove one standing link (an operation / item, or a habit). `lib/objective-links.ts`. */
+  toggleObjectiveLink: (id: string, kind: "item" | "habit", targetId: string) => void
   /** Set or update the priority (with multiplier) for an objective in a period. */
   setObjectivePriority: (id: string, priority: ObjectivePriority) => void
   /** Remove an objective's priority for a given period + periodKey. */
@@ -170,6 +173,16 @@ export const useGoalsStore = create<GoalsState>()(
       updateObjective: (objective) =>
         set((state) => ({
           objectives: state.objectives.map((o) => (o.id === objective.id ? objective : o)),
+        })),
+
+      toggleObjectiveLink: (id, kind, targetId) =>
+        set((state) => ({
+          objectives: state.objectives.map((o) => {
+            if (o.id !== id || !targetId) return o
+            return kind === "habit"
+              ? { ...o, linkedHabitIds: toggleLinkId(o.linkedHabitIds, targetId) }
+              : { ...o, linkedItemIds: toggleLinkId(o.linkedItemIds, targetId) }
+          }),
         })),
 
       deleteObjective: (id) =>

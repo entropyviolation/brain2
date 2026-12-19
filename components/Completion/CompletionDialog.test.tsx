@@ -144,6 +144,39 @@ describe("CompletionDialog", () => {
     expect(useTaskStore.getState().tasks.find((t) => t.id === "t1")?.estimatedDuration).toBe(30)
   })
 
+  it("starts with objectives linked to the item's operation ticked, and Skip records them", async () => {
+    const user = userEvent.setup()
+    useTaskStore.getState().setTasks([
+      makeTask({ id: "op1", description: "Launch shop", type: "operation", completed: false, attributes: { taskListId: "op-list-op1" } }),
+      makeTask({ id: "t1", description: "Open Stripe", lists: ["op-list-op1"] }),
+    ])
+    useGoalsStore.getState().toggleObjectiveLink("obj-b", "item", "op1")
+    const onClose = vi.fn()
+    render(<CompletionDialog taskId="t1" basePoints={1} onClose={onClose} />)
+
+    expect(screen.getByRole("button", { name: /keep house clean/ })).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByTestId("completion-linked-objectives")).toHaveTextContent("keep house clean, from Launch shop")
+
+    await user.click(screen.getByRole("button", { name: "Skip" }))
+    expect(useTaskStore.getState().tasks.find((t) => t.id === "t1")?.contributesToObjectiveIds).toEqual(["obj-b"])
+    expect(onClose).toHaveBeenCalled()
+  })
+
+  it("Always count pins the picked objectives to the operation on Save", async () => {
+    const user = userEvent.setup()
+    useTaskStore.getState().setTasks([
+      makeTask({ id: "op1", description: "Launch shop", type: "operation", completed: false, attributes: { taskListId: "op-list-op1" } }),
+      makeTask({ id: "t1", description: "Open Stripe", lists: ["op-list-op1"] }),
+    ])
+    render(<CompletionDialog taskId="t1" basePoints={1} onClose={vi.fn()} />)
+
+    await user.click(screen.getByRole("button", { name: /be a really good communicator/ }))
+    await user.click(screen.getByRole("button", { name: "Operation: Launch shop" }))
+    await user.click(screen.getByRole("button", { name: "Save" }))
+
+    expect(useGoalsStore.getState().objectives.find((o) => o.id === "obj-a")?.linkedItemIds).toEqual(["op1"])
+  })
+
   it("offers Undo alongside Skip and Save", () => {
     render(<CompletionDialog taskId="t1" basePoints={1} onClose={vi.fn()} />)
     expect(screen.getByRole("button", { name: "Undo completion" })).toBeInTheDocument()

@@ -5,6 +5,8 @@
  * a `loggedAction` row into the task store so it appears in Done today / this
  * week / this month and in Data task counts. Un-meeting the goal removes
  * that row. Points stay on `habits-store` (rewardValue 0 here; no completion popup).
+ * Objectives linked to the habit (`Objective.linkedHabitIds`) are stamped on
+ * the row as `contributesToObjectiveIds`, so the finish counts toward them.
  *
  * The row is not a bare date. It carries **how long the habit took** and **where
  * in the day it sat**, derived from the best evidence available:
@@ -39,6 +41,15 @@ import { useUserSettingsStore } from "@/lib/user-settings-store"
 import { awakeWindowFor } from "@/lib/sleep-sync"
 import { canRegenerate, makeEstimate, mergeEstimates } from "@/lib/estimated-values"
 import { addTag, normalizeTag } from "@/lib/links"
+import { useGoalsStore } from "@/lib/goals-store"
+
+/** Objectives that hold a standing link to this habit (`Objective.linkedHabitIds`). */
+export function habitLinkedObjectiveIds(habitId: string): string[] {
+  return useGoalsStore
+    .getState()
+    .objectives.filter((o) => !o.archived && o.linkedHabitIds?.includes(habitId))
+    .map((o) => o.id)
+}
 
 registerItemWriteSurface({ id: "habit-done", label: "habit" })
 
@@ -239,6 +250,7 @@ export function syncHabitDoneLog(
     const derived = deriveHabitCompletion(habit, date, completion, now)
     const { completedAt, startedAt } = derived.window
     const line = habitDoneLogLine(habit, completion)
+    const linkedObjectives = habitLinkedObjectiveIds(habit.id)
     withItemWriteSource({ surface: "habit-done" }, () => taskRepository.add({
       id,
       description: line,
@@ -260,6 +272,7 @@ export function syncHabitDoneLog(
       tags: habitDoneLineTags(habit),
       links: [],
       rewardValue: 0,
+      ...(linkedObjectives.length ? { contributesToObjectiveIds: linkedObjectives } : {}),
       attributes: { sourceHabitId: habit.id },
     }))
     return
