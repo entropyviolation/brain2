@@ -26,6 +26,7 @@ const VIEW_NOTES: Record<ModuleViewKind, string> = {
   "speed-read": "Open a PDF, pick any page, and read it one word at a time at an adjustable speed, in a choice of typefaces.",
   rewards: "Rewards desk: every program's balance and worth, credits not yet posted, perks to use before they reset, expiring points, and a statement paste that updates a balance.",
   "language-tutor": "A tutor for French, Spanish, Italian, Mandarin, and Japanese. The alphabet comes first when the script is new, then sounds, conversation, twenty sentences a day, and a level exam.",
+  "docs-chat": "Upload a .md or .pdf and chat with it. Every answer quotes the passages it used, and each citation jumps to that spot in the document.",
   "grad-search": "Search, filter, score, compare, and save graduate programs. The catalog is bundled.",
   html: "An uploaded .html page in a sandbox. It sees only the lists ticked for it. Writes need Allow edits.",
   "package-app": "A downloaded folder (html, css, js, assets) in the same sandbox, with the same list bridge.",

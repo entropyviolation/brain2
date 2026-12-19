@@ -18,6 +18,7 @@ import { createCogsJSONStorage } from "@/lib/persist-storage"
 import { persistKey } from "@/lib/storage-keys"
 import { useModuleHtmlStore } from "@/lib/module-html-store"
 import { useModulePackageAppStore } from "@/lib/module-package-app-store"
+import { useDocsChatStore } from "@/lib/docschat/store"
 import type { HouseCleaningState } from "@/lib/house-cleaning"
 import type { SheetViewConfig } from "@/lib/spreadsheet-contract"
 import type { TripItineraryData } from "@/lib/trip-itinerary"
@@ -80,6 +81,8 @@ export type ModuleViewKind =
   | "rewards"
   /** Language tutor: immersion practice for one studied language. */
   | "language-tutor"
+  /** DocsChat: upload a .md or PDF, chat with it, and read the cited passages beside it. */
+  | "docs-chat"
   /** An uploaded .html file run in a sandboxed frame with the `window.brain2` bridge. */
   | "html"
   /**
@@ -211,6 +214,9 @@ export interface ModuleViewConfig {
   htmlListIds?: string[]
   /** html: the user allowed the page to create and edit items on those lists. */
   htmlCanWrite?: boolean
+  // ---- docs-chat ----
+  /** docs-chat: key into `lib/docschat/store.ts` holding the uploaded document. */
+  docsChatDocId?: string
   // ---- package-app ----
   /** package-app: key into `lib/module-package-app-store.ts` holding the folder. */
   packageAppId?: string
@@ -379,6 +385,7 @@ export const useModulesStore = create<ModulesState>()(
             if (v.kind === "package-app" && v.config.packageAppId) {
               useModulePackageAppStore.getState().removeApp(v.config.packageAppId)
             }
+            if (v.config.docsChatDocId) useDocsChatStore.getState().removeDoc(v.config.docsChatDocId)
           }
           return { modules: state.modules.filter((m) => m.id !== id) }
         }),

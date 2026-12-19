@@ -52,6 +52,7 @@ export const RENDERED_MODULE_VIEW_KINDS = [
   "matcher",
   "quiz",
   "dashboard",
+  "docs-chat",
 ] as const satisfies readonly ModuleViewKind[]
 
 const RENDERED_KIND_SET = new Set<string>(RENDERED_MODULE_VIEW_KINDS)
@@ -224,6 +225,7 @@ const VIEW_CONFIG_KEYS = new Set([
   "htmlListIds",
   "htmlCanWrite",
   "packageAppId",
+  "docsChatDocId",
 ])
 
 const LIST_ROLE_FIELDS = [

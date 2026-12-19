@@ -35,6 +35,7 @@ describe("template manifests", () => {
       sweep: [],
       speedread: ["localStorage:brain2-speed-read,brain2-speed-read-open"],
       "language-tutor": [],
+      docschat: ["localStorage:brain2-docschat"],
       rewards: [],
       blank: [],
     })

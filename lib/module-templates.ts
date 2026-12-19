@@ -48,6 +48,7 @@ export type ModuleTemplateId =
   | "speedread"
   | "rewards"
   | "language-tutor"
+  | "docschat"
   | "blank"
 
 export interface ModuleTemplateMeta {
@@ -116,6 +117,12 @@ export const MODULE_TEMPLATES: ModuleTemplateMeta[] = [
     name: "Language tutor",
     description:
       "A tutor for French, Spanish, Italian, Mandarin, and Japanese. Full immersion at the Language study level: the alphabet when the script is new, every sound, a conversation, twenty sentences a day, and an exam in the shape of DELF, DELE, CELI, HSK, or JLPT.",
+  },
+  {
+    id: "docschat",
+    name: "DocsChat",
+    description:
+      "Chat with a .md or .pdf document. Every answer cites the passages it used, and each citation jumps to that spot in the document, which stays open beside the chat.",
   },
   {
     id: "blank",
@@ -983,6 +990,21 @@ function buildLanguageTutor(uid: Uid): BuiltModuleTemplate {
   return { lists: [sentences, lessons, exams, talk, marks], seedTasks: [], module: moduleInstance }
 }
 
+function buildDocsChat(uid: Uid): BuiltModuleTemplate {
+  const moduleInstance: ModuleInstance = {
+    id: uid("module"),
+    type: "workspace",
+    kind: "workspace",
+    title: "DocsChat",
+    description: "Chat with a .md or .pdf document. Every answer cites its passages.",
+    templateId: "docschat",
+    icon: "message-square-text",
+    config: {},
+    views: [view("docs-chat", "Chat", {}, uid)],
+  }
+  return { lists: [], seedTasks: [], module: moduleInstance }
+}
+
 function buildBlank(uid: Uid): BuiltModuleTemplate {
   const list = makeCategory(uid, "New List", {
     color: "#64748b",
@@ -1027,6 +1049,8 @@ export function buildModuleTemplate(id: ModuleTemplateId, seedNum = Date.now()):
       return buildRewards(uid, seedNum)
     case "language-tutor":
       return buildLanguageTutor(uid)
+    case "docschat":
+      return buildDocsChat(uid)
     case "blank":
     default:
       return buildBlank(uid)

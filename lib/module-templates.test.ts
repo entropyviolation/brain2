@@ -14,6 +14,7 @@ describe("buildModuleTemplate", () => {
       "speedread",
       "rewards",
       "language-tutor",
+      "docschat",
       "blank",
     ])
   })
@@ -191,6 +192,15 @@ describe("buildModuleTemplate", () => {
     expect(built.lists).toEqual([])
     expect(built.seedTasks).toEqual([])
     expect((built.module.views ?? []).map((v) => v.kind)).toEqual(["speed-read"])
+  })
+
+  it("builds a DocsChat workspace with one docs-chat view and no lists", () => {
+    const built = buildModuleTemplate("docschat", 16)
+    expect(built.module.templateId).toBe("docschat")
+    expect(built.module.title).toBe("DocsChat")
+    expect(built.lists).toEqual([])
+    expect(built.seedTasks).toEqual([])
+    expect((built.module.views ?? []).map((v) => v.kind)).toEqual(["docs-chat"])
   })
 
   it("every view + workflow across all templates references real categories", () => {

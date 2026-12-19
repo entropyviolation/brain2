@@ -1,0 +1,351 @@
+/* DocsChat — graph paper, silver keys, the document and the chat side by side. */
+.dc {
+  --dc-ink: #1f2226;
+  --dc-muted: #5c636b;
+  --dc-line: #b7bcc2;
+  --dc-paper: #f3f5f7;
+  --dc-rule: rgba(80, 110, 140, 0.08);
+  --dc-red: #a3262a;
+  --dc-green: #2f6b4f;
+  --dc-blue: #2b4f78;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1px;
+  min-height: 480px;
+  height: clamp(480px, calc(100dvh - 240px), 920px);
+  color: var(--dc-ink);
+  font-size: 14px;
+  line-height: 1.5;
+  background: var(--dc-line);
+}
+
+.dc-doc,
+.dc-chat {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background-color: var(--dc-paper);
+  background-image:
+    linear-gradient(var(--dc-rule) 1px, transparent 1px),
+    linear-gradient(90deg, var(--dc-rule) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.dc-chat {
+  background-color: #eef0f3;
+}
+
+.dc-head {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--dc-line);
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.dc-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.dc-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  overflow-wrap: anywhere;
+}
+
+.dc-quiet {
+  margin: 4px 0 0;
+  color: var(--dc-muted);
+  max-width: 52em;
+}
+
+.dc-kicker {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dc-muted);
+}
+
+.dc-error {
+  margin: 6px 0 0;
+  color: var(--dc-red);
+  font-size: 13px;
+}
+
+.dc-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+/* Document pane */
+.dc-doc-scroll {
+  flex: 1;
+  overflow: auto;
+  padding: 12px 14px 40px;
+}
+
+.dc-chunk {
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  scroll-margin-top: 8px;
+}
+
+.dc-chunk + .dc-chunk {
+  border-top: 1px solid var(--dc-line);
+  border-radius: 0;
+}
+
+.dc-chunk.is-active {
+  border-color: var(--dc-blue);
+  background: rgba(43, 79, 120, 0.06);
+  transition: background 0.4s ease;
+}
+
+.dc.is-chat-only {
+  grid-template-columns: 1fr;
+}
+
+.dc.is-chat-only .dc-doc {
+  display: none;
+}
+
+.dc-md {
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+
+.dc-md h1,
+.dc-md h2,
+.dc-md h3,
+.dc-md h4 {
+  margin: 0.5em 0 0.25em;
+  line-height: 1.25;
+}
+
+.dc-md h1 { font-size: 20px; }
+.dc-md h2 { font-size: 17px; }
+.dc-md h3 { font-size: 15px; }
+.dc-md h4 { font-size: 14px; }
+
+.dc-md p {
+  margin: 0.35em 0;
+}
+
+.dc-md ul,
+.dc-md ol {
+  margin: 0.35em 0;
+  padding-left: 1.4em;
+}
+
+.dc-md pre {
+  margin: 0.5em 0;
+  padding: 8px 10px;
+  border: 1px solid var(--dc-line);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.7);
+  overflow: auto;
+}
+
+.dc-md code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+}
+
+.dc-md :not(pre) > code {
+  padding: 1px 4px;
+  background: rgba(80, 110, 140, 0.1);
+  border-radius: 3px;
+}
+
+.dc-md blockquote {
+  margin: 0.5em 0;
+  padding-left: 10px;
+  border-left: 3px solid var(--dc-line);
+  color: var(--dc-muted);
+}
+
+.dc-md a {
+  color: var(--dc-blue);
+}
+
+.dc-md img {
+  max-width: 100%;
+}
+
+.dc-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Chat pane */
+.dc-log {
+  flex: 1;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+}
+
+.dc-bubble {
+  max-width: 100%;
+  padding: 8px 11px;
+  border: 1px solid var(--dc-line);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.dc-bubble.is-me {
+  align-self: flex-end;
+  background: #e3e9f2;
+}
+
+.dc-who {
+  display: block;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--dc-muted);
+}
+
+.dc-thinking {
+  align-self: flex-start;
+  font-style: italic;
+}
+
+.dc-suggest {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dc-cites {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 8px 0 0;
+  border-top: 1px dashed var(--dc-line);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dc-cite {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--dc-line);
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.7);
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.dc-cite:hover {
+  border-color: var(--dc-blue);
+}
+
+.dc-cite-n {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--dc-blue);
+}
+
+.dc-cite-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dc-cite-text {
+  font-size: 12.5px;
+  color: var(--dc-muted);
+}
+
+.dc-compose {
+  padding: 10px 12px;
+  border-top: 1px solid var(--dc-line);
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.dc-field {
+  width: 100%;
+  min-height: 52px;
+  resize: vertical;
+  padding: 8px 10px;
+  border: 1px solid var(--dc-line);
+  border-radius: 4px;
+  background: #fff;
+  font: inherit;
+  color: inherit;
+}
+
+.dc-compose-row {
+  margin-top: 8px;
+  justify-content: flex-end;
+}
+
+/* Empty state */
+.dc-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 16px;
+  background-color: var(--dc-paper);
+  background-image:
+    linear-gradient(var(--dc-rule) 1px, transparent 1px),
+    linear-gradient(90deg, var(--dc-rule) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.dc-drop {
+  max-width: 460px;
+  padding: 28px;
+  border: 2px dashed var(--dc-line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.72);
+  text-align: center;
+}
+
+.dc-drop .dc-row {
+  justify-content: center;
+  margin-top: 14px;
+}
+
+body.win95-app .mod95-ws .dc button.todo-cap[data-no95] {
+  white-space: normal;
+  text-align: center;
+}
+
+@media (max-width: 767px) {
+  .dc {
+    grid-template-columns: 1fr;
+    height: auto;
+  }
+  .dc-doc,
+  .dc-chat {
+    min-height: 50vh;
+  }
+  .dc .todo-cap {
+    min-height: 44px;
+  }
+  .dc-field {
+    font-size: 16px;
+  }
+}

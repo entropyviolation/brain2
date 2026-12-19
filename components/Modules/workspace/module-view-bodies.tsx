@@ -60,6 +60,7 @@ import { SweepView } from "@/components/Modules/workspace/sweep/SweepView"
 import { SpeedReadView } from "@/components/Modules/workspace/speedread/SpeedReadView"
 import { RewardsView } from "@/components/Modules/workspace/rewards/RewardsView"
 import { LanguageTutorView } from "@/components/Modules/workspace/language/LanguageTutorView"
+import { DocsChatView } from "@/components/Modules/workspace/docschat/DocsChatView"
 import { GradSearchView } from "@/components/Modules/workspace/gradsearch/GradSearchView"
 import { HtmlModuleView } from "@/components/Modules/workspace/html/HtmlModuleView"
 import { PackageAppView } from "@/components/Modules/workspace/package-app/PackageAppView"
@@ -144,6 +145,8 @@ export function ModuleViewBody({
       return <RewardsView view={view} onOpenItem={onOpenItem} />
     case "language-tutor":
       return <LanguageTutorView view={view} module={module} />
+    case "docs-chat":
+      return <DocsChatView view={view} module={module} />
     case "grad-search":
       return <GradSearchView />
     case "html":
