@@ -5,6 +5,7 @@ import { useFollowStore } from "@/lib/follow-through/store"
 import { allSteps, emptyLedger } from "@/lib/follow-through/types"
 import { looksLikeVerb } from "@/lib/ingest/parse-message"
 import { sendToBim, useBimChatStore } from "@/lib/ingest/bim-chat"
+import { balanceBrackets, readDay as readDayLine } from "./read"
 import { useTaskStore } from "@/lib/task-store"
 import { taskIsRequired, todoPeriodKey } from "@/lib/todo-commitment"
 import { usePlanRunStore } from "../store"
@@ -413,5 +414,21 @@ describe("a plan said under a countdown (2026-12-18)", () => {
   it("has no window with no countdown running", () => {
     useTimerStore.setState({ timers: [] })
     expect(countdownWindow(text, now)).toBeNull()
+  })
+})
+
+describe("a bracket left open (2026-12-18)", () => {
+  const LINE =
+    "in the meantime (before 6:20 I intend to close window, make a lists of texts to reply to at leastttt, do christmas present, finish amazon order (add tights and orderrr) cleaning house helps u realize what things u need to. Only 1 hour sooo let's hop it to!"
+  it("drops the open bracket and keeps the closed one", () => {
+    expect(balanceBrackets("a (b, c (d) e")).toBe("a b, c (d) e")
+    expect(balanceBrackets("a) b")).toBe("a b")
+  })
+  it("reads four things, the bracket as steps, and the rest as remarks", () => {
+    const read = readDayLine(LINE)
+    expect(read.items.map((i) => i.title)).toEqual(["close window", "make a lists of texts to reply to at leastttt", "do christmas present", "finish amazon order"])
+    expect(read.items[3]!.subtasks).toEqual(["add tights", "orderrr"])
+    expect(read.items.some((i) => i.minutes === 60)).toBe(false)
+    expect(read.remarks.join(" ")).toContain("cleaning house helps u realize")
   })
 })

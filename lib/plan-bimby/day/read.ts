@@ -33,7 +33,7 @@ export interface DayRead {
 }
 
 const SCOPE = /\b(rest of (?:the|my|to)?\s*day|today|tonight|this (?:morning|afternoon|evening)|before bed|by tonight|end of (?:the )?day)\b/i
-const LEAD_VERB = /\b(have to|need to|needs to|gotta|got to|want to|wanna|must|should|going to|gonna|to[- ]?do|things to do|get done|plan(?:s|ning)? (?:is|for|to)|(?:i'?d|i would|would) like to|hop(?:e|ing) to|trying to)\b/i
+const LEAD_VERB = /\b(have to|need to|needs to|gotta|got to|want to|wanna|must|should|going to|gonna|intend(?:ing)? to|to[- ]?do|things to do|get done|plan(?:s|ning)? (?:is|for|to)|(?:i'?d|i would|would) like to|hop(?:e|ing) to|trying to)\b/i
 /**
  * A stretch of time that is not a day word: "before then", "until the countdown ends", "before 4:20", "in the next
  * hour". "before then" points at a time said just before (a countdown); `run.ts` finds it. 2026-12-18: "what I'd like to
@@ -207,15 +207,46 @@ function splitRunOn(piece: string): string[] {
   return [piece]
 }
 
-function listItems(body: string): ReadItem[] {
+/** Words that comment on a thing rather than name one: "cleaning house helps u realize what things u need". */
+const COMMENT = /\b(?:helps?\s+(?:u|you|me)|makes?\s+(?:u|you|me)\s+(?:realize|see|feel)|reali[sz]e|i\s+think|i\s+guess|lol)\b/i
+
+/** "finish amazon order (add tights and order) cleaning house helps u realize …": a clause after a bracket is its own piece. */
+const splitAfterBracket = (piece: string): string[] => {
+  const m = /\)\s+(?=[a-z])/i.exec(piece)
+  if (!m || !COMMENT.test(piece.slice(m.index + m[0].length))) return [piece]
+  const cut = m.index + 1
+  return [piece.slice(0, cut).trim(), piece.slice(cut).trim()].filter(Boolean)
+}
+
+function listItems(body: string, remarks?: string[]): ReadItem[] {
   const out: ReadItem[] = []
   for (const part of splitOutside(body, /^(?:[,;]|\s+then\s+|\s+and then\s+)/i)) {
-    for (const piece of splitAnd(part).flatMap(splitRunOn)) {
+    for (const piece of splitAnd(part).flatMap(splitAfterBracket).flatMap(splitRunOn)) {
+      if (out.length && COMMENT.test(piece.replace(/\([^)]*\)/g, " "))) {
+        remarks?.push(piece.replace(/[\s.!?,;:-]+$/g, ""))
+        continue
+      }
       const item = toItem(piece)
       if (item) out.push(item)
     }
   }
   return out
+}
+
+/** Brackets left open or never opened are dropped, so a "(" with no ")" does not swallow the rest of the line. */
+export function balanceBrackets(text: string): string {
+  const open: number[] = []
+  const drop = new Set<number>()
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === "(") open.push(i)
+    else if (text[i] === ")") {
+      if (open.length) open.pop()
+      else drop.add(i)
+    }
+  }
+  for (const i of open) drop.add(i)
+  if (!drop.size) return text
+  return [...text].map((ch, i) => (drop.has(i) ? " " : ch)).join("").replace(/ {2,}/g, " ")
 }
 
 const HEDGE_WORDS = /\b(?:prob(?:s|ably)?|def(?:initely)?|maybe|ideally|hopefully|for sure|at the latest|latest)\b/gi
@@ -224,9 +255,12 @@ const DUE = new RegExp(`\\b(?:by|before|def(?:initely)?|for sure|must|latest)\\s
 const TODAY_SOFT = /\b(?:prob(?:s|ably)?|maybe|ideally|hopefully|try(?:ing)? to)\s+(?:do (?:it )?)?today\b/i
 const TODAY_HARD = /\b(?:def(?:initely)?|must|has to be|for sure)\s+(?:be\s+)?(?:done\s+)?today\b/i
 
+/** The first colon that is not a clock's ("before 6:20 I intend to …" has none). */
+const leadColon = (s: string): number => s.search(/(?<!\d):|:(?!\d)/)
+
 /** The opening before the list, and the list. A colon, or a dash after a lead ("need to do asap probs today def this week - …"). */
 function splitLead(sentence: string): { lead: string; body: string } {
-  const colon = sentence.indexOf(":")
+  const colon = leadColon(sentence)
   if (colon > 0 && colon < 90) {
     const lead = sentence.slice(0, colon)
     if (SCOPE.test(lead) || WINDOW.test(lead) || LEAD_VERB.test(lead) || /\bplan\b/i.test(lead)) return { lead, body: sentence.slice(colon + 1) }
@@ -241,12 +275,12 @@ function splitLead(sentence: string): { lead: string; body: string } {
 
 /** The list sentence with its opening removed ("what I have to do for the rest of the day:"). */
 function stripLead(sentence: string): string {
-  const colon = sentence.indexOf(":")
+  const colon = leadColon(sentence)
   if (colon > 0 && colon < 90) {
     const lead = sentence.slice(0, colon)
     if (SCOPE.test(lead) || WINDOW.test(lead) || LEAD_VERB.test(lead) || /\bplan\b/i.test(lead)) return sentence.slice(colon + 1)
   }
-  const m = /^.{0,60}?\b(?:have to|need to|gotta|got to|want to|wanna|must|should|going to|gonna|(?:i'?d |i would |would )?like to|hop(?:e|ing) to|trying to)\b(?:\s+(?:do|get done|finish|get through|knock out))?/i.exec(sentence)
+  const m = /^.{0,60}?\b(?:have to|need to|gotta|got to|want to|wanna|must|should|going to|gonna|intend(?:ing)? to|plan(?:ning)? to|(?:i'?d |i would |would )?like to|hop(?:e|ing) to|trying to)\b(?:\s+(?:do|get done|finish|get through|knock out))?/i.exec(sentence)
   let rest = m ? sentence.slice(m[0].length) : sentence
   // "… finish before then is stretch, …": the window and the "is" go, the list stays.
   if (m) rest = rest.replace(new RegExp(`^\\s*(?:${WINDOW.source})`, "i"), " ").replace(/^\s*(?:is|are|would be)\s+/i, " ")
@@ -315,7 +349,9 @@ function readLabelled(flat: string, parts: NonNullable<ReturnType<typeof tierSec
 
 /** The whole message → items, tiers, order links. Rules only. */
 export function readDay(text: string): DayRead {
-  const flat = text
+  // Why (2026-12-18, live): "in the meantime (before 6:20 I intend to …, finish amazon order (add tights) … . Only 1 hour"
+  // left the first "(" open, so nothing after it split into sentences and "1 hour" became a thing's length.
+  const flat = balanceBrackets(text)
     .replace(/\r/g, "")
     .replace(/^\s*(?:[-*•]|\d+[.)])\s+/gm, "")
     .replace(/:\s*\n+/g, ": ")
@@ -331,7 +367,7 @@ export function readDay(text: string): DayRead {
   if (!sentences.length) return { items: [], remarks, trace }
 
   const head = splitLead(sentences[0]!)
-  const items = listItems(head.body)
+  const items = listItems(head.body, remarks)
   trace.push(`Found ${items.length} thing${items.length === 1 ? "" : "s"} in your list.`)
   // "asap probs today def this week": the opening weighs every thing on the list.
   if (head.lead && items.length) {
