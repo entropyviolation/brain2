@@ -92,7 +92,7 @@ import { tryListBuild } from "@/lib/list-build-bimby/run"
 import { tryOps, type OpsReply } from "@/lib/ops-bimby/run"
 import { tryOperationSetup } from "@/lib/operation-setup/run"
 import { tryOpsSnapshot } from "@/lib/ops-bimby/snapshot-run"
-import { tryOpsAsk } from "@/lib/ops-bimby/ask-run"
+import { tryOpsAsk, tryOpsAskFresh } from "@/lib/ops-bimby/ask-run"
 import { tryHeadList } from "@/lib/head-list-bimby/run"
 import { tryWorkSpan } from "@/lib/screentime/work-span-run"
 import { tryGraphTell, tryPersonTell } from "@/lib/graph-bimby/run"
@@ -483,9 +483,9 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
     if (said.undoLabel) notePhoneWrite(BIM_CHAT_SOURCE.channel, BIM_CHAT_SOURCE.chatId, said.undoLabel)
     return bimLine(said.text, { route: said.route, kind: "tell", ...(said.evidence?.length ? { evidence: said.evidence } : {}) })
   },
-  "ops-ask": ({ text, now, opts }) => {
+  "ops-ask": async ({ text, now, opts }) => {
     if (opts.photos?.length) return null
-    return opsLine(tryOpsAsk(text, now))
+    return opsLine(await tryOpsAskFresh(text, now))
   },
   "ops-snapshot": ({ text, now, opts }) => {
     if (opts.photos?.length) return null
