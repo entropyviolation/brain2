@@ -168,6 +168,7 @@ describe("CHAT_LANES", () => {
       "web-home",
       "ask-back",
       "review",
+      "medication",
       "record-summary",
       "thread-ask",
       "self-ask",

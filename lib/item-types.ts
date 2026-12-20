@@ -31,6 +31,7 @@ import { withFlightType } from "@/lib/flight-types"
 import { withLocationType } from "@/lib/location-types"
 import { withDocumentType } from "@/lib/document-types"
 import { withTopicType } from "@/lib/topic-types"
+import { withMedicationType } from "@/lib/medication-bimby/type"
 import { withPhotoType } from "@/lib/photo-types"
 import { withTrackingItemTypes } from "@/lib/tracking-item-types"
 import { withLogItemTypes } from "@/lib/log-item-types"
@@ -90,7 +91,7 @@ export function getBuiltinItemTypes(): ItemTypeDefinition[] {
         withFilmType(
           withTimeblockType(
             withLogItemTypes(
-              withTrackingItemTypes(withTopicType(withDocumentType(withPhotoType(withLocationType(withFlightType(withBookType(withNoteType(withOperationType(getBaseBuiltinItemTypes()))))))))),
+              withTrackingItemTypes(withMedicationType(withTopicType(withDocumentType(withPhotoType(withLocationType(withFlightType(withBookType(withNoteType(withOperationType(getBaseBuiltinItemTypes())))))))))),
             ),
           ),
         ),

@@ -271,3 +271,4 @@ lib/ingest/bim-loop-1214.test.ts
 lib/plan-paste-bimby/plan-paste-bimby.test.ts
 lib/ops-bimby/next-steps.test.ts
 lib/operation-bimby/status-update.test.ts
+lib/medication-bimby/apply.test.ts

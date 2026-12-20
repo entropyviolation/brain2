@@ -290,6 +290,11 @@ export interface TimeEntry {
   /** Set when the instant is food, drink, or a drug. Omitted when the class was not named. */
   intakeClass?: IntakeClass
   /**
+   * The Medication item this dose belongs to (`lib/medication-bimby/`). Stamped by the Medication BIMBY when a dose
+   * comes in and by its backfill. Omitted on every other entry. No persist bump.
+   */
+  medicationId?: string
+  /**
    * Omitted = exact. `"estimated"` is also stored as `precision: "estimated"`
    * so the existing hatch still draws. `"unknown"` keeps `startMin` for
    * placement and does not mean that minute was observed.

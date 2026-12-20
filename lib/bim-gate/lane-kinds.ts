@@ -62,6 +62,8 @@ export const LANE_KINDS: Record<ChatLaneId, LaneKinds> = {
   "work-span": ["track", "log", "tell"],
   heard: ["ask"],
   stats: ["ask"],
+  // A dose count, last dose, dose times, or what is known about one Medication item: always a question.
+  medication: ["ask"],
   nutrients: ["ask"],
   habits: ["ask", "habit"],
   "follow-through": "any",
