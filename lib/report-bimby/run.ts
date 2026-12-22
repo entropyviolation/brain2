@@ -37,7 +37,7 @@ import { useReportStore } from "./store"
 
 const TWELVE_HOURS = 12 * 60 * 60_000
 
-async function keptVisits(): Promise<Visit[] | null> {
+export async function keptVisits(): Promise<Visit[] | null> {
   if (typeof indexedDB === "undefined") return null
   try {
     const visits = await Promise.race([loadKeptVisits(), new Promise<null>((r) => setTimeout(() => r(null), 3000))])

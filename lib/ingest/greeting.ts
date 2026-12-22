@@ -28,3 +28,13 @@ const CHECK_IN = /^\s*(?:(?:hi+|hey+|hello+|hiya|heya|yo+|oh|ok(?:ay)?)(?:\s+bim
 export function isBareGreeting(text: string): boolean {
   return BARE.test(text) || CHECK_IN.test(text)
 }
+
+/**
+ * A hello that asks BIM how it is, with or without more after it: "hey, how's it going? kind of bored". Said to BIM,
+ * not told for the log. "how's it going with my habits" and "how are you so sure" are questions about something.
+ */
+const HOW_ARE_YOU = /^\s*(?:(?:hi+|hey+|hello+|hiya|heya|yo+|oh|so)(?:\s+(?:bim|there))?[\s,.!]*)?(?:how(?:'?s| is) (?:it going|everything|life)|how(?:'?re| are)(?: you| things)(?: doing)?|how you doing|how have you been|what'?s up|whats up)(?:\s+(?:today|bim))?\s*(?:[?.!,~]|$)/i
+
+export function isSmallTalk(text: string): boolean {
+  return text.length <= 200 && HOW_ARE_YOU.test(text)
+}

@@ -80,6 +80,9 @@ import { cueGate, learnModelRead, learnQuietly, modelEvent, resolveGate } from "
 import { LANE_BODIES, guardHolds } from "./bim-chat-lane-bodies"
 import { observeQuietly } from "./bim-chat-observe"
 import { dropObservations } from "./bim-observations"
+import { useBimTalkDial } from "@/lib/filing-bimby/dial"
+import { talkMore } from "@/lib/bim-talk/more"
+import { terse, wantsMore } from "@/lib/bim-talk/talk"
 import { inArea, LINE_FACTS_V, stampFacts } from "./bim-line-facts"
 import { newItemWriteRunId, peekItemWriteAttribution, withItemWriteSource } from "@/lib/item-write-source"
 
@@ -321,11 +324,14 @@ async function sendToBimTurn(text: string, now: Date, opts: SendToBimOpts): Prom
     const budget = openAskBudget(routed, text)
     turn.stage = "follow-through"
     let t0 = rec.clock()
-    const followedLine = await followed(routed, text, now, opts, budget)
+    // TALK on `log`: hints and small talk go, and no question is added (`lib/bim-talk/talk.ts`).
+    const dial = useBimTalkDial.getState().dial
+    const quiet = dial === "log" && routed.status !== "error" && routed.status !== "needs_clarify" ? { ...routed, text: terse(routed.text) } : routed
+    const followedLine = dial === "log" ? quiet : await followed(routed, text, now, opts, budget)
     // Waiting review questions are the REVIEW key's count under the message box (`components/Bim/proposal-board.tsx`),
     // not a line in the reply. The once-a-day nudge line left chat on 2026-12-18.
     const line = followedLine
-    rec.add({ kind: "tool-call", actor: "follow-through", status: line === routed ? "pass" : "ok", t0, ...(budget.refused.length ? { note: `ask refused: ${budget.refused.map((r) => `${r.lane} (${r.why})`).join(", ")}` } : {}) })
+    rec.add({ kind: "tool-call", actor: "follow-through", status: line === routed || line === quiet ? "pass" : "ok", t0, ...(budget.refused.length ? { note: `ask refused: ${budget.refused.map((r) => `${r.lane} (${r.why})`).join(", ")}` } : {}) })
     // BIM learns lasting things about you from what you say, after the reply, off the turn (`lib/coach-bimby/learn.ts`).
     // Started in `finally`, once this turn's Trace stops counting model calls.
     learn = !!opts.llm && !opts.photos?.length && line.status !== "error" && !inArea(line, "ME", "COACH", "REMIND")
@@ -344,9 +350,18 @@ async function sendToBimTurn(text: string, now: Date, opts: SendToBimOpts): Prom
     // An Operations reply is about that operation: "how much time have i spent working on <it>?" put "working on
     // <it>" on today's Tracking (2026-12-06).
     // A turn that filed Tracking still keeps the mood it said: "currently painting a sign … weeping all morning" (2026-12-19).
-    const passing = inArea(line, "STREAM", "PERSON", "GRAPH", "KITCHEN", "RECAP", "YIELD", "SHORT", "OPS") || line.status === "needs_clarify" || daysBack(text) ? null : notePassing(text, now, filedTracking ? "mood" : undefined)
+    const passing = inArea(line, "LONG-READ", "STREAM", "PERSON", "GRAPH", "KITCHEN", "RECAP", "YIELD", "SHORT", "OPS") || line.status === "needs_clarify" || daysBack(text) ? null : notePassing(text, now, filedTracking ? "mood" : undefined)
     rec.add({ kind: "tool-call", actor: "passing", status: passing ? "ok" : "pass", t0, ...(passing ? { note: `${passing.notes.length} note(s) on ${passing.date}` } : {}) })
-    const said = passing ? { ...line, text: `${line.text}\n\n${passing.reply}` } : line
+    let said = passing && dial !== "log" ? { ...line, text: `${line.text}\n\n${passing.reply}` } : line
+    // TALK on `chat`: a line that was only filed gets a few words and a question back.
+    if (dial === "chat" && opts.llm && wantsMore(text, line)) {
+      turn.stage = "talk"
+      t0 = rec.clock()
+      const more = await talkMore(text, earlierTurns(raw), opts.signal)
+      opts.signal?.throwIfAborted()
+      rec.add({ kind: "tool-call", actor: "talk", status: more ? "ok" : "pass", t0 })
+      if (more) said = { ...said, text: `${more}\n\n${said.text}` }
+    }
     turn.stage = "cues"
     t0 = rec.clock()
     try {

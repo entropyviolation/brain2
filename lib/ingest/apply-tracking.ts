@@ -24,7 +24,7 @@ import {
 import type { ApplyResult, PendingClarifyKind } from "./types"
 import { itemTitleOrUntitled } from "@/lib/item-utils"
 
-function pensInScope(scopeId: string): TrackPen[] {
+export function pensInScope(scopeId: string): TrackPen[] {
   const scope = useTimeTrackingStore.getState().scopes.find((s) => s.id === scopeId)
   return scope?.pens ?? []
 }

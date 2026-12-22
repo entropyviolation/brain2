@@ -24,7 +24,7 @@ export const CLOUD_MODES: CloudMode[] = ["off", "ask", "unsure", "always"]
 
 export const CLOUD_MODE_HINT: Record<CloudMode, string> = {
   off: "Local models only",
-  ask: "A big cloud model only when you write big: or ask after a thumbs down",
+  ask: "Only for a line you send with ASK BIG or start with big:",
   unsure: "Also when the local models stay unsure",
   always: "Every thinking step asks the big model first",
 }

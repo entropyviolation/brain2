@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { resetAllStores } from "@/tests/test-utils"
 import { AgentBench } from "./Agents/AgentBench"
 import { AgentsDesk } from "./Agents/AgentsDesk"
+import { BigModelsLab } from "./BigModels/BigModelsLab"
 import { CriticBimbyLab } from "./CriticBimby/CriticBimbyLab"
 import { FinanceBimbyLab } from "./FinanceBimby/FinanceBimbyLab"
 import { InboxBimbyLab } from "./InboxBimby/InboxBimbyLab"
@@ -39,6 +40,7 @@ describe("LabFrame", () => {
   })
 
   it.each([
+    ["Big models", <BigModelsLab key="b" />],
     ["Critic BIMBY", <CriticBimbyLab key="c" />],
     ["Skills evolver", <SkillsEvolveLab key="s" />],
     ["Inbox BIMBY", <InboxBimbyLab key="i" />],

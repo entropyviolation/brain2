@@ -194,7 +194,8 @@ export function useBimChat() {
   const removePhoto = (index: number) => setPhotos((prev) => prev.filter((_, i) => i !== index))
 
   const submit = (text = draft) => {
-    const own = text === draft
+    // ASK BIG sends the draft with "big: " in front: still your own line, so the box clears and a reply target holds.
+    const own = text === draft || (!!draft.trim() && text === `big: ${draft.trim()}`)
     const attached = own ? photos : []
     // Never waits on a running turn: the line queues and gets its own reply slot (`useBimChatStore.send`).
     if (!text.trim() && !attached.length) return

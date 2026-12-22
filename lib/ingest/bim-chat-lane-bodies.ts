@@ -57,7 +57,9 @@ import { skipListIdsFor } from "@/lib/bim-flow/vault-search"
 import { useItemTypeStore } from "@/lib/item-type-store"
 import { addReminder } from "@/lib/reminders"
 import { CHAT_LANES, runLanes, type ChatLaneId, type LaneBody, type LaneGuard } from "./bim-lanes"
-import { isBareGreeting } from "./greeting"
+import { talkMore } from "@/lib/bim-talk/more"
+import { useBimTalkDial } from "@/lib/filing-bimby/dial"
+import { isBareGreeting, isSmallTalk } from "./greeting"
 import { answerTextQuestion, mentionsTexts, namedPeople, TEXTS_ASK_DAYS } from "./bim-texts"
 import { readMark } from "./bim-mark"
 import { chatCrew } from "@/lib/bim-flow/chat-models"
@@ -89,6 +91,7 @@ import { tryStream } from "@/lib/stream-bimby/run"
 import { tryFiling } from "@/lib/filing-bimby/run"
 import { tryLinkBack } from "@/lib/stream-bimby/link-back"
 import { tryAmendSaid, tryDump } from "@/lib/dump-bimby/run"
+import { answerDeepAsk, tryDeep } from "@/lib/dump-bimby/deep-run"
 import { tryBefore } from "@/lib/before-bimby/run"
 import { fileListAdd, readFromStore as readListAddFromStore } from "@/lib/list-add-bimby/run"
 import { readColonAdd } from "@/lib/list-add-bimby/parse"
@@ -432,7 +435,13 @@ function opsLine(said: OpsReply | null): BimLine | null {
  * this is only what each one runs. A body returns null to leave the line for the next lane.
  */
 export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
-  hello: async ({ text }) => (isBareGreeting(text) ? bimLine("Hi.", { route: "HELLO · code" }) : null),
+  hello: async ({ text, opts }) => {
+    if (isBareGreeting(text)) return bimLine("Hi.", { route: "HELLO · code" })
+    if (!opts.llm || !isSmallTalk(text)) return null
+    // Said to BIM, so it is answered, not logged. No model leaves it to the lanes below.
+    const say = await talkMore(text, earlierTurns(text), opts.signal, { hello: useBimTalkDial.getState().dial })
+    return say ? bimLine(say, { route: "CHAT · hello" }) : null
+  },
   handoff: async ({ text, opts }) => {
     // LLM off means no model anywhere in the turn, the BIMBY handed to included: it runs its rules alone.
     const handed = await tryHandoff(text, { llm: !!opts.llm })
@@ -862,6 +871,15 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
     // adds the before-list itself.
     if (before?.noClock && clockSaid(text, now)) return null
     return before ? bimLine(before.text, { route: before.route, kind: before.kind }) : null
+  },
+  "long-read": async ({ text, now, opts }) => {
+    if (opts.photos?.length || opts.inFanout || readLinePrefix(text)) return null
+    const mine = allBimLines()
+    const answered = await answerDeepAsk(text, [...mine].reverse().find((l) => l.who === "bim" && !l.waiting))
+    if (answered) return bimLine(answered.text, { route: answered.route, kind: "tell", ...(answered.about ? { asksCard: answered.about } : {}) })
+    if (text.length < 160) return null
+    const deep = await tryDeep(text, now, { llm: !!opts.llm, ...(opts.signal ? { signal: opts.signal } : {}) })
+    return deep ? bimLine(deep.text, { route: deep.route, reportId: deep.reportId }) : null
   },
   fanout: fanoutLane,
   dump: ({ text, now }) => {

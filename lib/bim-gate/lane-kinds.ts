@@ -83,6 +83,8 @@ export const LANE_KINDS: Record<ChatLaneId, LaneKinds> = {
   "item-attrs": ["ask"],
   kitchen: ["shopping", "list", "ask"],
   "list-build": ["build", "list", "command"],
+  // Long prose holds every kind at once, and a bare "yes" may answer its card.
+  "long-read": "any",
   filing: "any",
   fanout: "any",
   keys: ["ask"],

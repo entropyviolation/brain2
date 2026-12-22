@@ -3273,3 +3273,10 @@ html body [role="dialog"].ui-dialog-content.bim-crt.bim-dark {
   line-height: 1.3;
   color: #6a7075;
 }
+
+/* ASK BIG: under SEND, one line to the big model (2026-12-22). */
+.bim-crt .bim-send button.bim-big-send { padding: 6px 8px 8px; font-size: 10px; }
+/* What the lit stop does, under its dial. */
+.bim-crt .bim-card .bim-talk-dial > small { flex: 1 0 100%; }
+.bim-crt .bim-card dd small { display: block; font: 11px/1.35 var(--bim-mono); opacity: 0.85; }
+.bim-crt .bim-card .bim-bench-link { font: 11px/1.4 var(--bim-mono); color: inherit; text-decoration: underline; text-underline-offset: 2px; }

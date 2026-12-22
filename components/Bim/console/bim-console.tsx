@@ -58,6 +58,7 @@ import { appendDictated, useDesktopDictation } from "@/lib/desktop-dictation"
 import { dmMonoFace } from "@/lib/fonts/dm-mono"
 import { addToBimChat } from "@/lib/doc-selection/doc-selection-bus"
 import { FOLEY_LEVELS, FOLEY_VOICES, keyDown, keyUp, setFoley, setFoleyLevel, setFoleyVoice, switchClack, unlockFoley, useFoley, useFoleySettings } from "@/lib/key-foley"
+import { TALK_SAYS } from "@/lib/bim-talk/talk"
 import { useFitTextarea } from "@/lib/fit-textarea"
 import { setStatusInkDark } from "@/lib/mobile/status-ink"
 import { BIM_LOOKS, setBimLook, useBimDark, useBimLook } from "@/lib/bim-look"
@@ -484,6 +485,7 @@ function ChatPane({ onThought }: { onThought: (line: BimLine) => void }) {
             <span className="bim-key-word">SEND ↵</span>
             <ArrowUp className="bim-key-icon" aria-hidden="true" />
           </button>
+          <BigSendKey draft={draft} blocked={photos.length > 0} onSend={submit} />
         </div>
       </div>
       <div className="bim-quick bim-tray" aria-label="Quick commands">
@@ -687,6 +689,19 @@ function useModelsUp(on: boolean): boolean | null {
   return on ? up : null
 }
 
+/** BIG on "ask" or "unsure": sends this one line to the big model. On "always" every line goes there already, so no key. */
+function BigSendKey({ draft, blocked, onSend }: { draft: string; blocked: boolean; onSend: (text: string) => void }) {
+  const mode = useCloudModels((s) => s.mode)
+  const model = useCloudModels((s) => s.model)
+  const llm = useBimLlmMode((s) => s.on)
+  if (!llm || mode === "off" || mode === "always") return null
+  return (
+    <button data-no95 type="button" className="bim-big-send" title={`Send this line to ${model}`} disabled={!draft.trim() || blocked} onPointerDown={keepFocus} onClick={() => onSend(`big: ${draft.trim()}`)}>
+      ask big
+    </button>
+  )
+}
+
 /**
  * BIG: when BIM may ask a free cloud model (`lib/bim-flow/cloud.ts`), and which one. The list comes from the
  * providers keyed in this Mac's `.env.local`; with none keyed it says so.
@@ -730,6 +745,8 @@ function BigModelDial() {
           {models && !keyed.length ? <small>No key yet: add GROQ_API_KEY, CEREBRAS_API_KEY or OPENROUTER_API_KEY to .env.local.</small> : <small>Free tiers may log what they read. Secrets never go.</small>}
         </>
       ) : null}
+      <small>{CLOUD_MODE_HINT[mode]}</small>
+      <a className="bim-bench-link" href="/lab/big-models">Test and compare models</a>
     </dd>
   )
 }
@@ -787,12 +804,13 @@ function Dossier() {
           <dt>MODE</dt>
           <dd>{llm ? (up === false ? "LLM · models not answering" : "LLM · local models") : "router · no models"}</dd>
           <dt>TALK</dt>
-          <dd className="bim-talk-dial" role="radiogroup" aria-label="How much BIM says back when it files a line">
+          <dd className="bim-talk-dial" role="radiogroup" aria-label="How much BIM says back">
             {TALK_DIALS.map((d) => (
-              <button key={d} type="button" role="radio" data-no95 aria-checked={talk === d} className={talk === d ? "is-lit" : undefined} onClick={() => setTalk(d)} title={d === "log" ? "File quietly, one line back" : d === "chat" ? "Say why each thing went where it went" : "File quietly, talk when you ask or it's urgent"}>
+              <button key={d} type="button" role="radio" data-no95 aria-checked={talk === d} className={talk === d ? "is-lit" : undefined} onClick={() => setTalk(d)} title={TALK_SAYS[d]}>
                 {d}
               </button>
             ))}
+            <small>{TALK_SAYS[talk]}{talk === "chat" && !llm ? " Turn LLM on for this." : ""}</small>
           </dd>
           <dt>BIG</dt>
           <BigModelDial />

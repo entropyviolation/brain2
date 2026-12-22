@@ -347,6 +347,8 @@ export interface ChatLaneInput {
   about?: string
   /** A web search the pick model may choose for a question. Absent: the lane reads the vault only. `home` is where the person lives. */
   web?: { search: WebSearch; home?: string }
+  /** How long to talk and how much to ask back: the TALK dial's words for the model (`lib/bim-talk/talk.ts`). */
+  talk?: { say: string; room: number }
 }
 
 const hasData = (e: Evidence | null): e is Evidence => !!e && e.total > 0
@@ -439,11 +441,11 @@ export async function runChatLane(input: ChatLaneInput): Promise<ChatLaneReply> 
   ].filter(Boolean).join("\n\n")
   const out = (await call({
     model: input.main,
-    system: REPLY_SYSTEM + (searched ? REPLY_WEB : "") + REPLY_END,
+    system: REPLY_SYSTEM + (searched ? REPLY_WEB : "") + (input.talk?.say ?? "") + REPLY_END,
     user,
     schema: replySchema(!!searched, catching),
     // Room for five sentences inside JSON: at 360 a longer web answer was cut off mid-string. Catches need their own room.
-    maxTokens: (searched ? 520 : 380) + (catching ? 160 : 0),
+    maxTokens: (searched ? 520 : 380) + (catching ? 160 : 0) + (input.talk?.room ?? 0),
     temperature: searched ? 0.2 : 0.5,
   })) as { reply?: string; basis?: string; catches?: unknown }
   calls += 1
