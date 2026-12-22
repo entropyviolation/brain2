@@ -68,7 +68,7 @@ export function tryListFind(text: string, deps: ListFindDeps = storeDeps): ListF
   const lists = deps.lists()
   const tasks = deps.tasks()
   const rows = findKindLists(ask.kind, lists, tasks, {
-    skip: skipListIdsFor(lists as { id: string; name: string }[]),
+    skip: skipListIdsFor(lists),
     personNames: personNames(tasks),
     isOpen: (t) => !isClearedFromWork(t),
   })

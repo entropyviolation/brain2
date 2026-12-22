@@ -311,6 +311,13 @@
   text-shadow: none;
 }
 
+/* A wording from the tools' forms table under each tool in help. */
+.lh-try {
+  display: block;
+  font-style: italic;
+  opacity: 0.8;
+}
+
 .lh-plan details summary,
 .lh-trace summary {
   cursor: pointer;

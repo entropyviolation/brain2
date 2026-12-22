@@ -90,9 +90,10 @@ export function looksLikePaste(text: string): boolean {
   if (content < 6) return false
   // "ITEMS:" is a block marker on its own: nobody types it in a one-line request.
   if (/\bitems?\s*:/i.test(text.slice(0, 500))) return true
-  if (text.length < 120) return false
   const bullets = lines.filter((l) => BULLET.test(stripHashes(l))).length
   if (bullets < 3) return false
+  // Three bullets on their own lines are a block however short. A length floor here let "add these with tags:"
+  // over a short block fall to the one-line add, which saved one item called "these to this list" (2026-12-21).
   return /\b(?:add|import|paste|put|capture|drop|save|file)\b/i.test(lines.slice(0, 8).join(" "))
 }
 

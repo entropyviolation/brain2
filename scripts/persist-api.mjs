@@ -105,6 +105,8 @@ const DEFAULT_DATA_FILE = path.join(ROOT, "data", "shared-persist.json")
 /** Per user (`scripts/user-scope.mjs`): the owner keeps `data/…`. */
 const recoveryDir = () => path.join(userDataDir(ROOT), "recovery-backups")
 const bimFlowRunsDir = () => path.join(userDataDir(ROOT), "bim-flow-runs")
+/** BIMBY chat turn rows (`lib/agents/bimby-misses.ts`), for `npm run bimby:misses`. Kept apart from the run archive. */
+const bimbyMissesDir = () => path.join(userDataDir(ROOT), "bimby-misses")
 const SAFE_RECOVERY_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*\.json$/
 
 /** Debounce for the disk write. The in-memory copy is always current. */
@@ -1156,6 +1158,7 @@ function handleRecoveryBackupsApi(req, res, pathname) {
  * BIM flow archive: every local-model call, flow run, and test result is
  * appended as one JSON line to `data/bim-flow-runs/YYYY-MM-DD.jsonl`. Append
  * only, so no run is ever lost to the browser's size cap or a cleared storage.
+ * Kind `bimby-turn` rows go to `data/bimby-misses/YYYY-MM-DD.jsonl` instead.
  */
 async function handleBimFlowArchive(req, res) {
   if (req.method === "OPTIONS") {
@@ -1170,10 +1173,17 @@ async function handleBimFlowArchive(req, res) {
   try {
     const body = JSON.parse((await readBody(req)) || "{}")
     const rows = Array.isArray(body.rows) ? body.rows : [body]
-    fs.mkdirSync(bimFlowRunsDir(), { recursive: true })
     const day = new Date().toISOString().slice(0, 10)
-    const lines = rows.map((r) => JSON.stringify({ archivedAt: new Date().toISOString(), ...r }) + "\n").join("")
-    fs.appendFileSync(path.join(bimFlowRunsDir(), `${day}.jsonl`), lines)
+    const line = (r) => JSON.stringify({ archivedAt: new Date().toISOString(), ...r }) + "\n"
+    // A BIMBY turn row goes to its own folder; everything else to the run archive.
+    for (const [dir, group] of [
+      [bimbyMissesDir(), rows.filter((r) => r?.kind === "bimby-turn")],
+      [bimFlowRunsDir(), rows.filter((r) => r?.kind !== "bimby-turn")],
+    ]) {
+      if (!group.length) continue
+      fs.mkdirSync(dir, { recursive: true })
+      fs.appendFileSync(path.join(dir, `${day}.jsonl`), group.map(line).join(""))
+    }
     sendJson(res, 200, { ok: true, written: rows.length })
   } catch (err) {
     sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : "Invalid JSON" })

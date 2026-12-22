@@ -11,6 +11,7 @@ import { LAB_HOME, useLabEscape, useLabLeave } from "../LabFrame"
 import { useState } from "react"
 import { listsHelperBlueprint, LISTS_HELPER_STAGES } from "@/lib/agents/adapters/lists-helper"
 import { builtinBlueprints } from "@/lib/agents/registry"
+import { helpWording } from "@/lib/lists-helper/tool-forms"
 import { TOOLS } from "@/lib/lists-helper/tools"
 import { ListsHelperChat, type Phase } from "./ListsHelperChat"
 import { AgentRail } from "../Agents/AgentRail"
@@ -20,19 +21,6 @@ import "./lists-helper-lab.css"
 
 const AGENTS = builtinBlueprints()
 const BLUEPRINT = listsHelperBlueprint()
-
-const EXAMPLES: Record<string, string> = {
-  "find-items": "how many Book items lack an author?",
-  "find-duplicates": "help me find duplicates in <list>, or of item type <type>",
-  "merge-items": "(from a duplicate card: Merge)",
-  "exclusive-type": "remove the Task item type from all Book type items",
-  "copy-attributes": "make all Book items have at least the attributes item id <id> has",
-  "retype-items": "change all Note items to Book",
-  "add-items": "add Dune, Emma to list <id> with attributes author: Frank Herbert",
-  "lookup-id": "what is the list id for the All Items list of Next actions folder?",
-  "collect-items": "add all task items due from now until Dec 25 to new list called \"Soon\" in Home folder",
-  "paste-items": "please add these to this list with tags and merge identical ones. ITEMS:\nBugs:\n- fix the pen\nInput:\n- quick add shortcut",
-}
 
 export function ListsHelperLab() {
   const leave = useLabLeave()
@@ -85,7 +73,7 @@ export function ListsHelperLab() {
             <ul className="lh-tools">
               {TOOLS.map((t) => (
                 <li key={t.name}>
-                  <button type="button" data-no95 className="lh-tool" title="Put an example in the box" onClick={() => setExample(EXAMPLES[t.name] ?? "")}>
+                  <button type="button" data-no95 className="lh-tool" title="Put an example in the box" onClick={() => setExample(helpWording(t.name))}>
                     <span className="lh-tool-head">
                       <b>{t.label}</b>
                       <span className={`lh-rw ${t.writes ? "is-w" : "is-r"}`}>{t.writes ? "needs approval" : "read only"}</span>

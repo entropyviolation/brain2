@@ -122,12 +122,15 @@ function planReply(plan: Plan): Reply {
 }
 
 /** One line in; the new session and the replies. The input session is not mutated. */
-export function step(prev: Session, text: string, port: Port): { session: Session; replies: Reply[] } {
+export function step(prev: Session, text: string, port: Port): { session: Session; replies: Reply[]; read?: string } {
   const s: Session = { ...prev, undo: [...prev.undo], review: prev.review ? { ...prev.review } : undefined }
   const t = text.trim()
   const lower = t.toLowerCase()
   const replies: Reply[] = []
-  const done = () => ({ session: s, replies })
+  // What a new request was read as: the tool's name, or the intent kind ("none", "error", "help", …). Unset for
+  // a yes, a pick or a cancel. The chat logs it as one BIMBY turn row (`lib/agents/bimby-misses.ts`).
+  let read: string | undefined
+  const done = () => ({ session: s, replies, ...(read ? { read } : {}) })
 
   // 1. A plan is waiting for yes or no.
   if (s.pending) {
@@ -262,6 +265,7 @@ export function step(prev: Session, text: string, port: Port): { session: Sessio
     return done()
   }
   const intent = parseIntent(port.world(), t, { listId: s.listId, now: port.now() })
+  read = intent.kind === "tool" ? intent.call.tool : intent.kind
   const world = port.world()
   const trace = (result?: ToolResult, outcome?: string) => replies.push({ kind: "trace", lines: traceOf(world, t, intent, result, outcome) })
   switch (intent.kind) {

@@ -13,12 +13,15 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { ArrowUp, Minus, Plus } from "lucide-react"
 import { KeycapClose } from "@/components/keycap-close"
+import { bimbyTurnRow } from "@/lib/agents/bimby-misses"
+import { archive } from "@/lib/bim-flow/archive"
 import { booksFromAsk } from "@/lib/lists-helper/books"
 import { readJournal, writeJournal } from "@/lib/lists-helper/guard"
 import { chatTitle, latestChatFor, loadChat, loadChats, newChatId, removeChat, saveChat, type ChatMeta, type Turn } from "@/lib/lists-helper/history"
 import { listLabel, pickableLists } from "@/lib/lists-helper/membership"
 import { browserPort } from "@/lib/lists-helper/port"
 import { newSession, step, type Choice, type Reply, type Session } from "@/lib/lists-helper/session"
+import { helpWording } from "@/lib/lists-helper/tool-forms"
 import { TOOLS } from "@/lib/lists-helper/tools"
 import { useTaskStore } from "@/lib/task-store"
 import "@/components/Bim/bim-ink.css"
@@ -217,6 +220,8 @@ function ReplyView({ reply, live, onPick }: { reply: Reply; live: boolean; onPic
             {TOOLS.map((t) => (
               <li key={t.name}>
                 <b>{t.label}</b> — {t.does}
+                {/* One wording from the tools' forms table (`tool-forms.ts`), so help and the parser agree. */}
+                <span className="lh-try">Try: “{helpWording(t.name).split("\n")[0]}”</span>
               </li>
             ))}
           </ul>
@@ -311,13 +316,15 @@ function ChatThread({ id, home, move, queued, onQueuedTaken, onPhase, example, o
   const others = chats.filter((c) => (c.home ?? "") !== (meta.home ?? ""))
   const homeName = (h?: string) => (h ? (lists.some((l) => l.id === h) ? listLabel(named, h) : "a list that is gone") : "No list")
 
-  const run = (line: string, working: string | null) => {
+  const run = (line: string, working: string | null, lineTurn: number) => {
     let out: ReturnType<typeof step>
     try {
       out = step(session, line, browserPort())
     } catch (error) {
       out = { session, replies: [{ kind: "say", text: `Something went wrong and I stopped: ${error instanceof Error ? error.message : String(error)}. Check the item before trying again.` }] }
     }
+    // One row per new request, so the miss rate can be counted (`npm run bimby:misses`). No words of the line.
+    if (out.read) archive("bimby-turn", bimbyTurnRow("lists-helper", id, lineTurn, out.read, session.listId, new Date()))
     setSession(out.session)
     setTurns((t) => [...t, { id: seq.current++, who: "helper", replies: out.replies, at: new Date().toISOString() }])
     if (working) setBusy(null)
@@ -326,15 +333,16 @@ function ChatThread({ id, home, move, queued, onQueuedTaken, onPhase, example, o
   const send = (raw: string) => {
     const line = raw.trim()
     if (!line || busy) return
-    setTurns((t) => [...t, { id: seq.current++, who: "you", text: line, at: new Date().toISOString() }])
+    const lineTurn = seq.current++
+    setTurns((t) => [...t, { id: lineTurn, who: "you", text: line, at: new Date().toISOString() }])
     setText("")
     // A big approved plan: paint the progress bar first, then write, so the window never looks frozen.
     const big = session.pending && session.pending.plan.total > BAR_ABOVE && /^(yes|y|yep|yeah|confirm|approve|apply|do it|go ahead|go|ok|okay|sure)\b/i.test(line)
     const working = big ? session.pending!.plan.working ?? "Working" : null
     if (working) {
       setBusy(working)
-      requestAnimationFrame(() => setTimeout(() => run(line, working), 0))
-    } else run(line, null)
+      requestAnimationFrame(() => setTimeout(() => run(line, working, lineTurn), 0))
+    } else run(line, null, lineTurn)
   }
 
   // A line handed in from outside runs once, here, in its own new chat.
