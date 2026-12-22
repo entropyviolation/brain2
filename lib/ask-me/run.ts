@@ -2,7 +2,7 @@
  * lib/ask-me/run.ts — The Ask-me BIMBY: clarifying questions from this chat
  *
  * The console's ask me key. One model call reads the open conversation and
- * asks what is still unclear. No vault, no write. The next line the person
+ * asks the one thing still unclear; a question the chat already answered is dropped. No vault, no write. The next line the person
  * sends is an ordinary turn.
  */
 import { recorder } from "@/lib/agents/trace"
@@ -10,6 +10,7 @@ import { saveTrace } from "@/lib/agents/trace-store"
 import { chatCrew } from "@/lib/bim-flow/chat-models"
 import { ollamaCall, watchModelCalls, type ModelCall } from "@/lib/bim-flow/ollama"
 import { modelEvent } from "@/lib/ingest/bim-chat-models"
+import { contentWords } from "@/lib/bim-flow/vault-search"
 import { stripSecretSpans, stripSecretsDeep } from "@/lib/secrets"
 import { feedbackForPrompt } from "./answer"
 
@@ -19,18 +20,18 @@ export const ASK_CHAR_BUDGET = 9000
 export const ASK_SCHEMA: Record<string, unknown> = {
   type: "object",
   properties: {
-    questions: { type: "array", minItems: 1, maxItems: 3, items: { type: "string" } },
+    questions: { type: "array", minItems: 1, maxItems: 2, items: { type: "string" } },
   },
   required: ["questions"],
 }
 
-export const ASK_SYSTEM = `You ask clarifying questions about one chat. The conversation below is the whole chat that fits. Ask what is still unclear, unfinished, or easy to take two ways. Use the person's own words. One to three short questions. No advice. No facts they did not say. Do not ask something they already answered. If the chat is already clear, ask the one question that would make the next reply specific. Never ask for what the person's own records already hold (browser history, calendar, places, spend, listening): ask only what only they know.`
+export const ASK_SYSTEM = `You ask clarifying questions about one chat. The conversation below is the whole chat that fits. Ask what is still unclear, unfinished, or easy to take two ways. Use the person's own words. One short question, the one that matters most. No advice. No facts they did not say. Do not ask something they already answered. If the chat is already clear, ask the one question that would make the next reply specific. Never ask for what the person's own records already hold (browser history, calendar, places, spend, listening): ask only what only they know.`
 
 export type AskLine = { who: "you" | "bim"; text: string; waiting?: boolean }
 
 export type ClarifyOutcome =
   | { ok: true; text: string; questions: string[]; model: string; dropped: number }
-  | { ok: false; why: "empty" | "offline" | "unreadable" }
+  | { ok: false; why: "empty" | "offline" | "unreadable" | "answered" }
 
 export type AskMeReply = { text: string; route: string; status: "error" | "needs_clarify"; traceId: string }
 
@@ -77,6 +78,22 @@ export function questionsText(questions: string[]): string {
   return questions.map((question, i) => `${i + 1}. ${question}`).join("\n")
 }
 
+/**
+ * Whether the chat already answered this question: BIM asked something with half its words or more, and you wrote
+ * after that. _2026-12-21:_ Ask me asked again what a reply had just settled, three questions at a time.
+ */
+export function answeredAlready(question: string, lines: AskLine[]): boolean {
+  const words = new Set(contentWords(question))
+  if (!words.size) return false
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i]!
+    if (l.who !== "bim" || l.waiting || !/\?/.test(l.text)) continue
+    const shared = contentWords(l.text).filter((w) => words.has(w)).length
+    if (shared / words.size >= 0.5 && lines.slice(i + 1).some((r) => r.who === "you" && r.text.trim())) return true
+  }
+  return false
+}
+
 /** One structured call. `call` omitted means the models are quiet. */
 export async function clarifyFromChat(lines: AskLine[], call?: ModelCall, model = ""): Promise<ClarifyOutcome> {
   const convo = conversationForAsk(lines)
@@ -95,8 +112,11 @@ export async function clarifyFromChat(lines: AskLine[], call?: ModelCall, model 
   } catch {
     return { ok: false, why: "offline" }
   }
-  const questions = readQuestions(raw)
-  if (!questions) return { ok: false, why: "unreadable" }
+  const read = readQuestions(raw)
+  if (!read) return { ok: false, why: "unreadable" }
+  // At most one question, and never one the chat already answered.
+  const questions = read.filter((q) => !answeredAlready(q, lines)).slice(0, 1)
+  if (!questions.length) return { ok: false, why: "answered" }
   return { ok: true, text: questionsText(questions), questions, model, dropped: convo.dropped }
 }
 
@@ -121,6 +141,7 @@ export function askMeWords(got: ClarifyOutcome): Omit<AskMeReply, "traceId"> {
     return { text: got.text, route: `ASK ME · ${n} · ${got.model}${omitted}`, status: "needs_clarify" }
   }
   if (got.why === "empty") return { text: "Nothing in this chat yet. What should we go into?", route: "ASK ME · empty", status: "needs_clarify" }
+  if (got.why === "answered") return { text: "You already answered what I would ask. Nothing new to ask from this chat yet.", route: "ASK ME · answered", status: "error" }
   if (got.why === "unreadable") return { text: "I read this chat and could not form a question.", route: "ASK ME · unreadable", status: "error" }
   return { text: "The models are quiet, so I can't ask from this chat right now.", route: "ASK ME · models quiet", status: "error" }
 }

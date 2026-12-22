@@ -19,7 +19,7 @@ import { resetAllStores } from "@/tests/test-utils"
 import { getTrace } from "@/lib/agents/trace-store"
 import { useBimChatStore } from "@/lib/ingest/bim-chat"
 import type { ModelCall } from "@/lib/bim-flow/ollama"
-import { ASK_SYSTEM, clarifyFromChat, conversationForAsk, readQuestions, setClarifyRunner, type AskLine } from "./run"
+import { ASK_SYSTEM, answeredAlready, clarifyFromChat, conversationForAsk, readQuestions, setClarifyRunner, type AskLine } from "./run"
 
 const line = (who: AskLine["who"], text: string, extra: Partial<AskLine> = {}): AskLine => ({ who, text, ...extra })
 
@@ -68,6 +68,16 @@ describe("clarifyFromChat", () => {
     const got = await clarifyFromChat([line("you", "I might move the coat or the books")], call, "qwen2.5:14b-instruct")
     expect(user).toContain("YOU: I might move the coat or the books")
     expect(got).toMatchObject({ ok: true, text: "The coat, or the books?", model: "qwen2.5:14b-instruct", dropped: 0 })
+  })
+
+  it("asks at most one question, and drops one the chat already answered (2026-12-21)", async () => {
+    const lines = [line("you", "I might move the coat or the books"), line("bim", "Where would the coat go?"), line("you", "the hall closet")]
+    expect(answeredAlready("Where will the coat go?", lines)).toBe(true)
+    expect(answeredAlready("When are the books moving?", lines)).toBe(false)
+    const call: ModelCall = async () => ({ questions: ["Where will the coat go?", "When are the books moving?", "Which books?"] })
+    expect(await clarifyFromChat(lines, call, "m")).toMatchObject({ ok: true, questions: ["When are the books moving?"] })
+    const only: ModelCall = async () => ({ questions: ["Where does the coat go?"] })
+    expect(await clarifyFromChat(lines, only, "m")).toEqual({ ok: false, why: "answered" })
   })
 
   it("says the models are quiet when there is no call", async () => {
