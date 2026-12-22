@@ -8,7 +8,7 @@
  * It also reads `bimby-turn` rows from `data/bim-flow-runs/`: a hub started before 2026-12-21 files them there.
  *
  * A row whose `read` is `none` or `error` is a miss. Prints one line per BIMBY and ISO week: requests, misses,
- * the rate, and the tools most read. BIMBY_MISSES_DIR points it at other folders (joined by ":").
+ * the rate, how many misses the soft parse then read (`soft`), and the tools most read. BIMBY_MISSES_DIR points it at other folders (joined by ":").
  * Plan: `docs/BIMBY_SOFT_PARSE_PLAN.md` S0.
  */
 import fs from "node:fs"
@@ -41,11 +41,12 @@ export function summarizeMisses(rows) {
       seen.add(key)
     }
     const key = `${r.bimby}|${isoWeek(r.day)}`
-    const s = by.get(key) ?? { bimby: r.bimby, week: isoWeek(r.day), lines: 0, misses: 0, none: 0, error: 0, reads: {} }
+    const s = by.get(key) ?? { bimby: r.bimby, week: isoWeek(r.day), lines: 0, misses: 0, none: 0, error: 0, soft: 0, reads: {} }
     s.lines++
     if (MISS.has(r.read)) {
       s.misses++
       s[r.read]++
+      if (typeof r.soft === "string" && r.soft !== "none" && r.soft !== "ask") s.soft++
     } else s.reads[r.read] = (s.reads[r.read] ?? 0) + 1
     by.set(key, s)
   }
@@ -72,11 +73,11 @@ export function readRows(dir) {
 
 export function formatSummary(sums) {
   if (!sums.length) return "No BIMBY turns logged yet."
-  const out = ["week      bimby             lines  misses  rate   none error  top reads"]
+  const out = ["week      bimby             lines  misses  rate   none error  soft  top reads"]
   for (const s of sums) {
     const top = Object.entries(s.reads).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => `${k} ${n}`).join(", ")
     out.push(
-      `${s.week}  ${s.bimby.padEnd(16)}  ${String(s.lines).padStart(5)}  ${String(s.misses).padStart(6)}  ${(s.rate * 100).toFixed(0).padStart(3)}%  ${String(s.none).padStart(4)} ${String(s.error).padStart(5)}  ${top}`,
+      `${s.week}  ${s.bimby.padEnd(16)}  ${String(s.lines).padStart(5)}  ${String(s.misses).padStart(6)}  ${(s.rate * 100).toFixed(0).padStart(3)}%  ${String(s.none).padStart(4)} ${String(s.error).padStart(5)}  ${String(s.soft).padStart(4)}  ${top}`,
     )
   }
   return out.join("\n")

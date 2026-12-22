@@ -9,76 +9,11 @@
 
 import { describe, expect, it } from "vitest"
 import { parseIntent, type Intent } from "./parse"
+import { PROBES } from "./probe-lines"
 import { probeWorld as world } from "./probe-world"
 import type { ToolCall } from "./types"
 
 type ToolName = ToolCall["tool"]
-
-/** A wording and the tool the person meant. `listId` is the list the chat is working in. */
-interface Probe {
-  line: string
-  tool: ToolName
-  listId?: string
-}
-
-export const PROBES: Probe[] = [
-  // find-items
-  { line: "find books by Jane Austen", tool: "find-items" },
-  { line: "show me every book on Books", tool: "find-items" },
-  { line: "which books have no author", tool: "find-items" },
-  { line: "how many items are on Groceries", tool: "find-items" },
-  { line: "list the movies on Film Night", tool: "find-items" },
-  // find-duplicates
-  { line: "find duplicate items", tool: "find-duplicates" },
-  { line: "find duplicates in Books", tool: "find-duplicates" },
-  { line: "any doubles on this list?", tool: "find-duplicates", listId: "books" },
-  { line: "help me find and merge duplicate items", tool: "find-duplicates" },
-  { line: "are there repeated books", tool: "find-duplicates" },
-  // add-items
-  { line: "add Middlemarch to Books", tool: "add-items" },
-  { line: "add eggs, butter, flour to Groceries", tool: "add-items" },
-  { line: "add Nosferatu", tool: "add-items", listId: "films" },
-  { line: "add Persuasion to the list Books", tool: "add-items" },
-  { line: "put a new pen on the Wishlist", tool: "add-items" },
-  { line: "add Walden by Henry David Thoreau to Books", tool: "add-items" },
-  // merge-lists
-  { line: "merge Groceries and Wishlist", tool: "merge-lists" },
-  { line: "combine the lists Groceries and Wishlist into one", tool: "merge-lists" },
-  { line: "merge lists Books and Film Night", tool: "merge-lists" },
-  { line: "merge the Groceries and Wishlist lists into one list", tool: "merge-lists" },
-  { line: "fold Wishlist into Groceries", tool: "merge-lists" },
-  { line: "join Wishlist with Groceries", tool: "merge-lists" },
-  // lookup-id
-  { line: "what is the id of Books", tool: "lookup-id" },
-  { line: "id for the list Groceries", tool: "lookup-id" },
-  { line: "what's the id of the item Dune", tool: "lookup-id" },
-  { line: "give me the item type id for book", tool: "lookup-id" },
-  { line: "list id of Film Night", tool: "lookup-id" },
-  // list-setup
-  { line: "add a binary attribute called Obtained", tool: "list-setup", listId: "groceries" },
-  { line: "add a number attribute called Pages", tool: "list-setup", listId: "books" },
-  { line: "add a date field called Watched", tool: "list-setup", listId: "films" },
-  { line: "add the checkbox column", tool: "list-setup", listId: "wish" },
-  { line: "give this list a text attribute named Shelf", tool: "list-setup", listId: "books" },
-  // lasts
-  { line: "how long does a bottle of shampoo usually last me?", tool: "lasts" },
-  { line: "how long does milk last", tool: "lasts" },
-  { line: "how long do my razor blades last", tool: "lasts" },
-  { line: "how fast do I go through coffee", tool: "lasts" },
-  { line: "when will the toothpaste run out", tool: "lasts" },
-  // retype-items
-  { line: "make every item on Wishlist a gift", tool: "retype-items" },
-  { line: "change the type of all items in Groceries to product", tool: "retype-items" },
-  { line: "set the item type of this list to recipe", tool: "retype-items", listId: "groceries" },
-  { line: "turn every item on Wishlist into a new type called Wish", tool: "retype-items" },
-  { line: "retype the Film Night items as movie", tool: "retype-items" },
-  // shopping-list
-  { line: "make a shopping list from Groceries", tool: "shopping-list" },
-  { line: "what do I need to buy", tool: "shopping-list" },
-  { line: "build a shopping list", tool: "shopping-list" },
-  { line: "shopping list for this week", tool: "shopping-list" },
-  { line: "turn Groceries into a shopping list", tool: "shopping-list" },
-]
 
 type Outcome = "hit" | "miss" | "wrong"
 

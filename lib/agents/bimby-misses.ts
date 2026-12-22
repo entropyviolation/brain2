@@ -18,6 +18,8 @@ export interface BimbyTurnRow {
   read: string
   /** The list the chat was working in, if any. */
   focusList?: string
+  /** What the soft parse made of a code miss: the tool it read, `ask` for a question, `none` when it could not. */
+  soft?: string
   /** Local day, `YYYY-MM-DD`. */
   day: string
 }
@@ -29,6 +31,6 @@ export const isMiss = (row: Pick<BimbyTurnRow, "read">): boolean => MISS_READS.h
 const pad = (n: number) => String(n).padStart(2, "0")
 const localDay = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 
-export function bimbyTurnRow(bimby: string, chatId: string, turnId: number | string, read: string, focusList: string | undefined, at: Date): BimbyTurnRow {
-  return { bimby, lineId: `${chatId}:${turnId}`, read, ...(focusList ? { focusList } : {}), day: localDay(at) }
+export function bimbyTurnRow(bimby: string, chatId: string, turnId: number | string, read: string, focusList: string | undefined, at: Date, soft?: string): BimbyTurnRow {
+  return { bimby, lineId: `${chatId}:${turnId}`, read, ...(focusList ? { focusList } : {}), ...(soft ? { soft } : {}), day: localDay(at) }
 }

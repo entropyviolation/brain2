@@ -147,9 +147,9 @@ export const BIMBY_CONTRACTS: BimbyContract[] = [
     evidence: "Its Trace (`lib/lists-helper/trace.ts`) and the tool calls it made.",
     asksWhen: "A plan past its edit limit (`guard.ts`) is refused with “narrow it and ask again”; nothing is written until the plan is accepted.",
     fallback: "ask-person",
-    budget: { maxModelCalls: 1, maxMs: 120_000 },
+    budget: { maxModelCalls: 4, maxMs: 120_000 },
     golden: [],
-    suites: ["lib/lists-helper/lists-helper.test.ts", "lib/lists-helper/history.test.ts"],
+    suites: ["lib/lists-helper/lists-helper.test.ts", "lib/lists-helper/history.test.ts", "lib/lists-helper/soft-parse.test.ts"],
   },
   {
     id: "critic-bimby",

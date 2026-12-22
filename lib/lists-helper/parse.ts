@@ -2,9 +2,8 @@
  * lib/lists-helper/parse.ts — Turn a typed line into one tool call (pure, code only)
  *
  * The grammar is deliberately narrow: each shape names a tool and its slots, and every name is resolved to an id
- * (`resolve.ts`) or the line is answered with what could not be resolved. A line that fits nothing is never
- * guessed at. Planned: a local model picks the tool from the same closed list for free-form lines; it would emit
- * the same `ToolCall`, so nothing below changes.
+ * (`resolve.ts`) or the line is answered with what could not be resolved. A line that fits nothing is `none`; the
+ * chat then tries the soft parse (`soft-parse.ts`), which emits the same `Intent`, so nothing below changes.
  */
 
 import { parseDueClause } from "./dates"
@@ -80,7 +79,7 @@ export function swapName(text: string, words: string, name: string): string | nu
  * An error that carries a key per candidate: the same line with the unclear words replaced by each exact name.
  * When the words fit nothing for sure it also carries `other`, so the person can search by other words.
  */
-function failed(text: string, words: string, r: Extract<Resolved, { ok: false }>): Intent {
+export function failed(text: string, words: string, r: Extract<Resolved, { ok: false }>): Intent {
   const w = unquote(words)
   // Two things can share a name, so a key swaps in the exact id and says where the thing lives.
   const suggest = r.choices?.length
@@ -710,7 +709,7 @@ const monthName = (m: string) => {
 const dayName = (d: Date) => `${monthName(MONTHS[d.getMonth()]!)} ${d.getDate()}`
 
 /** What the list is called: "called X", else "<date> shopping list", else "Shopping list <today>". */
-function shoppingName(t: string, now: Date): string {
+export function shoppingName(t: string, now: Date): string {
   const quoted = /\b(?:called|named|titled)\s+["“]([^"”]+)["”]/i.exec(t)
   if (quoted) return quoted[1]!.trim()
   const called = /\b(?:called|named|titled)\s+([^,.;()"“”]+?)(?=\s*(?:[,.;()]|\b(?:so|it|and|with|that|skip|except|leave|not|but|must|should)\b|$))/i.exec(t)

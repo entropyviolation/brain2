@@ -25,7 +25,7 @@ function splitOptions(raw: string): string[] {
     .filter(Boolean)
 }
 
-const TYPE_WORD: Record<string, { type: Extract<ListSetupOp, { op: "attribute" }>["type"]; display?: "checkbox" | "switch" }> = {
+export const TYPE_WORD: Record<string, { type: Extract<ListSetupOp, { op: "attribute" }>["type"]; display?: "checkbox" | "switch" }> = {
   text: { type: "string" },
   number: { type: "number" },
   numeric: { type: "number" },

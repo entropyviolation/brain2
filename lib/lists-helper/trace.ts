@@ -11,8 +11,8 @@ import type { ToolCall, ToolResult, World } from "./types"
 import { listAttributeDefs } from "./view-feature"
 
 export interface TraceLine {
-  /** heard: the line; pick: tool and slots; stage: inside the tool; out: what came back. */
-  step: "heard" | "pick" | "stage" | "out"
+  /** heard: the line; model: a soft parse step; pick: tool and slots; stage: inside the tool; out: what came back. */
+  step: "heard" | "model" | "pick" | "stage" | "out"
   text: string
 }
 
@@ -135,8 +135,8 @@ export function describeCall(w: World, c: ToolCall): string[] {
 }
 
 /** The trace for one request: what was heard, what was picked, the tool's stages, the outcome. */
-export function traceOf(w: World, text: string, intent: Intent, result?: ToolResult, outcome?: string): TraceLine[] {
-  const lines: TraceLine[] = [{ step: "heard", text: `Heard: ${q(text.trim())}` }]
+export function traceOf(w: World, text: string, intent: Intent, result?: ToolResult, outcome?: string, soft: string[] = []): TraceLine[] {
+  const lines: TraceLine[] = [{ step: "heard", text: `Heard: ${q(text.trim())}` }, ...(soft.length ? [{ step: "model" as const, text: "Code found no shape for it." }, ...soft.map((s) => ({ step: "model" as const, text: s }))] : [])]
   switch (intent.kind) {
     case "tool": {
       lines.push({ step: "pick", text: `Picked tool ${intent.call.tool}` })

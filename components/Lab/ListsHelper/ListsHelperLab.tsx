@@ -35,8 +35,8 @@ export function ListsHelperLab() {
         </button>
         <b className="bf-title">LISTS · HELPER</b>
         <span className="bf-k">rev {BLUEPRINT.rev}</span>
-        <span className="bf-lamp is-on" title="Runs on this machine with no model" />
-        <span className="bf-k">no model · changes only after you approve</span>
+        <span className="bf-lamp is-on" title="Code first; the local model only when code misses" />
+        <span className="bf-k">code first · changes only after you approve</span>
         <span className="bf-sep" />
         <button type="button" data-no95 className="bf-cap" onClick={() => (window.location.href = "/lab/bim-flow")}>
           BIM flow lab

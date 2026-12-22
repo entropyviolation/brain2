@@ -21,7 +21,7 @@ describe("bimby misses", () => {
 
   it("counts misses per BIMBY per week, a resent line once", () => {
     const rows = [
-      { bimby: "lists-helper", lineId: "a:1", read: "none", day: "2026-12-21" },
+      { bimby: "lists-helper", lineId: "a:1", read: "none", soft: "add-items", day: "2026-12-21" },
       { bimby: "lists-helper", lineId: "a:1", read: "none", day: "2026-12-21" },
       { bimby: "lists-helper", lineId: "a:3", read: "add-items", day: "2026-12-22" },
       { bimby: "lists-helper", lineId: "a:5", read: "error", day: "2026-12-23" },
@@ -34,6 +34,7 @@ describe("bimby misses", () => {
       ["2026-W52", "lists-helper", 3, 2],
       ["2026-W53", "lists-helper", 1, 0],
     ])
+    expect(sums.map((s: { soft: number }) => s.soft)).toEqual([0, 1, 0])
     expect(formatSummary(sums)).toContain("67%")
   })
 

@@ -4,7 +4,8 @@
  * One line in, replies out. It holds the list you are working in, the one plan waiting for your yes, the paste
  * just read (so "which of these" can follow), and a duplicate review in progress. Nothing is written until a plan is approved ("yes", or "yes 137"
  * when it touches more than 25 items) or a duplicate is merged on purpose. A merge you click is its own approval.
- * Undo keeps the last five. Plan: `components/Lab/ListsHelper/README.md`.
+ * Undo keeps the last five. A line code misses can come back with a `SoftRead` (`soft-parse.ts`): the same tools and
+ * the same approval, under "I read this as …". Plan: `components/Lab/ListsHelper/README.md`.
  */
 
 import { LISTS_HELPER_HREF, listsHelperBlueprint } from "@/lib/agents/adapters/lists-helper"
@@ -15,13 +16,19 @@ import { parseIntent, swapName } from "./parse"
 import { closest, titleOf } from "./resolve"
 import { allItemsFolder, isAllItemsId, listLabel, membersOf, pickableLists } from "./membership"
 import { runTool, TOOLS } from "./tools"
-import { traceOf, type TraceLine } from "./trace"
-import { CONFIRM_COUNT_ABOVE, type Candidate, type DupGroup, type Plan, type Port, type ToolCall, type ToolResult, type Undo } from "./types"
+import { closestByWords, type SoftRead } from "./soft-parse"
+import { helpWording } from "./tool-forms"
+import { toolSpec } from "./tools"
+import { describeCall, traceOf, type TraceLine } from "./trace"
+import type { FilledForm } from "./form-call"
+import { CONFIRM_COUNT_ABOVE, type Candidate, type DupGroup, type Plan, type Port, type ToolCall, type ToolName, type ToolResult, type Undo } from "./types"
 
 export interface Choice {
   label: string
   text: string
   tone?: "go" | "stop" | "plain"
+  /** Put `text` in the box to finish by hand, instead of sending it. */
+  fill?: boolean
   /** A second small key on this choice that opens its detail (items, folder) without picking it. */
   peek?: string
 }
@@ -45,8 +52,20 @@ export type Reply =
   | { kind: "help" }
   | { kind: "trace"; lines: TraceLine[] }
 
+/** A line a soft parse read: its words and the form, so an accepted reading can be kept. */
+export interface SoftLine {
+  line: string
+  tool: ToolName
+  form: FilledForm
+}
+
+/** What the person said of a soft reading: `ok` keeps the wording, otherwise it is forgotten (`taught.ts`). */
+export type Verdict = SoftLine & { ok: boolean }
+
 export interface Session {
   listId?: string
+  /** The soft reading on screen, until it is accepted, cancelled, or another request comes. */
+  soft?: SoftLine
   pending?: { call: ToolCall; plan: Plan }
   /** The last pasted set of things, so "which of these" can follow without the text, even while a plan waits. */
   slate?: { books: Extract<ToolCall, { tool: "add-books" }>["books"]; listId?: string; listWords?: string }
@@ -121,8 +140,14 @@ function planReply(plan: Plan): Reply {
   }
 }
 
-/** One line in; the new session and the replies. The input session is not mutated. */
-export function step(prev: Session, text: string, port: Port): { session: Session; replies: Reply[]; read?: string } {
+/** Keys for "Did you mean …?": each puts one wording in the box to finish. Nothing is sent. */
+const guessChoices = (tools: ToolName[]): Choice[] => tools.map((n) => ({ label: toolSpec(n).label, text: helpWording(n), fill: true }))
+
+/**
+ * One line in; the new session and the replies. The input session is not mutated. `read` is `none` when code found
+ * no shape: the caller may then run `softParse` and call `step` again from the same `prev` with its answer.
+ */
+export function step(prev: Session, text: string, port: Port, soft?: SoftRead): { session: Session; replies: Reply[]; read?: string; verdict?: Verdict } {
   const s: Session = { ...prev, undo: [...prev.undo], review: prev.review ? { ...prev.review } : undefined }
   const t = text.trim()
   const lower = t.toLowerCase()
@@ -130,7 +155,12 @@ export function step(prev: Session, text: string, port: Port): { session: Sessio
   // What a new request was read as: the tool's name, or the intent kind ("none", "error", "help", …). Unset for
   // a yes, a pick or a cancel. The chat logs it as one BIMBY turn row (`lib/agents/bimby-misses.ts`).
   let read: string | undefined
-  const done = () => ({ session: s, replies, ...(read ? { read } : {}) })
+  let verdict: Verdict | undefined
+  const done = () => ({ session: s, replies, ...(read ? { read } : {}), ...(verdict ? { verdict } : {}) })
+  const judge = (ok: boolean) => {
+    if (s.soft) verdict = { ...s.soft, ok }
+    s.soft = undefined
+  }
 
   // 1. A plan is waiting for yes or no.
   if (s.pending) {
@@ -138,6 +168,7 @@ export function step(prev: Session, text: string, port: Port): { session: Sessio
     const needN = plan.total > CONFIRM_COUNT_ABOVE
     if (NO.test(lower)) {
       s.pending = undefined
+      judge(false)
       replies.push({ kind: "say", text: "Cancelled. Nothing was changed." })
       return done()
     }
@@ -152,6 +183,7 @@ export function step(prev: Session, text: string, port: Port): { session: Sessio
       if (!out.ok) replies.push({ kind: "say", text: out.reason })
       else {
         s.undo = [...s.undo, out.undo].slice(-5)
+        judge(true)
         replies.push({ kind: "result", text: out.done, undoable: true })
       }
       return done()
@@ -176,6 +208,7 @@ export function step(prev: Session, text: string, port: Port): { session: Sessio
     const r = s.review
     const group = r.groups[r.i]
     if (group && /^(merge|yes|y|merge them|do it)\b/.test(lower)) {
+      judge(true)
       const res = runTool(port.world(), { tool: "merge-items", ids: group.ids }, { now: port.now() })
       if (res.kind !== "plan") {
         replies.push({ kind: "say", text: res.kind === "error" ? res.text : "Those can't be merged any more." })
@@ -196,6 +229,7 @@ export function step(prev: Session, text: string, port: Port): { session: Sessio
       return done()
     }
     if (group && /^(dismiss|not (a )?dup\w*|no|n|not duplicates|keep both|separate)\b/.test(lower)) {
+      judge(true)
       port.dismiss(group.key)
       r.dismissed++
       r.i++
@@ -218,6 +252,13 @@ export function step(prev: Session, text: string, port: Port): { session: Sessio
       replies.push({ kind: "say", text: "Merge, not duplicates, skip, or stop?", choices: REVIEW_CHOICES })
       return done()
     }
+  }
+
+  // An answer read by the soft parse: right keeps the wording, cancel forgets it.
+  if (s.soft && /^(?:that'?s right|right|yes|correct)[.!]?$/.test(lower)) {
+    judge(true)
+    replies.push({ kind: "say", text: "Good. I'll read those words that way from now on." })
+    return done()
   }
 
   // An interrupted change the person chose to keep.
@@ -248,6 +289,7 @@ export function step(prev: Session, text: string, port: Port): { session: Sessio
   if (/^(cancel|never mind|nevermind)\b/i.test(lower) && !search) {
     s.lost = undefined
     s.ask = undefined
+    judge(false)
     replies.push({ kind: "say", text: "Okay, cancelled. Nothing was changed." })
     return done()
   }
@@ -264,10 +306,13 @@ export function step(prev: Session, text: string, port: Port): { session: Sessio
     replies.push({ kind: "say", text: infoText(listsHelperBlueprint(), { href: LISTS_HELPER_HREF }) })
     return done()
   }
-  const intent = parseIntent(port.world(), t, { listId: s.listId, now: port.now() })
+  s.soft = undefined
+  const got = soft?.read
+  const intent = got?.intent ?? parseIntent(port.world(), t, { listId: s.listId, now: port.now() })
   read = intent.kind === "tool" ? intent.call.tool : intent.kind
   const world = port.world()
-  const trace = (result?: ToolResult, outcome?: string) => replies.push({ kind: "trace", lines: traceOf(world, t, intent, result, outcome) })
+  const trace = (result?: ToolResult, outcome?: string) => replies.push({ kind: "trace", lines: traceOf(world, t, intent, result, outcome, soft?.trace) })
+  const edit: Choice = { label: "Edit", text: t, fill: true }
   switch (intent.kind) {
     case "help":
       trace(undefined, "Showing the tools.")
@@ -275,11 +320,14 @@ export function step(prev: Session, text: string, port: Port): { session: Sessio
       return done()
     case "none":
       trace(undefined, "Asked what was meant.")
-      replies.push({
-        kind: "say",
-        text: "I didn't catch a list or item job in that. I work from a short set of tools. Say \"help\" to see them, or try \"find duplicate items\".",
-        choices: [{ label: "Help", text: "help" }, { label: "Find duplicates", text: "help me find and merge duplicate items" }, CANCEL],
-      })
+      {
+        const near = guessChoices(soft?.guesses ?? closestByWords(t))
+        replies.push({
+          kind: "say",
+          text: near.length ? "I didn't catch that. Did you mean one of these? A key puts a wording in the box for you to change." : "I didn't catch a list or item job in that.",
+          choices: [...near, { label: "Help", text: "help" }, CANCEL],
+        })
+      }
       return done()
     case "error":
       trace(undefined, `Stopped: ${intent.text}${intent.suggest?.length ? ` (${intent.suggest.length} wordings offered)` : ""}`)
@@ -287,8 +335,8 @@ export function step(prev: Session, text: string, port: Port): { session: Sessio
       {
         const reply: Extract<Reply, { kind: "say" }> = {
           kind: "say",
-          text: intent.text,
-          choices: [...(intent.suggest ?? []), ...(intent.other ? [{ label: "Other…", text: `search ${intent.other.noun}s` }] : []), CANCEL],
+          text: got ? `I read this as "${toolSpec(got.tool).label}", with a question. ${intent.text}` : intent.text,
+          choices: [...(intent.suggest ?? []), ...(got ? [edit] : []), ...(intent.other ? [{ label: "Other…", text: `search ${intent.other.noun}s` }] : []), CANCEL],
         }
         s.ask = intent.suggest?.some((c) => c.peek) ? reply : undefined
         replies.push(reply)
@@ -317,16 +365,25 @@ export function step(prev: Session, text: string, port: Port): { session: Sessio
       }
       const res = runTool(port.world(), intent.call, { now: port.now(), isDismissed: port.isDismissed })
       trace(res, res.kind === "error" ? `Tool refused: ${res.text}` : res.kind === "answer" ? "Answered. Nothing to approve." : res.kind === "plan" ? `Plan ready: ${res.plan.total} item(s) touched. Waiting for your yes.` : `${res.groups.length} group(s) found.`)
-      if (res.kind === "error") replies.push({ kind: "say", text: res.text })
+      if (got) {
+        if (res.kind !== "error") s.soft = { line: t, tool: got.tool, form: got.form }
+        const slots = describeCall(world, call).join("; ")
+        replies.push({ kind: "say", text: `I read this as "${toolSpec(got.tool).label}"${slots ? `: ${slots}` : ""}.${got.via === "taught" ? " You accepted these words before." : ""}` })
+      }
+      if (res.kind === "error") replies.push({ kind: "say", text: res.text, ...(got ? { choices: [edit, CANCEL] } : {}) })
       else if (res.kind === "answer") {
-        const reply: Extract<Reply, { kind: "answer" }> = { kind: "answer", text: res.text, rows: res.rows, candidates: res.candidates, ...(res.candidates?.length ? { choices: [CANCEL] } : {}) }
+        const keep: Choice[] = got ? [...(got.via === "model" ? [{ label: "That's right", text: "that's right", tone: "go" as const }] : []), edit, { ...CANCEL, label: "Not that" }] : []
+        const unread = got && intent.notes?.length ? ` I left out: ${intent.notes.join("; ")}.` : ""
+        const choices = keep.length ? keep : res.candidates?.length ? [CANCEL] : undefined
+        const reply: Extract<Reply, { kind: "answer" }> = { kind: "answer", text: `${res.text}${unread}`, rows: res.rows, candidates: res.candidates, ...(choices ? { choices } : {}) }
         s.ask = res.candidates?.some((c) => c.peek) ? reply : undefined
         replies.push(reply)
       }
       else if (res.kind === "plan") {
         if (intent.notes?.length) res.plan.warnings = [...res.plan.warnings, `Not read, so not done: ${intent.notes.map((n) => `"${n.slice(0, 120)}"`).join("; ")}`]
         s.pending = { call: intent.call, plan: res.plan }
-        replies.push(planReply(res.plan))
+        const reply = planReply(res.plan) as Extract<Reply, { kind: "plan" }>
+        replies.push(got ? { ...reply, choices: [reply.choices[0]!, edit, ...reply.choices.slice(1)] } : reply)
       } else {
         if (!res.groups.length) {
           replies.push({ kind: "say", text: `No duplicates among ${res.scope}.` })

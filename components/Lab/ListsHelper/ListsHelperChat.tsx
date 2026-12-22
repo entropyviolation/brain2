@@ -15,12 +15,17 @@ import { ArrowUp, Minus, Plus } from "lucide-react"
 import { KeycapClose } from "@/components/keycap-close"
 import { bimbyTurnRow } from "@/lib/agents/bimby-misses"
 import { archive } from "@/lib/bim-flow/archive"
+import { chatCrew } from "@/lib/bim-flow/chat-models"
+import { isCloudModel } from "@/lib/bim-flow/cloud"
+import { embedScores, ollamaCall } from "@/lib/bim-flow/ollama"
 import { booksFromAsk } from "@/lib/lists-helper/books"
 import { readJournal, writeJournal } from "@/lib/lists-helper/guard"
 import { chatTitle, latestChatFor, loadChat, loadChats, newChatId, removeChat, saveChat, type ChatMeta, type Turn } from "@/lib/lists-helper/history"
 import { listLabel, pickableLists } from "@/lib/lists-helper/membership"
 import { browserPort } from "@/lib/lists-helper/port"
 import { newSession, step, type Choice, type Reply, type Session } from "@/lib/lists-helper/session"
+import { SOFT_TIMEOUT_MS, softParse, type SoftRead } from "@/lib/lists-helper/soft-parse"
+import { taughtForm, teach, unteach } from "@/lib/lists-helper/taught"
 import { helpWording } from "@/lib/lists-helper/tool-forms"
 import { TOOLS } from "@/lib/lists-helper/tools"
 import { useTaskStore } from "@/lib/task-store"
@@ -47,6 +52,26 @@ const QUICK = [
 /** Plans over this many items show the progress bar while they are written. */
 const BAR_ABOVE = 25
 
+/**
+ * Read a line code missed. Only this person's own machines are asked: a cloud rung is left out, so a phone with no
+ * Mac gets the closest guess by words. Null when even that fails, and the plain reply stands.
+ */
+async function readSoft(line: string, listId: string | undefined): Promise<SoftRead | null> {
+  try {
+    const port = browserPort()
+    const ctx = { listId, now: port.now() }
+    const taught = taughtForm(line)
+    if (taught) return await softParse(port.world(), line, ctx, { model: null, taught })
+    const signal = AbortSignal.timeout(SOFT_TIMEOUT_MS)
+    const crew = await chatCrew()
+    const ladder = (crew?.extract ?? []).filter((m) => !isCloudModel(m))
+    const model = ladder.length ? { call: ollamaCall(ladder[0]!, signal), ladder } : null
+    return await softParse(port.world(), line, ctx, { model, ...(model ? { embed: (q: string, texts: string[]) => embedScores(q, texts, signal) } : {}) })
+  } catch {
+    return null
+  }
+}
+
 function clock(iso?: string): string {
   if (!iso) return ""
   const d = new Date(iso)
@@ -62,13 +87,13 @@ function phaseOf(session: Session, last?: Reply): Phase {
   return "read"
 }
 
-function Keys({ choices, live, onPick }: { choices?: Choice[]; live: boolean; onPick: (text: string) => void }) {
+function Keys({ choices, live, onPick }: { choices?: Choice[]; live: boolean; onPick: (text: string, fill?: boolean) => void }) {
   if (!choices?.length) return null
   return (
     <div className="bim-chips lh-keys">
       {choices.map((c) => (
         <span key={`${c.label}|${c.text}`} className="lh-keypair">
-          <button type="button" data-no95 disabled={!live} className={`lh-key is-${c.tone ?? "plain"}${c.tone === "go" ? " is-primary" : ""}`} onClick={() => onPick(c.text)}>
+          <button type="button" data-no95 disabled={!live} className={`lh-key is-${c.tone ?? "plain"}${c.tone === "go" ? " is-primary" : ""}`} title={c.fill ? "Puts this in the box to change" : undefined} onClick={() => onPick(c.text, c.fill)}>
             {c.label}
           </button>
           {c.peek ? (
@@ -82,7 +107,7 @@ function Keys({ choices, live, onPick }: { choices?: Choice[]; live: boolean; on
   )
 }
 
-function ReplyView({ reply, live, onPick }: { reply: Reply; live: boolean; onPick: (text: string) => void }) {
+function ReplyView({ reply, live, onPick }: { reply: Reply; live: boolean; onPick: (text: string, fill?: boolean) => void }) {
   switch (reply.kind) {
     case "say":
       return (
@@ -289,6 +314,7 @@ function ChatThread({ id, home, move, queued, onQueuedTaken, onPhase, example, o
   const lists = useTaskStore((s) => s.lists)
   const folders = useTaskStore((s) => s.folders)
   const tail = useRef<HTMLDivElement>(null)
+  const box = useRef<HTMLTextAreaElement>(null)
   const seq = useRef((saved?.turns.reduce((m, t) => Math.max(m, t.id), 0) ?? 0) + 1)
 
   useEffect(() => {
@@ -316,15 +342,30 @@ function ChatThread({ id, home, move, queued, onQueuedTaken, onPhase, example, o
   const others = chats.filter((c) => (c.home ?? "") !== (meta.home ?? ""))
   const homeName = (h?: string) => (h ? (lists.some((l) => l.id === h) ? listLabel(named, h) : "a list that is gone") : "No list")
 
-  const run = (line: string, working: string | null, lineTurn: number) => {
+  const run = async (line: string, working: string | null, lineTurn: number) => {
     let out: ReturnType<typeof step>
+    let soft: SoftRead | null = null
+    let miss: string | undefined
     try {
       out = step(session, line, browserPort())
+      // Code found no shape. Nothing was written, so the same line can be read again from the same session.
+      if (out.read === "none") {
+        miss = out.read
+        setBusy("Reading it again")
+        soft = await readSoft(line, session.listId)
+        if (soft) out = step(session, line, browserPort(), soft)
+        setBusy(null)
+      }
     } catch (error) {
+      setBusy(null)
       out = { session, replies: [{ kind: "say", text: `Something went wrong and I stopped: ${error instanceof Error ? error.message : String(error)}. Check the item before trying again.` }] }
     }
     // One row per new request, so the miss rate can be counted (`npm run bimby:misses`). No words of the line.
-    if (out.read) archive("bimby-turn", bimbyTurnRow("lists-helper", id, lineTurn, out.read, session.listId, new Date()))
+    // `read` is what code made of it, so the miss rate stays comparable; `soft` is what the second reading made.
+    const read = miss ?? out.read
+    const second = miss ? (soft?.read ? (soft.read.intent.kind === "tool" ? soft.read.tool : "ask") : "none") : undefined
+    if (read) archive("bimby-turn", bimbyTurnRow("lists-helper", id, lineTurn, read, session.listId, new Date(), second))
+    if (out.verdict) out.verdict.ok ? teach(out.verdict.line, out.verdict.tool, out.verdict.form) : unteach(out.verdict.line)
     setSession(out.session)
     setTurns((t) => [...t, { id: seq.current++, who: "helper", replies: out.replies, at: new Date().toISOString() }])
     if (working) setBusy(null)
@@ -341,8 +382,15 @@ function ChatThread({ id, home, move, queued, onQueuedTaken, onPhase, example, o
     const working = big ? session.pending!.plan.working ?? "Working" : null
     if (working) {
       setBusy(working)
-      requestAnimationFrame(() => setTimeout(() => run(line, working, lineTurn), 0))
-    } else run(line, null, lineTurn)
+      requestAnimationFrame(() => setTimeout(() => void run(line, working, lineTurn), 0))
+    } else void run(line, null, lineTurn)
+  }
+
+  // A key either sends its line or puts it in the box to finish by hand.
+  const pick = (line: string, fill?: boolean) => {
+    if (!fill) return send(line)
+    setText(line)
+    box.current?.focus()
   }
 
   // A line handed in from outside runs once, here, in its own new chat.
@@ -434,7 +482,7 @@ function ChatThread({ id, home, move, queued, onQueuedTaken, onPhase, example, o
           ) : (
             <div key={t.id} className="bim-msg is-bim lh-reply">
               <span className="bim-msg-who">BIMBY {clock(t.at)}</span>
-              {t.replies?.map((r, i) => <ReplyView key={i} reply={r} live={ti === turns.length - 1 && ti >= restored && !busy} onPick={send} />)}
+              {t.replies?.map((r, i) => <ReplyView key={i} reply={r} live={ti === turns.length - 1 && ti >= restored && !busy} onPick={pick} />)}
             </div>
           ),
         )}
@@ -460,6 +508,7 @@ function ChatThread({ id, home, move, queued, onQueuedTaken, onPhase, example, o
       >
         <div className="bim-glass bim-well">
           <textarea
+            ref={box}
             value={text}
             rows={2}
             aria-label="Message the Lists BIMBY"
@@ -494,7 +543,7 @@ function ChatThread({ id, home, move, queued, onQueuedTaken, onPhase, example, o
 
       <div className="bim-foot">
         <span>Enter sends · Shift+Enter new line</span>
-        <span>No model · changes only after you approve</span>
+        <span>Code first · changes only after you approve</span>
       </div>
     </section>
   )
