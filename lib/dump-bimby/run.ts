@@ -41,7 +41,7 @@ interface Stored {
   logs: Said[]
 }
 
-function stored(): Stored {
+export function storedForDump(): Stored {
   const tasks = useTaskStore
     .getState()
     .tasks.filter((t) => !t.completed && t.type !== "person" && t.type !== "log" && !!itemTitle(t))
@@ -159,6 +159,7 @@ export function buildDumpPlan(text: string, now: Date, data: Stored): { plan: Re
     counts.briefs++
     push({
       kind: "line",
+      leftover: true,
       title: `${onBrain2 ? "Brain2" : "Inbox"}: ${title}`,
       reasoning: [
         "A brief, not a step: longer than a to-do, and still real work. Kept whole so the words are not lost.",
@@ -169,7 +170,7 @@ export function buildDumpPlan(text: string, now: Date, data: Stored): { plan: Re
   }
   if (read.rest.length) {
     const rest = read.rest.join(". ")
-    push({ kind: "line", title: "Log the rest", reasoning: ["What is left after the plans, kept as one log line. Reject it to keep only the plans."], evidence: [`“${rest.length > 140 ? `${rest.slice(0, 137)}…` : rest}”`], fields: [{ key: "line", label: "Line BIM files", type: "text", value: `log: ${rest}` }] })
+    push({ kind: "line", leftover: true, title: "Log the rest", reasoning: ["What is left after the plans, kept as one log line. Reject it to keep only the plans."], evidence: [`“${rest.length > 140 ? `${rest.slice(0, 137)}…` : rest}”`], fields: [{ key: "line", label: "Line BIM files", type: "text", value: `log: ${rest}` }] })
   }
   hits.forEach((h, i) => {
     const def = PATTERNS[h.pattern]
@@ -217,7 +218,7 @@ export function tryAmendSaid(text: string, now = new Date()): DumpReply | null {
   const prefix = readLinePrefix(text)
   if (!prefix || prefix.empty || prefix.body.trim().length < 80) return null
   const body = prefix.body.trim()
-  const data = stored()
+  const data = storedForDump()
   const task = matchTask(body, data.tasks) ?? matchTask(briefTitle(body), data.tasks)
   if (!task) return null
   const id = `dump_${now.getTime().toString(36)}`
@@ -258,7 +259,7 @@ export function tryDump(text: string, now = new Date()): DumpReply | null {
   // A single goal with a clock stays here even when the day reader also sees a list.
   if (!looksLikeDump(text) || (looksLikeDayPlan(text) && !readDeadlineGoal(text, now))) return null
   const started = Date.now()
-  const { plan, hits, counts, quoted, deadline } = buildDumpPlan(text, now, stored())
+  const { plan, hits, counts, quoted, deadline } = buildDumpPlan(text, now, storedForDump())
   if (deadline) {
     if (!plan.effects.length) return null
     useReportStore.getState().put(plan)

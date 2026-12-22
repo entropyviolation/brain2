@@ -65,6 +65,8 @@ export type BimLine = {
   tag?: "resistance"
   /** The Report BIMBY's plan for this line (`lib/report-bimby/store.ts`); the chat draws it as a card. */
   reportId?: string
+  /** This line asks a question from that card, drawn further up; it does not draw the card again (`answerDeepAsk`). */
+  asksCard?: string
   /** The Wire BIMBY's plan for this line (`lib/wire-bimby/store.ts`); the chat draws it as a card. */
   wireId?: string
   /** The Plan BIMBY's day plan for this line (`lib/plan-bimby/day/store.ts`); the chat draws it as a card. */

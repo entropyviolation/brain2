@@ -178,6 +178,10 @@ export const CHAT_LANES = [
   // The Filing BIMBY (2026-12-05): one line fans out into Tracking, Items, Lists and Inbox as one card, with a reply
   // that answers first, a date check, and links back to today's earlier lines (`lib/filing-bimby/`). Before fanout,
   // keep and money: a medicine count was read as money, and "To do: a, b, c" was one to-do (2026-12-04).
+  // Ahead of `filing` and `fanout` (2026-12-22): both cut a long message at its plan verbs, and the feelings, people and
+  // thoughts in it came out as one log line. It takes only long personal prose, or a brain dump with LLM on. The rules
+  // card (`dump`) stays below for a dump no model could read.
+  { id: "long-read", cost: "local-model", does: "A long personal message (feelings, thoughts, where you are, people, how your time splits, plans, ideas) is read whole by a model and becomes one card: each thing with the words it rests on, the time split held against Mac activity, and a question for anything not said outright. A bare yes or no under its question answers it." },
   { id: "filing", cost: "code", skipWhen: OPEN, does: "One line is read by every lane at once: Tracking (wake times inferred, medicine, starts, places in order, mood, company), Lists (a “To do:” line split into its to-dos, a must flagged for today, errands, trips), Items (projects, products to try, Brain2 ideas and bugs, joining what you already have) and a reply that answers any question in it and checks the date. It links back to earlier lines today (an errand closed by a later purchase, flights → a trip), keeps it all as one card to accept, and says “day card” at night." },
   // Before every lane that takes a long line whole (dump, food, stream, report, the ladder): a line with two or more
   // kinds of thing in it is read by several readers and each part goes on to its own lane (`bim-fanout.ts`).

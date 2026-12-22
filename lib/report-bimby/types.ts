@@ -92,6 +92,14 @@ export interface Effect {
   about?: string[]
   /** What happened on accept: the writer's reply, or why it failed. */
   result?: string
+  /** The heading this change sits under on a long card ("People", "Plans"). */
+  group?: string
+  /** How far it goes past what was said. Absent: you said it. */
+  sure?: "implied" | "guess"
+  /** What the plan rules could not place ("Log the rest", a brief). A model's reading replaces it (`lib/dump-bimby/deep-run.ts`). */
+  leftover?: true
+  /** A question to answer before this is saved. Accept all leaves it alone: only its own Yes saves it. */
+  ask?: string
   /** Your notes on this change, left from the Approve or Tidy up board. Kept with the change; nothing reads them yet. */
   comments?: EffectComment[]
 }

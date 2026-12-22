@@ -198,6 +198,7 @@ describe("CHAT_LANES", () => {
       "item-attrs",
       "kitchen",
       "list-build",
+      "long-read",
       "filing",
       "fanout",
       "keys",

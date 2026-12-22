@@ -1,10 +1,12 @@
 /**
  * components/Bim/report-card.tsx — The plan BIM proposes from a status report
  *
- * Shared by the desktop console and the phone terminal. Shows how the message was read (the trace),
- * then one block per proposed change: why, the evidence, editable fields, and Accept / Reject.
- * Nothing is saved until Accept. Edits are kept as typed and used at accept time.
- * Tap a change's header (or its Reply key) to answer it in chat: the next line you send is read against that change
+ * Shared by the desktop console and the phone terminal. One row per proposed change, under its heading, with Accept
+ * and Reject on the row. A tap opens the row: editable fields, why, the evidence. One or two changes start open. A
+ * question BIM needs answered comes first, with Yes and No, and Accept all never saves it.
+ * Nothing is saved until Accept. Edits are kept as typed and used at accept time. A decided change is one line, and
+ * a finished card of four or more is a single "Saved 12" line that opens to the rows (2026-12-22).
+ * A change's Reply key answers it in chat: the next line you send is read against that change
  * (`lib/report-bimby/card-reply.ts`) and BIM answers with a new card.
  */
 "use client"
@@ -207,45 +209,104 @@ function Comments({ planId, effect, commentable }: { planId: string; effect: Eff
   )
 }
 
-export function EffectBlock({ planId, effect, sealed = false, commentable = false }: { planId: string; effect: Effect; sealed?: boolean; commentable?: boolean }) {
+/** What a saved change says once it is one line: its title, without the "said again" tail or a trailing question. */
+const savedTitle = (effect: Effect) => effect.title.replace(/, maybe .*$/, "").replace(/: said again.*$/, "")
+
+/**
+ * One change. Closed, it is a row: the kind, the words, and its two keys. Open, it shows the fields to edit, why, and
+ * Reply. A question (`ask`) reads as the question, with Yes and No. Once decided it is one quiet line.
+ */
+export function EffectBlock({ planId, effect, sealed = false, commentable = false, startOpen = true }: { planId: string; effect: Effect; sealed?: boolean; commentable?: boolean; startOpen?: boolean }) {
   // `sealed`: a field holds a `\secret` span and secrets are hidden, so the field is drawn stripped and cannot be
   // edited (saving the stripped words would delete the secret).
   // SAVING keeps Accept/Reject off, not the fields: edits while queued or writing are read at save time (`decide.ts`).
   const locked = sealed || effect.status === "applied" || effect.status === "rejected"
   const reply = useReplyTo(planId, effect)
+  const decided = effect.status === "applied" || effect.status === "rejected"
+  const [open, setOpen] = useState(startOpen && !decided)
+  // Accepting folds the change to its line; Reconsider and a failed save open it again.
+  const [was, setWas] = useState(effect.status)
+  if (was !== effect.status) {
+    setWas(effect.status)
+    if (decided) setOpen(false)
+    else if (effect.status === "failed") setOpen(true)
+  }
+  const failed = effect.status === "failed"
+  const waiting = effect.status === "pending" || failed
+  const said = decided ? savedTitle(effect) : (effect.ask ?? effect.title)
   return (
-    <article className={`rc-effect is-${effect.status}${reply.on ? " is-reply" : ""}`} data-kind={effect.kind}>
-      <header className="rc-head" role="button" tabIndex={0} title="Reply to this in chat" aria-pressed={reply.on} onClick={reply.toggle} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), reply.toggle())}>
-        <span className="rc-kind">{KIND_LABEL[effect.kind]}</span>
-        <b>{effect.title}</b>
-        <span className="rc-status">{STATUS_LABEL[effect.status]}</span>
-      </header>
-      <details open={effect.status === "pending"}>
-        <summary>why ({effect.reasoning.length}){effect.evidence.length ? ` · evidence (${effect.evidence.length})` : ""}</summary>
-        <ul className="rc-why">{effect.reasoning.map((r, i) => <li key={i}>{r}</li>)}</ul>
-        {effect.evidence.length ? <div className="rc-evidence">{effect.evidence.map((r, i) => <p key={i}>{r}</p>)}</div> : null}
-      </details>
-      <div className="rc-fields">
-        {effect.fields.map((f) => <FieldInput key={f.key} planId={planId} effectId={effect.id} field={f} locked={locked} />)}
-      </div>
-      <Comments planId={planId} effect={effect} commentable={commentable} />
-      {effect.status === "working" ? <div className="rc-bar" role="progressbar" aria-label="Saving" aria-busy="true"><i /></div> : null}
-      {effect.result ? <p className={`rc-result${effect.status === "failed" ? " is-bad" : ""}`}>{effect.result}{effect.status === "applied" ? " Send undo to reverse it." : ""}</p> : null}
-      <div className="rc-actions">
-        {effect.status === "pending" || effect.status === "failed" ? (
-          <>
-            <button type="button" data-no95 className="rc-accept" onClick={() => acceptEffect(planId, effect.id)}>{effect.status === "failed" ? "Try again" : "Accept"}</button>
-            <button type="button" data-no95 onClick={() => rejectEffect(planId, effect.id)}>Reject</button>
-          </>
+    <article className={`rc-effect is-${effect.status}${open ? " is-open" : ""}${reply.on ? " is-reply" : ""}${effect.ask && !decided ? " is-ask" : ""}`} data-kind={effect.kind}>
+      <div className="rc-row">
+        <button type="button" data-no95 className="rc-head" aria-expanded={open} title={open ? "Close the details" : "Edit it, or see why"} onClick={() => setOpen(!open)}>
+          <span className="rc-mark" aria-hidden="true">{effect.status === "applied" ? "✓" : effect.status === "rejected" ? "×" : open ? "▾" : "▸"}</span>
+          <span className="rc-kind">{KIND_LABEL[effect.kind]}</span>
+          <b>{said}</b>
+          {effect.sure && !decided && !effect.ask ? <span className="rc-sure">{effect.sure}</span> : null}
+          {effect.status !== "pending" && effect.status !== "applied" ? <span className="rc-status">{STATUS_LABEL[effect.status]}</span> : null}
+          {effect.status === "applied" ? <span className="rc-sr">{STATUS_LABEL.applied}</span> : null}
+        </button>
+        {waiting ? (
+          <span className="rc-keys">
+            <button type="button" data-no95 className="rc-accept" onClick={() => acceptEffect(planId, effect.id)}>{failed ? "Try again" : effect.ask ? "Yes" : "Accept"}</button>
+            <button type="button" data-no95 className="rc-reject" onClick={() => rejectEffect(planId, effect.id)}>{effect.ask ? "No" : "Reject"}</button>
+          </span>
         ) : null}
-        {effect.status === "rejected" ? <button type="button" data-no95 onClick={() => reconsiderEffect(planId, effect.id)}>Reconsider</button> : null}
-        <button type="button" data-no95 className="rc-reply" aria-pressed={reply.on} onClick={reply.toggle}>{reply.on ? "Replying…" : "Reply"}</button>
       </div>
+      {effect.status === "working" ? <div className="rc-bar" role="progressbar" aria-label="Saving" aria-busy="true"><i /></div> : null}
+      {failed && effect.result ? <p className="rc-result is-bad">{effect.result}</p> : null}
+      {open ? (
+        <div className="rc-more">
+          {effect.status === "applied" ? (
+            <>
+              {effect.result ? <p className="rc-result">{effect.result}</p> : null}
+              <dl className="rc-kept">
+                {effect.fields.filter((f) => f.value).map((f) => (
+                  <div key={f.key}><dt>{f.label}</dt><dd>{f.type === "datetime" ? f.value.replace("T", " ") : f.value}</dd></div>
+                ))}
+              </dl>
+            </>
+          ) : (
+            <div className="rc-fields">
+              {effect.fields.map((f) => <FieldInput key={f.key} planId={planId} effectId={effect.id} field={f} locked={locked} />)}
+            </div>
+          )}
+          {effect.reasoning.length || effect.evidence.length ? (
+            <details>
+              <summary>why</summary>
+              {effect.reasoning.length ? <ul className="rc-why">{effect.reasoning.map((r, i) => <li key={i}>{r}</li>)}</ul> : null}
+              {effect.evidence.length ? <div className="rc-evidence">{effect.evidence.map((r, i) => <p key={i}>{r}</p>)}</div> : null}
+            </details>
+          ) : null}
+          <div className="rc-actions">
+            {effect.status === "rejected" ? <button type="button" data-no95 onClick={() => reconsiderEffect(planId, effect.id)}>Reconsider</button> : null}
+            <button type="button" data-no95 className="rc-reply" aria-pressed={reply.on} onClick={reply.toggle}>{reply.on ? "Replying…" : "Reply"}</button>
+          </div>
+        </div>
+      ) : null}
+      <Comments planId={planId} effect={effect} commentable={commentable} />
     </article>
   )
 }
 
 export { KIND_LABEL }
+
+/** Past this many changes, each starts as a row and opens on a tap. */
+const OPEN_UP_TO = 2
+/** Past this many decided changes, the finished card is one line that opens to the rows. */
+const LINES_UP_TO = 3
+
+/** The changes under their headings: questions first, then each group in order. A card with no groups is one list. */
+function sections(effects: Effect[]): { name: string; effects: Effect[] }[] {
+  const out: { name: string; effects: Effect[] }[] = []
+  const add = (name: string, e: Effect) => {
+    const at = out.find((s) => s.name === name)
+    if (at) at.effects.push(e)
+    else out.push({ name, effects: [e] })
+  }
+  for (const e of effects) if (e.ask && (e.status === "pending" || e.status === "working" || e.status === "failed")) add("To check", e)
+  for (const e of effects) if (!out[0]?.effects.includes(e) || out[0].name !== "To check") add(e.group ?? "", e)
+  return out
+}
 
 export function ReportCard({ reportId }: { reportId: string }) {
   const asWritten = useReportStore((s) => s.plans[reportId])
@@ -253,20 +314,46 @@ export function ReportCard({ reportId }: { reportId: string }) {
   // Locked, no `\secret` span is drawn anywhere on the card: title, why, evidence, fields, result (`docs/SECRETS.md`).
   const plan = useMemo(() => (asWritten ? maskSecrets(asWritten, shown) : undefined), [asWritten, shown])
   if (!plan || !asWritten) return <p className="rc-gone">This plan is no longer kept on this device.</p>
-  const pending = plan.effects.filter((e) => e.status === "pending").length
+  const n = (s: Effect["status"]) => plan.effects.filter((e) => e.status === s).length
+  const sweep = plan.effects.filter((e) => e.status === "pending" && !e.ask).length
+  const [saved, left] = [n("applied"), n("rejected")]
+  const finished = saved + left === plan.effects.length
+  const sealed = (e: Effect) => !shown && !!asWritten.effects.find((x) => x.id === e.id)?.fields.some((f) => typeof f.value === "string" && hasSecretSpans(f.value))
+  const rows = (list: Effect[]) => list.map((e) => <EffectBlock key={e.id} planId={plan.id} effect={e} startOpen={plan.effects.length <= OPEN_UP_TO} sealed={sealed(e)} />)
+  if (finished && plan.effects.length > LINES_UP_TO)
+    return (
+      <section className="rc is-done" aria-label="BIM's plan for your report">
+        <details className="rc-done">
+          <summary>
+            <b>{saved ? `✓ Saved ${saved}` : "Nothing saved"}</b>
+            {left ? ` · left out ${left}` : ""}
+          </summary>
+          {rows(plan.effects)}
+          {saved ? <p className="rc-undo">Send undo to take back the last one.</p> : null}
+        </details>
+      </section>
+    )
   return (
-    <section className="rc" aria-label="BIM's plan for your report">
-      <details className="rc-trace" open>
-        <summary>how I read it ({plan.trace.length} steps)</summary>
-        <ol>{plan.trace.map((t, i) => <li key={i}>{t}</li>)}</ol>
-      </details>
-      {plan.effects.map((e, i) => <EffectBlock key={e.id} planId={plan.id} effect={e} sealed={!shown && asWritten.effects[i]!.fields.some((f) => typeof f.value === "string" && hasSecretSpans(f.value))} />)}
-      {pending > 1 ? (
+    <section className={`rc${finished ? " is-done" : ""}`} aria-label="BIM's plan for your report">
+      {sections(plan.effects).map((s) => (
+        <div key={s.name} className={`rc-group${s.name === "To check" ? " is-check" : ""}`}>
+          {s.name ? <h4>{s.name}</h4> : null}
+          {rows(s.effects)}
+        </div>
+      ))}
+      {sweep > 1 ? (
         <div className="rc-actions rc-all">
-          <button type="button" data-no95 className="rc-accept" onClick={() => acceptAll(plan.id)}>Accept all {pending}</button>
+          <button type="button" data-no95 className="rc-accept" onClick={() => acceptAll(plan.id)}>Accept all {sweep}</button>
           <button type="button" data-no95 onClick={() => rejectAll(plan.id)}>Reject all</button>
         </div>
       ) : null}
+      {plan.trace.length && !finished ? (
+        <details className="rc-trace">
+          <summary>how I read it</summary>
+          <ol>{plan.trace.map((t, i) => <li key={i}>{t}</li>)}</ol>
+        </details>
+      ) : null}
+      {finished && saved ? <p className="rc-undo">Send undo to take back the last one.</p> : null}
     </section>
   )
 }

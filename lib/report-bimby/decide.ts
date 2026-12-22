@@ -82,9 +82,9 @@ export function reconsiderEffect(planId: string, effectId: string): void {
   if (effect && (effect.status === "rejected" || effect.status === "failed")) useReportStore.getState().setStatus(planId, effectId, "pending")
 }
 
-/** Accept every effect still pending, in order (an Inventory count before the Intake line, blocks newest first). */
+/** Accept every effect still pending, in order (an Inventory count before the Intake line, blocks newest first). A question (`ask`) waits for its own answer. */
 export function acceptAll(planId: string): Promise<void> {
-  const pending = (useReportStore.getState().plans[planId]?.effects ?? []).filter((e) => e.status === "pending")
+  const pending = (useReportStore.getState().plans[planId]?.effects ?? []).filter((e) => e.status === "pending" && !e.ask)
   // Every row shows "saving" now; the queue writes them one by one in this order.
   return Promise.all(pending.map((e) => acceptEffect(planId, e.id))).then(() => undefined)
 }

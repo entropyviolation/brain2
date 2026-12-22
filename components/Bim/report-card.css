@@ -323,3 +323,85 @@
   cursor: pointer;
 }
 .rc-comment-add button:disabled { opacity: 0.45; cursor: default; }
+
+/* ── The quiet card (2026-12-22): rows, not boxes ──
+   `.rc` is tripled on the keys to outrank the console keycap skin (`.bim-crt button:not(.keycap-close)`), hover and press included. */
+.rc { gap: 10px; }
+.rc, .rc-group, .rc-group > .rc-effect, .rc-done > .rc-effect, .rc-more { grid-template-columns: minmax(0, 1fr); }
+.rc-group { display: grid; gap: 0; }
+.rc-group > h4 {
+  margin: 0 0 2px;
+  font: 10px/1.4 var(--bim-mono, ui-monospace, monospace);
+  letter-spacing: 0.08em;
+  color: #9fb6bb;
+}
+.rc-group.is-check { padding: 6px 8px; border-radius: 6px; background: rgb(182 156 255 / 9%); }
+.rc-group.is-check > h4 { color: #cbb9ff; }
+:is(.rc-group, .rc-done) > .rc-effect { gap: 4px; padding: 4px 0; border: 0; border-radius: 0; border-top: 1px solid rgb(159 182 187 / 16%); }
+:is(.rc-group, .rc-done) > .rc-effect:first-of-type { border-top: 0; }
+:is(.rc-group, .rc-done) > .rc-effect.is-working { border-style: solid; }
+:is(.rc-group, .rc-done) > .rc-effect.is-reply { box-shadow: none; }
+:is(.rc-group, .rc-done) > .rc-effect.is-rejected { opacity: 1; }
+.rc-row { display: flex; align-items: flex-start; gap: 8px; }
+.rc.rc.rc .rc-row > button.rc-head {
+  flex: 1 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 7px;
+  min-width: 0;
+  min-height: 26px;
+  margin: 0;
+  padding: 4px 0;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  box-shadow: none;
+  filter: none;
+  text-align: left;
+  white-space: normal;
+  text-shadow: none;
+  text-transform: none;
+  letter-spacing: 0;
+  font: 12px/1.45 var(--bim-mono, ui-monospace, monospace);
+  color: #bfe9ff;
+  cursor: pointer;
+}
+.rc.rc.rc .rc-row > button.rc-head:focus-visible { outline: 1px dashed var(--bim-ink, #5cf2d6); outline-offset: 2px; }
+.rc-head b { flex: 1 1 14ch; min-width: 0; color: #fff; font-weight: 500; overflow-wrap: anywhere; }
+.rc-mark { width: 1ch; color: #9fb6bb; }
+.rc-effect.is-applied .rc-mark { color: var(--bim-ink, #5cf2d6); }
+.rc-effect.is-applied .rc-head b { color: #cfe6e6; font-weight: 400; }
+.rc-effect.is-rejected .rc-head b { color: #9fb6bb; font-weight: 400; text-decoration: line-through; }
+/* Under a heading the kind says the same thing twice, so it shows only once the row is open. */
+.rc-group > h4 ~ .rc-effect:not(.is-open) .rc-kind { display: none; }
+.rc-sure { font-size: 10px; color: #cbb9ff; }
+.rc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.rc-keys { flex: none; display: flex; gap: 4px; }
+.rc.rc.rc .rc-keys button {
+  min-width: 0;
+  min-height: 26px;
+  padding: 0 8px;
+  font: 11px/1 var(--bim-mono, ui-monospace, monospace);
+  letter-spacing: 0;
+  text-transform: none;
+  border-radius: 4px;
+  box-shadow: none;
+  filter: none;
+  cursor: pointer;
+  color: #cfe6e6;
+  background: transparent;
+  border: 1px solid rgb(159 182 187 / 35%);
+}
+.rc.rc.rc .rc-keys button.rc-accept { color: var(--bim-ink, #5cf2d6); border-color: color-mix(in srgb, var(--bim-ink, #5cf2d6) 55%, transparent); }
+.rc.rc.rc .rc-keys button:hover { background: rgb(92 242 214 / 12%); }
+.rc.rc.rc .rc-keys button:focus-visible { outline: 1px dashed var(--bim-ink, #5cf2d6); outline-offset: 2px; }
+.rc-more { display: grid; gap: 8px; padding: 2px 0 6px 15px; }
+.rc-kept { display: grid; gap: 2px; margin: 0; }
+.rc-kept > div { display: flex; flex-wrap: wrap; gap: 0 8px; }
+.rc-kept dt { color: #9fb6bb; }
+.rc-kept dd { margin: 0; color: #e8fbff; overflow-wrap: anywhere; }
+.rc-undo { margin: 0; font-size: 11px; color: #9fb6bb; }
+.rc.is-done { padding: 6px 10px; gap: 4px; }
+.rc-done > summary b { color: var(--bim-ink, #5cf2d6); font-weight: 500; }
+.rc-done[open] > summary { margin-bottom: 4px; }

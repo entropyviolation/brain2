@@ -46,3 +46,27 @@ describe("Instagram field on a person block", () => {
     expect(box().value).toBe("brandnewperson")
   })
 })
+
+describe("a card with many changes", () => {
+  const change = (id: string, over = {}) => ({ id, kind: "line" as const, title: `Change ${id}`, reasoning: ["You said it."], evidence: [], status: "pending" as const, group: "Plans", fields: [{ key: "line", label: "Saved as", type: "text" as const, value: `note: ${id}` }], ...over })
+  const put = (effects: ReturnType<typeof change>[]) => useReportStore.getState().put({ id: "p2", text: "", at: new Date().toISOString(), trace: ["Read it."], effects })
+
+  it("starts as rows, puts questions first, and leaves them out of Accept all", () => {
+    put([change("a"), change("b"), change("c", { ask: "Are you at home?" })])
+    render(<ReportCard reportId="p2" />)
+    expect(screen.queryByLabelText("Saved as")).toBeNull()
+    expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual(["To check", "Plans"])
+    expect(screen.getByRole("button", { name: "Yes" })).toBeTruthy()
+    expect(screen.getByRole("button", { name: "Accept all 2" })).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: /Change a/ }))
+    expect(screen.getByLabelText("Saved as")).toBeTruthy()
+  })
+
+  it("is one line once everything is decided", () => {
+    put(["a", "b", "c", "d"].map((id) => change(id, { status: id === "d" ? "rejected" : "applied", result: "Noted." }) as never))
+    const { container } = render(<ReportCard reportId="p2" />)
+    expect(container.querySelector("summary")!.textContent).toBe("✓ Saved 3 · left out 1")
+    expect(container.querySelector("details")!.open).toBe(false)
+    expect(screen.queryByText("Noted.")).toBeNull()
+  })
+})

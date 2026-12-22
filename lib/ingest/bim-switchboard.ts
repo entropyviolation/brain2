@@ -16,6 +16,8 @@
 
 import { create } from "zustand"
 import { createJSONStorage, persist } from "zustand/middleware"
+import { talkPrompt } from "@/lib/bim-talk/talk"
+import { useBimTalkDial } from "@/lib/filing-bimby/dial"
 import { groundLine, looksGeneral, runChatLane, type ChatLaneReply, type ChatTurn } from "@/lib/bim-flow/chat-lane"
 import { hiddenTexts, secretsMayAnswer } from "@/lib/secrets"
 import { useSecretsStore } from "@/lib/secrets-store"
@@ -284,7 +286,7 @@ async function chatLane(text: string, crew: Crew, now: Date, turns: ChatTurn[] |
   } catch {
     /* a store not loaded here: talk without it */
   }
-  return runChatLane({ text, turns, now, snap, call: ollamaCall(crew.main, AbortSignal.timeout(CHAT_TIMEOUT_MS), secrets.call), pick: crew.pick, main: crew.main, web, ...(about ? { about } : {}) })
+  return runChatLane({ text, turns, now, snap, call: ollamaCall(crew.main, AbortSignal.timeout(CHAT_TIMEOUT_MS), secrets.call), pick: crew.pick, main: crew.main, web, talk: talkPrompt(useBimTalkDial.getState().dial), ...(about ? { about } : {}) })
 }
 
 /**

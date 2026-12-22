@@ -24,6 +24,7 @@ export const LAB_ROOMS: readonly LabRoom[] = [
   { group: "Picture", href: "/lab/geniuses", name: "Geniuses" },
   { group: "Bench", href: "/lab/agents", name: "Agent bench", testId: "agents-open-bench" },
   { group: "Bench", href: "/lab/bim-flow", name: "BIM flow" },
+  { group: "Bench", href: "/lab/big-models", name: "Big models" },
   { group: "Bench", href: "/lab/swarm-vote", name: "Swarm vote" },
   { group: "Bench", href: "/lab/swarm", name: "Swarm lab" },
   { group: "Bench", href: "/lab/idea-swarm", name: "Idea swarm" },

@@ -73,6 +73,7 @@ export const LANE_TIERS: Record<ChatLaneId, LaneTier> = {
   "item-attrs": "core",
   kitchen: "personal",
   "list-build": "core",
+  "long-read": "mixed",
   filing: "mixed",
   fanout: "mixed",
   keys: "core",
