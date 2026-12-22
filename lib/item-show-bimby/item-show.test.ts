@@ -26,6 +26,11 @@ describe("readItemAsk", () => {
     expect(readItemAsk("can you search the web?")).toBeNull()
     expect(readItemAsk("can you answer random questions that require web search?")).toBeNull()
   })
+  it("leaves the concept of X inside an idea sentence (2026-12-21)", () => {
+    expect(readItemAsk("I love the concept of a slow morning, idea for a ritual where tea comes first")).toBeNull()
+    expect(readItemAsk("new idea: play with the concept of time in the baby game")).toBeNull()
+    expect(readItemAsk("the concept of brain2?")?.must).toBe(true)
+  })
 })
 
 describe("tryItemShow", () => {

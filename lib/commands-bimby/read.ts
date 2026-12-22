@@ -82,6 +82,19 @@ const ASKS =
   /^(?:what(?:'s|s| is| was)?|how(?:'s| is| do| does| did| can| to| would)?|which|remind\s+me|tell\s+me|give\s+me|show\s+me|where(?:'s| is)?|can\s+you|could\s+you|again|i\s+(?:forgot|forget|need)|wait)\b|\?\s*$/i
 const RUN_WORDS = /\b(?:command|commands|cmd|run|launch|start|open|boot|reboot|restart|reinstall|relaunch|kick\s*start|spin\s+up|fire\s+up|turn\s+on|bring\s+up|update)\b/i
 
+/**
+ * "open" as a describing word, not a verb: "what's still open on my list?", "is the cafe open late", "an open
+ * question", "open loops". _2026-12-21:_ those got "I don't know the command to …".
+ */
+const DESCRIBING_OPEN =
+  /\b(?:is|are|was|were|be|been|being|still|left|stay(?:s|ed)?|kept|keep|an|any|my|the|so|wide|all|half|already|it's|its|they're|what's)\s+open\b|\bopen\s+(?:loops?|questions?|tasks?|items?|todos?|to-dos?|tabs?|threads?|things?|ones?|ends?|days?|hours?|late|now|today|tonight|tomorrow|until|till|on\s+(?:mon|tues|wednes|thurs|fri|satur|sun)day|right\s+now|anymore|still|yet)\b|\bopen\s*\?\s*$/gi
+
+export const withoutDescribingOpen = (s: string) => s.replace(DESCRIBING_OPEN, " ")
+
+/** A question about your own day: a past "did I / was I / have I" with a day word, or "my day / morning". */
+const OWN_DAY =
+  /\b(?:did|have|had|was|were)\s+i\b[^?]{0,80}\b(?:today|tonight|yesterday|this\s+(?:morning|afternoon|evening|week)|last\s+(?:night|week)|on\s+(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b|\bhow\s+(?:did|was|is|has)\s+my\s+(?:day|morning|afternoon|evening|night|week)\b|\bwhat\s+(?:did|have)\s+i\s+(?:do|done|get\s+done)\b/i
+
 /** The longest line read as "what is the command to …?". */
 export const RECALL_MAX = 200
 
@@ -134,11 +147,14 @@ export function readCommandAsk(raw: string): CommandAsk | null {
   // On 2026-12-19 it read as "the command to time does it's raw open", and "google it" was then saved as the answer.
   if (/\bwhat\s+time\b/i.test(text)) return null
   if (/\bwhen\b/i.test(text) && /\b(?:open|opens|opening|close|closes|closing)\b/i.test(text)) return null
+  // A question about your own day is not a recall (2026-12-21): "what did I start today?", "how did my morning
+  // go", "what was I doing yesterday?" got "I don't know the command to …".
+  if (OWN_DAY.test(text)) return null
   // A recall is a short question. On 2026-12-03 a 1,600-character dictated plan ending in "what are my other habits?"
   // held "open" and "start" and was answered with the iPhone reinstall command.
   // The run word must be in the asking sentence. On 2026-12-09 "… still need to change and start painting. What else was
   // I gonna do?" was answered with a merch server command: "start" was in the telling, the question was about the day.
-  if (text.length <= RECALL_MAX && text.split(/(?<=[.!?])\s+/).some((s) => ASKS.test(s) && RUN_WORDS.test(s))) return { kind: "recall", words: text }
+  if (text.length <= RECALL_MAX && text.split(/(?<=[.!?])\s+/).some((s) => ASKS.test(s) && RUN_WORDS.test(withoutDescribingOpen(s)))) return { kind: "recall", words: text }
   return null
 }
 

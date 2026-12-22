@@ -72,7 +72,10 @@ export function readItemAsk(raw: string): ItemAsk | null {
   if (/\blists?\b/i.test(text) && !CARD.test(text)) return null
   const opened = OPEN.test(text)
   const card = CARD.test(text)
-  const concept = CONCEPT.test(text)
+  // "the concept of X" opens X only with an open word or a card, or as the whole line ("the concept of brain2?").
+  // Inside an idea sentence it is a thought, not a request (2026-12-21): "I love the concept of a slow morning, idea
+  // for a ritual" opened a card.
+  const concept = CONCEPT.test(text) && (opened || card || /^(?:the\s+)?concept of\s+[^.?!,;]{1,60}[?.!]*$/i.test(text))
   const type = TYPE_PHRASES.find((p) => p.re.test(text))
   const page = PAGE.test(text)
   const graph = GRAPH.test(text)

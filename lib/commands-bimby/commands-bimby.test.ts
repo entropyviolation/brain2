@@ -60,6 +60,17 @@ describe("readCommandAsk", () => {
     expect(readCommandAsk("what time does the raw open?")).toBeNull()
     expect(readCommandAsk("when does the store close?")).toBeNull()
   })
+  it("leaves open as a describing word, and questions about your own day", () => {
+    expect(readCommandAsk("what's still open on my list?")).toBeNull()
+    expect(readCommandAsk("which loops are open?")).toBeNull()
+    expect(readCommandAsk("is the cafe open late?")).toBeNull()
+    expect(readCommandAsk("what open questions do I have?")).toBeNull()
+    expect(readCommandAsk("what did I start today?")).toBeNull()
+    expect(readCommandAsk("how did my morning go, did I open anything?")).toBeNull()
+    expect(readCommandAsk("what did I do yesterday?")).toBeNull()
+    expect(readCommandAsk("how do I open the hub?")?.kind).toBe("recall")
+    expect(readCommandAsk("how do i start the merch menu?")?.kind).toBe("recall")
+  })
 })
 
 describe("Commands BIMBY in chat", () => {
