@@ -370,10 +370,10 @@ export function fixOnlyWhenFixShaped(board: SwitchboardResult, text: string, has
   return { ...board, intent: "unclear", sure: false, route: `${board.route} · not fix-shaped` }
 }
 
-/** A recent turn the correction lane could still fix (`noteTurn` keeps it; an ask or an error leaves none). */
+/** A recent turn the correction lane could still fix (`noteTurn` keeps it; an ask or an error leaves none, and a question asked back wrote nothing to fix). */
 export function turnToFix(now: Date): boolean {
   const turn = mem.last
-  if (!turn) return false
+  if (!turn || turn.askedBack) return false
   const age = now.getTime() - turn.sentAt.getTime()
   return age >= 0 && age <= CORRECT_TTL_MS
 }

@@ -183,10 +183,11 @@ describe("BIM chat LLM mode", () => {
     expect(routable("https://example.com/a lamp made of dials", false)).toBe(false)
   })
 
-  it("off: a question is captured, exactly as before", async () => {
+  it("off: a question is asked back with a key to log it, and nothing is filed", async () => {
     const line = await sendToBim("when did I last shower?", new Date(), { llm: false })
-    expect(line.route).toBeUndefined()
-    expect(useIngestStore.getState().events).toHaveLength(1)
+    expect(line.route).toMatch(/^LADDER · question/)
+    expect(line.choices?.map((c) => c.label)).toEqual(["log it", "never mind"])
+    expect(useIngestStore.getState().events).toHaveLength(0)
   })
 
   it("on: a question is answered with evidence and nothing is filed", async () => {

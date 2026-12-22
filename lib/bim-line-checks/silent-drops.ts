@@ -12,6 +12,4 @@ export const SILENT_DROPS: Record<string, string> = {
   "s2-four-groceries": "four groceries kept as one plain log",
   // S3: the place and the hunger are lost; only the words are kept.
   "s3-show-hungry": "'at the show, hungry' is a plain log: no place, no intake",
-  // S5: the two-day habit line is not checked off.
-  "s5-hard-days-write": "'did required reading today and yesterday' is a plain log, no habit cell",
 }

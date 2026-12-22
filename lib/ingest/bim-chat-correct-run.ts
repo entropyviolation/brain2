@@ -183,7 +183,9 @@ export const undoTop = (): number | undefined => peekUndoSeq()
  * `undoBefore` is `undoTop()` from before the turn: a lane write that is not an executor line is kept as `undoable`.
  */
 export function noteTurn(asked: string, now: Date, line: BimLine, newestBefore: string | undefined, undoBefore?: number): void {
-  if (line.status === "error" || line.status === "needs_clarify" || line.reportId || line.wireId || line.dayId || line.habitLineId || inArea(line, "DAY")) {
+  // A question BIM asked back ("log it" / "never mind") can still be fixed with "that wasn't a question".
+  const askedBack = line.status === "needs_clarify" && /^LADDER · question\b|no model reachable/.test(line.route ?? "")
+  if (line.status === "error" || (line.status === "needs_clarify" && !askedBack) || line.reportId || line.wireId || line.dayId || line.habitLineId || inArea(line, "DAY")) {
     mem.last = null
     return
   }
@@ -196,6 +198,7 @@ export function noteTurn(asked: string, now: Date, line: BimLine, newestBefore: 
     sentAt: now,
     at: now,
     ...(line.route ? { route: line.route } : {}),
+    ...(askedBack ? { askedBack } : {}),
     ...(wrote ? { filed: wrote.raw, filedAs: wrote.kind } : {}),
     ...(undoable ? { undoable } : {}),
   }

@@ -148,11 +148,10 @@ describe("BIM chat corrections", () => {
   })
 
   it("'that wasn't a question' files the line and teaches the router", async () => {
-    // LLM off: the ladder says "Question, not filed".
+    // LLM off: the ladder asks back and files nothing.
     const first = await sendToBim("is the laundry done?", t0)
-    expect(raws()).toHaveLength(1)
-    expect(useIngestStore.getState().events[0]!.status).not.toBe("applied")
-    void first
+    expect(first.route).toMatch(/^LADDER · question/)
+    expect(raws()).toHaveLength(0)
     const line = await sendToBim("that wasn't a question", later(60_000))
     expect(line.text).toMatch(/^Filed it/)
     expect(raws()[0]).toBe("log: is the laundry done?")

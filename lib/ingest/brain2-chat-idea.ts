@@ -64,9 +64,11 @@ export function isSelfNamedBrain2Idea(text: string): boolean {
 /**
  * A sitting or a vision, not a ticket. "Working on brain2… happy about how it's going… the eventual idea is…
  * modules being apps. Hypersoftware." The word "idea" in that sentence is the vision, not a bug to file.
+ * "Working on brain2" alone is an activity, not a vision: as a cue it took whole lines that also held a wake time, a
+ * plan or a countdown away from the `filing` and `yield` lanes (2026-12-21).
  */
 const PROGRESS =
-  /\b(?:working\s+on|how\s+it(?:'s| is)\s+going|my\s+vision|the\s+(?:eventual\s+|whole\s+|big\s+)?idea\s+is|modules?\s+being|hypersoftware)\b/i
+  /\b(?:how\s+it(?:'s| is)\s+going|my\s+vision|the\s+(?:eventual\s+|whole\s+|big\s+)?idea\s+is|modules?\s+being|hypersoftware)\b/i
 /** A concrete bug or a fix request stays a Brain2 list item. */
 const BUG =
   /\b(?:must\s+fix|broken|crash(?:es|ed|ing)?|eras(?:e|es|ed|ing)|glitch|regression|\bbug\b|fix\s+on|should(?:n't| not)?\s+be\s+better|needs?\s+to\s+(?:fix|be)|keyboard|button|\bui\b|\bux\b)\b/i

@@ -33,6 +33,8 @@ export interface BeforeReply {
   text: string
   route: string
   kind: "todo-today" | "tell"
+  /** A time ask with no clock said today for the event: the `clock` lane may still know it from a kept fact or the calendar. */
+  noClock?: true
 }
 
 interface Said {
@@ -256,8 +258,9 @@ export function tryBefore(text: string, now: Date, data?: BeforeData): BeforeRep
   if (told) return told
   const ask = readBeforeAsk(text)
   if (ask) {
-    const reply = answerBefore(ask.anchor, ask, data ?? stored(), now)
-    return reply ? { text: reply, route: `BEFORE · ${ask.time ? "time" : ""}${ask.time && ask.list ? " + " : ""}${ask.list ? "list" : ""} · code`, kind: "tell" } : null
+    const d = data ?? stored()
+    const reply = answerBefore(ask.anchor, ask, d, now)
+    return reply ? { ...(ask.time && !anchorClock(ask.anchor, d, now) ? { noClock: true as const } : {}), text: reply, route: `BEFORE · ${ask.time ? "time" : ""}${ask.time && ask.list ? " + " : ""}${ask.list ? "list" : ""} · code`, kind: "tell" } : null
   }
   const filing = readFiling(text, now)
   if (!filing) return null

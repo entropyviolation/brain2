@@ -84,6 +84,10 @@ describe("morning gm habit / walk / plan", () => {
 
     step = ingestIncoming(sim("write then walk"), NOW)
     expect(step.status).toBe("needs_clarify")
+    // Two things is more than the likely day holds, so that is asked before the plan is left as written.
+    expect(step.reply).toMatch(/Likely day: about/)
+    step = ingestIncoming(sim("1"), NOW)
+    expect(step.status).toBe("needs_clarify")
     expect(step.reply).toMatch(/Which apply today/i)
 
     const dayKey = formatLocalDateKey(NOW)

@@ -28,6 +28,8 @@ export type AskBack =
  * filed (if it filed one). In memory only: after a reload there is no last turn, so "no, yesterday" is a line again.
  */
 export type LastTurn = {
+  /** BIM asked this question back and filed nothing: only "that wasn't a question" and the like apply. */
+  askedBack?: true
   said: string
   /** When the turn was sent; a correction must come soon after this. */
   sentAt: Date

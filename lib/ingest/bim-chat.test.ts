@@ -564,8 +564,11 @@ describe("ladder guards", () => {
 
   it("does not log a question", async () => {
     const line = await sendToBim("what was yesterday like for me?")
-    expect(line.status).toBe("ignored")
-    expect(line.text).toMatch(/question/i)
+    // Asked back with a key for each reading, never logged unasked (rule ladder R5).
+    expect(line.status).toBe("needs_clarify")
+    expect(line.route).toMatch(/^LADDER · question/)
+    expect(line.text).toContain("Nothing filed yet.")
+    expect(useIngestStore.getState().events).toHaveLength(0)
   })
 
   it("logs a lone x instead of asking what was got", async () => {

@@ -136,6 +136,9 @@ import { applyTell } from "./apply-tell"
 import { parseTell } from "./bim-tell"
 
 /** A Notes BIMBY reply as a chat line: its card (the kept doc), tap answers and the paragraphs it used. */
+/** Clock math over the kept facts and the calendar: the `clock` lane's answer, and the check `before` makes first. */
+const clockSaid = (text: string, now: Date) => answerClock(text, now, clockRows(pruneFacts(useBimFactsStore.getState().facts, now), useEventStore.getState().events))
+
 function notesLine(said: NotesReply | null): BimLine | null {
   if (!said) return null
   return bimLine(said.text, {
@@ -700,7 +703,7 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
   },
   // Clock math (`lib/clock-math/`): counted in code from the clock, told facts and calendar events, before any model.
   clock: ({ text, now }) => {
-    const said = answerClock(text, now, clockRows(pruneFacts(useBimFactsStore.getState().facts, now), useEventStore.getState().events))
+    const said = clockSaid(text, now)
     return said ? withBefore(bimLine(said.text, { route: said.route, kind: "tell" }), text, now) : null
   },
   // How long a named item takes (`lib/clock-math/duration.ts`): its estimate, or your usual time on it.
@@ -849,6 +852,9 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
   },
   before: ({ text, now }) => {
     const before = tryBefore(text, now)
+    // No clock in today's lines, but a kept fact or the calendar has the time: the `clock` lane, next, answers and
+    // adds the before-list itself.
+    if (before?.noClock && clockSaid(text, now)) return null
     return before ? bimLine(before.text, { route: before.route, kind: before.kind }) : null
   },
   fanout: fanoutLane,
