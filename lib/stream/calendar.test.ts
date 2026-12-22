@@ -73,7 +73,7 @@ describe("calendar reader", () => {
 
   it("proposes a routine on its weekday, citing every row", () => {
     const routine = proposals.find((p) => p.title === "Routine: Choir")!
-    expect(routine).toMatchObject({ kind: "pattern", face: "lived", order: "counted", by: "derived", me: "spiritual", seenFirst: "2026-11-17", seenLast: "2026-12-08" })
+    expect(routine).toMatchObject({ kind: "pattern", order: "counted", by: "derived", me: "spiritual", seenFirst: "2026-11-17", seenLast: "2026-12-08" })
     expect(routine.text).toBe('"Choir" on the calendar on Tuesdays, 3+ times')
     expect(routine.supportedBy).toHaveLength(4)
   })

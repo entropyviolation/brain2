@@ -54,8 +54,8 @@ describe("ItemRecord aliases (slice 1)", () => {
     expect(getItems()).toBe(tasks)
   })
 
-  it("persist version is 19 after the person notes fold", () => {
-    expect(TASK_STORE_PERSIST_VERSION).toBe(19)
+  it("persist version is 20 after the inbox savedLink backfill", () => {
+    expect(TASK_STORE_PERSIST_VERSION).toBe(20)
   })
 
   it("createListItem is type item; createNextActionItem is type task", () => {
