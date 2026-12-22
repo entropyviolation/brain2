@@ -14,6 +14,8 @@ describe("readToldSentence", () => {
     expect(kindOf("i'd love to visit Lisbon")).toBe("wants")
     expect(kindOf("I value quiet mornings")).toBe("values")
     expect(kindOf("Making things matters most to me")).toBe("values")
+    expect(kindOf("What matters most to me is the inner life")).toBe("values")
+    expect(kindOf("What matters most to me is what?")).toBe(null)
     expect(kindOf("I always skip breakfast on tour")).toBe("pattern")
   })
 

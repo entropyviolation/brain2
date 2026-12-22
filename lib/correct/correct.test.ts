@@ -77,6 +77,8 @@ describe("plan", () => {
   it("matches what holds today and follows what stands on it, at any depth", () => {
     const claims = [c("a", "I always drink coffee before noon"), c("b", "I drink tea"), c("x", "Mornings run on coffee", { order: "inferred", standsOn: ["a"] }), c("y", "Busy mornings", { standsOn: ["x"] }), c("old", "I drink coffee", { until: "2026-11-01" })]
     expect(matchClaims(contentWords("drink coffee"), claims, TODAY, "changed").map((m) => m.id)).toEqual(["a"])
+    // A shorter claim whose words the topic holds in full: "I love coffee" against "drink coffee".
+    expect(matchClaims(contentWords("drink coffee"), [c("s", "I love coffee"), c("t", "I love tea")], TODAY, "changed").map((m) => m.id)).toEqual(["s"])
     expect(dependents(["a"], claims, TODAY).map((d) => d.id)).toEqual(["x", "y"])
     const changes = correctionChanges({ kind: "changed", topic: "drink coffee", words: contentWords("drink coffee") }, claims, TODAY)
     expect(changes.map((ch) => [ch.id, ch.why])).toEqual([
