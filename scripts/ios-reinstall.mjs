@@ -142,6 +142,9 @@ async function notifyTelegram(text, env) {
 function buildAndInstall(root, device, teamId) {
   const env = { ...process.env, LANG: "en_US.UTF-8", LC_ALL: "en_US.UTF-8" }
   const derived = path.join(os.homedir(), "Library", "Caches", "brain2-ios-build")
+  // Bake this Mac's current LAN address. Without it the app kept an old address
+  // after a network change and stopped syncing (Location, Health) until rebuilt.
+  run("node", ["scripts/mobile-hub-hint.mjs"], { cwd: root, env })
   run("npm", ["run", "build"], { cwd: root, env })
   run("node", ["scripts/mobile-ios-ats.mjs"], { cwd: root, env })
   run("npx", ["cap", "sync", "ios"], { cwd: root, env })

@@ -930,9 +930,20 @@ async function loadPhoneWindowSteps(gen: number): Promise<PhoneWindowStatus> {
   for (const candidate of candidates) {
     if (gen !== loadGen) return status
     setDetail(`(asking ${hostOf(candidate)})`)
+    // Past the first address, the saved sign-in hub is the one that missed.
+    // Move it to this candidate so the session goes with the request.
+    let movedFrom: string | null | undefined
+    if (misses.length > 0) {
+      const { moveSignedInHub } = await import("@/lib/auth")
+      movedFrom = moveSignedInHub(candidate)
+    }
     const attempt = await fetchVault(candidate)
     if (gen !== loadGen) return status
     if (!attempt.ok) {
+      if (movedFrom !== undefined) {
+        const { restoreSignedInHub } = await import("@/lib/auth")
+        restoreSignedInHub(movedFrom)
+      }
       misses.push(attempt.reason)
       continue
     }

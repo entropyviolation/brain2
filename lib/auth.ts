@@ -102,6 +102,30 @@ export function defaultHubUrl(): string {
   return desktopRelease()?.hubUrl || readMobileSyncUrl()
 }
 
+/**
+ * Point the signed-in hub at `url` (its origin) and return the old value, so a
+ * failed try can put it back. The session rides only to that origin
+ * (`lib/user-scope.ts`). Why: the Mac's LAN address moved, the phone's saved
+ * hub went dead, and the app's built-in new address got "Log in required".
+ */
+export function moveSignedInHub(url: string): string | null {
+  const r = raw()
+  const old = r.get(HUB_URL_KEY)
+  let origin = ""
+  try {
+    origin = new URL(url).origin
+  } catch {
+    return old
+  }
+  if (old) r.set(HUB_URL_KEY, origin)
+  return old
+}
+
+/** Undo `moveSignedInHub`. */
+export function restoreSignedInHub(old: string | null): void {
+  if (old) raw().set(HUB_URL_KEY, old)
+}
+
 export function cleanHubUrl(url: string): string {
   let u = url.trim()
   if (!u) return isHttpPage() ? window.location.origin : ""
