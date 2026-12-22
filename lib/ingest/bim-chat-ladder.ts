@@ -137,12 +137,12 @@ export const NO_MODELS =
   "I can't reach the local models (Ollama on the Mac), so I can't look that up right now, and nothing was logged. Turn LLM off to use plain routing, or send log: and the line to file it."
 
 /** Said once while no model can be reached; a turn a model answers resets it. */
-export const MODELS_QUIET = "The models are quiet (I can't reach Ollama on the Mac), so lines are kept as logs until they are back."
+export const MODELS_QUIET = "The models are quiet (I can't reach Ollama on the Mac), so I can't look things up until they are back."
 let quietSaid = false
 
 /**
  * The models-quiet sentence the first time, then nothing until a model answers again. _2026-12-21:_ with the
- * model off, every line got the same paragraph and nothing was kept.
+ * model off, every question got the same paragraph.
  */
 export function quietOnce(): string {
   if (quietSaid) return ""
@@ -230,19 +230,8 @@ export async function ladderLane({ text, now, opts }: LaneCtx): Promise<BimLine>
   let board = opts.llm && !readLinePrefix(text) && !isUndoCommand(text) ? await switchboard(false) : null
   if (board) board = fixOnlyWhenFixShaped(board, text, turnToFix(now))
   if (board && !board.failed && !board.route?.includes(NO_MODEL_REACHABLE)) modelsBack()
-  // No model reachable: every line is still kept as a log (code's look, when it found something, goes with it), and
-  // the models-quiet sentence is said once, not on every line (2026-12-21).
-  if (board && !board.passThrough && (board.failed === NO_MODEL_REACHABLE || board.route?.includes(NO_MODEL_REACHABLE))) {
-    const kept = await execute(`log: ${asWritten(text)}`)
-    const note = quietOnce()
-    const found = board.answer?.text
-    return bimLine([found, bimReplyText(kept), note].filter(Boolean).join("\n\n"), {
-      status: kept.status,
-      kind: kept.kind,
-      route: board.route,
-      ...(board.answer?.evidence.length ? { evidence: board.answer.evidence } : {}),
-    })
-  }
+  // No model reachable: only a sure question gets here (`noModelReply`); any other line is filed below as usual.
+  if (board && !board.passThrough && (board.failed === NO_MODEL_REACHABLE || board.route?.includes(NO_MODEL_REACHABLE))) return questionWhileQuiet(asWritten(text), board)
   if (board?.chat && !board.passThrough) return chatLine(board, text, now)
   if (board?.answer && !board.passThrough) return (await webInstead(board, text, now, !!opts.secrets)) ?? withBefore(answerLine(board, text, !!opts.secrets), text, now)
   if (board?.failed && !board.passThrough) return withBefore(failedLine(board), text, now)
@@ -287,11 +276,7 @@ export async function ladderLane({ text, now, opts }: LaneCtx): Promise<BimLine>
   if (!opts.llm && "summary" in result && result.summary === "Question, not filed") return questionInCode(asWritten(text), now)
   const choices = bimChoices(result)
   // LLM on, but no model answered: the ladder's "needs LLM on" would be wrong.
-  // LLM on, but no model answered: keep the line as a log, and say the models are quiet once.
-  if (opts.llm && !board && "summary" in result && result.summary === "Question, not filed") {
-    const kept = await execute(`log: ${asWritten(text)}`)
-    return bimLine([bimReplyText(kept), quietOnce()].filter(Boolean).join("\n\n"), { status: kept.status, kind: kept.kind })
-  }
+  if (opts.llm && !board && "summary" in result && result.summary === "Question, not filed") return questionWhileQuiet(asWritten(text))
   const filed = bimReplyText(result)
   return bimLine(board?.answer ? `${filed}\n\n${board.answer.text}` : filed, {
     status: result.status,
@@ -341,6 +326,22 @@ async function questionInCode(text: string, now: Date): Promise<BimLine> {
   const found = await codeAnswer(text, now, "LLM is off").catch(() => null)
   if (!found) return asked
   return { ...asked, text: `${found.text.replace(/^The model did not finish \(LLM is off\)\. /, "LLM is off, so this is code's own look. ")}\n\nNothing filed yet.`, route: "LADDER · question · code look", ...(found.evidence.length ? { evidence: found.evidence } : {}) }
+}
+
+/**
+ * A question with LLM on and no model reachable: what code found, if anything, then the models-quiet sentence once,
+ * with the same "log it" and "never mind" keys. A question is never logged unasked: that was a silent drop
+ * (`lib/bim-scorecard/gate.test.ts`, 2026-12-21).
+ */
+function questionWhileQuiet(text: string, board?: SwitchboardResult): BimLine {
+  const found = board?.answer?.text
+  const said = [found, quietOnce() || (found ? "" : "I still can't look that up."), "Nothing filed yet."].filter(Boolean).join("\n\n")
+  return {
+    ...declinedAsAsk(text),
+    text: said,
+    route: board?.route ?? `ASK · code · ${NO_MODEL_REACHABLE}`,
+    ...(board?.answer?.evidence.length ? { evidence: board.answer.evidence } : {}),
+  }
 }
 
 export function declinedAsAsk(text: string): BimLine {

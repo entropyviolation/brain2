@@ -219,16 +219,18 @@ describe("BIM chat LLM mode", () => {
     expect(useIngestStore.getState().events).toHaveLength(1)
   })
 
-  it("on, but no model reachable: the line is kept as a log, and the models-quiet note is said once (2026-12-21)", async () => {
+  it("on, but no model reachable: a question is not logged but offers to be, and the models-quiet note is said once (2026-12-21)", async () => {
     state.crew = null
     modelsBack()
     const line = await sendToBim("what does my sleep data say? a", new Date(), { llm: true })
     expect(line.route).toMatch(/^ASK · code · no model reachable/)
     expect(line.text).toContain(MODELS_QUIET)
-    expect(useIngestStore.getState().events).toHaveLength(1)
+    expect(line.text).toContain("Nothing filed yet.")
+    expect(line.choices?.map((c) => c.label)).toEqual(["log it", "never mind"])
+    expect(useIngestStore.getState().events).toHaveLength(0)
     const again = await sendToBim("what does my step data say?", new Date(), { llm: true })
     expect(again.text).not.toContain(MODELS_QUIET)
-    expect(useIngestStore.getState().events).toHaveLength(2)
+    expect(useIngestStore.getState().events).toHaveLength(0)
   })
 
   it("on, but the Ask flow fails: BIM says the lookup failed and why, and files nothing", async () => {
