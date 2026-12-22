@@ -22,7 +22,18 @@ import { contentWords, type VaultSnapshot } from "@/lib/bim-flow/vault-search"
  */
 const looksLikeQuestion = (t: string) => /\?/.test(t) || /^(when|what|how|who|where|which|why|did|do|does|have|has|was|were|is|am|are|can|could|should|tell me|show me)\b/i.test(t.trim())
 
-export type StatsMeasure = "time-of-day" | "duration" | "frequency"
+export type StatsMeasure = "time-of-day" | "duration" | "frequency" | "total"
+
+/** A BIM timer as the Stats BIMBY reads it (`lib/timer-bimby/store.ts`). */
+export interface StatsTimer {
+  label: string
+  startedAt: string
+  stoppedAt?: string
+  pausedAt?: string
+  pausedMs?: number
+  cancelled?: boolean
+  pen?: string
+}
 
 export interface StatsQuestion {
   measure: StatsMeasure
@@ -51,6 +62,12 @@ export interface StatsAnswer {
 const AVG = /\b(on average|average|avg|usually|usual|typically|typical|normally|generally|tend to|most days|mean|median)\b/
 const TIME_Q = /\b(what time|what hour|at what time|when)\b/
 const DUR_Q = /\bhow long\b|\b(duration|length)\b/
+/**
+ * "how long have I spent coding this week", "how much time did I spend on email today", "how many hours have I
+ * worked this week": a total, added up in code from tracked blocks and timers. _2026-12-21._
+ */
+const TOTAL_Q =
+  /\bhow (?:long|much time|many (?:hours|hrs|minutes|mins))\s+(?:have|did|do|has|had)\s+i\s+(?:spent|spend|been|put|done|worked|work)\b|\b(?:total|in total|altogether|so far)\b[^?]*\b(?:time|hours|minutes)\b|\bhow much time\b[^?]*\b(?:on|doing|spent|spend)\b|\btime spent\b/
 const FREQ_Q = /\bhow often\b|\bhow many times (a|per|each|every) (day|week|month)\b|\btimes (a|per) (day|week|month)\b/
 /** "what time do i need to leave" asks about a plan, not a habit. */
 const PLAN = /\b(need to|have to|should|gotta|supposed to|going to|gonna|will)\b/
@@ -59,7 +76,8 @@ const PLAN = /\b(need to|have to|should|gotta|supposed to|going to|gonna|will)\b
 const STAT_WORDS = new Set(
   `time hour hours minute minutes average avg usually usual typically typical normally generally tend most days day
   mean median often long many times week weeks month months year per each every take takes took spend spent duration
-  length last past this today yesterday recently lately start starts`
+  length last past this today yesterday recently lately start starts total altogether much far been doing done put
+  hrs mins working worked so`
     .split(/\s+/)
     .filter(Boolean),
 )
@@ -71,7 +89,8 @@ export function readStatsQuestion(text: string): StatsQuestion | null {
   // "how long since I showered" and "when did I last …" are last-time questions; other lanes answer those.
   if (/\b(since|last time|did i last|was the last)\b/.test(t)) return null
   let measure: StatsMeasure | null = null
-  if (FREQ_Q.test(t)) measure = "frequency"
+  if (TOTAL_Q.test(t)) measure = "total"
+  else if (FREQ_Q.test(t)) measure = "frequency"
   else if (DUR_Q.test(t) && AVG.test(t)) measure = "duration"
   else if (TIME_Q.test(t) && AVG.test(t)) measure = "time-of-day"
   // "what time do i shower" in the present tense is a habit question too.
@@ -172,6 +191,61 @@ const PART = (m: number) => (m >= 300 && m < 720 ? "morning" : m >= 720 && m < 1
 /** The subject as you said it, for the reply ("shower"). */
 const subjectOf = (q: StatsQuestion) => q.terms.join(" ")
 
+/** Minutes a timer ran, as [start, end] in ms; null when cancelled or never started. */
+function timerSpan(t: StatsTimer, now: Date): [number, number] | null {
+  if (t.cancelled) return null
+  const start = Date.parse(t.startedAt)
+  const stop = t.stoppedAt ? Date.parse(t.stoppedAt) : now.getTime()
+  if (!Number.isFinite(start) || !Number.isFinite(stop) || stop <= start) return null
+  const paused = (t.pausedMs ?? 0) + (t.pausedAt && !t.stoppedAt ? Math.max(0, now.getTime() - Date.parse(t.pausedAt)) : 0)
+  return [start, Math.max(start, stop - paused)]
+}
+
+/**
+ * "How long have I spent X this week": every tracked block and BIM timer that names X in the window, added up.
+ * A timer and the block it painted overlap, so spans are merged before they are summed: the same minute counts once.
+ */
+export function answerTotal(snap: VaultSnapshot, q: StatsQuestion, text: string, now: Date, timers: readonly StatsTimer[] = []): StatsAnswer | null {
+  const today = dateKey(now)
+  const win: Window = parseWhen(text, now) ?? { from: addDays(today, -6), to: today, label: "the last 7 days" }
+  const all = (s: string) => termsMatched(s, q.terms) === q.terms.length
+  const names = snap.history?.scopeNames ?? {}
+  const spans: { start: number; end: number; row: string; from: "tracked" | "timer" }[] = []
+  for (const e of snap.history?.entries ?? []) {
+    if (e.instant || !PERSON_SCOPES.includes(e.scope) || e.confirmed === false || e.date < win.from || e.date > win.to || !all(`${e.pen} ${e.text}`)) continue
+    const base = new Date(`${e.date}T00:00:00`).getTime()
+    const end = e.endMin > e.startMin ? e.endMin : e.endMin + 1440
+    spans.push({ start: base + e.startMin * 60_000, end: base + end * 60_000, from: "tracked", row: `${e.date} ${hm(e.startMin)}–${hm(e.endMin % 1440)} · ${names[e.scope] ?? e.scope} · ${e.pen}${e.text && e.text !== e.pen ? ` · ${e.text}` : ""}`.slice(0, 160) })
+  }
+  for (const t of timers) {
+    const span = timerSpan(t, now)
+    if (!span || !all(`${t.label} ${t.pen ?? ""}`)) continue
+    const date = dateKey(new Date(span[0]))
+    if (date < win.from || date > win.to) continue
+    const at = new Date(span[0])
+    spans.push({ start: span[0], end: span[1], from: "timer", row: `${date} ${hm(at.getHours() * 60 + at.getMinutes())} · timer · ${t.label} · ${len((span[1] - span[0]) / 60_000)}${t.stoppedAt ? "" : " (running)"}` })
+  }
+  if (!spans.length) return null
+  spans.sort((a, b) => a.start - b.start)
+  let total = 0
+  let curS = spans[0]!.start
+  let curE = spans[0]!.end
+  for (const sp of spans.slice(1)) {
+    if (sp.start <= curE) curE = Math.max(curE, sp.end)
+    else ((total += curE - curS), (curS = sp.start), (curE = sp.end))
+  }
+  total += curE - curS
+  const minutes = Math.round(total / 60_000)
+  const tracked = spans.filter((x) => x.from === "tracked").length
+  const timed = spans.length - tracked
+  const days = new Set(spans.map((x) => dateKey(new Date(x.start)))).size
+  const parts = [tracked ? `${tracked} tracked block${tracked === 1 ? "" : "s"}` : "", timed ? `${timed} timer${timed === 1 ? "" : "s"}` : ""].filter(Boolean).join(" and ")
+  const subject = subjectOf(q)
+  const text2 = `${len(minutes)} on ${subject} in ${win.label}, from ${parts} on ${days} day${days === 1 ? "" : "s"}.${tracked && timed ? " Where a timer and a block overlap, the minutes count once." : ""}`
+  const rows = [...spans].reverse().slice(0, 10).map((x) => x.row)
+  return { text: text2, confidence: spans.length >= 3 ? "high" : "medium", evidence: [`TOTAL: ${len(minutes)} (${minutes} min)`, `WINDOW: ${win.from} to ${win.to}`, ...rows], samples: spans.length }
+}
+
 /**
  * Answer one stats question. The window is a time word in the line, else the last 90 days; with fewer than
  * three samples there, the last year. Null when the subject never shows up with a time, so later lanes try.
@@ -242,7 +316,8 @@ export function answerStats(snap: VaultSnapshot, q: StatsQuestion, text: string,
 }
 
 /** The lane's whole job: read the question, answer it, or pass. */
-export function tryStats(text: string, snap: VaultSnapshot, now: Date): StatsAnswer | null {
+export function tryStats(text: string, snap: VaultSnapshot, now: Date, timers: readonly StatsTimer[] = []): StatsAnswer | null {
   const q = readStatsQuestion(text)
-  return q ? answerStats(snap, q, text, now) : null
+  if (!q) return null
+  return q.measure === "total" ? answerTotal(snap, q, text, now, timers) : answerStats(snap, q, text, now)
 }

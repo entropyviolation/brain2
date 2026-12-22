@@ -40,6 +40,7 @@ import { tryThreadAsk } from "@/lib/threads/run"
 import { tryFillDay } from "@/lib/tracking-helper/fill-run"
 import { tryTimer } from "@/lib/timer-bimby/run"
 import { tryStats } from "@/lib/stats-bimby/ask"
+import { useTimerStore } from "@/lib/timer-bimby/store"
 import { askNutrients } from "@/lib/nutrient-bimby/run"
 import { tryListShow, visibleTasks } from "@/lib/list-show-bimby/run"
 import { tryRecall } from "@/lib/recall-bimby/run"
@@ -636,7 +637,7 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
     return found ? bimLine(found.text, { route: found.route, kind: "tell", ...(found.evidence.length ? { evidence: found.evidence } : {}) }) : null
   },
   stats: ({ text, now }) => {
-    const a = tryStats(text, snapshotFromStores(), now)
+    const a = tryStats(text, snapshotFromStores(), now, useTimerStore.getState().timers)
     return a ? bimLine(a.text, { route: `STATS · code · ${a.samples} sample${a.samples === 1 ? "" : "s"}`, kind: "tell", evidence: a.evidence }) : null
   },
   nutrients: ({ text, now }) => {

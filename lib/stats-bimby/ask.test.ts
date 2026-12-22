@@ -113,3 +113,24 @@ describe("answerStats", () => {
     expect(a.samples).toBe(1)
   })
 })
+
+describe("time totals (2026-12-21)", () => {
+  it("reads how long have I spent X this week as a total", () => {
+    expect(readStatsQuestion("how long have I spent coding this week?")).toEqual({ measure: "total", terms: ["coding"] })
+    expect(readStatsQuestion("how much time did I spend on email today")?.measure).toBe("total")
+  })
+  it("adds tracked blocks and timers, counting an overlap once", () => {
+    // NOW is Thu 2026-12-03 18:53. Two coding blocks, one timer that overlaps the second, one older block outside.
+    const s = snap([entry("2026-12-01", 600, 660, "coding"), entry("2026-12-02", 840, 900, "coding"), entry("2026-11-20", 600, 700, "coding")])
+    const timers = [
+      { label: "coding", startedAt: new Date(2026, 11, 2, 14, 30).toISOString(), stoppedAt: new Date(2026, 11, 2, 15, 30).toISOString() },
+      { label: "coding", startedAt: new Date(2026, 11, 3, 18, 23).toISOString() },
+      { label: "reading", startedAt: new Date(2026, 11, 3, 9, 0).toISOString(), stoppedAt: new Date(2026, 11, 3, 10, 0).toISOString() },
+    ]
+    const a = tryStats("how long have I spent coding this week?", s, NOW, timers)!
+    // 60 (Dec 1) + 14:00–15:30 merged = 90 + running 30 = 180 min.
+    expect(a.text).toMatch(/^3h 0m on coding in /)
+    expect(a.text).toContain("2 tracked blocks and 2 timers")
+    expect(a.evidence[0]).toBe("TOTAL: 3h 0m (180 min)")
+  })
+})
