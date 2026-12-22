@@ -1,10 +1,13 @@
 /**
  * lib/thought-see/store.ts — Vectors and the night's picture on this device
  *
- * IndexedDB `brain2-thought-see`. Store `vec` is line id → vector. Store `meta` key `book`
+ * IndexedDB `brain2-thought-see`. Store `vec` is `<EMBED_SPACE>|<line id>` → vector, so a change of embedding
+ * prefix starts fresh vectors instead of mixing spaces (rows keyed by the bare line id are from before 2026-12-21
+ * and are no longer read). Store `meta` key `book`
  * holds the snapshot (points keep the line text), tag proposals, the person's labels, and renames. Nothing is sent off the machine.
  */
 
+import { EMBED_SPACE } from "@/lib/idea-swarm/embed"
 import type { Vec } from "@/lib/idea-swarm/vec"
 import { rememberThoughtBook } from "./cues"
 import type { VecCache } from "./embed-cache"
@@ -46,18 +49,19 @@ function req<T>(r: IDBRequest<T>): Promise<T> {
   })
 }
 
-export function browserVecCache(): VecCache {
+export function browserVecCache(space = EMBED_SPACE): VecCache {
+  const key = (id: string) => `${space}|${id}`
   return {
     async get(id) {
       if (typeof indexedDB === "undefined") return undefined
       const db = await openDb()
-      const v = await req<Vec | undefined>(db.transaction("vec").objectStore("vec").get(id))
+      const v = await req<Vec | undefined>(db.transaction("vec").objectStore("vec").get(key(id)))
       return v?.length ? v : undefined
     },
     async put(id, vec) {
       if (typeof indexedDB === "undefined") return
       const db = await openDb()
-      await req(db.transaction("vec", "readwrite").objectStore("vec").put(vec.slice(), id))
+      await req(db.transaction("vec", "readwrite").objectStore("vec").put(vec.slice(), key(id)))
     },
   }
 }

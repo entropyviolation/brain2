@@ -668,8 +668,21 @@ export const EMBED_MODEL = "nomic-embed-text"
 const vectors = new Map<string, number[]>()
 
 /**
+ * What an embedded text is for. nomic-embed-text was trained with a task prefix on every text and ranks worse
+ * without one on long passages: a question is `search_query`, what it is matched against is `search_document`,
+ * texts grouped or compared with each other are `clustering`. On short lines it can hurt: see `embedScores`.
+ */
+export type EmbedTask = "search_query" | "search_document" | "clustering" | "classification"
+
+/** The prefix a model wants for a task; empty for a model that takes none. */
+export const embedPrefix = (model: string, task: EmbedTask): string => (model.startsWith("nomic-embed") ? `${task}: ` : "")
+
+/**
  * Cosine scores of `texts` against `query`, or null when the embedding model
  * is not installed or the daemon does not answer. Never pulls a model.
+ * No task prefix, on purpose: measured 2026-12-21 (soft parse plan S7) on short queries against short item
+ * titles, `search_query`/`search_document` lowered MRR from 0.82 to 0.70 and recall@3 from 0.66 to 0.62, and
+ * matched fewer lines to the right Lists tool (21 of 47 against 25). Long passages (`lib/doc-retrieval/`) keep them.
  */
 export async function embedScores(query: string, texts: string[], signal?: AbortSignal): Promise<number[] | null> {
   try {
