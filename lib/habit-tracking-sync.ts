@@ -39,6 +39,7 @@ import { startDailyCompletionAverageSync } from "@/lib/habit-daily-completion-av
 import { startListSentSync } from "@/lib/list-sent-sync"
 import { startKeywordSync } from "@/lib/habit-keyword-sync"
 import { startPharmacySync } from "@/lib/pharmacy-sync"
+import { startMedicationSync } from "@/lib/medication-bimby/apply"
 import { startKitchenSync } from "@/lib/kitchen-sync"
 import { useHabitsStore } from "@/lib/habits-store"
 import { useTimeTrackingStore } from "@/lib/time-tracking-store"
@@ -202,6 +203,7 @@ export function useHabitTrackingSync(): void {
     startListSentSync()
     startKeywordSync()
     startPharmacySync()
+    startMedicationSync()
     startKitchenSync()
   }, [])
 }

@@ -99,6 +99,10 @@ export const CHAT_LANES = [
   // Right after review: a worded Reviewer answer runs through the lanes after this one, and a long "told" line
   // files further than a log line. Code only, one undo step each.
   { id: "told", cost: "code", does: "“I've mostly been working on Lighthouse Film this whole time with short asides on Moth Parade” logs a work block on that operation from the last known start (earlier chat or a sitting) until now, unless a live sitting already covers it. “Launch Lighthouse Film, Moth Parade Site and Brain2 before New York” sets each matching operation's launch deadline to that flight or trip's departure day, and asks once when nothing matches. “When I flew to New York in November … got to the airport at 11pm, met up with Ada Lovelace. Lessons: be more communicative, book flights in advance” becomes one card: the story on that day's Day Log, a note on each person named, and each lesson as a reminder." },
+  // After told, ahead of record-summary ("what do you know about X" would be a model summary of one record),
+  // self-ask, place-visit, stats and nutrients, and every lane that would log the question or hand it to the Ask flow.
+  // Counted in code from the person's dose logs and the items linked to their Medication item (`lib/medication-bimby/`).
+  { id: "medication", cost: "code", skipWhen: OPEN, does: "“How many times have I taken <a medication> this week?”, “when was the last time I took it?”, “what time did I take it today?” and “what do you know about it?” are answered in code from your dose logs and the notes, told claims, review answers and reviewer patterns linked to that Medication item, with the rows as evidence. The medication is any one you have an item for; every logged dose makes or joins one. Nothing is filed." },
   // Right after ask-back, ahead of self-ask, today, recap-reply, list-show and fact: on 2026-12-13 "what all do i need
   // to do for <a band>?" got the open recap's To Do for one day, "what is <the band>?" one list named for it, and
   // "who is <a boyfriend>?" a coffee note from chat. A named group or a person in People I Know is the Threads BIMBY's.

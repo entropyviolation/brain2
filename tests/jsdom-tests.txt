@@ -278,3 +278,4 @@ lib/operation-bimby/work-now.test.ts
 lib/list-find-bimby/find.test.ts
 lib/ingest/bim-chat-observed-1219.test.ts
 lib/operation-folders/operation-folders.test.ts
+lib/medication-bimby/apply.test.ts

@@ -44,6 +44,7 @@ export const LANE_TIERS: Record<ChatLaneId, LaneTier> = {
   "ask-back": "core",
   review: "core",
   told: "mixed",
+  medication: "mixed",
   "record-summary": "core",
   "thread-ask": "personal",
   "self-ask": "core",

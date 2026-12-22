@@ -41,6 +41,8 @@ import { tryFillDay } from "@/lib/tracking-helper/fill-run"
 import { tryTimer } from "@/lib/timer-bimby/run"
 import { tryStats } from "@/lib/stats-bimby/ask"
 import { useTimerStore } from "@/lib/timer-bimby/store"
+import { tryMedication } from "@/lib/medication-bimby/ask"
+import { medContextFromStores } from "@/lib/medication-bimby/apply"
 import { askNutrients } from "@/lib/nutrient-bimby/run"
 import { tryListShow, visibleTasks } from "@/lib/list-show-bimby/run"
 import { tryRecall } from "@/lib/recall-bimby/run"
@@ -638,6 +640,10 @@ export const LANE_BODIES: Record<ChatLaneId, LaneBody<LaneCtx, BimLine>> = {
         : {}),
     })
     return found ? bimLine(found.text, { route: found.route, kind: "tell", ...(found.evidence.length ? { evidence: found.evidence } : {}) }) : null
+  },
+  medication: ({ text, now }) => {
+    const a = tryMedication(text, medContextFromStores(), now)
+    return a ? bimLine(a.text, { route: a.route, kind: "tell", evidence: a.evidence }) : null
   },
   stats: ({ text, now }) => {
     const a = tryStats(text, snapshotFromStores(), now, useTimerStore.getState().timers)

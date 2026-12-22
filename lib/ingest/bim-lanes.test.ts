@@ -169,6 +169,7 @@ describe("CHAT_LANES", () => {
       "ask-back",
       "review",
       "told",
+      "medication",
       "record-summary",
       "thread-ask",
       "self-ask",

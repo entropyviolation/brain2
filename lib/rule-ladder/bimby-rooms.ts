@@ -39,6 +39,7 @@ export const BIMBY_ROOMS: Record<string, DeclaredRooms> = {
   "list-build-bimby": { writes: ["item-type-store", "task-store"], handsTo: ["list-show-bimby"] },
   "list-find-bimby": { writes: [], handsTo: ["list-show-bimby"] },
   "list-show-bimby": { writes: [], handsTo: ["before-bimby", "kitchen-bimby"], why: "reads a before-ask line with the Before BIMBY's parser" },
+  "medication-bimby": { writes: ["task-store", "time-tracking-store"], handsTo: ["reviewer-bimby"], why: "reads the review answers and hunches; makes a Medication item from a dose log, stamps the dose with it, and links items that name it" },
   "notes-bimby": { writes: ["task-store"], handsTo: ["doc-ask-bimby", "item-show-bimby", "ops-bimby"] },
   "nutrient-bimby": { writes: [] },
   "onboard-bimby": { writes: ["bim-flow/web-ask", "coach-bimby/me-store", "goals-store", "habits-store", "task-store"], handsTo: ["coach-bimby"] },
