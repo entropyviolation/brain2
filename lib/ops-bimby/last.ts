@@ -22,6 +22,22 @@ export function readLastAsk(text: string): string | null {
   return name.length >= 2 ? name : null
 }
 
+const WHEN_DAY = /^\s*(?:so\s+|ok(?:ay)?\s+)?when\s+(?:did|have)\s+(?:i|we)\s+(?:work(?:ed)?|been\s+working)\s+on\s+(.+?)\s+(today|yesterday|this\s+morning|this\s+afternoon|tonight)\s*[?.!]*$/i
+
+/**
+ * "When did I work on the lighthouse film today?" (2026-12-20): the name and the day asked about, `today` or
+ * `yesterday`. A morning or afternoon is today. Null for anything else.
+ */
+export function readWhenAsk(text: string): { name: string; day: "today" | "yesterday" } | null {
+  const t = text.trim()
+  if (!t || t.length > 200) return null
+  const m = WHEN_DAY.exec(t)
+  if (!m) return null
+  const name = m[1]!.replace(/^(?:the|my|our)\s+/i, "").replace(/\s+(?:project|operation|op)$/i, "").trim()
+  if (name.length < 2) return null
+  return { name, day: /yesterday/i.test(m[2]!) ? "yesterday" : "today" }
+}
+
 export type FollowUp = "long" | "done"
 
 /** A short follow-up to a "last worked" answer. Null for anything else. */

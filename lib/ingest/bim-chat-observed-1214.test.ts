@@ -147,7 +147,7 @@ describe("when did I last work on it, and the follow-ups", () => {
     expect(last.text).toMatch(/^Brain2: last worked yesterday \(Sat, Dec 12\), 2:00 PM–5:00 PM \(3 h\)/)
 
     const long = await sendToBim("for how long?", later(1), { llm: false, lastBim: last.text })
-    expect(long.text).toMatch(/3 h on Brain2/)
+    expect(long.text).toMatch(/3 h tracked on Brain2/)
 
     const got = await sendToBim("what did I get done?", later(2), { llm: false, lastBim: long.text })
     expect(got.text).toMatch(/✓ Ship the scorecard/)

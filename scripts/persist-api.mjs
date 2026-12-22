@@ -75,6 +75,7 @@ import { readTextsDay, reviewerJson } from "./reviewer-claude.mjs"
 import { deviceOwnerId } from "./accounts.mjs"
 import { currentUser, refuseUnlessOwner, runAsUser, userDataDir, userScopedFile } from "./user-scope.mjs"
 import { handleTestRuns } from "./test-runs-api.mjs"
+import { handleFolderWatchApi } from "./folder-watch-api.mjs"
 import { handleSwarmLab, handleSwarmOllama } from "./swarm-lab-api.mjs"
 import { handleBimLaneCoverage, handleBimTestComments, handleBimTestReplay } from "./bim-tests-replay-api.mjs"
 import { handleBimChatTest } from "./bim-chat-test-api.mjs"
@@ -2024,6 +2025,8 @@ export const PERSIST_ROUTES = [
   persistRoute("phone-text-people", ["/api/phone-text-people"], ["GET"], "owner", handlePhoneTextPeople),
   persistRoute("phone-contacts", ["/api/phone-contacts"], ["GET"], "owner", handlePhoneContacts),
   persistRoute("file-activity", ["/api/file-activity"], ["GET"], "owner", handleFileActivity),
+  // Folders an operation holds (`lib/operation-folders/`): watched on this Mac, file saves recorded as work evidence.
+  persistRoute("folder-watch", ["/api/folder-watch"], ["GET", "POST"], "owner", handleFolderWatchApi),
   persistRoute("web-search", ["/api/web-search"], ["GET"], "user", handleWebSearch),
   persistRoute("bim-flow-archive", ["/api/bim-flow-archive"], ["POST"], "user", handleBimFlowArchive),
   persistRoute("test-runs", ["/api/test-runs"], ["GET"], "owner", (req, res) =>

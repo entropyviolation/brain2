@@ -31,7 +31,9 @@ import { operationTime, operationTimeContributors, type OperationTime } from "@/
 import { trackedTimeForItems } from "@/lib/tracked-time"
 import { readBeforeAsk } from "@/lib/before-bimby/parse"
 import { localDayKey } from "@/lib/reviews-store"
-import { clock, dayWords, length, looksLikeDoneTell, readFollowUp, readLastAsk, sittingMinutes, sittings, type Sitting } from "./last"
+import { clock, dayWords, length, looksLikeDoneTell, readFollowUp, readLastAsk, readWhenAsk, sittingMinutes, sittings, type Sitting } from "./last"
+import { folderEvidence, folderLine, folderSittingsFor, holdsFolder, lastFolderDayFor, tryFolderTell } from "@/lib/operation-folders/run"
+import { refreshFolderEvents } from "@/lib/operation-folders/client"
 import { collectOperationTodoTasks } from "@/lib/operation-parts"
 import { findOperationTaskList } from "@/lib/operation-lists"
 import { formatDuration } from "@/lib/time-entries"
@@ -277,7 +279,11 @@ function sittingText(s: readonly Sitting[]): string {
 function lastAnswer(op: Task, now: Date): OpsReply {
   const title = itemTitle(op)
   const time = readTime(op)
-  const day = time.days.at(-1) ?? null
+  const tracked = time.days.at(-1) ?? null
+  // A folder the operation holds (`lib/operation-folders/`) can show a newer day than Tracking. Inferred, never added to time.
+  const folderDay = lastFolderDayFor(op)
+  if (folderDay && (!tracked || folderDay > tracked)) return dayAnswer(op, folderDay, now, "last")
+  const day = tracked
   if (!day) {
     // No time anywhere: the newest thing done or noted on it is the last touch.
     const touches = [
@@ -295,17 +301,40 @@ function lastAnswer(op: Task, now: Date): OpsReply {
       { show: { title, itemIds: [op.id] } },
     )
   }
+  return dayAnswer(op, day, now, "last")
+}
+
+/**
+ * One day on an operation: its tracked sittings, and the sittings its folders show, labeled inferred. `last` words it
+ * as "last worked …"; `day` answers "when did I work on X today?".
+ */
+function dayAnswer(op: Task, day: string, now: Date, kind: "last" | "day"): OpsReply {
+  const title = itemTitle(op)
+  const time = readTime(op)
   const s = sittings(opBlocks(op), day)
   const mins = sittingMinutes(s)
+  const folder = folderSittingsFor(op, day)
+  const fromFolder = folderLine(folder)
   talk = { opId: op.id, day, at: now.getTime(), waitingDone: false }
   rememberOperation(op.id, now)
-  const lines = [
-    `${title}: last worked ${dayWords(day, now)}${s.length ? `, ${sittingText(s)} (${length(mins)}${s.length > 1 ? ` in ${s.length} sittings` : ""})` : ""}.`,
-    `Ask “what did I get done?” for what that day left on it.`,
-  ]
-  return say(lines.join("\n"), "last", {
+  const trackedText = s.length ? `${sittingText(s)} (${length(mins)}${s.length > 1 ? ` in ${s.length} sittings` : ""})` : ""
+  const head =
+    kind === "last"
+      ? `${title}: last worked ${dayWords(day, now)}${trackedText ? `, ${trackedText}` : fromFolder ? ", going by its folder" : ""}.`
+      : s.length
+        ? `${title}, ${dayWords(day, now)}: tracked ${trackedText}.`
+        : fromFolder
+          ? `${title}, ${dayWords(day, now)}: nothing tracked, but its folder shows work.`
+          : `${title}: nothing tracked ${dayWords(day, now)}${holdsFolder(op) ? ", and nothing was added or saved in its folder" : ""}.`
+  const lines = [head, ...(fromFolder ? [fromFolder] : []), ...(s.length || fromFolder ? [`Ask “what did I get done?” for what that day left on it.`] : [])]
+  return say(lines.join("\n"), kind === "last" ? (s.length ? "last" : "last · folder") : `day${fromFolder ? " · folder" : ""}`, {
     show: { title, itemIds: [op.id] },
-    evidence: [`Operation: ${title}`, ...time.sources.map((x) => `${x.label}: ${formatDuration(x.minutes)}`), ...s.map((x) => `${day} ${clock(x.startMin)}–${clock(x.endMin)}${x.titles.length ? ` · ${x.titles.join(", ")}` : ""}`)],
+    evidence: [
+      `Operation: ${title}`,
+      ...time.sources.map((x) => `${x.label}: ${formatDuration(x.minutes)}`),
+      ...s.map((x) => `${day} ${clock(x.startMin)}–${clock(x.endMin)}${x.titles.length ? ` · ${x.titles.join(", ")}` : ""}`),
+      ...folderEvidence(folder),
+    ],
   })
 }
 
@@ -320,9 +349,13 @@ function followUp(kind: "long" | "done", now: Date): OpsReply | null {
     const s = sittings(opBlocks(op), day)
     const time = readTime(op)
     return say(
-      [`${dayWords(day, now)}: ${length(sittingMinutes(s))} on ${title}${s.length ? `, ${sittingText(s)}` : ""}.`, `In all: ${formatDuration(time.total)} over ${time.days.length} day${time.days.length === 1 ? "" : "s"}.`].join("\n"),
+      [
+        `${dayWords(day, now)}: ${length(sittingMinutes(s))} tracked on ${title}${s.length ? `, ${sittingText(s)}` : ""}.`,
+        ...(folderLine(folderSittingsFor(op, day)) ? [folderLine(folderSittingsFor(op, day))!] : []),
+        `In all: ${formatDuration(time.total)} tracked over ${time.days.length} day${time.days.length === 1 ? "" : "s"}.`,
+      ].join("\n"),
       "last · how long",
-      { evidence: s.map((x) => `${day} ${clock(x.startMin)}–${clock(x.endMin)}`) },
+      { evidence: [...s.map((x) => `${day} ${clock(x.startMin)}–${clock(x.endMin)}`), ...folderEvidence(folderSittingsFor(op, day))] },
     )
   }
   const got = doneOn(op, day)
@@ -530,6 +563,12 @@ export function tryOpsAsk(text: string, now = new Date()): OpsReply | null {
     if (op) return applyRename(op, rename.to, now)
     if (rename.from) return null
   }
+  const when = readWhenAsk(text)
+  if (when) {
+    const live = [...all.filter((t) => !isArchivedOperation(t)), ...all.filter((t) => isArchivedOperation(t))]
+    const hit = namedIn(when.name, live, itemTitle)
+    if (hit) return dayAnswer(hit.op, dayOf(when.day === "today" ? now : new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12)), now, "day")
+  }
   const lastName = readLastAsk(text)
   if (lastName) {
     const live = [...all.filter((t) => !isArchivedOperation(t)), ...all.filter((t) => isArchivedOperation(t))]
@@ -557,4 +596,21 @@ export function tryOpsAsk(text: string, now = new Date()): OpsReply | null {
   if (next) return applyNext(op, next, text, now)
   const [hit] = progressCandidates(text, now, op)
   return hit ? applyProgress(hit.op, hit.open, hit.read, text, now) : null
+}
+
+/** How long an answer waits for the Mac's folder events before it uses the copy it has. */
+export const FOLDER_WAIT_MS = 3000
+
+/**
+ * The lane body: a folder tell ("assume I'm working on this operation when files change in '…'") first, then
+ * `tryOpsAsk`. When an operation holds a folder and the line asks when or how much, the recorded file events are
+ * fetched first (at most `FOLDER_WAIT_MS`).
+ */
+export async function tryOpsAskFresh(text: string, now = new Date()): Promise<OpsReply | null> {
+  const told = await tryFolderTell(text, now)
+  if (told) return told
+  if ((readWhenAsk(text) || readLastAsk(text) || readFollowUp(text)) && tasks().some((t) => isOperation(t) && holdsFolder(t))) {
+    await Promise.race([refreshFolderEvents(), new Promise((r) => setTimeout(r, FOLDER_WAIT_MS))])
+  }
+  return tryOpsAsk(text, now)
 }

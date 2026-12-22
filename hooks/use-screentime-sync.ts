@@ -20,6 +20,15 @@ const RECENT_DAYS = 2
 let sessionFullLookback = false
 
 async function pull(full: boolean): Promise<void> {
+  // Operations that hold a folder on this Mac: the same tick reads the hub's folder watcher, which also restarts
+  // the watcher after the hub restarts (`lib/operation-folders/`).
+  void import("@/lib/operation-folders/run")
+    .then(async (m) => {
+      if (!m.watchedFolders().length) return
+      if (full) await m.syncWatchFolders()
+      await import("@/lib/operation-folders/client").then((c) => c.refreshFolderEvents())
+    })
+    .catch(() => {})
   try {
     const { syncScreenTime } = await import("@/lib/screentime/sync")
     if (full) {
