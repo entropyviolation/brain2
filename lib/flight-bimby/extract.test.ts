@@ -33,3 +33,23 @@ describe("looksLikeFlightConfirmation", () => {
     expect(looksLikeFlightConfirmation("Plan for rn: make more coffee, book ny flights (nowwww), then clean space for 15 min", NOW)).toBe(false)
   })
 })
+
+describe("a fare rule is not the flight's length", () => {
+  const paste = `Thank you! Your trip is booked.
+Cancel free within 24 hours from the Manage Trip page.
+Confirmation #:
+QRSTUV
+Tue, Mar 9, 2027
+Total Travel Time: 5h 10m
+Departing
+Portland, OR - PDX
+1:15PM
+1 stop - DEN
+Arriving
+Nashville, TN - BNA
+8:25PM`
+  it("reads the travel time, so a 5h 10m flight lands the same day", () => {
+    const [f] = extractFlights(paste, new Date("2027-02-20T12:00:00")).flights
+    expect(f).toMatchObject({ from: "PDX", to: "BNA", departDate: "2027-03-09", departTime: "13:15", arriveTime: "20:25", arriveDate: "2027-03-09", durationMinutes: 310 })
+  })
+})

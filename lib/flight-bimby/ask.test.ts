@@ -32,4 +32,11 @@ describe("answerFlightQuestion", () => {
     expect(isFlightQuestion("how many days ago did carl leave for tour?")).toBe(false)
     expect(ask("when do I eat?")).toBeNull()
   })
+  it("answers a place no airport is named for (a state) with the upcoming flights, saying none names it", () => {
+    const a = ask("what time does my flight to new jersey leave")!
+    expect(a).toMatch(/^No flight names New Jersey\. Your upcoming flights:/)
+    expect(a).toContain("Thursday, November 12 at 11:48 AM")
+    expect(ask("when is my flight to the airport?")).not.toMatch(/No flight names/)
+    expect(ask("when is my flight to tokyo on friday?")).toBeNull()
+  })
 })

@@ -8,7 +8,7 @@
  */
 import { FLIGHT_TYPE_ID } from "@/lib/flight-types"
 import type { Task } from "@/lib/types"
-import { airportInfo } from "./airports"
+import { AIRPORTS, airportInfo } from "./airports"
 import { clock12, draftFromItem, flightMinutes, flightTitle } from "./file"
 import type { FlightDraft } from "./types"
 
@@ -69,8 +69,35 @@ export function answerFlightQuestion(text: string, now: Date, tasks: readonly Ta
   const back = /\b(back|return|home)\b/.test(q) && !toward.length
   let picked = toward.length ? toward : fromThere.length ? fromThere : back ? upcoming.slice(1).length ? upcoming.slice(1) : upcoming : upcoming
   if (!toward.length && !fromThere.length && !back && /\b(next|first)\b/.test(q)) picked = upcoming.slice(0, 1)
-  // A destination was named but nothing goes there: let the normal router try.
-  if (/\bto\s+[a-z]/.test(q) && !toward.length && !back && !/\bto\s+(book|get|do|be|see|go)\b/.test(q)) return null
-  const lead = picked.length === 1 ? "Your flight:" : "Your upcoming flights:"
+  let lead = picked.length === 1 ? "Your flight:" : "Your upcoming flights:"
+  const place = namedPlace(q)
+  if (place && !toward.length && !back) {
+    // A city with an airport that no flight goes to ("to tokyo"): let the normal router try.
+    if (isAirportPlace(place)) return null
+    // A state or region no airport is named for ("to new jersey"): the flight lands somewhere near it, under
+    // another name (Philadelphia). Say the upcoming flights and that none names the place (2026-12-21).
+    const shown = picked.slice(0, 3)
+    lead = `No flight names ${titleCase(place)}. ${shown.length === 1 ? "Your next flight:" : "Your upcoming flights:"}`
+    picked = shown
+  }
   return [lead, ...picked.map((d) => sentence(d, now))].join("\n")
 }
+
+/** Words after "to" that end a place name: "my flight to new jersey leave", "to denver on friday". */
+const PLACE_END = /\s+(?:leave|leaves|leaving|depart|departs|departing|take|takes|taking|land|lands|landing|go|goes|on|at|for|in|this|next|tomorrow|today|again|is|be)\b.*$/
+
+/** The place a line flies "to", or null ("to book", "to get" are not places). */
+function namedPlace(q: string): string | null {
+  const m = q.match(/\bto\s+([a-z][a-z ]*)/)
+  if (!m || /^(book|get|do|be|see|go|the airport)\b/.test(m[1]!)) return null
+  const place = m[1]!.replace(PLACE_END, "").trim()
+  return place || null
+}
+
+/** True when the place is an airport code or a city in the airport table. */
+function isAirportPlace(place: string): boolean {
+  if (/^[a-z]{3}$/.test(place) && airportInfo(place)) return true
+  return Object.values(AIRPORTS).some((a) => place.startsWith(norm(a.city)))
+}
+
+const titleCase = (s: string) => s.replace(/\b[a-z]/g, (c) => c.toUpperCase())

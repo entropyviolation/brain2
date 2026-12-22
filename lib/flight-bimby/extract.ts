@@ -89,10 +89,18 @@ export function readClocks(text: string): string[] {
 }
 
 function readDuration(text: string): number | undefined {
-  const m = text.match(/\b(\d{1,2})\s*h(?:rs?|ours?)?\s*(?:(\d{1,2})\s*m(?:in)?)?\b/i)
-  if (!m) return undefined
-  const mins = Number(m[1]) * 60 + Number(m[2] ?? 0)
-  return mins >= 20 && mins <= 24 * 60 ? mins : undefined
+  // A labeled length wins ("Total Travel Time: 5h 10m", "Duration: 6h 17m"). A policy clock is never a length:
+  // "Cancel free within 24 hours" read as the flight filed a 5h 10m flight as landing the next day (2026-12-21).
+  const labeled = text.match(/\b(?:travel\s+time|duration|flight\s+time|total\s+time)\s*:?\s*(\d{1,2})\s*h(?:rs?|ours?)?\s*(?:(\d{1,2})\s*m(?:in)?)?\b/i)
+  const found = labeled ? [labeled] : [...text.matchAll(/\b(\d{1,2})\s*h(?:rs?|ours?)?\s*(?:(\d{1,2})\s*m(?:in)?)?\b/gi)]
+  for (const m of found) {
+    const before = text.slice(Math.max(0, m.index! - 14), m.index)
+    const after = text.slice(m.index! + m[0].length, m.index! + m[0].length + 12)
+    if (!labeled && (/\b(?:within|before|after|least|up\s+to|than|every)\s*$/i.test(before) || /^\s*(?:before|prior|after|from|of|in\s+advance)\b/i.test(after))) continue
+    const mins = Number(m[1]) * 60 + Number(m[2] ?? 0)
+    if (mins >= 20 && mins <= 24 * 60) return mins
+  }
+  return undefined
 }
 
 // ── flight numbers ─────────────────────────────────────────────────────────
