@@ -20,6 +20,7 @@ import { parseLocalDate, taskScheduledOnDay, toLocalCalendarDate } from "@/lib/d
 import { useEventStore } from "@/lib/event-store"
 import { useHomeDaysUntilStore } from "@/lib/home-days-until-store"
 import { itemTitle } from "@/lib/item-utils"
+import { withDefaultItemWriteSource } from "@/lib/item-write-source"
 import { isSecret } from "@/lib/secrets"
 import { secretsShown } from "@/lib/secrets-store"
 import { COMPANY_SCOPE_ID, personTimePenIds } from "@/lib/people-i-know"
@@ -39,6 +40,9 @@ import {
   type Tell,
 } from "./bim-tell"
 import { hasUnmatchedContent, normalizeName, resolveName, scoreName } from "./name-resolve"
+
+/** G1c: writes from this door name it; a caller's own source still wins. */
+const ITEM_WRITE_SOURCE = { surface: "bim", name: "tell filing" } as const
 
 export type TellOption = { id: string; label: string }
 
@@ -469,7 +473,7 @@ function applyOverdue(tell: Extract<Tell, { kind: "overdue" }>, now: Date, pickI
         date: now,
         tier: extreme ? "A+" : "A",
       })
-      useTaskStore.getState().addTask({ ...made, noteLog: [note] })
+      withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().addTask({ ...made, noteLog: [note] }))
       return say(
         `I had no task called "${sentenceCase(tell.what)}", so I made one on today's to do at ${extreme ? "the highest" : "high"} priority, noted as ${extreme ? "extremely " : ""}overdue.`,
         `To do today: ${tell.what}`,
@@ -484,7 +488,7 @@ function applyOverdue(tell: Extract<Tell, { kind: "overdue" }>, now: Date, pickI
       ...(wasToday ? {} : { scheduledDate: toLocalCalendarDate(now) }),
       noteLog: [...(task.noteLog ?? []), note],
     }
-    useTaskStore.getState().updateTask(next)
+    withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().updateTask(next))
     const title = itemTitle(task)
     return say(
       `${title}: ${extreme ? "top" : "high"} priority, noted as ${extreme ? "extremely " : ""}overdue, ${wasToday ? "already on" : "added to"} today's to do.`,
@@ -513,13 +517,13 @@ export function applyTell(tell: Tell, now: Date, pick: Picked = {}): TellReply |
       const had = (profile.interactions ?? []).some((r) => r.saw && r.date === tell.date)
       return runAsAction("BIM: last seen", () => {
         if (!had) {
-          useTaskStore.getState().updateTask({
+          withDefaultItemWriteSource(ITEM_WRITE_SOURCE, () => useTaskStore.getState().updateTask({
             ...person,
             personProfile: {
               ...profile,
               interactions: [{ id: rowId("pi"), date: tell.date, text: "Told to BIM.", saw: true }, ...(profile.interactions ?? [])],
             },
-          })
+          }))
         }
         const latest = lastSeenOf(useTaskStore.getState().tasks.find((t) => t.id === person.id) ?? person)
         const later = latest && latest > tell.date ? ` Their Last seen still reads ${dayLabel(latest, now)}, which is later.` : ""

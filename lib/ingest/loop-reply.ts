@@ -31,11 +31,11 @@ import type { OpenLoop } from "@/lib/open-loops/loops"
 import { useTaskStore } from "@/lib/task-store"
 import type { Task } from "@/lib/types"
 import { findDay } from "./bim-tell"
-import { gatherErrand, loopOfCue, readStillOn, saidDay, type ErrandTask } from "./loop-reply-read"
+import { gatherErrand, loopOfCue, readLoopClose, readStillOn, saidDay, type ErrandTask } from "./loop-reply-read"
 import { createScheduledTodoTask } from "@/components/Home/ToDo/todo-utils"
 import { scheduleFieldsForPeriod } from "@/lib/scheduling"
 
-export { gatherErrand, loopOfCue, readStillOn, saidDay } from "./loop-reply-read"
+export { gatherErrand, loopOfCue, readLoopClose, readStillOn, saidDay } from "./loop-reply-read"
 
 export interface LoopReplyResult {
   text: string
@@ -121,6 +121,23 @@ export function replyToLoop(text: string, cue: string, now: Date, how: "done" | 
   }
   lines.push(`Loop closed: ${loop.with ? `${loop.with} ` : ""}${loop.what}`, `Noted on it: ${text.trim()}`, "Undo takes it all back.")
   return { text: lines.join("\n"), route: `REPLY · loop done${merged.length ? ` · merged ${merged.length + 1}` : ""} · code`, ...(closed ? { taskId: closed.id } : {}) }
+}
+
+/**
+ * "close this", "never mind", "not a loop" under a cue: the loop closes and never comes back, and no To Do is
+ * touched (closing is not finishing). "not a loop" also tells the loop reader it was never one. One undo step.
+ */
+export function closeLoopByWord(text: string, cue: string, now: Date, loops: readonly OpenLoop[] = liveLoops(now)): LoopReplyResult | null {
+  const how = readLoopClose(text)
+  if (!how) return null
+  const loop = loopOfCue(cue, loops)
+  if (!loop) return null
+  withItemWriteSource({ surface: "bim", name: "Loop reply" }, () => runAsAction(`BIM: closed, ${loop.what}`, () => void decideLoop(loop, how === "not-a-loop" ? "not-a-loop" : "done", now)))
+  forgetLoopCache()
+  lastClosed = null
+  const who = loop.with ? `${loop.with} ` : ""
+  const head = how === "not-a-loop" ? `Not a loop: ${who}${loop.what}. It will not be cued again, and the reader learns from it.` : `Loop closed: ${who}${loop.what}. It will not be cued again.`
+  return { text: `${head}\nNothing on To Do was changed.\nUndo takes it back.`, route: `REPLY · loop ${how === "not-a-loop" ? "not a loop" : "closed"} · code` }
 }
 
 const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`

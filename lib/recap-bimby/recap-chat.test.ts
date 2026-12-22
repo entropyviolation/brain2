@@ -111,4 +111,12 @@ describe("Recap BIMBY in BIM chat", () => {
     const other = await sendToBim("need to buy milk", now, { llm: false })
     expect(other.route ?? "").not.toMatch(/^RECAP/)
   })
+
+  it("does not read a new idea or a one-clause message as a correction (2026-12-21)", async () => {
+    await sendToBim("recap yesterday", now, { llm: false })
+    const idea = await sendToBim("idea: an alarm that reads your plan out when you wake up at 8", now, { llm: false })
+    expect(idea.route ?? "").not.toMatch(/^RECAP|^REPORT/)
+    const one = await sendToBim("it was a nice walk", now, { llm: false })
+    expect(one.route ?? "").not.toMatch(/^RECAP/)
+  })
 })

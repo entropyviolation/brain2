@@ -16,8 +16,27 @@ import type { ApplyResult } from "./types"
 const ACTIVITY = "activity"
 const TEXT_LABEL = "from text pipeline"
 
+/**
+ * The activity a "currently …" line names, and the rest of what it said. "painting a sign for her crew my teacher who
+ * the whole street looks up to. She was so patient." → "painting a sign", with the rest kept as the block's note.
+ * _2026-12-19:_ the whole paragraph became an Activity pen name. The head is the first sentence, cut before a
+ * clause ("who", "because", a comma), and past five words cut before its first "for / with / about / to".
+ */
+export function activityHead(payload: string): { name: string; rest: string } {
+  const all = payload.replace(/\s+/g, " ").trim()
+  let head = all.split(/(?<=[.!?;])\s+|\n/)[0]!.replace(/[.!?;]+$/, "").trim()
+  head = head.split(/\s*(?:,|\(|\s[-–—]\s|\s(?:who|which|whom|whose|because|cause|bc|cuz|since|while|so that|but|and then)\b)/i)[0]!.trim()
+  const words = head.split(" ")
+  if (words.length > 5) {
+    const cut = words.findIndex((w, i) => i >= 2 && /^(?:for|with|about|to|at|from|on|of)$/i.test(w))
+    head = words.slice(0, cut > 0 ? Math.min(cut, 6) : 6).join(" ")
+  }
+  head = head.replace(/[\s'"‘’“”]+$/, "") || all
+  return { name: head, rest: head === all ? "" : all }
+}
+
 export function applyCurrently(payload: string, now = new Date()): ApplyResult {
-  const name = payload.trim()
+  const { name, rest } = activityHead(payload)
   if (!name) {
     return {
       status: "error",
@@ -29,11 +48,11 @@ export function applyCurrently(payload: string, now = new Date()): ApplyResult {
   const date = formatLocalDateKey(now)
   const nowMin = minutesPastMidnight(now)
   switchScopePen(date, ACTIVITY, nowMin, penId)
-  stampTextPipelineOnOpen(date, penId, nowMin, name, now)
+  stampTextPipelineOnOpen(date, penId, nowMin, name, now, rest)
   return {
     status: "ok",
     kind: "currently",
-    reply: `Currently: ${name}`,
+    reply: rest ? `Currently: ${name}\nThe rest is kept as its note.` : `Currently: ${name}`,
     summary: `Currently → ${name}`,
   }
 }
@@ -170,6 +189,7 @@ function stampTextPipelineOnOpen(
   nowMin: number,
   title: string,
   now: Date,
+  said = "",
 ): void {
   const entry = useTimeTrackingStore
     .getState()
@@ -183,9 +203,10 @@ function stampTextPipelineOnOpen(
     )
     .sort((a, b) => b.id.localeCompare(a.id))[0]
   if (!entry) return
+  const note = mergeNote(entry.notes, fromTextMessageNote(now, TEXT_LABEL))
   useTimeTrackingStore.getState().updateEntry(entry.id, {
     title,
-    notes: mergeNote(entry.notes, fromTextMessageNote(now, TEXT_LABEL)),
+    notes: said ? `${note}\n${said}` : note,
     generatedBy: { kind: "text", id: date },
   })
 }

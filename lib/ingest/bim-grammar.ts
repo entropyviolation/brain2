@@ -238,6 +238,22 @@ export function readPart(part: string): GrammarPiece | null {
   return null
 }
 
+/** Words a To Do of its own never starts with: "the bathroom and the bedroom" goes on the one before it. */
+const NOT_A_STEP = /^(?:the|a|an|my|your|his|her|their|our|its|this|that|these|those|some|all|both|and|or|plus|but|so|which|who|because|cause|like|maybe|esp|especially|for|to|with|at|in|on|before|after|by|from|until|till|then|too|as|it|them|him|me|\d)/i
+
+/**
+ * "pack for the trip, wrap all the birthday presents": two To Dos after one "need to". Each comma part has three
+ * words or more and the later ones start like a step of their own (a verb, not "the" or "and"). "get dressed,
+ * shower and eat" stays one To Do. _2026-12-19:_ two errands said in one line were filed as one To Do.
+ */
+export function todoList(what: string): string[] | null {
+  const parts = what.split(/\s*,\s*(?:and\s+)?/).map((s) => s.trim()).filter(Boolean)
+  if (parts.length < 2 || parts.length > 5) return null
+  if (parts.some((p) => p.split(/\s+/).length < 3)) return null
+  if (parts.slice(1).some((p) => NOT_A_STEP.test(p))) return null
+  return parts
+}
+
 /** Commas, "also", "then", and a "now" with words on both sides ("done with shower now time to get dressed"). */
 export function splitParts(line: string): string[] {
   return line
@@ -265,7 +281,10 @@ export function readDayStream(raw: string): GrammarPiece[] | null {
   if (dueRead) return dueRead
   // The whole line first: "need to get dressed, shower and eat" is one To Do with its commas.
   const whole = readPart(text)
-  if (whole && whole.kind === "todo" && !/\b(?:als+o+|then)\b/i.test(text)) return [whole]
+  if (whole && whole.kind === "todo" && !/\b(?:als+o+|then)\b/i.test(text)) {
+    const each = todoList(whole.what)
+    return each ? each.map((what) => ({ ...whole, what })) : [whole]
+  }
   // A part that asks ("did I shower today", no "?") is a question for the router, so the whole line is.
   if (splitParts(text).some((part) => QUESTION.test(clean(part)))) return null
   const pieces = splitParts(text).map((part) => readPart(part) ?? ({ kind: "rest", what: clean(part) } as GrammarPiece))

@@ -39,7 +39,7 @@ const FUTURE = /\b(?:gonna|going to|go to have|have to|need to|needs to|want to|
 const DUR = String.raw`\b(?:(?:a\s+)?(?:few|couple(?:\s+of)?|several)|an?|one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty|thirty|forty|forty-five|\d+(?:\.\d+)?)\s*(?:-|to|or)?\s*(?:\d+\s*)?(?:hours?|hrs?|h|minutes?|mins?|m)\b(?:\s+and\s+a\s+half)?`
 const WHEN = /\b(this morning|this afternoon|this evening|last night|earlier(?: today)?|all day|all morning|all afternoon|all night|yesterday|already|so far|since (?:\d{1,2}(?::\d{2})?\s*(?:am|pm)?|noon|lunch|breakfast))\b/i
 const MOOD_WORDS =
-  "tired|exhausted|sleepy|drained|wiped|happy|sad|down|anxious|nervous|stressed|calm|relaxed|proud|excited|overwhelmed|frustrated|annoyed|angry|bored|lonely|grateful|great|awful|good|bad|energized|productive|motivated|sick|hungover|focused|scattered|content|giddy|hopeful|depressed"
+  "tired|exhausted|sleepy|drained|wiped|happy|sad|down|anxious|nervous|stressed|calm|relaxed|proud|excited|overwhelmed|frustrated|annoyed|angry|bored|lonely|grateful|great|awful|good|bad|energized|productive|motivated|sick|hungover|focused|scattered|content|giddy|hopeful|depressed|heartbroken|grieving|devastated|upset|shocked|gutted|crushed|numb|scared|worried|hurt|lost|broken"
 const MOOD = new RegExp(String.raw`\b(?:i'?m|im|i am|i was|i've been|ive been|been|feeling|feel|felt|so)\s+(?:so\s+|really\s+|kinda\s+|kind of\s+|a bit\s+|a little\s+|pretty\s+|very\s+|super\s+|extra\s+|hella\s+)*(${MOOD_WORDS})\b`, "i")
 const NOT_A_NAME = new Set(["the", "a", "an", "it", "that", "this", "then", "now", "me", "him", "her", "them", "us", "you", "my", "some", "all", "what", "which", "whatever", "time", "ease", "music"])
 const NEGATED = /\b(?:haven'?t|havent|hasn'?t|hadn'?t|wasn'?t|weren'?t|didn'?t|not|never|stopped)\s+(?:\w+\s+){0,2}?(?:been|[a-z]+ing|spent|done|did)\b/i
@@ -208,7 +208,17 @@ function readCompany(clause: string): PassingNote | null {
   return { kind: "company", what: [...new Set(people)].join(", "), with: [...new Set(people)], source: clause }
 }
 
+/**
+ * Crying is a mood said as an act: "cried most of the night", "we've been weeping all morning", "in tears". Only
+ * when it is yours (no other subject before it). _2026-12-19:_ a sad line kept "sad" and lost the crying.
+ */
+const CRY = /(?:^|[.!;,]\s*|\b(?:i|we|i'?ve|we'?ve|i'?m|we'?re|been|was|were|just|and|then)\s+)(?:been\s+|just\s+|kept\s+|started\s+|couldn'?t stop\s+)*(sobbed|sobbing|cried|crying|weeping|wept|in tears|bawled|bawling)\b/i
+
 function readMood(clause: string): PassingNote | null {
+  const cry = CRY.exec(clause.trim())
+  if (cry && !/\b(?:not|never|didn'?t|wasn'?t|stopped)\s+(?:\w+\s+)?$/i.test(clause.slice(0, cry.index + cry[0].length - cry[1]!.length))) {
+    return { kind: "mood", what: "crying", source: clause }
+  }
   const m = MOOD.exec(clause)
   if (!m || /\b(?:not|never|n't)\s+(?:\w+\s+)?$/i.test(clause.slice(0, m.index + m[0].length - m[1]!.length))) return null
   // "good" and "bad" alone are often about a thing, not the person: only after "feel".
@@ -231,7 +241,9 @@ const QUESTION = /\?\s*$|^\s*(?:so\s+|and\s+|ok(?:ay)?\s+|hey\s+|bim,?\s+)?(?:wh
 /** Every note one message carries, in the order said, once each. */
 export function readPassing(text: string, now: Date): PassingNote[] {
   // A told day is not a fragment. The Recap BIMBY places it; shredding it onto today made "least" and "pick up the".
-  if (isDayStory(text)) return []
+  // Its mood is not placed by the Recap or Report BIMBY, so that alone is kept: "fell asleep at 9 … cried for most
+  // of the night. feeling very sad" places the sleep on a card and the crying and sadness here (2026-12-19).
+  if (isDayStory(text)) return dedupe(clauses(text).map(readMood).filter((n): n is PassingNote => !!n))
   // A one-sentence question is asked, not told.
   if (QUESTION.test(text.trim()) && !/[.!;\n]\s*\S/.test(text.trim().replace(/[.!?]+\s*$/, ""))) return []
   const out: PassingNote[] = []
@@ -256,8 +268,12 @@ export function readPassing(text: string, now: Date): PassingNote[] {
       if (note) out.push(note)
     }
   }
+  return dedupe(out)
+}
+
+function dedupe(notes: PassingNote[]): PassingNote[] {
   const seen = new Set<string>()
-  return out.filter((n) => {
+  return notes.filter((n) => {
     const key = `${n.kind}:${n.what.toLowerCase()}`
     if (seen.has(key)) return false
     seen.add(key)

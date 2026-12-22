@@ -24,8 +24,9 @@ describe("cues", () => {
     expect(cuesOf({ what: "send the mix file", with: "Ada Lovelace" })).toEqual(["ada", "lovelace", "mix", "file"])
   })
 
-  it("brings a loop back when its person comes up, or two of its words", () => {
-    expect(cuesFor(loops, { text: "had lunch with Ada today" }).map((c) => c.loop.what)).toEqual(["send the mix file tomorrow"])
+  it("brings a loop back when its person and one of its words come up, or two of its words", () => {
+    expect(cuesFor(loops, { text: "had lunch with Ada, she asked about the mix" }).map((c) => c.loop.what)).toEqual(["send the mix file tomorrow"])
+    expect(cuesFor(loops, { text: "had lunch with Ada today" })).toEqual([])
     expect(cuesFor(loops, { text: "rode past the bike shop, brakes squeaking" }).map((c) => c.loop.what)).toEqual(["fix the bike brakes"])
     expect(cuesFor(loops, { text: "nice bike" })).toEqual([])
   })
@@ -72,9 +73,21 @@ describe("cues", () => {
   })
 
   it("only once a day, and says who and how old", () => {
-    const [cue] = cuesFor(loops, { text: "Ada called" })
+    const [cue] = cuesFor(loops, { text: "Ada called about the file" })
     expect(cueLine(cue!, now)).toBe("Open loop: you told Ada Lovelace you would send the mix file tomorrow (5 days ago).")
-    expect(cuesFor(loops, { text: "Ada called" }, new Set([cue!.loop.key]))).toEqual([])
+    expect(cuesFor(loops, { text: "Ada called about the file" }, new Set([cue!.loop.key]))).toEqual([])
+  })
+
+  it("puts no cue under a sad line", () => {
+    expect(cuesFor(loops, { text: "feeling so low, the bike brakes broke again" })).toEqual([])
+    expect(cuesFor(loops, { text: "crying about the mix file and Ada" })).toEqual([])
+  })
+
+  it("lets an everyday meal or chore plan live one day and never cue", () => {
+    const day = readLoops([said("2026-12-12", "I need to make dinner and do the laundry")], now)
+    expect(day.length).toBeGreaterThan(0)
+    expect(day.every((l) => l.soon)).toBe(true)
+    expect(cuesFor(day, { text: "dinner and laundry are piling up" })).toEqual([])
   })
 })
 

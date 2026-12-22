@@ -103,8 +103,18 @@ export function clockFrom(hour: string, min: string | undefined, ampm: string | 
   return { minute: (h % 24) * 60 + m, ampm: false, phrase }
 }
 
-const WAKE_RE = /\b(?:woke|wake|waking|got up|get up)(?:\s+up)?\s+(?:at|around|about)\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i
-const BED_RE = /\b(?:fell asleep|falling asleep|went to (?:sleep|bed)|going to (?:sleep|bed)|got to sleep|passed out)\s+(?:at\s+)?(?:around\s+|about\s+|like\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i
+/**
+ * "woke up at 1:30 am", "woke up at around 11ish", and someone else waking you: "Carl woke me up at around 11".
+ * _2026-12-19:_ "at around" and "woke me up" were missed, so a told nap became a mood note and no Sleep.
+ */
+const WAKE_RE = /\b(?:(?:woke|woken)(?:\s+(?:me|us))?|wake|waking|got up|get up)(?:\s+up)?\s+(?:at|around|about|like)\s+(?:(?:around|about|like)\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i
+/**
+ * "fell asleep at around 8", and with a few words before the clock: "dozed off right after the concert at like 9".
+ * The gap never runs over a wake ("fell asleep then woke up at 11" has no bedtime clock) and needs at/around/about.
+ */
+const BED_VERB = "(?:fell asleep|falling asleep|went to (?:sleep|bed)|going to (?:sleep|bed)|got to sleep|passed out|dozed off|nodded off)"
+const BED_GAP = "(?:(?!\\b(?:then|and|woke|wake|waking|got up|until|till)\\b)[^.,;!?\\d]){1,50}?"
+const BED_RE = new RegExp(`\\b${BED_VERB}(?:\\s+(?:at\\s+)?(?:around\\s+|about\\s+|like\\s+)?|\\s+${BED_GAP}\\s+(?:at|around|about)\\s+(?:(?:around|about|like)\\s+)?)(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm)?`, "i")
 const FILLER = "(?:(?:pretty much|mostly|basically|just|only|really|literally|mainly)\\s+)*"
 
 /** Words that name the same kind of activity, so "watching youtube videos and scrolling" and "scrolling and watching youtube" are one. */
@@ -293,8 +303,18 @@ export function parseReport(text: string): Parsed {
 }
 
 /** True when the message reads as a report worth a plan: a period, a dose or count, or something done with a duration. */
+/**
+ * A new idea, not a report of the day: "idea: an alarm that wakes you at 8 with your plan", "what if …", "I had an
+ * idea …". _2026-12-21:_ such lines became report and recap cards because they named a time or an activity.
+ */
+const IDEA_LEAD =
+  /^(?:(?:ok(?:ay)?|so|oh|ooh|hey|bim)[,\s]+)*(?:(?:new|another|an?|big|random|quick|small|app|business|song|art|video|game|product|brain2|feature)\s+)*(?:idea|concept|shower thought|thought experiment)s?\b|^(?:(?:ok(?:ay)?|so|oh)[,\s]+)*(?:i (?:just )?(?:had|have|got) (?:an?|this|another) (?:\w+\s+)?idea|what if\b|wouldn'?t it be (?:cool|nice|fun)|it would be (?:cool|nice|fun) (?:if|to)|imagine (?:if|a|an)\b|how about (?:an?|making|building)\b)/i
+
+export const looksLikeIdea = (text: string) => IDEA_LEAD.test(text.trim())
+
 export function looksLikeReport(text: string): boolean {
   if (text.length > 800) return false
+  if (looksLikeIdea(text)) return false
   const p = parseReport(text)
   return !!p.period || p.doses.length > 0 || p.supply.length > 0 || p.segments.length > 0 || p.drinks.length > 1 || !!p.wake || !!p.bed
 }

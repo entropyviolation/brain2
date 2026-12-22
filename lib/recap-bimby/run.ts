@@ -16,7 +16,7 @@ import { answerRecapQuestion } from "./answer"
 import { namePlaces } from "./places"
 import { planOf } from "./plan"
 import { actionable, clauses, fromModel, MODEL_SYSTEM, modelRows, modelSchema, readByRules, soundsLikeCorrection, type ModelOp } from "./read"
-import { parseReport } from "@/lib/report-bimby/parse"
+import { looksLikeIdea, parseReport } from "@/lib/report-bimby/parse"
 import { isDayStory, readStory, storyDay } from "./story"
 import { looksLikePage } from "@/lib/notes-bimby/read"
 import { buildRecap, dayWords, recapEvidence, recapText } from "./render"
@@ -191,6 +191,10 @@ function toldDay(text: string, now: Date): RecapSaid | null {
   return saidOf(recap, read, plan, now)
 }
 
+/** Words that make even one short clause a correction: "no", "actually", "I didn't …", "also …", "remove …". */
+const PLAIN_CORRECTION =
+  /^(?:no\b|nope|nah\b|actually|wrong|that'?s (?:wrong|not)|not quite|also|i also|you missed|missing|forgot|i forgot|remove|delete|drop|change|move|fix|i didn'?t|i did not|i never|didn'?t)|\b(?:didn'?t happen|never happened|wasn'?t real|wrong row)\b/i
+
 /**
  * A line in an open recap's thread. Taken when it names a ref, answers a question BIM asked, or reads as a
  * correction ("no, …", "actually …", "I didn't …", "I also …"). A told day is taken even when no recap is
@@ -199,6 +203,8 @@ function toldDay(text: string, now: Date): RecapSaid | null {
 export async function tryRecapReply(text: string, now: Date, opts: { llm: boolean; model?: { call: RecapModel; name: string } | null }): Promise<RecapSaid | null> {
   // A pasted page is never a correction or a told day, even with a recap open.
   if (looksLikePage(text)) return null
+  // A new idea is never a correction or a told day (2026-12-21), unless it names a ref.
+  if (looksLikeIdea(text) && !/\b[EHT]\d/.test(text)) return null
   const o = load()
   const fresh = o && now.getTime() - o.lastAt < RECAP_OPEN_MS ? o : null
   // "woke up around 1 … then …" with no day named is today since the wake: the Report BIMBY places it with the sleep.
@@ -221,6 +227,10 @@ export async function tryRecapReply(text: string, now: Date, opts: { llm: boolea
       return { text: answered.text, route: `RECAP · ${answered.kind} · code` }
     }
   }
+  // One clause with no ref, clock, amount, habit or To Do, and no plain correction word, is a message
+  // (2026-12-21): "had a coffee", "it was a nice walk" became correction cards.
+  // A clause that names one of the day's habits or To Dos ("i think i did stretching yesterday") is still read.
+  if (!picked && !/\b[EHT]\d/.test(line) && !/\d/.test(line) && clauses(line).length <= 1 && !PLAIN_CORRECTION.test(line.trim()) && !readByRules(fresh.recap, line).ops.some((o) => o.op === "habit" || o.op === "todo")) return null
   // A told day is taken whole while a recap is open, like when none is (it is not one food line or one fact).
   if (!picked && !soundsLikeCorrection(line) && !isDayStory(line)) {
     // Not shaped like a correction: take it only when code finds a real change to a row, habit or To Do in it.

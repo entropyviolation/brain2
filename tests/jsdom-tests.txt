@@ -276,3 +276,4 @@ lib/operation-bimby/status-update.test.ts
 lib/operation-bimby/tell.test.ts
 lib/operation-bimby/work-now.test.ts
 lib/list-find-bimby/find.test.ts
+lib/ingest/bim-chat-observed-1219.test.ts

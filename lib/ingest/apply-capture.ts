@@ -30,6 +30,16 @@ export function taskStoreMutators(): CaptureMutators {
   }
 }
 
+/**
+ * A status or a bug note ("bug: the timer face freezes", "status: merch is at the printer", "the app crashed when I
+ * tapped save") reports how things are; it is not a plan for a day. _2026-12-21:_ those got "Park the next line on
+ * tomorrow?" under them.
+ */
+const STATUS_OR_BUG =
+  /^(?:bug|bugs|issue|status|fyi|heads up|update|progress|note to self)\b|\b(?:bug|crash(?:ed|es|ing)?|broken|broke|glitch\w*|error|freez\w*|frozen|doesn'?t work|does not work|isn'?t working|not working|stopped working|won'?t (?:load|open|save)|is (?:done|finished|shipped|live|at|in|still)|still (?:working on|waiting|in progress))\b/i
+
+export const isStatusOrBug = (text: string) => STATUS_OR_BUG.test(text.trim())
+
 export function applyCapture(
   text: string,
   opts?: { sendToInbox?: boolean; now?: Date; origin?: CaptureOrigin },
@@ -66,7 +76,7 @@ export function applyCapture(
     day.setDate(day.getDate() - i)
     earlier.push(plannedMinutesOn(tasks, day))
   }
-  const park = parkTomorrowOffer(plannedMinutesOn(tasks, now), earlier)
+  const park = isStatusOrBug(trimmed) ? null : parkTomorrowOffer(plannedMinutesOn(tasks, now), earlier)
   useTaskStore.getState().addTask(task)
   const proposals: GraphProposal[] = extractFromLine(trimmed, tasks, allRelations(), now, { selfId: task.id })
   if (dup) {

@@ -40,9 +40,11 @@ export interface PassingResult {
  * Read one line and, when it says something Tracking should know, add it to that day's notes. A line already
  * noted (same note text on that day) is not added twice. Never throws.
  */
-export function notePassing(text: string, now: Date): PassingResult | null {
+export function notePassing(text: string, now: Date, only?: PassingNote["kind"]): PassingResult | null {
   try {
-    const notes = readPassing(text, now)
+    // `only`: a turn that already filed Tracking ("currently painting a sign … we've been weeping all morning") still keeps
+    // its mood here; the activity it filed is not noted twice.
+    const notes = readPassing(text, now).filter((n) => !only || n.kind === only)
     if (!notes.length) return null
     const date = formatLocalDateKey(now)
     const have = getDayNote(date)

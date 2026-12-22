@@ -5,6 +5,7 @@
  * `loop-reply.ts` writes; this only reads. Demo fiction in `loop-reply.test.ts`.
  */
 import type { OpenLoop } from "@/lib/open-loops/loops"
+import { cueWhat } from "@/lib/open-loops/cues"
 
 /** The words a cue line ("Open loop: Ada asked you to send the forms (3 days ago).") says the loop is. */
 export function cueBody(cue: string): string | null {
@@ -17,7 +18,23 @@ export function loopOfCue(cue: string, loops: readonly OpenLoop[]): OpenLoop | n
   const body = cueBody(cue)
   if (!body) return null
   const low = body.toLowerCase()
-  return [...loops].filter((l) => l.status === "open" && l.what && low.includes(l.what.toLowerCase())).sort((a, b) => b.what.length - a.what.length)[0] ?? null
+  // The cue says the loop's words in the second person (`cueWhat`); older cues said them as you did.
+  const said = (l: OpenLoop) => low.includes(l.what.toLowerCase()) || low.includes(cueWhat(l.what).toLowerCase())
+  return [...loops].filter((l) => l.status === "open" && l.what && said(l)).sort((a, b) => b.what.length - a.what.length)[0] ?? null
+}
+
+/**
+ * A reply that closes the loop without saying it was done: "close this", "dismiss", "never mind", "drop it"
+ * ("close"), or "not a loop", "not a real thing", "wasn't a promise" ("not-a-loop"). Short lines only.
+ * _2026-12-19:_ "close this" under a cue was logged as a line and the loop stayed open.
+ */
+export function readLoopClose(reply: string): "close" | "not-a-loop" | null {
+  const t = reply.trim().toLowerCase().replace(/[.!\s]+$/, "")
+  if (!t || t.length > 60) return null
+  if (/\b(?:not|isn'?t|wasn'?t|never was)\s+(?:a|an)\s+(?:real\s+)?(?:loop|thing|promise|plan|to-?do|task|commitment)\b|\bnot (?:relevant|real)\b|\bjust (?:a )?(?:joke|joking|kidding|venting)\b/.test(t)) return "not-a-loop"
+  if (/^(?:(?:pls|please|ok|okay|yeah|yes|just|go ahead and)\s+)*(?:close|dismiss|clear|drop|remove|delete|resolve|archive|kill|end|stop)(?:\s+(?:this|it|that|this one|that one|the loop|this loop|that loop|out))?(?:\s+(?:pls|please|thanks|thx|out))*$/.test(t)) return "close"
+  if (/^(?:(?:oh|ok|okay|ah)\s+)?(?:never ?mind|nvm|forget (?:it|that|about it)|scrap (?:it|that)|no longer (?:needed|relevant)|old news|already (?:happened|over|passed)|doesn'?t matter|it'?s fine|moot|stale|outdated|irrelevant)(?:\s+(?:now|anymore|lol))?$/.test(t)) return "close"
+  return null
 }
 
 /** The day said in a reply ("sent it yesterday", "did it on monday"), as a moment; now when none is said. */

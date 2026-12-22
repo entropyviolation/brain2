@@ -68,6 +68,11 @@ const SOON = /\b(now|right now|about to|rn|tonight|in a (?:bit|sec|second|minute
  * 11 days later on 2026-12-18. Such a loop is `soon`: it lives one day and is never cued.
  */
 const TODAY_BOUND = /\b(?:until|till|til|today|this aft|by (?:\d{1,2}(?::\d\d)?\s*(?:am|pm)?|noon|lunch|dinner)|at (?:\d{1,2}(?::\d\d)?\s*(?:am|pm|ish)?|noon|midnight)(?![\d%]))\b/i
+/**
+ * Everyday plans: a meal or a house chore is done or dropped the same day. "Make dinner" or "do the dishes"
+ * came back as a cue days later (2026-12-21). Such a loop is `soon` too.
+ */
+const EVERYDAY = /\b(?:breakfast|brunch|lunch|dinner|supper|snack|a meal|meal prep|eat|dishes|laundry|vacuum\w*|sweep|mop|tidy|declutter|trash|garbage|recycling|shower|bath|groceries|grocery|make (?:the|my) bed|clean (?:the |my |up )?(?:kitchen|room|bathroom|house|apartment|flat|counter|desk|fridge|floor|up)|feed (?:the |my )?(?:cat|dog|fish|pets?)|walk (?:the |my )?dog|water (?:the |my )?plants)\b/i
 const CONTACT = /\b(call|text|email|message|dm|reply|write back|ring|phone|ask|tell)\b/i
 const BUY = /\b(buy|order|get|pick up|grab|book|pay|renew)\b/i
 const MAKE = /\b(make|build|redo|finish|write|draw|design|fix|edit|record|draft|paint|cook|start|send|clean|ship|submit|post)\b/i
@@ -152,7 +157,7 @@ function intentSteps(sentence: string): { what: string; hedge: Hedge; soon: bool
     const hedged = HEDGE_LEAD.test(piece)
     const c = hedged ? piece.replace(HEDGE_LEAD, "") : piece
     if (!BARE_PLAN.test(c)) continue
-    const soon = SOON.test(c) || TODAY_BOUND.test(c)
+    const soon = SOON.test(c) || TODAY_BOUND.test(c) || EVERYDAY.test(c)
     for (const split of splitSteps(c)) {
       const what = split.what.replace(TAIL, "").trim()
       if (goodThing(what)) out.push({ what, hedge: hedged ? "maybe" : split.hedge ?? hedgeOf(c), soon })

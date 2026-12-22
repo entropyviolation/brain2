@@ -192,6 +192,15 @@ describe("turn 2: habits come from the board", () => {
     expect(met).not.toContain("Water")
   })
 
+  it("answers which habits did I miss on a weekday for that day (2026-12-21)", async () => {
+    seedBoard()
+    expect(readHabitsQuery("which habits did I miss on Thursday", NOW)).toEqual({ scope: "daily", day: "2026-12-03", filter: "missed" })
+    const line = await sendToBim("which habits did I miss on Thursday", NOW, { llm: false })
+    expect(line.route).toBe("HABITS · daily · 2026-12-03 · missed · board · code")
+    expect(line.text).toContain("• Water — 0 of 8 glasses")
+    expect(line.text).not.toContain("Skincare")
+  })
+
   it("says so when the board is empty", () => {
     expect(habitsAnswer(NOW, "daily")).toContain("no habits on the board")
   })

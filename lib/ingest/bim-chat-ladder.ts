@@ -136,6 +136,21 @@ export function failedLine(board: SwitchboardResult): BimLine {
 export const NO_MODELS =
   "I can't reach the local models (Ollama on the Mac), so I can't look that up right now, and nothing was logged. Turn LLM off to use plain routing, or send log: and the line to file it."
 
+/** Said once while no model can be reached; a turn a model answers resets it. */
+export const MODELS_QUIET = "The models are quiet (I can't reach Ollama on the Mac), so lines are kept as logs until they are back."
+let quietSaid = false
+
+/**
+ * The models-quiet sentence the first time, then nothing until a model answers again. _2026-12-21:_ with the
+ * model off, every line got the same paragraph and nothing was kept.
+ */
+export function quietOnce(): string {
+  if (quietSaid) return ""
+  quietSaid = true
+  return MODELS_QUIET
+}
+export const modelsBack = () => void (quietSaid = false)
+
 export const webLine = (a: WebAnswer): BimLine => bimLine(a.text, { route: a.route, kind: "tell", ...(a.evidence.length ? { evidence: a.evidence } : {}) })
 /**
  * A to-do said beside a web question ("i prob will have to do my laundry can you find out what time …?", `splitAside`).
@@ -214,6 +229,20 @@ export async function ladderLane({ text, now, opts }: LaneCtx): Promise<BimLine>
   // 2026-12-05 "undo" after an Operations create was routed `correct` and asked to say “undo that”.
   let board = opts.llm && !readLinePrefix(text) && !isUndoCommand(text) ? await switchboard(false) : null
   if (board) board = fixOnlyWhenFixShaped(board, text, turnToFix(now))
+  if (board && !board.failed && !board.route?.includes(NO_MODEL_REACHABLE)) modelsBack()
+  // No model reachable: every line is still kept as a log (code's look, when it found something, goes with it), and
+  // the models-quiet sentence is said once, not on every line (2026-12-21).
+  if (board && !board.passThrough && (board.failed === NO_MODEL_REACHABLE || board.route?.includes(NO_MODEL_REACHABLE))) {
+    const kept = await execute(`log: ${asWritten(text)}`)
+    const note = quietOnce()
+    const found = board.answer?.text
+    return bimLine([found, bimReplyText(kept), note].filter(Boolean).join("\n\n"), {
+      status: kept.status,
+      kind: kept.kind,
+      route: board.route,
+      ...(board.answer?.evidence.length ? { evidence: board.answer.evidence } : {}),
+    })
+  }
   if (board?.chat && !board.passThrough) return chatLine(board, text, now)
   if (board?.answer && !board.passThrough) return (await webInstead(board, text, now, !!opts.secrets)) ?? withBefore(answerLine(board, text, !!opts.secrets), text, now)
   if (board?.failed && !board.passThrough) return withBefore(failedLine(board), text, now)
@@ -258,7 +287,12 @@ export async function ladderLane({ text, now, opts }: LaneCtx): Promise<BimLine>
   if (!opts.llm && "summary" in result && result.summary === "Question, not filed") return questionInCode(asWritten(text), now)
   const choices = bimChoices(result)
   // LLM on, but no model answered: the ladder's "needs LLM on" would be wrong.
-  const filed = opts.llm && !board && "summary" in result && result.summary === "Question, not filed" ? NO_MODELS : bimReplyText(result)
+  // LLM on, but no model answered: keep the line as a log, and say the models are quiet once.
+  if (opts.llm && !board && "summary" in result && result.summary === "Question, not filed") {
+    const kept = await execute(`log: ${asWritten(text)}`)
+    return bimLine([bimReplyText(kept), quietOnce()].filter(Boolean).join("\n\n"), { status: kept.status, kind: kept.kind })
+  }
+  const filed = bimReplyText(result)
   return bimLine(board?.answer ? `${filed}\n\n${board.answer.text}` : filed, {
     status: result.status,
     kind: result.kind,

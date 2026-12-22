@@ -47,7 +47,8 @@ export interface HabitsQuery {
   filter: HabitsFilter
 }
 
-const MISSED = /\b(?:didn'?t|did not|not (?:yet )?(?:do|done|complete|completed|finish|finished|met|hit)|haven'?t|missed|skipped|left|undone|incomplete|unfinished|failed)\b/i
+/** "which habits did I miss on Wednesday": "miss" and "skip" in the present tense too (2026-12-21). */
+const MISSED = /\b(?:didn'?t|did not|not (?:yet )?(?:do|done|complete|completed|finish|finished|met|hit)|haven'?t|miss|missed|skip|skipped|left|undone|incomplete|unfinished|fail|failed)\b/i
 const MET = /\b(?:did i (?:do|complete|finish|hit|meet)|completed|finished|done|met|hit|checked off)\b/i
 
 /** The whole question: scope, the day it names, and whether it asks for the misses or the hits. */

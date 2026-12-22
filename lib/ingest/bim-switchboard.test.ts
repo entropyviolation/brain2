@@ -52,6 +52,7 @@ vi.mock("@/lib/bim-flow/run-flow", () => ({
 
 import { foundAnswer, retryable, routable } from "./bim-switchboard"
 import { checkInLine, openAskBack, sendToBim } from "./bim-chat"
+import { MODELS_QUIET, modelsBack } from "./bim-chat-ladder"
 import { useIngestStore } from "./ingest-store"
 
 const answered = (text: string): FlowRun => ({
@@ -218,12 +219,16 @@ describe("BIM chat LLM mode", () => {
     expect(useIngestStore.getState().events).toHaveLength(1)
   })
 
-  it("on, but no model reachable: a question is never logged, even with a stray key after the ?", async () => {
+  it("on, but no model reachable: the line is kept as a log, and the models-quiet note is said once (2026-12-21)", async () => {
     state.crew = null
+    modelsBack()
     const line = await sendToBim("what does my sleep data say? a", new Date(), { llm: true })
-    expect(line.text).not.toMatch(/^Logged:/)
     expect(line.route).toMatch(/^ASK · code · no model reachable/)
-    expect(useIngestStore.getState().events).toHaveLength(0)
+    expect(line.text).toContain(MODELS_QUIET)
+    expect(useIngestStore.getState().events).toHaveLength(1)
+    const again = await sendToBim("what does my step data say?", new Date(), { llm: true })
+    expect(again.text).not.toContain(MODELS_QUIET)
+    expect(useIngestStore.getState().events).toHaveLength(2)
   })
 
   it("on, but the Ask flow fails: BIM says the lookup failed and why, and files nothing", async () => {
@@ -235,10 +240,12 @@ describe("BIM chat LLM mode", () => {
     expect(useIngestStore.getState().events).toHaveLength(0)
   })
 
-  it("on, but no model reachable: BIM says it cannot reach the models, not that LLM is off", async () => {
+  it("on, but no model reachable: BIM says the models are quiet, not that LLM is off", async () => {
     state.crew = null
+    modelsBack()
     const line = await sendToBim("when did I last shower?", new Date(), { llm: true })
-    expect(line.text).toMatch(/can't reach the local models/)
+    expect(line.text).toMatch(/models are quiet/)
+    expect(line.text).not.toMatch(/LLM is off/)
   })
 
   it("on, no evidence, a question not about you: BIM looks it up on the web instead of asking you", async () => {

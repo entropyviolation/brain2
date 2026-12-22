@@ -34,6 +34,9 @@ describe("parseReport", () => {
     for (const t of ["reading a book", "took out the trash", "took a nap", "had a coffee", "watching tv"]) expect(looksLikeReport(t)).toBe(false)
     expect(looksLikeReport("been watching youtube for 2 hours")).toBe(true)
     expect(looksLikeReport("took 2 ibuprofen")).toBe(true)
+    // A new idea is not a report of the day (2026-12-21).
+    expect(looksLikeReport("idea: an alarm that tells you your plan when you woke up at 8")).toBe(false)
+    expect(looksLikeReport("what if the app watched youtube for 2 hours with you")).toBe(false)
   })
 
   it("reads stated durations", () => {

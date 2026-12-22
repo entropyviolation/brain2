@@ -54,7 +54,7 @@ import type { WebSearch } from "@/lib/bim-flow/web-lane"
 import { replyToCard } from "@/lib/report-bimby/card-reply"
 import { readResolution, replyToLine, quoteOf, useLineReply, type LineRef } from "./line-reply"
 import { isReviewRoute, takeReplyQuestion } from "@/lib/reviewer-bimby/chat"
-import { cueBody } from "./loop-reply-read"
+import { cueBody, readLoopClose } from "./loop-reply-read"
 import { readTodoAmend } from "./todo-amend"
 import { learnFrom } from "@/lib/learn-bimby/run"
 import { parseLearnedLine } from "@/lib/learn-bimby/read"
@@ -259,8 +259,9 @@ async function sendToBimTurn(text: string, now: Date, opts: SendToBimOpts): Prom
       opts = { ...opts, lastBim: opts.line.who === "bim" ? opts.line.text : opts.line.pair ?? opts.lastBim }
       turn.stage = "correct"
     }
-    // The line right under an "Open loop:" cue that says it is done ("sent it yesterday") closes it without Reply to.
-    if (!opts.line && opts.lastBim && cueBody(opts.lastBim) && readResolution(text) === "done" && text.length <= 160) {
+    // The line right under an "Open loop:" cue that says it is done ("sent it yesterday"), or to close it ("close
+    // this", "never mind", "not a loop"), closes it without Reply to.
+    if (!opts.line && opts.lastBim && cueBody(opts.lastBim) && (readResolution(text) === "done" || readLoopClose(text)) && text.length <= 160) {
       turn.stage = "line-reply"
       const t0 = rec.clock()
       const step = await prep(() => replyToLine(text, { id: "last-bim", who: "bim", text: opts.lastBim! }, now))
@@ -342,7 +343,8 @@ async function sendToBimTurn(text: string, now: Date, opts: SendToBimOpts): Prom
     // A line that says it was another day ("went to the gym a week ago") is not today's (2026-12-04 review).
     // An Operations reply is about that operation: "how much time have i spent working on <it>?" put "working on
     // <it>" on today's Tracking (2026-12-06).
-    const passing = filedTracking || inArea(line, "STREAM", "PERSON", "GRAPH", "KITCHEN", "RECAP", "YIELD", "SHORT", "OPS") || line.status === "needs_clarify" || daysBack(text) ? null : notePassing(text, now)
+    // A turn that filed Tracking still keeps the mood it said: "currently painting a sign … weeping all morning" (2026-12-19).
+    const passing = inArea(line, "STREAM", "PERSON", "GRAPH", "KITCHEN", "RECAP", "YIELD", "SHORT", "OPS") || line.status === "needs_clarify" || daysBack(text) ? null : notePassing(text, now, filedTracking ? "mood" : undefined)
     rec.add({ kind: "tool-call", actor: "passing", status: passing ? "ok" : "pass", t0, ...(passing ? { note: `${passing.notes.length} note(s) on ${passing.date}` } : {}) })
     const said = passing ? { ...line, text: `${line.text}\n\n${passing.reply}` } : line
     turn.stage = "cues"

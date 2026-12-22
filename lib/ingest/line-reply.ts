@@ -27,7 +27,7 @@ import { finishTodo } from "./apply-todos"
 import { applyTodoAmend, readTodoAmend } from "./todo-amend"
 import { CLAIM_TYPE_ID } from "@/lib/modas/claim-type"
 import { cueBody } from "./loop-reply-read"
-import { replyStillOn, replyToLoop } from "./loop-reply"
+import { closeLoopByWord, replyStillOn, replyToLoop } from "./loop-reply"
 import { withDefaultItemWriteSource } from "@/lib/item-write-source"
 
 /** G1c: writes from this door name it; a caller's own source still wins. */
@@ -164,6 +164,9 @@ export async function replyToLine(text: string, ref: LineRef & { pair?: string }
   // A reply to an "Open loop:" cue closes the loop and the to-dos that are its errand (`loop-reply.ts`).
   const cue = [ref.text, ref.pair ?? ""].find((t) => cueBody(t))
   if (cue) {
+    // "close this", "never mind", "not a loop": the loop closes and no To Do is touched.
+    const shut = closeLoopByWord(text, cue, now)
+    if (shut) return shut
     let how: Resolution | null = readResolution(text)
     let by = "code"
     const loopLabel = cueBody(cue) ?? cue
