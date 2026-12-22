@@ -355,6 +355,11 @@ body.win95-app button.id-expert-trace-key {
   color: #7d868c;
 }
 
+.id-expert-proposal-note.is-under {
+  margin: 2px 0 0 20px;
+  font-size: 11px;
+}
+
 .id-expert-proposal-keys {
   display: flex;
   gap: 6px;

@@ -37,6 +37,7 @@ export type FactSection =
   | "Other"
   | "When"
   | "Texts"
+  | "Places"
 
 /** The name a section goes by in the prompt. "Links" alone read as web links to a small model. */
 export const SECTION_WORD: Record<FactSection, string> = {
@@ -57,6 +58,7 @@ export const SECTION_WORD: Record<FactSection, string> = {
   Seen: "Seen",
   Other: "Other field",
   When: "When",
+  Places: "List it could go on",
   Texts: "Texts",
 }
 
@@ -67,7 +69,7 @@ export interface ItemFact {
   /** What the line is about: an attribute name, a note's day, a step's place in the tree. */
   label: string
   text: string
-  /** The step id (Steps) or attribute id (Attributes) the line reads, so a proposal can point at it. */
+  /** The step id (Steps), attribute id (Attributes) or list id (Lists, Places) the line reads, so a proposal can point at it. */
   ref?: string
 }
 
@@ -110,6 +112,7 @@ const LETTER: Record<FactSection, string> = {
   Seen: "V",
   Other: "O",
   When: "E",
+  Places: "G",
   Texts: "M",
 }
 
@@ -395,7 +398,7 @@ export function itemFacts(item: Task, src: FactSources): ItemFact[] {
   for (const id of item.lists ?? []) {
     const n = src.lists.find((l) => l.id === id)?.name
     const at = item.listAddedAt?.[id]
-    if (n) add("Lists", "List", `${n}${at ? ` (added ${day(at)})` : ""}${src.unconfirmedListIds?.includes(id) ? ` [${UNCONFIRMED_LABEL}]` : ""}`)
+    if (n) add("Lists", "List", `${n}${at ? ` (added ${day(at)})` : ""}${src.unconfirmedListIds?.includes(id) ? ` [${UNCONFIRMED_LABEL}]` : ""}`, undefined, id)
   }
   for (const tag of item.tags ?? []) add("Tags", "Tag", tag)
 
@@ -518,6 +521,7 @@ const BASE: Record<FactSection, number> = {
   Other: 2,
   History: 1,
   When: 900,
+  Places: 800,
   Texts: 8,
 }
 

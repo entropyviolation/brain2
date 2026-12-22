@@ -3,7 +3,7 @@
  *
  * Pure. When the person tells the expert news ("I sent the designs, now I only
  * need to redo the inserts…") the expert does not only say it back: it offers
- * changes as a card the person ticks and applies. Six kinds:
+ * changes as a card the person ticks and applies. The kinds:
  *
  * - `note`: a dated note. Always the person's own words, offered by code for
  *   any message that reads as news, not a question.
@@ -14,6 +14,8 @@
  * - `attribute`: set one attribute the item already has.
  * - `watch_folder`: a folder path in the message. File changes there become
  *   sittings on the item (`folder-watch.ts`). Found by code, never the model.
+ * - `list_add`, `list_remove`, `tag_add`, `tag_remove`: where this item belongs (`places.ts`). Found by code; the
+ *   model may offer a list only from the `G` and `L` facts it was shown.
  * - `link`: a relationship stated about this item (`relate.ts`). The other
  *   item is created when it does not exist yet. Found by code, never the model.
  *   `holderKey` stores the link on that other person instead ("Will lives in Greenwich").
@@ -24,17 +26,21 @@
 
 import type { ItemFact } from "./facts"
 
-export type ProposalKind = "note" | "seen" | "fact" | "add_step" | "step_done" | "attribute" | "watch_folder" | "link"
+export type ProposalKind = "note" | "seen" | "fact" | "add_step" | "step_done" | "attribute" | "watch_folder" | "link" | "list_add" | "list_remove" | "tag_add" | "tag_remove"
 
 export interface ExpertProposal {
   id: string
   kind: ProposalKind
-  /** Note text, step words, attribute value, or folder path. */
+  /** Note text, step words, attribute value, folder path, list name or tag. */
   text: string
-  /** Step id (`step_done`; the parent for `add_step`) or attribute id. */
+  /** Step id (`step_done`; the parent for `add_step`), attribute id, list id, or relation id. */
   ref?: string
   /** What `ref` reads as: the step's words or the attribute's name. */
   label?: string
+  /** A partial match: the card starts it unticked. */
+  unsure?: boolean
+  /** Things to know before applying ("Another copy of this is already on that list"). */
+  why?: string[]
   /** Open until applied or dismissed. */
   state?: "open" | "applied" | "dismissed"
   /** A note or a sighting: the local day it is about. Editable on the card. */
@@ -64,7 +70,7 @@ export const PROPOSALS_SCHEMA: Record<string, unknown> = {
   items: {
     type: "object",
     properties: {
-      kind: { type: "string", enum: ["add_step", "step_done", "attribute"] },
+      kind: { type: "string", enum: ["add_step", "step_done", "attribute", "list_add", "list_remove"] },
       text: { type: "string", maxLength: 200 },
       ref: { type: "string", maxLength: 8 },
     },
@@ -134,6 +140,11 @@ export function checkProposals(raw: unknown, facts: readonly ItemFact[]): Expert
       if (norm(fact.text) === norm(words)) continue
       seen.add(`attr:${fact.ref}`)
       out.push({ id: proposalId(), kind: "attribute", text: words, ref: fact.ref, label: fact.label, state: "open" })
+    } else if (kind === "list_add" || kind === "list_remove") {
+      // Only a list the model was shown: one it could go on (G), or one it is on (L).
+      if (!fact?.ref || fact.section !== (kind === "list_add" ? "Places" : "Lists") || seen.has(`${kind}:${fact.ref}`)) continue
+      seen.add(`${kind}:${fact.ref}`)
+      out.push({ id: proposalId(), kind, text: kind === "list_add" ? fact.label : fact.text.replace(/ \(added [^)]*\)| \[[^\]]*\]$/g, ""), ref: fact.ref, state: "open" })
     }
   }
   return out
@@ -157,7 +168,15 @@ export function proposalLine(p: ExpertProposal): string {
     case "step_done":
       return `Mark done: ${p.text}`
     case "attribute":
-      return `Set ${p.label ?? "attribute"} to ${p.text}`
+      return p.text ? `Set ${p.label ?? "attribute"} to ${p.text}` : `Clear ${p.label ?? "attribute"}`
+    case "list_add":
+      return `Add to list: ${p.text}`
+    case "list_remove":
+      return `Take off list: ${p.text}`
+    case "tag_add":
+      return `Add tag: ${p.text}`
+    case "tag_remove":
+      return `Remove tag: ${p.text}`
     case "watch_folder":
       return `Count changes in this folder as work: ${p.text}`
     case "link": {
@@ -194,6 +213,6 @@ export function honestAnswer(said: string, answer: string, proposals: readonly E
   const writes = proposals.filter((p) => p.kind !== "note")
   const truth = writes.length
     ? `I have not changed the item yet. The card below can write: ${writes.map(proposalLine).join("; ")}. Nothing is saved until you press Apply.`
-    : "I have not changed the item. I can file a note, a step, a step tick, an attribute it already has, or a link to another item. That change is not on the card."
+    : "I have not changed the item. I can file a note, a step, a step tick, an attribute it already has, a list, a tag, or a link to another item. That change is not on the card."
   return { text: [truth, ...kept].join(" ").trim(), fixed: true }
 }

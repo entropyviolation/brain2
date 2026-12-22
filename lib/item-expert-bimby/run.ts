@@ -23,7 +23,10 @@ import { chatCrew } from "@/lib/bim-flow/chat-models"
 import { ollamaCall, type ModelCall } from "@/lib/bim-flow/ollama"
 import { unconfirmedStructureNow } from "@/lib/graph-integrity/read"
 import { formatHistoryLine, listItemActivity } from "@/lib/item-activity"
+import { isArtifactName, skipListIdsFor } from "@/lib/bim-flow/vault-search"
 import { useItemTypeStore } from "@/lib/item-type-store"
+import { resolveItemSchema } from "@/lib/item-types"
+import { isOperation } from "@/lib/operations"
 import { itemTitle } from "@/lib/item-utils"
 import { isSecret, withoutSecrets } from "@/lib/secrets"
 import { secretsShown } from "@/lib/secrets-store"
@@ -39,6 +42,7 @@ import { itemFacts, type ItemFact } from "./facts"
 import { lastFolderChange } from "./folder-watch"
 import { personFileProposals, severalSightings } from "./person-file"
 import { checkProposals, codeProposals, honestAnswer, proposalId, proposalLine, type ExpertProposal } from "./propose"
+import { asksForPlace, coreWords, findPlaces, missedAsk, placeFacts, placesAnswer, readCommands, type PlaceWorld } from "./places"
 import { linkProposals, relateFrom } from "./relate"
 import { lineId, mergeThread, normalizeThread, sameThread } from "./thread-merge.mjs"
 import { checkWhen, guessWhen, timeHint, whenFacts, whenWhy, type WhenGuess } from "./when"
@@ -74,6 +78,68 @@ export function liveFacts(item: Task): ItemFact[] {
     unconfirmedLinkIds: open.links.get(item.id),
     unconfirmedType: !!open.types.get(item.id)?.length,
   })
+}
+
+const plainTitle = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()
+
+/** Every place this item could be put, from the live stores (read only). Secret items stay out. */
+export function livePlaces(item: Task): PlaceWorld {
+  const { tasks: all, lists } = useTaskStore.getState()
+  const types = useItemTypeStore.getState().types
+  const tasks = withoutSecrets(all, secretsShown("chat"))
+  const type = types.find((t) => t.id === item.type)
+  const defs = [...resolveItemSchema(item, lists, types)]
+  for (const d of item.itemAttributeDefinitions ?? []) if (!defs.some((x) => x.id === d.id)) defs.push(d)
+  const skip = skipListIdsFor(lists)
+  const count = new Map<string, { n: number; same: number }>()
+  const tags = new Set<string>()
+  const texts = defs.filter((d) => d.type !== "boolean" && d.type !== "selection")
+  const used = new Map<string, Map<string, number>>()
+  const title = plainTitle(itemTitle(item))
+  // A pasted row can keep its author in the title: "Dune" and "Dune  Frank Herbert" are one book.
+  const names = new Set([title, ...Object.values(item.attributes ?? {}).flatMap((v) => (typeof v === "string" && v.length < 80 ? [`${title} ${plainTitle(v)}`] : []))])
+  const copies: { title: string; lists: string[] }[] = []
+  for (const t of tasks) {
+    const same = t.type === item.type
+    for (const id of t.lists ?? []) {
+      const c = count.get(id) ?? { n: 0, same: 0 }
+      count.set(id, { n: c.n + 1, same: c.same + (same ? 1 : 0) })
+    }
+    for (const tag of t.tags ?? []) tags.add(tag)
+    if (!same) continue
+    for (const d of texts) {
+      const v = t.attributes?.[d.id]
+      if (typeof v !== "string" || !v.trim()) continue
+      const row = used.get(d.id) ?? new Map<string, number>()
+      row.set(v.trim(), (row.get(v.trim()) ?? 0) + 1)
+      used.set(d.id, row)
+    }
+    if (t.id !== item.id && title && t.lists?.length && names.has(plainTitle(itemTitle(t)))) copies.push({ title: itemTitle(t), lists: t.lists })
+  }
+  // A text column is a checkbox when nearly all it holds is a tick ("X"); the tick used most is the one to write.
+  const marks: Record<string, string> = {}
+  for (const [id, row] of used) {
+    const ticks = [...row].filter(([v]) => /^(?:x|yes|y|✓|✔)$/i.test(v)).sort((a, b) => b[1] - a[1])
+    const total = [...row.values()].reduce((a, b) => a + b, 0)
+    if (ticks.length && ticks.reduce((a, [, n]) => a + n, 0) >= total * 0.6) marks[id] = ticks[0]![0]
+  }
+  return {
+    title: itemTitle(item),
+    nouns: [type?.name, type?.pluralName, type?.itemLabel].filter((n): n is string => !!n),
+    lists: lists.filter((l) => l.name?.trim() && !isArtifactName(l.name)).map((l) => ({ id: l.id, name: l.name, count: count.get(l.id)?.n ?? 0, sameType: count.get(l.id)?.same ?? 0, ...(skip.has(l.id) ? { skip: true } : {}) })),
+    onLists: item.lists ?? [],
+    defs,
+    attributes: item.attributes ?? {},
+    marks,
+    tags: [...tags],
+    itemTags: item.tags ?? [],
+    operations: tasks.filter((t) => isOperation(t) && !t.completed && t.id !== item.id).map((t) => ({ id: t.id, title: itemTitle(t) })),
+    linked: [
+      ...(item.links ?? []).filter((l) => l.relation === "part-of").map((l) => l.targetId),
+      ...tasks.filter((t) => t.links?.some((l) => l.relation === "has-part" && l.targetId === item.id)).map((t) => t.id),
+    ],
+    copies,
+  }
 }
 
 /** "Why was it blocked" answers from period reviews for this item, newest first. */
@@ -181,6 +247,8 @@ export async function askItemExpert(input: {
   model?: ExpertModel
   /** The when-guess to use instead of reading the live stores (tests). */
   when?: WhenGuess | null
+  /** The places to look in, instead of the live stores (tests). */
+  places?: PlaceWorld
   /** Clock for a biography's days (tests). */
   now?: Date
   /**
@@ -191,9 +259,34 @@ export async function askItemExpert(input: {
 }): Promise<ExpertLine> {
   const started = Date.now()
   const title = itemTitle(input.item) || "this item"
+  // Where it belongs: found in code, offered as a card, no model. A bare name after "Which one do you mean?" is the answer.
+  const world = input.places ?? livePlaces(input.item)
+  const last = input.thread.at(-1)
+  const asked = last?.who === "expert" ? last.asked : undefined
+  const direct = readCommands(input.said, world).length > 0
+  const answers = !direct && asked && input.said.trim().length <= 80 && !input.said.includes("?")
+  const placeSaid = answers ? `${{ mark: "mark this as", tag: "tag this", add: "add this to", remove: "remove this from", move: "move this to" }[asked]} ${input.said}` : input.said
+  const found = findPlaces(placeSaid, world)
+  if (found && (found.offers.length || found.already.length)) {
+    const thought = `Compared "${readCommands(placeSaid, world).flat().map((c) => c.target)[0]}" (${[...coreWords(readCommands(placeSaid, world)[0]![0]!.target, world.nouns)].join(", ")}) with ${world.lists.length} lists, ${world.defs.length} fields, ${world.tags.length} tags and ${world.operations.length} operations. Nothing is written until Apply.`
+    return {
+      id: proposalId().replace("xp-", "e-"),
+      who: "expert",
+      text: placesAnswer(found),
+      thought,
+      by: "code",
+      ms: Date.now() - started,
+      at: new Date().toISOString(),
+      ...(found.offers.length ? { proposals: found.offers } : {}),
+      ...(found.missed.length ? { asked: found.missed[0]!.verb } : {}),
+    }
+  }
+  const missed = direct && found?.missed.length ? found.missed : null
+  const wantsPlace = !!missed || asksForPlace(input.said)
+  const nearby = wantsPlace ? placeFacts(input.said, world) : []
   const isNews = codeProposals(input.said).some((p) => p.kind === "note")
   const guess = isNews ? (input.when !== undefined ? input.when : await liveWhen(input.item, input.said)) : null
-  const base = [...(input.facts ?? liveFacts(input.item)), ...(guess ? whenFacts(guess) : [])]
+  const base = [...(input.facts ?? liveFacts(input.item)), ...(guess ? whenFacts(guess) : []), ...nearby]
   const text = await textToolFacts(input.item, input.said, title, input.texts)
   let facts = [...base, ...text.facts]
   let toolNote = text.note
@@ -213,11 +306,12 @@ export async function askItemExpert(input: {
   const linkNote = links.length ? `A link card is already offered: ${links.map(proposalLine).join("; ")}. Say that in one short sentence. Do not say it was saved.` : ""
   const withProposals = (line: ExpertLine, extra: ExpertProposal[] = []): ExpertLine => {
     const all = [...fromCode, ...extra]
-    return { ...line, id: proposalId().replace("xp-", "e-"), ...(text.facts.length ? { sources: text.facts } : {}), ...(all.length ? { proposals: all } : {}) }
+    return { ...line, id: proposalId().replace("xp-", "e-"), ...(text.facts.length || nearby.length ? { sources: [...text.facts, ...nearby] } : {}), ...(all.length ? { proposals: all } : {}) }
   }
   const sightOpts = { person: input.item.type === PERSON_TYPE_ID || !!input.item.personProfile, now: input.now }
   const code = (why: string): ExpertLine => {
     const r = scriptAnswer(title, facts, input.said, sightOpts)
+    if (missed && !fromCode.length) return { ...withProposals({ who: "expert", text: missedAsk(missed), thought: why || "Nothing in the vault has that name.", by: "code", ms: Date.now() - started, at: at() }), asked: missed[0]!.verb }
     const writes = fromCode.filter((p) => p.kind !== "note")
     const filing = writes.length > 0 || (isNews && fromCode.length > 0)
     const textAnswer = writes.length
@@ -237,7 +331,7 @@ export async function askItemExpert(input: {
   if (!model.call || !model.ladder.length) return code("")
 
   const askModel = async (sheet: readonly ItemFact[], tools: boolean, note: string): Promise<{ name: string; value: ExpertReply } | { why: string }> => {
-    const prompt = expertPrompt(title, sheet, input.thread, input.said, { tools, note })
+    const prompt = expertPrompt(title, sheet, input.thread, input.said, { tools, note, places: wantsPlace })
     let why = ""
     for (const name of model.ladder) {
       try {
@@ -269,6 +363,8 @@ export async function askItemExpert(input: {
   if (!turned.value.answer) return code("The model asked for a search and then gave no answer.")
   if (!several && guess && !guess.by) fromCode = datedNote(fromCode.map((p) => (p.kind === "note" ? { ...p, on: undefined, onBy: undefined, onWhy: undefined } : p)), guess, checkWhen(turned.value.when, guess))
   const placed = checkProposals(turned.value.proposals, facts)
+  // A command with nothing to offer gets the plain question, not a small model's account of its own rules.
+  if (missed && !placed.length && !fromCode.length) return code(`The model offered nothing. ${turned.value.thought}`)
   // The reply may only describe writes that are on its card (touring review, 2026-12-03).
   const honest = honestAnswer(input.said, turned.value.answer, [...fromCode, ...placed])
   const thought = [toolNote, honest.fixed ? `${turned.value.thought} The reply said a change was made; the card does not make it, so that sentence was replaced.`.trim() : turned.value.thought]

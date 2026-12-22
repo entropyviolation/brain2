@@ -31,6 +31,8 @@ export interface ExpertLine {
   at: string
   /** Changes the expert offers to write on the item (expert lines only). */
   proposals?: ExpertProposal[]
+  /** The expert asked which place was meant; a bare name in the next line is the answer to this verb. */
+  asked?: "mark" | "tag" | "add" | "remove" | "move"
   /** ISO time a proposal on this line was applied or dismissed. The later copy wins a merge. */
   editedAt?: string
   /** Facts that are not on the item (text-tool results), so a cite chip can still show them. */
@@ -72,12 +74,16 @@ export function threadText(lines: readonly ExpertLine[], keep = 6): string {
     .join("\n")
 }
 
+/** Said only when the message is about where the item goes, so other turns keep their room for facts. */
+const PLACES_RULE =
+  "This message is about where the item belongs or what to set on it. G facts are the person's lists it could go on; L facts are lists it is on. Offer changes in `proposals`: `list_add` with ref = a G id, `list_remove` with ref = an L id, `attribute` with ref = an A id. Use text = the list's name or the new value. Offer several when several fit. Never name a list that is not a G or L fact. If none fits, `proposals` is [] and the answer asks which list, field or tag they mean."
+
 export function expertPrompt(
   title: string,
   facts: readonly ItemFact[],
   thread: readonly ExpertLine[],
   said: string,
-  opts: { tools?: boolean; note?: string } = {},
+  opts: { tools?: boolean; note?: string; places?: boolean } = {},
 ): { system: string; user: string } {
   const system = [
     `You are the Item Expert, a small helper that knows one item in the person's second brain: "${title}".`,
@@ -98,6 +104,9 @@ export function expertPrompt(
     "With news, fill `proposals`: `step_done` with ref = the S id of an [open] step the news says is finished; `add_step` with text = a short new step (a verb first, under 8 words) for each thing still to do that no step covers, ref = the S id of a parent step or \"\"; `attribute` with ref = an A id and text = the new value, only when the news plainly sets it. Never propose a step that already exists. For a question, `proposals` is [].",
     "E facts (When) are days found in the person's own calendar, trips, places, spends, texts and day logs inside the time the news names. When there are E facts, set `when` to the YYYY-MM-DD of the E day the news most likely happened on, and name that day and the E line that shows it in one short sentence. If no E day fits, set `when` to \"\" and say the day was not found. Never pick a day that is not an E fact.",
     "A statement of how this item relates to someone or something (\"is dating\", \"lives in\", \"part of\", \"blocks\", and any other relation this vault names) is filed by the app as a link. The other item is made when it is new. Never propose that link yourself, and never say a person or an item was created or linked.",
+    ...(opts.places
+      ? [PLACES_RULE]
+      : []),
     "You never change the item yourself. Only a card the person applies writes anything. Never say that something was changed, added, set, tagged, scheduled or made; say what the card offers, or that the change is not one you can offer.",
     "Plain sentences. No emoji. Keep it short unless asked for more.",
     "`thought` is one or two sentences on how you found the answer.",
@@ -105,7 +114,7 @@ export function expertPrompt(
   const prior = threadText(thread)
   // The model reads 4,096 tokens in all (`NUM_CTX` in `lib/bim-flow/ollama.ts`); the thread and the question come out of the facts' share.
   // News needs room for proposals in the reply, so its sheet is a little shorter.
-  const budget = Math.max(2500, (isUpdate(said) ? 7600 : 8600) - prior.length - said.length)
+  const budget = Math.max(2500, (isUpdate(said) ? 7600 : 8600) - prior.length - said.length - (opts.places ? PLACES_RULE.length : 0))
   const user = [
     `Facts about "${title}":`,
     factSheet(facts, budget, said),

@@ -7,7 +7,8 @@
  * number, a question about texts also reads that person's texts. Each answer shows the facts
  * it used as source chips, and a Trace with the model's thought. The expert
  * writes only what the person ticks on a proposal card: a dated note, new or
- * finished steps, an attribute, a folder to watch, or a link to another item,
+ * finished steps, an attribute, a list or tag to add or take off, a folder to
+ * watch, or a link to another item,
  * made new when you name someone or something that is not in the vault yet
  * (`lib/item-expert-bimby/apply.ts`).
  * The thread syncs through the hub on open, after each turn, and every 20 s
@@ -324,7 +325,7 @@ function ProposalCard({
   onDecide: (picks: ExpertProposal[] | null, opts: { backfill?: boolean; penId?: string }) => string | undefined
 }) {
   const open = proposals.filter((p) => !p.state || p.state === "open")
-  const [ticked, setTicked] = useState<Set<string>>(() => new Set(open.map((p) => p.id)))
+  const [ticked, setTicked] = useState<Set<string>>(() => new Set(open.filter((p) => !p.unsure).map((p) => p.id)))
   const [texts, setTexts] = useState<Record<string, string>>({})
   const [ons, setOns] = useState<Record<string, string>>({})
   const [backfill, setBackfill] = useState(false)
@@ -369,6 +370,11 @@ function ProposalCard({
             />
             <span>{proposalLine(p)}</span>
           </label>
+          {p.why?.map((w) => (
+            <p key={w} className="id-expert-proposal-note is-under">
+              {w}
+            </p>
+          ))}
           {p.kind === "note" || p.kind === "seen" ? (
             <>
               {p.kind === "note" ? (

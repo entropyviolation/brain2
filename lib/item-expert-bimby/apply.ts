@@ -11,13 +11,15 @@
  * from 30 days back when `backfill` is on. A link uses the other item when
  * one already has that name, and makes one (a person, a place, or the
  * relation's type) when it does not. A link with a holder is written on that
- * person ("Will lives in Greenwich"), in the same undo step.
+ * person ("Will lives in Greenwich"), in the same undo step. Adding to a list
+ * applies that list's defaults, as dropping the item on it does; a list that is
+ * gone by the time of Apply is left out.
  */
 
 import { discardUndo, runAsAction } from "@/lib/action-history"
 import { commitItemEdit } from "@/lib/commit-item-edit"
 import { formatLocalDateKey, formatLocalHhmm } from "@/lib/date-utils"
-import { createListItem, itemTitle } from "@/lib/item-utils"
+import { createListItem, itemTitle, withListMembership } from "@/lib/item-utils"
 import { registerItemWriteSurface } from "@/lib/item-write-source"
 import { resolveItemSchema } from "@/lib/item-types"
 import { useItemTypeStore } from "@/lib/item-type-store"
@@ -53,6 +55,8 @@ export function proposalPatch(item: Task, picks: readonly ExpertProposal[], opts
   const attrs: Record<string, AttributeValue> = { ...(item.attributes ?? {}) }
   const folders: WatchedFolder[] = [...(item.watchedFolders ?? [])]
   let links = item.links
+  let onLists = [...(item.lists ?? [])]
+  let tags = [...(item.tags ?? [])]
   let profile = item.personProfile ? { ...item.personProfile } : undefined
   let interactions = [...(profile?.interactions ?? [])]
   let saws = 0
@@ -85,7 +89,7 @@ export function proposalPatch(item: Task, picks: readonly ExpertProposal[], opts
     } else if (p.kind === "attribute" && p.ref) {
       const def = resolveItemSchema(item, useTaskStore.getState().lists, useItemTypeStore.getState().types).find((d) => d.id === p.ref)
       // Files, images, item links, goals and formulas are not set from words.
-      if (def && !["string", "number", "selection", "boolean", "datetime"].includes(def.type)) continue
+      if (def && !["string", "text", "number", "selection", "boolean", "datetime"].includes(def.type)) continue
       const asNumber = Number(p.text.replace(/[, ]/g, ""))
       attrs[p.ref] =
         def?.type === "boolean"
@@ -94,6 +98,25 @@ export function proposalPatch(item: Task, picks: readonly ExpertProposal[], opts
             ? asNumber
             : p.text.trim()
       patch.attributes = attrs
+    } else if (p.kind === "list_add" && p.ref && !onLists.includes(p.ref)) {
+      const list = useTaskStore.getState().lists.find((l) => l.id === p.ref)
+      if (!list) continue
+      onLists = [...onLists, list.id]
+      patch.lists = onLists
+      const joined = withListMembership({ ...item, attributes: attrs, lists: onLists }, list, useItemTypeStore.getState().types)
+      if (joined.type !== item.type) patch.type = joined.type
+      const seeded = Object.entries(joined.attributes ?? {}).filter(([k]) => !(k in attrs))
+      for (const [k, v] of seeded) attrs[k] = v as AttributeValue
+      if (seeded.length) patch.attributes = attrs
+    } else if (p.kind === "list_remove" && p.ref && onLists.includes(p.ref)) {
+      onLists = onLists.filter((id) => id !== p.ref)
+      patch.lists = onLists
+    } else if (p.kind === "tag_add" && p.text.trim() && !tags.some((t) => t.toLowerCase() === p.text.trim().toLowerCase())) {
+      tags = [...tags, p.text.trim()]
+      patch.tags = tags
+    } else if (p.kind === "tag_remove" && tags.includes(p.text)) {
+      tags = tags.filter((t) => t !== p.text)
+      patch.tags = tags
     } else if (p.kind === "watch_folder" && p.text.trim() && !folders.some((f) => f.path === p.text.trim())) {
       const since = opts.backfill ? new Date(now.getTime() - 30 * 86_400_000) : now
       folders.push({ path: p.text.trim(), since: since.toISOString(), ...(opts.penId ? { penId: opts.penId } : {}) })
@@ -135,8 +158,10 @@ function realizeOne(selfId: string, p: ExpertProposal, made: string[]): ExpertPr
   if (def?.fromTypes?.length && !def.fromTypes.includes(self.type ?? "")) return null
   const live = useTaskStore.getState()
   const found = matchRelateItem(name, live.tasks.map(relateFrom), selfId, def?.toTypes)
-  if (found.ambiguous) return null
-  const hit = found.item
+  // An offer that already names its item by id keeps it, even when two items share the title.
+  const named = p.otherId ? live.tasks.find((t) => t.id === p.otherId && itemTitle(t) === name) : undefined
+  if (found.ambiguous && !named) return null
+  const hit = named ? relateFrom(named) : found.item
   if (hit) {
     const inverse = def?.inverse ?? p.ref
     const other = live.tasks.find((t) => t.id === hit.id)
@@ -210,6 +235,9 @@ export function applyProposals(itemId: string, picks: readonly ExpertProposal[],
         count("add_step") ? `${count("add_step")} new step${count("add_step") === 1 ? "" : "s"}` : "",
         count("step_done") ? `${count("step_done")} step${count("step_done") === 1 ? "" : "s"} done` : "",
         count("attribute") ? `${count("attribute")} attribute${count("attribute") === 1 ? "" : "s"}` : "",
+        count("list_add") ? `it onto ${count("list_add")} list${count("list_add") === 1 ? "" : "s"}` : "",
+        count("list_remove") ? `it off ${count("list_remove")} list${count("list_remove") === 1 ? "" : "s"}` : "",
+        count("tag_add") + count("tag_remove") ? "a tag change" : "",
         count("watch_folder") ? "a watched folder" : "",
         n ? (n === 1 ? "a link" : `${n} links`) : "",
       ].filter(Boolean)
