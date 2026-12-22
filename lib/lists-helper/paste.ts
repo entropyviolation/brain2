@@ -74,9 +74,11 @@ function headerOf(s: string, lines: string[], at: number, plain: boolean): strin
   return null
 }
 
-/** A section name as a tag: no colon, one line, no longer than 40 characters. */
+/** A section name as a tag: no colon, one line, no longer than 40 characters, cut between words. */
 export function tagOf(name: string): string | undefined {
-  const tag = name.replace(/\s+/g, " ").replace(/[:.]+$/, "").trim().slice(0, 40).trim()
+  const whole = name.replace(/\s+/g, " ").replace(/[:.]+$/, "").trim()
+  const cut = whole.length > 40 ? whole.slice(0, 41).replace(/\s+\S*$/, "").replace(/\s+(?:&|and|or|of|the|for)$/i, "") : whole
+  const tag = cut.slice(0, 40).trim()
   return tag || undefined
 }
 

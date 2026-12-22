@@ -7,9 +7,10 @@
  */
 
 import { parseDueClause } from "./dates"
-import { bookListWords, booksFromAsk, isWhichAsk, looksLikeBookImport, parseBooks, whichListWords } from "./books"
+import { bookListWords, booksFromAsk, isWhichAsk, looksLikeBookImport, parseBooks, wantsOnlyNew, whichListWords } from "./books"
 import type { BookRow } from "./books"
 import type { Task } from "@/lib/types"
+import { listLabel } from "./membership"
 import { looksLikePaste, parsePaste } from "./paste"
 import { itemIdsIn, listsNamed, resolveFolder, resolveList, resolveType, type Resolved } from "./resolve"
 import { VIEW_FEATURES } from "@/lib/list-view-features/catalog"
@@ -392,6 +393,9 @@ function parseDocUpdate(w: World, t: string, ctx: Context): Intent | null {
 function listNamed(w: World, words: string, ctx: Context, line: string): { id: string } | Intent {
   const bare = words.replace(/\s+list$/i, "").trim()
   const tries = [...new Set([words, bare, `${bare} list`].filter(Boolean))]
+  // Two lists can share a name. The one that is open is the one meant.
+  const same = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim()
+  if (ctx.listId && tries.some((x) => same(x) === same(listLabel(w, ctx.listId!) ?? ""))) return { id: ctx.listId }
   let last: Resolved | undefined
   for (const x of tries) {
     const r = resolveList(w, x)
@@ -440,7 +444,7 @@ function parseBookImport(w: World, t: string, ctx: Context): Intent | null {
   listId ??= ctx.listId
   if (!listId) return err('Which list should these go on? Open the list and ask from its BIMBY key, or name it: into my "Reading list".')
   const read = parseBooks(t)
-  return { kind: "tool", call: { tool: "add-books", listId, books: read.books, ...(read.skipped ? { skipped: read.skipped } : {}) } }
+  return { kind: "tool", call: { tool: "add-books", listId, books: read.books, ...(read.skipped ? { skipped: read.skipped } : {}), ...(read.asides ? { asides: read.asides } : {}), ...(wantsOnlyNew(t) ? { onlyNew: true } : {}) } }
 }
 
 // ---------------------------------------------------------------- pasted blocks

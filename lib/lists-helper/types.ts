@@ -120,6 +120,10 @@ export type ToolCall =
       books: { author: string; title: string; note: string; section: string; orWith?: string }[]
       /** Lines of the text that were neither a thing nor a header. */
       skipped?: number
+      /** The ask said "that aren't already on it": a thing on the list is not touched, not even with a note. */
+      onlyNew?: boolean
+      /** What was decided about lines that named more than one thing, for the plan to say. */
+      asides?: string[]
     }
   | { tool: "which-of"; listId: string; books: { author: string; title: string; note: string; section: string; orWith?: string }[] }
   | {

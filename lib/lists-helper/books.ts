@@ -10,6 +10,9 @@
  * "Based on my list, which of these would I most enjoy?" ranks those lines against the list. The score is how
  * many of the list's own titles and makers the sentence names. A follow-up that does not repeat the text uses
  * the paste just read.
+ *
+ * A chat's answer is the other common shape: `Title by Name`, then "Why it fits: …" on the line under it. "that
+ * aren't already on it" in the ask leaves what is on the list alone instead of noting it again.
  */
 
 import { composeListAttributes } from "@/lib/item-types"
@@ -39,6 +42,8 @@ export interface BookText {
   books: BookRow[]
   /** Lines that were neither a book nor a header. */
   skipped: number
+  /** What was decided about a line that named more than one thing. */
+  asides?: string[]
 }
 
 const NAME_WORD = "[A-ZÀ-ÖØ-Þ][\\p{L}.'’-]*"
@@ -59,42 +64,164 @@ function splitTitle(rest: string): { title: string; note: string } {
 
 const plausibleTitle = (t: string) => t.length >= 2 && t.length <= 140 && /^[\p{Lu}\d]/u.test(t) && !/^(?:you|it|this|that|they|there)\b/i.test(t)
 
-/** A pasted recommendation text read into books. Never throws; lines that are not books are counted, not guessed at. */
+/** "Why it fits: …", "Reason: …": the line under a thing that says why it was named. The label itself is dropped. */
+const WHY_LINE = /^(?:why\b[^:.?!]{0,40}|reasons?|notes?|rationale|relevance|because)\s*[:—–]\s*(.*)$/i
+const PERSON = `${NAME_WORD}(?:\\s+(?:${NAME_WORD}|de|del|van|von|der|den|la|le|du|di|da|bin|al|el|of)){0,5}`
+const PEOPLE = `${PERSON}(?:(?:,\\s*(?:and|&)|,|\\s+and|\\s+&)\\s+${PERSON}){0,4}`
+/** `Title by Name (an aside) — why`; all but the title and the name may be missing. */
+const BY_LINE = new RegExp(`^(.+?),?\\s+by\\s+(${PEOPLE})(?:\\s*\\(([^()]*)\\))?(?:\\s*[—–:.]\\s*(.*)|\\s+-\\s+(.*))?$`, "u")
+/** "A or B (specifically Name's C)": the text settles on C. */
+const SPECIFICALLY = /^(.+\sor\s.+?)\s*\((?:specifically|namely|i\.e\.,?)\s+(.+)\)[.]?$/i
+const OWNED_BY = new RegExp(`^(${PERSON})['’]s\\s+(.+)$`, "u")
+/** "Call the bank by Friday" names a day, not a maker. */
+const A_TIME = /^(?:(?:next|this|end|early|late|new year)\b|(?:mon|tues?|wednes|thurs?|fri|satur|sun)day\b|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)(?:[a-z]*)\.?$|(?:january|february|march|april|june|july|august|september|october|november|december)\b|noon\b|midnight\b|tomorrow\b|today\b)/i
+const ADD_ASK = /\b(?:add|import|put|save|file)\b/i
+const FROM_TEXT = /\b(?:details?|following|above|below|this text)\b/i
+
+/** Where the ask sits: among the first three lines, or the last line when the text was pasted first. -1 when neither. */
+function askAt(lines: readonly string[]): number {
+  const said = lines.flatMap((l, i) => (l.trim() ? [i] : []))
+  const asks = (i: number) => ADD_ASK.test(lines[i]!) && FROM_TEXT.test(lines[i]!)
+  const last = said.at(-1)
+  return said.slice(0, 3).find(asks) ?? (last !== undefined && asks(last) && /\blist\b/i.test(lines[last]!) ? last : -1)
+}
+
+interface Thing {
+  picks: { title: string; author: string }[]
+  note: string
+  /** What was read out of a line that named more than one thing, for the plan to say. */
+  aside?: string
+}
+
+/**
+ * One `Title by Name` line. `sure` means a why-line follows, so it is a thing even with no name, or a one-word one.
+ * Two titles under one name are both kept: the name goes to the nearer one, because the text does not say whose the
+ * first is.
+ */
+function readThing(line: string, sure: boolean, bulleted: boolean): Thing | null {
+  if (line.length > 400) return null
+  const settled = SPECIFICALLY.exec(line)
+  if (settled) {
+    const inner = settled[2]!.trim()
+    const owned = OWNED_BY.exec(inner)
+    const by = owned ? null : BY_LINE.exec(inner)
+    const title = unquote(owned?.[2] ?? by?.[1] ?? inner)
+    if (plausibleTitle(title)) {
+      return { picks: [{ title, author: (owned?.[1] ?? by?.[2] ?? "").trim() }], note: "", aside: `One line named "${settled[1]!.trim()}" and then settled on "${title}", so I read only "${title}".` }
+    }
+  }
+  const m = BY_LINE.exec(line)
+  const author = m?.[2]?.trim() ?? ""
+  const named = m && !A_TIME.test(author) && (sure || /\s/.test(author)) && (sure || bulleted || /(?:^|\s)["“'‘(]?[\p{Lu}\d][^\s]*$/u.test(m[1]!))
+  if (!named) return sure && plausibleTitle(unquote(line)) ? { picks: [{ title: unquote(line), author: "" }], note: "" } : null
+  const title = unquote(m[1]!.trim())
+  if (!plausibleTitle(title)) return null
+  const note = [(m[4] ?? m[5] ?? "").trim(), m[3] ? `(${m[3].trim()})` : ""].filter(Boolean).join(" ")
+  const two = /^(.+?)\s+or\s+(\p{Lu}.*)$/u.exec(title)
+  if (two && [two[1]!, two[2]!].every((x) => x.split(/\s+/).length >= 3)) {
+    return {
+      picks: [{ title: unquote(two[1]!), author: "" }, { title: unquote(two[2]!), author }],
+      note,
+      aside: `One line offered "${two[1]}" or "${two[2]}" under one name (${author}). I read both and put the name on the second. Check who made them.`,
+    }
+  }
+  return { picks: [{ title, author }], note }
+}
+
+/**
+ * A pasted recommendation text read into books. Two shapes: `Name, Title. Why.` on one line, and `Title by Name` with
+ * the why on the line under it. Never throws; lines that are not books are counted, not guessed at.
+ */
 export function parseBooks(text: string): BookText {
   const books: BookRow[] = []
+  const asides: string[] = []
   let skipped = 0
   let section = ""
+  /** The heading over nothing so far: it counts as a line left out if no thing follows it. */
+  let idle = false
   const seen = new Set<string>()
   const lines = text.split("\n")
-  // The ask is the first line ("add any new … from the following text into my list:"); the text starts after it.
-  const ask = lines.findIndex((l) => /\b(?:add|import|put|save|file)\b/i.test(l) && /\b(?:details?|following|below|this text)\b/i.test(l))
-  for (const raw of lines.slice(ask < 0 ? 0 : ask + 1)) {
-    const line = clean(raw.replace(LEAD, ""))
-    if (!line || /\bwhich of (?:these|those|them)\b/i.test(line)) continue
+  const ask = askAt(lines)
+  const askIsLast = ask > 0 && !lines.slice(ask + 1).some((l) => l.trim())
+  let body = ask < 0 ? lines : askIsLast ? lines.slice(0, ask) : lines.slice(ask + 1)
+  // "… the reason why: Dune by Frank Herbert": the first thing may sit on the ask's own line.
+  const tail = ask >= 0 && !askIsLast ? /:\s+(\S.*)$/.exec(lines[ask]!)?.[1] : undefined
+  if (tail && readThing(clean(tail.replace(LEAD, "")), false, false)) body = [tail, ...body]
+
+  const rows = body.map((raw) => ({ line: clean(raw.replace(LEAD, "")), bulleted: /^\s*[-*•–—]\s+/.test(raw), indent: /^\s*/.exec(raw)![0].length })).filter((r) => r.line)
+  /** The books of the last `Title by Name` line, so the lines under it can say why. */
+  let open: { rows: BookRow[]; indent: number } | null = null
+  const take = (picks: Thing["picks"], note: string): BookRow[] => {
+    idle = false
+    return picks.flatMap((p, i) => {
+      const key = normalizeTitle(p.title)
+      if (!key || seen.has(key)) return []
+      seen.add(key)
+      const other = picks.length > 1 ? picks[1 - i]! : undefined
+      const row: BookRow = { author: p.author, title: p.title, note, section, ...(other ? { orWith: `${other.title}${other.author ? ` by ${other.author}` : ""}` } : {}) }
+      books.push(row)
+      return [row]
+    })
+  }
+  const say = (more: string) => {
+    for (const b of open?.rows ?? []) b.note = `${more} ${b.note}`.trim()
+  }
+
+  for (const [i, { line, bulleted, indent }] of rows.entries()) {
+    if (/\bwhich of (?:these|those|them)\b/i.test(line)) continue
+    const why = open ? WHY_LINE.exec(line) : null
+    if (why) {
+      say(why[1]!.trim())
+      continue
+    }
     const m = /[.?!"”)]$/.test(line) ? BOOK_LINE.exec(line) : null
+    const sure = WHY_LINE.test(rows[i + 1]?.line ?? "")
+    // "Name, Title. Why." wins when the line ends a sentence; "Gödel, Escher, Bach by Douglas Hofstadter" does not.
+    const thing = m && !sure ? null : readThing(line, sure, bulleted)
+    if (thing) {
+      if (thing.aside) asides.push(thing.aside)
+      open = { rows: take(thing.picks, thing.note), indent }
+      continue
+    }
     if (m) {
+      open = null
       const author = m[1]!.trim()
       const { title: head, note } = splitTitle(m[2]!)
       const two = OR_BOOK.exec(head)
       const picks = two ? [{ title: unquote(two[1]!), author }, { title: unquote(two[3]!), author: two[2]!.trim() }] : [{ title: head, author }]
-      if (!picks.every((p) => plausibleTitle(p.title))) {
-        skipped++
-        continue
-      }
-      for (const [i, p] of picks.entries()) {
-        const key = normalizeTitle(p.title)
-        if (!key || seen.has(key)) continue
-        seen.add(key)
-        const other = picks.length > 1 ? picks[1 - i]! : undefined
-        books.push({ author: p.author, title: p.title, note, section, ...(other ? { orWith: `${other.title} by ${other.author}` } : {}) })
-      }
+      if (!picks.every((p) => plausibleTitle(p.title))) skipped++
+      else take(picks, note)
+      continue
+    }
+    // Under a thing: a deeper bullet, or the first sentence after one that has no why yet, is about that thing.
+    const sentence = /[.?!"”)]$/.test(line)
+    if (open && ((bulleted && indent > open.indent) || (sentence && open.rows.some((b) => !b.note)))) {
+      for (const b of open.rows) b.note = `${b.note} ${line}`.trim()
+      continue
+    }
+    // A bullet beside `Title by Name` bullets is a thing whose maker was not given, never a heading.
+    if (open && bulleted && !sentence && !/:$/.test(line) && plausibleTitle(unquote(line))) {
+      open = { rows: take([{ title: unquote(line), author: "" }], ""), indent }
       continue
     }
     // A short line without a full stop is a header over the books under it.
-    if (line.length <= 80 && !/[.]$/.test(line)) section = line.replace(/[:.]+$/, "").trim()
-    else skipped++
+    if (line.length <= 80 && !/[.]$/.test(line)) {
+      if (idle) skipped++
+      section = line.replace(/[:.]+$/, "").trim()
+      idle = true
+      open = null
+    } else skipped++
   }
-  return { books, skipped }
+  if (idle) skipped++
+  return { books, skipped, ...(asides.length ? { asides } : {}) }
+}
+
+/** "… that aren't already on it", "skip the ones I already have": what is on the list is left exactly as it is. */
+export function wantsOnlyNew(text: string): boolean {
+  const lines = text.split("\n")
+  const at = askAt(lines)
+  const ask = lines[Math.max(at, 0)]!.slice(0, 500).replace(/’/g, "'")
+  return /\b(?:(?:are|is)n't|not|don't|doesn't)\s+(?:\w+\s+){0,2}?(?:already|yet)\b|\b(?:don't|do not)\s+(?:already\s+)?have\b|\b(?:skip|ignore|leave)\b[^.]*\balready\b|\b(?:isn't|aren't|not)\s+(?:on|in)\s+(?:it|there|the list|my list)\b/i.test(ask)
 }
 
 const WHICH = /\bwhich of (?:these|those|them)\b|\bwhich (?:would|should) i\b/i
@@ -116,20 +243,23 @@ export function whichListWords(text: string): string | undefined {
 
 /** True when the line asks to add things, with their details, from a pasted text, and the text holds at least one. */
 export function looksLikeBookImport(text: string): boolean {
-  const head = text.split("\n").slice(0, 3).join(" ").slice(0, 500)
+  const lines = text.split("\n")
+  const at = askAt(lines)
+  const head = at > 2 ? lines[at]!.slice(0, 500) : lines.slice(0, 3).join(" ").slice(0, 500)
   if (isWhichAsk(text)) return false
   if (!/\b(?:add|import|put|save|file)\b/i.test(head)) return false
-  if (!/\b(?:details?|notes?|info|information|following|below|this text)\b/i.test(head)) return false
+  if (!/\b(?:details?|notes?|info|information|following|above|below|this text)\b/i.test(head)) return false
   if (text.split("\n").filter((l) => l.trim()).length < 2) return false
   return parseBooks(text).books.length > 0
 }
 
 /** The list the ask names ("into my reading list", "to the list "Books""), as words to resolve; undefined when it names none. */
 export function bookListWords(text: string): string | undefined {
-  const head = text.split("\n")[0]!.split(/:\s*$/)[0]!.slice(0, 300)
+  const all = text.split("\n")
+  const head = all[Math.max(askAt(all), 0)]!.split(/:\s*$/)[0]!.slice(0, 300)
   const quoted = /\b(?:to|into|on|in)\s+(?:the\s+|my\s+)?(?:list\s+)?["“”'‘’]([^"“”'‘’]+)["“”'‘’]/i.exec(head)
   if (quoted) return quoted[1]!.trim()
-  const named = /\b(?:to|into|on|in)\s+(?:the\s+|my\s+)?([\w'’ -]+?)\s+list\b/i.exec(head)
+  const named = /\b(?:to|into|on|in)\s+(?:the\s+|my\s+)?((?:(?!\b(?:to|into|on|in)\s+(?:my|the)\b)[\w'’ -])+?)\s+list\b/i.exec(head)
   return named?.[1]?.trim()
 }
 
@@ -144,26 +274,31 @@ const surname = (author: string) => normalizeTitle(author.split(/\s*(?:&|\band\b
 const MAKER_FIELD = /\b(?:authors?|artists?|directors?|creators?|writers?|composers?|brands?|makers?)\b/i
 const NOT_MAKER = /\b(?:roles?|ids?|numbers?)\b/i
 
-/** The list's own field for who made a thing, when it has one. Never invented for a paste. */
-function makerField(defs: readonly AttributeDefinition[]): AttributeDefinition | undefined {
-  const hits = defs.filter((d) => MAKER_FIELD.test(d.name) && !NOT_MAKER.test(d.name) && d.type === "string")
+/**
+ * The list's own field for who made a thing, when it has one. Never invented for a paste. A list can hold two (its
+ * type's Author and its own Author column); the one its items fill most is the one the person reads.
+ */
+function makerField(defs: readonly AttributeDefinition[], rows: readonly Task[]): AttributeDefinition | undefined {
+  // Imported lists saved "text" where the type is now "string".
+  const hits = defs.filter((d) => MAKER_FIELD.test(d.name) && !NOT_MAKER.test(d.name) && ["string", "text"].includes(String(d.type)))
+  const used = new Map(hits.map((d) => [d.id, rows.filter((t) => String(t.attributes?.[d.id] ?? "").trim()).length]))
   const rank = (name: string) => {
     const n = name.toLowerCase()
     const i = ["author", "artist", "director", "creator", "writer", "composer", "maker", "brand"].findIndex((w) => n.includes(w))
     return i < 0 ? 99 : i
   }
-  return hits.sort((a, b) => rank(a.name) - rank(b.name))[0]
+  return hits.sort((a, b) => rank(a.name) - rank(b.name) || used.get(b.id)! - used.get(a.id)!)[0]
 }
 
-/** The item this already is: the same title, or the title inside a longer one. */
-function matchExisting(rows: Task[], book: BookRow, makerId?: string): Task | undefined {
+/** The item this already is: the same title, or (`loose`, for the list itself) the title inside a longer one. */
+function matchExisting(rows: Task[], book: BookRow, makerId: string | undefined, loose: boolean): Task | undefined {
   const key = normalizeTitle(shortTitle(book.title))
   const who = surname(book.author)
   const keyed = rows.map((t) => ({ t, k: normalizeTitle(shortTitle(itemTitle(t) ?? "")), a: normalizeTitle(String(makerId ? (t.attributes?.[makerId] ?? "") : "")) }))
   const sameMaker = (r: { k: string; a: string }) => !!who && (r.a.includes(who) || r.k.includes(who))
   return (
     keyed.find((r) => r.k === key)?.t ??
-    keyed.find((r) => key.length >= 12 && (r.k.includes(key) || (r.k.length >= 12 && key.includes(r.k))))?.t ??
+    keyed.find((r) => loose && key.length >= 12 && (r.k.includes(key) || (r.k.length >= 12 && key.includes(r.k))))?.t ??
     keyed.find((r) => sameMaker(r) && r.k.length >= 4 && (r.k.includes(key) || key.includes(r.k)))?.t
   )
 }
@@ -187,9 +322,10 @@ export function addBooks(w: World, c: Extract<ToolCall, { tool: "add-books" }>, 
 
   const day = dayKey(now)
   const schema = composeListAttributes(list, w.types)
-  const maker = makerField(schema)
-  const pool = w.tasks.filter((t) => !t.stepOf)
-  const onThis = pool.filter((t) => isOn(w, t, list.id))
+  const onThis = w.tasks.filter((t) => !t.stepOf && isOn(w, t, list.id))
+  const maker = makerField(schema, onThis)
+  // Elsewhere, a to-do that mentions the title ("Order Dune") is not the thing itself.
+  const pool = w.tasks.filter((t) => !t.stepOf && String(t.type ?? "") !== "action")
 
   const creates: Task[] = []
   const changes: ItemChange[] = []
@@ -198,11 +334,20 @@ export function addBooks(w: World, c: Extract<ToolCall, { tool: "add-books" }>, 
   const claimed = new Set<string>()
   let noted = 0
   let alreadyKnown = 0
+  const left: string[] = []
 
   for (const book of c.books) {
     const key = normalizeTitle(book.title)
     const open = (rows: Task[]) => rows.filter((t) => !claimed.has(t.id))
-    const hit = matchExisting(open(onThis), book, maker?.id) ?? matchExisting(open(pool), book, maker?.id)
+    const here = matchExisting(open(onThis), book, maker?.id, true)
+    if (here && c.onlyNew) {
+      claimed.add(here.id)
+      const name = titleOf(here)
+      left.push(normalizeTitle(name) === key ? `"${name}"` : `"${book.title}" (there as "${name}")`)
+      trace.push(`${book.title}: already on "${label}", left alone`)
+      continue
+    }
+    const hit = here ?? matchExisting(open(pool), book, maker?.id, false)
     const tag = tagOf(book.section)
     if (hit) {
       claimed.add(hit.id)
@@ -261,9 +406,12 @@ export function addBooks(w: World, c: Extract<ToolCall, { tool: "add-books" }>, 
   }
 
   const total = creates.length + changes.length
+  if (!total && left.length) return { kind: "answer", text: `Nothing to add: everything in that text is already on "${label}". I left it all alone.`, trace }
   if (!total) return { kind: "answer", text: `Nothing to add: all ${plural(c.books.length, "thing")} in that text ${c.books.length === 1 ? "is" : "are"} already in "${label}" with what it said.`, trace }
 
   const warnings = [
+    ...(left.length ? [`Already on "${label}", so left alone: ${left.join(", ")}.`] : []),
+    ...(c.asides ?? []),
     ...(c.skipped ? [`${plural(c.skipped, "line")} in the text ${c.skipped === 1 ? "was" : "were"} not a thing or a header, so I left ${c.skipped === 1 ? "it" : "them"} out.`] : []),
     ...(alreadyKnown ? [`${plural(alreadyKnown, "thing")} already there with this note, so left alone.`] : []),
   ]
@@ -278,8 +426,9 @@ export function addBooks(w: World, c: Extract<ToolCall, { tool: "add-books" }>, 
     impacts: [
       ...(creates.length ? [{ count: creates.length, label: `new in "${label}"` }] : []),
       ...(noted ? [{ count: noted, label: "already there; a note is added" }] : []),
+      ...(left.length ? [{ count: left.length, label: "already on it; left alone" }] : []),
     ],
-    samples: lines.slice(0, 8),
+    samples: lines.slice(0, 25),
     warnings,
     oneTime: true,
     changes,
@@ -316,7 +465,7 @@ export function whichOf(w: World, c: Extract<ToolCall, { tool: "which-of" }>): T
   if (!list) return { kind: "error", text: `I can't find list ${c.listId}.` }
   const label = listLabel(w, list.id)
   const items = membersOf(w, list.id).filter((t) => !t.stepOf)
-  const maker = makerField(composeListAttributes(list, w.types))
+  const maker = makerField(composeListAttributes(list, w.types), items)
   const profile = profileItems(items, composeListAttributes(list, w.types), (t) => itemTitle(t) ?? "")
   const shelf = items.map((t) => ({ title: shortTitle(itemTitle(t) ?? ""), maker: lastName(String(maker ? (t.attributes?.[maker.id] ?? "") : "")) })).filter((r) => r.title.length >= 2)
   const subjects = profile.about.flatMap((f) => f.terms.filter((t) => t.n >= 2 && t.term.length >= 5).map((t) => t.term)).slice(0, 12)

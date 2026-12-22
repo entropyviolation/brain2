@@ -4,7 +4,7 @@ import { getBuiltinItemTypes, mergeTypeRegistry } from "@/lib/item-types"
 import type { AttributeDefinition, Folder, ItemTypeDefinition, List, Task } from "@/lib/types"
 import { newSession, step, type Reply, type Session } from "./session"
 import { parsePaste } from "./paste"
-import { looksLikeBookImport, parseBooks } from "./books"
+import { bookListWords, looksLikeBookImport, parseBooks } from "./books"
 import type { Port, World } from "./types"
 
 const types = mergeTypeRegistry(getBuiltinItemTypes())
@@ -1371,5 +1371,69 @@ describe("add books: a pasted recommendation text into the reading list", () => 
     const q = h.say(`based on my reading list, which of these would I most enjoy reading right now?\n${body}`)
     const answer = q.find((r) => r.kind === "answer") as Extract<Reply, { kind: "answer" }>
     expect(answer.text).toMatch(/doesn't show a favorite/)
+  })
+
+  // What a chat answers with: "Title by Name", and why on the line under it.
+  const ASK = "add all of the following to my reading list that aren't already on it, and add notes as to the reason why:"
+  const ANSWER = `Here are the books that mirror your garden project.
+1. Soil & Water, Roots, and the Slow Work of Ground
+
+* Tending the Ground: Water, Root, and Season by Ada Lovelace
+   * Why it fits: Lovelace says a bed is a memory. It keeps, and it forgets.
+* The Long Border or Hedgerows (specifically Carl Jung's The Society of Weeds)
+   * Why it fits: Carl Jung's The Society of Weeds is the blueprint.
+
+2. Knowing & Naming
+
+* The Order of Seeds or Naming and the Habits of Plants by Marilyn M. Monroe
+   * Why it fits: Your rules keep "I saw it" apart from "someone said it".
+* How to Take Good Cuttings by Sönke Curie (grounded in an older slip-box method)
+   * Why it fits: Practical, but it links old notes to new ones.
+
+If you'd like, I can turn this into a planting order.`
+  const flat = (s: string) => s.replace(/^\s*\* /gm, "").replace(/^\d\. /gm, "")
+
+  it("reads Title by Name with the why under it, bulleted or with the marks stripped", () => {
+    for (const text of [`${ASK}\n\n${ANSWER}`, `${ASK}\n\n${flat(ANSWER)}`, `${ANSWER}\n\n${ASK.replace("following", "above")}`]) {
+      expect(looksLikeBookImport(text)).toBe(true)
+      expect(bookListWords(text)).toBe("reading")
+      const read = parseBooks(text)
+      expect(read.books.map((b) => [b.title, b.author])).toEqual([
+        ["Tending the Ground: Water, Root, and Season", "Ada Lovelace"],
+        ["The Society of Weeds", "Carl Jung"],
+        ["The Order of Seeds", ""],
+        ["Naming and the Habits of Plants", "Marilyn M. Monroe"],
+        ["How to Take Good Cuttings", "Sönke Curie"],
+      ])
+      expect(read.books[0]).toMatchObject({ note: "Lovelace says a bed is a memory. It keeps, and it forgets.", section: "Soil & Water, Roots, and the Slow Work of Ground" })
+      expect(read.books[4]!.note).toMatch(/^Practical.*\(grounded in an older slip-box method\)$/)
+      expect(read.asides).toHaveLength(2)
+    }
+  })
+
+  it("adds only what is missing to the open list, though another list has the same name", () => {
+    const own = reading()
+    own.itemAttributes = [{ id: "attr_author", name: "Author", type: "string" }]
+    const weeds = task("w", "The Society of Weeds", { lists: ["rd"], type: "book", attributes: { attr_author: "Carl Jung" } })
+    const todo = task("t", "How to take good cuttings", { type: "action" })
+    const h = harness([weeds, todo], [list("old", "Reading list", { itemTypeId: "book" }), own])
+    h.say("focus on rd")
+    const plan = planOf(h.say(`${ASK}\n\n${ANSWER}`))
+    expect(plan.creates!.map((c) => c.title)).toEqual(["Tending the Ground: Water, Root, and Season", "The Order of Seeds", "Naming and the Habits of Plants", "How to Take Good Cuttings"])
+    expect(plan.creates![0]).toMatchObject({ type: "book", lists: ["rd"], tags: ["Soil & Water, Roots, and the Slow Work"], attributes: { attr_author: "Ada Lovelace", status: "to-read" } })
+    expect(plan.creates![0]!.noteLog?.[0]?.text).toMatch(/a bed is a memory/)
+    expect(plan.changes).toHaveLength(0)
+    expect(plan.warnings.join(" ")).toMatch(/Already on .*left alone: "The Society of Weeds"/)
+    h.say("yes")
+    expect(h.state.tasks).toHaveLength(6)
+    expect(h.state.tasks.find((t) => t.id === "w")).toEqual(weeds)
+    expect(h.say(`${ASK}\n\n${ANSWER}`).some((r) => r.kind === "plan")).toBe(false)
+  })
+
+  it("does not take a deadline, a heading or prose for a maker, and keeps a nameless bullet", () => {
+    const of = (body: string) => parseBooks(`add the following to my list:\n${body}`).books.map((b) => [b.title, b.author])
+    expect(of("- Call the bank by Friday Morning\n- Send the form by New Year")).toEqual([])
+    expect(of("Small by Design\nThese notes were written by Ada Lovelace.")).toEqual([])
+    expect(of("- Stand by Me by Stephen King\n- Persuasion\n- Emma by Jane Austen — the funny one")).toEqual([["Stand by Me", "Stephen King"], ["Persuasion", ""], ["Emma", "Jane Austen"]])
   })
 })
