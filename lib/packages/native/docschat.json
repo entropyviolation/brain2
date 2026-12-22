@@ -2,6 +2,6 @@
   "id": "docschat",
   "name": "DocsChat",
   "version": "1.0.0",
-  "description": "Chat with a .md or .pdf document. Every answer cites the passages it used, and each citation jumps to that spot in the document.",
+  "description": "Chat with a .md or .pdf document. Every answer cites the passages it used, and each citation jumps to that spot in the document, which stays open beside the chat.",
   "nativeTemplate": "docschat"
 }

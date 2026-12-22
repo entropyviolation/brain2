@@ -1,0 +1,7 @@
+{
+  "id": "language-tutor",
+  "name": "Language tutor",
+  "version": "1.0.0",
+  "description": "A tutor for French, Spanish, Italian, Mandarin, and Japanese. Full immersion at the Language study level: the alphabet when the script is new, every sound, a conversation, twenty sentences a day, and an exam in the shape of DELF, DELE, CELI, HSK, or JLPT.",
+  "nativeTemplate": "language-tutor"
+}
