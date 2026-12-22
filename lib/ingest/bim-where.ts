@@ -39,6 +39,11 @@ const CAP = 300
 const NOT_A_THING =
   /\b(i|im|i'm|i’m|ive|i've|me|my|mine|we|us|our|you|u|ur|he|she|they|him|her|them|now|rn|today|tonight|tomorrow|yesterday|earlier|later|just|still|again|already|finally|home|back|since|until|till|done|leaving|woke|was|were|is|are|am|been|had|has|have|did|does|do|will|gonna|wanna|gotta|should|could|would)\b/i
 
+/** A short noun phrase, not a sentence said in chat: up to six words, none about you or the moment. */
+export function readsAsThing(title: string): boolean {
+  return title.trim().split(/\s+/).length <= 6 && !NOT_A_THING.test(title) && !/^(?:reminder|lol|ok|yeah|not)\b|["“]/i.test(title.trim())
+}
+
 /** Verbs that make a line a sentence ("the garlic confit smells amazing") or a command ("scrap that"). */
 const SAYS_SOMETHING =
   /\b(smells?|looks?|feels?|tastes?|sounds?|seems?|works?|sucks|rocks|hurts?|got|get|went|go|goes|made|make|ate|eat|took|take|saw|see|said|says|came|come|gave|give|put|let|keep|kept|need|want|love|hate|like|liked|loved|think|thought|know|knew|scrap|scratch|undo|delete|remove|add|stop|start|cancel|tell|ask|show|open|close|try|tried|bought|buy|ordered|order|found|lost|broke|left|leave|spent|slept|call|text)\b/i

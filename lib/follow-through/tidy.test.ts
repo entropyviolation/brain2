@@ -241,3 +241,30 @@ describe("sweepTidy threads, settles and lets go (2026-12-19)", () => {
     expect(allSteps(useFollowStore.getState()).every((s) => s.retired === "noise" && s.standing === "rejected")).toBe(true)
   })
 })
+
+describe("few drop cards (2026-12-21)", () => {
+  beforeEach(() => {
+    useFollowStore.setState({ ...emptyLedger() })
+    useReportStore.setState({ plans: {}, order: [] })
+  })
+  const plan = (...said: string[]) => useFollowStore.setState(merge(emptyLedger(), readPieces(said.map((text, i) => ({ text, route: "plan", hhmm: `0${i + 1}:00` })), DEC14, "chat")))
+  const waiting = () => Object.values(useReportStore.getState().plans).flatMap((p) => p.effects).filter((e) => e.status === "pending")
+
+  it("a step already on your to-do list is not asked about", () => {
+    plan("gonna help ada with her passport")
+    sweepTidy(DEC21, { titles: [], todos: ["Ada passport stuff"] })
+    expect(waiting()).toEqual([])
+    expect(allSteps(useFollowStore.getState())[0]).toMatchObject({ retired: "tracked", verdict: "open" })
+  })
+  it("three wait at once, and the next comes when one is settled", () => {
+    plan("gonna call marilyn", "gonna fix the lantern", "gonna mail the parcel", "gonna wash the knives", "gonna paint the table")
+    sweepTidy(DEC21, { titles: [], todos: [] })
+    const first = waiting().map((e) => e.id)
+    expect(first).toHaveLength(3)
+    sweepTidy(DEC21, { titles: [], todos: [] })
+    expect(waiting().map((e) => e.id)).toEqual(first)
+    rejectEffect(Object.keys(useReportStore.getState().plans)[0]!, first[0]!)
+    sweepTidy(DEC21, { titles: [], todos: [] })
+    expect(waiting()).toHaveLength(3)
+  })
+})

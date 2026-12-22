@@ -178,7 +178,7 @@ describe("runGardener", () => {
   })
 
   it("says so when there is nothing to tidy", () => {
-    expect(headlineOf({ merge: 0, file: 0, link: 0, retire: 0 })).toBe("Nothing to tidy.")
+    expect(headlineOf({ merge: 0, date: 0, project: 0, file: 0, link: 0, retire: 0 })).toBe("Nothing to tidy.")
   })
 })
 
@@ -198,11 +198,12 @@ describe("Gardener accept rates", () => {
 })
 
 describe("Link job", () => {
-  it("proposes a link for items sharing rare lists and tags, with the densify reason, once per pair", async () => {
+  it("proposes a link for items on different lists sharing rare tags and a word, with the densify reason, once per pair", async () => {
     const { linkings } = await import("./link")
-    const a = item("Analytical engine notes", { lists: ["l1", "l2"], tags: ["babbage"] })
-    const b = item("Difference engine drawings", { lists: ["l1", "l2"], tags: ["babbage"] })
+    const a = item("Analytical engine notes", { lists: ["l1"], tags: ["babbage", "brass"] })
+    const b = item("Difference engine drawings", { lists: ["l2"], tags: ["babbage", "brass"] })
     const c = item("Unrelated", { lists: ["l3"] })
+    expect(linkings([{ ...a, lists: ["l1"] }, { ...b, lists: ["l1"] }, c], none, 5)).toEqual([])
     const out = linkings([a, b, c], none, 5)
     expect(out).toHaveLength(1)
     expect([out[0]!.sourceId, out[0]!.targetId].sort()).toEqual([a.id, b.id].sort())

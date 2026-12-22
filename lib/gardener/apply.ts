@@ -2,7 +2,7 @@
  * lib/gardener/apply.ts — Write accepted tidy-ups, as one Undo step
  *
  * The only place a tidy-up is written. `rememberWorld` snapshots the world first (tasks included), so one Undo
- * puts every item back. Lists, folders, and the delete tombstones are not in that snapshot, so the step also
+ * puts every item back. Lists, folders, calendar events, and the delete tombstones are not in that snapshot, so the step also
  * carries `onUndo` / `onRedo` hooks that swap them. Item writes go through the write door (`commitItemEdit`)
  * with attribution `{ surface: "agent", name: "Gardener" }`, order `recorded` (the person said yes), and
  * `derivedFrom` `gardener:<tidy-up id>` on the ledger line. A merge's
@@ -19,6 +19,12 @@ import { addLink } from "@/lib/links"
 import { sameAsMerge } from "@/lib/graph/formulation"
 import { formatLocalDateKey } from "@/lib/date-utils"
 import { OPERATION_ATTR } from "@/lib/operation-types"
+import { useEventStore } from "@/lib/event-store"
+import { attachToEvent } from "@/lib/event-links"
+import { findOperationTaskList } from "@/lib/operation-lists"
+import { OP_REL } from "@/lib/operations"
+import { clearedScheduleFields } from "@/lib/scheduling"
+import { sameKey, titleOf } from "./shared"
 import { useTaskStore } from "@/lib/task-store"
 import { withItemWriteSource, type ItemWriteAttribution } from "@/lib/item-write-source"
 import type { List, Task } from "@/lib/types"
@@ -35,6 +41,24 @@ export interface ApplyResult {
 /** What a Gardener write stands on (law 2): the tidy-up it came from, whose id names the items and lists it read. */
 export function gardenerReasons(t: TidyUp): string[] {
   return [`gardener:${t.id}`]
+}
+
+const dayOf = (iso: string) => {
+  const [y, m, d] = iso.split("-").map(Number)
+  return new Date(y!, m! - 1, d!)
+}
+
+/** The other wordings, kept in the notes: a merge drops an item, never what you said. */
+export function withWordings(notes: string | undefined, kept: Task, dropped: readonly Task[]): string | undefined {
+  const seen = new Set([sameKey(titleOf(kept))])
+  const lines = dropped.flatMap((t) => {
+    const key = sameKey(titleOf(t))
+    const line = `Also worded: “${titleOf(t)}”`
+    if (seen.has(key) || notes?.includes(line)) return []
+    seen.add(key)
+    return [line]
+  })
+  return lines.length ? [notes?.trim(), ...lines].filter(Boolean).join("\n") : notes
 }
 
 function commitDiff(before: Task, after: Task, why: readonly string[]): void {
@@ -55,7 +79,8 @@ function applyOne(t: TidyUp, now: Date): boolean {
       if (!plan) return false
       const merged = buildMergedItem(store.tasks, plan)
       if (!merged) return false
-      commitDiff(byId.get(t.survivorId)!, merged, why)
+      const [kept, ...dropped] = items as Task[]
+      commitDiff(kept!, { ...merged, notes: withWordings(merged.notes, kept!, dropped) }, why)
       const retargeted = retargetTasksForItemMerge(store.tasks, plan)
       store.tasks.forEach((before, i) => {
         const after = retargeted[i]!
@@ -78,6 +103,63 @@ function applyOne(t: TidyUp, now: Date): boolean {
       })
       useTaskStore.getState().setLists(next.lists, { tombstoneIds: plan.discardedIds })
       useTaskStore.getState().setFolders(next.folders)
+      return true
+    }
+    case "set-date": {
+      const item = byId.get(t.itemId)
+      if (!item || item[t.field]) return false
+      const day = dayOf(t.date)
+      commitItemEdit(item.id, t.field === "deadline" ? { deadline: day } : { ...clearedScheduleFields(), scheduledDate: day }, GARDENER_WRITE, "recorded", why)
+      return true
+    }
+    case "make-event": {
+      const item = byId.get(t.itemId)
+      const id = `gardener-event-${t.itemId}`
+      if (!item || useEventStore.getState().events.some((e) => e.id === id)) return false
+      const [h, m] = (t.time ?? "00:00").split(":").map(Number)
+      useEventStore.getState().addEvent({
+        id,
+        title: titleOf(item),
+        date: dayOf(t.date),
+        startTime: t.time ?? "00:00",
+        endTime: t.time ? (h! >= 23 ? "23:59" : `${String(h! + 1).padStart(2, "0")}:${String(m).padStart(2, "0")}`) : "23:59",
+        type: "event",
+        color: "#6366f1",
+        isScheduled: true,
+        isAllDay: !t.time,
+        location: "",
+        description: item.notes ?? "",
+        taskId: item.id,
+      })
+      commitItemEdit(item.id, { ...clearedScheduleFields(), scheduledDate: dayOf(t.date) }, GARDENER_WRITE, "recorded", why)
+      return true
+    }
+    case "to-event": {
+      const item = byId.get(t.itemId)
+      const event = useEventStore.getState().events.find((e) => e.id === t.eventId)
+      if (!item || !event) return false
+      commitDiff(item, attachToEvent(item, event), why)
+      return true
+    }
+    case "event-note": {
+      const item = byId.get(t.itemId)
+      const event = useEventStore.getState().events.find((e) => e.id === t.eventId)
+      const said = item ? titleOf(item) : ""
+      if (!item || !event || event.description?.includes(said)) return false
+      const note = [said, item.notes?.trim()].filter(Boolean).join("\n")
+      useEventStore.getState().updateEvent({ ...event, description: [event.description?.trim(), note].filter(Boolean).join("\n\n") })
+      return true
+    }
+    case "to-project": {
+      const project = byId.get(t.projectId)
+      const items = t.itemIds.map((id) => byId.get(id)).filter((x): x is Task => !!x)
+      if (!project || !items.length) return false
+      const list = findOperationTaskList(project, store.lists)
+      for (const item of items) {
+        // No task list yet: the item says which project it is part of.
+        const patch = list ? { lists: [...new Set([...(item.lists ?? []), list.id])] } : { links: addLink(item.links, OP_REL.partOf, project.id, item.id) }
+        commitItemEdit(item.id, patch, GARDENER_WRITE, "recorded", why)
+      }
       return true
     }
     case "file": {
@@ -144,6 +226,7 @@ export function applyTidyUps(tidyUps: readonly TidyUp[], label = "Gardener tidy-
 
   const before = useTaskStore.getState()
   const prior = { lists: before.lists, folders: before.folders, removedTaskIds: before.removedTaskIds, removedListIds: before.removedListIds }
+  const priorEvents = useEventStore.getState().events
   const seqBefore = peekUndoSeq()
   rememberWorld(label)
   const pushed = peekUndoSeq() !== seqBefore
@@ -164,10 +247,20 @@ export function applyTidyUps(tidyUps: readonly TidyUp[], label = "Gardener tidy-
   }
   const after = useTaskStore.getState()
   const later = { lists: after.lists, folders: after.folders, removedTaskIds: after.removedTaskIds, removedListIds: after.removedListIds }
+  const laterEvents = useEventStore.getState().events
+  const swapEvents = (events: typeof priorEvents) => {
+    if (laterEvents !== priorEvents) useEventStore.setState({ events })
+  }
   if (pushed) {
     attachLatestUndoHooks({
-      onUndo: () => useTaskStore.setState(prior),
-      onRedo: () => useTaskStore.setState(later),
+      onUndo: () => {
+        useTaskStore.setState(prior)
+        swapEvents(priorEvents)
+      },
+      onRedo: () => {
+        useTaskStore.setState(later)
+        swapEvents(laterEvents)
+      },
     })
   }
   return result

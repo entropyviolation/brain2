@@ -7,6 +7,7 @@ import { resetLocalStorage } from "@/tests/test-utils"
 import { resetActionHistory, undoLastAction } from "@/lib/action-history"
 import { allItemActivity } from "@/lib/item-activity"
 import { loadGardenerVerdicts } from "@/lib/bim-scorecard/gardener"
+import { useEventStore } from "@/lib/event-store"
 import { useTaskStore } from "@/lib/task-store"
 import type { List, Task } from "@/lib/types"
 import { runGardenerNight } from "./ritual"
@@ -40,7 +41,8 @@ describe("Gardener accept", () => {
   beforeEach(() => {
     resetLocalStorage()
     resetActionHistory()
-    useGardenerStore.setState({ enabled: true, card: null, dismissed: [], accepted: [], lastRunDay: null, jobs: { merge: true, file: true, link: true, retire: true }, auto: { merge: false, file: false, link: false, retire: false } })
+    useEventStore.setState({ events: [] })
+    useGardenerStore.setState({ enabled: true, card: null, dismissed: [], accepted: [], lastRunDay: null, jobs: { merge: true, date: true, project: true, file: true, link: true, retire: true }, auto: { merge: false, date: false, project: false, file: false, link: false, retire: false } })
     seed()
   })
 
@@ -126,6 +128,60 @@ describe("Gardener accept", () => {
     const done = acceptTidyUps(card.tidyUps.map((t) => t.id), NOW)
     expect(done.applied).toEqual([])
     expect(useGardenerStore.getState().card?.tidyUps.map((t) => t.id)).toEqual(card.tidyUps.map((t) => t.id))
+  })
+
+  it("a merge keeps both wordings, notes, lists, dates and attributes, and Undo splits them again", () => {
+    useTaskStore.setState({
+      lists: [list("reading", "Reading"), list("films", "Films")],
+      tasks: [
+        item("p1", "Help Ada with her passport", { type: "task", lists: ["reading"], notes: "form is on the desk", attributes: { place: "town hall" } }),
+        item("p2", "Ada passport stuff", { type: "task", lists: ["films"], notes: "needs two photos", deadline: new Date(2027, 0, 4), attributes: { fee: 40 } }),
+      ],
+    })
+    const card = runGardenerNow(NOW)
+    const done = acceptTidyUps(card.tidyUps.filter((t) => t.job === "merge").map((t) => t.id), NOW)
+    expect(done.applied).toHaveLength(1)
+    const [kept, ...rest] = useTaskStore.getState().tasks
+    expect(rest).toEqual([])
+    expect(kept!.lists).toEqual(["reading", "films"])
+    expect(kept!.attributes).toMatchObject({ place: "town hall", fee: 40 })
+    expect(new Date(kept!.deadline!).getFullYear()).toBe(2027)
+    for (const said of ["form is on the desk", "needs two photos"]) expect(kept!.notes).toContain(said)
+    expect(`${kept!.title}\n${kept!.notes}`).toContain("Help Ada with her passport")
+    expect(`${kept!.title}\n${kept!.notes}`).toContain("Ada passport stuff")
+    expect(undoLastAction()).toBe(true)
+    expect(useTaskStore.getState().tasks).toHaveLength(2)
+  })
+
+  it("dates, events, event notes and project gathering are written, and Undo takes them back", () => {
+    const day = (d: number) => new Date(2026, 11, d)
+    const talk = { id: "e1", title: "Lovelace talk", startTime: "18:00", endTime: "19:00", date: day(20), type: "event" as const, isScheduled: true, description: "bring a pen" }
+    useEventStore.setState({ events: [talk] })
+    useTaskStore.setState({
+      lists: [list("op-list-op1", "PaperMoon")],
+      tasks: [
+        item("op1", "PaperMoon", { type: "operation" }),
+        item("t1", "For paper moon: pick a printer", { type: "task" }),
+        item("t2", "renew the lease by jan 4", { type: "task" }),
+        item("t3", "iron a shirt for the lovelace talk", { type: "task" }),
+        item("t4", "lovelace talk is in room 4", { type: "note" }),
+        item("t5", "party at Marilyn's dec 28 7pm", { type: "task" }),
+      ],
+    })
+    const card = runGardenerNow(NOW)
+    const mine = card.tidyUps.filter((t) => t.job === "date" || t.job === "project")
+    expect(mine.map((t) => t.kind).sort()).toEqual(["event-note", "make-event", "set-date", "to-event", "to-project"])
+    expect(acceptTidyUps(mine.map((t) => t.id), NOW).skipped).toEqual([])
+    expect(task("t1")?.lists).toEqual(["op-list-op1"])
+    expect(new Date(task("t2")!.deadline!).getMonth()).toBe(0)
+    expect(task("t3")?.links?.[0]).toMatchObject({ relation: "checklist-of", targetId: "e1" })
+    const events = useEventStore.getState().events
+    expect(events.find((e) => e.id === "e1")?.description).toBe("bring a pen\n\nlovelace talk is in room 4")
+    expect(events.find((e) => e.taskId === "t5")).toMatchObject({ startTime: "19:00", isAllDay: false })
+    expect(undoLastAction()).toBe(true)
+    expect(useEventStore.getState().events).toEqual([talk])
+    expect(task("t1")?.lists).toEqual([])
+    expect(task("t2")?.deadline).toBeUndefined()
   })
 
   it("does nothing while switched off", () => {

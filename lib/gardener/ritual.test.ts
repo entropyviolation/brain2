@@ -41,7 +41,7 @@ beforeEach(() => {
   resetLocalStorage()
   resetActionHistory()
   useReviewsStore.setState({ reviews: [] } as never)
-  useGardenerStore.setState({ enabled: true, card: null, dismissed: [], lastRunDay: null, jobs: { merge: true, file: true, link: true, retire: true }, auto: { merge: false, file: false, link: false, retire: false } })
+  useGardenerStore.setState({ enabled: true, card: null, dismissed: [], lastRunDay: null, jobs: { merge: true, date: true, project: true, file: true, link: true, retire: true }, auto: { merge: false, date: false, project: false, file: false, link: false, retire: false } })
   seed()
 })
 afterEach(() => vi.useRealTimers())

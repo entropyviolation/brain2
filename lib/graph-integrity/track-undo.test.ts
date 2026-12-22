@@ -80,7 +80,7 @@ describe("G5 track record and tripwire (pure)", () => {
 
 describe("G5 through the stores", () => {
   it("a simulated revert spike turns the Gardener's auto-apply off and leaves a morning line", () => {
-    useGardenerStore.setState({ enabled: true, auto: { merge: false, file: true, link: false, retire: false } })
+    useGardenerStore.setState({ enabled: true, auto: { merge: false, date: false, project: false, file: true, link: false, retire: false } })
     const at = new Date().toISOString()
     recordReversals(
       Array.from({ length: 5 }, (_, i): ReversalRow => ({ id: `rev:${i}`, at, verdict: "reverted", itemId: `x${i}`, writer: "Gardener", surface: "agent", kind: "list", target: "reading", how: "removed", placedAt: at, placedRowId: `p${i}` })),
@@ -95,7 +95,7 @@ describe("G5 through the stores", () => {
   })
 
   it("nothing trips while no job applies by itself", () => {
-    useGardenerStore.setState({ enabled: true, auto: { merge: false, file: false, link: false, retire: false } })
+    useGardenerStore.setState({ enabled: true, auto: { merge: false, date: false, project: false, file: false, link: false, retire: false } })
     expect(checkTripwires(new Date(), { Gardener: 500 })).toEqual([])
   })
 

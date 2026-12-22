@@ -17,14 +17,17 @@ import { persist } from "zustand/middleware"
 import { createCogsJSONStorage } from "@/lib/persist-storage"
 import { persistKey } from "@/lib/storage-keys"
 import { loadWhere } from "@/lib/ingest/bim-where"
+import { useEventStore } from "@/lib/event-store"
+import { judgePairs, pairsToJudge } from "./judge"
+import type { PairVerdict } from "./same"
 import { useTaskStore } from "@/lib/task-store"
 import { recordGardenerVerdicts, type GardenerVerdict } from "@/lib/bim-scorecard/gardener"
 import { autoApplyAllowed, hunchOptionsNow, registerAutoApplier } from "@/lib/graph-integrity/settings"
 import { GARDENER_WRITER } from "@/lib/graph-integrity/track-record"
 import { checkTripwires } from "@/lib/graph-integrity/tripwire"
 import { applyTidyUps } from "./apply"
-import { runGardener, withoutTidyUps } from "./pass"
-import { dayKey } from "./shared"
+import { itemsOf, runGardener, withoutTidyUps, withTidyUps } from "./pass"
+import { dayKey, isRealItem } from "./shared"
 import { recordOutcome } from "@/lib/modas/learning/outcome"
 import { GARDENER_JOBS, type GardenerCard, type GardenerJob, type TidyUp } from "./types"
 
@@ -34,6 +37,12 @@ function tidyAddresses(t: TidyUp): string[] {
     case "merge-items":
     case "merge-lists":
       return [t.survivorId, ...t.discardedIds]
+    case "to-project":
+      return [t.projectId, ...t.itemIds]
+    case "set-date":
+    case "make-event":
+    case "to-event":
+    case "event-note":
     case "file":
     case "retire-project":
       return [t.itemId]
@@ -50,6 +59,7 @@ function tidyAddresses(t: TidyUp): string[] {
 /** The pass for a day runs on the first open at or after this local hour (the night before counts as that day). */
 export const NIGHT_HOUR = 3
 const DISMISS_CAP = 3000
+const VERDICT_CAP = 2000
 
 interface GardenerState {
   enabled: boolean
@@ -63,6 +73,8 @@ interface GardenerState {
   /** Tidy-up ids already carried out. A later pass does not ask again, in the lab or the morning. */
   accepted: string[]
   lastRunDay: string | null
+  /** What the Same-thing BIMBY said about pairs of to-dos (`judge.ts`), so no pair is asked twice. */
+  verdicts: Record<string, PairVerdict>
   setEnabled: (on: boolean) => void
   setJob: (job: GardenerJob, on: boolean) => void
   setAuto: (job: GardenerJob, on: boolean) => void
@@ -80,11 +92,18 @@ export const useGardenerStore = create<GardenerState>()(
       dismissed: [],
       accepted: [],
       lastRunDay: null,
+      verdicts: {},
       setEnabled: (on) => set({ enabled: on }),
       setJob: (job, on) => set((s) => ({ jobs: { ...s.jobs, [job]: on } })),
       setAuto: (job, on) => set((s) => ({ auto: { ...s.auto, [job]: on } })),
     }),
-    { name: persistKey("gardener"), storage: createCogsJSONStorage(), version: 1 },
+    { name: persistKey("gardener"), storage: createCogsJSONStorage(), version: 1,
+      // A job added since the switches were saved starts on, and never applies by itself.
+      merge: (kept, now) => {
+        const k = (kept ?? {}) as Partial<GardenerState>
+        return { ...now, ...k, jobs: { ...now.jobs, ...k.jobs }, auto: { ...now.auto, ...k.auto } }
+      },
+    },
   ),
 )
 
@@ -109,6 +128,15 @@ export function nightDue(lastRunDay: string | null, now: Date): boolean {
   return now.getHours() >= NIGHT_HOUR && (!lastRunDay || lastRunDay < dayBefore(dayKey(now)))
 }
 
+/** One pure pass over the live stores. Writes nothing. */
+function passNow(g: GardenerState, now: Date): GardenerCard {
+  const vault = useTaskStore.getState()
+  return runGardener(
+    { tasks: vault.tasks, lists: vault.lists, folders: vault.folders, events: useEventStore.getState().events, verdicts: g.verdicts ?? {}, whereVerdicts: loadWhere(), dismissed: decidedIds(g), now },
+    { jobs: GARDENER_JOBS.filter((j) => g.jobs[j]), hunches: hunchOptionsNow() },
+  )
+}
+
 /**
  * Run the pass now, whatever the hour. With `night` (a night pass, `lib/gardener/ritual.ts`) the card's `day` is
  * that night and the night counts as covered; without it (the lab's Run now key) the card is for today and the
@@ -116,15 +144,8 @@ export function nightDue(lastRunDay: string | null, now: Date): boolean {
  */
 export function runGardenerNow(now = new Date(), night?: string): GardenerCard {
   const g = useGardenerStore.getState()
-  const vault = useTaskStore.getState()
   const jobs = GARDENER_JOBS.filter((j) => g.jobs[j])
-  const card = {
-    ...runGardener(
-      { tasks: vault.tasks, lists: vault.lists, folders: vault.folders, whereVerdicts: loadWhere(), dismissed: decidedIds(g), now },
-      { jobs, hunches: hunchOptionsNow() },
-    ),
-    day: night ?? dayKey(now),
-  }
+  const card = { ...passNow(g, now), day: night ?? dayKey(now) }
   let autoUps = card.tidyUps.filter((t) => g.auto[t.job])
   // G5: the tripwire looks first, counting tonight's writes against the cap. On hold, everything waits on the card.
   if (autoUps.length) checkTripwires(now, { [GARDENER_WRITER]: autoUps.length })
@@ -144,7 +165,44 @@ export function runGardenerNow(now = new Date(), night?: string): GardenerCard {
     lastRunDay: night && (!s.lastRunDay || night > s.lastRunDay) ? night : s.lastRunDay,
     ...(carried.length ? { accepted: [...(s.accepted ?? []), ...carried.filter((id) => !(s.accepted ?? []).includes(id))].slice(-DISMISS_CAP) } : {}),
   }))
+  if (jobs.includes("merge")) void judgeAndRefresh(card.day)
   return kept
+}
+
+let judging: Promise<number> | null = null
+/** True while the model reads pairs, for the board's "still looking" line. */
+export const useGardenerJudging = create<{ on: boolean }>(() => ({ on: false }))
+
+/**
+ * After a pass, the Same-thing BIMBY reads the pairs code could not settle, and the merges and links it adds join the
+ * card that is already there. Nothing already on the card is taken off or written. Never throws; one run at a time.
+ */
+export function judgeAndRefresh(day: string): Promise<number> {
+  judging ??= (async () => {
+    try {
+      const pairs = pairsToJudge(useTaskStore.getState().tasks.filter(isRealItem), useGardenerStore.getState().verdicts)
+      if (!pairs.length) return 0
+      useGardenerJudging.setState({ on: true })
+      const found = await judgePairs(pairs)
+      if (!Object.keys(found).length) return 0
+      useGardenerStore.setState((s) => ({ verdicts: Object.fromEntries([...Object.entries(s.verdicts), ...Object.entries(found)].slice(-VERDICT_CAP)) }))
+      const g = useGardenerStore.getState()
+      if (g.card?.day !== day) return 0
+      const fresh = passNow(g, new Date())
+      const have = new Set(g.card.tidyUps.map((t) => t.id))
+      const busy = new Set(g.card.tidyUps.flatMap(itemsOf))
+      const extra = fresh.tidyUps.filter((t) => (t.job === "merge" || t.job === "link") && !have.has(t.id) && !itemsOf(t).some((id) => busy.has(id)))
+      if (extra.length) useGardenerStore.setState({ card: withTidyUps(g.card, extra) })
+      return extra.length
+    } catch (err) {
+      console.warn("[gardener] judge pass", err)
+      return 0
+    } finally {
+      judging = null
+      useGardenerJudging.setState({ on: false })
+    }
+  })()
+  return judging
 }
 
 /** The card the next Morning ritual shows, or null: Gardener off, no pass yet, or nothing to tidy. */

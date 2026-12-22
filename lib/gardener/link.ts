@@ -2,8 +2,8 @@
  * lib/gardener/link.ts — Link job: items that should be connected
  *
  * Pure. The same three vault-wide densify sources the weekly graph review runs (`lib/graph/graph-review.ts`):
- * reciprocal (the other side already says it), triad (two friends in common), co-member (rare lists or tags in
- * common). Mentions stay on the item's Links tab (title × notes is vault-squared). Only suggestions at or above
+ * reciprocal (the other side already says it), triad (two friends in common), co-member (rare tags in common, on
+ * different lists, with a telling word in both titles). Mentions stay on the item's Links tab (title × notes is vault-squared). Only suggestions at or above
  * `MIN_SCORE` reach the card, best first, one per pair. Accept writes the link on `sourceId`, as the Links tab does.
  *
  * Same-name activity logs are a separate proposal (`sameNameLinkings`): six "Smoked weed" rows stay six items
@@ -18,6 +18,7 @@ import { hasLink, relationLabel } from "@/lib/links"
 import type { Task } from "@/lib/types"
 import { integrityCheck } from "@/lib/graph-integrity/check"
 import { wouldMergePair } from "./merge"
+import { apart, homesOf, pairKey, rewordedPairs, thingWordsOf, type PairVerdict } from "./same"
 import { sameKey, titleOf, touchedAt } from "./shared"
 import type { TidyUp } from "./types"
 
@@ -105,6 +106,14 @@ export function linkings(tasks: readonly Task[], dismissed: ReadonlySet<string>,
       if (s.score < MIN_SCORE) continue
       const other = byId.get(s.otherId)
       if (!other || other.secret) continue
+      // The other item's mention already shows on this one as a backlink, and a one-word title ("new") is mentioned by chance.
+      if (/^mention/.test(s.relation)) continue
+      // One list already says two things go together ("lamp oil" and "door hinge" are both for the house), so
+      // items that share one are not linked for it. Across lists, their titles must share a telling word too.
+      if (s.source === "co-member") {
+        if ((item.lists ?? []).some((l) => other.lists?.includes(l))) continue
+        if (!thingWordsOf(titleOf(item)).some((w) => thingWordsOf(titleOf(other)).includes(w))) continue
+      }
       const pair = [item.id, s.otherId].sort().join("|")
       if (seen.has(pair)) continue
       const id = linkId(item.id, s.relation, s.otherId)
@@ -125,6 +134,20 @@ export function linkings(tasks: readonly Task[], dismissed: ReadonlySet<string>,
   }
   pool.sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : 1))
   return pool.slice(0, limit).map(({ score: _score, ...rest }) => rest)
+}
+
+/** Pairs the Same-thing BIMBY read as two to-dos about one thing: linked, not merged. */
+export function relatedLinkings(tasks: readonly Task[], dismissed: ReadonlySet<string>, verdicts: Readonly<Record<string, PairVerdict>> = {}): LinkUp[] {
+  if (!Object.values(verdicts).includes("related")) return []
+  const homes = homesOf(tasks)
+  return rewordedPairs(tasks).flatMap((p): LinkUp[] => {
+    const id = linkId(p.a.id, SAME_ACTIVITY, p.b.id)
+    // One shared word ("list", "shower") is a coincidence more often than a connection.
+    if (p.telling < 2 || verdicts[pairKey(p.a, p.b)] !== "related" || dismissed.has(id) || linkedEitherWay(p.a, p.b) || apart(p.a.id, p.b.id, homes)) return []
+    // Two items on one list already sit together.
+    if ((p.a.lists ?? []).some((l) => p.b.lists?.includes(l))) return []
+    return [{ id, kind: "link", job: "link", sourceId: p.a.id, relation: SAME_ACTIVITY, targetId: p.b.id, line: `Link "${titleOf(p.a)}" and "${titleOf(p.b)}"`, reason: `The local model read these as two to-dos about one thing (both say ${p.shared.map((w) => `“${w}”`).join(", ")}).` }]
+  })
 }
 
 export function unlinkId(sourceId: string, linkId: string): string {

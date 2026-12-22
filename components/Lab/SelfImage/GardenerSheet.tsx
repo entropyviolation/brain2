@@ -14,7 +14,7 @@ import { fetchLedgerRows, mergeLedgerRows } from "@/lib/ledger-sync"
 import { acceptTidyUps, dismissTidyUps, runGardenerNow, useGardenerStore } from "@/lib/gardener/store"
 import { GARDENER_JOBS, type GardenerJob } from "@/lib/gardener/types"
 
-const JOB_LABEL: Record<GardenerJob, string> = { merge: "Merge", file: "File", link: "Link", retire: "Retire" }
+const JOB_LABEL: Record<GardenerJob, string> = { merge: "Merge", date: "Dates and events", project: "Projects", file: "File", link: "Link", retire: "Retire" }
 
 function doneLine(applied: number, skipped: number): string {
   const parts: string[] = []

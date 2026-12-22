@@ -57,9 +57,10 @@ export interface Step {
   tidyAfter?: string
   /**
    * Tidy up let it go without a card (`tidy-read.ts`): `noise` was never a plan (the reading is rejected),
-   * `standing` is a standing want, `lapsed` was said for one day and nobody said what happened.
+   * `standing` is a standing want, `lapsed` was said for one day and nobody said what happened,
+   * `tracked` is already an open to-do, which carries it from here.
    */
-  retired?: "noise" | "standing" | "lapsed"
+  retired?: "noise" | "standing" | "lapsed" | "tracked"
   /** Earlier undone steps this one repeats (ids), oldest first. */
   repeats: string[]
   /** Question kinds already answered or skipped, so nothing is asked twice. */

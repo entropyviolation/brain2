@@ -25,6 +25,24 @@ export function gardenLists(lists: readonly List[]): List[] {
   return own.filter((l) => ok.has(l.id))
 }
 
+/**
+ * A thing a person wrote, not plumbing: rows the app keeps for a list or a folder (no title, a `name`), and items
+ * with no words at all, are never merged, filed, dated or linked.
+ */
+export function isRealItem(item: Task): boolean {
+  const row = item as Task & { name?: unknown; listIds?: unknown }
+  if ("listIds" in row || (typeof row.name === "string" && !item.title?.trim())) return false
+  if (/^(?:na-|__all-items__|op-list-|folder-)/.test(item.id)) return false
+  const title = sameKey(titleOf(item))
+  return !!title && title !== "untitled"
+}
+
+/** Two items you already said No to merging, in any group that held both. */
+export function refusedTogether(dismissed: ReadonlySet<string>): (a: string, b: string) => boolean {
+  const groups = [...dismissed].filter((id) => id.startsWith("merge-items:")).map((id) => new Set(id.slice("merge-items:".length).split("+")))
+  return (a, b) => groups.some((g) => g.has(a) && g.has(b))
+}
+
 export function titleOf(item: Task): string {
   return itemTitleOrUntitled(item)
 }

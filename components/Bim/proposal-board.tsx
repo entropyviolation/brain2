@@ -5,7 +5,7 @@
  * the chat card draws (`report-card.tsx`, `EffectBlock`): why, evidence, editable fields, Accept / Reject, plus
  * a comment box.
  *
- * - **Tidy up**: old plan steps nobody followed up on, one batch per night (`lib/follow-through/tidy.ts`).
+ * - **Tidy up**: first the Gardener's card (`gardener-cards.tsx`: merges, dates, projects, filings), then a few old plan steps nobody followed up on, one batch per night (`lib/follow-through/tidy.ts`).
  *   Nights left unread stack up as their own batches, newest first.
  * - **Approve**: every change BIM proposed in any chat that is still waiting, newest message first.
  *
@@ -17,12 +17,14 @@
 import { useMemo, useRef } from "react"
 import { acceptEffect, rejectEffect } from "@/lib/report-bimby/decide"
 import { triageApproveBoard } from "@/lib/report-bimby/backlog-triage"
+import { useGardenerStore } from "@/lib/gardener/store"
 import { useReportStore } from "@/lib/report-bimby/store"
 import type { Effect, ReportPlan } from "@/lib/report-bimby/types"
 import { useTidySweep, waitingCounts } from "@/lib/follow-through/tidy"
 import { openQuestions, useReviewerStore } from "@/lib/reviewer-bimby/store"
 import { hasSecretSpans } from "@/lib/secrets"
 import { maskSecrets, useSecretsShown } from "@/lib/secrets-store"
+import { GardenerCards, useGardenerWaiting } from "./gardener-cards"
 import { EffectBlock } from "./report-card"
 import "./report-card.css"
 
@@ -44,7 +46,11 @@ function when(iso: string): string {
 /** The counts on the keys. */
 export function useWaitingCounts(): { tidy: number; approve: number } {
   const plans = useReportStore((s) => s.plans)
-  return useMemo(() => waitingCounts(plans), [plans])
+  const garden = useGardenerWaiting()
+  return useMemo(() => {
+    const n = waitingCounts(plans)
+    return { ...n, tidy: n.tidy + garden }
+  }, [plans, garden])
 }
 
 /**
@@ -91,7 +97,7 @@ export function BoardKeys({ open, setOpen, onReview, busy }: { open: BoardKind |
           {reviewCount ? <span className="bim-board-count" aria-hidden="true">{reviewCount > 99 ? "99+" : reviewCount}</span> : null}
         </button>
       ) : null}
-      {key("tidy", "tidy up", "Old plans nobody followed up on, one batch a night. Say what happened, or keep them open.")}
+      {key("tidy", "tidy up", "Things to merge, date, file and link, then a few old plans to settle.")}
       {key("approve", "approve", "Every change BIM proposed in any chat that you have not accepted or rejected yet. Edit, comment, accept or reject.")}
     </>
   )
@@ -141,6 +147,8 @@ export function ProposalBoard({ kind, onDone }: { kind: BoardKind; onDone: () =>
   }, [plans, kind, shown])
   const waiting = groups.reduce((n, g) => n + g.plan.effects.filter((e) => e.status === "pending").length, 0)
   const words = WORDS[kind]
+  const garden = useGardenerWaiting()
+  const gardening = useGardenerStore((s) => s.enabled) && kind === "tidy"
   const suggested = useMemo(() => (kind === "approve" && waiting > 0 ? triageApproveBoard(plans) : null), [kind, waiting, plans])
   const applySuggested = () => {
     if (!suggested) return
@@ -153,7 +161,7 @@ export function ProposalBoard({ kind, onDone }: { kind: BoardKind; onDone: () =>
     <div className="bim-board" role="region" aria-label={words.title}>
       <div className="bim-board-top">
         <p className="bim-legend">
-          {words.title.toUpperCase()} · {waiting} WAITING{kind === "tidy" && groups.length > 1 ? ` · ${groups.length} NIGHTS` : ""}
+          {words.title.toUpperCase()} · {kind === "tidy" ? waiting + garden : waiting} WAITING{kind === "tidy" && groups.length > 1 ? ` · ${groups.length} NIGHTS` : ""}
         </p>
         {suggested && (suggested.accept.length > 0 || suggested.reject.length > 0) ? (
           <button
@@ -170,7 +178,8 @@ export function ProposalBoard({ kind, onDone }: { kind: BoardKind; onDone: () =>
           back to chat
         </button>
       </div>
-      {groups.length ? groups.map((g) => <PlanGroup key={g.plan.id} plan={g.plan} written={g.written} ids={seen.current} kind={kind} />) : <p className="bim-dim">{words.empty}</p>}
+      {gardening ? <GardenerCards /> : null}
+      {groups.length ? groups.map((g) => <PlanGroup key={g.plan.id} plan={g.plan} written={g.written} ids={seen.current} kind={kind} />) : gardening ? null : <p className="bim-dim">{words.empty}</p>}
     </div>
   )
 }

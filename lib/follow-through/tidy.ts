@@ -11,6 +11,10 @@
  * proposed as dropped. A day plan nobody answered for 3 days lapses. A later line that says it happened, or a
  * record named for it, turns the card into "done". The same thing said again shares one card (`Effect.also`).
  *
+ * Few drops (2026-12-21): a step you already keep as an open to-do is let go as `tracked`, since the to-do carries
+ * it, and at most `MAX_DROPS` "did you drop this?" cards wait at once, newest plans first. The board leads with the
+ * Gardener's tidy-ups (`components/Bim/gardener-cards.tsx`).
+ *
  * Accept confirms the verdict on the card. Reject keeps the step open and off this board for
  * `TIDY_KEEP_OPEN_DAYS`. A step that a later action fulfils leaves the board by itself.
  *
@@ -25,6 +29,7 @@ import type { Effect, ReportPlan } from "@/lib/report-bimby/types"
 import { fieldValue } from "@/lib/report-bimby/types"
 import { useTaskStore } from "@/lib/task-store"
 import { itemTitle } from "@/lib/item-utils"
+import { comparePair, isPlainTodo } from "@/lib/gardener/same"
 import { staleSteps, type StaleStep } from "./link"
 import { contentWords, newStep, planWorthy, splitSteps } from "./read"
 import { verdictEffect } from "./run"
@@ -36,6 +41,9 @@ import type { Intention, Ledger, Step } from "./types"
 export const TIDY_KEEP_OPEN_DAYS = 7
 /** How often the console sweeps while it is open. The first sweep runs a few seconds after it opens. */
 export const TIDY_SWEEP_MS = 30 * 60_000
+
+/** "Did you drop this?" cards waiting at once. The rest wait their turn. */
+export const MAX_DROPS = 3
 
 export const tidyPlanId = (night: string) => `tidy-${night}`
 
@@ -99,6 +107,7 @@ const RETIRE_PATCH: Record<NonNullable<Step["retired"]>, Partial<Step>> = {
   noise: { retired: "noise", standing: "rejected", verdict: "open" },
   standing: { retired: "standing", verdict: "open" },
   lapsed: { retired: "lapsed" },
+  tracked: { retired: "tracked", verdict: "open" },
 }
 
 const when = (iso: string) => new Date(iso).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
@@ -108,6 +117,17 @@ const dayWhen = (iso: string) => new Date(iso).toLocaleDateString([], { month: "
 function recordTitles(): string[] {
   const { tasks, lists } = useTaskStore.getState()
   return [...tasks.map((t) => itemTitle(t)), ...lists.map((l) => l.name)].filter(Boolean)
+}
+
+/** Titles of the to-dos still open. A stale step that is one of these is not dropped: it is on your list. */
+function openTodoTitles(): string[] {
+  return useTaskStore.getState().tasks.filter(isPlainTodo).map((t) => itemTitle(t)).filter(Boolean)
+}
+
+/** The open to-do that already holds this step, by its title, or null. */
+export function trackedBy(what: string, todos: readonly string[]): string | null {
+  const said = what.toLowerCase().trim()
+  return todos.find((t) => t.toLowerCase().trim() === said || comparePair(t, what).reading === "same" || sameThread(t, what)) ?? null
 }
 
 interface Wanted {
@@ -184,10 +204,11 @@ function wantedCards(stale: StaleStep[], ledger: Ledger, titles: readonly string
  * take old "dropped" cards off chat messages; then hold one card per thread, proposing done where a later line or
  * a record you keep says so, and dropped otherwise.
  */
-export function sweepTidy(now = new Date(), opts: { titles?: readonly string[] } = {}): number {
+export function sweepTidy(now = new Date(), opts: { titles?: readonly string[]; todos?: readonly string[] } = {}): number {
   const follow = useFollowStore.getState()
   for (const r of resplitPlans(followLedger())) follow.setSteps(r.intentionId, r.steps)
 
+  const todos = opts.todos ?? openTodoTitles()
   // Let go without a card. An older build confirmed noise as dropped; that was never a plan, so it is undone.
   for (const i of followLedger().intentions) {
     for (const step of i.steps) {
@@ -197,7 +218,7 @@ export function sweepTidy(now = new Date(), opts: { titles?: readonly string[] }
       if (step.verdict !== "open" && step.verdict !== "dropped") continue
       const ageDays = (now.getTime() - new Date(i.at).getTime()) / 86_400_000
       if (ageDays < 1) continue
-      const reason = retireReason(step, i, now)
+      const reason = retireReason(step, i, now) ?? (trackedBy(step.what, todos) ? "tracked" : null)
       if (reason) follow.setStep(step.id, RETIRE_PATCH[reason])
     }
   }
@@ -215,7 +236,13 @@ export function sweepTidy(now = new Date(), opts: { titles?: readonly string[] }
     if (moving.length) reports.removeEffects(plan.id, moving)
   }
 
-  const wanted = wantedCards(stale, ledger, opts.titles ?? recordTitles())
+  const all = wantedCards(stale, ledger, opts.titles ?? recordTitles())
+  // Drop cards are rationed. One already waiting keeps its place, so the board does not shuffle under you.
+  const waiting = new Set(Object.values(useReportStore.getState().plans).filter((p) => p.tidy).flatMap((p) => p.effects.filter((e) => e.status === "pending").map((e) => e.id)))
+  const isDrop = (w: Wanted) => fieldValue(w.effect, "verdict") === "dropped"
+  const drops = all.filter(isDrop)
+  const keep = new Set([...drops.filter((w) => waiting.has(w.id)), ...drops.filter((w) => !waiting.has(w.id))].slice(0, MAX_DROPS))
+  const wanted = all.filter((w) => !isDrop(w) || keep.has(w))
   const wantedIds = new Set(wanted.map((w) => w.id))
 
   // A waiting card that is no longer wanted leaves: its step was let go, decided, folded into a newer saying, or settled.
