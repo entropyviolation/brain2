@@ -31,6 +31,7 @@ export const OWNER_ONLY_API = [
   "/api/notes",
   "/api/screentime",
   "/api/chrome-history",
+  "/api/shopping-cart",
   "/api/instagram",
   "/api/phone-sync",
   "/api/code-docs",

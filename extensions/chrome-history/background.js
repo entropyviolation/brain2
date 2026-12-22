@@ -6,16 +6,21 @@
  * If Chrome was closed, the missed alarm runs on the next launch and each
  * missing day is exported in turn. Visits stay in chrome.storage until Brain2
  * accepts them.
+ *
+ * It also carries store carts: `cart.js` reads a cart page as you look at it
+ * and hands it here; the newest cart of each store goes to
+ * `/api/shopping-cart`, and Brain2 files it as the "{Store} cart" list.
  */
 import { addDays, dayBounds, daysThrough, exportFileName, nextClose, safeProfile, yesterdayKey } from "./export-day.mjs"
 
 const BRAIN2_ORIGIN = "http://127.0.0.1:3000"
 const ALARM_CLOSE = "brain2-day-close"
 const ALARM_WORK = "brain2-history-work"
+const ALARM_CART = "brain2-cart-retry"
 const SEARCH_CAP = 10000
 
 async function load() {
-  const stored = await chrome.storage.local.get(["profile", "saveFiles", "done", "pending", "catchupFrom", "lastError"])
+  const stored = await chrome.storage.local.get(["profile", "saveFiles", "done", "pending", "catchupFrom", "lastError", "readCarts", "carts"])
   return {
     profile: safeProfile(stored.profile || "Chrome"),
     saveFiles: stored.saveFiles !== false,
@@ -23,6 +28,8 @@ async function load() {
     pending: stored.pending && typeof stored.pending === "object" ? stored.pending : {},
     catchupFrom: typeof stored.catchupFrom === "string" ? stored.catchupFrom : "",
     lastError: typeof stored.lastError === "string" ? stored.lastError : "",
+    readCarts: stored.readCarts !== false,
+    carts: stored.carts && typeof stored.carts === "object" ? stored.carts : {},
   }
 }
 
@@ -38,6 +45,13 @@ function statusOf(state) {
     lastDay: days.length ? days[days.length - 1] : "",
     pending: Object.keys(state.pending).length,
     lastError: state.lastError,
+    readCarts: state.readCarts,
+    carts: Object.values(state.carts).map((held) => ({
+      store: held.cart.store,
+      items: held.cart.items.length,
+      readAt: held.cart.readAt,
+      sent: Boolean(held.sent),
+    })),
   }
 }
 
@@ -135,6 +149,44 @@ async function exportDay(day) {
   return load()
 }
 
+// ---- Store carts (cart.js) -------------------------------------------------
+// The newest cart of each store is held until Brain2 takes it. A newer read
+// replaces an unsent one: only the cart as it is now matters.
+
+async function postCart(state, cart) {
+  const res = await fetch(`${BRAIN2_ORIGIN}/api/shopping-cart`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ brain2: "shopping-cart", profile: state.profile, ...cart }),
+  })
+  if (!res.ok) throw new Error(`Brain2 answered ${res.status} for the cart`)
+}
+
+async function deliverCarts() {
+  const state = await load()
+  let waiting = false
+  for (const [key, held] of Object.entries(state.carts)) {
+    if (held.sent) continue
+    try {
+      await postCart(state, held.cart)
+      state.carts[key] = { ...held, sent: true }
+    } catch {
+      waiting = true
+    }
+  }
+  await save({ carts: state.carts })
+  if (waiting) chrome.alarms.create(ALARM_CART, { when: Date.now() + 5 * 60 * 1000 })
+  return load()
+}
+
+async function takeCart(cart) {
+  const state = await load()
+  if (!state.readCarts || !cart || !Array.isArray(cart.items) || !cart.storeKey) return state
+  state.carts[cart.storeKey] = { cart, sent: false }
+  await save({ carts: state.carts })
+  return deliverCarts()
+}
+
 function nextUndone(state, now = Date.now()) {
   const yesterday = yesterdayKey(now)
   const start = state.catchupFrom && state.catchupFrom < yesterday ? state.catchupFrom : yesterday
@@ -166,6 +218,7 @@ chrome.runtime.onInstalled.addListener(() => {
 
 chrome.runtime.onStartup.addListener(() => {
   scheduleClose()
+  void deliverCarts()
   chrome.alarms.create(ALARM_WORK, { when: Date.now() + 1500 })
 })
 
@@ -176,6 +229,7 @@ chrome.alarms.onAlarm.addListener((alarm) => {
     return
   }
   if (alarm.name === ALARM_WORK) void workOne()
+  if (alarm.name === ALARM_CART) void deliverCarts()
 })
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
@@ -206,6 +260,14 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (type === "setProfile") {
     const profile = safeProfile(message.profile)
     save({ profile }).then(() => load().then((state) => sendResponse(statusOf(state))))
+    return true
+  }
+  if (type === "cart") {
+    takeCart(message.cart).then((state) => sendResponse(statusOf(state)))
+    return true
+  }
+  if (type === "setReadCarts") {
+    save({ readCarts: Boolean(message.readCarts) }).then(() => load().then((state) => sendResponse(statusOf(state))))
     return true
   }
   if (type === "setSaveFiles") {

@@ -16,6 +16,7 @@ import { handleGoogleDriveApi } from "../google-drive-api.mjs"
 import { handleDocsImportApi } from "../docs-import-api.mjs"
 import { handleScreenTimeApi } from "../screentime-api.mjs"
 import { handleChromeHistoryApi } from "../chrome-history-api.mjs"
+import { handleShoppingCartApi } from "../shopping-cart-api.mjs"
 import { handleInstagramApi } from "../instagram-api.mjs"
 import { handlePhoneSyncApi } from "../phone-sync-api.mjs"
 import { handleCodeDocsApi } from "../code-docs-api.mjs"
@@ -57,6 +58,7 @@ export const API_ROUTES = [
   { name: "docs-import", paths: ["/api/docs-import"], match: "prefix", methods: ["GET", "POST"], auth: "user", surfaces: WINDOW, handle: handleDocsImportApi },
   { name: "screentime", paths: ["/api/screentime", "/api/screentime/health"], match: "exact", methods: ["GET", "POST"], auth: "owner", surfaces: WINDOW, handle: handleScreenTimeApi },
   { name: "chrome-history", paths: ["/api/chrome-history", "/api/chrome-history/ack"], match: "exact", methods: ["GET", "POST"], auth: "owner", surfaces: WINDOW, handle: handleChromeHistoryApi },
+  { name: "shopping-cart", paths: ["/api/shopping-cart", "/api/shopping-cart/ack"], match: "exact", methods: ["GET", "POST"], auth: "owner", surfaces: WINDOW, handle: handleShoppingCartApi },
   { name: "instagram", paths: ["/api/instagram"], match: "prefix", methods: ["GET", "HEAD", "POST"], auth: "owner", surfaces: WINDOW, handle: handleInstagramApi },
   { name: "phone-sync", paths: ["/api/phone-sync/status", "/api/phone-sync/enabled"], match: "exact", methods: ["GET", "POST"], auth: "owner", surfaces: WINDOW, handle: handlePhoneSyncApi },
   { name: "code-docs", paths: ["/api/code-docs"], match: "prefix", methods: ["GET"], auth: "owner", surfaces: WINDOW, handle: handleCodeDocsApi },

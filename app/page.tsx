@@ -58,6 +58,7 @@ import { useDayScheduleRollover } from "@/hooks/use-day-rollover"
 import { useProcessInboxTodo } from "@/hooks/use-inbox-process-todo"
 import { useReminderTick } from "@/hooks/use-reminder-tick"
 import { useChromeHistoryInbox } from "@/hooks/use-chrome-history-inbox"
+import { useShoppingCartInbox } from "@/hooks/use-shopping-cart-inbox"
 import { useFolderWatch } from "@/lib/item-expert-bimby/folder-watch"
 import { useListMembershipRulesTick } from "@/hooks/use-list-membership-rules-tick"
 import { useSystemHomeListPins } from "@/lib/home-system-lists"
@@ -225,6 +226,7 @@ export default function Home() {
   useProcessInboxTodo()
   useReminderTick()
   useChromeHistoryInbox()
+  useShoppingCartInbox()
   useFolderWatch()
   useListMembershipRulesTick()
   const [popoutModuleId, setPopoutModuleId] = useState<string | null>(null)

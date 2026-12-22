@@ -188,7 +188,7 @@ describe("a request cannot reach another account's door", () => {
   })
 
   it("keeps the Mac's private feeds for the device owner", async () => {
-    for (const url of ["/api/notes", "/api/screentime", "/api/chrome-history", "/api/phone-sync/status", "/api/phone-texts", "/api/file-activity"]) {
+    for (const url of ["/api/notes", "/api/screentime", "/api/chrome-history", "/api/shopping-cart", "/api/phone-sync/status", "/api/phone-texts", "/api/file-activity"]) {
       const r = await hit("GET", url, ada)
       expect(r.status, url).toBe(403)
     }

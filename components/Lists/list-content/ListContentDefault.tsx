@@ -20,6 +20,8 @@ import { itemTitle } from "@/lib/item-utils"
 import { reminderRowCaption } from "@/lib/reminders"
 import type { AttributeDefinition, List, Task } from "@/lib/types"
 import { InstagramProfileKey } from "./InstagramProfileKey"
+import { CartOpenKey, CartRowMeta, CartSummaryBar, CartThumb } from "./CartRowParts"
+import { isCartRow } from "@/lib/shopping-cart/cart"
 import { OpenOperationKey, OperationRowMeta } from "./OperationRowMeta"
 import { isOperation } from "@/lib/operations"
 import { ItemSelectCheckbox, activateListItem } from "./item-select"
@@ -100,7 +102,7 @@ export function ListContentDefault({
     [openCategory, types],
   )
 
-  return (
+  const body = (
     <div
       ref={ref}
       className={`fm-readlist${density === "compact" ? " compact" : ""}${lead ? " has-lead" : ""}`}
@@ -144,10 +146,12 @@ export function ListContentDefault({
         const ranked = lead?.byTask.get(task.id)
         // An operation reads as a project card: its own facts replace the schema chips.
         const op = isOperation(task)
+        // A store cart row reads as a product: picture, size / colour, price, Open.
+        const cart = isCartRow(task)
         return (
           <div
             key={task.id}
-            className={`fm-read-row${selectMode && selected.has(task.id) ? " selected" : ""}${task.completed ? " done" : ""}${pip === "missed" ? " missed" : ""}${lead && !ranked?.hits ? " no-hit" : ""}`}
+            className={`fm-read-row${cart ? " fm-cart-row" : ""}${cart && task.attributes?.cartInCart === false ? " cart-out" : ""}${selectMode && selected.has(task.id) ? " selected" : ""}${task.completed ? " done" : ""}${pip === "missed" ? " missed" : ""}${lead && !ranked?.hits ? " no-hit" : ""}`}
             draggable={!selectMode}
             onDragStart={(e) => !selectMode && onTaskDragStart(e, task)}
             onDragEnd={onDragEnd}
@@ -161,7 +165,8 @@ export function ListContentDefault({
               onToggle={() => onToggleTaskSelect?.(task.id)}
             />
             {show.pip ? <span className={`fm-read-pip ${pip}`} data-pip={pip} aria-hidden /> : null}
-            {show.orb ? (
+            {cart ? <CartThumb task={task} /> : null}
+            {show.orb && !cart ? (
               <img
                 className="fm-read-orb"
                 src={iconFor(task.id, task.icon)}
@@ -203,7 +208,8 @@ export function ListContentDefault({
                 </span>
               ))}
               {op ? <OperationRowMeta task={task} /> : null}
-              {(op ? [] : autoChips).map(({ d, text }) => (
+              {cart ? <CartRowMeta task={task} /> : null}
+              {(op || cart ? [] : autoChips).map(({ d, text }) => (
                 <span key={d.id} className="fm-attr-chip" title={d.name}>
                   {text}
                 </span>
@@ -211,10 +217,18 @@ export function ListContentDefault({
             </div>
             {igUser ? <InstagramProfileKey handle={igUser} /> : null}
             {op ? <OpenOperationKey task={task} /> : null}
+            {cart ? <CartOpenKey task={task} /> : null}
           </div>
         )
       })}
       {end < tasks.length ? <div style={{ height: (tasks.length - end) * rowPx }} aria-hidden /> : null}
     </div>
+  )
+  if (!openCategory?.cartStore) return body
+  return (
+    <>
+      <CartSummaryBar list={openCategory} tasks={tasks} />
+      {body}
+    </>
   )
 }

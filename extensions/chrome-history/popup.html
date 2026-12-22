@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Brain2 Chrome History</title>
+    <title>Brain2</title>
     <style>
       body {
         margin: 0;
@@ -53,14 +53,16 @@
   </head>
   <body>
     <main>
-      <h1>Brain2 Chrome History</h1>
+      <h1>Brain2</h1>
       <label for="profile">Profile name</label>
       <input id="profile" type="text" maxlength="40" />
       <label class="row"><input id="save" type="checkbox" /> Save a JSON file in Downloads</label>
       <p id="status">Reading…</p>
       <button id="yesterday" type="button">Export yesterday now</button>
       <button id="backfill" type="button">Send the history Chrome still has</button>
-      <p>Just after midnight, yesterday is sent to Brain2 on this computer and, if the box above is on, saved under Downloads → Brain2 Chrome. Open Brain2 at localhost:3000 and it files itself.</p>
+      <label class="row"><input id="carts" type="checkbox" /> Send store carts when I open them</label>
+      <p id="cartStatus"></p>
+      <p>Just after midnight, yesterday is sent to Brain2 on this computer and, if the box above is on, saved under Downloads → Brain2 Chrome. Open Brain2 at localhost:3000 and it files itself. An open cart page, on any store, becomes a list like "Amazon cart" in Brain2, with pictures, links and prices.</p>
     </main>
     <script type="module" src="popup.js"></script>
   </body>

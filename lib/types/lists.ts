@@ -93,6 +93,12 @@ export interface List {
    * lists) are hidden. `false` shows the list in All even inside that tree.
    */
   hiddenFromGlobalAll?: boolean
+  /**
+   * This list mirrors a store's cart (`"amazon"`). Set by `lib/shopping-cart/`
+   * when the Brain2 Chrome extension sends a cart; the next cart from that
+   * store updates this list instead of making another.
+   */
+  cartStore?: string
   /** Workspace module that created this list (auto-filed under Module Lists). */
   createdByModuleId?: string
   /**

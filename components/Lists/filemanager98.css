@@ -3435,3 +3435,49 @@ body.win95-app .fm98:not(.fm-phone) :is(.fm-toolbar, .fm-sidebar) button.fm-btn.
 .fm98 .fm-read-op-open {
   margin-left: 4px;
 }
+
+/* ---- Store cart rows (CartRowParts.tsx) ------------------------------------ */
+/* The product picture replaces the orb; a white sunken tile like a catalog cut. */
+.fm98 .fm-cart-thumb {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  object-fit: contain;
+  background: #fff;
+  border: 1px solid;
+  border-color: var(--fm-button-shadow) #fff #fff var(--fm-button-shadow);
+}
+
+.fm98 .fm-cart-thumb.empty {
+  display: inline-block;
+}
+
+.fm98 .fm-read-row.fm-cart-row .fm-read-name {
+  font-weight: bold;
+}
+
+.fm98 .fm-cart-price {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  font-weight: bold;
+}
+
+.fm98 .fm-read-row.cart-out {
+  opacity: 0.55;
+}
+
+.fm98 .fm-cart-summary {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  padding: 4px 8px;
+  font-size: 12px;
+  border-bottom: 1px solid var(--fm-button-shadow);
+  background: var(--fm-surface);
+  font-variant-numeric: tabular-nums;
+}
+
+.fm98 .fm-cart-summary .fm-cart-read {
+  color: var(--chrome-ink-soft);
+  font-size: 11px;
+}
