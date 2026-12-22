@@ -208,10 +208,10 @@ describe("how many times have we hung out", () => {
     expect(reply.by).toBe("code")
     expect(reply.text).toBe(
       [
-        "3 times.",
-        "2026-05-01: Hung out in New York (at Tao, then the nightclub)",
-        "2026-07-04: There on 4th of July",
-        "No day saved: Saw them again at the Foxtide show in NYC",
+        `You saw Ada Lovelace 3 times.`,
+        "On May 1, 2026: Hung out in New York (at Tao, then the nightclub).",
+        "On Jul 4, 2026: There on 4th of July.",
+        "On a day not saved: Saw them again at the Foxtide show in NYC.",
       ].join("\n"),
     )
     expect(reply.text).not.toContain("boyfriend")
@@ -220,7 +220,22 @@ describe("how many times have we hung out", () => {
 
   it("names the latest saved day", () => {
     const reply = scriptAnswer("Ada Lovelace", facts, "when did we last hang out?", { person: true, now })
-    expect(reply.answer).toContain("The latest day saved is 2026-07-04: There on 4th of July.")
-    expect(reply.answer).toContain("No day saved: Saw them again at the Foxtide show in NYC")
+    expect(reply.answer).toContain("The last time you saw Ada Lovelace was Jul 4, 2026: There on 4th of July.")
+    expect(reply.answer).toContain("Also saved with no day: Saw them again at the Foxtide show in NYC.")
+  })
+
+  it("says who someone is, and their last text, in plain sentences (2026-12-21)", () => {
+    const who = scriptAnswer("Ada Lovelace", facts, `who is Ada Lovelace?`, { person: true, now })
+    expect(who.answer).toContain(`You last saw Ada Lovelace on Jul 4, 2026.`)
+    expect(who.answer).not.toMatch(/^Title:|\nType:/m)
+    const texts = [
+      ...facts,
+      { id: "M1", section: "Texts" as const, label: "Count", text: `In the last 365 days, Ada Lovelace texted you 4 times. You texted Ada Lovelace 2 times.` },
+      { id: "M2", section: "Texts" as const, label: "Often", text: "Words that come up most in the direct texts: show (3)." },
+      { id: "M3", section: "Texts" as const, label: `2026-12-01 from Ada Lovelace`, text: "see you at the show" },
+      { id: "M4", section: "Texts" as const, label: "2026-12-10 from you", text: "running late" },
+    ]
+    expect(scriptAnswer("Ada Lovelace", texts, "what was the last text?").answer).toBe(`You sent the last text to Ada Lovelace, on Dec 10, 2026: "running late"`)
+    expect(scriptAnswer("Ada Lovelace", texts, "how many times have they texted me?").answer).toBe(texts.find((f) => f.id === "M1")!.text)
   })
 })

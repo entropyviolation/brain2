@@ -132,7 +132,7 @@ export function checkReply(raw: unknown, facts: readonly ItemFact[], opts: { too
 
 const STALL_ASK = /(stop|stuck|slow|taking|so long|block|hold|procrastinat|putting.*off|behind|delay|overdue)/i
 const OPEN_ASK = /(unfinished|open step|steps? (are |is )?(left|open|remaining)|incomplete|not done)/i
-const HANG_ASK = /\b(hung out|hang(?:ing)? out|hangouts?|seen each other|saw each other|met up|been together)\b/i
+const HANG_ASK = /\b(hung out|hang(?:ing)? out|hangouts?|seen each other|saw each other|met up|been together|(?:have|did) (?:i|we) (?:see|seen|saw|met|meet))\b/i
 const COUNT_ASK = /\b(how many|how often)\b/i
 const LAST_ASK = /\b(last time|when did we last|most recently)\b/i
 
@@ -189,8 +189,13 @@ function timesTogether(facts: readonly ItemFact[], now: Date): Together[] {
   return [...saved, ...extra].sort((a, b) => (a.day || "9999-99-99").localeCompare(b.day || "9999-99-99") || a.text.localeCompare(b.text))
 }
 
+/** "2026-07-04" → "Jul 4, 2026". */
+const niceDay = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
+const sentence = (text: string) => `${text.trim().replace(/[.!\s]+$/, "")}.`
+
+/** One time together as a sentence: "On Jul 4, 2026: there on 4th of July." */
 function togetherLine(row: Together): string {
-  return `${row.day || "No day saved"}: ${row.text}`
+  return row.day ? `On ${niceDay(row.day)}: ${sentence(row.text)}` : `On a day not saved: ${sentence(row.text)}`
 }
 
 /**
@@ -206,16 +211,67 @@ export function sightReply(title: string, facts: readonly ItemFact[], said: stri
   const cites = [...new Set(times.map((t) => t.cite).filter((id): id is string => !!id))]
   const thought = "Counted each saved sighting once, and a sighting a note names that was not saved. A note that only retells those days counts once."
   if (!times.length) return { answer: `No times with ${title} are written down.`, cites, thought }
+  // Plain sentences, not "2026-07-04: …" field rows (2026-12-21).
   if (kind === "last") {
     const dated = [...times].filter((t) => t.day).sort((a, b) => b.day.localeCompare(a.day))
     const latest = dated[0]
     const undated = times.filter((t) => !t.day)
-    if (!latest) return { answer: times.map(togetherLine).join("\n"), cites, thought }
-    const more = undated.length ? `\n${undated.map(togetherLine).join("\n")}` : ""
-    return { answer: `The latest day saved is ${latest.day}: ${latest.text}.${more}`, cites, thought }
+    if (!latest) return { answer: `No day is saved for any time with ${title}. ${times.map(togetherLine).join(" ")}`, cites, thought }
+    const more = undated.length ? ` Also saved with no day: ${undated.map((t) => sentence(t.text)).join(" ")}` : ""
+    return { answer: `The last time you saw ${title} was ${niceDay(latest.day)}: ${sentence(latest.text)}${more}`, cites, thought }
   }
   const n = times.length
-  return { answer: `${n} ${n === 1 ? "time" : "times"}.\n${times.map(togetherLine).join("\n")}`, cites, thought }
+  return { answer: `You saw ${title} ${n === 1 ? "once" : `${n} times`}.\n${times.map(togetherLine).join("\n")}`, cites, thought }
+}
+
+const LAST_TEXT_ASK = /\b(?:last|latest|most recent)\s+(?:text|message|msg)\b|\bwhen did (?:\w+\s+){0,3}(?:last\s+)?(?:text|message)\b/i
+const WHO_ASK = /^\s*(?:(?:so|ok(?:ay)?|wait|hey)[,\s]+)*who(?:'s|s| is| was| are)\b/i
+
+/** "who is Ada?", "who's this?": about the item itself, not "who is the author?". */
+function asksWhoItIs(title: string, said: string): boolean {
+  if (!WHO_ASK.test(said)) return false
+  const rest = said.replace(WHO_ASK, "").replace(/[?.!]/g, "").trim().toLowerCase()
+  if (!rest || /^(?:this|that|they|them|he|she|it)\b/.test(rest)) return true
+  const name = new Set(words(title))
+  return words(rest).some((w) => name.has(w))
+}
+
+/** The newest text line in the Texts facts, said as a sentence. Null when no line or "Last text" is there. */
+function lastText(title: string, texts: readonly ItemFact[]): ExpertReply | null {
+  const rows = texts
+    .map((f) => ({ f, m: /^(\d{4}-\d{2}-\d{2}(?:[ T][\d:]+)?)\s+from\s+(.+)$/.exec(f.label) }))
+    .filter((r): r is { f: ItemFact; m: RegExpExecArray } => !!r.m)
+    .sort((a, b) => b.m[1]!.localeCompare(a.m[1]!))
+  const top = rows[0]
+  if (top) {
+    const from = top.m[2] === "you" ? `You sent the last text to ${title}` : `The last text was from ${title}`
+    return { answer: `${from}, on ${niceDay(top.m[1]!.slice(0, 10))}: "${top.f.text.trim()}"`, cites: [top.f.id], thought: "Read from the text lines the text tools pulled." }
+  }
+  const count = texts.find((f) => f.label === "Count")
+  const said = count && /Last text from [^:]+: ([^.]+)\./.exec(count.text)
+  if (count && said) return { answer: `The last text from ${title} was ${said[1]!.trim()}.`, cites: [count.id], thought: "Read from the text count." }
+  return null
+}
+
+/**
+ * "Who is Ada?" in a few sentences: what the item is, the lists it is on, what its attributes say, and the last
+ * time you saw them. _2026-12-21:_ this was a "Title: … / Type: … / List: …" field dump.
+ */
+function whoSentences(title: string, facts: readonly ItemFact[]): ExpertReply | null {
+  const used: ItemFact[] = []
+  const take = (f: ItemFact | undefined) => (f ? (used.push(f), f.text.replace(/\s*\[[^\]]*\]$/, "").trim()) : "")
+  const type = take(facts.find((f) => f.section === "Item" && f.label === "Type"))
+  const lists = facts.filter((f) => f.section === "Lists" && f.label === "List").slice(0, 3).map((f) => take(f).replace(/\s*\(added [^)]*\)/, ""))
+  const attrs = facts.filter((f) => f.section === "Attributes" && f.text !== "(empty)").slice(0, 4)
+  const seen = facts.filter((f) => f.section === "Seen" && /^\d{4}-\d{2}-\d{2}$/.test(f.label)).sort((a, b) => b.label.localeCompare(a.label))[0]
+  const out: string[] = []
+  const article = (w: string) => (/^[aeiou]/i.test(w) ? "an" : "a")
+  if (type) out.push(`${title} is ${article(type)} ${type.toLowerCase()} in your vault${lists.length ? `, on ${lists.join(", ")}` : ""}.`)
+  else if (lists.length) out.push(`${title} is on ${lists.join(", ")}.`)
+  if (attrs.length) out.push(`${attrs.map((f) => `${used.push(f) && f.label} is ${f.text.trim().replace(/[.\s]+$/, "")}`).join("; ")}.`.replace(/^./, (c) => c.toUpperCase()))
+  if (seen) (used.push(seen), out.push(`You last saw ${title} on ${niceDay(seen.label)}.`))
+  if (!out.length) return null
+  return { answer: out.join(" "), cites: used.map((f) => f.id), thought: "Said from the item's type, lists, attributes and sightings." }
 }
 
 /** Code answer: the facts that share the most words with the question, or a short summary. */
@@ -223,10 +279,18 @@ export function scriptAnswer(title: string, facts: readonly ItemFact[], said: st
   const sight = sightReply(title, facts, said, opts)
   if (sight) return sight
   const texts = facts.filter((f) => f.section === "Texts")
+  const last = LAST_TEXT_ASK.test(said) ? lastText(title, texts) : null
+  if (last) return last
   if (texts.length && asksAboutTexts(said)) {
-    const told = texts.filter((f) => f.label === "Count" || f.label === "Often" || f.label === "Texts" || f.label === "Search")
+    // "how many times" wants the count, said as sentences; the word list only when asked what you text about.
+    const count = COUNT_ASK.test(said) && !/\babout\b/i.test(said)
+    const told = texts.filter((f) => f.label === "Count" || (!count && f.label === "Often") || f.label === "Texts" || f.label === "Search")
     const use = told.length ? told : texts.slice(0, 2)
-    return { answer: use.map((f) => f.text).join("\n"), cites: use.map((f) => f.id), thought: "The local model is off, so this is what the text tools counted." }
+    return { answer: use.map((f) => f.text).join(" "), cites: use.map((f) => f.id), thought: "The local model is off, so this is what the text tools counted." }
+  }
+  if (asksWhoItIs(title, said)) {
+    const who = whoSentences(title, facts)
+    if (who) return who
   }
   const stall = facts.filter((f) => f.section === "Holdup")
   if (stall.length && STALL_ASK.test(said)) {
